@@ -37,6 +37,7 @@ Widget inputApp({
   ValueChanged<bool>? onEnabledChanged,
   LayeredKeyboardKeyHandler? onKey,
   TextInputHandler? textInputHandler,
+  KeyboardFeedback feedback = const KeyboardHapticFeedback(),
   GlobalKey<NavigatorState>? navigatorKey,
 }) {
   return MaterialApp(
@@ -46,6 +47,7 @@ Widget inputApp({
       onEnabledChanged: onEnabledChanged,
       onKey: onKey,
       textInputHandler: textInputHandler,
+      feedback: feedback,
       child: child!,
     ),
     home: Scaffold(body: body),

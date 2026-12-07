@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../controller/text_input_handler.dart';
+import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../keymaps/numeric_keymap.dart';
 import '../keymaps/us_en_keymap.dart';
@@ -55,6 +56,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.onKey,
     this.controller,
     this.textInputHandler,
+    this.feedback = const KeyboardHapticFeedback(),
     this.showSwitchBar = true,
     this.switchBarBuilder,
     this.animationDuration = const Duration(milliseconds: 250),
@@ -94,6 +96,12 @@ class LayeredKeyboardInput extends StatefulWidget {
 
   /// How keys change text, for example with a double-space period.
   final TextInputHandler? textInputHandler;
+
+  /// Haptics and sounds. Use [KeyboardFeedback.none] to turn them off.
+  ///
+  /// A custom [keyboardBuilder] gets it as
+  /// [LayeredKeyboardInputDetails.feedback].
+  final KeyboardFeedback feedback;
 
   /// Whether a strip above the device keyboard offers to switch back, while
   /// [enabled] is false and [onEnabledChanged] is set.
@@ -138,6 +146,7 @@ class LayeredKeyboardInput extends StatefulWidget {
         configuration.keyboardAppearance,
       ),
       textInputAction: configuration.inputAction,
+      feedback: details.feedback,
       showPressPopups: !configuration.obscureText,
       toolbar: switchToSystem == null
           ? null
@@ -438,6 +447,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       configuration: configuration,
       options: _options,
       hide: hide,
+      feedback: widget.feedback,
       switchToSystemKeyboard: onEnabledChanged == null
           ? null
           : () => onEnabledChanged(false),

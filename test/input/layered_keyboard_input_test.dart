@@ -274,6 +274,27 @@ void main() {
     });
   });
 
+  group('feedback', () {
+    testWidgets('receives presses, and can be replaced', (tester) async {
+      final first = _RecordingFeedback();
+      final second = _RecordingFeedback();
+      await tester.pumpWidget(
+        inputApp(feedback: first, body: const TextField()),
+      );
+      await focusField(tester);
+      await press(tester, charKey('a'));
+
+      await tester.pumpWidget(
+        inputApp(feedback: second, body: const TextField()),
+      );
+      await tester.pumpAndSettle();
+      await press(tester, charKey('b'));
+
+      expect(first.pressed, 1);
+      expect(second.pressed, 1);
+    });
+  });
+
   group('per field', () {
     testWidgets('options choose the keymap', (tester) async {
       await tester.pumpWidget(
@@ -594,4 +615,13 @@ void main() {
 
     expect(platform, contains('client:text'));
   });
+}
+
+class _RecordingFeedback implements KeyboardFeedback {
+  int pressed = 0;
+
+  @override
+  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+    if (type == KeyboardFeedbackType.press) pressed++;
+  }
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
+import '../feedback/keyboard_feedback.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
 import 'layered_keyboard_input.dart';
@@ -44,6 +45,7 @@ class LayeredKeyboardInputDetails {
     required this.hide,
     this.options,
     this.switchToSystemKeyboard,
+    this.feedback = const KeyboardHapticFeedback(),
   });
 
   /// The controller the keyboard must be built with.
@@ -62,6 +64,9 @@ class LayeredKeyboardInputDetails {
   ///
   /// Null when [LayeredKeyboardInput.onEnabledChanged] is null.
   final VoidCallback? switchToSystemKeyboard;
+
+  /// The [LayeredKeyboardInput.feedback] to build the keyboard with.
+  final KeyboardFeedback feedback;
 }
 
 /// Controls the nearest [LayeredKeyboardInput].

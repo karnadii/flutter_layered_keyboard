@@ -1,5 +1,6 @@
 # flutter_layered_keyboard
 
+[![pub package](https://img.shields.io/pub/v/flutter_layered_keyboard.svg?include_prereleases)](https://pub.dev/packages/flutter_layered_keyboard)
 [![CI](https://github.com/karnadii/flutter_layered_keyboard/actions/workflows/ci.yml/badge.svg)](https://github.com/karnadii/flutter_layered_keyboard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
@@ -12,8 +13,7 @@ Put it around your app and every text field uses it instead of the device
 keyboard. It works inside your app only: it is not a system keyboard that other
 apps can use.
 
-> **Pre-release.** The package is not on pub.dev yet, and its API may still
-> change in breaking ways.
+> **Pre-release.** The API may still change in breaking ways.
 
 ## What it does
 
@@ -32,13 +32,10 @@ apps can use.
 
 ## Install
 
-Until the first release, depend on the repository:
+Add the pre-release:
 
-```yaml
-dependencies:
-  flutter_layered_keyboard:
-    git:
-      url: https://github.com/karnadii/flutter_layered_keyboard.git
+```sh
+flutter pub add flutter_layered_keyboard:^0.1.0-dev.1
 ```
 
 Requires Flutter 3.47 or later. The built-in icons use the Material icon font,
@@ -125,6 +122,7 @@ LayeredKeyboardInput(
     theme: KeyboardThemes.gboardDark,
     textInputAction: details.configuration.inputAction,
     showPressPopups: !details.configuration.obscureText,
+    feedback: details.feedback,
   ),
   // The layout of fields that give none in their options.
   resolveKeymap: LayeredKeyboardInput.defaultKeymap,
@@ -342,8 +340,9 @@ colors. One key can differ from the rest with `KeyDefinition.themeOverride`.
 
 ## Haptics and sound
 
-`feedback` receives every touch interaction. The default is a haptic pulse;
-`KeyboardFeedback.none` is silent. To add sound, implement `KeyboardFeedback`:
+`feedback` on `LayeredKeyboardInput` or `LayeredKeyboard` receives every touch
+interaction. The default is a haptic pulse; `KeyboardFeedback.none` does
+nothing. The package ships no audio. To add sound, implement `KeyboardFeedback`:
 
 ```dart
 class ClickFeedback implements KeyboardFeedback {
@@ -357,7 +356,12 @@ class ClickFeedback implements KeyboardFeedback {
     }
   }
 }
+
+LayeredKeyboardInput(feedback: const ClickFeedback(), child: child);
 ```
+
+`SystemSound` plays nothing on the web. For your own sounds, play them from
+`perform` with an audio package.
 
 ## Custom key content
 
@@ -446,6 +450,11 @@ LayeredKeyboardHost(
 - Built-in key names and screen reader announcements are in English.
   `semanticLabelBuilder` renames keys, but not announcements such as "Caps Lock
   on".
+
+## Roadmap
+
+Planned work, including suggestions, emoji and irregular layouts, is in
+[ROADMAP.md](ROADMAP.md). None of it is implemented yet.
 
 ## Example
 
