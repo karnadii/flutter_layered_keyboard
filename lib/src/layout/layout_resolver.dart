@@ -1,0 +1,261 @@
+import 'dart:math' as math;
+import 'dart:ui' show Rect, Size;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show EdgeInsets;
+
+import '../models/key_id.dart';
+import 'key_geometry.dart';
+import 'keyboard_layout.dart';
+import 'layout_node.dart';
+
+/// The box and spacing a layout is resolved into.
+///
+/// One unit is [unitHeight], normally `keyHeight * scale`. A row is one unit
+/// tall; see [resolveLayout] for how [bodyUnits] and [height] change that.
+@immutable
+class LayoutMetrics {
+  /// Creates metrics for a keyboard body [width] wide.
+  ///
+  /// [unitHeight] is the height of one row unit. [height] is an explicit body
+  /// height, which overrides the unit. [bodyUnits] fixes the height in units,
+  /// so switching layers never resizes the keyboard; it defaults to the
+  /// layout's own units. [keyGap] is the space between neighbouring keycaps,
+  /// split evenly between them, and [padding] is the outer inset around the
+  /// keys.
+  const LayoutMetrics({
+    required this.width,
+    required this.unitHeight,
+    this.height,
+    this.bodyUnits,
+    this.keyGap = Size.zero,
+    this.padding = EdgeInsets.zero,
+  });
+
+  /// The width of the keyboard body.
+  final double width;
+
+  /// The height of one row unit before [height] overrides it.
+  final double unitHeight;
+
+  /// An explicit body height. Null sizes the body from its units.
+  final double? height;
+
+  /// The height in units, shared by every layout of a keymap.
+  ///
+  /// Null uses the layout's own intrinsic units.
+  final double? bodyUnits;
+
+  /// The gap between neighbouring keycaps, horizontally and vertically.
+  final Size keyGap;
+
+  /// The outer inset around the keys.
+  final EdgeInsets padding;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LayoutMetrics &&
+      other.width == width &&
+      other.unitHeight == unitHeight &&
+      other.height == height &&
+      other.bodyUnits == bodyUnits &&
+      other.keyGap == keyGap &&
+      other.padding == padding;
+
+  @override
+  int get hashCode =>
+      Object.hash(width, unitHeight, height, bodyUnits, keyGap, padding);
+
+  @override
+  String toString() =>
+      'LayoutMetrics(width: $width, unitHeight: $unitHeight, '
+      'height: $height, bodyUnits: $bodyUnits, keyGap: $keyGap, '
+      'padding: $padding)';
+}
+
+/// Resolves [layout] into the geometry of each of its keys.
+///
+/// [metrics] gives the body width and one row unit. The body height is the
+/// number of units times the unit, plus [LayoutMetrics.padding]; an explicit
+/// [LayoutMetrics.height] instead sets the unit to `height / units`, and
+/// [LayoutMetrics.bodyUnits] replaces the layout's own unit count.
+///
+/// The result is a pure function of its arguments: there is no ambient text
+/// direction, so a row always runs left to right. Keys are numbered by
+/// [KeyGeometry.focusOrder] in reading order.
+///
+/// Throws an [ArgumentError] if the layout does not pass
+/// [KeyboardLayout.validate].
+Map<KeyId, KeyGeometry> resolveLayout(
+  KeyboardLayout layout,
+  LayoutMetrics metrics,
+) => _LayoutResolver(layout, metrics).resolveKeys();
+
+/// The body size [resolveLayout] uses for [layout] and [metrics].
+Size resolveLayoutSize(KeyboardLayout layout, LayoutMetrics metrics) =>
+    _LayoutResolver(layout, metrics).size;
+
+class _LayoutResolver {
+  _LayoutResolver(this._layout, this._metrics) {
+    _layout.validate();
+    final double units = _metrics.bodyUnits ?? _layout.intrinsicUnits;
+    if (_metrics.height != null) {
+      final double available = math.max(
+        0.0,
+        _metrics.height! - _metrics.padding.vertical,
+      );
+      _unit = units > 0 ? available / units : _metrics.unitHeight;
+      _contentHeight = available;
+    } else {
+      _unit = _metrics.unitHeight;
+      _contentHeight = units * _unit;
+    }
+    _content = Rect.fromLTWH(
+      _metrics.padding.left,
+      _metrics.padding.top,
+      math.max(0.0, _metrics.width - _metrics.padding.horizontal),
+      _contentHeight,
+    );
+  }
+
+  final KeyboardLayout _layout;
+  final LayoutMetrics _metrics;
+  final Map<KeyId, KeyGeometry> _geometry = {};
+  late final double _unit;
+  late final double _contentHeight;
+  late final Rect _content;
+  int _focusOrder = 0;
+
+  Size get size => Size(
+    _metrics.width,
+    _metrics.height ?? _contentHeight + _metrics.padding.vertical,
+  );
+
+  Map<KeyId, KeyGeometry> resolveKeys() {
+    _place(_layout.root, _content);
+    return _geometry;
+  }
+
+  /// The flex weight as the row renderer sees it, so that both agree on
+  /// thousandth-rounded flex values and the clamp.
+  static int _flexOf(double flex) => (flex * 1000).round().clamp(1, 10000);
+
+  void _place(LayoutNode node, Rect rect) {
+    switch (node) {
+      case KeySlot():
+        _placeKey(node, rect);
+      case Gap():
+        return;
+      case RowNode(:final children):
+        _placeRow(children, rect);
+      case ColumnNode(:final children):
+        _placeColumn(children, rect);
+      case GridNode():
+        _placeGrid(node, rect);
+    }
+  }
+
+  void _placeKey(KeySlot slot, Rect hitBounds) {
+    final double halfGapX = math.min(
+      _metrics.keyGap.width / 2,
+      hitBounds.width / 2,
+    );
+    final double halfGapY = math.min(
+      _metrics.keyGap.height / 2,
+      hitBounds.height / 2,
+    );
+    final keycap = Rect.fromLTRB(
+      hitBounds.left + halfGapX,
+      hitBounds.top + halfGapY,
+      hitBounds.right - halfGapX,
+      hitBounds.bottom - halfGapY,
+    );
+    _geometry[slot.id] = KeyGeometry(
+      hitBounds: hitBounds,
+      keycap: keycap,
+      focusOrder: _focusOrder++,
+    );
+  }
+
+  void _placeRow(List<LayoutChild> children, Rect rect) {
+    var fixedTotal = 0.0;
+    var totalFlex = 0;
+    for (final child in children) {
+      final units = child.units;
+      if (units != null) {
+        fixedTotal += units * _unit;
+      } else {
+        totalFlex += _flexOf(child.flex!);
+      }
+    }
+    final double free = math.max(0.0, rect.width - fixedTotal);
+    final double spacePerFlex = totalFlex > 0 ? free / totalFlex : 0.0;
+
+    // Accumulate inside the row and add the row's origin at the end, the order
+    // a render tree composes offsets in. It keeps the last bits of the
+    // position the same as the widget renderer's.
+    var x = 0.0;
+    for (final child in children) {
+      final units = child.units;
+      final double width = units != null
+          ? units * _unit
+          : spacePerFlex * _flexOf(child.flex!);
+      _place(
+        child.node,
+        Rect.fromLTWH(rect.left + x, rect.top, width, rect.height),
+      );
+      x += width;
+    }
+  }
+
+  void _placeColumn(List<LayoutChild> children, Rect rect) {
+    var fixedTotal = 0.0;
+    var totalFlex = 0;
+    for (final child in children) {
+      final units = child.units;
+      if (units != null) {
+        fixedTotal += units * _unit;
+      } else {
+        totalFlex += _flexOf(child.flex!);
+      }
+    }
+    final double free = math.max(0.0, rect.height - fixedTotal);
+    final double spacePerFlex = totalFlex > 0 ? free / totalFlex : 0.0;
+
+    var y = 0.0;
+    for (final child in children) {
+      final units = child.units;
+      final double height = units != null
+          ? units * _unit
+          : spacePerFlex * _flexOf(child.flex!);
+      _place(
+        child.node,
+        Rect.fromLTWH(rect.left, rect.top + y, rect.width, height),
+      );
+      y += height;
+    }
+  }
+
+  void _placeGrid(GridNode grid, Rect rect) {
+    final double cellWidth = rect.width / grid.columns;
+    final double cellHeight = rect.height / grid.rows;
+    // Reading order, so focus follows the physical grid and not the order the
+    // cells happen to be listed in.
+    final cells = [...grid.cells]
+      ..sort((a, b) {
+        final int byRow = a.row.compareTo(b.row);
+        return byRow != 0 ? byRow : a.column.compareTo(b.column);
+      });
+    for (final cell in cells) {
+      _place(
+        cell.node,
+        Rect.fromLTWH(
+          rect.left + cell.column * cellWidth,
+          rect.top + cell.row * cellHeight,
+          cell.columnSpan * cellWidth,
+          cell.rowSpan * cellHeight,
+        ),
+      );
+    }
+  }
+}
