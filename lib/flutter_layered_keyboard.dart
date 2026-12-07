@@ -14,10 +14,15 @@ import 'src/widgets/layered_keyboard.dart';
 
 export 'src/controller/layered_keyboard_controller.dart';
 export 'src/controller/text_input_handler.dart';
+export 'src/composer/input_composer.dart';
+export 'src/composer/word_composer.dart';
 export 'src/feedback/keyboard_feedback.dart';
 export 'src/icons/keyboard_icons.dart';
 export 'src/input/input_types.dart';
 export 'src/input/layered_keyboard_input.dart';
+export 'src/input/text_editing_controller_target.dart';
+export 'src/input/text_input_client_target.dart';
+export 'src/input/text_target.dart';
 export 'src/keymaps/calculator_keymap.dart';
 export 'src/keymaps/date_time_keymap.dart';
 export 'src/keymaps/default_keymap_resolver.dart';

@@ -1,13 +1,15 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../composer/macro_expansion.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../controller/text_input_handler.dart';
-import '../models/key_definition.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
+import 'text_editing_delta.dart';
+import 'text_input_client_target.dart';
+
+export 'text_editing_delta.dart' show textEditingDelta;
 
 /// Applies key events to the focused text input client, the way a platform
 /// keyboard would, so that the field's formatters and callbacks run.
@@ -18,16 +20,17 @@ class InputClientEditor {
   /// How keys change text.
   TextInputHandler handler;
 
-  static const int _maxMacroDepth = 16;
-
   /// Applies [event] to [client], which was attached with [configuration].
   ///
-  /// [controller] has its Shift updated for the field's capitalization.
+  /// [controller] has its Shift updated for the field's capitalization. When
+  /// [target] is given, text edits are written through it so that its value and
+  /// external changes stay in step.
   void apply({
     required TextInputClient client,
     required TextInputConfiguration configuration,
     required LayeredKeyboardController controller,
     required LayeredKeyboardEvent event,
+    TextInputClientTarget? target,
   }) {
     if (event.type != LayeredKeyboardEventType.keyTap &&
         event.type != LayeredKeyboardEventType.keyRepeat) {
@@ -41,8 +44,20 @@ class InputClientEditor {
     }
     final before = client.currentTextEditingValue;
     if (before == null) return;
-    _perform(client, configuration, event, depth: 0);
-    _capitalize(client, configuration, controller, before, action);
+    final steps = expandMacroSequence(event).toList();
+    // A macro of plain text steps reaches the field once, like a single key.
+    if (target != null && steps.every(_isPlainTextStep)) {
+      target.batch(() {
+        for (final step in steps) {
+          _perform(client, configuration, step, target: target);
+        }
+      });
+    } else {
+      for (final step in steps) {
+        _perform(client, configuration, step, target: target);
+      }
+    }
+    _capitalize(client, configuration, controller, before, event);
   }
 
   /// Turns Shift on or off to suit the cursor position of [client].
@@ -64,43 +79,53 @@ class InputClientEditor {
     TextInputClient client,
     TextInputConfiguration configuration,
     LayeredKeyboardEvent event, {
-    required int depth,
+    TextInputClientTarget? target,
   }) {
     final action = event.effectiveAction;
     switch (action) {
-      case MacroSequenceAction(:final actions):
-        if (depth >= _maxMacroDepth) return;
-        for (final step in actions) {
-          final stepEvent = LayeredKeyboardEvent(
-            type: LayeredKeyboardEventType.keyTap,
-            key: KeyDefinition(action: step),
-            layerName: event.layerName,
-            character: step is CharacterAction ? step.value : null,
-          );
-          _perform(client, configuration, stepEvent, depth: depth + 1);
-        }
       case EnterAction():
         // A multiline field expects the keyboard to type the line break.
         if (configuration.inputAction == TextInputAction.newline) {
-          _edit(client, configuration, event);
+          _edit(client, configuration, event, target);
+        } else {
+          handler.composer.reset();
         }
         client.performAction(configuration.inputAction);
       case UndoAction():
+        handler.composer.reset();
         _invoke(const UndoTextIntent(SelectionChangedCause.keyboard));
       case RedoAction():
+        handler.composer.reset();
         _invoke(const RedoTextIntent(SelectionChangedCause.keyboard));
       case SelectAllAction():
+        handler.composer.reset();
         if (!_invoke(
           const SelectAllTextIntent(SelectionChangedCause.keyboard),
         )) {
-          _edit(client, configuration, event);
+          _edit(client, configuration, event, target, throughComposer: false);
         }
       default:
         final intent = _movementIntent(action);
-        if (intent == null || !_invoke(intent)) {
-          _edit(client, configuration, event);
+        if (intent != null) {
+          handler.composer.reset();
+          if (_invoke(intent)) return;
+          // The field has no handler for it; move the cursor in the value.
+          _edit(client, configuration, event, target, throughComposer: false);
+          return;
         }
+        _edit(client, configuration, event, target);
     }
+  }
+
+  static bool _isPlainTextStep(LayeredKeyboardEvent event) {
+    final action = event.effectiveAction;
+    return action is! EnterAction &&
+        action is! UndoAction &&
+        action is! RedoAction &&
+        action is! SelectAllAction &&
+        action is! PageUpAction &&
+        action is! PageDownAction &&
+        _movementIntent(action) == null;
   }
 
   // The field knows its own line layout; the text alone does not.
@@ -150,15 +175,31 @@ class InputClientEditor {
     TextInputClient client,
     TextInputConfiguration configuration,
     LayeredKeyboardEvent event,
-  ) {
+    TextInputClientTarget? target, {
+    bool throughComposer = true,
+  }) {
     final before = client.currentTextEditingValue;
     if (before == null) return;
-    final after = handler.applyEventToValue(
-      before,
-      event,
-      enableDoubleSpacePeriod: _allowsDoubleSpacePeriod(configuration),
-    );
+    final action = event.effectiveAction;
+    final canCompose =
+        throughComposer &&
+        target != null &&
+        action is! PageUpAction &&
+        action is! PageDownAction;
+    if (canCompose) {
+      handler.applyEventToTarget(
+        target,
+        event,
+        textCapitalization: configuration.textCapitalization,
+      );
+      return;
+    }
+    final after = handler.applyEventToValue(before, event);
     if (after == before) return;
+    if (target != null) {
+      target.applyValue(after);
+      return;
+    }
     if (configuration.enableDeltaModel && client is DeltaTextInputClient) {
       client.updateEditingValueWithDeltas([textEditingDelta(before, after)]);
     } else {
@@ -166,114 +207,21 @@ class InputClientEditor {
     }
   }
 
-  /// Whether two spaces may end a sentence with a period.
-  ///
-  /// Obscured and non-prose fields must not gain a `. ` from a habit that only
-  /// makes sense in running text.
-  static bool _allowsDoubleSpacePeriod(TextInputConfiguration configuration) {
-    if (configuration.obscureText || !configuration.autocorrect) return false;
-    final index = configuration.inputType.index;
-    return index != TextInputType.emailAddress.index &&
-        index != TextInputType.url.index &&
-        index != TextInputType.webSearch.index &&
-        index != TextInputType.number.index &&
-        index != TextInputType.phone.index &&
-        index != TextInputType.datetime.index &&
-        index != TextInputType.twitter.index &&
-        index != TextInputType.visiblePassword.index;
-  }
-
   void _capitalize(
     TextInputClient client,
     TextInputConfiguration configuration,
     LayeredKeyboardController controller,
     TextEditingValue before,
-    KeyboardAction action,
+    LayeredKeyboardEvent event,
   ) {
     final after = client.currentTextEditingValue;
     if (after == null) return;
-    final capitalization = configuration.textCapitalization;
-    final movedCursor =
-        _movementIntent(action) != null ||
-        action is PageUpAction ||
-        action is PageDownAction;
-    if (!movedCursor) {
-      syncCapitalization(
-        client: client,
-        configuration: configuration,
-        controller: controller,
-      );
-      return;
-    }
-    // Moving the cursor only ever releases an automatic capital.
-    bool capitalizes(TextEditingValue value) =>
-        TextInputHandler.shouldCapitalize(
-          value,
-          textCapitalization: capitalization,
-        );
-    if (capitalizes(before) && !capitalizes(after)) controller.setShift(false);
+    final shift = handler.composer.shiftFor(
+      event,
+      before: before,
+      after: after,
+      textCapitalization: configuration.textCapitalization,
+    );
+    if (shift != null) controller.setShift(shift);
   }
 }
-
-/// The smallest delta that turns [before] into [after].
-TextEditingDelta textEditingDelta(
-  TextEditingValue before,
-  TextEditingValue after,
-) {
-  final old = before.text;
-  final text = after.text;
-  if (old == text) {
-    return TextEditingDeltaNonTextUpdate(
-      oldText: old,
-      selection: after.selection,
-      composing: after.composing,
-    );
-  }
-  final shortest = math.min(old.length, text.length);
-  var prefix = 0;
-  while (prefix < shortest &&
-      old.codeUnitAt(prefix) == text.codeUnitAt(prefix)) {
-    prefix++;
-  }
-  // Neither end of the change may split a surrogate pair.
-  if (prefix > 0 && _isHighSurrogate(old.codeUnitAt(prefix - 1))) prefix--;
-  var suffix = 0;
-  while (suffix < shortest - prefix &&
-      old.codeUnitAt(old.length - 1 - suffix) ==
-          text.codeUnitAt(text.length - 1 - suffix)) {
-    suffix++;
-  }
-  if (suffix > 0 && _isLowSurrogate(old.codeUnitAt(old.length - suffix))) {
-    suffix--;
-  }
-  final removed = TextRange(start: prefix, end: old.length - suffix);
-  final inserted = text.substring(prefix, text.length - suffix);
-  if (removed.isCollapsed) {
-    return TextEditingDeltaInsertion(
-      oldText: old,
-      textInserted: inserted,
-      insertionOffset: prefix,
-      selection: after.selection,
-      composing: after.composing,
-    );
-  }
-  if (inserted.isEmpty) {
-    return TextEditingDeltaDeletion(
-      oldText: old,
-      deletedRange: removed,
-      selection: after.selection,
-      composing: after.composing,
-    );
-  }
-  return TextEditingDeltaReplacement(
-    oldText: old,
-    replacementText: inserted,
-    replacedRange: removed,
-    selection: after.selection,
-    composing: after.composing,
-  );
-}
-
-bool _isHighSurrogate(int unit) => unit & 0xFC00 == 0xD800;
-
-bool _isLowSurrogate(int unit) => unit & 0xFC00 == 0xDC00;

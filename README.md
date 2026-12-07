@@ -203,6 +203,80 @@ formatters and `onChanged` do not run. If the controller belongs to a
 `TextField`, give the field `keyboardType: TextInputType.none` so that the
 device keyboard stays closed.
 
+## Text targets
+
+`TextTarget` is the text side of an editor. A keyboard, a composer or a
+suggestion engine reads and edits it without knowing what is behind it. Two
+adapters ship:
+
+- `TextEditingControllerTarget` edits a plain `TextEditingController`.
+- `TextInputClientTarget` edits the focused field of `LayeredKeyboardInput`
+  through its `TextInputClient`, so the field's `inputFormatters`, `onChanged`
+  and other callbacks run and its controller is never written directly.
+  `LayeredKeyboardInput.textTargetOf(context)` gives a
+  `ValueListenable<TextTarget?>` that follows focus changes.
+
+```dart
+final target = LayeredKeyboardInput.textTargetOf(context)?.value;
+target?.setComposing('hello');
+target?.commitText('hello ');
+```
+
+`TextTargetHints` describes the field: its input type, whether it is obscured
+and whether suggestions may learn from it. An editor that is not a text field
+implements `TextTarget` itself.
+
+Ranges use UTF-16 code unit offsets, like `TextEditingValue`. Text-counting
+operations such as `deleteSurrounding` count grapheme clusters, so emoji and
+combining marks are never split. An invalid selection edits at the end of the
+text; composing text is replaced by `commitText` and adjusted or cleared by
+other edits.
+
+## Input composer
+
+`InputComposer` is the pipeline between a keyboard and a `TextTarget`. It
+expands macros, keeps a composing word together, turns a double space into a
+period and asks for Shift when the next character starts a sentence.
+
+```dart
+final composer = InputComposer(
+  enableDoubleSpacePeriod: true,
+  wordComposer: MyWordComposer(),
+);
+composer.handle(event, target);
+final shift = composer.shiftFor(
+  event,
+  before: before,
+  after: target.value,
+  textCapitalization: TextCapitalization.sentences,
+);
+if (shift != null) keyboardController.setShift(shift);
+```
+
+`TextInputHandler` and `LayeredKeyboardInput` run the same composer: pass the
+handler a `wordComposer:` and it applies to both a plain controller and the
+focused field. Each key reaches the field as one update, so its formatters and
+callbacks run once. `TextTargetHints` tells the composer what the field
+accepts: obscured fields, fields with autocorrect off and non-prose input types
+such as email or number get no word work and no double-space period.
+
+A `WordComposer` replaces the word stage:
+
+```dart
+abstract interface class WordComposer {
+  bool handle(LayeredKeyboardEvent event, TextTarget target);
+  void reset();
+}
+```
+
+`handle` runs inside the pipeline's batch and returns true when it consumed the
+event. The pipeline calls `reset()` when the word ends: another field or an
+outside edit, a moved cursor, select all, undo, redo or another action that
+leaves the word. Shift, Caps Lock and layer changes keep it, so the user can
+still reach an apostrophe on the symbols layer. A dictionary word composer
+that corrects on space and reverts on an immediate backspace needs nothing
+beyond `TextTarget.setComposing`, `commitText` and `replaceRange`.
+
 ## Handling events
 
 This applies when you drive a keyboard yourself. The controller holds no text. Every interaction arrives as a
