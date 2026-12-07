@@ -101,7 +101,12 @@ class KeyboardBody extends StatelessWidget {
       child: CustomMultiChildLayout(
         delegate: KeyboardBodyLayout(geometry),
         children: [
-          for (final id in ids) LayoutId(id: id, child: _buildKey(context, id)),
+          // A pressed key repaints on its own, not with the whole keyboard.
+          for (final id in ids)
+            LayoutId(
+              id: id,
+              child: RepaintBoundary(child: _buildKey(context, id)),
+            ),
         ],
       ),
     );
