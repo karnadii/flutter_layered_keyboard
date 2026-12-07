@@ -147,6 +147,8 @@ a field, supply a keymap in `LayeredKeyboardInputOptions`.
 
 ### Fixes
 
+- A select key (Enter, Space or Select) pressed with focus navigation taps and releases the key it was pressed on. Moving focus or unfocusing before the key is lifted no longer types the newly focused key or leaves the old one pressed; a key whose widget is removed or replaced is released without a tap.
+- Scrolling inside the keyboard no longer reaches a host scroll view, so it cannot dismiss the text field or trigger other host scroll behaviour.
 - Showing a password no longer changes the keymap, layer or keyboard height.
 - Switching back from the device keyboard waits for its viewport inset to
   clear, so the app keyboard is laid out against the restored viewport instead

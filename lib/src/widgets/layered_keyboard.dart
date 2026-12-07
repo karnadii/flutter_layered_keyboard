@@ -616,20 +616,28 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           if (split.scrolling.size.height >
                               split.scrollingViewportHeight) {
                             scrolling =
-                                NotificationListener<ScrollStartNotification>(
+                                NotificationListener<ScrollNotification>(
                                   onNotification: (notification) {
-                                    final details = notification.dragDetails;
-                                    if (details != null &&
-                                        notification.metrics.maxScrollExtent >
-                                            0) {
-                                      final pointer = _gridPointerAt(
-                                        details.globalPosition,
-                                      );
-                                      if (pointer != null) {
-                                        _keyPressOwner.cancelForScroll(pointer);
+                                    if (notification
+                                        is ScrollStartNotification) {
+                                      final details = notification.dragDetails;
+                                      if (details != null &&
+                                          notification.metrics.maxScrollExtent >
+                                              0) {
+                                        final pointer = _gridPointerAt(
+                                          details.globalPosition,
+                                        );
+                                        if (pointer != null) {
+                                          _keyPressOwner.cancelForScroll(
+                                            pointer,
+                                          );
+                                        }
                                       }
                                     }
-                                    return false;
+                                    // The keyboard's scrolling is private: a
+                                    // host scroll view must not dismiss its
+                                    // field or react to it.
+                                    return true;
                                   },
                                   child: SingleChildScrollView(
                                     child: Listener(

@@ -328,6 +328,37 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('grid scrolling does not reach a host listener', (
+      tester,
+    ) async {
+      final seen = <ScrollNotification>[];
+      final controller = LayeredKeyboardController(keymap: _pinnedKeymap());
+      addTearDown(controller.dispose);
+      await pumpHosted(
+        tester,
+        NotificationListener<ScrollNotification>(
+          onNotification: (notification) {
+            seen.add(notification);
+            return false;
+          },
+          child: LayeredKeyboard(
+            controller: controller,
+            theme: KeyboardThemes.gboardLight,
+            feedback: KeyboardFeedback.none,
+            height: 150,
+          ),
+        ),
+      );
+
+      await _scroll(tester, 'q');
+
+      expect(
+        seen,
+        isEmpty,
+        reason: 'a host scroll view must not react to the keyboard scrolling',
+      );
+    });
+
     testWidgets('a tap after scrolling hits the key where it is now', (
       tester,
     ) async {
