@@ -217,6 +217,9 @@ The pipeline between the controller and the target is in place:
   `TextTarget.externalChanges`.
 - A composing word is extended by typing and shortened by Backspace, instead
   of every edit clearing the composing range.
+- A `WordComposer` can replace the word stage, for a dictionary, an input
+  method or an autocorrect policy. The pipeline decides when it may run (no
+  obscured or non-prose fields) and when to reset it.
 - A test-only dictionary word composer proves the contract: it composes the
   current word, commits a correction on space and reverts it on an immediate
   backspace, using only the public `TextTarget` members.

@@ -239,7 +239,10 @@ expands macros, keeps a composing word together, turns a double space into a
 period and asks for Shift when the next character starts a sentence.
 
 ```dart
-final composer = InputComposer(enableDoubleSpacePeriod: true);
+final composer = InputComposer(
+  enableDoubleSpacePeriod: true,
+  wordComposer: MyWordComposer(),
+);
 composer.handle(event, target);
 final shift = composer.shiftFor(
   event,
@@ -250,18 +253,29 @@ final shift = composer.shiftFor(
 if (shift != null) keyboardController.setShift(shift);
 ```
 
-`TextInputHandler` and `LayeredKeyboardInput` run the same composer. Each key
-reaches the field as one update, so its formatters and callbacks run once.
-`TextTargetHints` tells the composer what the field accepts: obscured fields,
-fields with autocorrect off and non-prose input types such as email or number
-never get the double-space period.
+`TextInputHandler` and `LayeredKeyboardInput` run the same composer: pass the
+handler a `wordComposer:` and it applies to both a plain controller and the
+focused field. Each key reaches the field as one update, so its formatters and
+callbacks run once. `TextTargetHints` tells the composer what the field
+accepts: obscured fields, fields with autocorrect off and non-prose input types
+such as email or number get no word work and no double-space period.
 
-A word composer, an input method for dead keys or transliteration, or a
-suggestion engine builds on the same pieces. `TextTarget.setComposing` shows a
-composing range, `commitText` accepts it, and `externalChanges` says when the
-field changed elsewhere so the composer starts over. A dictionary word
-composer that corrects on space and reverts on an immediate backspace needs
-nothing beyond that public contract.
+A `WordComposer` replaces the word stage:
+
+```dart
+abstract interface class WordComposer {
+  bool handle(LayeredKeyboardEvent event, TextTarget target);
+  void reset();
+}
+```
+
+`handle` runs inside the pipeline's batch and returns true when it consumed the
+event. The pipeline calls `reset()` when the word ends: another field or an
+outside edit, a moved cursor, select all, undo, redo or another action that
+leaves the word. Shift, Caps Lock and layer changes keep it, so the user can
+still reach an apostrophe on the symbols layer. A dictionary word composer
+that corrects on space and reverts on an immediate backspace needs nothing
+beyond `TextTarget.setComposing`, `commitText` and `replaceRange`.
 
 ## Handling events
 

@@ -5,6 +5,10 @@
   period and hints when Shift should be on. `TextInputHandler` and
   `LayeredKeyboardInput` run the same pipeline, and each key reaches the field
   as one batched update, so formatters and callbacks run once.
+- `WordComposer`, a pluggable word stage for `InputComposer` and
+  `TextInputHandler` (`wordComposer:`). The pipeline only calls it for fields
+  that allow word work and resets it when a word ends, so a host can add a
+  dictionary, an input method or an autocorrect policy.
 - Text edits no longer clear the composing range. They shift it, or clear it
   only when the edit overlaps it.
 - `TextTargetHints.isAutocorrectEnabled` says whether a field wants its words
