@@ -150,9 +150,10 @@ a field, supply a keymap in `LayeredKeyboardInputOptions`.
   scrolls when the keyboard is too short. Pinned rows share the controller,
   theme scaling, feedback, focus navigation, press previews and alternates
   popups with the grid; a drag that scrolls types nothing, while taps, long
-  presses, key repeat and the spacebar trackpad still work. The key area keeps
-  one tree shape across layers, so a held key survives a switch between pinned
-  and unpinned rows or between a grid that fits and one that scrolls.
+  presses, key repeat and the spacebar trackpad still work. A held key in the
+  grid keeps working when the layer gains or loses pinned rows, or the grid
+  starts or stops scrolling. A key that moves between the grid and the pinned
+  rows stops repeating and does not tap, and is released when the finger lifts.
 - Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
   shown as text.
 

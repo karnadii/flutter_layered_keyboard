@@ -25,10 +25,8 @@ In 0.2.0:
   layer, keymap and layout changes.
 - A read-only pressed-key set on the controller, shared by the keyboard and
   hosted standalone keys.
-- Pinned action rows below a vertically scrolling key grid, with one key tree
-  across layers so a press survives a switch.
-- `TextTarget` and its adapters, `InputComposer` and `WordComposer`, with a
-  lifecycle for the composer's target listener.
+- Pinned action rows below a vertically scrolling key grid.
+- `TextTarget` and its adapters, `InputComposer` and `WordComposer`.
 - Built-in layouts chosen from the field type, with a replaceable resolver slot
   for each one.
 - Key rectangle tests for every built-in keymap at three widths, recorded in

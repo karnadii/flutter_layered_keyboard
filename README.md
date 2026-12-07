@@ -502,8 +502,9 @@ types nothing, and only the finger that scrolls gives up its press, at once:
 its key stops looking pressed and a held layer pops without waiting for the
 lift. A key held by another finger, in a pinned row or elsewhere in the grid,
 keeps working. A tap, long press, key repeat and the spacebar trackpad still
-work. Every layer builds the same key tree, so a press survives a switch to or
-from pinned rows and between a grid that fits and one that scrolls.
+work. A held key in the grid keeps working when the layer gains or loses pinned
+rows, or the grid starts or stops scrolling. A key that moves between the grid
+and the pinned rows stops repeating and does not tap, and is released when the finger lifts.
 
 ## Toolbar
 

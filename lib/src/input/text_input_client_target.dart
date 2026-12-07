@@ -14,9 +14,8 @@ import 'text_target_editing.dart';
 /// the field is never written directly.
 ///
 /// `LayeredKeyboardInput` owns one for the focused field and exposes it with
-/// `LayeredKeyboardInput.maybeOf(context)?.textTarget`. External changes are
-/// fed in by that widget; a host using this adapter directly calls
-/// [updateExternalValue] when the field changes outside the target.
+/// `LayeredKeyboardInput.maybeOf(context)?.textTarget`, and feeds it the
+/// changes made to the field outside the target.
 class TextInputClientTarget with TextTargetEditing {
   /// Edits [client], whose configuration is [configuration].
   ///
