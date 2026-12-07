@@ -36,6 +36,17 @@ mixin TextTargetEditing implements TextTarget {
     }
   }
 
+  /// Writes what an open [batch] has edited so far.
+  ///
+  /// An action must see the text typed before it, so adapters call this first.
+  void flushBatch() {
+    final pending = _batchValue;
+    if (pending == null) return;
+    writeValue(pending);
+    // The field may have formatted the value.
+    _batchValue = readValue();
+  }
+
   @override
   void commitText(String text) {
     if (isDisposed) return;

@@ -74,6 +74,8 @@ abstract interface class TextTarget {
 
   /// Performs the field's action, such as moving to the next field or
   /// searching.
+  ///
+  /// Inside a [batch], the edits made so far reach the field first.
   void performAction(TextInputAction action);
 
   /// Runs [edits] and tells the field once at the end.

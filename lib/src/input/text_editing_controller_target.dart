@@ -76,6 +76,7 @@ class TextEditingControllerTarget with TextTargetEditing {
   @override
   void performAction(TextInputAction action) {
     if (_disposed) return;
+    flushBatch();
     onAction?.call(action);
   }
 

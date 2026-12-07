@@ -109,6 +109,7 @@ class TextInputClientTarget with TextTargetEditing {
   @override
   void performAction(TextInputAction action) {
     if (_disposed) return;
+    flushBatch();
     _client.performAction(action);
   }
 

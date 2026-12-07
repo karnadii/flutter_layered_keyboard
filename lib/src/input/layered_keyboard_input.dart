@@ -326,7 +326,6 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _visible.dispose();
     _height.dispose();
     _setClientTarget(null);
-    _textTarget.value = null;
     _textTarget.dispose();
     _ownController?.dispose();
     super.dispose();
