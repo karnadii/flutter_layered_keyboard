@@ -17,6 +17,11 @@ const _row2 = [
   KeyBinding(action: KeyboardAction.character('r'), label: 'r'),
 ];
 const _pin = KeyBinding(action: KeyboardAction.enter(), label: 'pin');
+const _tallGrid = [_row0, _row1, _row2, _row2, _row2, _row2];
+const _pinDelete = KeyBinding(
+  action: KeyboardAction.backspace(),
+  label: 'pinDel',
+);
 
 KeyboardKeymap _pinnedKeymap({
   int pinnedRowCount = 1,
@@ -169,6 +174,157 @@ void main() {
         isEmpty,
       );
       await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('scrolling the grid leaves a held pinned key repeating', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, _pinnedKeymap(pinned: _pinDelete));
+      final held = await tester.startGesture(
+        tester.getCenter(_key('pinDel')),
+        pointer: 1,
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      final repeatsBefore = harness.count(LayeredKeyboardEventType.keyRepeat);
+      expect(repeatsBefore, greaterThan(0));
+
+      // A second finger scrolls the grid; the pinned press is not part of it.
+      final scroll = await tester.startGesture(
+        tester.getCenter(_key('q')),
+        pointer: 9,
+      );
+      await scroll.moveBy(const Offset(0, -30));
+      await tester.pump();
+      await scroll.moveBy(const Offset(0, -30));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        harness.count(LayeredKeyboardEventType.keyRepeat),
+        greaterThan(repeatsBefore),
+        reason: 'the pinned key is not the pointer that scrolls',
+      );
+
+      await held.up();
+      await scroll.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('scrolling the grid keeps a pinned key tap', (tester) async {
+      final harness = await _pump(tester, _pinnedKeymap());
+      final held = await tester.startGesture(
+        tester.getCenter(_key('pin')),
+        pointer: 1,
+      );
+      await tester.pump();
+
+      final scroll = await tester.startGesture(
+        tester.getCenter(_key('q')),
+        pointer: 9,
+      );
+      await scroll.moveBy(const Offset(0, -30));
+      await tester.pump();
+      await scroll.moveBy(const Offset(0, -30));
+      await tester.pump();
+      await scroll.up();
+      await tester.pump();
+
+      await held.up();
+      await tester.pumpAndSettle();
+
+      expect(
+        harness.events.where(
+          (event) =>
+              event.type == LayeredKeyboardEventType.keyTap &&
+              identical(event.key, _pin),
+        ),
+        hasLength(1),
+        reason: 'the pinned press is not cancelled by another pointer',
+      );
+    });
+
+    testWidgets('a second finger in the grid does not cancel a held key', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, _pinnedKeymap());
+      final held = await tester.startGesture(
+        tester.getCenter(_key('del')),
+        pointer: 1,
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      final repeatsBefore = harness.count(LayeredKeyboardEventType.keyRepeat);
+      expect(repeatsBefore, greaterThan(0));
+
+      final scroll = await tester.startGesture(
+        tester.getCenter(_key('q')),
+        pointer: 9,
+      );
+      await scroll.moveBy(const Offset(0, -30));
+      await tester.pump();
+      await scroll.moveBy(const Offset(0, -30));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        harness.count(LayeredKeyboardEventType.keyRepeat),
+        greaterThan(repeatsBefore),
+        reason: 'only the pointer that scrolls gives up its press',
+      );
+
+      await held.up();
+      await scroll.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('typing on pinned keys works during a fling', (tester) async {
+      final harness = await _pump(tester, _pinnedKeymap(grid: _tallGrid));
+      await tester.fling(_key('q'), const Offset(0, -100), 1200);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(
+        _scrollPosition(tester).isScrollingNotifier.value,
+        isTrue,
+        reason: 'the grid is still flinging',
+      );
+      harness.events.clear();
+
+      for (var i = 0; i < 3; i++) {
+        await tester.tap(_key('pin'));
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+
+      expect(
+        harness.events.where(
+          (event) =>
+              event.type == LayeredKeyboardEventType.keyTap &&
+              identical(event.key, _pin),
+        ),
+        hasLength(3),
+        reason: 'the pinned row is outside the scrolling area',
+      );
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a tap on the grid during a fling stops it and types nothing', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, _pinnedKeymap(grid: _tallGrid));
+      await tester.fling(_key('q'), const Offset(0, -100), 1200);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(_scrollPosition(tester).isScrollingNotifier.value, isTrue);
+      harness.events.clear();
+
+      await tester.tapAt(tester.getCenter(find.byType(SingleChildScrollView)));
+      await tester.pump();
+
+      expect(
+        harness.events.where(
+          (event) => event.type == LayeredKeyboardEventType.keyTap,
+        ),
+        isEmpty,
+        reason: 'a tap while the grid flings only stops the fling',
+      );
+      expect(_scrollPosition(tester).isScrollingNotifier.value, isFalse);
       await tester.pumpAndSettle();
     });
 

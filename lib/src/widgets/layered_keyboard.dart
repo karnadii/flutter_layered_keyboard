@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -215,6 +216,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   /// The keyboard-level owner of pointer bindings, shared by every key below.
   final KeyPressOwner _keyPressOwner = KeyPressOwner();
 
+  /// Where each pointer down in the scrolling key area is, by pointer.
+  ///
+  /// The scroll notification names no pointer, so a drag is matched to its
+  /// pointer by position. Only pointers that started in the grid are here: a
+  /// press in a pinned row is never part of the scroll.
+  final Map<int, Offset> _gridPointerPositions = {};
+
   @override
   void initState() {
     super.initState();
@@ -319,6 +327,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _animationController.dispose();
     _focusNode.dispose();
     _keyPressOwner.dispose();
+    _gridPointerPositions.clear();
     super.dispose();
   }
 
@@ -421,6 +430,25 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
             event.type == LayeredKeyboardEventType.keyRepeat)) {
       _revealCursor();
     }
+  }
+
+  /// The pointer down in the scrolling grid at [position], if any.
+  ///
+  /// A drag start names no pointer, only where it started. The tracking
+  /// listener has already seen the same event, so the positions match;
+  /// touch slop covers any rounding between the two.
+  int? _gridPointerAt(Offset position) {
+    int? nearest;
+    var best = double.infinity;
+    for (final entry in _gridPointerPositions.entries) {
+      final distance = (entry.value - position).distance;
+      if (distance == 0) return entry.key;
+      if (distance < best) {
+        best = distance;
+        nearest = entry.key;
+      }
+    }
+    return best <= kTouchSlop ? nearest : null;
   }
 
   Color _getTonalColor(Color base) {
@@ -590,15 +618,38 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                             scrolling =
                                 NotificationListener<ScrollStartNotification>(
                                   onNotification: (notification) {
-                                    if (notification.dragDetails != null &&
+                                    final details = notification.dragDetails;
+                                    if (details != null &&
                                         notification.metrics.maxScrollExtent >
                                             0) {
-                                      _keyPressOwner.cancelForScroll();
+                                      final pointer = _gridPointerAt(
+                                        details.globalPosition,
+                                      );
+                                      if (pointer != null) {
+                                        _keyPressOwner.cancelForScroll(pointer);
+                                      }
                                     }
                                     return false;
                                   },
                                   child: SingleChildScrollView(
-                                    child: scrolling,
+                                    child: Listener(
+                                      behavior: HitTestBehavior.translucent,
+                                      onPointerDown: (event) =>
+                                          _gridPointerPositions[event.pointer] =
+                                              event.position,
+                                      onPointerMove: (event) =>
+                                          _gridPointerPositions[event.pointer] =
+                                              event.position,
+                                      onPointerUp: (event) =>
+                                          _gridPointerPositions.remove(
+                                            event.pointer,
+                                          ),
+                                      onPointerCancel: (event) =>
+                                          _gridPointerPositions.remove(
+                                            event.pointer,
+                                          ),
+                                      child: scrolling,
+                                    ),
                                   ),
                                 );
                           }

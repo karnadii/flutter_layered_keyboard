@@ -51,14 +51,14 @@ class KeyPressOwner {
     _sessions[event.pointer]?.handlePointerCancel(event);
   }
 
-  /// Stops what the presses would type because a key area started scrolling.
+  /// Stops what the press of [pointer] would type because it started a scroll.
   ///
-  /// Every pointer keeps its session and still gets exactly one release when
-  /// it lifts; the presses stop repeating, tracking and showing popups.
-  void cancelForScroll() {
-    for (final session in sessions) {
-      session.cancelForScroll();
-    }
+  /// Only the pointer that scrolls gives up its press. A key held by another
+  /// pointer, in a pinned row or under a second finger, keeps repeating,
+  /// tracking and tapping; its session is not touched. The scrolling pointer
+  /// keeps its session too and still gets exactly one release when it lifts.
+  void cancelForScroll(int pointer) {
+    _sessions[pointer]?.cancelForScroll();
   }
 
   void _remove(KeyPressSession session) {

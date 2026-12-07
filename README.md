@@ -493,8 +493,10 @@ Give `LayeredKeyboard` a height smaller than the rows and the grid scrolls in
 the space that is left, keeping its natural key height instead of shrinking.
 The pinned rows share the layer's bindings, scaled theme, feedback, focus
 order, press previews and alternates popups with the grid. A drag that scrolls
-types nothing; a tap, long press, key repeat and the spacebar trackpad still
-work. A layer without pinned rows renders exactly as before.
+types nothing, and only the finger that scrolls gives up its press: a key held
+by another finger, in a pinned row or elsewhere in the grid, keeps working. A
+tap, long press, key repeat and the spacebar trackpad still work. A layer
+without pinned rows renders exactly as before.
 
 ## Toolbar
 

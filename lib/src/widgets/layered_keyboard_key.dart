@@ -87,6 +87,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   LayeredKeyboardController get _controller => _scope.controller;
 
+  /// The theme the gesture handler gets.
+  ///
+  /// It only reads popup colors and [KeyboardPopupTheme.gapAboveKey], which
+  /// [KeyboardTheme.scaled] never changes, so the widget theme as given is
+  /// enough; the key's own metrics use [_effectiveTheme].
   KeyboardTheme get _baseTheme => widget.theme ?? _scope.theme;
 
   bool get _isActionKey {
