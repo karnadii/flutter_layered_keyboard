@@ -19,6 +19,9 @@
 - On web, the browser's visual viewport is reset when the app keyboard takes
   over, so a mobile browser's focus scroll cannot leave the keyboard near the
   top of the screen.
+- Touch ownership moved to the keyboard: a pointer stays bound to the key it
+  pressed, across layer, keymap and layout changes, and gets exactly one
+  release. A relayout under a held finger no longer cancels the press.
 
 Breaking changes:
 
