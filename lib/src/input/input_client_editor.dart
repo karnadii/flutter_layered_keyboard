@@ -87,6 +87,8 @@ class InputClientEditor {
         // A multiline field expects the keyboard to type the line break.
         if (configuration.inputAction == TextInputAction.newline) {
           _edit(client, configuration, event, target);
+        } else {
+          handler.composer.reset();
         }
         client.performAction(configuration.inputAction);
       case UndoAction():

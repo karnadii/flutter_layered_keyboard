@@ -1,9 +1,10 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../input/word_composer.dart';
 import 'input_harness.dart';
+import 'word_composer.dart';
 
 LayeredKeyboardEvent charEvent(String value) => LayeredKeyboardEvent(
   type: LayeredKeyboardEventType.keyTap,
@@ -18,126 +19,147 @@ LayeredKeyboardEvent actionEvent(KeyboardAction action) => LayeredKeyboardEvent(
   layerName: 'default',
 );
 
+/// Records every value a formatter is given.
+class _RecordingFormatter extends TextInputFormatter {
+  final List<TextEditingValue> seen = [];
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    seen.add(newValue);
+    return newValue;
+  }
+}
+
 void main() {
-  group('WordComposer on a controller target', () {
+  group('DictionaryWordComposer in TextInputHandler', () {
     late TextEditingController controller;
-    late TextEditingControllerTarget target;
-    late WordComposer words;
+    late DictionaryWordComposer words;
+    late TextInputHandler handler;
 
     setUp(() {
       controller = TextEditingController();
-      target = TextEditingControllerTarget(controller);
-      words = WordComposer(target);
+      words = DictionaryWordComposer();
+      handler = TextInputHandler(wordComposer: words);
     });
 
-    tearDown(() async {
-      await words.dispose();
-      target.dispose();
-      controller.dispose();
-    });
+    tearDown(() => controller.dispose());
 
     void type(String text) {
       for (final value in text.split('')) {
-        words.type(charEvent(value));
+        handler.applyEventToController(controller, charEvent(value));
       }
     }
+
+    void tap(KeyboardAction action) =>
+        handler.applyEventToController(controller, actionEvent(action));
 
     test('composes the current word', () {
       type('teh');
       expect(controller.text, 'teh');
       expect(controller.value.composing, const TextRange(start: 0, end: 3));
+      expect(words.handled, 3);
     });
 
     test('space commits a correction', () {
       type('teh');
-      words.type(actionEvent(const KeyboardAction.space()));
+      tap(const KeyboardAction.space());
       expect(controller.text, 'the ');
       expect(controller.value.composing, TextRange.empty);
     });
 
     test('an immediate backspace reverts the correction', () {
       type('teh');
-      words.type(actionEvent(const KeyboardAction.space()));
-      words.type(actionEvent(const KeyboardAction.backspace()));
+      tap(const KeyboardAction.space());
+      tap(const KeyboardAction.backspace());
       expect(controller.text, 'teh');
-      expect(words.word, isEmpty);
     });
 
     test('a later backspace deletes instead of reverting', () {
       type('teh');
-      words.type(actionEvent(const KeyboardAction.space()));
+      tap(const KeyboardAction.space());
       type('x');
-      words.type(actionEvent(const KeyboardAction.backspace()));
+      tap(const KeyboardAction.backspace());
       expect(controller.text, 'the ');
     });
 
-    test('a word that is already right is committed as typed', () {
-      type('the');
-      words.type(actionEvent(const KeyboardAction.space()));
-      expect(controller.text, 'the ');
+    test('Shift and layer changes keep the word', () {
+      type('t');
+      final resets = words.resets;
+      tap(const KeyboardAction.shift());
+      tap(const KeyboardAction.layerTo('symbols'));
+      type('e');
+      expect(words.word, 'te');
+      expect(words.resets, resets);
     });
 
-    test('an outside edit forgets the word', () async {
+    test('a cursor move ends the word', () {
+      type('te');
+      tap(const KeyboardAction.arrowLeft());
+      expect(words.word, isEmpty);
+      expect(words.resets, greaterThan(0));
+    });
+
+    test('select all, undo and redo end the word', () {
+      for (final action in const [
+        KeyboardAction.selectAll(),
+        KeyboardAction.undo(),
+        KeyboardAction.redo(),
+      ]) {
+        type('te');
+        tap(action);
+        expect(words.word, isEmpty, reason: '$action');
+      }
+    });
+
+    test('an outside edit ends the word', () {
       type('te');
       controller.value = const TextEditingValue(
         text: 'other',
         selection: TextSelection.collapsed(offset: 5),
       );
-      await pumpEventQueue();
-      expect(words.word, isEmpty);
-      expect(controller.text, 'other');
+      type('x');
+      expect(words.word, 'x');
+      expect(controller.text, 'otherx');
     });
 
-    test('a field that goes away starts the next one fresh', () async {
+    test('resetComposer ends the word, as on a focus change', () {
       type('te');
-      expect(words.word, 'te');
-
-      // The target of the old field is disposed when focus moves.
-      target.dispose();
-      await pumpEventQueue();
+      handler.resetComposer();
       expect(words.word, isEmpty);
-
-      final nextController = TextEditingController();
-      addTearDown(nextController.dispose);
-      final nextTarget = TextEditingControllerTarget(nextController);
-      addTearDown(nextTarget.dispose);
-      final next = WordComposer(nextTarget);
-      addTearDown(next.dispose);
-      next.type(charEvent('x'));
-      expect(next.word, 'x');
-      expect(nextController.text, 'x');
     });
   });
 
-  group('WordComposer on the focused field', () {
-    testWidgets('composes, commits and reverts through the public target', (
-      tester,
-    ) async {
-      final controller = TextEditingController();
-      late WordComposer words;
+  group('DictionaryWordComposer in LayeredKeyboardInput', () {
+    Future<void> pumpField(
+      WidgetTester tester, {
+      required TextEditingController controller,
+      required DictionaryWordComposer words,
+      required Widget field,
+    }) async {
       await tester.pumpWidget(
         inputApp(
-          onKey: (event, details) {
-            if (event.type != LayeredKeyboardEventType.keyTap) return false;
-            final action = event.effectiveAction;
-            if (action is CharacterAction ||
-                action is SpaceAction ||
-                action is BackspaceAction) {
-              words.type(event);
-              return true;
-            }
-            return false;
-          },
-          body: TextField(controller: controller),
+          textInputHandler: TextInputHandler(wordComposer: words),
+          body: field,
         ),
       );
       await focusField(tester);
-      words = WordComposer(
-        LayeredKeyboardInput.textTargetOf(
-          tester.element(find.byType(TextField)),
-        )!.value!,
+    }
+
+    testWidgets('composes, corrects and reverts in a real field', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      final words = DictionaryWordComposer();
+      final formatter = _RecordingFormatter();
+      await pumpField(
+        tester,
+        controller: controller,
+        words: words,
+        field: TextField(controller: controller, inputFormatters: [formatter]),
       );
-      addTearDown(words.dispose);
 
       await press(tester, charKey('t'));
       await press(tester, charKey('e'));
@@ -150,6 +172,48 @@ void main() {
 
       await press(tester, actionKey<BackspaceAction>());
       expect(controller.text, 'teh');
+      expect(formatter.seen, isNotEmpty);
+    });
+
+    testWidgets('an obscured field never gets word work', (tester) async {
+      final controller = TextEditingController();
+      final words = DictionaryWordComposer();
+      await pumpField(
+        tester,
+        controller: controller,
+        words: words,
+        field: TextField(controller: controller, obscureText: true),
+      );
+
+      await press(tester, charKey('t'));
+      await press(tester, charKey('e'));
+      await press(tester, charKey('h'));
+      await press(tester, actionKey<SpaceAction>());
+
+      expect(words.handled, 0);
+      expect(controller.text, 'teh ');
+    });
+
+    testWidgets('an email field never gets word work', (tester) async {
+      final controller = TextEditingController();
+      final words = DictionaryWordComposer();
+      await pumpField(
+        tester,
+        controller: controller,
+        words: words,
+        field: TextField(
+          controller: controller,
+          keyboardType: TextInputType.emailAddress,
+        ),
+      );
+
+      await press(tester, charKey('t'));
+      await press(tester, charKey('e'));
+      await press(tester, charKey('h'));
+      await press(tester, actionKey<SpaceAction>());
+
+      expect(words.handled, 0);
+      expect(controller.text, 'teh ');
     });
   });
 }

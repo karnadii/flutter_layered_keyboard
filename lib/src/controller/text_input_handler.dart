@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../composer/composer_rules.dart';
 import '../composer/input_composer.dart';
 import '../composer/macro_expansion.dart';
+import '../composer/word_composer.dart';
 import '../input/text_target.dart';
 import '../input/text_target_editing.dart';
 import '../models/keyboard_action.dart';
@@ -35,11 +36,14 @@ class TextInputHandler {
   /// Creates a handler.
   ///
   /// [tabSize] is limited to the range 1 to 8. [clock] replaces
-  /// [DateTime.now] for the double-space timing, for tests.
+  /// [DateTime.now] for the double-space timing, for tests. [wordComposer]
+  /// replaces the default word stage, also when the handler is given to
+  /// `LayeredKeyboardInput`.
   TextInputHandler({
     this.useSpacesForTab = false,
     int tabSize = 4,
     this.enableDoubleSpacePeriod = false,
+    this.wordComposer,
     DateTime Function()? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _clock = clock ?? DateTime.now;
@@ -53,16 +57,26 @@ class TextInputHandler {
   /// Whether tapping space twice after a word types a period and a space.
   final bool enableDoubleSpacePeriod;
 
+  /// The word stage of the composer, or null for the default one.
+  ///
+  /// It only runs for fields that allow word work, and is reset when a word
+  /// ends. See [WordComposer].
+  final WordComposer? wordComposer;
+
   final DateTime Function() _clock;
 
   // One target for every value-only call, so the composer keeps its pending
   // state between them.
   final _MemoryTextTarget _valueTarget = _MemoryTextTarget();
 
+  // What the last value-only call left, to spot edits from outside between them.
+  TextEditingValue? _lastProcessed;
+
   late final InputComposer _composer = InputComposer(
     enableDoubleSpacePeriod: enableDoubleSpacePeriod,
     useSpacesForTab: useSpacesForTab,
     tabSize: tabSize,
+    wordComposer: wordComposer,
     clock: _clock,
   );
 
@@ -73,9 +87,10 @@ class TextInputHandler {
   @internal
   InputComposer get composer => _composer;
 
-  /// Forgets a pending double-space, as when another field is focused.
+  /// Forgets the pending double-space and the current word, as when another
+  /// field is focused.
   @internal
-  void resetDoubleSpace() => _composer.reset();
+  void resetComposer() => _composer.reset();
 
   /// The result of typing [event] into [value].
   ///
@@ -101,7 +116,7 @@ class TextInputHandler {
     UndoHistoryController? undoController,
   }) {
     final action = event.effectiveAction;
-    if (_typesSomething(event) &&
+    if (typesSomething(event) &&
         (action is UndoAction || action is RedoAction)) {
       _composer.reset();
       action is UndoAction ? undoController?.undo() : undoController?.redo();
@@ -136,30 +151,36 @@ class TextInputHandler {
     Object? stateKey,
     bool? enableDoubleSpacePeriod,
   }) {
-    if (!_typesSomething(event)) return value;
+    if (!typesSomething(event)) return value;
+    // A value the handler did not leave means the field changed elsewhere.
+    if (_lastProcessed != null && value != _lastProcessed) {
+      _composer.reset();
+    }
     var current = value;
     for (final step in expandMacroSequence(event)) {
       final action = step.effectiveAction;
+      _valueTarget.setValue(current);
       if (action is SelectAllAction) {
+        // The composer resets the word and punctuation state; selecting is
+        // the caller's job.
+        _composer.handle(step, _valueTarget, stateKey: stateKey);
         current = current.copyWith(
           selection: TextSelection(
             baseOffset: 0,
             extentOffset: current.text.length,
           ),
         );
-        _composer.reset();
         continue;
       }
       if (isCursorMovementAction(action)) {
+        _composer.handle(step, _valueTarget, stateKey: stateKey);
         current = _moveCursor(current, action);
-        _composer.reset();
         continue;
       }
-      if (_isNonEditingAction(action)) {
-        _composer.reset();
+      if (isNonEditingAction(action)) {
+        _composer.handle(step, _valueTarget, stateKey: stateKey);
         continue;
       }
-      _valueTarget.setValue(current);
       _composer.handle(
         step,
         _valueTarget,
@@ -168,6 +189,7 @@ class TextInputHandler {
       );
       current = _valueTarget.value;
     }
+    _lastProcessed = current;
     return current;
   }
 
@@ -252,27 +274,6 @@ class TextInputHandler {
 
     return value.copyWith(selection: TextSelection.collapsed(offset: cursor));
   }
-
-  static bool _typesSomething(LayeredKeyboardEvent event) =>
-      event.type == LayeredKeyboardEventType.keyTap ||
-      event.type == LayeredKeyboardEventType.keyRepeat;
-
-  static bool _isNonEditingAction(KeyboardAction action) =>
-      action is ShiftAction ||
-      action is CapsLockAction ||
-      action is ModifierAction ||
-      action is LayerToAction ||
-      action is LayerMomentaryAction ||
-      action is LayerToggleAction ||
-      action is LayerStickyAction ||
-      action is TransparentAction ||
-      action is HoldTapAction ||
-      action is NoopAction ||
-      action is SpacerAction ||
-      action is CustomAction ||
-      action is UndoAction ||
-      action is RedoAction ||
-      action is DismissKeyboardAction;
 
   static int _lineStart(String text, int position) {
     final pos = position.clamp(0, text.length);

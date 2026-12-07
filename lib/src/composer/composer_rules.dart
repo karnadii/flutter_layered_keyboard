@@ -1,6 +1,13 @@
 import 'package:flutter/services.dart';
 
+import '../input/text_target.dart';
 import '../models/keyboard_action.dart';
+import '../models/layered_keyboard_event.dart';
+
+/// Whether [event] types something.
+bool typesSomething(LayeredKeyboardEvent event) =>
+    event.type == LayeredKeyboardEventType.keyTap ||
+    event.type == LayeredKeyboardEventType.keyRepeat;
 
 /// Whether [action] moves the cursor without editing text.
 bool isCursorMovementAction(KeyboardAction action) =>
@@ -12,6 +19,59 @@ bool isCursorMovementAction(KeyboardAction action) =>
     action is EndAction ||
     action is PageUpAction ||
     action is PageDownAction;
+
+/// Whether [action] does not edit text by itself.
+bool isNonEditingAction(KeyboardAction action) =>
+    action is ShiftAction ||
+    action is CapsLockAction ||
+    action is ModifierAction ||
+    action is LayerToAction ||
+    action is LayerMomentaryAction ||
+    action is LayerToggleAction ||
+    action is LayerStickyAction ||
+    action is TransparentAction ||
+    action is HoldTapAction ||
+    action is NoopAction ||
+    action is SpacerAction ||
+    action is CustomAction ||
+    action is UndoAction ||
+    action is RedoAction ||
+    action is DismissKeyboardAction;
+
+/// Whether [action] leaves a word in progress alone.
+///
+/// Shift, Caps Lock, modifiers and layer changes do not end a word: the user
+/// may still be typing it, or reaching for an apostrophe on another layer.
+bool keepsWord(KeyboardAction action) =>
+    action is ShiftAction ||
+    action is CapsLockAction ||
+    action is ModifierAction ||
+    action is LayerToAction ||
+    action is LayerMomentaryAction ||
+    action is LayerToggleAction ||
+    action is LayerStickyAction ||
+    action is TransparentAction ||
+    action is HoldTapAction ||
+    action is NoopAction ||
+    action is SpacerAction;
+
+/// Whether [hints] allow word work: composing, suggestions and corrections.
+///
+/// Obscured fields, fields that turned autocorrect off and non-prose input
+/// types such as email or number must not have their words touched. The
+/// double-space period uses the same rule.
+bool allowsWordWork(TextTargetHints hints) {
+  if (hints.isObscured || !hints.isAutocorrectEnabled) return false;
+  final index = hints.inputType.index;
+  return index != TextInputType.emailAddress.index &&
+      index != TextInputType.url.index &&
+      index != TextInputType.webSearch.index &&
+      index != TextInputType.number.index &&
+      index != TextInputType.phone.index &&
+      index != TextInputType.datetime.index &&
+      index != TextInputType.twitter.index &&
+      index != TextInputType.visiblePassword.index;
+}
 
 /// Whether the next character typed into [value] should be a capital.
 bool shouldCapitalizeAt(

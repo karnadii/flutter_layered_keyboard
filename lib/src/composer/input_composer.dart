@@ -9,6 +9,7 @@ import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'composer_rules.dart';
 import 'macro_expansion.dart';
+import 'word_composer.dart';
 
 /// The input composer pipeline between a keyboard and a [TextTarget].
 ///
@@ -16,39 +17,51 @@ import 'macro_expansion.dart';
 ///
 /// 1. **Macro expansion**: a [MacroSequenceAction] becomes its steps, so the
 ///    rest of the pipeline sees one action at a time.
-/// 2. **Word**: an active composing range is extended by typing and shortened
-///    by Backspace, which is what a word composer or an input method needs.
+/// 2. **Word**: a [WordComposer] owns the word being typed. The default one
+///    extends an active composing range by typing and shortens it by
+///    Backspace; a host can plug in a dictionary, an input method or an
+///    autocorrect policy instead.
 /// 3. **Punctuation**: two spaces after a word become a period and a space.
 /// 4. **Auto-capitalization**: [shiftFor] says whether Shift should be on.
 ///
 /// The composer edits through [TextTarget], so a field's formatters and
 /// callbacks run, and it batches its edits so the field hears once per key.
-/// Obscured and non-prose fields, as described by [TextTargetHints], never get
-/// the double-space period.
+/// Obscured and non-prose fields, as described by [TextTargetHints], get no
+/// word work and no double-space period.
 ///
-/// A host that builds suggestions or its own word composer can drive one
-/// directly with the target of the focused field:
+/// [handle] only edits text. Moving the cursor, selecting all, undo and redo
+/// and performing the field's action stay with the caller, which calls
+/// [shiftFor] afterwards:
 ///
 /// ```dart
-/// final target = LayeredKeyboardInput.textTargetOf(context)?.value;
 /// final composer = InputComposer(enableDoubleSpacePeriod: true);
-/// composer.handle(event, target!);
+/// final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+///
+/// void type(LayeredKeyboardEvent event, TextTarget target) {
+///   final before = target.value;
+///   composer.handle(event, target, stateKey: target);
+///   final shift = composer.shiftFor(event, before: before, after: target.value);
+///   if (shift != null) keyboard.setShift(shift);
+/// }
 /// ```
 ///
-/// Dead keys, transliteration and CJK input are not implemented; they belong
-/// in the word stage when they come.
+/// Dead keys, transliteration and CJK input are not implemented; they fit in
+/// a [WordComposer] when they come.
 class InputComposer {
   /// Creates a composer.
   ///
   /// [enableDoubleSpacePeriod] turns two spaces after a word into a period
   /// and a space. [useSpacesForTab] and [tabSize] decide what Tab inserts.
-  /// [clock] replaces [DateTime.now] for the double-space timing, for tests.
+  /// [wordComposer] replaces the default word stage. [clock] replaces
+  /// [DateTime.now] for the double-space timing, for tests.
   InputComposer({
     this.enableDoubleSpacePeriod = false,
     this.useSpacesForTab = false,
     int tabSize = 4,
+    WordComposer? wordComposer,
     DateTime Function()? clock,
   }) : tabSize = tabSize.clamp(1, 8),
+       _wordComposer = wordComposer ?? const _ComposingWordComposer(),
        _clock = clock ?? DateTime.now;
 
   /// Whether two spaces after a word become a period and a space.
@@ -62,6 +75,7 @@ class InputComposer {
   /// How many spaces Tab inserts when [useSpacesForTab] is true.
   final int tabSize;
 
+  final WordComposer _wordComposer;
   final DateTime Function() _clock;
 
   static const Duration _doubleSpaceWindow = Duration(milliseconds: 300);
@@ -79,7 +93,8 @@ class InputComposer {
   /// Runs [event] through the pipeline on [target].
   ///
   /// Every edit of the event, including each step of a macro, is batched into
-  /// one update of the field.
+  /// one update of the field. Only text edits happen here: cursor movement,
+  /// select all, undo and redo and the field's action are the caller's job.
   ///
   /// [stateKey] identifies the field behind [target] for the punctuation
   /// stage. It defaults to the text, so a caller that keeps using one field
@@ -93,11 +108,11 @@ class InputComposer {
     Object? stateKey,
     bool? enableDoubleSpacePeriod,
   }) {
-    if (!_typesSomething(event)) return;
+    if (!typesSomething(event)) return;
     _watchTarget(target);
     final allowPeriod =
         (enableDoubleSpacePeriod ?? this.enableDoubleSpacePeriod) &&
-        _allowsDoubleSpacePeriod(target.hints);
+        allowsWordWork(target.hints);
     target.batch(() {
       for (final step in expandMacroSequence(event)) {
         _handleStep(step, target, stateKey: stateKey, allowPeriod: allowPeriod);
@@ -118,7 +133,7 @@ class InputComposer {
     required TextEditingValue after,
     TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
-    if (!_typesSomething(event)) return null;
+    if (!typesSomething(event)) return null;
     final action = event.effectiveAction;
     if (action is ShiftAction ||
         action is CapsLockAction ||
@@ -137,9 +152,12 @@ class InputComposer {
     return shouldCapitalizeAt(after, textCapitalization);
   }
 
-  /// Forgets the pending double-space, as when another field gets focus or
-  /// the cursor moves.
-  void reset() => _resetPunctuation();
+  /// Forgets the pending double-space and the current word, as when another
+  /// field gets focus.
+  void reset() {
+    _resetPunctuation();
+    _wordComposer.reset();
+  }
 
   void _handleStep(
     LayeredKeyboardEvent event,
@@ -148,13 +166,20 @@ class InputComposer {
     required bool allowPeriod,
   }) {
     final action = event.effectiveAction;
-    if (_isNonEditingAction(action) ||
-        isCursorMovementAction(action) ||
-        action is SelectAllAction) {
+    if (isNonEditingAction(action)) {
       _resetPunctuation();
+      // Shift, Caps Lock and layers keep a word in progress.
+      if (!keepsWord(action)) _wordComposer.reset();
       return;
     }
-    if (_composeWord(event, target)) return;
+    if (isCursorMovementAction(action) || action is SelectAllAction) {
+      _resetPunctuation();
+      _wordComposer.reset();
+      return;
+    }
+    if (allowsWordWork(target.hints) && _wordComposer.handle(event, target)) {
+      return;
+    }
     if (_punctuate(
       event,
       target,
@@ -164,47 +189,6 @@ class InputComposer {
       return;
     }
     _edit(event, target);
-  }
-
-  // Word stage.
-
-  /// Extends or shrinks the composing range, when the cursor is at its end.
-  ///
-  /// Returns whether the event was consumed.
-  bool _composeWord(LayeredKeyboardEvent event, TextTarget target) {
-    final value = target.value;
-    final composing = value.composing;
-    if (!composing.isValid || composing.isCollapsed) return false;
-    final selection = value.selection;
-    final isAtEnd =
-        selection.isValid &&
-        selection.isCollapsed &&
-        selection.extentOffset == composing.end;
-    final action = event.effectiveAction;
-    if (action is CharacterAction || action is MacroAction) {
-      if (!isAtEnd) {
-        target.finishComposing();
-        return false;
-      }
-      final typed = action is CharacterAction
-          ? (event.character ?? action.value)
-          : (action as MacroAction).value;
-      final word = value.text.substring(composing.start, composing.end);
-      target.setComposing('$word$typed');
-      return true;
-    }
-    if (action is BackspaceAction) {
-      if (!isAtEnd) {
-        target.finishComposing();
-        return false;
-      }
-      final word = value.text.substring(composing.start, composing.end);
-      target.setComposing(word.characters.skipLast(1).toString());
-      return true;
-    }
-    // A separator or another action ends the word, then edits as usual.
-    target.finishComposing();
-    return false;
   }
 
   // Punctuation stage.
@@ -276,23 +260,6 @@ class InputComposer {
   }
 
   static bool _sameStateKey(Object? a, Object? b) => identical(a, b) || a == b;
-
-  /// Whether two spaces may end a sentence with a period.
-  ///
-  /// Obscured and non-prose fields must not gain a `. ` from a habit that only
-  /// makes sense in running text.
-  static bool _allowsDoubleSpacePeriod(TextTargetHints hints) {
-    if (hints.isObscured || !hints.isAutocorrectEnabled) return false;
-    final index = hints.inputType.index;
-    return index != TextInputType.emailAddress.index &&
-        index != TextInputType.url.index &&
-        index != TextInputType.webSearch.index &&
-        index != TextInputType.number.index &&
-        index != TextInputType.phone.index &&
-        index != TextInputType.datetime.index &&
-        index != TextInputType.twitter.index &&
-        index != TextInputType.visiblePassword.index;
-  }
 
   // Edit stage.
 
@@ -390,42 +357,71 @@ class InputComposer {
     target.replaceRange(TextRange(start: wordStart, end: start), '');
   }
 
-  // Shared with the callers.
+  // The target whose outside changes end a word.
 
   void _watchTarget(TextTarget target) {
     if (identical(_watchedTarget, target)) return;
     _watch?.cancel();
     _resetPunctuation();
+    _wordComposer.reset();
     _watchedTarget = target;
     _watch = target.externalChanges.listen(
-      (_) => _resetPunctuation(),
+      (_) {
+        _resetPunctuation();
+        _wordComposer.reset();
+      },
       onDone: () {
         if (!identical(_watchedTarget, target)) return;
         _resetPunctuation();
+        _wordComposer.reset();
         _watchedTarget = null;
         _watch = null;
       },
     );
   }
+}
 
-  static bool _typesSomething(LayeredKeyboardEvent event) =>
-      event.type == LayeredKeyboardEventType.keyTap ||
-      event.type == LayeredKeyboardEventType.keyRepeat;
+/// The default word stage: it extends the composing range while typing.
+class _ComposingWordComposer implements WordComposer {
+  const _ComposingWordComposer();
 
-  static bool _isNonEditingAction(KeyboardAction action) =>
-      action is ShiftAction ||
-      action is CapsLockAction ||
-      action is ModifierAction ||
-      action is LayerToAction ||
-      action is LayerMomentaryAction ||
-      action is LayerToggleAction ||
-      action is LayerStickyAction ||
-      action is TransparentAction ||
-      action is HoldTapAction ||
-      action is NoopAction ||
-      action is SpacerAction ||
-      action is CustomAction ||
-      action is UndoAction ||
-      action is RedoAction ||
-      action is DismissKeyboardAction;
+  @override
+  bool handle(LayeredKeyboardEvent event, TextTarget target) {
+    final value = target.value;
+    final composing = value.composing;
+    if (!composing.isValid || composing.isCollapsed) return false;
+    final selection = value.selection;
+    final isAtEnd =
+        selection.isValid &&
+        selection.isCollapsed &&
+        selection.extentOffset == composing.end;
+    final action = event.effectiveAction;
+    if (action is CharacterAction || action is MacroAction) {
+      if (!isAtEnd) {
+        target.finishComposing();
+        return false;
+      }
+      final typed = action is CharacterAction
+          ? (event.character ?? action.value)
+          : (action as MacroAction).value;
+      final word = value.text.substring(composing.start, composing.end);
+      target.setComposing('$word$typed');
+      return true;
+    }
+    if (action is BackspaceAction) {
+      if (!isAtEnd) {
+        target.finishComposing();
+        return false;
+      }
+      final word = value.text.substring(composing.start, composing.end);
+      target.setComposing(word.characters.skipLast(1).toString());
+      return true;
+    }
+    // A separator or another action ends the word, then edits as usual.
+    target.finishComposing();
+    return false;
+  }
+
+  @override
+  void reset() {}
 }

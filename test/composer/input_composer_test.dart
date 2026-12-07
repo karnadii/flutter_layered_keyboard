@@ -35,17 +35,21 @@ void main() {
   void start({
     TextTargetHints hints = const TextTargetHints(),
     bool enableDoubleSpacePeriod = false,
+    WordComposer? wordComposer,
     DateTime Function()? clock,
   }) {
-    controller = TextEditingController();
-    target = TextEditingControllerTarget(controller, hints: hints);
+    final text = TextEditingController();
+    final textTarget = TextEditingControllerTarget(text, hints: hints);
+    controller = text;
+    target = textTarget;
     composer = InputComposer(
       enableDoubleSpacePeriod: enableDoubleSpacePeriod,
+      wordComposer: wordComposer,
       clock: clock,
     );
     addTearDown(() {
-      target.dispose();
-      controller.dispose();
+      textTarget.dispose();
+      text.dispose();
     });
   }
 
@@ -352,4 +356,136 @@ void main() {
       expect(controller.value.composing, TextRange.empty);
     });
   });
+
+  group('word composer plug-in', () {
+    late _RecordingWordComposer words;
+
+    setUp(() => words = _RecordingWordComposer());
+
+    test('replaces the word stage', () {
+      start(wordComposer: words);
+      composer.handle(char('a'), target);
+      expect(words.handled, 1);
+    });
+
+    test('is not called for obscured, non-autocorrect or non-prose fields', () {
+      for (final hints in const [
+        TextTargetHints(isObscured: true),
+        TextTargetHints(isAutocorrectEnabled: false),
+        TextTargetHints(inputType: TextInputType.emailAddress),
+        TextTargetHints(inputType: TextInputType.number),
+      ]) {
+        start(hints: hints, wordComposer: words);
+        composer.handle(char('a'), target);
+        expect(words.handled, 0, reason: '$hints');
+        expect(controller.text, 'a');
+        target.dispose();
+      }
+    });
+
+    test('Shift, Caps Lock and layers keep the word', () {
+      start(wordComposer: words);
+      composer.handle(char('a'), target);
+      final resets = words.resets;
+      for (final action in const [
+        KeyboardAction.shift(),
+        KeyboardAction.capsLock(),
+        KeyboardAction.layerTo('symbols'),
+      ]) {
+        composer.handle(keyEvent(action), target);
+      }
+      expect(words.resets, resets);
+    });
+
+    test('undo, redo and dismissal end the word', () {
+      start(wordComposer: words);
+      composer.handle(char('a'), target);
+      for (final action in const [
+        KeyboardAction.undo(),
+        KeyboardAction.redo(),
+        KeyboardAction.dismiss(),
+      ]) {
+        final before = words.resets;
+        composer.handle(keyEvent(action), target);
+        expect(words.resets, before + 1, reason: '$action');
+      }
+    });
+
+    test('cursor moves and select all end the word', () {
+      start(wordComposer: words);
+      composer.handle(char('a'), target);
+      for (final action in const [
+        KeyboardAction.arrowLeft(),
+        KeyboardAction.selectAll(),
+      ]) {
+        final before = words.resets;
+        composer.handle(keyEvent(action), target);
+        expect(words.resets, before + 1, reason: '$action');
+      }
+    });
+
+    test('an outside edit ends the word', () async {
+      start(wordComposer: words);
+      composer.handle(char('a'), target);
+      final resets = words.resets;
+      controller.value = const TextEditingValue(
+        text: 'other',
+        selection: TextSelection.collapsed(offset: 5),
+      );
+      await pumpEventQueue();
+      expect(words.resets, resets + 1);
+    });
+
+    test('a new target ends the word', () {
+      start(wordComposer: words);
+      composer.handle(char('a'), target);
+      final resets = words.resets;
+      final other = TextEditingControllerTarget(TextEditingController());
+      addTearDown(other.dispose);
+      composer.handle(char('b'), other);
+      expect(words.resets, resets + 1);
+    });
+
+    test('reset() ends the word', () {
+      start(wordComposer: words);
+      composer.handle(char('a'), target);
+      final resets = words.resets;
+      composer.reset();
+      expect(words.resets, resets + 1);
+    });
+
+    test('runs inside the pipeline batch', () {
+      start(wordComposer: words..consume = true);
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+      composer.handle(char('a'), target);
+      expect(notifications, 1);
+      expect(controller.text, 'ab');
+    });
+
+    test('a consumed event does not type', () {
+      start(wordComposer: words..consume = true);
+      composer.handle(char('a'), target);
+      expect(controller.text, 'ab');
+    });
+  });
+}
+
+/// Records calls and edits two characters when it consumes an event.
+class _RecordingWordComposer implements WordComposer {
+  int handled = 0;
+  int resets = 0;
+  bool consume = false;
+
+  @override
+  bool handle(LayeredKeyboardEvent event, TextTarget target) {
+    handled++;
+    if (!consume) return false;
+    target.commitText('a');
+    target.commitText('b');
+    return true;
+  }
+
+  @override
+  void reset() => resets++;
 }
