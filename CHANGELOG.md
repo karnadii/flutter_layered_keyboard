@@ -9,6 +9,9 @@
 - Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
   shown as text.
 - Double-space period is suppressed in obscured and non-prose fields.
+- Switching back from the device keyboard waits for its viewport inset to
+  clear, so the app keyboard is laid out against the restored viewport instead
+  of the shrunken one.
 
 Breaking changes:
 

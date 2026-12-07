@@ -223,6 +223,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   bool _applying = false;
   double _keyboardHeight = 0;
   double _barHeight = 0;
+  // The OS keyboard's inset. Our keyboard must not appear until it is gone, or
+  // it gets laid out against a viewport that is still shrunk for that keyboard.
+  double _systemInset = 0;
 
   @override
   LayeredKeyboardController get controller =>
@@ -263,6 +266,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _syncDuration();
+    _updateSystemInset(MediaQuery.of(context).viewInsets.bottom);
+  }
+
+  void _updateSystemInset(double inset) {
+    if (inset == _systemInset) return;
+    _systemInset = inset;
+    _whenIdle(_refreshVisibility);
   }
 
   @override
@@ -539,7 +549,11 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   void _refreshVisibility() {
     final visible =
-        _wanted && _client != null && _installed && !_usesNoKeyboard;
+        _wanted &&
+        _client != null &&
+        _installed &&
+        !_usesNoKeyboard &&
+        _systemInset <= 0;
     if (visible == _visible.value) return;
     setState(() => _visible.value = visible);
     visible ? _slide.forward() : _slide.reverse();
