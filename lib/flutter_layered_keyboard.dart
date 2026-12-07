@@ -37,6 +37,7 @@ export 'src/models/key_alternate.dart'
         resolveAlternateDisplayLabel,
         resolveAlternateSemanticLabel;
 export 'src/models/key_definition.dart';
+export 'src/models/key_id.dart';
 export 'src/models/key_label_builder.dart';
 export 'src/models/key_role.dart';
 export 'src/models/keyboard_action.dart';
