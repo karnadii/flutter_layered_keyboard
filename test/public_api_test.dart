@@ -35,6 +35,14 @@ void main() {
   test('every built-in keymap starts on a layer it defines', () {
     for (final keymap in [
       UsEnKeymap.defaultKeymap,
+      EmailKeymap.defaultKeymap,
+      UrlKeymap.defaultKeymap,
+      PasswordKeymap.defaultKeymap,
+      DigitPadKeymap.defaultKeymap,
+      PhoneKeymap.defaultKeymap,
+      DateTimeKeymap.defaultKeymap,
+      NumericKeymap.decimalKeymap,
+      NumericKeymap.signedKeymap,
       NumericKeymap.defaultKeymap,
       CalculatorKeymap.defaultKeymap,
       NavigationKeymap.defaultKeymap,

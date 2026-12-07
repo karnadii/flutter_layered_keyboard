@@ -15,6 +15,12 @@ In 0.1.0-dev.1:
   fields through Flutter's `TextInputControl`.
 - The `KeyboardFeedback` interface for haptics and sounds.
 
+For the next release:
+
+- Built-in layouts chosen from the field type, with a replaceable resolver slot
+  for each one. The number row is a layout variant, not an overlay; the layout
+  tree work below is where it becomes a decoration any layer can opt into.
+
 ## Wanted
 
 - Suggestions and autocorrect, from the host app or built in.
@@ -45,30 +51,30 @@ In 0.1.0-dev.1:
 S is days, M about a week or two, L several weeks, XL open-ended. These are
 relative estimates.
 
-| Phase | Item | Size | Main risk | Needs |
-| --- | --- | --- | --- | --- |
-| **0.2** | Key rectangle tests for every built-in keymap | S | | |
-| | Key ids; transparency by id | M | Layers with different shapes | |
-| | Touch ownership at keyboard level | M | Hold-tap, repeat, trackpad | ids |
-| | Layout tree, resolver, unit-based height | L | Popups, focus, keymap porting | ownership, rectangle tests |
-| | Text target and adapters | M | Selection and composing edges | |
-| | Input composer pipeline | M | Getting the contract right | text target |
-| **0.3** | Background image | S | Contrast, blur cost | |
-| | Key sounds companion package | S–M | Latency, sample licences | |
-| | Scrolling key column | M | Tap vs scroll vs hold | layout tree |
-| | ISO Enter and spanning keys | M | Hit testing, popup anchor | layout tree |
-| | Suggestion strip with provider interface | M | Async races | composer |
-| | Panel stack (host for emoji and others) | M | Focus and text hand-off | layout tree |
-| **0.4+** | Emoji panel and data package | L | Data size, search, rendering | panels |
-| | Voice input companion package | M | Permissions, platform gaps | text target, composing |
-| | Autocorrect policy with undo | M | Bad corrections are worse than none | composer, strip |
-| | D-pad region | S | | layout tree |
-| | Joystick and mouse, as examples only | M | No real user yet | regions |
-| **Later** | A correction engine and dictionaries | XL | Quality, size, licences, each language | autocorrect |
-| | GIF and sticker panels (host supplies the service) | M | Third-party terms | panels |
-| | Kaomoji and clipboard panels | S each | | panels |
-| **Deferred** | Glide typing | XL | Needs a decoder | engine, ownership |
-| **Not planned** | Firmware key matrix | | Solves nothing here | |
+| Phase           | Item                                               | Size   | Main risk                              | Needs                      |
+| --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
+| **0.2**         | Key rectangle tests for every built-in keymap      | S      |                                        |                            |
+|                 | Key ids; transparency by id                        | M      | Layers with different shapes           |                            |
+|                 | Touch ownership at keyboard level                  | M      | Hold-tap, repeat, trackpad             | ids                        |
+|                 | Layout tree, resolver, unit-based height           | L      | Popups, focus, keymap porting          | ownership, rectangle tests |
+|                 | Text target and adapters                           | M      | Selection and composing edges          |                            |
+|                 | Input composer pipeline                            | M      | Getting the contract right             | text target                |
+| **0.3**         | Background image                                   | S      | Contrast, blur cost                    |                            |
+|                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
+|                 | Scrolling key column                               | M      | Tap vs scroll vs hold                  | layout tree                |
+|                 | ISO Enter and spanning keys                        | M      | Hit testing, popup anchor              | layout tree                |
+|                 | Suggestion strip with provider interface           | M      | Async races                            | composer                   |
+|                 | Panel stack (host for emoji and others)            | M      | Focus and text hand-off                | layout tree                |
+| **0.4+**        | Emoji panel and data package                       | L      | Data size, search, rendering           | panels                     |
+|                 | Voice input companion package                      | M      | Permissions, platform gaps             | text target, composing     |
+|                 | Autocorrect policy with undo                       | M      | Bad corrections are worse than none    | composer, strip            |
+|                 | D-pad region                                       | S      |                                        | layout tree                |
+|                 | Joystick and mouse, as examples only               | M      | No real user yet                       | regions                    |
+| **Later**       | A correction engine and dictionaries               | XL     | Quality, size, licences, each language | autocorrect                |
+|                 | GIF and sticker panels (host supplies the service) | M      | Third-party terms                      | panels                     |
+|                 | Kaomoji and clipboard panels                       | S each |                                        | panels                     |
+| **Deferred**    | Glide typing                                       | XL     | Needs a decoder                        | engine, ownership          |
+| **Not planned** | Firmware key matrix                                |        | Solves nothing here                    |                            |
 
 ## Layout model (0.2)
 
@@ -295,15 +301,15 @@ core interface. Companion packages share one repository.
 Candidates, as of December 2026. Platform behaviour and latency have not been
 tested.
 
-| Need | Candidate |
-| --- | --- |
-| Low-latency sound | `flutter_soloud` (MIT) |
-| Voice | `speech_to_text` (BSD-3) |
-| Offline voice | `whisper_cpp_flutter_plus` (MIT), `flutter_whisper_kit` (MIT), both young |
-| Emoji data | Generate from Unicode `emoji-test.txt` and CLDR, or `unicode_emojis` (MIT) |
-| Emoji widget | `emoji_picker_flutter` (MIT) exists; the core will not depend on it |
-| GIFs | Host-supplied provider with its own key |
-| Spelling | Own engine; Flutter's `DefaultSpellCheckService` as an optional adapter |
+| Need              | Candidate                                                                  |
+| ----------------- | -------------------------------------------------------------------------- |
+| Low-latency sound | `flutter_soloud` (MIT)                                                     |
+| Voice             | `speech_to_text` (BSD-3)                                                   |
+| Offline voice     | `whisper_cpp_flutter_plus` (MIT), `flutter_whisper_kit` (MIT), both young  |
+| Emoji data        | Generate from Unicode `emoji-test.txt` and CLDR, or `unicode_emojis` (MIT) |
+| Emoji widget      | `emoji_picker_flutter` (MIT) exists; the core will not depend on it        |
+| GIFs              | Host-supplied provider with its own key                                    |
+| Spelling          | Own engine; Flutter's `DefaultSpellCheckService` as an optional adapter    |
 
 - **Tenor is not an option**: Google shut its third-party API down on
   [30 June 2026](https://9to5google.com/2026/06/30/google-tenor-api-gif-updates/).

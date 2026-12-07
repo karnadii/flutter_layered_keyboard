@@ -38,6 +38,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.longPressDuration = const Duration(milliseconds: 300),
     this.onMomentaryPointerDown,
     this.textInputAction,
+    this.textInputActionLabel,
     this.spacebarLabel,
     this.showKeyHints = true,
     this.showKeyCaptions = true,
@@ -91,6 +92,9 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// The text field action shown on Enter keys.
   final TextInputAction? textInputAction;
 
+  /// A custom label for the Enter key, which wins over [textInputAction].
+  final String? textInputActionLabel;
+
   /// Text shown on a spacebar that has no label.
   final String? spacebarLabel;
 
@@ -127,6 +131,7 @@ class LayeredKeyboardScope extends InheritedWidget {
       longPressDuration != oldWidget.longPressDuration ||
       onMomentaryPointerDown != oldWidget.onMomentaryPointerDown ||
       textInputAction != oldWidget.textInputAction ||
+      textInputActionLabel != oldWidget.textInputActionLabel ||
       spacebarLabel != oldWidget.spacebarLabel ||
       showKeyHints != oldWidget.showKeyHints ||
       showKeyCaptions != oldWidget.showKeyCaptions;

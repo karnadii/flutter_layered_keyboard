@@ -9,7 +9,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../controller/text_input_handler.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
-import '../keymaps/numeric_keymap.dart';
+import '../keymaps/default_keymap_resolver.dart';
 import '../keymaps/us_en_keymap.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
@@ -130,6 +130,8 @@ class LayeredKeyboardInput extends StatefulWidget {
   static LayeredKeyboardInputHandle? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_InputScope>()?.state;
 
+  static const DefaultKeymapResolver _resolver = DefaultKeymapResolver();
+
   /// A keyboard styled for the platform, with the field's Enter action, no
   /// press previews for passwords and, when switching is offered, a toolbar
   /// button for the device keyboard.
@@ -139,13 +141,19 @@ class LayeredKeyboardInput extends StatefulWidget {
   ) {
     final configuration = details.configuration;
     final switchToSystem = details.switchToSystemKeyboard;
+    var rows = 0;
+    for (final layer in details.controller.keymap.layers.values) {
+      rows = math.max(rows, layer.rows.length);
+    }
     return LayeredKeyboard(
       controller: details.controller,
       theme: KeyboardThemes.forPlatform(
         defaultTargetPlatform,
         configuration.keyboardAppearance,
       ),
+      rowCount: rows == 0 ? null : rows,
       textInputAction: configuration.inputAction,
+      textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
       showPressPopups: !configuration.obscureText,
       toolbar: switchToSystem == null
@@ -162,13 +170,20 @@ class LayeredKeyboardInput extends StatefulWidget {
     );
   }
 
-  /// The numeric keymap for number and phone fields, US English otherwise.
-  static KeyboardKeymap defaultKeymap(TextInputConfiguration configuration) {
-    final type = configuration.inputType.index;
-    return type == TextInputType.number.index ||
-            type == TextInputType.phone.index
-        ? NumericKeymap.defaultKeymap
-        : UsEnKeymap.defaultKeymap;
+  /// A built-in keymap chosen from [configuration].
+  ///
+  /// `TextInputType.none` is handled by the widget, which shows no keyboard.
+  /// Each slot of [_resolver] can be replaced by an app that keeps its own
+  /// layouts.
+  static KeyboardKeymap defaultKeymap(TextInputConfiguration configuration) =>
+      _resolver(configuration);
+
+  static bool _isPasswordConfiguration(TextInputConfiguration configuration) {
+    final hints = configuration.autofillConfiguration.autofillHints;
+    return configuration.obscureText ||
+        configuration.inputType.index == TextInputType.visiblePassword.index ||
+        hints.contains(AutofillHints.password) ||
+        hints.contains(AutofillHints.newPassword);
   }
 
   @override
@@ -201,6 +216,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   LayeredKeyboardInputOptions? _options;
   KeyboardKeymap? _fieldKeymap;
   TextEditingValue? _lastValue;
+  // Password state is latched at attach so showing a password cannot swap the
+  // keymap, layer or height mid-connection.
+  bool _connectionPassword = false;
   bool _wanted = false;
   bool _applying = false;
   double _keyboardHeight = 0;
@@ -307,6 +325,16 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   bool get _wantsSystemKeyboard =>
       !widget.enabled || (_focusedOptions()?.useSystemKeyboard ?? false);
 
+  bool get _usesNoKeyboard =>
+      _configuration?.inputType.index == TextInputType.none.index &&
+      _options?.keymap == null;
+
+  TextInputConfiguration _effectiveConfiguration(
+    TextInputConfiguration configuration,
+  ) => _connectionPassword && !configuration.obscureText
+      ? configuration.copyWith(obscureText: true)
+      : configuration;
+
   /// Installs or removes the input control to suit the focused field.
   ///
   /// It must run before the field opens its connection, which is why options
@@ -379,6 +407,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _client = client;
     _configuration = configuration;
     _lastValue = null;
+    _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
+      configuration,
+    );
     _editor.handler.resetDoubleSpace();
     _whenIdle(() {
       if (!identical(_client, client)) return;
@@ -420,7 +451,14 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   void _applyKeymap({required bool newField}) {
     final configuration = _configuration;
     if (configuration == null) return;
-    final keymap = _options?.keymap ?? widget.resolveKeymap(configuration);
+    // `none` fields keep their own editor and may share a controller with an
+    // inline keyboard, so never replace that controller's keymap for them.
+    if (_usesNoKeyboard) {
+      _fieldKeymap = null;
+      return;
+    }
+    final effective = _effectiveConfiguration(configuration);
+    final keymap = _options?.keymap ?? widget.resolveKeymap(effective);
     // A new field starts on a fresh keyboard. Otherwise keep the layer and
     // Shift unless the field now wants another keymap.
     if (newField || keymap != _fieldKeymap) controller.keymap = keymap;
@@ -456,8 +494,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     final client = _client;
-    final configuration = _configuration;
-    if (client == null || configuration == null) return;
+    final rawConfiguration = _configuration;
+    if (client == null || rawConfiguration == null) return;
+    final configuration = _effectiveConfiguration(rawConfiguration);
     if (widget.onKey?.call(event, _details(configuration)) ?? false) return;
     if (event.effectiveAction is DismissKeyboardAction) {
       if (event.type == LayeredKeyboardEventType.keyTap) hide();
@@ -490,13 +529,17 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   // Showing and hiding.
 
   @override
-  void show() => _setWanted(true);
+  void show() {
+    if (_usesNoKeyboard) return;
+    _setWanted(true);
+  }
 
   @override
   void hide() => _setWanted(false);
 
   void _refreshVisibility() {
-    final visible = _wanted && _client != null && _installed;
+    final visible =
+        _wanted && _client != null && _installed && !_usesNoKeyboard;
     if (visible == _visible.value) return;
     setState(() => _visible.value = visible);
     visible ? _slide.forward() : _slide.reverse();
@@ -646,10 +689,11 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   }
 
   Widget _buildKeyboard(BuildContext context) {
-    final configuration = _configuration;
-    if (configuration == null || (_slide.isDismissed && !_visible.value)) {
+    final rawConfiguration = _configuration;
+    if (rawConfiguration == null || (_slide.isDismissed && !_visible.value)) {
       return const SizedBox.shrink();
     }
+    final configuration = _effectiveConfiguration(rawConfiguration);
     return Positioned(
       left: 0,
       right: 0,

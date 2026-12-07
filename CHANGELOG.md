@@ -1,3 +1,24 @@
+## Unreleased
+
+- Built-in layouts chosen from the field type: US English letters, email, URL,
+  password, phone, numeric, date/time and a compact digit pad.
+  `DefaultKeymapResolver` exposes one replaceable slot per layout.
+- `TextInputType.none` fields no longer show the keyboard, so custom editors can
+  share a controller with an inline keyboard.
+- Showing a password no longer changes the keymap, layer or keyboard height.
+- Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
+  shown as text.
+- Double-space period is suppressed in obscured and non-prose fields.
+
+Breaking changes:
+
+- Number and phone fields get new built-in layouts instead of the old numeric
+  keymap. Use `resolveKeymap` or `LayeredKeyboardInputOptions` to keep the old
+  one.
+- `TextInputType.none` fields now show no keyboard. To drive `LayeredKeyboard`
+  directly, use a field with that type as before; to show the app keyboard on
+  such a field, supply a keymap in `LayeredKeyboardInputOptions`.
+
 ## 0.1.0-dev.1
 
 First pre-release. The API may still change.

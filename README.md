@@ -15,6 +15,19 @@ apps can use.
 
 > **Pre-release.** The API may still change in breaking ways.
 
+## Screenshots
+
+The keyboard itself, in four of the built-in themes:
+
+|                                                               |                                                             |
+| ------------------------------------------------------------- | ----------------------------------------------------------- |
+| ![Light, Gboard-style](screenshots/keyboard_gboard_light.png) | ![Dark, Gboard-style](screenshots/keyboard_gboard_dark.png) |
+| ![Light, iOS-style](screenshots/keyboard_ios_light.png)       | ![Dark, iOS-style](screenshots/keyboard_ios_dark.png)       |
+
+A dark Material-style theme is also included:
+
+![Dark, Material-style](screenshots/keyboard_material_dark.png)
+
 ## What it does
 
 - Replaces the device keyboard for your app's text fields, with an option to
@@ -28,7 +41,9 @@ apps can use.
 - Toolbar with layout tabs and buttons.
 - Any widget as a key label.
 - Screen reader labels and D-pad focus navigation.
-- Keymaps for US English, programming, numbers, a calculator and navigation.
+- Built-in layouts chosen from the field type: US English letters, email, URL,
+  password, phone, numeric, date/time and a compact digit pad.
+- Keymaps for programming, a calculator and navigation.
 
 ## Install
 
@@ -61,9 +76,36 @@ That is all. Ordinary `TextField`s now open this keyboard:
   `MediaQuery.viewInsets`.
 - Typed text goes through the field's `inputFormatters`, `onChanged` and
   `onSubmitted`.
-- Number and phone fields get a numeric layout. Enter shows the field's action,
-  passwords have no press previews, and capitalization follows the field.
+- The layout follows the field: email and URL fields get the keys they need,
+  number and phone fields get a digit pad, and obscured fields get a number row.
+  Enter shows the field's action, passwords have no press previews, and
+  capitalization follows the field.
 - The system back button and Escape close the keyboard first.
+- A field with `keyboardType: TextInputType.none` shows no keyboard, so a custom
+  editor can drive its own `LayeredKeyboard`.
+
+### Layouts by field type
+
+| Field                                                    | Layout                              |
+| -------------------------------------------------------- | ----------------------------------- |
+| `text`, `name`, `streetAddress`, `multiline`             | US English letters                  |
+| `emailAddress`, `twitter`                                | Letters with `@` and domain endings |
+| `url`, `webSearch`                                       | Letters with `/` and domain endings |
+| Obscured fields, `visiblePassword`                       | Letters with a number row           |
+| `number` with `decimal` or `signed`                      | Decimal or signed pad               |
+| Other `number` fields, numeric passwords, one-time codes | Digit pad                           |
+| `phone`                                                  | Phone pad                           |
+| `datetime`                                               | Date and time pad                   |
+
+`DefaultKeymapResolver` has one slot per layout, so you can replace just the
+letters layout and keep the rest. Pass your resolver as `resolveKeymap`, or set a
+keymap on a subtree with `LayeredKeyboardInputOptions`.
+
+**Autofill:** the keyboard cannot read saved passwords, SMS codes or the device's
+suggestion bar. If a field needs platform autofill, wrap it in
+`LayeredKeyboardInputOptions.system(child: field)`. A one-time code field gets
+the digit pad when it uses `keyboardType: TextInputType.number` and
+`AutofillHints.oneTimeCode`; a text code field keeps the letters layout.
 
 Mount only one `LayeredKeyboardInput`, because Flutter has one text input
 control for the whole app.
@@ -190,17 +232,17 @@ void onKeyEvent(LayeredKeyboardEvent event) {
 A base layer is always active. Other layers stack on top of it, and the keyboard
 shows the top one.
 
-| ZMK         | Key                            | Effect                                 |
-| ----------- | ------------------------------ | -------------------------------------- |
-| `&to`       | `KeyDefinition.layerTo`        | Change the base layer                  |
-| `&mo`       | `KeyDefinition.layerMomentary` | Layer on while held                    |
-| `&tog`      | `KeyDefinition.layerToggle`    | Layer on or off                        |
-| `&sl`       | `KeyDefinition.layerSticky`    | Layer on for the next key              |
-| `&trans`    | `KeyDefinition.transparent`    | Show the key of the layer below        |
-| `&none`     | `KeyDefinition.noop`           | Blank key                              |
-| `&lt` `&mt` | `KeyDefinition.holdTap`        | One action on tap, another on hold     |
-| macro       | `KeyDefinition.macroSequence`  | Several actions from one tap           |
-| tri-layer   | `ConditionalLayer`             | A layer on while other layers are on   |
+| ZMK         | Key                            | Effect                               |
+| ----------- | ------------------------------ | ------------------------------------ |
+| `&to`       | `KeyDefinition.layerTo`        | Change the base layer                |
+| `&mo`       | `KeyDefinition.layerMomentary` | Layer on while held                  |
+| `&tog`      | `KeyDefinition.layerToggle`    | Layer on or off                      |
+| `&sl`       | `KeyDefinition.layerSticky`    | Layer on for the next key            |
+| `&trans`    | `KeyDefinition.transparent`    | Show the key of the layer below      |
+| `&none`     | `KeyDefinition.noop`           | Blank key                            |
+| `&lt` `&mt` | `KeyDefinition.holdTap`        | One action on tap, another on hold   |
+| macro       | `KeyDefinition.macroSequence`  | Several actions from one tap         |
+| tri-layer   | `ConditionalLayer`             | A layer on while other layers are on |
 
 ## Writing a keymap
 
@@ -429,15 +471,15 @@ LayeredKeyboardHost(
 
 ## Other options
 
-| Option                  | Use                                                |
-| ----------------------- | -------------------------------------------------- |
-| `enableFocusNavigation` | Move between keys with a remote or D-pad           |
-| `textInputAction`       | Show search, send, done and so on on Enter         |
-| `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers   |
-| `semanticLabelBuilder`  | Your own spoken key names                          |
-| `revealCursor`          | Whether typing scrolls the field to the cursor     |
-| `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion`   |
-| `dimOnAlternatePopup`   | Whether alternates dim the keyboard                |
+| Option                  | Use                                              |
+| ----------------------- | ------------------------------------------------ |
+| `enableFocusNavigation` | Move between keys with a remote or D-pad         |
+| `textInputAction`       | Show search, send, done and so on on Enter       |
+| `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers |
+| `semanticLabelBuilder`  | Your own spoken key names                        |
+| `revealCursor`          | Whether typing scrolls the field to the cursor   |
+| `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion` |
+| `dimOnAlternatePopup`   | Whether alternates dim the keyboard              |
 
 ## Limitations
 

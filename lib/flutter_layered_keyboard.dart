@@ -19,9 +19,16 @@ export 'src/icons/keyboard_icons.dart';
 export 'src/input/input_types.dart';
 export 'src/input/layered_keyboard_input.dart';
 export 'src/keymaps/calculator_keymap.dart';
+export 'src/keymaps/date_time_keymap.dart';
+export 'src/keymaps/default_keymap_resolver.dart';
+export 'src/keymaps/digit_pad_keymap.dart';
+export 'src/keymaps/email_keymap.dart';
 export 'src/keymaps/navigation_keymap.dart';
 export 'src/keymaps/numeric_keymap.dart';
+export 'src/keymaps/password_keymap.dart';
+export 'src/keymaps/phone_keymap.dart';
 export 'src/keymaps/programmer_keymap.dart';
+export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'

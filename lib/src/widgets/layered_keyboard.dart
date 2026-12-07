@@ -71,6 +71,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.enableFocusNavigation = false,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.textInputAction,
+    this.textInputActionLabel,
     this.spacebarLabel,
     this.revealCursor = true,
     this.tapRegionGroupId,
@@ -159,6 +160,12 @@ class LayeredKeyboard extends StatefulWidget {
 
   /// The text field action to show on Enter keys, such as search or send.
   final TextInputAction? textInputAction;
+
+  /// A label supplied by the field for its Enter key.
+  ///
+  /// It wins over [textInputAction] when set, and is shown as text instead of
+  /// an action icon.
+  final String? textInputActionLabel;
 
   /// Text shown on a spacebar that has no label, such as the language.
   final String? spacebarLabel;
@@ -690,6 +697,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         longPressDuration: widget.longPressDuration,
                         onMomentaryPointerDown: _onMomentaryPointerDown,
                         textInputAction: widget.textInputAction,
+                        textInputActionLabel: widget.textInputActionLabel,
                         spacebarLabel: widget.spacebarLabel,
                         showKeyHints: widget.showKeyHints,
                         showKeyCaptions: widget.showKeyCaptions,

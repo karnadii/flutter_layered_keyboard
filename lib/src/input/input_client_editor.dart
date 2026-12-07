@@ -153,13 +153,34 @@ class InputClientEditor {
   ) {
     final before = client.currentTextEditingValue;
     if (before == null) return;
-    final after = handler.applyEventToValue(before, event);
+    final after = handler.applyEventToValue(
+      before,
+      event,
+      enableDoubleSpacePeriod: _allowsDoubleSpacePeriod(configuration),
+    );
     if (after == before) return;
     if (configuration.enableDeltaModel && client is DeltaTextInputClient) {
       client.updateEditingValueWithDeltas([textEditingDelta(before, after)]);
     } else {
       TextInput.updateEditingValue(after);
     }
+  }
+
+  /// Whether two spaces may end a sentence with a period.
+  ///
+  /// Obscured and non-prose fields must not gain a `. ` from a habit that only
+  /// makes sense in running text.
+  static bool _allowsDoubleSpacePeriod(TextInputConfiguration configuration) {
+    if (configuration.obscureText || !configuration.autocorrect) return false;
+    final index = configuration.inputType.index;
+    return index != TextInputType.emailAddress.index &&
+        index != TextInputType.url.index &&
+        index != TextInputType.webSearch.index &&
+        index != TextInputType.number.index &&
+        index != TextInputType.phone.index &&
+        index != TextInputType.datetime.index &&
+        index != TextInputType.twitter.index &&
+        index != TextInputType.visiblePassword.index;
   }
 
   void _capitalize(

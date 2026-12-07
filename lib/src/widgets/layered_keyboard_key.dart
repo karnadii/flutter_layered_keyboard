@@ -233,6 +233,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final activeIcon = widget.definition.activeIcon;
     if (_isToggleActive && activeIcon != null) return activeIcon;
 
+    final actionLabel = scope.textInputActionLabel;
+    if (widget.definition.action is EnterAction &&
+        actionLabel != null &&
+        actionLabel.isNotEmpty) {
+      return null;
+    }
+
     if (widget.definition.action is EnterAction &&
         scope.textInputAction != null) {
       return _iconForTextInputAction(scope.textInputAction!) ??
@@ -249,6 +256,19 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         TextInputAction.done => KeyboardIcons.done,
         TextInputAction.go => KeyboardIcons.go,
         TextInputAction.next => KeyboardIcons.next,
+        TextInputAction.previous => KeyboardIcons.chevronLeft,
+        TextInputAction.newline ||
+        TextInputAction.none ||
+        TextInputAction.unspecified => KeyboardIcons.enter,
+        _ => null,
+      };
+
+  static String? _textForTextInputAction(TextInputAction action) =>
+      switch (action) {
+        TextInputAction.continueAction => 'Continue',
+        TextInputAction.join => 'Join',
+        TextInputAction.route => 'Route',
+        TextInputAction.emergencyCall => 'Emergency',
         _ => null,
       };
 
@@ -259,13 +279,33 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         TextInputAction.done => 'Done',
         TextInputAction.go => 'Go',
         TextInputAction.next => 'Next',
-        _ => null,
+        TextInputAction.previous => 'Previous',
+        TextInputAction.continueAction => 'Continue',
+        TextInputAction.join => 'Join',
+        TextInputAction.route => 'Route',
+        TextInputAction.emergencyCall => 'Emergency call',
+        TextInputAction.newline ||
+        TextInputAction.none ||
+        TextInputAction.unspecified => 'Return',
       };
 
   String get _label => widget.definition.resolveLabel(
     isShifted: _controller.isShifted,
     isCapsLocked: _controller.isCapsLocked,
   );
+
+  String _resolvedLabel(LayeredKeyboardScope scope) {
+    if (widget.definition.action is EnterAction) {
+      final actionLabel = scope.textInputActionLabel;
+      if (actionLabel != null && actionLabel.isNotEmpty) return actionLabel;
+      final action = scope.textInputAction;
+      if (action != null) {
+        final text = _textForTextInputAction(action);
+        if (text != null) return text;
+      }
+    }
+    return _label;
+  }
 
   void _activateFromSemantics() {
     if (!mounted) return;
@@ -552,7 +592,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final theme = _effectiveTheme;
     final fgColor = _foregroundColor;
     final icon = _resolveIcon(scope);
-    final label = _label;
+    final label = _resolvedLabel(scope);
 
     final isShortActionText =
         _isActionKey && label.length >= 2 && label.length <= 4;
@@ -681,11 +721,15 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               isCapsLocked: _controller.isCapsLocked,
             );
         if (widget.definition.semanticLabel == null &&
-            widget.definition.action is EnterAction &&
-            scope.textInputAction != null) {
-          semanticsLabel =
-              _semanticForTextInputAction(scope.textInputAction!) ??
-              semanticsLabel;
+            widget.definition.action is EnterAction) {
+          final actionLabel = scope.textInputActionLabel;
+          if (actionLabel != null && actionLabel.isNotEmpty) {
+            semanticsLabel = actionLabel;
+          } else if (scope.textInputAction != null) {
+            semanticsLabel =
+                _semanticForTextInputAction(scope.textInputAction!) ??
+                semanticsLabel;
+          }
         }
 
         final keycapMargin = _keycapMargin;

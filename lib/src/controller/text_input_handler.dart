@@ -83,7 +83,9 @@ class TextInputHandler {
     required int start,
     required int end,
     Object? stateKey,
+    bool? enableDoubleSpacePeriod,
   }) {
+    final allowPeriod = enableDoubleSpacePeriod ?? this.enableDoubleSpacePeriod;
     final action = event.effectiveAction;
     final hasSelection = end > start;
 
@@ -188,8 +190,7 @@ class TextInputHandler {
         final resultText = '$before $after';
 
         final canDoubleTap =
-            enableDoubleSpacePeriod &&
-            event.type == LayeredKeyboardEventType.keyTap;
+            allowPeriod && event.type == LayeredKeyboardEventType.keyTap;
 
         final followsPlainWord =
             before.length >= 2 &&
@@ -211,8 +212,7 @@ class TextInputHandler {
           );
         }
 
-        if (enableDoubleSpacePeriod &&
-            event.type == LayeredKeyboardEventType.keyTap) {
+        if (allowPeriod && event.type == LayeredKeyboardEventType.keyTap) {
           _lastSpaceTapTime = now;
           _lastSpaceCursorOffset = start + 1;
           _lastSpaceStateKey = stateKey ?? resultText;
@@ -268,6 +268,7 @@ class TextInputHandler {
     MacroSequenceAction sequence,
     String layerName, {
     Object? stateKey,
+    bool? enableDoubleSpacePeriod,
     required int depth,
   }) {
     if (depth >= _maxMacroDepth) return initial;
@@ -283,6 +284,7 @@ class TextInputHandler {
         current,
         stepEvent,
         stateKey: stateKey,
+        enableDoubleSpacePeriod: enableDoubleSpacePeriod,
         depth: depth + 1,
       );
     }
@@ -295,13 +297,20 @@ class TextInputHandler {
   /// they leave [value] as it is; see [applyEventToController].
   TextEditingValue applyEventToValue(
     TextEditingValue value,
-    LayeredKeyboardEvent event,
-  ) => _apply(value, event, depth: 0);
+    LayeredKeyboardEvent event, {
+    bool? enableDoubleSpacePeriod,
+  }) => _apply(
+    value,
+    event,
+    enableDoubleSpacePeriod: enableDoubleSpacePeriod,
+    depth: 0,
+  );
 
   TextEditingValue _apply(
     TextEditingValue value,
     LayeredKeyboardEvent event, {
     Object? stateKey,
+    bool? enableDoubleSpacePeriod,
     required int depth,
   }) {
     if (!_typesSomething(event)) return value;
@@ -313,6 +322,7 @@ class TextInputHandler {
         action,
         event.layerName,
         stateKey: stateKey,
+        enableDoubleSpacePeriod: enableDoubleSpacePeriod,
         depth: depth,
       );
     }
@@ -339,6 +349,7 @@ class TextInputHandler {
       start: start,
       end: end,
       stateKey: stateKey,
+      enableDoubleSpacePeriod: enableDoubleSpacePeriod,
     );
 
     return TextEditingValue(

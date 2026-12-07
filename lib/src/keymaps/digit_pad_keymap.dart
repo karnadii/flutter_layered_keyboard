@@ -1,0 +1,49 @@
+import 'package:flutter/services.dart';
+
+import '../models/key_definition.dart';
+import '../models/keyboard_action.dart';
+import '../models/keyboard_keymap.dart';
+import '../models/keyboard_layer.dart';
+
+/// A compact grid of digits for numeric fields, PINs and one-time codes.
+///
+/// There is no spacebar and no sign or separator key. The Enter key follows the
+/// field's [TextInputAction], so the same pad can end with Done, Go or Send.
+abstract final class DigitPadKeymap {
+  /// The digit pad.
+  static const KeyboardKeymap defaultKeymap = KeyboardKeymap(
+    name: 'Digit pad',
+    defaultLayerName: 'default',
+    layers: {'default': _defaultLayer},
+  );
+
+  static const KeyboardLayer _defaultLayer = KeyboardLayer(
+    name: 'default',
+    rows: [
+      [
+        KeyDefinition(action: KeyboardAction.character('1'), label: '1'),
+        KeyDefinition(action: KeyboardAction.character('2'), label: '2'),
+        KeyDefinition(action: KeyboardAction.character('3'), label: '3'),
+      ],
+      [
+        KeyDefinition(action: KeyboardAction.character('4'), label: '4'),
+        KeyDefinition(action: KeyboardAction.character('5'), label: '5'),
+        KeyDefinition(action: KeyboardAction.character('6'), label: '6'),
+      ],
+      [
+        KeyDefinition(action: KeyboardAction.character('7'), label: '7'),
+        KeyDefinition(action: KeyboardAction.character('8'), label: '8'),
+        KeyDefinition(action: KeyboardAction.character('9'), label: '9'),
+      ],
+      [
+        KeyDefinition.backspace(flex: 1.5),
+        KeyDefinition(
+          action: KeyboardAction.character('0'),
+          label: '0',
+          flex: 3,
+        ),
+        KeyDefinition.enter(flex: 1.5),
+      ],
+    ],
+  );
+}
