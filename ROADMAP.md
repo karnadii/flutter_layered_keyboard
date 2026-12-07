@@ -34,6 +34,10 @@ For the next release:
   release.
 - The key area is rendered from the layout tree with `CustomMultiChildLayout`,
   reproducing every recorded key rectangle.
+- The layout tree is the public model: a layer holds bindings by slot id, a
+  keymap holds its layouts and their default, and `bodyUnits` sizes the keyboard
+  to the tallest one. `KeyboardLayer.rows` still writes plain rows with
+  `RowSpan` and `RowGap` widths.
 
 ## Wanted
 
@@ -47,11 +51,10 @@ For the next release:
 
 ## Where the design stands
 
-- **Rows in the public model, a tree in the renderer.** A layer is still
-  `List<List<KeyDefinition>>`; it is converted to a layout tree and resolved to
-  rectangles before rendering. Nothing spans rows, nests, scrolls or has a
-  custom shape yet, and transparent keys fall through by (row, column) index
-  unless they carry an id.
+- **The tree is the public model.** A layer holds `bindings` by slot id and a
+  keymap holds its layouts; rows are one way to write a layout. Grid cells
+  span, columns nest and transparent keys fall through by id. Scrolling,
+  regions and custom shapes are still to come.
 - **No key matrix.** A matrix describes wiring. ZMK describes geometry
   separately, as a physical layout with `w h x y r rx ry` per key, and keymap
   bindings follow the same key order. The plan copies that split: **geometry**,
@@ -87,20 +90,18 @@ relative estimates.
 | **Deferred**    | Glide typing                                       | XL     | Needs a decoder                        | engine, ownership          |
 | **Not planned** | Firmware key matrix                                |        | Solves nothing here                    |                            |
 
-## Layout model (0.2)
+## Layout model
+
+In place:
 
 ```dart
 extension type const KeyId(String value) {}
 
-sealed class LayoutNode {
-  const LayoutNode();
-}
+sealed class LayoutNode { const LayoutNode(); }
 
 // RowNode, ColumnNode: children with flex or fixed units.
 // KeySlot(id), Gap: leaves.
-// GridNode: columns, rows, cells with colSpan and rowSpan.
-// An L-shaped slot of two rectangles, for ISO Enter only.
-// RegionSlot(id, region): a non-key area.
+// GridNode: columns, rows, cells with columnSpan and rowSpan.
 
 class KeyboardLayout {
   const KeyboardLayout(this.id, this.root);
@@ -123,8 +124,8 @@ class KeyboardLayer {
     required this.bindings,
   });
 
-  /// Today's shape: builds the layout and the ids from rows.
-  factory KeyboardLayer.rows(String name, List<List<KeyBinding>> rows);
+  /// Builds the layout and the slot ids from rows.
+  factory KeyboardLayer.rows(String name, List<List<RowItem>> rows);
 
   final String name;
   final String? layoutId;
@@ -132,20 +133,27 @@ class KeyboardLayer {
 }
 ```
 
-- `KeyDefinition` becomes `KeyBinding`. `flex`, the spacer constructor and
-  `SpacerAction` go away: size and gaps belong to the layout.
-- A transparent key falls through only to the same id lower in the stack. Shared
-  ids (`space`, `enter`, `shift`) carry across layouts. A missing id does
-  nothing.
+- `KeyBinding` replaces `KeyDefinition`. `flex`, the spacer constructor and
+  `SpacerAction` are gone: size and gaps belong to the layout. A plain
+  `KeyBinding` is a row item of one unit, `RowSpan` sets another width and
+  `RowGap` leaves space.
+- A transparent key falls through only to the same id lower in the stack.
+  Shared ids (`space`, `enter`, `backspace`, `shift`) carry across layouts. A
+  missing id does nothing. Rows name their slots by position, so a transparent
+  key without an id keeps the old positional fall-through.
+- Layouts stay `const`, and the renderer places keys with
+  `CustomMultiChildLayout` and `LayoutId(keyId)`.
+
+Still to come:
+
 - User remapping is an overlay, `{layer: {keyId: binding}}`. A saved overlay
   needs a schema version from the first release, and must not contain widgets,
   so serialisable fields are kept apart from builders, icons and style
   overrides.
-- Layouts stay `const`.
-- Render with `CustomMultiChildLayout` and `LayoutId(keyId)`. Write a custom
-  render object only if profiling asks for one.
 - One-handed, floating and split modes are transforms of the resolved geometry,
   not extra models. Split needs a split point on rows.
+- An L-shaped slot of two rectangles, for ISO Enter only.
+- `RegionSlot(id, region)`: a non-key area.
 
 ### Height
 
@@ -164,9 +172,8 @@ class KeyboardLayer {
 > whose key disappears gets no tap, repeat or popup, but still gets `keyUp` or
 > hold release.
 
-Per-key widget state cannot guarantee this, so ownership moves to the keyboard
-before the tree lands. The same place later gives slide-to-retarget, nearest-key
-hit testing in gaps, and the pointer path for glide typing.
+This is in place. The same place later gives slide-to-retarget, nearest-key hit
+testing in gaps, and the pointer path for glide typing.
 
 ### Regions
 
@@ -179,13 +186,12 @@ hit testing in gaps, and the pointer path for glide typing.
 
 ### Order of work
 
-1. Tests that record every built-in key rectangle at three widths. The pixel
-   goldens allow a small difference, too coarse to prove nothing moved.
-2. Key ids and transparency by id, still on rows.
-3. Move touch ownership to the keyboard.
+1. Tests that record every built-in key rectangle at three widths. Done.
+2. Key ids and transparency by id. Done.
+3. Move touch ownership to the keyboard. Done.
 4. Tree, resolver and `CustomMultiChildLayout`, reproducing today's rectangles.
-   The tree, resolver and renderer are in; layers still convert from rows.
-5. Spans, ISO and regions.
+   Done.
+5. Spans, ISO and regions. Grid spans are in; ISO and regions are not.
 
 ## Text input (0.2)
 
@@ -274,7 +280,7 @@ The core has the interface already:
 
 ```dart
 abstract interface class KeyboardFeedback {
-  void perform(KeyboardFeedbackType type, KeyDefinition key);
+  void perform(KeyboardFeedbackType type, KeyBinding key);
 }
 ```
 

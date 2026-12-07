@@ -89,15 +89,15 @@ symbols --123--> numbers --ABC--> letters
 ```
 
 Password: the digit row `1…0` with `! @ # $ % ^ & * ( )` alternates is prepended
-to the letters layer; all layers use `rowCount = 5` so switching does not resize.
+to the letters layer; all layers use `bodyUnits = 5` so switching does not resize.
 
 Digit pad: `1 2 3` / `4 5 6` / `7 8 9` / `Backspace(1.5) 0(3) Enter(1.5)`.
 
 Phone: `1 2 3 Backspace` / `4 5 6 *` / `7 8 9 #` / `0(+) . space Enter`, with
 `ABC`…`WXYZ` captions on `2`…`9`.
 
-Numeric variants: `1 2 3 -` / `4 5 6 +` / `7 8 9 Backspace` / `spacer 0 . Enter`;
-`spacer` becomes `±` for signed fields. The decimal separator defaults to `.`;
+Numeric variants: `1 2 3 -` / `4 5 6 +` / `7 8 9 Backspace` / `gap 0 . Enter`;
+the gap becomes `±` for signed fields. The decimal separator defaults to `.`;
 a custom resolver or keymap can supply a locale-specific one.
 
 ## Alternates and hints
@@ -109,7 +109,7 @@ a custom resolver or keymap can supply a locale-specific one.
   releases the key itself rather than a hidden alternate.
 - Do not put symbols in `shiftedAction` on digits: sentence capitalization would
   turn the first digit into a symbol. Use alternates.
-- Use `KeyDefinition.caption` for phone letters and include the caption in
+- Use `KeyBinding.caption` for phone letters and include the caption in
   `semanticLabel`.
 - Icon-only and captioned keys get explicit semantic labels; special keys say
   "Letters keyboard", "Numbers and symbols keyboard", "More symbols keyboard",
@@ -121,7 +121,7 @@ a custom resolver or keymap can supply a locale-specific one.
   resolver typedef, `defaultKeymap` static member and existing keymaps intact.
 - Add `LayeredKeyboard.textInputActionLabel` and pass
   `TextInputConfiguration.actionLabel` from the default builder.
-- Compute `rowCount` in the default builder from the current keymap's largest
+- Compute `bodyUnits` in the default builder from the current keymap's largest
   layer.
 - Handle `TextInputType.none` in `LayeredKeyboardInput` rather than the resolver.
 - Suppress double-space period for obscured, email, URL and other non-prose

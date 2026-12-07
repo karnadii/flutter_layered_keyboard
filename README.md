@@ -33,6 +33,8 @@ A dark Material-style theme is also included:
 - Replaces the device keyboard for your app's text fields, with an option to
   switch back.
 - Layers: switch, hold, toggle, one-shot, transparent and conditional.
+- Layouts as a tree of rows, columns and grids with spanning cells, or written
+  as plain rows of keys.
 - Hold-tap keys, macros and separate shifted symbols.
 - Press previews, long-press alternates, key repeat, swipe on Backspace to
   delete words, slide on the spacebar to move the cursor.
@@ -308,21 +310,21 @@ shows the top one.
 
 | ZMK         | Key                            | Effect                               |
 | ----------- | ------------------------------ | ------------------------------------ |
-| `&to`       | `KeyDefinition.layerTo`        | Change the base layer                |
-| `&mo`       | `KeyDefinition.layerMomentary` | Layer on while held                  |
-| `&tog`      | `KeyDefinition.layerToggle`    | Layer on or off                      |
-| `&sl`       | `KeyDefinition.layerSticky`    | Layer on for the next key            |
-| `&trans`    | `KeyDefinition.transparent`    | Show the key of the layer below      |
-| `&none`     | `KeyDefinition.noop`           | Blank key                            |
-| `&lt` `&mt` | `KeyDefinition.holdTap`        | One action on tap, another on hold   |
-| macro       | `KeyDefinition.macroSequence`  | Several actions from one tap         |
+| `&to`       | `KeyBinding.layerTo`        | Change the base layer                |
+| `&mo`       | `KeyBinding.layerMomentary` | Layer on while held                  |
+| `&tog`      | `KeyBinding.layerToggle`    | Layer on or off                      |
+| `&sl`       | `KeyBinding.layerSticky`    | Layer on for the next key            |
+| `&trans`    | `KeyBinding.transparent`    | Show the key of the layer below      |
+| `&none`     | `KeyBinding.noop`           | Blank key                            |
+| `&lt` `&mt` | `KeyBinding.holdTap`        | One action on tap, another on hold   |
+| macro       | `KeyBinding.macroSequence`  | Several actions from one tap         |
 | tri-layer   | `ConditionalLayer`             | A layer on while other layers are on |
 
-A transparent key falls through to the same position in the layer below. Give
-it an id, `KeyDefinition.transparent(id: KeyId('space'), flex: 5)`, to find the
-key with that id instead, so layers can arrange their rows differently; the
-slot's `flex` then sets the width. `space`, `enter`, `backspace` and `shift`
-have ids already, and any key can get one with `copyWith(id: ...)`.
+A transparent key falls through to the same id in the layer below. Its
+`KeyBinding.id` names it: `space`, `enter`, `backspace` and `shift` have one,
+and `copyWith(id: ...)` gives any key one. A rows-built layer names its slots by
+position, so a transparent key without an id falls through to the same
+position. A missing id does nothing.
 
 ## Writing a keymap
 
@@ -334,69 +336,133 @@ final keymap = KeyboardKeymap(
     ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
   ],
   layers: {
-    'base': KeyboardLayer(
-      name: 'base',
-      rows: [
-        [
-          KeyDefinition.char('q', hintLabel: '1'),
-          KeyDefinition.char(
-            'e',
-            alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
-          ),
-          KeyDefinition.char(',', shifted: ';'),
-        ],
-        [
-          const KeyDefinition.shift(),
-          KeyDefinition.holdTap(
+    'base': KeyboardLayer.rows('base', [
+      [
+        KeyBinding.char('q', hintLabel: '1'),
+        KeyBinding.char(
+          'e',
+          alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
+        ),
+        KeyBinding.char(',', shifted: ';'),
+      ],
+      [
+        RowSpan(KeyBinding.shift(), 1.5),
+        RowSpan(
+          KeyBinding.holdTap(
             label: 'space',
             tap: const KeyboardAction.space(),
             hold: const KeyboardAction.layerMomentary('lower'),
             role: KeyRole.space,
-            flex: 4,
           ),
-          KeyDefinition.layerSticky('raise', label: 'SYM'),
-          const KeyDefinition.backspace(),
-        ],
+          4,
+        ),
+        RowSpan(KeyBinding.layerSticky('raise', label: 'SYM'), 1.5),
+        RowSpan(KeyBinding.backspace(), 1.5),
       ],
+    ]),
+    'lower': KeyboardLayer.rows('lower', [
+      [
+        KeyBinding.char('1'),
+        KeyBinding.char('2'),
+        KeyBinding.macroSequence(const [
+          KeyboardAction.character('()'),
+          KeyboardAction.arrowLeft(),
+        ], label: '()'),
+      ],
+      [
+        RowSpan(KeyBinding.transparent(), 1.5),
+        RowSpan(KeyBinding.transparent(), 4),
+        RowSpan(KeyBinding.transparent(), 1.5),
+      ],
+    ]),
+    'raise': KeyboardLayer.rows('raise', [
+      [KeyBinding.char('!'), KeyBinding.char('@')],
+      [KeyBinding.enter()],
+    ]),
+    'adjust': KeyboardLayer.rows('adjust', [
+      [KeyBinding.noop(), KeyBinding.backspace()],
+    ]),
+  },
+);
+```
+
+Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
+`RowSpan(binding, units)` gives a key another width and `RowGap(units)` leaves
+empty space. `KeyboardLayer` and `KeyboardKeymap` have `copyWith`, `mapBindings`
+and `mapKeys` to derive one keymap from another.
+
+## Layouts
+
+A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`
+and `GridNode` containers with `KeySlot` and `Gap` leaves. `LayoutChild` sizes
+each child by `flex` or fixed `units`. `KeyboardKeymap` holds the layouts, and a
+layer shows one by `layoutId`; a layer without one uses the keymap's default
+layout. `KeyboardLayer.rows` builds a layout for you. For anything rows cannot
+express, write the tree:
+
+```dart
+const grid = KeyboardLayout(
+  'grid',
+  ColumnNode([
+    LayoutChild.flex(
+      RowNode([
+        LayoutChild.flex(KeySlot(KeyId('a')), 1),
+        LayoutChild.flex(KeySlot(KeyId('b')), 1),
+      ]),
+      1,
     ),
-    'lower': KeyboardLayer(
-      name: 'lower',
-      rows: [
-        [
-          KeyDefinition.char('1'),
-          KeyDefinition.char('2'),
-          KeyDefinition.macroSequence(const [
-            KeyboardAction.character('()'),
-            KeyboardAction.arrowLeft(),
-          ], label: '()'),
+    LayoutChild.flex(
+      GridNode(
+        columns: 3,
+        rows: 2,
+        cells: [
+          // One wide cell over two columns.
+          GridCell(node: KeySlot(KeyId('0')), column: 0, row: 0, columnSpan: 2),
+          // A nested column down the last column.
+          GridCell(
+            node: ColumnNode([
+              LayoutChild.flex(KeySlot(KeyId('up')), 1),
+              LayoutChild.flex(KeySlot(KeyId('down')), 1),
+            ]),
+            column: 2,
+            row: 0,
+            rowSpan: 2,
+          ),
+          GridCell(node: KeySlot(KeyId('1')), column: 0, row: 1),
+          GridCell(node: KeySlot(KeyId('.')), column: 1, row: 1),
         ],
-        const [
-          KeyDefinition.transparent(flex: 1.5),
-          KeyDefinition.transparent(flex: 4),
-          KeyDefinition.transparent(flex: 1.5),
-          KeyDefinition.transparent(flex: 1.5),
-        ],
-      ],
+      ),
+      2,
     ),
-    'raise': KeyboardLayer(
-      name: 'raise',
-      rows: [
-        [KeyDefinition.char('!'), KeyDefinition.char('@')],
-        const [KeyDefinition.enter()],
-      ],
-    ),
-    'adjust': const KeyboardLayer(
-      name: 'adjust',
-      rows: [
-        [KeyDefinition.noop(), KeyDefinition.backspace()],
-      ],
+  ]),
+);
+
+final keymap = KeyboardKeymap(
+  name: 'grid',
+  defaultLayerName: 'default',
+  layouts: {'grid': grid},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'grid',
+      bindings: {
+        KeyId('a'): KeyBinding.char('a'),
+        KeyId('b'): KeyBinding.char('b'),
+        KeyId('0'): KeyBinding.char('0'),
+        KeyId('1'): KeyBinding.char('1'),
+        KeyId('.'): KeyBinding.char('.'),
+        KeyId('up'): KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+        KeyId('down'): KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
+      },
     ),
   },
 );
 ```
 
-Keys take their width from `flex`. `KeyboardLayer` and `KeyboardKeymap` have
-`copyWith` and `mapKeys` to derive one layout from another.
+A slot without a binding is empty space. `KeyboardKeymap.bodyUnits` is the
+height of the tallest layout, in row units. `LayeredKeyboardInput` sizes its
+keyboard to it, so switching layers never resizes; `LayeredKeyboard.bodyUnits`
+overrides it.
 
 ## Toolbar
 
@@ -406,8 +472,8 @@ buttons on the other.
 ```dart
 LayeredKeyboard(
   controller: keyboard,
-  // Keeps one height for keymaps with different row counts.
-  rowCount: 4,
+  // Keeps one height for keymaps with different layouts.
+  bodyUnits: 4,
   toolbar: ValueListenableBuilder<UndoHistoryValue>(
     valueListenable: undoController,
     builder: (context, history, _) => KeyboardToolbar(
@@ -458,7 +524,7 @@ final adjusted = KeyboardThemes.gboardLight.copyWith(
 `KeyboardThemes` has `gboardLight`, `gboardDark`, `iosLight`, `iosDark`,
 `materialLight`, `materialDark`, `windowsLight`, `windowsDark` and
 `forPlatform`. `KeyboardTheme.fromPalette` takes your own surface and accent
-colors. One key can differ from the rest with `KeyDefinition.themeOverride`.
+colors. One key can differ from the rest with `KeyBinding.themeOverride`.
 
 ## Haptics and sound
 
@@ -471,7 +537,7 @@ class ClickFeedback implements KeyboardFeedback {
   const ClickFeedback();
 
   @override
-  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+  void perform(KeyboardFeedbackType type, KeyBinding key) {
     const KeyboardHapticFeedback().perform(type, key);
     if (type == KeyboardFeedbackType.press) {
       SystemSound.play(SystemSoundType.click);
@@ -491,7 +557,7 @@ A key or alternate can draw any widget, such as a formula typeset with
 [`katex`](https://pub.dev/packages/katex) from your app:
 
 ```dart
-KeyDefinition(
+KeyBinding(
   action: const KeyboardAction.custom('fraction'),
   semanticLabel: 'Fraction',
   labelBuilder: (context, info) => FittedBox(
@@ -541,7 +607,7 @@ LayeredKeyboardHost(
       children: [
         for (final letter in ['x', 'y', 'z'])
           Expanded(
-            child: LayeredKeyboardKey(definition: KeyDefinition.char(letter)),
+            child: LayeredKeyboardKey(definition: KeyBinding.char(letter)),
           ),
       ],
     ),
@@ -553,6 +619,7 @@ LayeredKeyboardHost(
 
 | Option                  | Use                                              |
 | ----------------------- | ------------------------------------------------ |
+| `bodyUnits`             | Pin the key area to a height in layout units     |
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
 | `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers |
