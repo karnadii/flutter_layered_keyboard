@@ -14,6 +14,7 @@ import 'src/widgets/layered_keyboard.dart';
 
 export 'src/controller/layered_keyboard_controller.dart';
 export 'src/controller/text_input_handler.dart';
+export 'src/composer/input_composer.dart';
 export 'src/feedback/keyboard_feedback.dart';
 export 'src/icons/keyboard_icons.dart';
 export 'src/input/input_types.dart';

@@ -2,19 +2,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../models/key_definition.dart';
+import '../composer/composer_rules.dart';
+import '../composer/input_composer.dart';
+import '../composer/macro_expansion.dart';
+import '../input/text_target.dart';
+import '../input/text_target_editing.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'layered_keyboard_controller.dart';
 
-/// Where an action leaves the text and the cursor.
-typedef _Edit = ({String text, int cursor});
-
-/// Types keyboard events into a [TextEditingController] or
-/// [TextEditingValue].
+/// Types keyboard events into a [TextEditingController], a [TextEditingValue]
+/// or a [TextTarget].
 ///
 /// The keyboard only reports what was pressed; this turns the reports into
-/// text, selection and cursor changes.
+/// text, selection and cursor changes through the [InputComposer] pipeline.
 ///
 /// ```dart
 /// final textController = TextEditingController();
@@ -54,242 +55,27 @@ class TextInputHandler {
 
   final DateTime Function() _clock;
 
-  static const int _maxMacroDepth = 16;
+  // One target for every value-only call, so the composer keeps its pending
+  // state between them.
+  final _MemoryTextTarget _valueTarget = _MemoryTextTarget();
 
-  DateTime? _lastSpaceTapTime;
-  int? _lastSpaceCursorOffset;
-  Object? _lastSpaceStateKey;
-  String? _lastSpaceTextSnapshot;
+  late final InputComposer _composer = InputComposer(
+    enableDoubleSpacePeriod: enableDoubleSpacePeriod,
+    useSpacesForTab: useSpacesForTab,
+    tabSize: tabSize,
+    clock: _clock,
+  );
+
+  /// The composer that turns events into target edits.
+  ///
+  /// `LayeredKeyboardInput` runs the focused field's events through it, so the
+  /// field and a plain controller share one pipeline and one pending state.
+  @internal
+  InputComposer get composer => _composer;
 
   /// Forgets a pending double-space, as when another field is focused.
   @internal
-  void resetDoubleSpace() => _resetSpaceState();
-
-  void _resetSpaceState() {
-    _lastSpaceTapTime = null;
-    _lastSpaceCursorOffset = null;
-    _lastSpaceStateKey = null;
-    _lastSpaceTextSnapshot = null;
-  }
-
-  static bool _sameStateKey(Object? a, Object? b) => identical(a, b) || a == b;
-
-  static final RegExp _wordCharRegExp = RegExp(r'[\p{L}\p{N}_]', unicode: true);
-  static final RegExp _spaceOrPunctuationRegExp = RegExp(r'[\s.!?]');
-
-  _Edit _applyAction(
-    String text,
-    LayeredKeyboardEvent event, {
-    required int start,
-    required int end,
-    Object? stateKey,
-    bool? enableDoubleSpacePeriod,
-  }) {
-    final allowPeriod = enableDoubleSpacePeriod ?? this.enableDoubleSpacePeriod;
-    final action = event.effectiveAction;
-    final hasSelection = end > start;
-
-    final currentKey = stateKey ?? text;
-    if (_lastSpaceStateKey != null &&
-        !_sameStateKey(_lastSpaceStateKey, currentKey)) {
-      _resetSpaceState();
-    }
-
-    if (action is! SpaceAction) {
-      _resetSpaceState();
-    }
-
-    switch (action) {
-      case CharacterAction():
-        final char = event.character ?? action.value;
-        final before = text.substring(0, start);
-        final after = text.substring(end);
-        return (text: '$before$char$after', cursor: start + char.length);
-      case MacroAction():
-        final val = action.value;
-        final before = text.substring(0, start);
-        final after = text.substring(end);
-        return (text: '$before$val$after', cursor: start + val.length);
-      case MacroSequenceAction():
-        // Expanded into its steps before this is reached.
-        return (text: text, cursor: start);
-      case TabAction():
-        final before = text.substring(0, start);
-        final after = text.substring(end);
-        if (useSpacesForTab) {
-          final spaces = ' ' * tabSize;
-          return (text: '$before$spaces$after', cursor: start + tabSize);
-        }
-        return (text: '$before\t$after', cursor: start + 1);
-      case ClearAction():
-        return (text: '', cursor: 0);
-      case BackspaceAction():
-        if (hasSelection) {
-          return (
-            text: '${text.substring(0, start)}${text.substring(end)}',
-            cursor: start,
-          );
-        }
-        if (start > 0) {
-          final before = text.substring(0, start);
-          final newBefore = before.characters.skipLast(1).toString();
-          final newCursor = start - (before.length - newBefore.length);
-          return (
-            text: '$newBefore${text.substring(start)}',
-            cursor: newCursor,
-          );
-        }
-        return (text: text, cursor: 0);
-      case DeleteWordAction():
-        if (hasSelection) {
-          return (
-            text: '${text.substring(0, start)}${text.substring(end)}',
-            cursor: start,
-          );
-        }
-        if (start == 0) return (text: text, cursor: 0);
-
-        final wordChar = _wordCharRegExp;
-        final before = text.substring(0, start);
-        final chars = before.characters.toList();
-
-        var i = chars.length;
-        while (i > 0 && chars[i - 1].trim().isEmpty) {
-          i--;
-        }
-        if (i == 0) {
-          return (text: text.substring(start), cursor: 0);
-        }
-
-        final isTargetingWordChars = wordChar.hasMatch(chars[i - 1]);
-
-        while (i > 0) {
-          final grapheme = chars[i - 1];
-          if (grapheme.trim().isEmpty) break;
-          if (wordChar.hasMatch(grapheme) != isTargetingWordChars) break;
-          i--;
-        }
-
-        var wordStart = chars.sublist(0, i).join().length;
-
-        if (wordStart > 0 && text[wordStart - 1] == ' ') {
-          wordStart--;
-        }
-        return (
-          text: '${text.substring(0, wordStart)}${text.substring(start)}',
-          cursor: wordStart,
-        );
-      case EnterAction():
-        final before = text.substring(0, start);
-        final after = text.substring(end);
-        return (text: '$before\n$after', cursor: start + 1);
-      case SpaceAction():
-        final now = _clock();
-        final before = text.substring(0, start);
-        final after = text.substring(end);
-        final resultText = '$before $after';
-
-        final canDoubleTap =
-            allowPeriod && event.type == LayeredKeyboardEventType.keyTap;
-
-        final followsPlainWord =
-            before.length >= 2 &&
-            before.endsWith(' ') &&
-            !_spaceOrPunctuationRegExp.hasMatch(before[before.length - 2]);
-
-        if (canDoubleTap &&
-            !hasSelection &&
-            _lastSpaceTapTime != null &&
-            now.difference(_lastSpaceTapTime!) <
-                const Duration(milliseconds: 300) &&
-            start == _lastSpaceCursorOffset &&
-            _lastSpaceTextSnapshot == text &&
-            followsPlainWord) {
-          _resetSpaceState();
-          return (
-            text: '${before.substring(0, before.length - 1)}. $after',
-            cursor: start + 1,
-          );
-        }
-
-        if (allowPeriod && event.type == LayeredKeyboardEventType.keyTap) {
-          _lastSpaceTapTime = now;
-          _lastSpaceCursorOffset = start + 1;
-          _lastSpaceStateKey = stateKey ?? resultText;
-          _lastSpaceTextSnapshot = resultText;
-        } else {
-          _resetSpaceState();
-        }
-        return (text: resultText, cursor: start + 1);
-      case ArrowLeftAction():
-        if (hasSelection) return (text: text, cursor: start);
-        if (start == 0) return (text: text, cursor: 0);
-        final step = text.substring(0, start).characters.last.length;
-        return (text: text, cursor: start - step);
-      case ArrowRightAction():
-        if (hasSelection) return (text: text, cursor: end);
-        if (start >= text.length) return (text: text, cursor: text.length);
-        final step = text.substring(start).characters.first.length;
-        return (text: text, cursor: start + step);
-      case ArrowUpAction():
-        return (text: text, cursor: _moveUp(text, start));
-      case ArrowDownAction():
-        return (text: text, cursor: _moveDown(text, start));
-      case HomeAction():
-        return (text: text, cursor: _lineStart(text, start));
-      case EndAction():
-        return (text: text, cursor: _lineEnd(text, start));
-      case PageUpAction():
-        return (text: text, cursor: _pageUp(text, start));
-      case PageDownAction():
-        return (text: text, cursor: _pageDown(text, start));
-      case ShiftAction():
-      case CapsLockAction():
-      case ModifierAction():
-      case LayerToAction():
-      case LayerMomentaryAction():
-      case LayerToggleAction():
-      case LayerStickyAction():
-      case TransparentAction():
-      case HoldTapAction():
-      case NoopAction():
-      case SpacerAction():
-      case CustomAction():
-      case SelectAllAction():
-      case UndoAction():
-      case RedoAction():
-      case DismissKeyboardAction():
-        return (text: text, cursor: start);
-    }
-  }
-
-  TextEditingValue _applyMacroSequence(
-    TextEditingValue initial,
-    MacroSequenceAction sequence,
-    String layerName, {
-    Object? stateKey,
-    bool? enableDoubleSpacePeriod,
-    required int depth,
-  }) {
-    if (depth >= _maxMacroDepth) return initial;
-    var current = initial;
-    for (final step in sequence.actions) {
-      final stepEvent = LayeredKeyboardEvent(
-        type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: step),
-        layerName: layerName,
-        character: step is CharacterAction ? step.value : null,
-      );
-      current = _apply(
-        current,
-        stepEvent,
-        stateKey: stateKey,
-        enableDoubleSpacePeriod: enableDoubleSpacePeriod,
-        depth: depth + 1,
-      );
-    }
-    return current;
-  }
+  void resetDoubleSpace() => _composer.reset();
 
   /// The result of typing [event] into [value].
   ///
@@ -299,69 +85,11 @@ class TextInputHandler {
     TextEditingValue value,
     LayeredKeyboardEvent event, {
     bool? enableDoubleSpacePeriod,
-  }) => _apply(
+  }) => _processValue(
     value,
     event,
     enableDoubleSpacePeriod: enableDoubleSpacePeriod,
-    depth: 0,
   );
-
-  TextEditingValue _apply(
-    TextEditingValue value,
-    LayeredKeyboardEvent event, {
-    Object? stateKey,
-    bool? enableDoubleSpacePeriod,
-    required int depth,
-  }) {
-    if (!_typesSomething(event)) return value;
-
-    final action = event.effectiveAction;
-    if (action is MacroSequenceAction) {
-      return _applyMacroSequence(
-        value,
-        action,
-        event.layerName,
-        stateKey: stateKey,
-        enableDoubleSpacePeriod: enableDoubleSpacePeriod,
-        depth: depth,
-      );
-    }
-
-    final selection = value.selection;
-    final length = value.text.length;
-    final start = selection.isValid ? selection.start.clamp(0, length) : length;
-    final end = selection.isValid ? selection.end.clamp(0, length) : length;
-
-    if (action is SelectAllAction) {
-      return value.copyWith(
-        selection: TextSelection(baseOffset: 0, extentOffset: length),
-      );
-    }
-
-    if (_isNonEditingAction(action)) {
-      _resetSpaceState();
-      return value;
-    }
-
-    final result = _applyAction(
-      value.text,
-      event,
-      start: start,
-      end: end,
-      stateKey: stateKey,
-      enableDoubleSpacePeriod: enableDoubleSpacePeriod,
-    );
-
-    return TextEditingValue(
-      text: result.text,
-      selection: TextSelection.collapsed(offset: result.cursor),
-      composing: result.text != value.text ? TextRange.empty : value.composing,
-    );
-  }
-
-  static bool _typesSomething(LayeredKeyboardEvent event) =>
-      event.type == LayeredKeyboardEventType.keyTap ||
-      event.type == LayeredKeyboardEventType.keyRepeat;
 
   /// Types [event] into [controller].
   ///
@@ -375,16 +103,72 @@ class TextInputHandler {
     final action = event.effectiveAction;
     if (_typesSomething(event) &&
         (action is UndoAction || action is RedoAction)) {
-      _resetSpaceState();
+      _composer.reset();
       action is UndoAction ? undoController?.undo() : undoController?.redo();
       return;
     }
-    controller.value = _apply(
-      controller.value,
+    final value = _processValue(controller.value, event, stateKey: controller);
+    if (value != controller.value) controller.value = value;
+  }
+
+  /// Applies [event] to [target] through the composer.
+  ///
+  /// Returns the Shift hint, or null when Shift should be left alone.
+  @internal
+  bool? applyEventToTarget(
+    TextTarget target,
+    LayeredKeyboardEvent event, {
+    TextCapitalization textCapitalization = TextCapitalization.none,
+  }) {
+    final before = target.value;
+    _composer.handle(event, target, stateKey: target);
+    return _composer.shiftFor(
       event,
-      stateKey: controller,
-      depth: 0,
+      before: before,
+      after: target.value,
+      textCapitalization: textCapitalization,
     );
+  }
+
+  TextEditingValue _processValue(
+    TextEditingValue value,
+    LayeredKeyboardEvent event, {
+    Object? stateKey,
+    bool? enableDoubleSpacePeriod,
+  }) {
+    if (!_typesSomething(event)) return value;
+    var current = value;
+    for (final step in expandMacroSequence(event)) {
+      final action = step.effectiveAction;
+      if (action is SelectAllAction) {
+        current = current.copyWith(
+          selection: TextSelection(
+            baseOffset: 0,
+            extentOffset: current.text.length,
+          ),
+        );
+        _composer.reset();
+        continue;
+      }
+      if (isCursorMovementAction(action)) {
+        current = _moveCursor(current, action);
+        _composer.reset();
+        continue;
+      }
+      if (_isNonEditingAction(action)) {
+        _composer.reset();
+        continue;
+      }
+      _valueTarget.setValue(current);
+      _composer.handle(
+        step,
+        _valueTarget,
+        stateKey: stateKey,
+        enableDoubleSpacePeriod: enableDoubleSpacePeriod,
+      );
+      current = _valueTarget.value;
+    }
+    return current;
   }
 
   /// Turns [keyboardController]'s Shift on or off to suit the cursor position
@@ -409,34 +193,7 @@ class TextInputHandler {
   static bool shouldCapitalize(
     TextEditingValue value, {
     required TextCapitalization textCapitalization,
-  }) {
-    if (textCapitalization == TextCapitalization.none) return false;
-    if (textCapitalization == TextCapitalization.characters) return true;
-
-    final text = value.text;
-    final rawOffset = value.selection.isValid
-        ? value.selection.start
-        : text.length;
-    final cursor = rawOffset.clamp(0, text.length);
-
-    if (cursor == 0) return true;
-
-    if (textCapitalization == TextCapitalization.words) {
-      return text[cursor - 1].trim().isEmpty;
-    }
-
-    // A sentence starts the text or a line, or follows `.`, `!` or `?` and
-    // whitespace. A bare `.` keeps lowercase, as in a domain name.
-    var i = cursor;
-    while (i > 0 && (text[i - 1] == ' ' || text[i - 1] == '\t')) {
-      i--;
-    }
-    final hasTrailingSpaces = i < cursor;
-    if (i == 0) return true;
-    final prev = text[i - 1];
-    if (prev == '\n') return true;
-    return hasTrailingSpaces && (prev == '.' || prev == '!' || prev == '?');
-  }
+  }) => shouldCapitalizeAt(value, textCapitalization);
 
   /// Types [event] into [textController], then updates Shift on
   /// [keyboardController] for [textCapitalization].
@@ -457,42 +214,48 @@ class TextInputHandler {
       event,
       undoController: undoController,
     );
-    if (!_typesSomething(event)) return;
-    final action = event.effectiveAction;
-    if (action is ShiftAction ||
-        action is CapsLockAction ||
-        action is ModifierAction) {
-      return;
-    }
-    if (_isCursorMovement(action)) {
-      final leftCapitalPosition =
-          shouldCapitalize(
-            previousValue,
-            textCapitalization: textCapitalization,
-          ) &&
-          !shouldCapitalize(
-            textController.value,
-            textCapitalization: textCapitalization,
-          );
-      if (leftCapitalPosition) keyboardController.setShift(false);
-      return;
-    }
-    syncAutoCapitalization(
-      keyboardController,
-      textController.value,
+    final shift = _composer.shiftFor(
+      event,
+      before: previousValue,
+      after: textController.value,
       textCapitalization: textCapitalization,
     );
+    if (shift != null) keyboardController.setShift(shift);
   }
 
-  static bool _isCursorMovement(KeyboardAction action) =>
-      action is ArrowLeftAction ||
-      action is ArrowRightAction ||
-      action is ArrowUpAction ||
-      action is ArrowDownAction ||
-      action is HomeAction ||
-      action is EndAction ||
-      action is PageUpAction ||
-      action is PageDownAction;
+  /// The value after a cursor movement, which keeps the composing range.
+  TextEditingValue _moveCursor(TextEditingValue value, KeyboardAction action) {
+    final text = value.text;
+    final selection = value.selection;
+    final length = text.length;
+    final start = selection.isValid ? selection.start.clamp(0, length) : length;
+    final end = selection.isValid ? selection.end.clamp(0, length) : length;
+    final hasSelection = end > start;
+
+    final cursor = switch (action) {
+      ArrowLeftAction() when hasSelection => start,
+      ArrowLeftAction() when start == 0 => 0,
+      ArrowLeftAction() =>
+        start - text.substring(0, start).characters.last.length,
+      ArrowRightAction() when hasSelection => end,
+      ArrowRightAction() when start >= length => length,
+      ArrowRightAction() =>
+        start + text.substring(start).characters.first.length,
+      ArrowUpAction() => _moveUp(text, start),
+      ArrowDownAction() => _moveDown(text, start),
+      HomeAction() => _lineStart(text, start),
+      EndAction() => _lineEnd(text, start),
+      PageUpAction() => _pageUp(text, start),
+      PageDownAction() => _pageDown(text, start),
+      _ => start,
+    };
+
+    return value.copyWith(selection: TextSelection.collapsed(offset: cursor));
+  }
+
+  static bool _typesSomething(LayeredKeyboardEvent event) =>
+      event.type == LayeredKeyboardEventType.keyTap ||
+      event.type == LayeredKeyboardEventType.keyRepeat;
 
   static bool _isNonEditingAction(KeyboardAction action) =>
       action is ShiftAction ||
@@ -571,4 +334,32 @@ class TextInputHandler {
     }
     return pos;
   }
+}
+
+/// A [TextTarget] over a value, for the value-only entry points.
+class _MemoryTextTarget with TextTargetEditing {
+  TextEditingValue _value = TextEditingValue.empty;
+
+  /// Points the target at [value].
+  void setValue(TextEditingValue value) => _value = value;
+
+  @override
+  final TextTargetHints hints = const TextTargetHints();
+
+  // Nobody edits this target from outside, so its stream never emits or ends.
+  @override
+  Stream<TextEditingValue> get externalChanges =>
+      Stream<TextEditingValue>.multi((_) {});
+
+  @override
+  bool get isDisposed => false;
+
+  @override
+  TextEditingValue readValue() => _value;
+
+  @override
+  void writeValue(TextEditingValue value) => _value = value;
+
+  @override
+  void performAction(TextInputAction action) {}
 }
