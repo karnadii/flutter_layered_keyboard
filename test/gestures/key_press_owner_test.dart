@@ -229,4 +229,53 @@ void main() {
       hasLength(1),
     );
   });
+
+  testWidgets('a scroll releases the press it cancels', (tester) async {
+    const momentary = KeyBinding(
+      action: KeyboardAction.layerMomentary('symbols'),
+      label: 'sym',
+    );
+    final keymap = KeyboardKeymap(
+      name: 'momentary',
+      defaultLayerName: 'default',
+      layers: {
+        'default': KeyboardLayer.rows('default', [
+          [momentary],
+        ]),
+        'symbols': KeyboardLayer.rows('symbols', [
+          [const KeyBinding(action: KeyboardAction.character('a'), label: 'a')],
+        ]),
+      },
+    );
+    final controller = LayeredKeyboardController(keymap: keymap);
+    addTearDown(controller.dispose);
+    final events = <LayeredKeyboardEvent>[];
+    controller.addKeyEventListener(events.add);
+    final owner = KeyPressOwner();
+    addTearDown(owner.dispose);
+    final held = KeyPressSession(
+      pointer: 1,
+      definition: momentary,
+      controller: controller,
+      host: host,
+    );
+    owner.bind(held);
+    held.start(const Offset(10, 10));
+    expect(controller.currentLayerName, 'symbols');
+    expect(controller.pressedKeys.value, contains(momentary));
+
+    owner.cancelForScroll(1);
+
+    expect(held.isPressed, isFalse, reason: 'the key stops looking pressed');
+    expect(controller.pressedKeys.value, isEmpty);
+    expect(controller.currentLayerName, 'default');
+
+    owner.handlePointerUp(const PointerUpEvent(pointer: 1));
+    await tester.pump();
+    expect(
+      events.where((event) => event.type == LayeredKeyboardEventType.keyUp),
+      hasLength(1),
+      reason: 'one keyDown gets exactly one keyUp',
+    );
+  });
 }

@@ -442,9 +442,10 @@ class KeyPressSession {
 
   /// A scroll took over the pointer: stop what this press would type.
   ///
-  /// The session stays bound to its pointer and is released once when the
-  /// pointer lifts, so touch ownership is unchanged. A held layer or modifier
-  /// is still let go by that release.
+  /// The press is released now, so its key leaves `pressedKeys`, stops looking
+  /// pressed and gives back a held layer or modifier without waiting for the
+  /// finger. The session is finished, so the lift does not release it again:
+  /// one `keyDown` still gets exactly one `keyUp`.
   void cancelForScroll() {
     if (_keyUpEmitted || _suppressedByScroll) return;
     _suppressedByScroll = true;
@@ -461,7 +462,16 @@ class KeyPressSession {
       _lastMoveTimestamp = null;
     }
     if (_backspaceTracker.isActivated) _backspaceTracker.reset();
+    if (_holdTapActivated) {
+      _holdTapActivated = false;
+      final action = definition.action;
+      if (action is HoldTapAction) {
+        controller.releaseHold(definition, action.hold);
+      }
+    }
+    _isPressed = false;
     _host?.updateVisuals();
+    _releaseOnce(force: true);
   }
 
   /// The key widget is gone. Stop its timers and popup, keep the release.
