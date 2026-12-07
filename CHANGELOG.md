@@ -88,6 +88,10 @@ Breaking changes:
   `shift`, `backspace` and `enter` 1.5 units and `space` 5 where the rows used
   to assume it.
 
+- Rows are built at run time, so `KeyboardLayer.rows` and the built-in keymaps
+  such as `UsEnKeymap.defaultKeymap` are `final`, not `const`. Remove `const`
+  from expressions that use them.
+
 - `KeyboardLayer` holds `bindings` and a `layoutId` instead of `rows`, and
   `KeyboardKeymap` holds the layouts. `KeyboardLayer.rows` builds both from
   rows. A keymap written by hand passes its layouts:

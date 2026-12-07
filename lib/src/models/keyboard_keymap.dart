@@ -57,7 +57,13 @@ class KeyboardKeymap {
   ///
   /// It holds the layouts given to the constructor and those that
   /// [KeyboardLayer.rows] layers built.
-  Map<String, KeyboardLayout> get layouts {
+  Map<String, KeyboardLayout> get layouts =>
+      _layoutsCache[this] ??= _collectLayouts();
+
+  // The class is const, so what is derived from it is cached beside it.
+  static final Expando<Map<String, KeyboardLayout>> _layoutsCache = Expando();
+
+  Map<String, KeyboardLayout> _collectLayouts() {
     final all = Map<String, KeyboardLayout>.of(_layouts);
     for (final layer in layers.values) {
       final layout = layer.layout;
@@ -114,12 +120,12 @@ class KeyboardKeymap {
     if (layers.isEmpty) {
       throw StateError('KeyboardKeymap "$name" has no layers');
     }
+    final declared = Map<String, KeyboardLayout>.of(_layouts);
     for (final layer in layers.values) {
       final embedded = layer.layout;
       final id = layer.layoutId;
       if (embedded != null && id != null) {
-        final explicit = _layouts[id];
-        if (explicit != null && explicit != embedded) {
+        if (declared.putIfAbsent(id, () => embedded) != embedded) {
           throw ArgumentError.value(
             id,
             'KeyboardKeymap "$name"',

@@ -92,6 +92,9 @@ class KeyboardLayer {
   }
 
   /// A copy with the given fields replaced.
+  ///
+  /// Pointing a [KeyboardLayer.rows] layer at another [layoutId] drops the
+  /// layout its rows built.
   KeyboardLayer copyWith({
     String? name,
     String? layoutId,
@@ -101,7 +104,8 @@ class KeyboardLayer {
       name: name ?? this.name,
       layoutId: layoutId ?? this.layoutId,
       bindings: bindings ?? this.bindings,
-      layout: layout,
+      // The rows layout belongs to the id it was built for.
+      layout: layoutId == null || layoutId == this.layoutId ? layout : null,
     );
   }
 
