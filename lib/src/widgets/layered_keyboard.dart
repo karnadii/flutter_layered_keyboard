@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
+import '../gestures/key_press_owner.dart';
 import '../models/key_definition.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
@@ -221,42 +222,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
 
-  final Map<int, KeyDefinition> _heldMomentaryPointers = {};
-
-  void _onMomentaryPointerDown(int pointer, KeyDefinition key) {
-    _heldMomentaryPointers[pointer] = key;
-  }
-
-  void _releaseHeldMomentaryPointer(int pointer) {
-    final key = _heldMomentaryPointers.remove(pointer);
-    if (key == null) return;
-    final stillHeld = _heldMomentaryPointers.values.any(
-      (other) => identical(other, key),
-    );
-    if (stillHeld) return;
-    widget.controller.releaseKey(key);
-  }
-
-  void _onPointerRelease(PointerEvent event) {
-    _releaseHeldMomentaryPointer(event.pointer);
-  }
-
-  void _deferHeldMomentaryRelease(LayeredKeyboardController controller) {
-    final held = <KeyDefinition>[];
-    for (final key in _heldMomentaryPointers.values) {
-      if (!held.any((existing) => identical(existing, key))) {
-        held.add(key);
-      }
-    }
-    _heldMomentaryPointers.clear();
-    if (held.isEmpty) return;
-
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      for (final key in held) {
-        controller.releaseKey(key);
-      }
-    });
-  }
+  /// The keyboard-level owner of pointer bindings, shared by every key below.
+  final KeyPressOwner _keyPressOwner = KeyPressOwner();
 
   @override
   void initState() {
@@ -337,7 +304,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       _popupManagerKey.currentState?.dismissAll(
         dimController: oldWidget.controller,
       );
-      _deferHeldMomentaryRelease(oldWidget.controller);
+      _keyPressOwner.releaseForController(oldWidget.controller);
 
       widget.controller.addListener(_onControllerChanged);
       widget.controller.addKeyEventListener(_handleKeyEvent);
@@ -357,13 +324,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
     widget.controller.removeKeyEventListener(_handleKeyEvent);
-    _deferHeldMomentaryRelease(widget.controller);
 
     _animationController.removeStatusListener(_visibilityStatusListener);
     _visibilityAnimation.dispose();
     _animationController.dispose();
     _focusNode.dispose();
     _pressedKeysNotifier.dispose();
+    _keyPressOwner.dispose();
     super.dispose();
   }
 
@@ -659,8 +626,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           bottom: true,
                           child: FocusTraversalGroup(
                             child: Listener(
-                              onPointerUp: _onPointerRelease,
-                              onPointerCancel: _onPointerRelease,
+                              onPointerMove: _keyPressOwner.handlePointerMove,
+                              onPointerUp: _keyPressOwner.handlePointerUp,
+                              onPointerCancel:
+                                  _keyPressOwner.handlePointerCancel,
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -695,7 +664,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         enableSpacebarTrackpad: widget.enableSpacebarTrackpad,
                         enableKeyPressAnimation: widget.enableKeyPressAnimation,
                         longPressDuration: widget.longPressDuration,
-                        onMomentaryPointerDown: _onMomentaryPointerDown,
+                        keyPressOwner: _keyPressOwner,
                         textInputAction: widget.textInputAction,
                         textInputActionLabel: widget.textInputActionLabel,
                         spacebarLabel: widget.spacebarLabel,

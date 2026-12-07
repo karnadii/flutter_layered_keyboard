@@ -45,7 +45,11 @@ void main() {
       (event) =>
           event.type == LayeredKeyboardEventType.keyUp && event.key == _a,
     );
-    expect(releases, hasLength(1));
+    expect(
+      releases,
+      isEmpty,
+      reason: 'a removed key keeps its press until the pointer lifts',
+    );
 
     await held.up();
     await tester.pumpAndSettle();
@@ -89,8 +93,14 @@ void main() {
     harness.controller.switchLayer('short');
     await tester.pumpAndSettle();
 
-    expect(harness.controller.isModifierActive(ModifierType.ctrl), isFalse);
+    expect(
+      harness.controller.isModifierActive(ModifierType.ctrl),
+      isTrue,
+      reason: 'the held modifier belongs to the pointer, not the key widget',
+    );
     await held.up();
+    await tester.pumpAndSettle();
+    expect(harness.controller.isModifierActive(ModifierType.ctrl), isFalse);
   });
 
   testWidgets('a press preview does not block the key above it', (

@@ -1,0 +1,181 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/gestures/key_press_owner.dart';
+import 'package:flutter_layered_keyboard/src/gestures/key_press_session.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeHost implements KeyPressHost {
+  @override
+  bool get isAttached => true;
+
+  @override
+  KeyboardTheme get theme => KeyboardThemes.gboardLight;
+
+  @override
+  double get scaleFactor => 1;
+
+  @override
+  Rect? get keycapGlobalRect => const Rect.fromLTWH(0, 0, 48, 48);
+
+  @override
+  Offset? keycapLocalPosition(Offset globalPosition) => globalPosition;
+
+  @override
+  ({Offset origin, Size size, double topInset}) get popupHostSpace =>
+      (origin: Offset.zero, size: const Size(400, 800), topInset: 0);
+
+  @override
+  bool get enableSpacebarTrackpad => true;
+
+  @override
+  KeyboardFeedback get feedback => KeyboardFeedback.none;
+
+  @override
+  bool get isUpperCase => false;
+
+  @override
+  bool get enableFocusNavigation => false;
+
+  @override
+  void showPressPopup() {}
+
+  @override
+  void removePressPopup() {}
+
+  @override
+  void showAlternatePopup({
+    required KeyDefinition owner,
+    required List<KeyAlternate> alternates,
+    required int highlightedIndex,
+    required KeyboardTheme theme,
+    required Offset offset,
+    required Size size,
+    required double scaleFactor,
+    required bool isUpperCase,
+    required bool enableFocusNavigation,
+  }) {}
+
+  @override
+  bool hasAlternatePopup(KeyDefinition owner) => false;
+
+  @override
+  void updateAlternateHighlight(KeyDefinition owner, int highlightedIndex) {}
+
+  @override
+  void hideAlternatePopup(KeyDefinition owner) {}
+
+  @override
+  void updateVisuals() {}
+}
+
+void main() {
+  late LayeredKeyboardController controller;
+  final host = _FakeHost();
+
+  setUp(() {
+    controller = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+  });
+
+  tearDown(() {
+    controller.dispose();
+  });
+
+  const a = KeyDefinition(action: KeyboardAction.character('a'), label: 'a');
+
+  KeyPressSession session(int pointer) => KeyPressSession(
+    pointer: pointer,
+    definition: a,
+    controller: controller,
+    host: host,
+  );
+
+  test('a pointer keeps its first session', () {
+    final owner = KeyPressOwner();
+    addTearDown(owner.dispose);
+
+    final first = session(1);
+    final second = session(1);
+
+    expect(owner.bind(first), same(first));
+    expect(owner.bind(second), same(first));
+    expect(owner.sessionFor(1), same(first));
+  });
+
+  test('a second pointer joins the same session', () {
+    final owner = KeyPressOwner();
+    addTearDown(owner.dispose);
+    final held = session(1);
+    owner.bind(held);
+
+    owner.addPointer(2, held);
+
+    expect(owner.sessionFor(2), same(held));
+    expect(held.removePointer(2), isFalse);
+    expect(held.removePointer(1), isTrue);
+  });
+
+  test('two presses without a KeyId are different sessions', () {
+    expect(identical(session(1), session(2)), isFalse);
+    expect(a.id, isNull);
+  });
+
+  testWidgets('detaching keeps the press until the pointer lifts', (
+    tester,
+  ) async {
+    final events = <LayeredKeyboardEvent>[];
+    controller.addKeyEventListener(events.add);
+    final owner = KeyPressOwner();
+    final held = session(1);
+    owner.bind(held);
+    held.start(const Offset(10, 10));
+    expect(events.map((event) => event.type), [
+      LayeredKeyboardEventType.keyDown,
+    ]);
+
+    held.detach();
+    await tester.pump();
+
+    expect(
+      events.where((event) => event.type == LayeredKeyboardEventType.keyUp),
+      isEmpty,
+      reason: 'removal alone must not release',
+    );
+
+    owner.handlePointerUp(
+      const PointerUpEvent(pointer: 1, position: Offset(10, 10)),
+    );
+    await tester.pump();
+
+    expect(
+      events.where((event) => event.type == LayeredKeyboardEventType.keyUp),
+      hasLength(1),
+      reason: 'the lifted pointer releases exactly once',
+    );
+    expect(
+      events.where((event) => event.type == LayeredKeyboardEventType.keyTap),
+      isEmpty,
+    );
+  });
+
+  testWidgets('disposing the owner releases after the frame', (tester) async {
+    final events = <LayeredKeyboardEvent>[];
+    controller.addKeyEventListener(events.add);
+    final owner = KeyPressOwner();
+    final held = session(1);
+    owner.bind(held);
+    held.start(const Offset(10, 10));
+
+    owner.dispose();
+    expect(
+      events.where((event) => event.type == LayeredKeyboardEventType.keyUp),
+      isEmpty,
+      reason: 'the tree is still locked',
+    );
+
+    await tester.pump();
+    expect(
+      events.where((event) => event.type == LayeredKeyboardEventType.keyUp),
+      hasLength(1),
+    );
+  });
+}

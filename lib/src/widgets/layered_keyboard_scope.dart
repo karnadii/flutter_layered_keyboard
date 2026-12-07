@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
+import '../gestures/key_press_owner.dart';
 import '../models/key_definition.dart';
 import '../popup/popup_types.dart';
 import '../theme/keyboard_theme.dart';
@@ -36,7 +37,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.enableSpacebarTrackpad = true,
     this.enableKeyPressAnimation = false,
     this.longPressDuration = const Duration(milliseconds: 300),
-    this.onMomentaryPointerDown,
+    this.keyPressOwner,
     this.textInputAction,
     this.textInputActionLabel,
     this.spacebarLabel,
@@ -84,10 +85,12 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// How long a key must be held to count as a long press.
   final Duration longPressDuration;
 
-  /// Tells the owning keyboard which pointer holds a momentary layer, so it
-  /// can release the layer even after the key is gone.
+  /// The keyboard-level owner of pointer bindings.
+  ///
+  /// Keys under it share one owner, so a press survives its key widget.
+  /// Standalone keys create their own.
   @internal
-  final void Function(int pointer, KeyDefinition key)? onMomentaryPointerDown;
+  final KeyPressOwner? keyPressOwner;
 
   /// The text field action shown on Enter keys.
   final TextInputAction? textInputAction;
@@ -129,7 +132,7 @@ class LayeredKeyboardScope extends InheritedWidget {
       enableSpacebarTrackpad != oldWidget.enableSpacebarTrackpad ||
       enableKeyPressAnimation != oldWidget.enableKeyPressAnimation ||
       longPressDuration != oldWidget.longPressDuration ||
-      onMomentaryPointerDown != oldWidget.onMomentaryPointerDown ||
+      keyPressOwner != oldWidget.keyPressOwner ||
       textInputAction != oldWidget.textInputAction ||
       textInputActionLabel != oldWidget.textInputActionLabel ||
       spacebarLabel != oldWidget.spacebarLabel ||
