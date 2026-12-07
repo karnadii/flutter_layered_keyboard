@@ -1,0 +1,757 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import '../feedback/keyboard_feedback.dart';
+import '../models/key_definition.dart';
+import '../models/keyboard_keymap.dart';
+import '../models/layered_keyboard_event.dart';
+import '../popup/popup_overlay_manager.dart';
+import '../popup/popup_types.dart';
+import '../theme/keyboard_themes.dart';
+import '../theme/keyboard_theme.dart';
+import 'keyboard_announcement.dart';
+import 'keyboard_row.dart';
+import 'layered_keyboard_scope.dart';
+import 'modifier_indicator_bar.dart';
+
+/// Wraps or replaces one key.
+///
+/// [child] is the default key for [definition]. Return it inside another
+/// widget to decorate it, or return something else to replace it; a
+/// replacement reads `LayeredKeyboardScope.of(context)` for the controller and
+/// theme.
+typedef KeyBuilder = Widget Function(
+  BuildContext context,
+  KeyDefinition definition,
+  Widget child,
+);
+
+/// An on-screen keyboard made of layers.
+///
+/// It shows the current layer of [controller] and reports key presses through
+/// the controller's events. It does not change any text by itself; see
+/// `TextInputHandler`.
+///
+/// A [controller] may drive only one mounted [LayeredKeyboard] at a time.
+///
+/// ```dart
+/// LayeredKeyboard(
+///   controller: controller,
+///   theme: KeyboardThemes.gboardLight,
+///   spacebarLabel: 'English',
+/// )
+/// ```
+class LayeredKeyboard extends StatefulWidget {
+  /// Creates a keyboard driven by [controller].
+  const LayeredKeyboard({
+    super.key,
+    required this.controller,
+    this.theme,
+    this.isVisible = true,
+    this.animationDuration = const Duration(milliseconds: 300),
+    this.animationCurve = Curves.easeOutCubic,
+    this.width,
+    this.height,
+    this.rowCount,
+    this.minWidth = 320,
+    this.maxWidth = 960,
+    this.baseWidth = 400,
+    this.minScale = 0.85,
+    this.maxScale = 1.4,
+    this.feedback = const KeyboardHapticFeedback(),
+    this.showPressPopups = true,
+    this.showKeyHints = true,
+    this.showKeyCaptions = true,
+    this.dimOnAlternatePopup = true,
+    this.enableSpacebarTrackpad = true,
+    this.enableKeyPressAnimation = false,
+    this.enableFocusNavigation = false,
+    this.longPressDuration = const Duration(milliseconds: 300),
+    this.textInputAction,
+    this.spacebarLabel,
+    this.revealCursor = true,
+    this.tapRegionGroupId,
+    this.toolbar,
+    this.modifierBar,
+    this.keyBuilder,
+    this.pressPopupBuilder,
+    this.semanticLabelBuilder,
+  }) : assert(rowCount == null || rowCount > 0, 'rowCount must be positive'),
+       assert(height == null || height >= 0, 'height must not be negative');
+
+  /// The layers, Shift state and key events of the keyboard.
+  final LayeredKeyboardController controller;
+
+  /// How the keyboard looks. Null picks [KeyboardThemes.forPlatform].
+  final KeyboardTheme? theme;
+
+  /// Whether the keyboard is shown. Changing it slides the keyboard in or out.
+  final bool isVisible;
+
+  /// How long showing or hiding takes.
+  final Duration animationDuration;
+
+  /// The curve of the show and hide animation.
+  final Curve animationCurve;
+
+  /// The width of the keyboard. Null fills the available width.
+  final double? width;
+
+  /// The exact total height. Null sizes the keyboard from its rows.
+  final double? height;
+
+  /// Fixes the height of the key area to this many standard rows.
+  ///
+  /// Layers with more or fewer rows share that height equally, so switching
+  /// between them does not resize the keyboard. Ignored when [height] is set.
+  final int? rowCount;
+
+  /// Keys are never scaled for a width below this.
+  ///
+  /// A narrower parent or [width] still narrows the key area.
+  final double minWidth;
+
+  /// The widest the key area gets. Extra width is filled with
+  /// [KeyboardTheme.outerBackgroundColor].
+  final double maxWidth;
+
+  /// The width at which nothing is scaled.
+  final double baseWidth;
+
+  /// The smallest scale used on narrow keyboards.
+  final double minScale;
+
+  /// The largest scale used on wide keyboards.
+  final double maxScale;
+
+  /// Haptics and sounds. Use [KeyboardFeedback.none] to turn them off.
+  final KeyboardFeedback feedback;
+
+  /// Whether a preview appears above a pressed character key.
+  final bool showPressPopups;
+
+  /// Whether keys show their corner hints.
+  final bool showKeyHints;
+
+  /// Whether [KeyDefinition.caption] is drawn under key labels, where a key
+  /// has room for it.
+  final bool showKeyCaptions;
+
+  /// Whether the keyboard darkens while an alternates popup is open.
+  ///
+  /// With false, watch [LayeredKeyboardController.shouldDim] to draw your own.
+  final bool dimOnAlternatePopup;
+
+  /// Whether sliding along the spacebar moves the cursor.
+  final bool enableSpacebarTrackpad;
+
+  /// Whether a pressed key shrinks slightly.
+  final bool enableKeyPressAnimation;
+
+  /// Whether keys can take focus, for remotes and D-pads.
+  final bool enableFocusNavigation;
+
+  /// How long a key must be held to count as a long press.
+  final Duration longPressDuration;
+
+  /// The text field action to show on Enter keys, such as search or send.
+  final TextInputAction? textInputAction;
+
+  /// Text shown on a spacebar that has no label, such as the language.
+  final String? spacebarLabel;
+
+  /// Whether each key press scrolls the focused text field to its cursor.
+  final bool revealCursor;
+
+  /// The [TapRegion] group the keyboard and its popups belong to.
+  ///
+  /// Null joins the group of text fields, so typing never unfocuses one. Set
+  /// it to keep focus in an editor that has its own tap region.
+  final Object? tapRegionGroupId;
+
+  /// A strip above the keys, usually a `KeyboardToolbar`.
+  final Widget? toolbar;
+
+  /// A status strip between [toolbar] and the keys, usually a
+  /// [ModifierIndicatorBar].
+  final Widget? modifierBar;
+
+  /// Wraps or replaces each key.
+  final KeyBuilder? keyBuilder;
+
+  /// Replaces the default press preview.
+  final PressPopupBuilder? pressPopupBuilder;
+
+  /// Replaces the spoken label of each key.
+  final KeySemanticLabelBuilder? semanticLabelBuilder;
+
+  @override
+  State<LayeredKeyboard> createState() => _LayeredKeyboardState();
+}
+
+class _LayeredKeyboardState extends State<LayeredKeyboard>
+    with SingleTickerProviderStateMixin {
+  final ValueNotifier<Set<KeyDefinition>> _pressedKeysNotifier =
+      ValueNotifier<Set<KeyDefinition>>(Set<KeyDefinition>.identity());
+
+  final GlobalKey<PopupOverlayManagerState> _popupManagerKey =
+      GlobalKey<PopupOverlayManagerState>();
+
+  late AnimationController _animationController;
+  late CurvedAnimation _visibilityAnimation;
+  bool _isDismissed = false;
+  late final AnimationStatusListener _visibilityStatusListener;
+  late final FocusScopeNode _focusNode;
+
+  String? _previousLayerName;
+  bool _previousIsCapsLocked = false;
+  bool _previousShouldDim = false;
+  KeyboardKeymap? _previousKeymap;
+  KeyboardTheme? _cachedScaledTheme;
+  double? _cachedScaleFactor;
+  KeyboardTheme? _cachedBaseTheme;
+
+  final Map<int, KeyDefinition> _heldMomentaryPointers = {};
+
+  void _onMomentaryPointerDown(int pointer, KeyDefinition key) {
+    _heldMomentaryPointers[pointer] = key;
+  }
+
+  void _releaseHeldMomentaryPointer(int pointer) {
+    final key = _heldMomentaryPointers.remove(pointer);
+    if (key == null) return;
+    final stillHeld = _heldMomentaryPointers.values.any(
+      (other) => identical(other, key),
+    );
+    if (stillHeld) return;
+    widget.controller.releaseKey(key);
+  }
+
+  void _onPointerRelease(PointerEvent event) {
+    _releaseHeldMomentaryPointer(event.pointer);
+  }
+
+  void _deferHeldMomentaryRelease(LayeredKeyboardController controller) {
+    final held = <KeyDefinition>[];
+    for (final key in _heldMomentaryPointers.values) {
+      if (!held.any((existing) => identical(existing, key))) {
+        held.add(key);
+      }
+    }
+    _heldMomentaryPointers.clear();
+    if (held.isEmpty) return;
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final key in held) {
+        controller.releaseKey(key);
+      }
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _animationController = AnimationController(
+      vsync: this,
+      duration: widget.animationDuration,
+      value: widget.isVisible ? 1.0 : 0.0,
+    );
+    _visibilityAnimation = CurvedAnimation(
+      parent: _animationController,
+      curve: widget.animationCurve,
+    );
+    _isDismissed = !widget.isVisible;
+    _visibilityStatusListener = (status) {
+      final dismissed = status == AnimationStatus.dismissed;
+      if (_isDismissed != dismissed) {
+        setState(() => _isDismissed = dismissed);
+      }
+    };
+    _animationController.addStatusListener(_visibilityStatusListener);
+    _focusNode = FocusScopeNode(debugLabel: 'LayeredKeyboard scope');
+    _syncControllerSnapshot();
+    widget.controller.addListener(_onControllerChanged);
+    widget.controller.addKeyEventListener(_handleKeyEvent);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _animationController.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : widget.animationDuration;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _animationController.value = widget.isVisible ? 1.0 : 0.0;
+    }
+  }
+
+  void _syncControllerSnapshot() {
+    _previousLayerName = widget.controller.currentLayerName;
+    _previousIsCapsLocked = widget.controller.isCapsLocked;
+    _previousShouldDim = widget.controller.shouldDim;
+    _previousKeymap = widget.controller.keymap;
+  }
+
+  @override
+  void didUpdateWidget(covariant LayeredKeyboard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isVisible != widget.isVisible) {
+      if (!widget.isVisible) {
+        _popupManagerKey.currentState?.dismissAll();
+      }
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _animationController.duration = Duration.zero;
+        _animationController.value = widget.isVisible ? 1.0 : 0.0;
+      } else {
+        _animationController.duration = widget.animationDuration;
+        if (widget.isVisible) {
+          _animationController.forward();
+        } else {
+          _animationController.reverse();
+        }
+      }
+      // A zero-length animation may not notify the status listener.
+      _isDismissed = _animationController.isDismissed;
+    }
+    if (oldWidget.animationDuration != widget.animationDuration &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      _animationController.duration = widget.animationDuration;
+    }
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_onControllerChanged);
+      oldWidget.controller.removeKeyEventListener(_handleKeyEvent);
+      final oldFocus = oldWidget.controller.focusedKey;
+      if (oldFocus != null) {
+        oldWidget.controller.replaceFocusedKey(oldFocus, null);
+      }
+      _popupManagerKey.currentState?.dismissAll(
+        dimController: oldWidget.controller,
+      );
+      _deferHeldMomentaryRelease(oldWidget.controller);
+
+      widget.controller.addListener(_onControllerChanged);
+      widget.controller.addKeyEventListener(_handleKeyEvent);
+      _pressedKeysNotifier.value = Set<KeyDefinition>.identity();
+      _syncControllerSnapshot();
+    }
+    if (oldWidget.animationCurve != widget.animationCurve) {
+      _visibilityAnimation.dispose();
+      _visibilityAnimation = CurvedAnimation(
+        parent: _animationController,
+        curve: widget.animationCurve,
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.controller.removeListener(_onControllerChanged);
+    widget.controller.removeKeyEventListener(_handleKeyEvent);
+    _deferHeldMomentaryRelease(widget.controller);
+
+    _animationController.removeStatusListener(_visibilityStatusListener);
+    _visibilityAnimation.dispose();
+    _animationController.dispose();
+    _focusNode.dispose();
+    _pressedKeysNotifier.dispose();
+    super.dispose();
+  }
+
+  bool _focusIsInsideKeyboard() {
+    if (_focusNode.hasFocus) return true;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null) return false;
+    for (final ancestor in primary.ancestors) {
+      if (identical(ancestor, _focusNode)) return true;
+    }
+    return false;
+  }
+
+  void _onControllerChanged() {
+    final c = widget.controller;
+    final layerChanged = c.currentLayerName != _previousLayerName;
+    final capsChanged = c.isCapsLocked != _previousIsCapsLocked;
+    final keymapChanged = c.keymap != _previousKeymap;
+    if (layerChanged || keymapChanged) {
+      _popupManagerKey.currentState?.dismissAll();
+    }
+
+    final shouldRestoreFocus = layerChanged && _focusIsInsideKeyboard();
+
+    if (mounted && widget.isVisible && (layerChanged || capsChanged)) {
+      final direction = Directionality.maybeOf(context) ?? TextDirection.ltr;
+      final view = View.of(context);
+      final sender = debugKeyboardAnnouncementSender;
+      if (layerChanged) {
+        final message = '${c.currentLayerName} layer';
+        if (sender != null) {
+          sender(view, message, direction);
+        } else {
+          SemanticsService.sendAnnouncement(view, message, direction);
+        }
+      }
+      if (capsChanged) {
+        final message = c.isCapsLocked ? 'Caps Lock on' : 'Caps Lock off';
+        if (sender != null) {
+          sender(view, message, direction);
+        } else {
+          SemanticsService.sendAnnouncement(view, message, direction);
+        }
+      }
+    }
+
+    final needsRebuild =
+        layerChanged || keymapChanged || c.shouldDim != _previousShouldDim;
+    _syncControllerSnapshot();
+    if (needsRebuild) setState(() {});
+
+    if (shouldRestoreFocus) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final primary = FocusManager.instance.primaryFocus;
+        if (primary == null || !_focusIsInsideKeyboard()) {
+          _focusNode.requestFocus();
+        }
+      });
+    }
+  }
+
+  KeyboardTheme _resolveScaledTheme(KeyboardTheme base, double scaleFactor) {
+    if (scaleFactor == 1.0) return base;
+    if (identical(base, _cachedBaseTheme) &&
+        _cachedScaleFactor == scaleFactor &&
+        _cachedScaledTheme != null) {
+      return _cachedScaledTheme!;
+    }
+    final scaled = base.scaled(scaleFactor);
+    _cachedBaseTheme = base;
+    _cachedScaleFactor = scaleFactor;
+    _cachedScaledTheme = scaled;
+    return scaled;
+  }
+
+  EditableTextState? _focusedField() => FocusManager
+      .instance
+      .primaryFocus
+      ?.context
+      ?.findAncestorStateOfType<EditableTextState>();
+
+  /// Scrolls the focused text field to its cursor, as typing on the system
+  /// keyboard would. Fields don't do this for programmatic value changes.
+  void _revealCursor() {
+    if (_focusedField() == null) return;
+    WidgetsBinding.instance
+      ..addPostFrameCallback((_) {
+        final field = _focusedField();
+        if (field == null || !field.mounted) return;
+        final selection = field.textEditingValue.selection;
+        if (selection.isValid) field.bringIntoView(selection.extent);
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _handleKeyEvent(LayeredKeyboardEvent event) {
+    if (widget.revealCursor &&
+        (event.type == LayeredKeyboardEventType.keyTap ||
+            event.type == LayeredKeyboardEventType.keyRepeat)) {
+      _revealCursor();
+    }
+    final pressed = _pressedKeysNotifier.value;
+    if (event.type == LayeredKeyboardEventType.keyDown) {
+      if (!pressed.contains(event.key)) {
+        _pressedKeysNotifier.value = Set<KeyDefinition>.identity()
+          ..addAll(pressed)
+          ..add(event.key);
+      }
+    } else if (event.type == LayeredKeyboardEventType.keyUp) {
+      if (pressed.contains(event.key)) {
+        _pressedKeysNotifier.value = Set<KeyDefinition>.identity()
+          ..addAll(pressed)
+          ..remove(event.key);
+      }
+    }
+  }
+
+  Color _getTonalColor(Color base) {
+    final hsl = HSLColor.fromColor(base);
+    final isDark = hsl.lightness < 0.5;
+    final newLightness = isDark
+        ? (hsl.lightness + 0.10).clamp(0.0, 1.0)
+        : (hsl.lightness - 0.10).clamp(0.0, 1.0);
+    return hsl.withLightness(newLightness).toColor();
+  }
+
+  KeyboardTheme get _effectiveTheme =>
+      widget.theme ??
+      KeyboardThemes.forPlatform(
+        defaultTargetPlatform,
+        MediaQuery.platformBrightnessOf(context),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final layer = widget.controller.currentLayer;
+    final theme = _effectiveTheme;
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+
+    // Taps on the keyboard count as taps inside the focused text field, so
+    // they never unfocus it.
+    final keyboard = AnimatedBuilder(
+      animation: _visibilityAnimation,
+      builder: (context, child) {
+        final sizeFactor = _visibilityAnimation.value;
+        return ClipRect(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            heightFactor: sizeFactor,
+            child: child,
+          ),
+        );
+      },
+      child: FadeTransition(
+        opacity: _visibilityAnimation,
+        child: SlideTransition(
+          position: Tween<Offset>(
+            begin: const Offset(0, 0.2),
+            end: Offset.zero,
+          ).animate(_visibilityAnimation),
+          child: Offstage(
+            offstage: !widget.isVisible && _isDismissed,
+            child: IgnorePointer(
+              ignoring: !widget.isVisible,
+              child: ExcludeSemantics(
+                excluding: !widget.isVisible,
+                child: FocusScope(
+                  node: _focusNode,
+                  canRequestFocus: widget.isVisible,
+                  skipTraversal: !widget.isVisible,
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      double rawWidth =
+                          widget.width ??
+                          (constraints.maxWidth.isFinite
+                              ? constraints.maxWidth
+                              : widget.maxWidth);
+                      if (constraints.maxWidth.isFinite &&
+                          rawWidth > constraints.maxWidth) {
+                        rawWidth = constraints.maxWidth;
+                      }
+                      final double clampLow = widget.minWidth <= widget.maxWidth
+                          ? widget.minWidth
+                          : widget.maxWidth;
+                      final double clampHigh =
+                          widget.minWidth <= widget.maxWidth
+                          ? widget.maxWidth
+                          : widget.minWidth;
+                      final double effectiveWidth = rawWidth.clamp(
+                        clampLow,
+                        clampHigh,
+                      );
+
+                      final scaleFactor = (effectiveWidth / widget.baseWidth)
+                          .clamp(widget.minScale, widget.maxScale);
+
+                      final scaledTheme = _resolveScaledTheme(
+                        theme,
+                        scaleFactor,
+                      );
+
+                      final Color effectiveOuterColor =
+                          theme.outerBackgroundColor ??
+                          _getTonalColor(theme.backgroundColor);
+
+                      final double bodyWidth =
+                          widget.width ??
+                          (constraints.maxWidth.isFinite
+                              ? double.infinity
+                              : effectiveWidth);
+
+                      final bool hasExplicitHeight = widget.height != null;
+                      final double reservedBarHeight =
+                          widget.modifierBar != null
+                          ? ModifierIndicatorBar.slotHeight(
+                              context,
+                              scaleFactor,
+                            )
+                          : 0.0;
+                      final double availableBodyHeight = hasExplicitHeight
+                          ? (widget.height! -
+                                    MediaQuery.paddingOf(context).bottom)
+                                .clamp(0.0, widget.height!)
+                          : 0.0;
+
+                      // Dropped when there is no room for it at all.
+                      final Widget? modifierBar =
+                          !hasExplicitHeight ||
+                              availableBodyHeight >= reservedBarHeight
+                          ? widget.modifierBar
+                          : null;
+
+                      final kbPad = theme.keyboardPadding;
+                      final rowsAvailableHeight = hasExplicitHeight
+                          ? availableBodyHeight -
+                                (modifierBar != null ? reservedBarHeight : 0.0)
+                          : double.infinity;
+                      final applyVerticalKbPad =
+                          !hasExplicitHeight ||
+                          rowsAvailableHeight > kbPad.vertical * scaleFactor;
+                      final rowCount = hasExplicitHeight
+                          ? null
+                          : widget.rowCount;
+                      final fillRows = hasExplicitHeight || rowCount != null;
+                      Widget rowsColumn = Padding(
+                        padding: EdgeInsets.only(
+                          left: kbPad.left * scaleFactor,
+                          top: applyVerticalKbPad ? kbPad.top * scaleFactor : 0,
+                          right: kbPad.right * scaleFactor,
+                          bottom: applyVerticalKbPad
+                              ? kbPad.bottom * scaleFactor
+                              : 0,
+                        ),
+                        child: Column(
+                          mainAxisSize: fillRows
+                              ? MainAxisSize.max
+                              : MainAxisSize.min,
+                          children: [
+                            ...layer.rows.indexed.map((entry) {
+                              final (index, row) = entry;
+                              final rowWidget = RepaintBoundary(
+                                key: ValueKey('row_$index'),
+                                child: KeyboardRow(
+                                  keys: row,
+                                  keyBuilder: widget.keyBuilder,
+                                ),
+                              );
+                              return fillRows
+                                  ? Expanded(child: rowWidget)
+                                  : rowWidget;
+                            }),
+                          ],
+                        ),
+                      );
+
+                      if (rowCount != null) {
+                        rowsColumn = SizedBox(
+                          height:
+                              rowCount * scaledTheme.keyHeight * scaleFactor +
+                              kbPad.vertical * scaleFactor,
+                          child: rowsColumn,
+                        );
+                      }
+
+                      final Widget keyboardBody = Container(
+                        key: const ValueKey('layered-keyboard-body'),
+                        width: bodyWidth,
+                        height: widget.height,
+                        color: theme.backgroundColor,
+                        child: SafeArea(
+                          top: false,
+                          bottom: true,
+                          child: FocusTraversalGroup(
+                            child: Listener(
+                              onPointerUp: _onPointerRelease,
+                              onPointerCancel: _onPointerRelease,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ?widget.toolbar,
+                                  ?hasExplicitHeight && modifierBar != null
+                                      ? SizedBox(
+                                          height: reservedBarHeight,
+                                          child: ClipRect(child: modifierBar),
+                                        )
+                                      : modifierBar,
+                                  if (hasExplicitHeight)
+                                    Expanded(child: rowsColumn)
+                                  else
+                                    rowsColumn,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+
+                      return LayeredKeyboardScope(
+                        controller: widget.controller,
+                        theme: scaledTheme,
+                        feedback: widget.feedback,
+                        showPressPopups: widget.showPressPopups,
+                        enableFocusNavigation: widget.enableFocusNavigation,
+                        scaleFactor: scaleFactor,
+                        pressPopupBuilder: widget.pressPopupBuilder,
+                        pressedKeys: _pressedKeysNotifier,
+                        semanticLabelBuilder: widget.semanticLabelBuilder,
+                        enableSpacebarTrackpad: widget.enableSpacebarTrackpad,
+                        enableKeyPressAnimation: widget.enableKeyPressAnimation,
+                        longPressDuration: widget.longPressDuration,
+                        onMomentaryPointerDown: _onMomentaryPointerDown,
+                        textInputAction: widget.textInputAction,
+                        spacebarLabel: widget.spacebarLabel,
+                        showKeyHints: widget.showKeyHints,
+                        showKeyCaptions: widget.showKeyCaptions,
+                        child: PopupOverlayManager(
+                          key: _popupManagerKey,
+                          controller: widget.controller,
+                          pressPopupBuilder: widget.pressPopupBuilder,
+                          tapRegionGroupId: widget.tapRegionGroupId,
+                          child: Stack(
+                            children: [
+                              Container(
+                                key: const ValueKey('layered-keyboard-outer'),
+                                width: bodyWidth,
+                                color: effectiveOuterColor,
+                                child: Center(
+                                  child: ConstrainedBox(
+                                    constraints: BoxConstraints(
+                                      minWidth: clampLow,
+                                      maxWidth: clampHigh,
+                                    ),
+                                    child: keyboardBody,
+                                  ),
+                                ),
+                              ),
+                              if (widget.dimOnAlternatePopup)
+                                Positioned.fill(
+                                  child: IgnorePointer(
+                                    child: AnimatedContainer(
+                                      key: const ValueKey(
+                                        'layered-keyboard-dim',
+                                      ),
+                                      duration: disableAnimations
+                                          ? Duration.zero
+                                          : const Duration(milliseconds: 250),
+                                      curve: Curves.easeInOut,
+                                      color: Color.fromRGBO(
+                                        0,
+                                        0,
+                                        0,
+                                        widget.controller.shouldDim
+                                            ? 0.45
+                                            : 0.0,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return TextFieldTapRegion(
+      groupId: widget.tapRegionGroupId ?? EditableText,
+      child: keyboard,
+    );
+  }
+}

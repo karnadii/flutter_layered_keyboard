@@ -1,0 +1,168 @@
+import 'package:fake_async/fake_async.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_layered_keyboard/src/controller/layered_keyboard_controller.dart';
+import 'package:flutter_layered_keyboard/src/models/key_definition.dart';
+import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
+import 'package:flutter_layered_keyboard/src/models/keyboard_keymap.dart';
+import 'package:flutter_layered_keyboard/src/models/keyboard_layer.dart';
+
+void main() {
+  group('Shift long-press caps lock', () {
+    late KeyboardKeymap keymap;
+
+    setUp(() {
+      const layer = KeyboardLayer(name: 'default', rows: []);
+      keymap = const KeyboardKeymap(
+        name: 'test',
+        layers: {'default': layer},
+        defaultLayerName: 'default',
+      );
+    });
+
+    const shiftKey = KeyDefinition(action: KeyboardAction.shift(), label: '⇧');
+
+    /// Creates a controller with a short long-press timer for fast tests.
+    /// [now] is advanced manually in step with [FakeAsync.elapse].
+    LayeredKeyboardController createController(DateTime Function() clock) {
+      return LayeredKeyboardController(
+        keymap: keymap,
+        shiftLongPressDuration: const Duration(milliseconds: 100),
+        clock: clock,
+      );
+    }
+
+    test('caps lock is activated after long-press timer fires', () {
+      fakeAsync((async) {
+        var now = DateTime(2026, 1, 1);
+        final controller = createController(() => now);
+
+        controller.pressKey(shiftKey);
+        now = now.add(const Duration(milliseconds: 150));
+        async.elapse(const Duration(milliseconds: 150));
+
+        expect(
+          controller.isCapsLocked,
+          isTrue,
+          reason: 'Caps lock should be active after long-press timer fires',
+        );
+
+        controller.releaseKey(shiftKey);
+
+        expect(
+          controller.isCapsLocked,
+          isTrue,
+          reason: 'Caps lock should remain active after keyUp',
+        );
+
+        // The release consumes the long-press flag. There is no release tap;
+        // the next distinct tap follows the normal Caps Lock toggle path.
+        controller.tapKey(shiftKey);
+
+        expect(
+          controller.isCapsLocked,
+          isFalse,
+          reason: 'The tap after a long-press release toggles caps off',
+        );
+        controller.dispose();
+      });
+    });
+
+    test(
+      'long-press release preserves caps lock until the next distinct tap',
+      () {
+        fakeAsync((async) {
+          var now = DateTime(2026, 1, 1);
+          final controller = createController(() => now);
+
+          void elapse(int ms) {
+            now = now.add(Duration(milliseconds: ms));
+            async.elapse(Duration(milliseconds: ms));
+          }
+
+          controller.pressKey(shiftKey);
+          elapse(150);
+
+          expect(
+            controller.isCapsLocked,
+            isTrue,
+            reason: 'Caps lock activated by long-press timer',
+          );
+
+          // The gesture handler emits only keyUp for a long-press release; that
+          // release consumes _shiftLongPressFired so the next tap is a normal
+          // Caps Lock toggle instead of a swallowed "release tap".
+          controller.releaseKey(shiftKey);
+
+          expect(
+            controller.isCapsLocked,
+            isTrue,
+            reason: 'Caps lock should stay on after long-press release',
+          );
+          expect(controller.isShifted, isFalse);
+
+          // The full flow:
+          // long-press -> release (stays on) -> type -> tap to disable.
+          controller.pressKey(shiftKey);
+          elapse(150);
+          expect(controller.isCapsLocked, isTrue);
+
+          // Only call releaseKey, NOT tapKey (simulates the release portion)
+          controller.releaseKey(shiftKey);
+
+          // At this point, caps lock should still be active
+          expect(
+            controller.isCapsLocked,
+            isTrue,
+            reason: 'Caps lock should persist after releasing shift following a long-press',
+          );
+
+          // Now user types a character - caps lock should still be active
+          const charKey = KeyDefinition(
+            action: KeyboardAction.character('a'),
+            label: 'a',
+          );
+          controller.tapKey(charKey);
+
+          // This passes because tapKey doesn't clear caps lock for characters
+          expect(
+            controller.isCapsLocked,
+            isTrue,
+            reason: 'Caps lock should persist while typing',
+          );
+
+          // Now user taps shift to disable caps lock
+          controller.tapKey(shiftKey);
+          expect(
+            controller.isCapsLocked,
+            isFalse,
+            reason: 'Tapping shift should turn off caps lock',
+          );
+          controller.dispose();
+        });
+      },
+    );
+
+    test('long-press then keyUp leaves caps locked until the next tap', () {
+      fakeAsync((async) {
+        var now = DateTime(2026, 1, 1);
+        final controller = createController(() => now);
+
+        controller.pressKey(shiftKey);
+        now = now.add(const Duration(milliseconds: 150));
+        async.elapse(const Duration(milliseconds: 150));
+        expect(controller.isCapsLocked, isTrue);
+
+        // The gesture handler sends keyUp when the long press ends.
+        controller.releaseKey(shiftKey);
+
+        expect(controller.isCapsLocked, isTrue);
+        expect(controller.isShifted, isFalse);
+
+        // The next distinct tap toggles caps off.
+        controller.tapKey(shiftKey);
+        expect(controller.isCapsLocked, isFalse);
+        controller.dispose();
+      });
+    });
+  });
+}

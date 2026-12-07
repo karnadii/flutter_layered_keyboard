@@ -1,0 +1,168 @@
+import 'package:flutter/painting.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+
+void main() {
+  group('KeyboardTheme effective* fallbacks', () {
+    const bare = KeyboardTheme(
+      backgroundColor: Color(0xFFF0F2F5),
+      keyColor: Color(0xFFE0E0E0),
+      keyPressedColor: Color(0xFFC0C0C0),
+      textColor: Color(0xFF000000),
+    );
+
+    test('bare theme resolves all popup colors to non-null defaults', () {
+      expect(bare.effectivePopup.backgroundColor, bare.keyColor);
+      expect(bare.effectivePopup.textColor, bare.textColor);
+      expect(bare.effectivePopup.highlightColor, bare.keyPressedColor);
+      expect(bare.effectivePopup.backdropBlur, isNull);
+      expect(bare.effectivePopup.borderRadius, isNotNull);
+    });
+
+    test('bare theme resolves modifier bar colors to non-null defaults', () {
+      expect(bare.effectiveModifierBar.backgroundColor, bare.backgroundColor);
+      expect(bare.effectiveModifierBar.chipColor, bare.keyPressedColor);
+      expect(bare.effectiveModifierBar.textColor, bare.textColor);
+      expect(bare.effectiveModifierBar.textStyle, isNull);
+    });
+
+    test('bare theme resolves focus colors to non-null defaults', () {
+      expect(
+        bare.effectiveFocus.keyColor,
+        bare.keyPressedColor.withValues(alpha: 0.7),
+      );
+      expect(bare.effectiveFocus.highlightColor, bare.keyPressedColor);
+      expect(bare.effectiveFocus.scale, 1.0);
+      expect(bare.effectiveFocus.textStyle, bare.keyTextStyle);
+      expect(bare.effectiveFocus.border, isNull);
+    });
+
+    test('fully specified sub-themes win over core-field fallbacks', () {
+      const theme = KeyboardTheme(
+        backgroundColor: Color(0xFFFFFFFF),
+        keyColor: Color(0xFFE0E0E0),
+        keyPressedColor: Color(0xFFC0C0C0),
+        textColor: Color(0xFF000000),
+        keyTextStyle: TextStyle(fontSize: 20),
+        popup: KeyboardPopupTheme(
+          backgroundColor: Color(0xFF111111),
+          textColor: Color(0xFF222222),
+          highlightColor: Color(0xFF333333),
+
+          backdropBlur: 24.0,
+        ),
+        modifierBar: KeyboardModifierBarTheme(
+          backgroundColor: Color(0xFF444444),
+          chipColor: Color(0xFF555555),
+          textColor: Color(0xFF666666),
+          textStyle: TextStyle(fontSize: 14),
+        ),
+        focus: KeyboardFocusTheme(
+          keyColor: Color(0xFF777777),
+          highlightColor: Color(0xFF888888),
+          scale: 1.2,
+          textStyle: TextStyle(fontSize: 11),
+        ),
+      );
+
+      expect(theme.effectivePopup.backgroundColor, const Color(0xFF111111));
+      expect(theme.effectivePopup.textColor, const Color(0xFF222222));
+      expect(theme.effectivePopup.highlightColor, const Color(0xFF333333));
+      expect(theme.effectivePopup.backdropBlur, 24.0);
+
+      expect(
+        theme.effectiveModifierBar.backgroundColor,
+        const Color(0xFF444444),
+      );
+      expect(theme.effectiveModifierBar.chipColor, const Color(0xFF555555));
+      expect(theme.effectiveModifierBar.textColor, const Color(0xFF666666));
+      expect(
+        theme.effectiveModifierBar.textStyle,
+        const TextStyle(fontSize: 14),
+      );
+
+      expect(theme.effectiveFocus.keyColor, const Color(0xFF777777));
+      expect(theme.effectiveFocus.highlightColor, const Color(0xFF888888));
+      expect(theme.effectiveFocus.scale, 1.2);
+      expect(theme.effectiveFocus.textStyle, const TextStyle(fontSize: 11));
+    });
+
+    test('partially specified sub-themes fall back per-field', () {
+      const theme = KeyboardTheme(
+        backgroundColor: Color(0xFFFFFFFF),
+        keyColor: Color(0xFFE0E0E0),
+        keyPressedColor: Color(0xFFC0C0C0),
+        textColor: Color(0xFF000000),
+        keyTextStyle: TextStyle(fontSize: 20),
+        popup: KeyboardPopupTheme(backgroundColor: Color(0xFF111111)),
+        modifierBar: KeyboardModifierBarTheme(chipColor: Color(0xFF555555)),
+        focus: KeyboardFocusTheme(scale: 1.1),
+      );
+
+      expect(theme.effectivePopup.backgroundColor, const Color(0xFF111111));
+      expect(theme.effectivePopup.textColor, theme.textColor);
+      expect(theme.effectivePopup.highlightColor, theme.keyPressedColor);
+      expect(theme.effectivePopup.backdropBlur, isNull);
+
+      expect(theme.effectiveModifierBar.backgroundColor, theme.backgroundColor);
+      expect(theme.effectiveModifierBar.chipColor, const Color(0xFF555555));
+      expect(theme.effectiveModifierBar.textColor, theme.textColor);
+      expect(theme.effectiveModifierBar.textStyle, isNull);
+
+      expect(
+        theme.effectiveFocus.keyColor,
+        theme.keyPressedColor.withValues(alpha: 0.7),
+      );
+      expect(theme.effectiveFocus.highlightColor, theme.keyPressedColor);
+      expect(theme.effectiveFocus.scale, 1.1);
+      expect(theme.effectiveFocus.textStyle, theme.keyTextStyle);
+    });
+
+    test('a large custom keyTextStyle is not used for modifier bar chips', () {
+      const theme = KeyboardTheme(
+        backgroundColor: Color(0xFFFFFFFF),
+        keyColor: Color(0xFFE0E0E0),
+        keyPressedColor: Color(0xFFC0C0C0),
+        textColor: Color(0xFF000000),
+        keyTextStyle: TextStyle(fontSize: 48),
+      );
+
+      expect(theme.keyTextStyle, const TextStyle(fontSize: 48));
+      expect(theme.effectiveModifierBar.textStyle, isNull);
+    });
+
+    test('focus keyColor falls back to keyPressedColor at 0.7 alpha', () {
+      const theme = KeyboardTheme(
+        backgroundColor: Color(0xFFFFFFFF),
+        keyColor: Color(0xFFE0E0E0),
+        keyPressedColor: Color(0xFFC0C0C0),
+        textColor: Color(0xFF000000),
+        focus: KeyboardFocusTheme(scale: 1.1),
+      );
+
+      expect(theme.focus?.keyColor, isNull);
+      expect(
+        theme.effectiveFocus.keyColor,
+        theme.keyPressedColor.withValues(alpha: 0.7),
+      );
+    });
+
+    test('Expando caching returns identical instance on repeated access', () {
+      // Non-const on purpose: a canonicalized const instance would make the
+      // `same` checks pass via canonicalization rather than the Expando cache.
+      // Values come from a runtime list so `prefer_const_constructors` does not
+      // apply — no analyzer suppression is needed.
+      final colors = [0xFFFFFFFF, 0xFFE0E0E0, 0xFFC0C0C0, 0xFF000000];
+      final theme = KeyboardTheme(
+        backgroundColor: Color(colors[0]),
+        keyColor: Color(colors[1]),
+        keyPressedColor: Color(colors[2]),
+        textColor: Color(colors[3]),
+      );
+
+      expect(theme.effectivePopup, same(theme.effectivePopup));
+      expect(theme.effectiveModifierBar, same(theme.effectiveModifierBar));
+      expect(theme.effectiveFocus, same(theme.effectiveFocus));
+    });
+  });
+}

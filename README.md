@@ -1,0 +1,402 @@
+# flutter_layered_keyboard
+
+[![CI](https://github.com/karnadii/flutter_layered_keyboard/actions/workflows/ci.yml/badge.svg)](https://github.com/karnadii/flutter_layered_keyboard/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+[Web demo](https://karnadii.github.io/flutter_layered_keyboard/)
+
+An on-screen keyboard widget for Flutter. A layout is a set of layers, in the
+way [ZMK](https://zmk.dev) keyboard firmware describes them.
+
+It is a widget inside your app, not a system keyboard that other apps can use.
+
+> **Pre-release.** The package is not on pub.dev yet, and its API may still
+> change in breaking ways.
+
+## What it does
+
+- Layers: switch, hold, toggle, one-shot, transparent and conditional.
+- Hold-tap keys, macros and separate shifted symbols.
+- Press previews, long-press alternates, key repeat, swipe on Backspace to
+  delete words, slide on the spacebar to move the cursor.
+- Typing into a `TextEditingController`, with auto-capitalization.
+- Themes modelled on Gboard, iOS, Windows and Material 3.
+- Toolbar with layout tabs and buttons.
+- Any widget as a key label.
+- Screen reader labels and D-pad focus navigation.
+- Keymaps for US English, programming, numbers, a calculator and navigation.
+
+## Install
+
+Until the first release, depend on the repository:
+
+```yaml
+dependencies:
+  flutter_layered_keyboard:
+    git:
+      url: https://github.com/karnadii/flutter_layered_keyboard.git
+```
+
+Requires Flutter 3.47 or later. The built-in icons use the Material icon font,
+so your `pubspec.yaml` also needs:
+
+```yaml
+flutter:
+  uses-material-design: true
+```
+
+## Quick start
+
+Set `keyboardType: TextInputType.none` on the field, so the system keyboard
+stays closed, and let `TextInputHandler` turn key events into text.
+
+```dart
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:material_ui/material_ui.dart';
+
+class NoteEditor extends StatefulWidget {
+  const NoteEditor({super.key});
+
+  @override
+  State<NoteEditor> createState() => _NoteEditorState();
+}
+
+class _NoteEditorState extends State<NoteEditor> {
+  final _text = TextEditingController();
+  final _handler = TextInputHandler(enableDoubleSpacePeriod: true);
+  late final LayeredKeyboardController _keyboard;
+
+  @override
+  void initState() {
+    super.initState();
+    _keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+      onKeyEvent: (event) => _handler.applyAndCapitalize(
+        _text,
+        _keyboard,
+        event,
+        textCapitalization: TextCapitalization.sentences,
+      ),
+    );
+    // Capitalize the first letter.
+    _handler.syncAutoCapitalization(_keyboard, _text.value);
+  }
+
+  @override
+  void dispose() {
+    _keyboard.dispose();
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: _text,
+            autofocus: true,
+            keyboardType: TextInputType.none,
+            showCursor: true,
+            maxLines: null,
+          ),
+        ),
+        LayeredKeyboard(controller: _keyboard, spacebarLabel: 'English'),
+      ],
+    );
+  }
+}
+```
+
+Typing never takes focus away from the field. Without a `theme`, the keyboard
+picks one for the platform and brightness.
+
+## Handling events
+
+The controller holds no text. Every interaction arrives as a
+`LayeredKeyboardEvent`, and `effectiveAction` is what it means after Shift,
+alternates and hold-taps are taken into account. Handle your own actions and
+pass the rest on:
+
+```dart
+void onKeyEvent(LayeredKeyboardEvent event) {
+  if (event.type != LayeredKeyboardEventType.keyTap &&
+      event.type != LayeredKeyboardEventType.keyRepeat) {
+    return;
+  }
+  switch (event.effectiveAction) {
+    case CustomAction(id: 'emoji'):
+      openEmojiPicker();
+    case DismissKeyboardAction():
+      closeKeyboard();
+    default:
+      handler.applyEventToController(textController, event);
+  }
+}
+```
+
+## Layers
+
+A base layer is always active. Other layers stack on top of it, and the keyboard
+shows the top one.
+
+| ZMK         | Key                            | Effect                                 |
+| ----------- | ------------------------------ | -------------------------------------- |
+| `&to`       | `KeyDefinition.layerTo`        | Change the base layer                  |
+| `&mo`       | `KeyDefinition.layerMomentary` | Layer on while held                    |
+| `&tog`      | `KeyDefinition.layerToggle`    | Layer on or off                        |
+| `&sl`       | `KeyDefinition.layerSticky`    | Layer on for the next key              |
+| `&trans`    | `KeyDefinition.transparent`    | Show the key of the layer below        |
+| `&none`     | `KeyDefinition.noop`           | Blank key                              |
+| `&lt` `&mt` | `KeyDefinition.holdTap`        | One action on tap, another on hold     |
+| macro       | `KeyDefinition.macroSequence`  | Several actions from one tap           |
+| tri-layer   | `ConditionalLayer`             | A layer on while other layers are on   |
+
+## Writing a keymap
+
+```dart
+final keymap = KeyboardKeymap(
+  name: 'editor',
+  defaultLayerName: 'base',
+  conditionalLayers: const [
+    ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
+  ],
+  layers: {
+    'base': KeyboardLayer(
+      name: 'base',
+      rows: [
+        [
+          KeyDefinition.char('q', hintLabel: '1'),
+          KeyDefinition.char(
+            'e',
+            alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
+          ),
+          KeyDefinition.char(',', shifted: ';'),
+        ],
+        [
+          const KeyDefinition.shift(),
+          KeyDefinition.holdTap(
+            label: 'space',
+            tap: const KeyboardAction.space(),
+            hold: const KeyboardAction.layerMomentary('lower'),
+            role: KeyRole.space,
+            flex: 4,
+          ),
+          KeyDefinition.layerSticky('raise', label: 'SYM'),
+          const KeyDefinition.backspace(),
+        ],
+      ],
+    ),
+    'lower': KeyboardLayer(
+      name: 'lower',
+      rows: [
+        [
+          KeyDefinition.char('1'),
+          KeyDefinition.char('2'),
+          KeyDefinition.macroSequence(const [
+            KeyboardAction.character('()'),
+            KeyboardAction.arrowLeft(),
+          ], label: '()'),
+        ],
+        const [
+          KeyDefinition.transparent(flex: 1.5),
+          KeyDefinition.transparent(flex: 4),
+          KeyDefinition.transparent(flex: 1.5),
+          KeyDefinition.transparent(flex: 1.5),
+        ],
+      ],
+    ),
+    'raise': KeyboardLayer(
+      name: 'raise',
+      rows: [
+        [KeyDefinition.char('!'), KeyDefinition.char('@')],
+        const [KeyDefinition.enter()],
+      ],
+    ),
+    'adjust': const KeyboardLayer(
+      name: 'adjust',
+      rows: [
+        [KeyDefinition.noop(), KeyDefinition.backspace()],
+      ],
+    ),
+  },
+);
+```
+
+Keys take their width from `flex`. `KeyboardLayer` and `KeyboardKeymap` have
+`copyWith` and `mapKeys` to derive one layout from another.
+
+## Toolbar
+
+`KeyboardToolbar` is one strip above the keys, with layout tabs on one side and
+buttons on the other.
+
+```dart
+LayeredKeyboard(
+  controller: keyboard,
+  // Keeps one height for keymaps with different row counts.
+  rowCount: 4,
+  toolbar: ValueListenableBuilder<UndoHistoryValue>(
+    valueListenable: undoController,
+    builder: (context, history, _) => KeyboardToolbar(
+      tabs: const [
+        KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
+        KeyboardToolbarTab.keymap(
+          CalculatorKeymap.defaultKeymap,
+          icon: KeyboardIcons.calculator,
+          semanticLabel: 'Calculator',
+        ),
+      ],
+      items: [
+        KeyboardToolbarItem(
+          semanticLabel: 'Undo',
+          icon: KeyboardIcons.undo,
+          action: const KeyboardAction.undo(),
+          enabled: history.canUndo,
+        ),
+        KeyboardToolbarItem(
+          semanticLabel: 'Voice input',
+          icon: KeyboardIcons.mic,
+          onPressed: startVoiceInput,
+        ),
+      ],
+    ),
+  ),
+);
+```
+
+A button has either an `action`, which reaches `onKeyEvent` like a key, or an
+`onPressed` callback. For undo and redo, give the same `UndoHistoryController`
+to the text field and to the handler. Speech recognition is up to your app.
+
+## Themes
+
+```dart
+final fromSeed = KeyboardTheme.fromSeed(
+  seedColor: const Color(0xFF6750A4),
+  brightness: Brightness.dark,
+);
+
+final adjusted = KeyboardThemes.gboardLight.copyWith(
+  keyHeight: 48,
+  keyShadowStyle: KeyShadowStyle.none,
+);
+```
+
+`KeyboardThemes` has `gboardLight`, `gboardDark`, `iosLight`, `iosDark`,
+`materialLight`, `materialDark`, `windowsLight`, `windowsDark` and
+`forPlatform`. `KeyboardTheme.fromPalette` takes your own surface and accent
+colors. One key can differ from the rest with `KeyDefinition.themeOverride`.
+
+## Haptics and sound
+
+`feedback` receives every touch interaction. The default is a haptic pulse;
+`KeyboardFeedback.none` is silent. To add sound, implement `KeyboardFeedback`:
+
+```dart
+class ClickFeedback implements KeyboardFeedback {
+  const ClickFeedback();
+
+  @override
+  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+    const KeyboardHapticFeedback().perform(type, key);
+    if (type == KeyboardFeedbackType.press) {
+      SystemSound.play(SystemSoundType.click);
+    }
+  }
+}
+```
+
+## Custom key content
+
+A key or alternate can draw any widget, such as a formula typeset with
+[`katex`](https://pub.dev/packages/katex) from your app:
+
+```dart
+KeyDefinition(
+  action: const KeyboardAction.custom('fraction'),
+  semanticLabel: 'Fraction',
+  labelBuilder: (context, info) => FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Math(
+      r'\dfrac{\square}{\square}',
+      color: info.color,
+      fontSize: 17 * info.scaleFactor,
+    ),
+  ),
+);
+```
+
+- `info.surface` says where the widget is drawn: the keycap, the press preview,
+  an alternates cell, the corner hint or the highlighted source key.
+- Screen readers skip custom widgets, so set `semanticLabel`.
+- A keymap compares builders by identity. Build it once, not in `build`.
+- `hintBuilder` draws the corner hint; `hintLabel: ''` hides it.
+- `caption` writes a small name under a label, such as `gamma` under `γ`.
+
+The label stays centered. A hint or caption that would touch it shrinks, and is
+left out if it would become unreadable.
+
+To wrap or replace whole keys, use `keyBuilder`:
+
+```dart
+LayeredKeyboard(
+  controller: keyboard,
+  keyBuilder: (context, definition, child) => definition.label == '?'
+      ? Tooltip(message: 'Help', child: child)
+      : child,
+);
+```
+
+## Laying out keys yourself
+
+For layouts that rows cannot express, put `LayeredKeyboardKey` widgets under a
+`LayeredKeyboardHost`, which supplies their settings and popups:
+
+```dart
+LayeredKeyboardHost(
+  controller: keyboard,
+  theme: KeyboardThemes.gboardLight,
+  child: SizedBox(
+    height: 52,
+    child: Row(
+      children: [
+        for (final letter in ['x', 'y', 'z'])
+          Expanded(
+            child: LayeredKeyboardKey(definition: KeyDefinition.char(letter)),
+          ),
+      ],
+    ),
+  ),
+);
+```
+
+## Other options
+
+| Option                  | Use                                                |
+| ----------------------- | -------------------------------------------------- |
+| `enableFocusNavigation` | Move between keys with a remote or D-pad           |
+| `textInputAction`       | Show search, send, done and so on on Enter         |
+| `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers   |
+| `semanticLabelBuilder`  | Your own spoken key names                          |
+| `revealCursor`          | Whether typing scrolls the field to the cursor     |
+| `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion`   |
+| `dimOnAlternatePopup`   | Whether alternates dim the keyboard                |
+
+## Limitations
+
+- No word suggestions, autocorrect or glide typing.
+- The only language layout included is US English.
+- Built-in key names and screen reader announcements are in English.
+  `semanticLabelBuilder` renames keys, but not announcements such as "Caps Lock
+  on".
+
+## Example
+
+[`example/`](example) shows typing into a text field, ZMK-style layers, a math
+keyboard and D-pad navigation.
+
+## License
+
+[MIT](LICENSE)

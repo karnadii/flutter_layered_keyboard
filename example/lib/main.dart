@@ -1,0 +1,635 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'math_example.dart';
+import 'tv_example.dart';
+
+void main() {
+  runApp(const MyApp());
+}
+
+/// The example app for `flutter_layered_keyboard`.
+class MyApp extends StatefulWidget {
+  const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Layered keyboard example',
+      debugShowCheckedModeBanner: false,
+      themeMode: _themeMode,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A73E8)),
+        useMaterial3: true,
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1A73E8),
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
+      home: KeyboardShowcaseHome(
+        themeMode: _themeMode,
+        onToggleThemeMode: () {
+          setState(() {
+            _themeMode = _themeMode == ThemeMode.dark
+                ? ThemeMode.light
+                : ThemeMode.dark;
+          });
+        },
+      ),
+    );
+  }
+}
+
+/// Tabs for typing into a text field, ZMK-style layers, a math keyboard and
+/// D-pad navigation.
+class KeyboardShowcaseHome extends StatefulWidget {
+  const KeyboardShowcaseHome({
+    super.key,
+    required this.themeMode,
+    required this.onToggleThemeMode,
+  });
+
+  final ThemeMode themeMode;
+  final VoidCallback onToggleThemeMode;
+
+  @override
+  State<KeyboardShowcaseHome> createState() => _KeyboardShowcaseHomeState();
+}
+
+class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
+  int _tabIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Flutter Layered Keyboard'),
+        actions: [
+          IconButton(
+            onPressed: widget.onToggleThemeMode,
+            tooltip: 'Toggle light and dark mode',
+            icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+          ),
+        ],
+      ),
+      body: switch (_tabIndex) {
+        0 => const _TypingTab(),
+        1 => const _LayersTab(),
+        2 => const MathExampleView(),
+        _ => const TVExampleView(),
+      },
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tabIndex,
+        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.keyboard_alt_outlined),
+            selectedIcon: Icon(Icons.keyboard_alt),
+            label: 'Typing',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.layers_outlined),
+            selectedIcon: Icon(Icons.layers),
+            label: 'Layers',
+          ),
+          NavigationDestination(icon: Icon(Icons.functions), label: 'Math'),
+          NavigationDestination(
+            icon: Icon(Icons.tv_outlined),
+            selectedIcon: Icon(Icons.tv),
+            label: 'D-pad',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The default haptics, plus the system click.
+class _ClickFeedback implements KeyboardFeedback {
+  const _ClickFeedback();
+
+  @override
+  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+    const KeyboardHapticFeedback().perform(type, key);
+    if (type == KeyboardFeedbackType.press) {
+      SystemSound.play(SystemSoundType.click);
+    }
+  }
+}
+
+class _TypingTab extends StatefulWidget {
+  const _TypingTab();
+
+  @override
+  State<_TypingTab> createState() => _TypingTabState();
+}
+
+class _TypingTabState extends State<_TypingTab> {
+  final TextEditingController _textController = TextEditingController();
+  final UndoHistoryController _undoController = UndoHistoryController();
+  late TextInputHandler _handler;
+  late final LayeredKeyboardController _keyboardController;
+
+  bool _listening = false;
+  String _themeKey = 'Gboard Auto';
+  Color _seedColor = const Color(0xFF00695C);
+  TextInputAction _textInputAction = TextInputAction.newline;
+  TextCapitalization _capitalization = TextCapitalization.sentences;
+  bool _doubleSpacePeriod = true;
+  bool _autoReturnOnSpace = true;
+  bool _showModifierBar = false;
+  bool _showKeyHints = true;
+  bool _spacebarTrackpad = true;
+  bool _feedback = true;
+  bool _pressAnimation = false;
+  String _lastEventLabel = 'Tap a key or slide on the spacebar';
+
+  @override
+  void initState() {
+    super.initState();
+    _handler = TextInputHandler(enableDoubleSpacePeriod: _doubleSpacePeriod);
+    _keyboardController = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+      returnToDefaultLayerOnSpace: _autoReturnOnSpace,
+      onKeyEvent: _handleKeyEvent,
+    );
+    _syncShift();
+  }
+
+  void _syncShift() => _handler.syncAutoCapitalization(
+    _keyboardController,
+    _textController.value,
+    textCapitalization: _capitalization,
+  );
+
+  void _handleKeyEvent(LayeredKeyboardEvent event) {
+    _handler.applyAndCapitalize(
+      _textController,
+      _keyboardController,
+      event,
+      textCapitalization: _capitalization,
+      undoController: _undoController,
+    );
+    if (event.type == LayeredKeyboardEventType.keyTap ||
+        event.type == LayeredKeyboardEventType.keyRepeat) {
+      setState(() {
+        _lastEventLabel =
+            '${event.type.name} • layer=${event.layerName} • '
+            '${event.effectiveAction.runtimeType}';
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _keyboardController.dispose();
+    _textController.dispose();
+    _undoController.dispose();
+    super.dispose();
+  }
+
+  KeyboardTheme? _resolveTheme(Brightness brightness) {
+    return switch (_themeKey) {
+      'Gboard Auto' =>
+        brightness == Brightness.dark
+            ? KeyboardThemes.gboardDark
+            : KeyboardThemes.gboardLight,
+      'Gboard Light' => KeyboardThemes.gboardLight,
+      'Gboard Dark' => KeyboardThemes.gboardDark,
+      'iOS Light' => KeyboardThemes.iosLight,
+      'iOS Dark' => KeyboardThemes.iosDark,
+      'Material Light' => KeyboardThemes.materialLight,
+      'Material Dark' => KeyboardThemes.materialDark,
+      'Windows Light' => KeyboardThemes.windowsLight,
+      'Windows Dark' => KeyboardThemes.windowsDark,
+      'Dynamic Seed' => KeyboardTheme.fromSeed(
+        seedColor: _seedColor,
+        brightness: brightness,
+      ),
+      _ => null,
+    };
+  }
+
+  /// Keymap tabs, undo, redo and a voice button that records nothing.
+  Widget _buildToolbar() {
+    return ValueListenableBuilder<UndoHistoryValue>(
+      valueListenable: _undoController,
+      builder: (context, history, _) => KeyboardToolbar(
+        tabs: const [
+          KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
+          KeyboardToolbarTab.keymap(
+            ProgrammerKeymap.defaultKeymap,
+            label: 'Code',
+          ),
+          KeyboardToolbarTab.keymap(NumericKeymap.defaultKeymap, label: '123'),
+          KeyboardToolbarTab.keymap(
+            CalculatorKeymap.defaultKeymap,
+            icon: Icons.calculate_outlined,
+            semanticLabel: 'Calculator',
+          ),
+          KeyboardToolbarTab.keymap(
+            NavigationKeymap.defaultKeymap,
+            icon: Icons.open_with,
+            semanticLabel: 'Navigation',
+          ),
+        ],
+        items: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Undo',
+            icon: KeyboardIcons.undo,
+            action: const KeyboardAction.undo(),
+            enabled: history.canUndo,
+          ),
+          KeyboardToolbarItem(
+            semanticLabel: 'Redo',
+            icon: KeyboardIcons.redo,
+            action: const KeyboardAction.redo(),
+            enabled: history.canRedo,
+          ),
+          KeyboardToolbarItem(
+            semanticLabel: 'Voice input',
+            icon: KeyboardIcons.mic,
+            selected: _listening,
+            // Speech recognition belongs to the app, so this only toggles.
+            onPressed: () => setState(() {
+              _listening = !_listening;
+              _lastEventLabel = _listening
+                  ? 'Listening (connect a speech recognizer here)'
+                  : 'Voice input stopped';
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final resolvedTheme = _resolveTheme(brightness);
+
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _textController,
+                  undoController: _undoController,
+                  autofocus: true,
+                  onTapOutside: (_) {},
+                  keyboardType: TextInputType.none,
+                  showCursor: true,
+                  textInputAction: _textInputAction,
+                  minLines: 2,
+                  maxLines: 4,
+                  decoration: InputDecoration(
+                    labelText: 'Text field',
+                    hintText: 'Try Shift, accents and sliding on the spacebar',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    suffixIcon: IconButton(
+                      onPressed: () {
+                        _textController.clear();
+                        _syncShift();
+                      },
+                      icon: const Icon(Icons.clear),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _lastEventLabel,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                const SizedBox(height: 16),
+                Text('Theme', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final name in const [
+                      'Gboard Auto',
+                      'Dynamic Seed',
+                      'iOS Light',
+                      'iOS Dark',
+                      'Material Light',
+                      'Material Dark',
+                      'Windows Light',
+                      'Windows Dark',
+                    ])
+                      ChoiceChip(
+                        label: Text(name),
+                        selected: _themeKey == name,
+                        onSelected: (_) => setState(() => _themeKey = name),
+                      ),
+                  ],
+                ),
+                if (_themeKey == 'Dynamic Seed') ...[
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final color in const [
+                        Color(0xFF00695C),
+                        Color(0xFF6750A4),
+                        Color(0xFFB3261E),
+                        Color(0xFF0B57D0),
+                        Color(0xFFE65100),
+                      ])
+                        InkWell(
+                          onTap: () => setState(() => _seedColor = color),
+                          borderRadius: BorderRadius.circular(16),
+                          child: Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              color: color,
+                              shape: BoxShape.circle,
+                              border: _seedColor == color
+                                  ? Border.all(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
+                                      width: 2.5,
+                                    )
+                                  : null,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 14),
+                Text(
+                  'Enter key',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final action in const [
+                      TextInputAction.newline,
+                      TextInputAction.search,
+                      TextInputAction.send,
+                      TextInputAction.done,
+                      TextInputAction.go,
+                    ])
+                      ChoiceChip(
+                        label: Text(action.name),
+                        selected: _textInputAction == action,
+                        onSelected: (_) =>
+                            setState(() => _textInputAction = action),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Capitalize sentences'),
+                  value: _capitalization == TextCapitalization.sentences,
+                  onChanged: (v) {
+                    setState(() {
+                      _capitalization = v
+                          ? TextCapitalization.sentences
+                          : TextCapitalization.none;
+                    });
+                    _syncShift();
+                  },
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Double space types a period'),
+                  value: _doubleSpacePeriod,
+                  onChanged: (v) {
+                    setState(() {
+                      _doubleSpacePeriod = v;
+                      _handler = TextInputHandler(enableDoubleSpacePeriod: v);
+                    });
+                  },
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Space returns to letters'),
+                  value: _autoReturnOnSpace,
+                  onChanged: (v) {
+                    setState(() {
+                      _autoReturnOnSpace = v;
+                      _keyboardController.returnToDefaultLayerOnSpace = v;
+                    });
+                  },
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Modifier and layer bar'),
+                  value: _showModifierBar,
+                  onChanged: (v) => setState(() => _showModifierBar = v),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Key hints'),
+                  value: _showKeyHints,
+                  onChanged: (v) => setState(() => _showKeyHints = v),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Slide on the spacebar to move the cursor'),
+                  value: _spacebarTrackpad,
+                  onChanged: (v) => setState(() => _spacebarTrackpad = v),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Haptics and click sound'),
+                  value: _feedback,
+                  onChanged: (v) => setState(() => _feedback = v),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Key press animation'),
+                  value: _pressAnimation,
+                  onChanged: (v) => setState(() => _pressAnimation = v),
+                ),
+              ],
+            ),
+          ),
+        ),
+        LayeredKeyboard(
+          controller: _keyboardController,
+          theme: resolvedTheme,
+          textInputAction: _textInputAction,
+          spacebarLabel: 'English',
+          // Holds one height across 4-row and 5-row keymaps.
+          rowCount: 4,
+          toolbar: _buildToolbar(),
+          modifierBar: _showModifierBar
+              ? const ModifierIndicatorBar(showActiveLayers: true)
+              : null,
+          showKeyHints: _showKeyHints,
+          enableSpacebarTrackpad: _spacebarTrackpad,
+          enableKeyPressAnimation: _pressAnimation,
+          feedback: _feedback ? const _ClickFeedback() : KeyboardFeedback.none,
+        ),
+      ],
+    );
+  }
+}
+
+class _LayersTab extends StatefulWidget {
+  const _LayersTab();
+
+  @override
+  State<_LayersTab> createState() => _LayersTabState();
+}
+
+class _LayersTabState extends State<_LayersTab> {
+  final TextEditingController _codeController = TextEditingController(
+    text: 'void main() {\n  \n}',
+  );
+  final TextInputHandler _handler = TextInputHandler(
+    useSpacesForTab: true,
+    tabSize: 2,
+  );
+  late final LayeredKeyboardController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _codeController.selection = const TextSelection.collapsed(offset: 16);
+    _controller = LayeredKeyboardController(
+      keymap: ProgrammerKeymap.defaultKeymap,
+      onKeyEvent: (event) =>
+          _handler.applyEventToController(_codeController, event),
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final theme = KeyboardTheme.fromSeed(
+      seedColor: colorScheme.primary,
+      brightness: colorScheme.brightness,
+    );
+
+    return Column(
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: _codeController,
+                  autofocus: true,
+                  onTapOutside: (_) {},
+                  keyboardType: TextInputType.none,
+                  showCursor: true,
+                  minLines: 4,
+                  maxLines: 6,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
+                  decoration: InputDecoration(
+                    labelText: 'Code (ProgrammerKeymap)',
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                ListenableBuilder(
+                  listenable: _controller,
+                  builder: (context, _) {
+                    final stack = _controller.activeLayerNames;
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  'Active layers, bottom to top',
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                TextButton(
+                                  onPressed: _controller.resetLayers,
+                                  child: const Text('Reset'),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 6,
+                              children: [
+                                for (var i = 0; i < stack.length; i++)
+                                  Chip(
+                                    label: Text(
+                                      i == stack.length - 1
+                                          ? '${stack[i]} (top)'
+                                          : stack[i],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            const Text(
+                              'Tap 123 to toggle "lower" and SYM for one key of '
+                              '"raise", or hold Space for "raise". With both on, '
+                              'the conditional layer "adjust" appears.',
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+        LayeredKeyboard(
+          controller: _controller,
+          theme: theme,
+          spacebarLabel: 'HOLD FOR NAV',
+          modifierBar: const ModifierIndicatorBar(showActiveLayers: true),
+        ),
+      ],
+    );
+  }
+}

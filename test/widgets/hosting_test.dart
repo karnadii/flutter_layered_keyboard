@@ -1,0 +1,317 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
+import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart'
+    hide LayeredKeyboardHost;
+import 'package:flutter_test/flutter_test.dart';
+
+import 'keyboard_harness.dart';
+
+/// Options for apps that host the keyboard, or single keys, themselves.
+void main() {
+  final withAlternates = KeyDefinition(
+    action: const KeyboardAction.character('a'),
+    label: 'a',
+    alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
+  );
+
+  LayeredKeyboardController controllerFor(List<List<KeyDefinition>> rows) {
+    final controller = LayeredKeyboardController(keymap: keymapOf(rows));
+    addTearDown(controller.dispose);
+    return controller;
+  }
+
+  Future<TestGesture> openAlternates(WidgetTester tester) async {
+    final gesture = await tester.startGesture(tester.getCenter(find.text('a')));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    return gesture;
+  }
+
+  testWidgets('dimming can be turned off while shouldDim still reports it', (
+    tester,
+  ) async {
+    final controller = controllerFor([
+      [withAlternates],
+    ]);
+    await pumpHosted(
+      tester,
+      LayeredKeyboard(
+        controller: controller,
+        dimOnAlternatePopup: false,
+        feedback: KeyboardFeedback.none,
+      ),
+    );
+
+    final gesture = await openAlternates(tester);
+
+    expect(controller.shouldDim, isTrue);
+    expect(find.byKey(const ValueKey('layered-keyboard-dim')), findsNothing);
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the keyboard and its popup join the given tap region', (
+    tester,
+  ) async {
+    var outsideTaps = 0;
+    final controller = controllerFor([
+      [withAlternates],
+    ]);
+    await pumpHosted(
+      tester,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          TapRegion(
+            groupId: 'editor',
+            onTapOutside: (_) => outsideTaps++,
+            child: const SizedBox(width: 100, height: 40),
+          ),
+          const SizedBox(height: 120),
+          LayeredKeyboard(
+            controller: controller,
+            tapRegionGroupId: 'editor',
+            feedback: KeyboardFeedback.none,
+          ),
+        ],
+      ),
+    );
+
+    final gesture = await openAlternates(tester);
+    await tester.tapAt(
+      tester.getCenter(find.byKey(LayeredKeyboardWidgetKeys.alternateCell(1))),
+      pointer: 7,
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(outsideTaps, 0);
+  });
+
+  for (final reveal in [true, false]) {
+    testWidgets('revealCursor: $reveal', (tester) async {
+      final text = TextEditingController(text: 'wide ' * 60);
+      final scroll = ScrollController();
+      final focus = FocusNode();
+      addTearDown(text.dispose);
+      addTearDown(scroll.dispose);
+      addTearDown(focus.dispose);
+      final key = KeyDefinition.char('x');
+      final controller = controllerFor([
+        [key],
+      ]);
+      await pumpHosted(
+        tester,
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            EditableText(
+              controller: text,
+              focusNode: focus,
+              scrollController: scroll,
+              style: const TextStyle(fontSize: 16),
+              cursorColor: const Color(0xFF000000),
+              backgroundCursorColor: const Color(0xFF000000),
+            ),
+            LayeredKeyboard(
+              controller: controller,
+              revealCursor: reveal,
+              feedback: KeyboardFeedback.none,
+            ),
+          ],
+        ),
+      );
+      focus.requestFocus();
+      await tester.pumpAndSettle();
+      text.selection = TextSelection.collapsed(offset: text.text.length);
+      await tester.pumpAndSettle();
+      scroll.jumpTo(0);
+      await tester.pumpAndSettle();
+
+      controller.tapKey(key);
+      await tester.pumpAndSettle();
+
+      expect(scroll.offset, reveal ? greaterThan(0) : 0);
+    });
+  }
+
+  testWidgets('hiding with a zero duration takes the keyboard offstage', (
+    tester,
+  ) async {
+    final controller = controllerFor([
+      [KeyDefinition.char('a')],
+    ]);
+    Future<void> show({required bool visible}) => pumpHosted(
+      tester,
+      LayeredKeyboard(
+        controller: controller,
+        isVisible: visible,
+        animationDuration: Duration.zero,
+        feedback: KeyboardFeedback.none,
+      ),
+    );
+
+    await show(visible: true);
+    await show(visible: false);
+    expect(find.text('a'), findsNothing);
+
+    await show(visible: true);
+    expect(find.text('a'), findsOneWidget);
+  });
+
+  testWidgets('a custom press popup keeps the popup key', (tester) async {
+    final controller = controllerFor([
+      [KeyDefinition.char('a')],
+    ]);
+    await pumpHosted(
+      tester,
+      LayeredKeyboard(
+        controller: controller,
+        feedback: KeyboardFeedback.none,
+        pressPopupBuilder: (context, details) =>
+            const Positioned(left: 0, top: 0, child: Text('mine')),
+      ),
+    );
+
+    final gesture = await tester.startGesture(tester.getCenter(find.text('a')));
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(
+      find.descendant(
+        of: find.byKey(LayeredKeyboardWidgetKeys.pressPopup),
+        matching: find.text('mine'),
+      ),
+      findsOneWidget,
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('an open popup keeps sending to the controller it opened with', (
+    tester,
+  ) async {
+    final first = controllerFor([
+      [withAlternates],
+    ]);
+    final second = controllerFor([
+      [withAlternates],
+    ]);
+    final firstEvents = <LayeredKeyboardEvent>[];
+    final secondEvents = <LayeredKeyboardEvent>[];
+    first.addKeyEventListener(firstEvents.add);
+    second.addKeyEventListener(secondEvents.add);
+    Future<void> host(LayeredKeyboardController controller) => pumpHosted(
+      tester,
+      LayeredKeyboardHost(
+        controller: controller,
+        theme: KeyboardThemes.gboardLight,
+        child: const SizedBox(width: 100, height: 100),
+      ),
+    );
+
+    await host(first);
+    tester
+        .state<PopupOverlayManagerState>(find.byType(PopupOverlayManager))
+        .showAlternatePopup(
+          owner: withAlternates,
+          alternates: withAlternates.alternates,
+          highlightedIndex: 0,
+          theme: KeyboardThemes.gboardLight,
+          offset: const Offset(100, 100),
+          size: const Size(48, 48),
+          scaleFactor: 1,
+          isUpperCase: false,
+        );
+    await tester.pump();
+    final select = tester
+        .widget<AlternatePopup>(find.byType(AlternatePopup))
+        .onAlternateSelected!;
+
+    await host(second);
+    select(0);
+
+    expect(firstEvents, hasLength(1));
+    expect(secondEvents, isEmpty);
+  });
+
+  testWidgets('standalone keys work inside a keyboard host', (tester) async {
+    final controller = controllerFor([
+      [withAlternates],
+    ]);
+    final events = <LayeredKeyboardEvent>[];
+    controller.addKeyEventListener(events.add);
+    await pumpHosted(
+      tester,
+      LayeredKeyboardHost(
+        controller: controller,
+        theme: KeyboardThemes.gboardLight,
+        feedback: KeyboardFeedback.none,
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: [
+              Expanded(child: LayeredKeyboardKey(definition: withAlternates)),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final gesture = await tester.startGesture(tester.getCenter(find.text('a')));
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.byKey(LayeredKeyboardWidgetKeys.pressPopup), findsOneWidget);
+
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+    await gesture.moveTo(
+      tester.getCenter(find.byKey(LayeredKeyboardWidgetKeys.alternateCell(1))),
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    final tap = events.singleWhere(
+      (event) => event.type == LayeredKeyboardEventType.keyTap,
+    );
+    expect(tap.effectiveAction, const KeyboardAction.character('2'));
+  });
+
+  testWidgets('a keymap tab stays selected for a rebuilt keymap', (
+    tester,
+  ) async {
+    KeyboardKeymap build() => KeyboardKeymap(
+      name: 'math',
+      defaultLayerName: 'default',
+      layers: {
+        'default': KeyboardLayer(
+          name: 'default',
+          rows: [
+            [
+              KeyDefinition(
+                action: const KeyboardAction.custom('pi'),
+                labelBuilder: (context, info) => const Text('pi'),
+              ),
+            ],
+          ],
+        ),
+      },
+    );
+    final controller = LayeredKeyboardController(keymap: build());
+    addTearDown(controller.dispose);
+    await pumpHosted(
+      tester,
+      LayeredKeyboard(
+        controller: controller,
+        feedback: KeyboardFeedback.none,
+        toolbar: KeyboardToolbar(
+          tabs: [KeyboardToolbarTab.keymap(build(), label: 'Math')],
+        ),
+      ),
+    );
+
+    final tab = find.byWidgetPredicate(
+      (widget) => widget is Semantics && widget.properties.label == 'Math',
+    );
+    expect(tester.widget<Semantics>(tab).properties.selected, isTrue);
+  });
+}

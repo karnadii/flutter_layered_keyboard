@@ -1,0 +1,46 @@
+/// An on-screen keyboard built from layers, in the way keyboard firmware such as
+/// ZMK describes them.
+///
+/// Give a [LayeredKeyboardController] a [KeyboardKeymap] and show it with a
+/// [LayeredKeyboard]. The controller reports key presses as
+/// [LayeredKeyboardEvent]s; [TextInputHandler] types them into a text field.
+library;
+
+import 'src/controller/layered_keyboard_controller.dart';
+import 'src/controller/text_input_handler.dart';
+import 'src/models/keyboard_keymap.dart';
+import 'src/models/layered_keyboard_event.dart';
+import 'src/widgets/layered_keyboard.dart';
+
+export 'src/controller/layered_keyboard_controller.dart';
+export 'src/controller/text_input_handler.dart';
+export 'src/feedback/keyboard_feedback.dart';
+export 'src/icons/keyboard_icons.dart';
+export 'src/keymaps/calculator_keymap.dart';
+export 'src/keymaps/navigation_keymap.dart';
+export 'src/keymaps/numeric_keymap.dart';
+export 'src/keymaps/programmer_keymap.dart';
+export 'src/keymaps/us_en_keymap.dart';
+export 'src/models/conditional_layer.dart';
+export 'src/models/key_alternate.dart'
+    hide
+        isUppercaseableAlternate,
+        resolveAlternateDisplayLabel,
+        resolveAlternateSemanticLabel;
+export 'src/models/key_definition.dart';
+export 'src/models/key_label_builder.dart';
+export 'src/models/key_role.dart';
+export 'src/models/keyboard_action.dart';
+export 'src/models/keyboard_keymap.dart';
+export 'src/models/keyboard_layer.dart';
+export 'src/models/keyboard_repeat_config.dart';
+export 'src/models/layered_keyboard_event.dart';
+export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardHost;
+export 'src/popup/popup_types.dart';
+export 'src/theme/keyboard_theme.dart';
+export 'src/theme/keyboard_themes.dart';
+export 'src/widgets/keyboard_toolbar.dart';
+export 'src/widgets/layered_keyboard.dart';
+export 'src/widgets/layered_keyboard_key.dart' show LayeredKeyboardKey;
+export 'src/widgets/layered_keyboard_scope.dart';
+export 'src/widgets/modifier_indicator_bar.dart';

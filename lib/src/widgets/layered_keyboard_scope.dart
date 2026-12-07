@@ -1,0 +1,133 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import '../feedback/keyboard_feedback.dart';
+import '../models/key_definition.dart';
+import '../popup/popup_types.dart';
+import '../theme/keyboard_theme.dart';
+
+/// Builds the spoken label of a key, for example in another language.
+typedef KeySemanticLabelBuilder = String Function(
+  KeyDefinition key, {
+  required bool isShifted,
+  required bool isCapsLocked,
+});
+
+/// The state and settings that the keys below it share.
+///
+/// `LayeredKeyboard` and `LayeredKeyboardHost` create the scope. Custom key
+/// widgets read it with [of].
+class LayeredKeyboardScope extends InheritedWidget {
+  /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardHost` instead.
+  @internal
+  const LayeredKeyboardScope({
+    super.key,
+    required this.controller,
+    required this.theme,
+    this.feedback = const KeyboardHapticFeedback(),
+    this.showPressPopups = true,
+    this.enableFocusNavigation = false,
+    this.scaleFactor = 1,
+    this.pressPopupBuilder,
+    this.pressedKeys,
+    this.semanticLabelBuilder,
+    this.enableSpacebarTrackpad = true,
+    this.enableKeyPressAnimation = false,
+    this.longPressDuration = const Duration(milliseconds: 300),
+    this.onMomentaryPointerDown,
+    this.textInputAction,
+    this.spacebarLabel,
+    this.showKeyHints = true,
+    this.showKeyCaptions = true,
+    required super.child,
+  });
+
+  /// The controller holding layers, Shift and modifiers.
+  final LayeredKeyboardController controller;
+
+  /// The theme, with spacing already scaled by [scaleFactor].
+  final KeyboardTheme theme;
+
+  /// What responds to touches.
+  final KeyboardFeedback feedback;
+
+  /// Whether a preview appears above a pressed character key.
+  final bool showPressPopups;
+
+  /// Whether keys can take focus, for remotes and D-pads.
+  final bool enableFocusNavigation;
+
+  /// How much the keyboard is scaled for its width.
+  final double scaleFactor;
+
+  /// Replaces the default press preview.
+  final PressPopupBuilder? pressPopupBuilder;
+
+  /// The keys that are down, so each key can rebuild on its own.
+  ///
+  /// Null leaves every key to track its own presses.
+  @internal
+  final ValueListenable<Set<KeyDefinition>>? pressedKeys;
+
+  /// Replaces the spoken label of each key.
+  final KeySemanticLabelBuilder? semanticLabelBuilder;
+
+  /// Whether sliding along the spacebar moves the cursor.
+  final bool enableSpacebarTrackpad;
+
+  /// Whether a pressed key shrinks slightly.
+  final bool enableKeyPressAnimation;
+
+  /// How long a key must be held to count as a long press.
+  final Duration longPressDuration;
+
+  /// Tells the owning keyboard which pointer holds a momentary layer, so it
+  /// can release the layer even after the key is gone.
+  @internal
+  final void Function(int pointer, KeyDefinition key)? onMomentaryPointerDown;
+
+  /// The text field action shown on Enter keys.
+  final TextInputAction? textInputAction;
+
+  /// Text shown on a spacebar that has no label.
+  final String? spacebarLabel;
+
+  /// Whether keys show their corner hints.
+  final bool showKeyHints;
+
+  /// Whether keys show [KeyDefinition.caption].
+  final bool showKeyCaptions;
+
+  /// The scope above [context]. There must be one.
+  static LayeredKeyboardScope of(BuildContext context) {
+    final scope = maybeOf(context);
+    assert(scope != null, 'No LayeredKeyboardScope found in the widget tree');
+    return scope!;
+  }
+
+  /// The scope above [context], or null.
+  static LayeredKeyboardScope? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<LayeredKeyboardScope>();
+
+  @override
+  bool updateShouldNotify(LayeredKeyboardScope oldWidget) =>
+      controller != oldWidget.controller ||
+      theme != oldWidget.theme ||
+      feedback != oldWidget.feedback ||
+      showPressPopups != oldWidget.showPressPopups ||
+      enableFocusNavigation != oldWidget.enableFocusNavigation ||
+      scaleFactor != oldWidget.scaleFactor ||
+      pressPopupBuilder != oldWidget.pressPopupBuilder ||
+      pressedKeys != oldWidget.pressedKeys ||
+      semanticLabelBuilder != oldWidget.semanticLabelBuilder ||
+      enableSpacebarTrackpad != oldWidget.enableSpacebarTrackpad ||
+      enableKeyPressAnimation != oldWidget.enableKeyPressAnimation ||
+      longPressDuration != oldWidget.longPressDuration ||
+      onMomentaryPointerDown != oldWidget.onMomentaryPointerDown ||
+      textInputAction != oldWidget.textInputAction ||
+      spacebarLabel != oldWidget.spacebarLabel ||
+      showKeyHints != oldWidget.showKeyHints ||
+      showKeyCaptions != oldWidget.showKeyCaptions;
+}

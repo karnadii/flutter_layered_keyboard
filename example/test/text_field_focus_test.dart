@@ -1,0 +1,61 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_example/main.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  EditableTextState field(WidgetTester tester) =>
+      tester.state<EditableTextState>(find.byType(EditableText));
+
+  for (final tab in ['Typing', 'Layers', 'Math']) {
+    testWidgets('$tab tab shows a cursor and keeps it while typing', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MyApp());
+      await tester.pumpAndSettle();
+      if (tab != 'Typing') {
+        await tester.tap(find.text(tab), kind: PointerDeviceKind.mouse);
+        await tester.pumpAndSettle();
+      }
+      expect(field(tester).widget.focusNode.hasFocus, isTrue, reason: 'load');
+
+      await tester.tapAt(
+        tester.getCenter(find.byType(LayeredKeyboard)),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(field(tester).widget.focusNode.hasFocus, isTrue, reason: 'key');
+
+      await tester.tap(
+        find.byTooltip('Toggle light and dark mode'),
+        kind: PointerDeviceKind.mouse,
+      );
+      await tester.pumpAndSettle();
+      expect(field(tester).widget.focusNode.hasFocus, isTrue, reason: 'other');
+    });
+  }
+
+  testWidgets('the cursor scrolls into view as lines are added', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    final controller = field(tester).widget.controller;
+
+    final keyboard = tester.widget<LayeredKeyboard>(
+      find.byType(LayeredKeyboard),
+    );
+    for (var i = 0; i < 12; i++) {
+      keyboard.controller.tapKey(const KeyDefinition.enter());
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(controller.text, '\n' * 12);
+
+    final editable = field(tester).renderEditable;
+    final caret = editable.getLocalRectForCaret(controller.selection.extent);
+    expect(caret.top, greaterThanOrEqualTo(0));
+    expect(caret.bottom, lessThanOrEqualTo(editable.size.height + 1));
+  });
+}

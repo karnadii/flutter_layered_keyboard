@@ -1,0 +1,97 @@
+# Contributor & Agent Guidelines for `flutter_layered_keyboard`
+
+Standalone guidance for working in `flutter_layered_keyboard`
+(`https://github.com/karnadii/flutter_layered_keyboard`). Excluded from pub
+archives via `.pubignore`.
+
+## Requirements
+
+- Dart `^3.13.0`
+- Flutter `>=3.47.0`
+- Runtime dependencies are `flutter` and `collection` only.
+  `test/dependency_boundary_test.dart` enforces this: no `material`,
+  `cupertino`, `material_ui` or plugins in `lib/`. Tests and the example may use
+  `material_ui`.
+
+## Verification Commands
+
+```bash
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart doc --dry-run
+dart pub publish --dry-run
+
+cd example
+flutter pub get
+flutter analyze --fatal-infos
+flutter test
+flutter build web --release
+```
+
+Golden images live in `test/goldens/`. After an intended visual change, run
+`flutter test --update-goldens test/widgets/layered_keyboard_golden_test.dart`
+and look at the new images before committing them.
+
+## Architecture
+
+- `lib/flutter_layered_keyboard.dart`: the only public library. Anything it does
+  not export is private to the package.
+- `lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
+  `KeyDefinition`, `KeyAlternate`, `KeyboardAction`, `ConditionalLayer`) and
+  `LayeredKeyboardEvent`.
+- `lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
+  modifiers, events) and `TextInputHandler` (events to text).
+- `lib/src/widgets/`: `LayeredKeyboard`, rows, `LayeredKeyboardKey`, the key
+  gesture handler, key face layout, scope, toolbar and modifier bar.
+- `lib/src/popup/`: the press preview, the alternates popup, their geometry, the
+  overlay manager and `LayeredKeyboardHost`.
+- `lib/src/gestures/`: key repeat, spacebar trackpad and Backspace swipe state,
+  free of widgets and side effects.
+- `lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
+- `lib/src/feedback/`: `KeyboardFeedback` and the haptic default.
+- `lib/src/keymaps/`: built-in keymaps.
+- `lib/src/icons/`: `KeyboardIcons`, glyphs of the Material icon font.
+
+## Design Invariants
+
+- Keymap data and themes are `@immutable`. Mutable state belongs to
+  `LayeredKeyboardController` or widget state.
+- The controller holds no text. It reports events; the host or
+  `TextInputHandler` edits text.
+- Every `keyDown` gets exactly one release, also when the key's widget is
+  removed mid-press by a layer or keymap change.
+- Keys resolve on pointer events so that fast, overlapping touches are not lost.
+  A press preview never takes touches.
+- Rows and the alternates grid are physical positions and stay left to right in
+  right-to-left apps.
+- A hint or caption never moves or resizes the label.
+- The keyboard never takes focus from the text field while typing.
+- Touch responses go through `KeyboardFeedback`. Do not call `HapticFeedback` or
+  play sounds elsewhere.
+- Keys read their controller, theme and settings from `LayeredKeyboardScope`.
+- A custom `labelBuilder` widget is laid out with the surface's constraints and
+  is not resized by the package, except for corner hints.
+- Respect reduced motion, text scaling, D-pad focus and screen reader semantics
+  in every UI change.
+
+## API and Documentation Style
+
+- Follow Effective Dart. Every public member has a doc comment
+  (`public_member_api_docs`, `comment_references`).
+- Mark members that exist only for the package's own widgets `@internal`.
+- Booleans start with `is`, `show`, `enable` or a verb that reads as a question.
+  Members holding a layer name end in `LayerName`.
+- Comments explain why, not history. Do not reference reviews, tickets or
+  earlier behavior.
+
+## Tests
+
+Name test files and groups after the behavior they cover. Keymap and pumping
+helpers are in `test/widgets/keyboard_harness.dart`.
+
+## Commit Rules
+
+Keep commit messages standard and concise without AI attribution,
+`Co-authored-by` footers, or tool signatures.

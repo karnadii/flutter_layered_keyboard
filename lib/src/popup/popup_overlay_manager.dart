@@ -1,0 +1,754 @@
+import 'package:flutter/widgets.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import '../feedback/keyboard_feedback.dart';
+import '../models/key_alternate.dart';
+import '../models/key_definition.dart';
+import '../models/key_label_builder.dart';
+import '../theme/keyboard_theme.dart';
+import '../widgets/custom_key_label.dart';
+import '../widgets/layered_keyboard_key.dart';
+import '../widgets/layered_keyboard_scope.dart';
+import 'alternate_popup.dart';
+import 'key_popup.dart';
+import 'popup_host_space.dart';
+import 'popup_types.dart';
+
+/// Which kind of popup is currently stored in [PopupOverlayData].
+enum PopupOverlayKind {
+  /// A press popup showing the key label.
+  press,
+
+  /// An alternate popup showing long-press options.
+  alternate,
+}
+
+/// Centralized data for popup overlays.
+@immutable
+class PopupOverlayData {
+  /// Creates press popup data.
+  const PopupOverlayData.press({
+    required this.label,
+    required this.theme,
+    required this.offset,
+    required this.size,
+    required this.scaleFactor,
+    this.builder,
+    this.labelBuilder,
+    this.isUpperCase = false,
+  }) : kind = PopupOverlayKind.press,
+       alternates = const [],
+       highlightedIndex = -1,
+       pivotIndex = 0,
+       onAlternateSelected = null,
+       showDismissBarrier = false,
+       enableFocusNavigation = false;
+
+  /// Creates alternate popup data.
+  const PopupOverlayData.alternate({
+    required this.alternates,
+    required this.highlightedIndex,
+    required this.theme,
+    required this.offset,
+    required this.size,
+    required this.scaleFactor,
+    required this.isUpperCase,
+    this.pivotIndex = 0,
+    this.onAlternateSelected,
+    this.showDismissBarrier = false,
+    this.enableFocusNavigation = false,
+  }) : kind = PopupOverlayKind.alternate,
+       label = '',
+       builder = null,
+       labelBuilder = null;
+
+  /// Which popup this data describes.
+  final PopupOverlayKind kind;
+
+  /// Text label for a press popup.
+  final String label;
+
+  /// Custom builder for a press popup. Null uses the default [KeyPopup].
+  final PressPopupBuilder? builder;
+
+  /// Custom content of a press popup, in place of [label].
+  final KeyLabelBuilder? labelBuilder;
+
+  /// Resolved theme for the popup.
+  final KeyboardTheme theme;
+
+  /// Global offset of the key that triggered the popup.
+  final Offset offset;
+
+  /// Size of the key that triggered the popup.
+  final Size size;
+
+  /// Scale factor for responsive sizing.
+  final double scaleFactor;
+
+  /// Alternate options for an alternate popup.
+  final List<KeyAlternate> alternates;
+
+  /// Currently highlighted alternate index (-1 if none).
+  final int highlightedIndex;
+
+  /// Whether uppercase mode is active.
+  final bool isUpperCase;
+
+  /// Index centered over the key.
+  final int pivotIndex;
+
+  /// Optional callback invoked when an alternate item is tapped.
+  final ValueChanged<int>? onAlternateSelected;
+
+  /// Whether the alternate popup shows a dismiss barrier beneath its items.
+  final bool showDismissBarrier;
+
+  /// Whether this popup was opened on a keyboard with focus navigation.
+  final bool enableFocusNavigation;
+
+  /// Creates a copy with an updated highlight index (alternate only).
+  PopupOverlayData copyWithHighlightedIndex(int index) {
+    if (kind != PopupOverlayKind.alternate) return this;
+    return PopupOverlayData.alternate(
+      alternates: alternates,
+      highlightedIndex: index,
+      theme: theme,
+      offset: offset,
+      size: size,
+      scaleFactor: scaleFactor,
+      isUpperCase: isUpperCase,
+      pivotIndex: pivotIndex,
+      onAlternateSelected: onAlternateSelected,
+      showDismissBarrier: showDismissBarrier,
+      enableFocusNavigation: enableFocusNavigation,
+    );
+  }
+}
+
+/// Inherited access to the nearest [PopupOverlayManager].
+class PopupOverlayController extends InheritedWidget {
+  /// Creates a [PopupOverlayController].
+  const PopupOverlayController({
+    super.key,
+    required this.managerState,
+    required super.child,
+  });
+
+  /// The owning manager state that performs overlay mutations.
+  final PopupOverlayManagerState managerState;
+
+  /// Shows a press popup owned by [owner].
+  void showPressPopup({
+    required KeyDefinition owner,
+    required String label,
+    required KeyboardTheme theme,
+    required Offset offset,
+    required Size size,
+    required double scaleFactor,
+    PressPopupBuilder? builder,
+    KeyLabelBuilder? labelBuilder,
+    bool isUpperCase = false,
+  }) => managerState.showPressPopup(
+    owner: owner,
+    label: label,
+    theme: theme,
+    offset: offset,
+    size: size,
+    scaleFactor: scaleFactor,
+    builder: builder,
+    labelBuilder: labelBuilder,
+    isUpperCase: isUpperCase,
+  );
+
+  /// Hides the press popup only if [owner] currently owns it.
+  void hidePressPopup({required KeyDefinition owner}) =>
+      managerState.hidePressPopup(owner: owner);
+
+  /// Shows an alternate popup owned by [owner].
+  void showAlternatePopup({
+    required KeyDefinition owner,
+    required List<KeyAlternate> alternates,
+    required int highlightedIndex,
+    required KeyboardTheme theme,
+    required Offset offset,
+    required Size size,
+    required double scaleFactor,
+    required bool isUpperCase,
+    int pivotIndex = 0,
+    ValueChanged<int>? onAlternateSelected,
+    bool showDismissBarrier = false,
+    bool enableFocusNavigation = false,
+  }) => managerState.showAlternatePopup(
+    owner: owner,
+    alternates: alternates,
+    highlightedIndex: highlightedIndex,
+    theme: theme,
+    offset: offset,
+    size: size,
+    scaleFactor: scaleFactor,
+    isUpperCase: isUpperCase,
+    pivotIndex: pivotIndex,
+    onAlternateSelected: onAlternateSelected,
+    showDismissBarrier: showDismissBarrier,
+    enableFocusNavigation: enableFocusNavigation,
+  );
+
+  /// Whether this manager currently owns an alternate popup for [owner].
+  bool hasAlternatePopup({required KeyDefinition owner}) =>
+      managerState.hasAlternatePopup(owner: owner);
+
+  /// Updates the highlighted alternate index for [owner].
+  void updateAlternateHighlight({
+    required KeyDefinition owner,
+    required int highlightedIndex,
+  }) => managerState.updateAlternateHighlight(
+    owner: owner,
+    highlightedIndex: highlightedIndex,
+  );
+
+  /// Hides the alternate popup only if [owner] currently owns it.
+  void hideAlternatePopup({required KeyDefinition owner}) =>
+      managerState.hideAlternatePopup(owner: owner);
+
+  /// Returns the nearest controller without subscribing, or null.
+  static PopupOverlayController? maybeOf(BuildContext context) {
+    final element = context
+        .getElementForInheritedWidgetOfExactType<PopupOverlayController>();
+    if (element == null) return null;
+    return element.widget as PopupOverlayController;
+  }
+
+  /// Returns the nearest controller, asserting presence.
+  static PopupOverlayController of(BuildContext context) {
+    final controller = maybeOf(context);
+    assert(
+      controller != null,
+      'No PopupOverlayController found in widget tree. '
+      'Did you forget to wrap with PopupOverlayManager?',
+    );
+    return controller!;
+  }
+
+  @override
+  bool updateShouldNotify(PopupOverlayController oldWidget) =>
+      managerState != oldWidget.managerState;
+}
+
+/// Owns the single popup [OverlayEntry] for the whole keyboard.
+class PopupOverlayManager extends StatefulWidget {
+  /// Creates a [PopupOverlayManager].
+  const PopupOverlayManager({
+    super.key,
+    required this.controller,
+    required this.child,
+    this.pressPopupBuilder,
+    this.tapRegionGroupId,
+  });
+
+  /// Tap region the popups belong to; null joins the text fields' region.
+  final Object? tapRegionGroupId;
+
+  /// Controller used for dim counting.
+  final LayeredKeyboardController controller;
+
+  /// Child subtree (the keyboard body).
+  final Widget child;
+
+  /// Optional default press popup builder.
+  final PressPopupBuilder? pressPopupBuilder;
+
+  @override
+  State<PopupOverlayManager> createState() => PopupOverlayManagerState();
+}
+
+/// State for [PopupOverlayManager]. See [PopupOverlayController].
+class PopupOverlayManagerState extends State<PopupOverlayManager> {
+  OverlayEntry? _entry;
+  PopupOverlayData? _pressData;
+  KeyDefinition? _pressOwner;
+  PopupOverlayData? _alternateData;
+  KeyDefinition? _alternateOwner;
+  bool _isDimActive = false;
+
+  @override
+  void dispose() {
+    _removeEntry();
+    if (_isDimActive) {
+      _isDimActive = false;
+      _deferDimRelease(widget.controller);
+    }
+    super.dispose();
+  }
+
+  /// Shows a press popup owned by [owner], replacing any previous press.
+  void showPressPopup({
+    required KeyDefinition owner,
+    required String label,
+    required KeyboardTheme theme,
+    required Offset offset,
+    required Size size,
+    required double scaleFactor,
+    PressPopupBuilder? builder,
+    KeyLabelBuilder? labelBuilder,
+    bool isUpperCase = false,
+  }) {
+    if (!mounted) return;
+    _pressData = PopupOverlayData.press(
+      label: label,
+      theme: theme,
+      offset: offset,
+      size: size,
+      scaleFactor: scaleFactor,
+      builder: builder ?? widget.pressPopupBuilder,
+      labelBuilder: labelBuilder,
+      isUpperCase: isUpperCase,
+    );
+    _pressOwner = owner;
+    _syncEntry();
+  }
+
+  /// Hides the press popup only if [owner] currently owns it.
+  void hidePressPopup({required KeyDefinition owner}) {
+    if (!identical(_pressOwner, owner)) return;
+    _pressData = null;
+    _pressOwner = null;
+    _syncEntry();
+  }
+
+  /// Shows an alternate popup owned by [owner].
+  void showAlternatePopup({
+    required KeyDefinition owner,
+    required List<KeyAlternate> alternates,
+    required int highlightedIndex,
+    required KeyboardTheme theme,
+    required Offset offset,
+    required Size size,
+    required double scaleFactor,
+    required bool isUpperCase,
+    int pivotIndex = 0,
+    ValueChanged<int>? onAlternateSelected,
+    bool showDismissBarrier = false,
+    bool enableFocusNavigation = false,
+  }) {
+    if (!mounted) return;
+    final needsDim = alternates.length >= 2;
+    if (!_isDimActive && needsDim) {
+      _isDimActive = true;
+      try {
+        widget.controller.incrementDimmedPopupCount();
+      } catch (_) {
+        _isDimActive = false;
+      }
+    } else if (_isDimActive && !needsDim) {
+      _isDimActive = false;
+      try {
+        widget.controller.decrementDimmedPopupCount();
+      } catch (_) {}
+    }
+    _alternateData = PopupOverlayData.alternate(
+      alternates: alternates,
+      highlightedIndex: highlightedIndex,
+      theme: theme,
+      offset: offset,
+      size: size,
+      scaleFactor: scaleFactor,
+      isUpperCase: isUpperCase,
+      pivotIndex: pivotIndex,
+      onAlternateSelected: onAlternateSelected,
+      showDismissBarrier: showDismissBarrier,
+      enableFocusNavigation: enableFocusNavigation,
+    );
+    _alternateOwner = owner;
+    _syncEntry();
+  }
+
+  void _deferDimRelease(LayeredKeyboardController controller) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      controller.decrementDimmedPopupCount();
+    });
+  }
+
+  /// Dismisses every popup and releases dim against [dimController].
+  void dismissAll({LayeredKeyboardController? dimController}) {
+    if (!mounted) return;
+    _pressData = null;
+    _pressOwner = null;
+    _alternateData = null;
+    _alternateOwner = null;
+    final releaseDim = _isDimActive;
+    _isDimActive = false;
+    _removeEntry();
+    if (releaseDim) {
+      _deferDimRelease(dimController ?? widget.controller);
+    }
+  }
+
+  /// Whether an alternate popup owned by [owner] is currently shown.
+  bool hasAlternatePopup({required KeyDefinition owner}) =>
+      _alternateData != null && identical(_alternateOwner, owner);
+
+  @override
+  void didUpdateWidget(covariant PopupOverlayManager oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller == widget.controller) return;
+    final releaseDim = _isDimActive;
+    _isDimActive = false;
+    _pressData = null;
+    _pressOwner = null;
+    _alternateData = null;
+    _alternateOwner = null;
+    _removeEntry();
+    if (releaseDim) {
+      _deferDimRelease(oldWidget.controller);
+    }
+  }
+
+  /// Updates the highlighted index only if [owner] currently owns it.
+  void updateAlternateHighlight({
+    required KeyDefinition owner,
+    required int highlightedIndex,
+  }) {
+    if (!identical(_alternateOwner, owner) || _alternateData == null) return;
+    if (_alternateData!.highlightedIndex == highlightedIndex) return;
+    _alternateData = _alternateData!.copyWithHighlightedIndex(highlightedIndex);
+    _entry?.markNeedsBuild();
+  }
+
+  /// Hides the alternate popup only if [owner] currently owns it.
+  void hideAlternatePopup({required KeyDefinition owner}) {
+    if (!identical(_alternateOwner, owner)) return;
+    _alternateData = null;
+    _alternateOwner = null;
+    if (_isDimActive) {
+      _isDimActive = false;
+      _deferDimRelease(widget.controller);
+    }
+    _syncEntry();
+  }
+
+  void _syncEntry() {
+    if (!mounted) return;
+    final hasContent = _alternateData != null || _pressData != null;
+    if (!hasContent) {
+      _removeEntry();
+      return;
+    }
+    if (_entry == null) {
+      if (Overlay.maybeOf(context) == null) return;
+      try {
+        _entry = OverlayEntry(builder: _buildOverlay);
+        Overlay.of(context).insert(_entry!);
+      } catch (_) {
+        _entry = null;
+      }
+    } else {
+      try {
+        _entry!.markNeedsBuild();
+      } catch (_) {}
+    }
+  }
+
+  void _removeEntry() {
+    final entry = _entry;
+    _entry = null;
+    if (entry != null) {
+      try {
+        entry.remove();
+      } catch (_) {}
+    }
+  }
+
+  Widget _buildOverlay(BuildContext context) {
+    final alternate = _alternateData;
+    if (alternate != null) {
+      final owner = _alternateOwner;
+      // A callback held past a controller swap must not reach the new one.
+      final controller = widget.controller;
+      void selectDefault(int index) {
+        final options = alternate.alternates;
+        if (owner == null || index < 0 || index >= options.length) return;
+        controller.tapKey(owner, alternate: options[index]);
+        hideAlternatePopup(owner: owner);
+      }
+
+      final popup = AlternatePopup(
+        alternates: alternate.alternates,
+        highlightedIndex: alternate.highlightedIndex,
+        theme: alternate.theme,
+        keyGlobalOffset: alternate.offset,
+        keySize: alternate.size,
+        pivotIndex: alternate.pivotIndex,
+        scaleFactor: alternate.scaleFactor,
+        isUpperCase: alternate.isUpperCase,
+        enableFocusNavigation: alternate.enableFocusNavigation,
+        onAlternateSelected: alternate.onAlternateSelected ?? selectDefault,
+      );
+      final highlight =
+          owner != null && alternate.theme.popup?.highlightSourceKey == true
+          ? _buildSourceHighlight(context, owner, alternate)
+          : null;
+
+      void dismiss() {
+        final currentOwner = _alternateOwner;
+        if (currentOwner != null) {
+          hideAlternatePopup(owner: currentOwner);
+        }
+      }
+
+      return TextFieldTapRegion(
+        groupId: widget.tapRegionGroupId ?? EditableText,
+        // The popup positions itself, so it needs a Stack directly above it.
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            if (alternate.showDismissBarrier)
+              Positioned.fill(
+                child: Semantics(
+                  button: true,
+                  label: 'Dismiss alternates',
+                  onTap: dismiss,
+                  child: GestureDetector(
+                    key: const Key('alternate-dismiss'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: dismiss,
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ),
+            ?highlight,
+            popup,
+          ],
+        ),
+      );
+    }
+    final press = _pressData;
+    if (press != null) {
+      final builder = press.builder;
+      if (builder != null) {
+        // A preview never takes touches from the keys it covers. The stack
+        // lets the builder return a Positioned.
+        return IgnorePointer(
+          child: Stack(
+            fit: StackFit.passthrough,
+            children: [
+              KeyedSubtree(
+                key: LayeredKeyboardWidgetKeys.pressPopup,
+                child: builder(
+                  context,
+                  PressPopupDetails(
+                    label: press.label,
+                    theme: press.theme,
+                    keyRect: press.offset & press.size,
+                    scaleFactor: press.scaleFactor,
+                    isUpperCase: press.isUpperCase,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
+      return KeyPopup(
+        label: press.label,
+        theme: press.theme,
+        keyGlobalOffset: press.offset,
+        keySize: press.size,
+        scaleFactor: press.scaleFactor,
+        labelBuilder: press.labelBuilder,
+        isUpperCase: press.isUpperCase,
+      );
+    }
+    return const SizedBox.shrink();
+  }
+
+  /// The pressed key drawn again above any dimming, so the popup stays tied to
+  /// it.
+  Widget _buildSourceHighlight(
+    BuildContext context,
+    KeyDefinition owner,
+    PopupOverlayData data,
+  ) {
+    final theme = data.theme;
+    final origin = data.offset - resolvePopupHost(context).origin;
+    final builder = owner.labelBuilder;
+    final Widget label;
+    if (builder != null) {
+      label = CustomKeyLabel(
+        builder: builder,
+        info: KeyLabelInfo(
+          color: theme.textColor,
+          scaleFactor: data.scaleFactor,
+          isUpperCase: data.isUpperCase,
+          surface: KeyLabelSurface.sourceHighlight,
+        ),
+      );
+    } else if (owner.icon != null) {
+      label = Icon(
+        owner.icon,
+        color: theme.iconColor ?? theme.textColor,
+        size: 20 * data.scaleFactor,
+      );
+    } else {
+      label = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          owner.resolveLabel(
+            isShifted: widget.controller.isShifted,
+            isCapsLocked: widget.controller.isCapsLocked,
+          ),
+        ),
+      );
+    }
+    return Positioned(
+      left: origin.dx,
+      top: origin.dy,
+      width: data.size.width,
+      height: data.size.height,
+      child: IgnorePointer(
+        child: ExcludeSemantics(
+          // The overlay has no ambient text style of its own.
+          child: DefaultTextStyle(
+            style:
+                (theme.keyTextStyle ??
+                        TextStyle(
+                          fontSize: 20 * data.scaleFactor,
+                          fontFamily: theme.popup?.textStyle?.fontFamily,
+                          fontFamilyFallback:
+                              theme.popup?.textStyle?.fontFamilyFallback,
+                        ))
+                    .copyWith(
+                      color: theme.textColor,
+                      decoration: TextDecoration.none,
+                    ),
+            child: DecoratedBox(
+              key: LayeredKeyboardWidgetKeys.sourceKeyHighlight,
+              decoration: BoxDecoration(
+                color: theme.actionKeyColor ?? theme.keyColor,
+                borderRadius: theme.keyBorderRadius,
+                border: Border.all(
+                  color:
+                      theme.focus?.border?.color ??
+                      theme.actionKeyActiveColor ??
+                      theme.textColor,
+                  width: 2,
+                ),
+              ),
+              child: Center(child: label),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupOverlayController(managerState: this, child: widget.child);
+  }
+}
+
+/// Hosts [LayeredKeyboardKey]s that you lay out yourself.
+///
+/// It gives the keys below it what `LayeredKeyboard` would: the
+/// [LayeredKeyboardScope] and the preview and alternates popups. An [Overlay]
+/// must be above, as `MaterialApp` and `WidgetsApp` provide.
+///
+/// Nothing dims by itself: watch [LayeredKeyboardController.shouldDim] to draw
+/// a scrim while alternates are open.
+///
+/// ```dart
+/// LayeredKeyboardHost(
+///   controller: controller,
+///   theme: KeyboardThemes.gboardLight,
+///   child: SizedBox(
+///     height: 52,
+///     child: Row(
+///       children: [
+///         Expanded(
+///           child: LayeredKeyboardKey(definition: KeyDefinition.char('x')),
+///         ),
+///       ],
+///     ),
+///   ),
+/// )
+/// ```
+class LayeredKeyboardHost extends StatelessWidget {
+  /// Creates a host for the keys in [child].
+  const LayeredKeyboardHost({
+    super.key,
+    required this.controller,
+    required this.theme,
+    required this.child,
+    this.scaleFactor = 1,
+    this.feedback = const KeyboardHapticFeedback(),
+    this.showPressPopups = true,
+    this.showKeyHints = true,
+    this.showKeyCaptions = true,
+    this.enableFocusNavigation = false,
+    this.longPressDuration = const Duration(milliseconds: 300),
+    this.pressPopupBuilder,
+    this.semanticLabelBuilder,
+    this.tapRegionGroupId,
+  });
+
+  /// The controller of the hosted keys.
+  final LayeredKeyboardController controller;
+
+  /// How the keys look.
+  final KeyboardTheme theme;
+
+  /// The keys.
+  final Widget child;
+
+  /// How much to scale the keys' text, icons and spacing.
+  final double scaleFactor;
+
+  /// What responds to touches.
+  final KeyboardFeedback feedback;
+
+  /// Whether a preview appears above a pressed character key.
+  final bool showPressPopups;
+
+  /// Whether keys show their corner hints.
+  final bool showKeyHints;
+
+  /// Whether keys show [KeyDefinition.caption].
+  final bool showKeyCaptions;
+
+  /// Whether keys can take focus, for remotes and D-pads.
+  final bool enableFocusNavigation;
+
+  /// How long a key must be held to count as a long press.
+  final Duration longPressDuration;
+
+  /// Replaces the default press preview.
+  final PressPopupBuilder? pressPopupBuilder;
+
+  /// Replaces the spoken label of each key.
+  final KeySemanticLabelBuilder? semanticLabelBuilder;
+
+  /// The [TapRegion] group of the popups; null joins that of text fields.
+  final Object? tapRegionGroupId;
+
+  @override
+  Widget build(BuildContext context) => LayeredKeyboardScope(
+    controller: controller,
+    theme: theme.scaled(scaleFactor),
+    scaleFactor: scaleFactor,
+    feedback: feedback,
+    showPressPopups: showPressPopups,
+    showKeyHints: showKeyHints,
+    showKeyCaptions: showKeyCaptions,
+    enableFocusNavigation: enableFocusNavigation,
+    longPressDuration: longPressDuration,
+    pressPopupBuilder: pressPopupBuilder,
+    semanticLabelBuilder: semanticLabelBuilder,
+    child: PopupOverlayManager(
+      controller: controller,
+      pressPopupBuilder: pressPopupBuilder,
+      tapRegionGroupId: tapRegionGroupId,
+      child: child,
+    ),
+  );
+}

@@ -1,0 +1,901 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
+
+import '../models/key_role.dart';
+
+final _popupThemeCache = Expando<KeyboardPopupTheme>();
+final _modifierBarThemeCache = Expando<KeyboardModifierBarTheme>();
+final _focusThemeCache = Expando<KeyboardFocusTheme>();
+
+/// The shadow drawn behind a keycap.
+enum KeyShadowStyle {
+  /// A thin, hard edge below the key, as on phone keyboards.
+  keycapLip,
+
+  /// A soft, blurred shadow.
+  soft,
+
+  /// No shadow.
+  none,
+}
+
+/// Theme for the key press popup (the preview bubble shown above a pressed key).
+@immutable
+class KeyboardPopupTheme {
+  /// Creates a [KeyboardPopupTheme].
+  const KeyboardPopupTheme({
+    this.backgroundColor,
+    this.textColor,
+    this.textStyle,
+    this.borderRadius,
+    this.highlightColor,
+    this.highlightTextColor,
+    this.backdropBlur,
+    this.gapAboveKey,
+    this.highlightSourceKey,
+  });
+
+  /// Background color for the popup. Defaults to [KeyboardTheme.keyColor].
+  final Color? backgroundColor;
+
+  /// Text color for the popup. Defaults to [KeyboardTheme.textColor].
+  final Color? textColor;
+
+  /// Text style for the popup label.
+  final TextStyle? textStyle;
+
+  /// Border radius for the popup container.
+  final BorderRadiusGeometry? borderRadius;
+
+  /// Background color of the highlighted alternate in a long-press popup.
+  final Color? highlightColor;
+
+  /// Text and icon color for the highlighted alternate in a long-press popup.
+  final Color? highlightTextColor;
+
+  /// Blur radius (sigma) of a frosted glass effect behind the popup.
+  ///
+  /// Null or 0 draws a solid popup. With a blur, [backgroundColor] is drawn at
+  /// 55% opacity.
+  final double? backdropBlur;
+
+  /// Vertical gap between a key and its alternates popup, before scaling.
+  ///
+  /// Defaults to 6.
+  final double? gapAboveKey;
+
+  /// Whether the pressed key is redrawn, outlined, while its alternates are
+  /// open. Defaults to false.
+  final bool? highlightSourceKey;
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyboardPopupTheme copyWith({
+    Color? backgroundColor,
+    Color? textColor,
+    TextStyle? textStyle,
+    BorderRadiusGeometry? borderRadius,
+    Color? highlightColor,
+    Color? highlightTextColor,
+    double? backdropBlur,
+    double? gapAboveKey,
+    bool? highlightSourceKey,
+  }) {
+    return KeyboardPopupTheme(
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      textColor: textColor ?? this.textColor,
+      textStyle: textStyle ?? this.textStyle,
+      borderRadius: borderRadius ?? this.borderRadius,
+      highlightColor: highlightColor ?? this.highlightColor,
+      highlightTextColor: highlightTextColor ?? this.highlightTextColor,
+      backdropBlur: backdropBlur ?? this.backdropBlur,
+      gapAboveKey: gapAboveKey ?? this.gapAboveKey,
+      highlightSourceKey: highlightSourceKey ?? this.highlightSourceKey,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardPopupTheme &&
+          other.backgroundColor == backgroundColor &&
+          other.textColor == textColor &&
+          other.textStyle == textStyle &&
+          other.borderRadius == borderRadius &&
+          other.highlightColor == highlightColor &&
+          other.highlightTextColor == highlightTextColor &&
+          other.backdropBlur == backdropBlur &&
+          other.gapAboveKey == gapAboveKey &&
+          other.highlightSourceKey == highlightSourceKey;
+
+  @override
+  int get hashCode => Object.hash(
+    backgroundColor,
+    textColor,
+    textStyle,
+    borderRadius,
+    highlightColor,
+    highlightTextColor,
+    backdropBlur,
+    gapAboveKey,
+    highlightSourceKey,
+  );
+}
+
+/// Theme for the modifier & active-layer indicator bar above the key rows.
+@immutable
+class KeyboardModifierBarTheme {
+  /// Creates a [KeyboardModifierBarTheme].
+  const KeyboardModifierBarTheme({
+    this.backgroundColor,
+    this.chipColor,
+    this.textColor,
+    this.textStyle,
+  });
+
+  /// Background color of the bar. Defaults to [KeyboardTheme.backgroundColor].
+  final Color? backgroundColor;
+
+  /// Background color of individual modifier chips. Defaults to
+  /// [KeyboardTheme.keyPressedColor].
+  final Color? chipColor;
+
+  /// Text color for modifier chips. Defaults to [KeyboardTheme.textColor].
+  final Color? textColor;
+
+  /// Text style for modifier chips.
+  final TextStyle? textStyle;
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyboardModifierBarTheme copyWith({
+    Color? backgroundColor,
+    Color? chipColor,
+    Color? textColor,
+    TextStyle? textStyle,
+  }) {
+    return KeyboardModifierBarTheme(
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      chipColor: chipColor ?? this.chipColor,
+      textColor: textColor ?? this.textColor,
+      textStyle: textStyle ?? this.textStyle,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardModifierBarTheme &&
+          other.backgroundColor == backgroundColor &&
+          other.chipColor == chipColor &&
+          other.textColor == textColor &&
+          other.textStyle == textStyle;
+
+  @override
+  int get hashCode =>
+      Object.hash(backgroundColor, chipColor, textColor, textStyle);
+}
+
+/// Theme for focused keys (remote/D-pad navigation).
+@immutable
+class KeyboardFocusTheme {
+  /// Creates a [KeyboardFocusTheme].
+  const KeyboardFocusTheme({
+    this.keyColor,
+    this.highlightColor,
+    this.border,
+    this.scale,
+    this.textStyle,
+  });
+
+  /// Background color of a key when focused.
+  final Color? keyColor;
+
+  /// Background color of the highlighted alternate when focused.
+  final Color? highlightColor;
+
+  /// Border drawn around focused keys.
+  final BorderSide? border;
+
+  /// How much a focused key grows, such as 1.05.
+  final double? scale;
+
+  /// Text style override for focused keys.
+  final TextStyle? textStyle;
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyboardFocusTheme copyWith({
+    Color? keyColor,
+    Color? highlightColor,
+    BorderSide? border,
+    double? scale,
+    TextStyle? textStyle,
+  }) {
+    return KeyboardFocusTheme(
+      keyColor: keyColor ?? this.keyColor,
+      highlightColor: highlightColor ?? this.highlightColor,
+      border: border ?? this.border,
+      scale: scale ?? this.scale,
+      textStyle: textStyle ?? this.textStyle,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardFocusTheme &&
+          other.keyColor == keyColor &&
+          other.highlightColor == highlightColor &&
+          other.border == border &&
+          other.scale == scale &&
+          other.textStyle == textStyle;
+
+  @override
+  int get hashCode =>
+      Object.hash(keyColor, highlightColor, border, scale, textStyle);
+}
+
+/// How a `LayeredKeyboard` looks.
+///
+/// Pick a preset from `KeyboardThemes`, derive one from your app's colors with
+/// [KeyboardTheme.fromSeed] or [KeyboardTheme.fromPalette], or set every field
+/// yourself.
+@immutable
+class KeyboardTheme {
+  /// Creates a [KeyboardTheme].
+  const KeyboardTheme({
+    required this.backgroundColor,
+    required this.keyColor,
+    required this.keyPressedColor,
+    required this.textColor,
+    this.actionKeyColor,
+    this.actionKeyPressedColor,
+    this.actionKeyActiveColor,
+    this.actionKeyTextColor,
+    this.actionKeyActiveTextColor,
+    this.primaryKeyColor,
+    this.primaryKeyPressedColor,
+    this.primaryKeyTextColor,
+    this.keyBorderRadius = const BorderRadius.all(Radius.circular(8)),
+    this.actionKeyBorderRadius,
+    this.primaryKeyBorderRadius,
+    this.keySpacing = 8.0,
+    this.horizontalKeySpacing,
+    this.verticalKeySpacing,
+    this.keyboardPadding = EdgeInsets.zero,
+    this.keyElevation = 1.0,
+    this.keyShadowStyle = KeyShadowStyle.keycapLip,
+    this.hoverColor,
+    this.keyTextStyle,
+    this.hintTextStyle,
+    this.keyPadding = const EdgeInsets.all(8),
+    this.keyHeight = 52.0,
+    this.iconColor,
+    this.actionIconColor,
+    this.spacebarLabelColor,
+    this.hintColor,
+    this.hintFontSize,
+    this.hintScalesWithKey = false,
+    this.captionColor,
+    this.captionFontSize,
+    this.modifierActiveColor,
+    this.keyBorder,
+    this.outerBackgroundColor,
+    this.popup,
+    this.modifierBar,
+    this.focus,
+  });
+
+  /// Derives a theme from [seedColor], in the style of Material 3.
+  factory KeyboardTheme.fromSeed({
+    required Color seedColor,
+    Brightness brightness = Brightness.light,
+  }) {
+    final hsl = HSLColor.fromColor(seedColor);
+    final hue = hsl.hue;
+    final sat = hsl.saturation.clamp(0.15, 0.75);
+    final isDark = brightness == Brightness.dark;
+
+    if (isDark) {
+      final bg = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.22).clamp(0.05, 0.20),
+        0.11,
+      ).toColor();
+      final key = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.18).clamp(0.04, 0.18),
+        0.21,
+      ).toColor();
+      final pressed = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.20).clamp(0.05, 0.22),
+        0.31,
+      ).toColor();
+      final action = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.28).clamp(0.08, 0.28),
+        0.26,
+      ).toColor();
+      final actionPressed = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.30).clamp(0.10, 0.32),
+        0.36,
+      ).toColor();
+      final actionActive = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.55).clamp(0.25, 0.60),
+        0.35,
+      ).toColor();
+      final actionActiveText = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.65).clamp(0.30, 0.70),
+        0.92,
+      ).toColor();
+      final primary = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.75).clamp(0.35, 0.80),
+        0.72,
+      ).toColor();
+      final primaryPressed = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.75).clamp(0.35, 0.80),
+        0.62,
+      ).toColor();
+      final onPrimary = HSLColor.fromAHSL(
+        1.0,
+        hue,
+        (sat * 0.60).clamp(0.25, 0.65),
+        0.14,
+      ).toColor();
+      final text = HSLColor.fromAHSL(1.0, hue, 0.08, 0.92).toColor();
+
+      return KeyboardTheme.fromPalette(
+        primary: primary,
+        onPrimary: onPrimary,
+        surface: bg,
+        surfaceContainer: action,
+        keySurface: key,
+        onSurface: text,
+        secondaryContainer: actionActive,
+        onSecondaryContainer: actionActiveText,
+        keyPressedColor: pressed,
+        actionKeyPressedColor: actionPressed,
+        primaryKeyPressedColor: primaryPressed,
+        brightness: Brightness.dark,
+      );
+    }
+
+    final bg = HSLColor.fromAHSL(
+      1.0,
+      hue,
+      (sat * 0.28).clamp(0.05, 0.25),
+      0.93,
+    ).toColor();
+    final key = const Color(0xFFFFFFFF);
+    final pressed = HSLColor.fromAHSL(
+      1.0,
+      hue,
+      (sat * 0.25).clamp(0.06, 0.22),
+      0.87,
+    ).toColor();
+    final action = HSLColor.fromAHSL(
+      1.0,
+      hue,
+      (sat * 0.35).clamp(0.10, 0.32),
+      0.86,
+    ).toColor();
+    final actionPressed = HSLColor.fromAHSL(
+      1.0,
+      hue,
+      (sat * 0.40).clamp(0.12, 0.38),
+      0.77,
+    ).toColor();
+    final actionActive = HSLColor.fromAHSL(
+      1.0,
+      hue,
+      (sat * 0.70).clamp(0.30, 0.75),
+      0.82,
+    ).toColor();
+    final actionActiveText = HSLColor.fromAHSL(
+      1.0,
+      hue,
+      (sat * 0.65).clamp(0.30, 0.70),
+      0.16,
+    ).toColor();
+    final primary = HSLColor.fromAHSL(
+      1.0,
+      hue,
+      (sat * 0.85).clamp(0.40, 0.85),
+      0.42,
+    ).toColor();
+    final primaryPressed = HSLColor.fromAHSL(
+      1.0,
+      hue,
+      (sat * 0.85).clamp(0.40, 0.85),
+      0.34,
+    ).toColor();
+    final text = HSLColor.fromAHSL(1.0, hue, 0.10, 0.12).toColor();
+
+    return KeyboardTheme.fromPalette(
+      primary: primary,
+      onPrimary: const Color(0xFFFFFFFF),
+      surface: bg,
+      surfaceContainer: action,
+      keySurface: key,
+      onSurface: text,
+      secondaryContainer: actionActive,
+      onSecondaryContainer: actionActiveText,
+      keyPressedColor: pressed,
+      actionKeyPressedColor: actionPressed,
+      primaryKeyPressedColor: primaryPressed,
+      brightness: Brightness.light,
+    );
+  }
+
+  /// Builds a theme from a palette of surface and accent colors.
+  factory KeyboardTheme.fromPalette({
+    required Color primary,
+    required Color onPrimary,
+    required Color surface,
+    required Color surfaceContainer,
+    required Color keySurface,
+    required Color onSurface,
+    Color? secondaryContainer,
+    Color? onSecondaryContainer,
+    Color? keyPressedColor,
+    Color? actionKeyPressedColor,
+    Color? primaryKeyPressedColor,
+    Brightness brightness = Brightness.light,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    Color shiftLightness(Color c, double delta) {
+      final h = HSLColor.fromColor(c);
+      return h.withLightness((h.lightness + delta).clamp(0.0, 1.0)).toColor();
+    }
+
+    final resolvedKeyPressed =
+        keyPressedColor ?? shiftLightness(keySurface, isDark ? 0.10 : -0.10);
+    final resolvedActionPressed =
+        actionKeyPressedColor ??
+        shiftLightness(surfaceContainer, isDark ? 0.10 : -0.10);
+    final resolvedPrimaryPressed =
+        primaryKeyPressedColor ??
+        shiftLightness(primary, isDark ? -0.10 : -0.08);
+    final resolvedActive =
+        secondaryContainer ?? primary.withValues(alpha: 0.25);
+    final resolvedActiveText = onSecondaryContainer ?? onSurface;
+
+    return KeyboardTheme(
+      backgroundColor: surface,
+      keyColor: keySurface,
+      keyPressedColor: resolvedKeyPressed,
+      textColor: onSurface,
+      actionKeyColor: surfaceContainer,
+      actionKeyPressedColor: resolvedActionPressed,
+      actionKeyActiveColor: resolvedActive,
+      actionKeyTextColor: onSurface,
+      actionKeyActiveTextColor: resolvedActiveText,
+      primaryKeyColor: primary,
+      primaryKeyPressedColor: resolvedPrimaryPressed,
+      primaryKeyTextColor: onPrimary,
+      keyBorderRadius: const BorderRadius.all(Radius.circular(10)),
+      primaryKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
+      keySpacing: 6.0,
+      horizontalKeySpacing: 6.0,
+      verticalKeySpacing: 9.0,
+      keyboardPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      keyElevation: isDark ? 0.0 : 1.0,
+      keyShadowStyle: isDark ? KeyShadowStyle.none : KeyShadowStyle.keycapLip,
+      keyPadding: const EdgeInsets.all(4),
+      keyHeight: 52.0,
+      iconColor: onSurface,
+      actionIconColor: onSurface,
+      popup: KeyboardPopupTheme(
+        backgroundColor: keySurface,
+        textColor: onSurface,
+        highlightColor: primary,
+        highlightTextColor: onPrimary,
+      ),
+      focus: KeyboardFocusTheme(
+        keyColor: resolvedKeyPressed,
+        border: BorderSide(color: primary, width: 2),
+        scale: 1.05,
+      ),
+    );
+  }
+
+  // --- Core key styling ---
+
+  /// Background color of the interactive keyboard area.
+  final Color backgroundColor;
+
+  /// Background color of the full-width keyboard strip outside
+  /// `LayeredKeyboard.maxWidth`.
+  final Color? outerBackgroundColor;
+
+  /// Default background color of an individual character/space key.
+  final Color keyColor;
+
+  /// Background color of a key when pressed.
+  final Color keyPressedColor;
+
+  /// Default text color for key labels.
+  final Color textColor;
+
+  /// Background color for utility/layer/modifier action keys.
+  final Color? actionKeyColor;
+
+  /// Background color for action keys when pressed.
+  final Color? actionKeyPressedColor;
+
+  /// Background color for action keys while toggled on (Shift, Caps, `&tog`,
+  /// `&sl`, `&mo`, modifiers).
+  final Color? actionKeyActiveColor;
+
+  /// Optional label/icon color override for resting action keys.
+  final Color? actionKeyTextColor;
+
+  /// Optional label/icon color override for active/toggled action keys.
+  final Color? actionKeyActiveTextColor;
+
+  /// Background of [KeyRole.primary] keys, such as Enter.
+  final Color? primaryKeyColor;
+
+  /// Optional pressed background color for `KeyRole.primary` keys.
+  final Color? primaryKeyPressedColor;
+
+  /// Optional label/icon color for `KeyRole.primary` keys.
+  final Color? primaryKeyTextColor;
+
+  /// Border radius for standard keys.
+  final BorderRadiusGeometry keyBorderRadius;
+
+  /// Optional border radius override for action/layer/modifier keys.
+  final BorderRadiusGeometry? actionKeyBorderRadius;
+
+  /// Corner radius of [KeyRole.primary] keys, such as a pill-shaped Enter.
+  final BorderRadiusGeometry? primaryKeyBorderRadius;
+
+  /// Fallback uniform spacing between keys when [horizontalKeySpacing] or
+  /// [verticalKeySpacing] is null.
+  final double keySpacing;
+
+  /// Optional horizontal spacing between keys in a row.
+  final double? horizontalKeySpacing;
+
+  /// Optional vertical spacing between rows.
+  final double? verticalKeySpacing;
+
+  /// Outer inset padding around the keyboard rows (inside [backgroundColor]).
+  final EdgeInsets keyboardPadding;
+
+  /// Elevation (shadow lip height or blur offset) of keys.
+  final double keyElevation;
+
+  /// Shadow style rendered behind resting keycaps.
+  final KeyShadowStyle keyShadowStyle;
+
+  /// Background color of a key when hovered on desktop/web.
+  final Color? hoverColor;
+
+  /// Text style for key labels.
+  final TextStyle? keyTextStyle;
+
+  /// Text style of the top-right corner hint, merged over the default.
+  final TextStyle? hintTextStyle;
+
+  /// Inner padding inside each keycap.
+  final EdgeInsets keyPadding;
+
+  /// Intrinsic height of a single key row before `scaleFactor`.
+  final double keyHeight;
+
+  /// Icon color for regular keys.
+  final Color? iconColor;
+
+  /// Icon color for action keys.
+  final Color? actionIconColor;
+
+  /// Optional color for `LayeredKeyboard.spacebarLabel`.
+  final Color? spacebarLabelColor;
+
+  /// Color of the corner hint. Wins over the color of [hintTextStyle].
+  ///
+  /// Defaults to the key's text color at 62% opacity.
+  final Color? hintColor;
+
+  /// Font size of the corner hint before scaling. Wins over the size of
+  /// [hintTextStyle].
+  final double? hintFontSize;
+
+  /// Whether the corner hint sizes itself from the key's width, from 8 up to
+  /// [hintFontSize] (12 when null), so narrow keys stay uncluttered.
+  final bool hintScalesWithKey;
+
+  /// Color of the caption under a key's label.
+  ///
+  /// Defaults to the key's text color at 62% opacity.
+  final Color? captionColor;
+
+  /// Font size of the caption before scaling. Defaults to 8.5.
+  final double? captionFontSize;
+
+  /// Background of a latched modifier that is not styled as an action key.
+  ///
+  /// Defaults to [KeyboardPopupTheme.highlightColor], then [keyPressedColor].
+  final Color? modifierActiveColor;
+
+  /// Outline around every key. A focused key uses [KeyboardFocusTheme.border] instead.
+  final BorderSide? keyBorder;
+
+  // --- Sub-themes ---
+
+  /// Popup styling (key press popup and long-press alternates).
+  final KeyboardPopupTheme? popup;
+
+  /// Modifier and active-layer indicator bar styling.
+  final KeyboardModifierBarTheme? modifierBar;
+
+  /// Focus styling (remote/D-pad navigation).
+  final KeyboardFocusTheme? focus;
+
+  // --- Resolved accessors ---
+
+  /// Horizontal key spacing falling back to [keySpacing].
+  double get effectiveHorizontalKeySpacing =>
+      horizontalKeySpacing ?? keySpacing;
+
+  /// Vertical row spacing falling back to [keySpacing].
+  double get effectiveVerticalKeySpacing => verticalKeySpacing ?? keySpacing;
+
+  /// [popup], with unset colors and shapes taken from this theme.
+  KeyboardPopupTheme get effectivePopup {
+    return _popupThemeCache[this] ??= KeyboardPopupTheme(
+      backgroundColor: popup?.backgroundColor ?? keyColor,
+      textColor: popup?.textColor ?? textColor,
+      textStyle: popup?.textStyle,
+      borderRadius:
+          popup?.borderRadius ?? const BorderRadius.all(Radius.circular(28)),
+      highlightColor: popup?.highlightColor ?? keyPressedColor,
+      highlightTextColor: popup?.highlightTextColor,
+      backdropBlur: popup?.backdropBlur,
+      gapAboveKey: popup?.gapAboveKey,
+      highlightSourceKey: popup?.highlightSourceKey ?? false,
+    );
+  }
+
+  /// Resolved background color for an active/toggled action key.
+  Color get effectiveActionKeyActiveColor =>
+      actionKeyActiveColor ?? effectivePopup.highlightColor ?? keyPressedColor;
+
+  /// Resolved background for a latched modifier that is not an action key.
+  Color get effectiveModifierActiveColor =>
+      modifierActiveColor ?? effectivePopup.highlightColor ?? keyPressedColor;
+
+  /// Resolved modifier bar theme.
+  KeyboardModifierBarTheme get effectiveModifierBar {
+    return _modifierBarThemeCache[this] ??= KeyboardModifierBarTheme(
+      backgroundColor: modifierBar?.backgroundColor ?? backgroundColor,
+      chipColor: modifierBar?.chipColor ?? keyPressedColor,
+      textColor: modifierBar?.textColor ?? textColor,
+      textStyle: modifierBar?.textStyle,
+    );
+  }
+
+  /// Resolved focus theme.
+  KeyboardFocusTheme get effectiveFocus {
+    return _focusThemeCache[this] ??= KeyboardFocusTheme(
+      keyColor: focus?.keyColor ?? keyPressedColor.withValues(alpha: 0.7),
+      highlightColor: focus?.highlightColor ?? keyPressedColor,
+      border: focus?.border,
+      scale: focus?.scale ?? 1.0,
+      textStyle: focus?.textStyle ?? keyTextStyle,
+    );
+  }
+
+  /// A copy with spacing and elevation multiplied by [scaleFactor].
+  @internal
+  KeyboardTheme scaled(double scaleFactor) {
+    assert(scaleFactor > 0, 'scaleFactor must be > 0');
+    if (scaleFactor == 1.0) return this;
+    return copyWith(
+      keySpacing: keySpacing * scaleFactor,
+      horizontalKeySpacing: horizontalKeySpacing != null
+          ? horizontalKeySpacing! * scaleFactor
+          : null,
+      verticalKeySpacing: verticalKeySpacing != null
+          ? verticalKeySpacing! * scaleFactor
+          : null,
+      keyElevation: keyElevation * scaleFactor,
+    );
+  }
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyboardTheme copyWith({
+    Color? backgroundColor,
+    Color? keyColor,
+    Color? keyPressedColor,
+    Color? textColor,
+    Color? actionKeyColor,
+    Color? actionKeyPressedColor,
+    Color? actionKeyActiveColor,
+    Color? actionKeyTextColor,
+    Color? actionKeyActiveTextColor,
+    Color? primaryKeyColor,
+    Color? primaryKeyPressedColor,
+    Color? primaryKeyTextColor,
+    BorderRadiusGeometry? keyBorderRadius,
+    BorderRadiusGeometry? actionKeyBorderRadius,
+    BorderRadiusGeometry? primaryKeyBorderRadius,
+    double? keySpacing,
+    double? horizontalKeySpacing,
+    double? verticalKeySpacing,
+    EdgeInsets? keyboardPadding,
+    double? keyElevation,
+    KeyShadowStyle? keyShadowStyle,
+    Color? hoverColor,
+    TextStyle? keyTextStyle,
+    TextStyle? hintTextStyle,
+    EdgeInsets? keyPadding,
+    double? keyHeight,
+    Color? iconColor,
+    Color? actionIconColor,
+    Color? spacebarLabelColor,
+    Color? hintColor,
+    double? hintFontSize,
+    bool? hintScalesWithKey,
+    Color? captionColor,
+    double? captionFontSize,
+    Color? modifierActiveColor,
+    BorderSide? keyBorder,
+    Color? outerBackgroundColor,
+    KeyboardPopupTheme? popup,
+    KeyboardModifierBarTheme? modifierBar,
+    KeyboardFocusTheme? focus,
+  }) {
+    return KeyboardTheme(
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      keyColor: keyColor ?? this.keyColor,
+      keyPressedColor: keyPressedColor ?? this.keyPressedColor,
+      textColor: textColor ?? this.textColor,
+      actionKeyColor: actionKeyColor ?? this.actionKeyColor,
+      actionKeyPressedColor:
+          actionKeyPressedColor ?? this.actionKeyPressedColor,
+      actionKeyActiveColor: actionKeyActiveColor ?? this.actionKeyActiveColor,
+      actionKeyTextColor: actionKeyTextColor ?? this.actionKeyTextColor,
+      actionKeyActiveTextColor:
+          actionKeyActiveTextColor ?? this.actionKeyActiveTextColor,
+      primaryKeyColor: primaryKeyColor ?? this.primaryKeyColor,
+      primaryKeyPressedColor:
+          primaryKeyPressedColor ?? this.primaryKeyPressedColor,
+      primaryKeyTextColor: primaryKeyTextColor ?? this.primaryKeyTextColor,
+      keyBorderRadius: keyBorderRadius ?? this.keyBorderRadius,
+      actionKeyBorderRadius:
+          actionKeyBorderRadius ?? this.actionKeyBorderRadius,
+      primaryKeyBorderRadius:
+          primaryKeyBorderRadius ?? this.primaryKeyBorderRadius,
+      keySpacing: keySpacing ?? this.keySpacing,
+      horizontalKeySpacing: horizontalKeySpacing ?? this.horizontalKeySpacing,
+      verticalKeySpacing: verticalKeySpacing ?? this.verticalKeySpacing,
+      keyboardPadding: keyboardPadding ?? this.keyboardPadding,
+      keyElevation: keyElevation ?? this.keyElevation,
+      keyShadowStyle: keyShadowStyle ?? this.keyShadowStyle,
+      hoverColor: hoverColor ?? this.hoverColor,
+      keyTextStyle: keyTextStyle ?? this.keyTextStyle,
+      hintTextStyle: hintTextStyle ?? this.hintTextStyle,
+      keyPadding: keyPadding ?? this.keyPadding,
+      keyHeight: keyHeight ?? this.keyHeight,
+      iconColor: iconColor ?? this.iconColor,
+      actionIconColor: actionIconColor ?? this.actionIconColor,
+      spacebarLabelColor: spacebarLabelColor ?? this.spacebarLabelColor,
+      hintColor: hintColor ?? this.hintColor,
+      hintFontSize: hintFontSize ?? this.hintFontSize,
+      hintScalesWithKey: hintScalesWithKey ?? this.hintScalesWithKey,
+      captionColor: captionColor ?? this.captionColor,
+      captionFontSize: captionFontSize ?? this.captionFontSize,
+      modifierActiveColor: modifierActiveColor ?? this.modifierActiveColor,
+      keyBorder: keyBorder ?? this.keyBorder,
+      outerBackgroundColor: outerBackgroundColor ?? this.outerBackgroundColor,
+      popup: popup ?? this.popup,
+      modifierBar: modifierBar ?? this.modifierBar,
+      focus: focus ?? this.focus,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardTheme &&
+          other.backgroundColor == backgroundColor &&
+          other.keyColor == keyColor &&
+          other.keyPressedColor == keyPressedColor &&
+          other.textColor == textColor &&
+          other.actionKeyColor == actionKeyColor &&
+          other.actionKeyPressedColor == actionKeyPressedColor &&
+          other.actionKeyActiveColor == actionKeyActiveColor &&
+          other.actionKeyTextColor == actionKeyTextColor &&
+          other.actionKeyActiveTextColor == actionKeyActiveTextColor &&
+          other.primaryKeyColor == primaryKeyColor &&
+          other.primaryKeyPressedColor == primaryKeyPressedColor &&
+          other.primaryKeyTextColor == primaryKeyTextColor &&
+          other.keyBorderRadius == keyBorderRadius &&
+          other.actionKeyBorderRadius == actionKeyBorderRadius &&
+          other.primaryKeyBorderRadius == primaryKeyBorderRadius &&
+          other.keySpacing == keySpacing &&
+          other.horizontalKeySpacing == horizontalKeySpacing &&
+          other.verticalKeySpacing == verticalKeySpacing &&
+          other.keyboardPadding == keyboardPadding &&
+          other.keyElevation == keyElevation &&
+          other.keyShadowStyle == keyShadowStyle &&
+          other.hoverColor == hoverColor &&
+          other.keyTextStyle == keyTextStyle &&
+          other.hintTextStyle == hintTextStyle &&
+          other.keyPadding == keyPadding &&
+          other.keyHeight == keyHeight &&
+          other.iconColor == iconColor &&
+          other.actionIconColor == actionIconColor &&
+          other.spacebarLabelColor == spacebarLabelColor &&
+          other.hintColor == hintColor &&
+          other.hintFontSize == hintFontSize &&
+          other.hintScalesWithKey == hintScalesWithKey &&
+          other.captionColor == captionColor &&
+          other.captionFontSize == captionFontSize &&
+          other.modifierActiveColor == modifierActiveColor &&
+          other.keyBorder == keyBorder &&
+          other.outerBackgroundColor == outerBackgroundColor &&
+          other.popup == popup &&
+          other.modifierBar == modifierBar &&
+          other.focus == focus;
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    backgroundColor,
+    keyColor,
+    keyPressedColor,
+    textColor,
+    actionKeyColor,
+    actionKeyPressedColor,
+    actionKeyActiveColor,
+    actionKeyTextColor,
+    actionKeyActiveTextColor,
+    primaryKeyColor,
+    primaryKeyPressedColor,
+    primaryKeyTextColor,
+    keyBorderRadius,
+    actionKeyBorderRadius,
+    primaryKeyBorderRadius,
+    keySpacing,
+    horizontalKeySpacing,
+    verticalKeySpacing,
+    keyboardPadding,
+    keyElevation,
+    keyShadowStyle,
+    hoverColor,
+    keyTextStyle,
+    hintTextStyle,
+    keyPadding,
+    keyHeight,
+    iconColor,
+    actionIconColor,
+    spacebarLabelColor,
+    hintColor,
+    hintFontSize,
+    hintScalesWithKey,
+    captionColor,
+    captionFontSize,
+    modifierActiveColor,
+    keyBorder,
+    outerBackgroundColor,
+    popup,
+    modifierBar,
+    focus,
+  ]);
+}

@@ -1,0 +1,43 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  test('the library exports what a host app builds with', () {
+    const key = KeyDefinition(
+      action: KeyboardAction.character('a'),
+      label: 'a',
+    );
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(controller.dispose);
+
+    final widgets = <Widget>[
+      LayeredKeyboard(controller: controller),
+      LayeredKeyboardHost(
+        controller: controller,
+        theme: KeyboardThemes.gboardLight,
+        child: const LayeredKeyboardKey(definition: key),
+      ),
+      const ModifierIndicatorBar(),
+      const KeyboardToolbar(),
+    ];
+    const KeyboardFeedback feedback = KeyboardHapticFeedback();
+
+    expect(widgets, hasLength(4));
+    expect(feedback, isNot(KeyboardFeedback.none));
+  });
+
+  test('every built-in keymap starts on a layer it defines', () {
+    for (final keymap in [
+      UsEnKeymap.defaultKeymap,
+      NumericKeymap.defaultKeymap,
+      CalculatorKeymap.defaultKeymap,
+      NavigationKeymap.defaultKeymap,
+      ProgrammerKeymap.defaultKeymap,
+    ]) {
+      expect(keymap.layers, contains(keymap.defaultLayerName));
+    }
+  });
+}

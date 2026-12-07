@@ -1,0 +1,102 @@
+import 'package:flutter/widgets.dart';
+
+/// Material icon constants declared directly so the library does not depend
+/// on `package:material_ui` or deprecated `package:flutter/material.dart`.
+abstract final class KeyboardIcons {
+  /// Backspace outline glyph matching Material's `Icons.backspace_outlined`.
+  static const IconData backspace = IconData(
+    0xeeb5,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Return/Enter glyph matching Material's `Icons.keyboard_return`.
+  static const IconData enter = IconData(0xe35a, fontFamily: 'MaterialIcons');
+
+  /// Search glyph matching Material's `Icons.search`.
+  static const IconData search = IconData(0xe567, fontFamily: 'MaterialIcons');
+
+  /// Send glyph matching Material's `Icons.send`.
+  static const IconData send = IconData(
+    0xe571,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Done checkmark glyph matching Material's `Icons.done`.
+  static const IconData done = IconData(0xe1f6, fontFamily: 'MaterialIcons');
+
+  /// Go forward arrow glyph matching Material's `Icons.arrow_forward`.
+  static const IconData go = IconData(
+    0xe09b,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Next field arrow glyph matching Material's `Icons.arrow_forward`.
+  static const IconData next = go;
+
+  /// Drag handle / equals glyph matching Material's `Icons.drag_handle`.
+  static const IconData dragHandle = IconData(
+    0xe206,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Horizontal swap glyph matching Material's `Icons.swap_horiz`.
+  static const IconData swapHoriz = IconData(
+    0xe625,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Keyboard hide glyph matching Material's `Icons.keyboard_hide_outlined`.
+  static const IconData hideKeyboard = IconData(
+    0xf143,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Globe / language glyph matching Material's `Icons.language`.
+  static const IconData language = IconData(
+    0xe366,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Chevron left glyph matching Material's `Icons.chevron_left`.
+  static const IconData chevronLeft = IconData(
+    0xe15e,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Chevron right glyph matching Material's `Icons.chevron_right`.
+  static const IconData chevronRight = IconData(
+    0xe15f,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Undo glyph matching Material's `Icons.undo`.
+  static const IconData undo = IconData(
+    0xe68c,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Redo glyph matching Material's `Icons.redo`.
+  static const IconData redo = IconData(
+    0xe512,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Microphone glyph matching Material's `Icons.mic_none`.
+  static const IconData mic = IconData(0xe3e4, fontFamily: 'MaterialIcons');
+
+  /// Calculator glyph matching Material's `Icons.calculate_outlined`.
+  static const IconData calculator = IconData(
+    0xef10,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Upward arrow glyph matching Material's `Icons.arrow_upward`.
+  static const IconData arrowUp = IconData(0xe0a0, fontFamily: 'MaterialIcons');
+}

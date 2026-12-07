@@ -1,0 +1,920 @@
+import 'dart:math' show max, sqrt2;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import '../feedback/keyboard_feedback.dart';
+import '../icons/keyboard_icons.dart';
+import '../models/key_alternate.dart';
+import '../models/key_definition.dart';
+import '../models/key_label_builder.dart';
+import '../models/key_role.dart';
+import '../models/keyboard_action.dart';
+import '../popup/popup_overlay_manager.dart';
+import '../theme/keyboard_theme.dart';
+import 'custom_key_label.dart';
+import 'key_face.dart';
+import 'key_gesture_handler.dart';
+import 'layered_keyboard_scope.dart';
+
+/// The top-right corner radius of [radius], defaulting to 8.
+double _topRightRadius(BorderRadiusGeometry radius) => switch (radius) {
+  final BorderRadius value => value.topRight.x,
+  final BorderRadiusDirectional value => value.topEnd.x,
+  _ => 0,
+};
+
+/// How far a corner badge must be from the keycap's edges to stay inside a
+/// corner of [radius].
+double _cornerClearance(BorderRadiusGeometry radius, double scaleFactor) =>
+    // The corner arc's closest point to the corner, plus a hairline.
+    (_topRightRadius(radius) * (1 - 1 / sqrt2) + 0.6) * scaleFactor;
+
+/// One key of a keyboard.
+///
+/// It reads the controller, theme and settings from the surrounding
+/// [LayeredKeyboardScope], so it must be below a `LayeredKeyboard` or a
+/// `LayeredKeyboardHost`. The whole cell it is given is tappable; the gap to
+/// the neighboring keys is drawn inside it.
+class LayeredKeyboardKey extends StatefulWidget {
+  /// Creates the key described by [definition].
+  const LayeredKeyboardKey({super.key, required this.definition, this.theme});
+
+  /// What the key does and shows.
+  final KeyDefinition definition;
+
+  /// Overrides the scope's theme for this key.
+  ///
+  /// Unlike [KeyDefinition.themeOverride] it is used as given, without scaling
+  /// its spacing.
+  final KeyboardTheme? theme;
+
+  @override
+  State<LayeredKeyboardKey> createState() => _LayeredKeyboardKeyState();
+}
+
+class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
+  PopupOverlayController? _activeOverlay;
+  late LayeredKeyboardScope _scope;
+  double _scaleFactor = 1.0;
+  bool _isFocused = false;
+
+  KeyboardTheme? _cachedThemeOverride;
+  KeyboardTheme? _cachedScaledOverride;
+  double _cachedOverrideScale = -1;
+
+  ValueListenable<Set<KeyDefinition>>? _pressedKeysListenable;
+  bool _isPressedGlobally = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _scope = LayeredKeyboardScope.of(context);
+    _scaleFactor = _scope.scaleFactor;
+    final listenable = _scope.pressedKeys;
+    if (identical(listenable, _pressedKeysListenable)) return;
+    _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
+    _pressedKeysListenable = listenable;
+    listenable?.addListener(_onPressedKeysChanged);
+    _isPressedGlobally = listenable?.value.contains(widget.definition) ?? false;
+  }
+
+  LayeredKeyboardController get _controller => _scope.controller;
+
+  KeyboardTheme get _baseTheme => widget.theme ?? _scope.theme;
+
+  bool get _isActionKey {
+    final role = widget.definition.effectiveRole;
+    return role != KeyRole.character && role != KeyRole.space;
+  }
+
+  @override
+  void didUpdateWidget(covariant LayeredKeyboardKey oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.definition, widget.definition)) {
+      _activeOverlay?.hidePressPopup(owner: oldWidget.definition);
+      _activeOverlay = null;
+      _isPressedGlobally =
+          _pressedKeysListenable?.value.contains(widget.definition) ?? false;
+      _controller.replaceFocusedKey(
+        oldWidget.definition,
+        _isFocused ? widget.definition : null,
+      );
+    }
+  }
+
+  void _onPressedKeysChanged() {
+    final listenable = _pressedKeysListenable;
+    if (listenable == null || !mounted) return;
+    _syncPressedState(listenable.value);
+  }
+
+  void _syncPressedState(Set<KeyDefinition> pressedKeys) {
+    final isPressed = pressedKeys.contains(widget.definition);
+    if (isPressed == _isPressedGlobally) return;
+    setState(() => _isPressedGlobally = isPressed);
+  }
+
+  @override
+  void dispose() {
+    _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
+    _removePressPopup();
+    _controller.replaceFocusedKey(widget.definition, null);
+    super.dispose();
+  }
+
+  KeyboardTheme get _effectiveTheme {
+    final override = widget.definition.themeOverride;
+    if (override == null) return _baseTheme;
+    if (identical(override, _cachedThemeOverride) &&
+        _cachedOverrideScale == _scaleFactor &&
+        _cachedScaledOverride != null) {
+      return _cachedScaledOverride!;
+    }
+    final scaled = override.scaled(_scaleFactor);
+    _cachedThemeOverride = override;
+    _cachedOverrideScale = _scaleFactor;
+    _cachedScaledOverride = scaled;
+    return scaled;
+  }
+
+  bool get _isPrimaryRole =>
+      widget.definition.effectiveRole == KeyRole.primary &&
+      _effectiveTheme.primaryKeyColor != null;
+
+  bool get _isToggleActive {
+    final action = widget.definition.action;
+    final c = _controller;
+    return switch (action) {
+      ModifierAction(:final type) => c.isModifierActive(type),
+      ShiftAction() => c.isShifted || c.isCapsLocked,
+      CapsLockAction() => c.isCapsLocked,
+      LayerToggleAction(:final layerName) => c.toggledLayerNames.contains(
+        layerName,
+      ),
+      LayerStickyAction(:final layerName) => c.stickyLayerName == layerName,
+      LayerMomentaryAction(:final layerName) =>
+        c.heldMomentaryKeys.any((k) => identical(k, widget.definition)) ||
+            c.isLayerActive(layerName),
+      HoldTapAction(hold: LayerMomentaryAction(:final layerName)) =>
+        c.isLayerActive(layerName),
+      HoldTapAction(hold: ModifierAction(:final type)) => c.isModifierActive(
+        type,
+      ),
+      _ => false,
+    };
+  }
+
+  bool get _isToggleKey {
+    final action = widget.definition.action;
+    return action is ShiftAction ||
+        action is CapsLockAction ||
+        action is ModifierAction ||
+        action is LayerToggleAction ||
+        action is LayerStickyAction;
+  }
+
+  Color _getKeyColor(bool isPressed, bool isHovered, bool isFocused) {
+    final theme = _effectiveTheme;
+    final focusTheme = theme.effectiveFocus;
+    final isPrimary = _isPrimaryRole;
+
+    if (isPressed) {
+      if (isPrimary && theme.primaryKeyPressedColor != null) {
+        return theme.primaryKeyPressedColor!;
+      }
+      if (_isActionKey && theme.actionKeyPressedColor != null) {
+        return theme.actionKeyPressedColor!;
+      }
+      return theme.keyPressedColor;
+    }
+
+    if (isFocused) {
+      return focusTheme.keyColor!;
+    }
+
+    if (_isToggleActive) {
+      return _isActionKey
+          ? theme.effectiveActionKeyActiveColor
+          : theme.effectiveModifierActiveColor;
+    }
+
+    if (isHovered) {
+      return theme.hoverColor ?? theme.keyPressedColor.withValues(alpha: 0.4);
+    }
+
+    if (isPrimary) {
+      return theme.primaryKeyColor!;
+    }
+
+    if (_isActionKey && theme.actionKeyColor != null) {
+      return theme.actionKeyColor!;
+    }
+    return theme.keyColor;
+  }
+
+  Color get _foregroundColor {
+    final theme = _effectiveTheme;
+    if (_isPrimaryRole && theme.primaryKeyTextColor != null) {
+      return theme.primaryKeyTextColor!;
+    }
+    if (_isToggleActive && theme.actionKeyActiveTextColor != null) {
+      return theme.actionKeyActiveTextColor!;
+    }
+    if (_isActionKey && theme.actionKeyTextColor != null) {
+      return theme.actionKeyTextColor!;
+    }
+    return theme.textColor;
+  }
+
+  IconData? _resolveIcon(LayeredKeyboardScope scope) {
+    final activeIcon = widget.definition.activeIcon;
+    if (_isToggleActive && activeIcon != null) return activeIcon;
+
+    if (widget.definition.action is EnterAction &&
+        scope.textInputAction != null) {
+      return _iconForTextInputAction(scope.textInputAction!) ??
+          widget.definition.icon;
+    }
+
+    return widget.definition.icon;
+  }
+
+  static IconData? _iconForTextInputAction(TextInputAction action) =>
+      switch (action) {
+        TextInputAction.search => KeyboardIcons.search,
+        TextInputAction.send => KeyboardIcons.send,
+        TextInputAction.done => KeyboardIcons.done,
+        TextInputAction.go => KeyboardIcons.go,
+        TextInputAction.next => KeyboardIcons.next,
+        _ => null,
+      };
+
+  static String? _semanticForTextInputAction(TextInputAction action) =>
+      switch (action) {
+        TextInputAction.search => 'Search',
+        TextInputAction.send => 'Send',
+        TextInputAction.done => 'Done',
+        TextInputAction.go => 'Go',
+        TextInputAction.next => 'Next',
+        _ => null,
+      };
+
+  String get _label => widget.definition.resolveLabel(
+    isShifted: _controller.isShifted,
+    isCapsLocked: _controller.isCapsLocked,
+  );
+
+  void _activateFromSemantics() {
+    if (!mounted) return;
+    final definition = widget.definition;
+    final feedback = _scope.feedback;
+    feedback.perform(KeyboardFeedbackType.press, definition);
+    _controller.pressKey(definition);
+    _controller.tapKey(definition);
+    feedback.perform(KeyboardFeedbackType.release, definition);
+    _controller.releaseKey(definition);
+  }
+
+  EdgeInsets get _keycapMargin => EdgeInsets.symmetric(
+    horizontal: _effectiveTheme.effectiveHorizontalKeySpacing / 2,
+    vertical: _effectiveTheme.effectiveVerticalKeySpacing / 2,
+  );
+
+  ({Offset offset, Size size})? _resolveKeycapRect() {
+    final renderObject = context.findRenderObject();
+    if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    final margin = _keycapMargin;
+    return (
+      offset: renderObject.localToGlobal(Offset(margin.left, margin.top)),
+      size: Size(
+        max(0.0, renderObject.size.width - margin.horizontal),
+        max(0.0, renderObject.size.height - margin.vertical),
+      ),
+    );
+  }
+
+  void _openAlternatesFromSemantics() {
+    final manager = PopupOverlayController.maybeOf(context);
+    final rect = _resolveKeycapRect();
+    if (manager == null || rect == null || !mounted) {
+      _controller.longPressKey(widget.definition);
+      return;
+    }
+    manager.showAlternatePopup(
+      owner: widget.definition,
+      alternates: widget.definition.alternates,
+      highlightedIndex: 0,
+      theme: _effectiveTheme,
+      offset: rect.offset,
+      size: rect.size,
+      scaleFactor: _scaleFactor,
+      isUpperCase: _controller.isUpperCase,
+      enableFocusNavigation: _scope.enableFocusNavigation,
+      showDismissBarrier: true,
+    );
+  }
+
+  void _showPressPopup() {
+    if (!_scope.showPressPopups || !mounted) return;
+    final manager = PopupOverlayController.maybeOf(context);
+    if (manager == null) return;
+    final rect = _resolveKeycapRect();
+    if (rect == null) return;
+    _activeOverlay = manager;
+    manager.showPressPopup(
+      owner: widget.definition,
+      label: _label,
+      theme: _effectiveTheme,
+      offset: rect.offset,
+      size: rect.size,
+      scaleFactor: _scaleFactor,
+      builder: _scope.pressPopupBuilder,
+      labelBuilder: widget.definition.labelBuilder,
+      isUpperCase: _controller.isUpperCase,
+    );
+  }
+
+  void _removePressPopup() {
+    final active = _activeOverlay;
+    if (active != null) {
+      _activeOverlay = null;
+      try {
+        active.hidePressPopup(owner: widget.definition);
+      } catch (_) {}
+    }
+    if (mounted) {
+      try {
+        PopupOverlayController.maybeOf(context)
+            ?.hidePressPopup(owner: widget.definition);
+      } catch (_) {}
+    }
+  }
+
+  BorderRadiusGeometry _scaledBorderRadius(double scaleFactor) {
+    final theme = _effectiveTheme;
+    final br = _isPrimaryRole && theme.primaryKeyBorderRadius != null
+        ? theme.primaryKeyBorderRadius!
+        : (_isActionKey && theme.actionKeyBorderRadius != null
+              ? theme.actionKeyBorderRadius!
+              : theme.keyBorderRadius);
+    return switch (br) {
+      final BorderRadius b => BorderRadius.only(
+        topLeft: _scaleRadius(b.topLeft, scaleFactor),
+        topRight: _scaleRadius(b.topRight, scaleFactor),
+        bottomLeft: _scaleRadius(b.bottomLeft, scaleFactor),
+        bottomRight: _scaleRadius(b.bottomRight, scaleFactor),
+      ),
+      final BorderRadiusDirectional b => BorderRadiusDirectional.only(
+        topStart: _scaleRadius(b.topStart, scaleFactor),
+        topEnd: _scaleRadius(b.topEnd, scaleFactor),
+        bottomStart: _scaleRadius(b.bottomStart, scaleFactor),
+        bottomEnd: _scaleRadius(b.bottomEnd, scaleFactor),
+      ),
+      _ => BorderRadius.zero,
+    };
+  }
+
+  Radius _scaleRadius(Radius r, double sf) =>
+      Radius.elliptical(r.x * sf, r.y * sf);
+
+  List<BoxShadow> _buildShadows(
+    bool isPressed,
+    double scaleFactor,
+    bool isFocused,
+  ) {
+    final theme = _effectiveTheme;
+    final elevation = theme.keyElevation;
+    if (isFocused) {
+      return [
+        BoxShadow(
+          color: const Color(0xFF000000).withValues(alpha: 0.25),
+          blurRadius: elevation * 4 * scaleFactor,
+          offset: Offset(0, elevation * 2 * scaleFactor),
+          spreadRadius: 1 * scaleFactor,
+        ),
+      ];
+    }
+    if (theme.keyShadowStyle == KeyShadowStyle.none || elevation <= 0) {
+      return const [];
+    }
+    if (isPressed) {
+      return [
+        BoxShadow(
+          color: const Color(0xFF000000).withValues(alpha: 0.06),
+          blurRadius: 1 * scaleFactor,
+          offset: Offset(0, 0.5 * scaleFactor),
+        ),
+      ];
+    }
+    return switch (theme.keyShadowStyle) {
+      KeyShadowStyle.keycapLip => [
+        BoxShadow(
+          color: const Color(0xFF000000).withValues(alpha: 0.22),
+          blurRadius: 0.5 * scaleFactor,
+          offset: Offset(0, elevation * scaleFactor),
+        ),
+      ],
+      KeyShadowStyle.soft => [
+        BoxShadow(
+          color: const Color(0xFF000000).withValues(alpha: 0.12),
+          blurRadius: elevation * 2.5 * scaleFactor,
+          offset: Offset(0, elevation * scaleFactor),
+        ),
+      ],
+      KeyShadowStyle.none => const [],
+    };
+  }
+
+  String? _resolveCornerHint(LayeredKeyboardScope scope) {
+    if (!scope.showKeyHints) return null;
+    if (widget.definition.shiftedLabel != null) {
+      if (_controller.isShifted) {
+        return widget.definition.label;
+      }
+      return widget.definition.hintLabel ?? widget.definition.shiftedLabel;
+    }
+    if (widget.definition.hintLabel != null) {
+      return widget.definition.hintLabel;
+    }
+    if (widget.definition.alternates.isNotEmpty) {
+      final first = widget.definition.alternates.first;
+      // Without a label, a custom action only has its id, and a custom widget
+      // is not text.
+      if (first.label == null &&
+          (first.action is CustomAction || first.labelBuilder != null)) {
+        return null;
+      }
+      return resolveAlternateDisplayLabel(
+        first,
+        isUpperCase: _controller.isUpperCase,
+      );
+    }
+    return null;
+  }
+
+  KeyLabelInfo _labelInfo(
+    Color color,
+    LayeredKeyboardScope scope, [
+    KeyLabelSurface surface = KeyLabelSurface.key,
+  ]) => KeyLabelInfo(
+    color: color,
+    scaleFactor: scope.scaleFactor,
+    isUpperCase: _controller.isUpperCase,
+    surface: surface,
+  );
+
+  /// The key's caption, or null.
+  Widget? _buildCaption(LayeredKeyboardScope scope) {
+    final caption = widget.definition.caption;
+    if (!scope.showKeyCaptions || caption == null || caption.isEmpty) {
+      return null;
+    }
+    final theme = _effectiveTheme;
+    return Text(
+      caption,
+      maxLines: 1,
+      softWrap: false,
+      style: TextStyle(
+        color: theme.captionColor ?? _foregroundColor.withValues(alpha: 0.62),
+        fontSize: (theme.captionFontSize ?? 8.5) * scope.scaleFactor,
+        height: 1,
+      ),
+      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+    );
+  }
+
+  /// The corner hint widget for a key [keyWidth] wide.
+  Widget _buildHint(LayeredKeyboardScope scope, double keyWidth) {
+    final theme = _effectiveTheme;
+    final scale = scope.scaleFactor;
+    final builder = scope.showKeyHints ? widget.definition.hintBuilder : null;
+    final hint = builder == null ? _resolveCornerHint(scope) : null;
+    final color =
+        theme.hintColor ??
+        theme.hintTextStyle?.color ??
+        _foregroundColor.withValues(alpha: 0.62);
+    final textScaler = MediaQuery.textScalerOf(context);
+    final base = theme.hintFontSize;
+    final double? sized;
+    if (theme.hintScalesWithKey) {
+      final largest = textScaler.scale(1) > 1 ? 8.0 : base ?? 12.0;
+      sized = (keyWidth * 0.26).clamp(8.0, max(8.0, largest));
+    } else {
+      sized = base == null
+          ? null
+          : (base * scale).clamp(base * 0.8, base * 1.2);
+    }
+    final style = TextStyle(
+      fontSize: (9.5 * scale).clamp(8.0, 11.0),
+      fontWeight: FontWeight.w600,
+      height: 1,
+    ).merge(theme.hintTextStyle).copyWith(color: color, fontSize: sized);
+
+    if (builder != null) {
+      final size = (style.fontSize ?? 10) * 1.6;
+      return ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: size, maxWidth: size * 1.5),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: DefaultTextStyle.merge(
+            style: style,
+            child: CustomKeyLabel(
+              builder: builder,
+              info: _labelInfo(color, scope, KeyLabelSurface.hint),
+            ),
+          ),
+        ),
+      );
+    }
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        hint ?? '',
+        style: style,
+        // A hint is a badge, not a second label, so it must not grow into the
+        // main one at large text sizes.
+        textScaler: theme.hintScalesWithKey
+            ? TextScaler.noScaling
+            : textScaler.clamp(maxScaleFactor: 1.2),
+      ),
+    );
+  }
+
+  Widget _buildKeyContent(
+    double scaleFactor,
+    bool isFocused,
+    LayeredKeyboardScope scope,
+    bool isSpacebarTrackpad,
+  ) {
+    final theme = _effectiveTheme;
+    final fgColor = _foregroundColor;
+    final icon = _resolveIcon(scope);
+    final label = _label;
+
+    final isShortActionText =
+        _isActionKey && label.length >= 2 && label.length <= 4;
+    final baseStyle =
+        theme.keyTextStyle ??
+        TextStyle(
+          color: fgColor,
+          fontSize: (isShortActionText ? 14.0 : 20.0) * scaleFactor,
+          fontWeight: _isActionKey ? FontWeight.w500 : FontWeight.w400,
+          letterSpacing: -0.2,
+        );
+
+    final focusTheme = theme.effectiveFocus;
+    final mergedStyle =
+        (isFocused && focusTheme.textStyle != null
+                ? baseStyle.merge(focusTheme.textStyle)
+                : baseStyle)
+            .copyWith(color: fgColor);
+
+    final isSpaceKey =
+        widget.definition.action is SpaceAction ||
+        (widget.definition.action is HoldTapAction &&
+            (widget.definition.action as HoldTapAction).tap is SpaceAction);
+
+    final labelBuilder = widget.definition.labelBuilder;
+    final Widget mainLabel;
+    if (labelBuilder != null) {
+      mainLabel = CustomKeyLabel(
+        builder: labelBuilder,
+        info: _labelInfo(fgColor, scope),
+      );
+    } else if (widget.definition.action is ShiftAction &&
+        widget.definition.icon == null) {
+      mainLabel = CustomPaint(
+        size: Size.square(19.0 * scaleFactor),
+        painter: _ShiftGlyphPainter(
+          color: fgColor,
+          isShifted: _controller.isShifted,
+          isCapsLocked: _controller.isCapsLocked,
+        ),
+      );
+    } else if (icon != null) {
+      final resolvedIconColor = _isPrimaryRole || _isToggleActive
+          ? fgColor
+          : (_isActionKey
+                ? theme.actionIconColor ?? fgColor
+                : theme.iconColor ?? fgColor);
+      mainLabel = Icon(icon, color: resolvedIconColor, size: 20 * scaleFactor);
+    } else if (isSpaceKey &&
+        label.isEmpty &&
+        !isSpacebarTrackpad &&
+        scope.spacebarLabel != null &&
+        scope.spacebarLabel!.isNotEmpty) {
+      mainLabel = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          scope.spacebarLabel!,
+          style: TextStyle(
+            color:
+                theme.spacebarLabelColor ??
+                theme.textColor.withValues(alpha: 0.45),
+            fontSize: 12.5 * scaleFactor,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      );
+    } else {
+      mainLabel = FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(label, style: mergedStyle),
+      );
+    }
+
+    final caption = _buildCaption(scope);
+    final hasHint =
+        (scope.showKeyHints && widget.definition.hintBuilder != null) ||
+        (_resolveCornerHint(scope) ?? '').isNotEmpty;
+    if (!hasHint && caption == null) return Center(child: mainLabel);
+
+    final padding = theme.keyPadding;
+    final clearance = _cornerClearance(theme.keyBorderRadius, scaleFactor);
+    Widget face(Widget? hint) => KeyFace(
+      label: mainLabel,
+      bleed: padding * scaleFactor,
+      scaleFactor: scaleFactor,
+      hint: hint,
+      hintInset: Offset(
+        max(clearance, 2.5 * scaleFactor),
+        max(clearance, 1.5 * scaleFactor),
+      ),
+      caption: caption,
+    );
+
+    if (!hasHint) return face(null);
+    if (!theme.hintScalesWithKey) return face(_buildHint(scope, 0));
+    return LayoutBuilder(
+      builder: (context, constraints) => face(
+        _buildHint(
+          scope,
+          constraints.maxWidth + padding.horizontal * scaleFactor,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = _scope;
+    final hasAlternates = widget.definition.alternates.isNotEmpty;
+    final animationsDisabled = MediaQuery.disableAnimationsOf(context);
+    final focusAnimationDuration = animationsDisabled
+        ? Duration.zero
+        : const Duration(milliseconds: 150);
+
+    return ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        String semanticsLabel =
+            scope.semanticLabelBuilder?.call(
+              widget.definition,
+              isShifted: _controller.isShifted,
+              isCapsLocked: _controller.isCapsLocked,
+            ) ??
+            widget.definition.resolveSemanticLabel(
+              isShifted: _controller.isShifted,
+              isCapsLocked: _controller.isCapsLocked,
+            );
+        if (widget.definition.semanticLabel == null &&
+            widget.definition.action is EnterAction &&
+            scope.textInputAction != null) {
+          semanticsLabel =
+              _semanticForTextInputAction(scope.textInputAction!) ??
+              semanticsLabel;
+        }
+
+        final keycapMargin = _keycapMargin;
+
+        return Semantics(
+          button: true,
+          enabled: true,
+          excludeSemantics: true,
+          label: semanticsLabel,
+          toggled: _isToggleKey ? _isToggleActive : null,
+          onTap: _activateFromSemantics,
+          onLongPress: hasAlternates
+              ? _openAlternatesFromSemantics
+              : widget.definition.showLongPressSemantics ??
+                    widget.definition.action is CustomAction
+              ? () => _controller.longPressKey(widget.definition)
+              : null,
+          child: Focus(
+            canRequestFocus: scope.enableFocusNavigation,
+            skipTraversal: !scope.enableFocusNavigation,
+            autofocus: false,
+            onFocusChange: (focused) {
+              if (!mounted) return;
+              setState(() => _isFocused = focused);
+              if (focused) {
+                _controller.focusedKey = widget.definition;
+              } else if (identical(_controller.focusedKey, widget.definition)) {
+                _controller.focusedKey = null;
+              }
+            },
+            onKeyEvent: (node, event) {
+              final isSelect =
+                  event.logicalKey == LogicalKeyboardKey.enter ||
+                  event.logicalKey == LogicalKeyboardKey.select ||
+                  event.logicalKey == LogicalKeyboardKey.space;
+
+              if (!isSelect) return KeyEventResult.ignored;
+
+              if (event is KeyUpEvent) {
+                _controller.tapKey(widget.definition);
+                _controller.releaseKey(widget.definition);
+                return KeyEventResult.handled;
+              }
+
+              if (event is KeyRepeatEvent) {
+                _controller.repeatKey(widget.definition);
+                return KeyEventResult.handled;
+              }
+
+              _controller.pressKey(widget.definition);
+              return KeyEventResult.handled;
+            },
+            child: AnimatedScale(
+              scale: _isFocused
+                  ? (_effectiveTheme.effectiveFocus.scale ?? 1.0)
+                  : 1.0,
+              duration: focusAnimationDuration,
+              curve: Curves.easeOutCubic,
+              child: KeyGestureHandler(
+                definition: widget.definition,
+                controller: _controller,
+                theme: _baseTheme,
+                scaleFactor: _scaleFactor,
+                onPressPopupShow: _showPressPopup,
+                onPressPopupRemove: _removePressPopup,
+                isPressedOverride: _isPressedGlobally,
+                keycapMargin: keycapMargin,
+                builder:
+                    (
+                      context,
+                      isPressed,
+                      isLongPressing,
+                      highlightedIndex,
+                      isHovered,
+                      isSpacebarTrackpad,
+                    ) {
+                      final focusBorder = _effectiveTheme.effectiveFocus.border;
+                      final inset = _effectiveTheme.keyPadding;
+                      final releaseDuration = animationsDisabled
+                          ? Duration.zero
+                          : const Duration(milliseconds: 75);
+                      final containerDuration = isPressed
+                          ? Duration.zero
+                          : releaseDuration;
+
+                      Widget keyContent = Padding(
+                        padding: EdgeInsets.only(
+                          left: inset.left * _scaleFactor,
+                          top: inset.top * _scaleFactor,
+                          right: inset.right * _scaleFactor,
+                          bottom: inset.bottom * _scaleFactor,
+                        ),
+                        child: _buildKeyContent(
+                          _scaleFactor,
+                          _isFocused,
+                          scope,
+                          isSpacebarTrackpad,
+                        ),
+                      );
+                      if (isSpacebarTrackpad) {
+                        keyContent = Stack(
+                          children: [
+                            keyContent,
+                            Positioned.fill(
+                              child: Center(
+                                child: Icon(
+                                  KeyboardIcons.swapHoriz,
+                                  color:
+                                      (_effectiveTheme.actionIconColor ??
+                                              _foregroundColor)
+                                          .withValues(alpha: 0.85),
+                                  size: 20 * _scaleFactor,
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      final keyBox = AnimatedContainer(
+                        duration: containerDuration,
+                        curve: Curves.easeOutCubic,
+                        decoration: BoxDecoration(
+                          color: isSpacebarTrackpad
+                              ? (_effectiveTheme.actionKeyPressedColor ??
+                                    _effectiveTheme.keyPressedColor)
+                              : _getKeyColor(isPressed, isHovered, _isFocused),
+                          borderRadius: _scaledBorderRadius(_scaleFactor),
+                          border: _isFocused && focusBorder != null
+                              ? Border.fromBorderSide(focusBorder)
+                              : switch (_effectiveTheme.keyBorder) {
+                                  null => null,
+                                  final side => Border.fromBorderSide(side),
+                                },
+                          boxShadow: _buildShadows(
+                            isPressed,
+                            _scaleFactor,
+                            _isFocused,
+                          ),
+                        ),
+                        child: keyContent,
+                      );
+                      final Widget keycap = scope.enableKeyPressAnimation
+                          ? AnimatedScale(
+                              scale: isPressed ? 0.93 : 1.0,
+                              duration: containerDuration,
+                              curve: Curves.easeOutBack,
+                              child: keyBox,
+                            )
+                          : keyBox;
+
+                      // Visual margin lives INSIDE the gesture handler so the
+                      // entire flex cell stays tappable edge-to-edge.
+                      return Padding(padding: keycapMargin, child: keycap);
+                    },
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Draws the Shift arrow: outlined when off, filled when shifted, and filled
+/// with a bar below under Caps Lock.
+class _ShiftGlyphPainter extends CustomPainter {
+  const _ShiftGlyphPainter({
+    required this.color,
+    required this.isShifted,
+    required this.isCapsLocked,
+  });
+
+  final Color color;
+  final bool isShifted;
+  final bool isCapsLocked;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final filled = isShifted || isCapsLocked;
+    final arrowBottom = isCapsLocked ? h * 0.72 : h * 0.84;
+
+    final arrow = Path()
+      ..moveTo(w * 0.50, h * 0.14)
+      ..lineTo(w * 0.86, h * 0.50)
+      ..lineTo(w * 0.66, h * 0.50)
+      ..lineTo(w * 0.66, arrowBottom)
+      ..lineTo(w * 0.34, arrowBottom)
+      ..lineTo(w * 0.34, h * 0.50)
+      ..lineTo(w * 0.14, h * 0.50)
+      ..close();
+
+    if (filled) {
+      canvas.drawPath(
+        arrow,
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.fill,
+      );
+    }
+
+    canvas.drawPath(
+      arrow,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = (w * 0.095).clamp(1.4, 2.4)
+        ..strokeJoin = StrokeJoin.round
+        ..strokeCap = StrokeCap.round,
+    );
+
+    if (isCapsLocked) {
+      final barY = h * 0.88;
+      canvas.drawLine(
+        Offset(w * 0.30, barY),
+        Offset(w * 0.70, barY),
+        Paint()
+          ..color = color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = (w * 0.105).clamp(1.6, 2.6)
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_ShiftGlyphPainter oldDelegate) =>
+      color != oldDelegate.color ||
+      isShifted != oldDelegate.isShifted ||
+      isCapsLocked != oldDelegate.isCapsLocked;
+}

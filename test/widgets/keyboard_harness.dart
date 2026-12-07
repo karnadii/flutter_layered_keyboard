@@ -1,0 +1,113 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// A pumped keyboard with everything it emitted.
+class KeyboardHarness {
+  /// Records the events of [controller].
+  KeyboardHarness(this.controller) {
+    controller.addKeyEventListener(events.add);
+  }
+
+  /// The controller driving the pumped keyboard.
+  final LayeredKeyboardController controller;
+
+  /// Every event emitted so far, oldest first.
+  final List<LayeredKeyboardEvent> events = [];
+
+  /// Number of events of [type].
+  int count(LayeredKeyboardEventType type) =>
+      events.where((event) => event.type == type).length;
+}
+
+/// A single-layer keymap holding [rows].
+KeyboardKeymap keymapOf(List<List<KeyDefinition>> rows) => KeyboardKeymap(
+  name: 'test',
+  defaultLayerName: 'default',
+  layers: {'default': KeyboardLayer(name: 'default', rows: rows)},
+);
+
+/// Pumps a keyboard showing [rows].
+Future<KeyboardHarness> pumpRows(
+  WidgetTester tester,
+  List<List<KeyDefinition>> rows, {
+  double textScale = 1,
+  double width = 400,
+  KeyboardTheme? theme,
+}) => pumpKeymap(
+  tester,
+  keymapOf(rows),
+  textScale: textScale,
+  width: width,
+  theme: theme,
+);
+
+/// Pumps a keyboard showing [keymap].
+Future<KeyboardHarness> pumpKeymap(
+  WidgetTester tester,
+  KeyboardKeymap keymap, {
+  double textScale = 1,
+  double width = 400,
+  KeyboardTheme? theme,
+}) async {
+  final controller = LayeredKeyboardController(keymap: keymap);
+  addTearDown(controller.dispose);
+  await pumpHosted(
+    tester,
+    LayeredKeyboard(
+      controller: controller,
+      theme: theme ?? KeyboardThemes.gboardLight,
+      feedback: KeyboardFeedback.none,
+    ),
+    textScale: textScale,
+    width: width,
+  );
+  return KeyboardHarness(controller);
+}
+
+/// Pumps [child] at the bottom of a plain app.
+Future<void> pumpHosted(
+  WidgetTester tester,
+  Widget child, {
+  double textScale = 1,
+  double width = 400,
+}) async {
+  await tester.pumpWidget(
+    WidgetsApp(
+      color: const Color(0xFF000000),
+      builder: (context, _) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: Overlay.wrap(
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(width: width, child: child),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Feedback that records what it was asked to do.
+class RecordingFeedback implements KeyboardFeedback {
+  /// Records calls, and also reports them to [onPerform].
+  RecordingFeedback([this.onPerform]);
+
+  /// Called for every interaction.
+  final void Function(KeyboardFeedbackType type, KeyDefinition key)? onPerform;
+
+  /// The interactions so far, oldest first.
+  final List<KeyboardFeedbackType> types = [];
+
+  /// The key of each entry in [types].
+  final List<KeyDefinition> keys = [];
+
+  @override
+  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+    types.add(type);
+    keys.add(key);
+    onPerform?.call(type, key);
+  }
+}
