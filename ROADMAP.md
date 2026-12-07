@@ -17,6 +17,8 @@ In 0.1.0-dev.1:
 
 For the next release:
 
+- `TextTarget` and its adapters for a `TextEditingController` and the focused
+  field of `LayeredKeyboardInput`.
 - Key ids, with transparent keys able to fall through by id instead of
   position.
 - Key rectangle tests for every built-in keymap at three widths, recorded in
@@ -59,7 +61,6 @@ relative estimates.
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
 | **0.2**         | Touch ownership at keyboard level                  | M      | Hold-tap, repeat, trackpad             | ids                        |
 |                 | Layout tree, resolver, unit-based height           | L      | Popups, focus, keymap porting          | ownership, rectangle tests |
-|                 | Text target and adapters                           | M      | Selection and composing edges          |                            |
 |                 | Input composer pipeline                            | M      | Getting the contract right             | text target                |
 | **0.3**         | Background image                                   | S      | Contrast, blur cost                    |                            |
 |                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
@@ -180,8 +181,10 @@ hit testing in gaps, and the pointer path for glide typing.
 ## Text input (0.2)
 
 Suggestions, autocorrect, voice and emoji search all need to read and edit the
-text around the cursor. `LayeredKeyboardInput` does this internally, but there
-is no public interface for it.
+text around the cursor. `TextTarget` is that interface, with adapters for a
+plain `TextEditingController` and for the focused field of
+`LayeredKeyboardInput`. A host that is not a text field, such as a custom
+editor, implements `TextTarget` itself.
 
 ```dart
 abstract interface class TextTarget {
@@ -198,9 +201,9 @@ abstract interface class TextTarget {
 }
 ```
 
-Adapters would cover `LayeredKeyboardInput` and a plain
-`TextEditingController`. A host that is not a text field, such as a custom
-editor, implements `TextTarget` itself.
+Adapters cover `LayeredKeyboardInput` and a plain `TextEditingController`. A
+host that is not a text field, such as a custom editor, implements `TextTarget`
+itself.
 
 ### Input composer
 
@@ -327,5 +330,5 @@ tested.
   screen readers; announcements for suggestions; reduced motion.
 - **Persistence:** an interface the host implements for remaps, recent emoji,
   learned words and the chosen sound pack.
-- **Testing:** a fake text target, assertions on resolved rectangles, goldens
+- **Testing:** assertions on resolved rectangles, goldens
   per layout mode, and the dependency boundary test extended to companions.

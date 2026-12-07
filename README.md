@@ -203,6 +203,34 @@ formatters and `onChanged` do not run. If the controller belongs to a
 `TextField`, give the field `keyboardType: TextInputType.none` so that the
 device keyboard stays closed.
 
+## Text targets
+
+`TextTarget` is the text side of an editor. A keyboard, a composer or a
+suggestion engine reads and edits it without knowing what is behind it. Two
+adapters ship:
+
+- `TextEditingControllerTarget` edits a plain `TextEditingController`.
+- `TextInputClientTarget` edits the focused field of `LayeredKeyboardInput`
+  through its `TextInputClient`, so the field's `inputFormatters`, `onChanged`
+  and other callbacks run and its controller is never written directly. Get it
+  with `LayeredKeyboardInput.textTargetOf(context)`.
+
+```dart
+final target = LayeredKeyboardInput.textTargetOf(context);
+target?.setComposing('hello');
+target?.commitText('hello ');
+```
+
+`TextTargetHints` describes the field: its input type, whether it is obscured
+and whether suggestions may learn from it. An editor that is not a text field
+implements `TextTarget` itself.
+
+Ranges use UTF-16 code unit offsets, like `TextEditingValue`. Text-counting
+operations such as `deleteSurrounding` count grapheme clusters, so emoji and
+combining marks are never split. An invalid selection edits at the end of the
+text; composing text is replaced by `commitText` and adjusted or cleared by
+other edits.
+
 ## Handling events
 
 This applies when you drive a keyboard yourself. The controller holds no text. Every interaction arrives as a
