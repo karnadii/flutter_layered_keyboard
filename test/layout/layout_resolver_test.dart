@@ -129,6 +129,19 @@ void main() {
       expect(geometry[_b]!.hitBounds.width, greaterThanOrEqualTo(0));
     });
 
+    test('resolves flex weights at the top of the double range', () {
+      final geometry = _resolve(
+        const RowNode([
+          LayoutChild.flex(KeySlot(_a), double.maxFinite),
+          LayoutChild.flex(KeySlot(_b), 1),
+        ]),
+        width: 400,
+      );
+
+      expect(geometry[_a]!.hitBounds.width, closeTo(400, 1e-9));
+      expect(geometry[_b]!.hitBounds.width, greaterThanOrEqualTo(0));
+    });
+
     test('mixes fixed units with flex', () {
       final geometry = _resolve(
         const RowNode([
