@@ -8,7 +8,7 @@ import 'package:material_ui/material_ui.dart';
 /// The key area widths the layout is recorded at.
 const _widths = <double>[320, 400, 800];
 
-/// Where the recorded rectangles live.
+/// Where the recorded layout lives.
 const _recordedPath = 'test/goldens/key_rectangles.json';
 
 final _keymaps = <String, KeyboardKeymap>{
@@ -28,7 +28,13 @@ final _keymaps = <String, KeyboardKeymap>{
 };
 
 void main() {
-  testWidgets('every built-in key keeps its position and size', (tester) async {
+  // Records the touch rectangle of every slot, from the keyboard body's
+  // top-left corner, with the key it resolves to. It covers hit targets and
+  // the body size, not the painted keycap or the space between keys. Layers are
+  // recorded one at a time as base layers, not as composed stacks.
+  testWidgets('every built-in key keeps its position, size and action', (
+    tester,
+  ) async {
     final recorded = <String, Map<String, Map<String, Map<String, String>>>>{};
 
     for (final entry in _keymaps.entries) {
@@ -45,6 +51,11 @@ void main() {
         for (final layerName in keymap.layers.keys) {
           controller.switchLayer(layerName);
           await tester.pump();
+          expect(
+            controller.currentLayerName,
+            layerName,
+            reason: '${entry.key} at $width did not switch to $layerName',
+          );
           byLayer[layerName] = _recordLayer(
             tester,
             keymap.layers[layerName]!,
@@ -73,7 +84,15 @@ void main() {
     );
     final expected =
         jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
-    _expectSameLayout(expected, recorded);
+    final differences = <String>[];
+    _compare(expected, recorded, '', differences);
+    expect(
+      differences,
+      isEmpty,
+      reason:
+          'The key layout changed:\n${differences.join('\n')}\n'
+          'If the change is intended, run flutter test --update-goldens.',
+    );
   });
 }
 
@@ -95,19 +114,21 @@ Widget _app(double width, LayeredKeyboardController controller) {
   );
 }
 
-/// Records each slot of [layer] as `left,top,width,height` from the keyboard's
-/// top-left corner, or `spacer` for a slot that draws nothing.
+/// Records the body size and each slot of [layer] as
+/// `left,top,width,height action`, or `spacer` for a slot that draws nothing.
 Map<String, String> _recordLayer(
   WidgetTester tester,
   KeyboardLayer layer, {
   required String reason,
 }) {
-  final origin = tester.getTopLeft(
-    find.byKey(const ValueKey('layered-keyboard-body')),
-  );
+  final body = find.byKey(const ValueKey('layered-keyboard-body'));
+  final origin = tester.getTopLeft(body);
+  final bodySize = tester.getSize(body);
   final keys = find.byType(LayeredKeyboardKey).evaluate().toList();
   var next = 0;
-  final recorded = <String, String>{};
+  final recorded = <String, String>{
+    '__body__': '${_round(bodySize.width)},${_round(bodySize.height)}',
+  };
 
   for (var row = 0; row < layer.rows.length; row++) {
     for (var col = 0; col < layer.rows[row].length; col++) {
@@ -121,11 +142,14 @@ Map<String, String> _recordLayer(
         lessThan(keys.length),
         reason: '$reason: no key for slot $slot',
       );
-      final box = keys[next++].renderObject! as RenderBox;
+      final element = keys[next++];
+      final box = element.renderObject! as RenderBox;
       final rect = (box.localToGlobal(Offset.zero) - origin) & box.size;
+      final widget = element.widget as LayeredKeyboardKey;
       recorded[slot] =
           '${_round(rect.left)},${_round(rect.top)},'
-          '${_round(rect.width)},${_round(rect.height)}';
+          '${_round(rect.width)},${_round(rect.height)} '
+          '${widget.definition.action.defaultSemanticLabel}';
     }
   }
   expect(
@@ -137,65 +161,35 @@ Map<String, String> _recordLayer(
 }
 
 /// Rounds to a tenth of a pixel, far below any visible difference, so that
-/// floating-point noise cannot fail the test.
+/// floating-point noise cannot fail the test. A value exactly on a rounding
+/// boundary could still differ between platforms.
 String _round(double value) => ((value * 10).round() / 10).toStringAsFixed(1);
 
-void _expectSameLayout(
-  Map<String, dynamic> expected,
-  Map<String, Map<String, Map<String, Map<String, String>>>> actual,
+/// Walks [expected] and [actual] together and lists every difference, including
+/// entries that exist on only one side.
+void _compare(
+  Object? expected,
+  Object? actual,
+  String path,
+  List<String> differences,
 ) {
-  final differences = <String>[];
-  for (final keymapEntry in actual.entries) {
-    final expectedWidths = expected[keymapEntry.key] as Map<String, dynamic>?;
-    if (expectedWidths == null) {
-      differences.add('${keymapEntry.key}: not recorded');
-      continue;
+  if (expected is Map && actual is Map) {
+    final expectedKeys = expected.keys.toSet();
+    final actualKeys = actual.keys.toSet();
+    for (final key in expectedKeys.difference(actualKeys)) {
+      differences.add('${_join(path, key)}: missing');
     }
-    for (final widthEntry in keymapEntry.value.entries) {
-      final expectedLayers =
-          expectedWidths[widthEntry.key] as Map<String, dynamic>?;
-      if (expectedLayers == null) {
-        differences.add(
-          '${keymapEntry.key} at ${widthEntry.key}: not recorded',
-        );
-        continue;
-      }
-      for (final layerEntry in widthEntry.value.entries) {
-        final expectedSlots =
-            expectedLayers[layerEntry.key] as Map<String, dynamic>?;
-        if (expectedSlots == null) {
-          differences.add(
-            '${keymapEntry.key} at ${widthEntry.key} '
-            '"${layerEntry.key}": not recorded',
-          );
-          continue;
-        }
-        for (final slotEntry in layerEntry.value.entries) {
-          final wanted = expectedSlots[slotEntry.key] as String?;
-          if (wanted != slotEntry.value) {
-            differences.add(
-              '${keymapEntry.key} at ${widthEntry.key} "${layerEntry.key}" '
-              'slot ${slotEntry.key}: expected $wanted, '
-              'got ${slotEntry.value}',
-            );
-          }
-        }
-        for (final slot in expectedSlots.keys) {
-          if (!layerEntry.value.containsKey(slot)) {
-            differences.add(
-              '${keymapEntry.key} at ${widthEntry.key} "${layerEntry.key}" '
-              'slot $slot: missing',
-            );
-          }
-        }
-      }
+    for (final key in actualKeys.difference(expectedKeys)) {
+      differences.add('${_join(path, key)}: unexpected');
     }
+    for (final key in expectedKeys.intersection(actualKeys)) {
+      _compare(expected[key], actual[key], _join(path, key), differences);
+    }
+    return;
   }
-  expect(
-    differences,
-    isEmpty,
-    reason:
-        'The key layout changed:\n${differences.join('\n')}\n'
-        'If the change is intended, run flutter test --update-goldens.',
-  );
+  if (expected != actual) {
+    differences.add('$path: expected $expected, got $actual');
+  }
 }
+
+String _join(String path, Object? key) => path.isEmpty ? '$key' : '$path/$key';
