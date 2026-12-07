@@ -15,7 +15,8 @@ class _UpperCaseFormatter extends TextInputFormatter {
 
 /// The target of the only text field on screen.
 TextTarget focusedTarget(WidgetTester tester) =>
-    LayeredKeyboardInput.textTargetOf(tester.element(find.byType(TextField)))!
+    LayeredKeyboardInput.maybeOf(tester.element(find.byType(TextField)))!
+        .textTarget
         .value!;
 
 void main() {
@@ -35,11 +36,10 @@ void main() {
     );
     await focusField(tester);
 
-    final listenable = LayeredKeyboardInput.textTargetOf(
+    final listenable = LayeredKeyboardInput.maybeOf(
       tester.element(find.byType(TextField)),
-    );
-    expect(listenable, isNotNull);
-    final target = listenable!.value;
+    )!.textTarget;
+    final target = listenable.value;
     expect(target, isNotNull);
 
     target!.commitText('abc');
@@ -152,9 +152,9 @@ void main() {
         ),
       ),
     );
-    final listenable = LayeredKeyboardInput.textTargetOf(
+    final listenable = LayeredKeyboardInput.maybeOf(
       tester.element(find.byKey(const Key('a'))),
-    )!;
+    )!.textTarget;
     expect(listenable.value, isNull);
 
     await focusField(tester, find.byKey(const Key('a')));
@@ -170,10 +170,10 @@ void main() {
     expect(listenable.value, isNull);
   });
 
-  testWidgets('textTargetOf is null without an input', (tester) async {
+  testWidgets('maybeOf is null without an input', (tester) async {
     await tester.pumpWidget(const SizedBox());
     expect(
-      LayeredKeyboardInput.textTargetOf(tester.element(find.byType(SizedBox))),
+      LayeredKeyboardInput.maybeOf(tester.element(find.byType(SizedBox))),
       isNull,
     );
   });

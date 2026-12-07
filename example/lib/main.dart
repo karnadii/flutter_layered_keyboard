@@ -212,6 +212,7 @@ class _TypingTabState extends State<_TypingTab> {
 
   @override
   void dispose() {
+    _handler.dispose();
     _keyboardController.dispose();
     _textController.dispose();
     _undoController.dispose();
@@ -443,6 +444,7 @@ class _TypingTabState extends State<_TypingTab> {
                   onChanged: (v) {
                     setState(() {
                       _doubleSpacePeriod = v;
+                      _handler.dispose();
                       _handler = TextInputHandler(enableDoubleSpacePeriod: v);
                     });
                   },
@@ -549,6 +551,7 @@ class _LayersTabState extends State<_LayersTab> {
 
   @override
   void dispose() {
+    _handler.dispose();
     _controller.dispose();
     _codeController.dispose();
     super.dispose();

@@ -14,11 +14,17 @@ import 'text_target_editing.dart';
 /// the field is never written directly.
 ///
 /// `LayeredKeyboardInput` owns one for the focused field and exposes it with
-/// `LayeredKeyboardInput.textTargetOf`. External changes are fed in by that
-/// widget; a host using this adapter directly calls [updateExternalValue] when
-/// the field changes outside the target.
+/// `LayeredKeyboardInput.maybeOf(context)?.textTarget`. External changes are
+/// fed in by that widget; a host using this adapter directly calls
+/// [updateExternalValue] when the field changes outside the target.
 class TextInputClientTarget with TextTargetEditing {
   /// Edits [client], whose configuration is [configuration].
+  ///
+  /// Only `LayeredKeyboardInput` may construct this: its writes go through
+  /// [TextInput.updateEditingValue] to the current connection, so it is safe
+  /// only while that widget owns the field. A host gets the target from the
+  /// input's handle.
+  @internal
   TextInputClientTarget({
     required TextInputClient client,
     required TextInputConfiguration configuration,
@@ -44,7 +50,9 @@ class TextInputClientTarget with TextTargetEditing {
   TextTargetHints get hints => TextTargetHints(
     inputType: _configuration.inputType,
     isObscured: _configuration.obscureText,
-    isLearningAllowed: !_configuration.obscureText,
+    isLearningAllowed:
+        !_configuration.obscureText &&
+        _configuration.enableIMEPersonalizedLearning,
     isAutocorrectEnabled: _configuration.autocorrect,
   );
 
