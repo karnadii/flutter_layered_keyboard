@@ -4,21 +4,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
 
-const _a = KeyDefinition(action: KeyboardAction.character('a'), label: 'a');
-const _b = KeyDefinition(action: KeyboardAction.character('b'), label: 'b');
-const _c = KeyDefinition(action: KeyboardAction.character('c'), label: 'c');
-const _d = KeyDefinition(action: KeyboardAction.character('d'), label: 'd');
-const _at = KeyDefinition(action: KeyboardAction.character('@'), label: '@');
+const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+const _b = KeyBinding(action: KeyboardAction.character('b'), label: 'b');
+const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
+const _d = KeyBinding(action: KeyboardAction.character('d'), label: 'd');
+const _at = KeyBinding(action: KeyboardAction.character('@'), label: '@');
 
 KeyboardKeymap _layers(
-  List<List<KeyDefinition>> first,
-  List<List<KeyDefinition>> second,
+  List<List<KeyBinding>> first,
+  List<List<KeyBinding>> second,
 ) => KeyboardKeymap(
   name: 'two',
   defaultLayerName: 'first',
   layers: {
-    'first': KeyboardLayer(name: 'first', rows: first),
-    'second': KeyboardLayer(name: 'second', rows: second),
+    'first': KeyboardLayer.rows('first', first),
+    'second': KeyboardLayer.rows('second', second),
   },
 );
 
@@ -26,7 +26,7 @@ KeyboardKeymap _layers(
 List<LayeredKeyboardEvent> _eventsFor(
   KeyboardHarness harness,
   LayeredKeyboardEventType type,
-  KeyDefinition key,
+  KeyBinding key,
 ) => harness.events
     .where((event) => event.type == type && identical(event.key, key))
     .toList();
@@ -34,7 +34,7 @@ List<LayeredKeyboardEvent> _eventsFor(
 /// Asserts that [key] produced exactly one down and one up, and no tap.
 void _expectOneRelease(
   KeyboardHarness harness,
-  KeyDefinition key, {
+  KeyBinding key, {
   bool tap = false,
 }) {
   expect(
@@ -158,22 +158,16 @@ void main() {
   });
 
   group('key removed mid-press', () {
-    KeyboardKeymap shrinking() => const KeyboardKeymap(
+    KeyboardKeymap shrinking() => KeyboardKeymap(
       name: 'shrinking',
       defaultLayerName: 'tall',
       layers: {
-        'tall': KeyboardLayer(
-          name: 'tall',
-          rows: [
-            [KeyDefinition(action: KeyboardAction.backspace(), label: 'del')],
-          ],
-        ),
-        'short': KeyboardLayer(
-          name: 'short',
-          rows: [
-            [KeyDefinition(action: KeyboardAction.noop(), label: 'gone')],
-          ],
-        ),
+        'tall': KeyboardLayer.rows('tall', [
+          [const KeyBinding(action: KeyboardAction.backspace(), label: 'del')],
+        ]),
+        'short': KeyboardLayer.rows('short', [
+          [const KeyBinding(action: KeyboardAction.noop(), label: 'gone')],
+        ]),
       },
     );
 
@@ -213,7 +207,7 @@ void main() {
     });
 
     testWidgets('removes the alternate popup with the key', (tester) async {
-      final withAlternates = const KeyDefinition(
+      final withAlternates = const KeyBinding(
         action: KeyboardAction.character('e'),
         label: 'e',
         alternates: [
@@ -227,18 +221,12 @@ void main() {
           name: 'popup',
           defaultLayerName: 'tall',
           layers: {
-            'tall': KeyboardLayer(
-              name: 'tall',
-              rows: [
-                [withAlternates],
-              ],
-            ),
-            'short': const KeyboardLayer(
-              name: 'short',
-              rows: [
-                [KeyDefinition(action: KeyboardAction.noop(), label: 'gone')],
-              ],
-            ),
+            'tall': KeyboardLayer.rows('tall', [
+              [withAlternates],
+            ]),
+            'short': KeyboardLayer.rows('short', [
+              [const KeyBinding(action: KeyboardAction.noop(), label: 'gone')],
+            ]),
           },
         ),
       );
@@ -275,22 +263,16 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        const KeyboardKeymap(
+        KeyboardKeymap(
           name: 'plain',
           defaultLayerName: 'tall',
           layers: {
-            'tall': KeyboardLayer(
-              name: 'tall',
-              rows: [
-                [_a],
-              ],
-            ),
-            'short': KeyboardLayer(
-              name: 'short',
-              rows: [
-                [_b],
-              ],
-            ),
+            'tall': KeyboardLayer.rows('tall', [
+              [_a],
+            ]),
+            'short': KeyboardLayer.rows('short', [
+              [_b],
+            ]),
           },
         ),
       );
@@ -315,7 +297,7 @@ void main() {
     testWidgets('a held hold-tap modifier stays held until the lift', (
       tester,
     ) async {
-      final holdCtrl = KeyDefinition.holdTap(
+      final holdCtrl = KeyBinding.holdTap(
         label: 'tab',
         tap: const KeyboardAction.tab(),
         hold: const KeyboardAction.modifier(ModifierType.ctrl),
@@ -326,18 +308,12 @@ void main() {
           name: 'hold-tap',
           defaultLayerName: 'tall',
           layers: {
-            'tall': KeyboardLayer(
-              name: 'tall',
-              rows: [
-                [holdCtrl],
-              ],
-            ),
-            'short': const KeyboardLayer(
-              name: 'short',
-              rows: [
-                [_b],
-              ],
-            ),
+            'tall': KeyboardLayer.rows('tall', [
+              [holdCtrl],
+            ]),
+            'short': KeyboardLayer.rows('short', [
+              [_b],
+            ]),
           },
         ),
       );
@@ -365,27 +341,21 @@ void main() {
     testWidgets('a held momentary layer stays held until the lift', (
       tester,
     ) async {
-      final momentary = KeyDefinition.layerMomentary('symbols', label: '?123');
+      final momentary = KeyBinding.layerMomentary('symbols', label: '?123');
       final harness = await pumpKeymap(
         tester,
         KeyboardKeymap(
           name: 'momentary',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [_a],
-                [momentary],
-              ],
-            ),
+            'default': KeyboardLayer.rows('default', [
+              [_a],
+              [momentary],
+            ]),
             // Only one row: the held key is unmounted on the switch.
-            'symbols': const KeyboardLayer(
-              name: 'symbols',
-              rows: [
-                [_b],
-              ],
-            ),
+            'symbols': KeyboardLayer.rows('symbols', [
+              [_b],
+            ]),
           },
         ),
       );
@@ -501,22 +471,16 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        const KeyboardKeymap(
+        KeyboardKeymap(
           name: 'two',
           defaultLayerName: 'tall',
           layers: {
-            'tall': KeyboardLayer(
-              name: 'tall',
-              rows: [
-                [_a, _b],
-              ],
-            ),
-            'short': KeyboardLayer(
-              name: 'short',
-              rows: [
-                [_a, KeyDefinition(action: KeyboardAction.noop(), label: 'x')],
-              ],
-            ),
+            'tall': KeyboardLayer.rows('tall', [
+              [_a, _b],
+            ]),
+            'short': KeyboardLayer.rows('short', [
+              [_a, const KeyBinding(action: KeyboardAction.noop(), label: 'x')],
+            ]),
           },
         ),
       );

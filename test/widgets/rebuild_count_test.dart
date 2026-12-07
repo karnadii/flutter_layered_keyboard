@@ -33,22 +33,22 @@ void main() {
       // ancestor ValueListenableBuilder wrapping every key.
       expect(
         find.byWidgetPredicate(
-          (w) => w is ValueListenableBuilder<Set<KeyDefinition>>,
+          (w) => w is ValueListenableBuilder<Set<KeyBinding>>,
         ),
         findsNothing,
       );
 
       final qKey = UsEnKeymap.defaultKeymap
           .layerFor('default')
-          .rows
-          .expand((row) => row)
+          .bindings
+          .values
           .firstWhere(
             (key) => key.action == const KeyboardAction.character('q'),
           );
       final aKey = UsEnKeymap.defaultKeymap
           .layerFor('default')
-          .rows
-          .expand((row) => row)
+          .bindings
+          .values
           .firstWhere(
             (key) => key.action == const KeyboardAction.character('a'),
           );

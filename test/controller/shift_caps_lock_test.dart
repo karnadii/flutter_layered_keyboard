@@ -1,7 +1,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/controller/layered_keyboard_controller.dart';
-import 'package:flutter_layered_keyboard/src/models/key_definition.dart';
+import 'package:flutter_layered_keyboard/src/models/key_binding.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_keymap.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_layer.dart';
@@ -11,15 +11,16 @@ void main() {
     late KeyboardKeymap keymap;
 
     setUp(() {
-      const layer = KeyboardLayer(name: 'default', rows: []);
-      keymap = const KeyboardKeymap(
+      // ignore: prefer_const_constructors
+      final layer = KeyboardLayer.rows('default', []);
+      keymap = KeyboardKeymap(
         name: 'test',
         layers: {'default': layer},
         defaultLayerName: 'default',
       );
     });
 
-    const shiftKey = KeyDefinition(action: KeyboardAction.shift(), label: '⇧');
+    const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
     /// Creates a controller with a short long-press timer for fast tests.
     /// [now] is advanced manually in step with [FakeAsync.elapse].
@@ -117,7 +118,7 @@ void main() {
           );
 
           // Now user types a character - caps lock should still be active
-          const charKey = KeyDefinition(
+          const charKey = KeyBinding(
             action: KeyboardAction.character('a'),
             label: 'a',
           );

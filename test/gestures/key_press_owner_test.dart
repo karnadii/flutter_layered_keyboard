@@ -44,7 +44,7 @@ class _FakeHost implements KeyPressHost {
 
   @override
   void showAlternatePopup({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required List<KeyAlternate> alternates,
     required int highlightedIndex,
     required KeyboardTheme theme,
@@ -56,20 +56,20 @@ class _FakeHost implements KeyPressHost {
   }) {}
 
   @override
-  bool hasAlternatePopup(KeyDefinition owner) => false;
+  bool hasAlternatePopup(KeyBinding owner) => false;
 
   @override
-  void updateAlternateHighlight(KeyDefinition owner, int highlightedIndex) {}
+  void updateAlternateHighlight(KeyBinding owner, int highlightedIndex) {}
 
   @override
-  void hideAlternatePopup(KeyDefinition owner) {}
+  void hideAlternatePopup(KeyBinding owner) {}
 
   @override
   void updateVisuals() {}
 }
 
 void main() {
-  KeyPressSession held(KeyPressOwner owner, KeyDefinition key) {
+  KeyPressSession held(KeyPressOwner owner, KeyBinding key) {
     final controller = LayeredKeyboardController(
       keymap: UsEnKeymap.defaultKeymap,
     );
@@ -93,7 +93,7 @@ void main() {
     final owner = KeyPressOwner();
     final session = held(
       owner,
-      const KeyDefinition(action: KeyboardAction.character('a')),
+      const KeyBinding(action: KeyboardAction.character('a')),
     );
 
     owner.handlePointerUp(const PointerUpEvent(pointer: 1));
@@ -107,7 +107,7 @@ void main() {
     final owner = KeyPressOwner();
     final session = held(
       owner,
-      const KeyDefinition(action: KeyboardAction.character('a')),
+      const KeyBinding(action: KeyboardAction.character('a')),
     )..detach();
 
     owner.handlePointerMove(
@@ -131,7 +131,7 @@ void main() {
     controller.dispose();
   });
 
-  const a = KeyDefinition(action: KeyboardAction.character('a'), label: 'a');
+  const a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
   KeyPressSession session(int pointer) => KeyPressSession(
     pointer: pointer,

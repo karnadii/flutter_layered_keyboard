@@ -7,15 +7,14 @@ import 'keyboard_harness.dart';
 
 /// Corner hints and captions keep clear of the label.
 void main() {
-  KeyDefinition key(String label, {String? hint, String? caption}) =>
-      KeyDefinition(
-        action: KeyboardAction.character(label),
-        label: label,
-        hintLabel: hint,
-        caption: caption,
-      );
+  KeyBinding key(String label, {String? hint, String? caption}) => KeyBinding(
+    action: KeyboardAction.character(label),
+    label: label,
+    hintLabel: hint,
+    caption: caption,
+  );
 
-  List<KeyDefinition> row(KeyDefinition first) => [
+  List<KeyBinding> row(KeyBinding first) => [
     first,
     for (var i = 0; i < 9; i++) key('x'),
   ];
@@ -105,7 +104,7 @@ void main() {
   testWidgets('text from a label builder is measured by its glyphs', (
     tester,
   ) async {
-    KeyDefinition custom(Widget label) => KeyDefinition(
+    KeyBinding custom(Widget label) => KeyBinding(
       action: const KeyboardAction.character('q'),
       hintLabel: '1',
       labelBuilder: (context, info) => label,

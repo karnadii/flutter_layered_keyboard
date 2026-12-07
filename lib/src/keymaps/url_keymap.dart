@@ -1,5 +1,6 @@
 import '../models/key_alternate.dart';
-import '../models/key_definition.dart';
+import '../models/key_id.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import 'us_en_keymap.dart';
@@ -11,15 +12,10 @@ import 'us_en_keymap.dart';
 abstract final class UrlKeymap {
   /// The URL keymap, with the US English layers.
   static final KeyboardKeymap defaultKeymap = UsEnKeymap.defaultKeymap
-      .mapKeys(_replace)
+      .mapBindings(_replace)
       .copyWith(name: 'URL (US)');
 
-  static KeyDefinition _replace(
-    String layer,
-    int row,
-    int col,
-    KeyDefinition key,
-  ) {
+  static KeyBinding _replace(String layer, KeyId id, KeyBinding key) {
     if (_isCharacter(key, ',')) {
       return key.copyWith(
         action: const KeyboardAction.character('/'),
@@ -51,7 +47,7 @@ abstract final class UrlKeymap {
     return key;
   }
 
-  static bool _isCharacter(KeyDefinition key, String value) =>
+  static bool _isCharacter(KeyBinding key, String value) =>
       key.action is CharacterAction &&
       (key.action as CharacterAction).value == value;
 }

@@ -4,9 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../widgets/keyboard_harness.dart';
 
-const _a = KeyDefinition(action: KeyboardAction.character('a'), label: 'a');
-const _shift = KeyDefinition.shift();
-const _backspace = KeyDefinition.backspace();
+const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+const _shift = KeyBinding.shift();
+const _backspace = KeyBinding.backspace();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

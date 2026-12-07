@@ -1,4 +1,4 @@
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 
@@ -24,7 +24,7 @@ Iterable<LayeredKeyboardEvent> expandMacroSequence(
     yield* expandMacroSequence(
       LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: step),
+        key: KeyBinding(action: step),
         layerName: event.layerName,
         character: step is CharacterAction ? step.value : null,
       ),

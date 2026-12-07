@@ -31,62 +31,56 @@ void main() {
       );
     });
 
-    test(
-      'KeyDefinition resolves explicit label, shifted char, then action',
-      () {
-        const letter = KeyDefinition(
-          action: KeyboardAction.character('a'),
-          label: 'a',
-        );
-        expect(
-          letter.resolveSemanticLabel(isShifted: false, isCapsLocked: false),
-          'a',
-        );
-        expect(
-          letter.resolveSemanticLabel(isShifted: true, isCapsLocked: false),
-          'A',
-        );
-        expect(
-          letter.resolveSemanticLabel(isShifted: false, isCapsLocked: true),
-          'A',
-        );
+    test('KeyBinding resolves explicit label, shifted char, then action', () {
+      const letter = KeyBinding(
+        action: KeyboardAction.character('a'),
+        label: 'a',
+      );
+      expect(
+        letter.resolveSemanticLabel(isShifted: false, isCapsLocked: false),
+        'a',
+      );
+      expect(
+        letter.resolveSemanticLabel(isShifted: true, isCapsLocked: false),
+        'A',
+      );
+      expect(
+        letter.resolveSemanticLabel(isShifted: false, isCapsLocked: true),
+        'A',
+      );
 
-        const space = KeyDefinition(action: KeyboardAction.space(), label: '');
-        expect(
-          space.resolveSemanticLabel(isShifted: false, isCapsLocked: false),
-          'Space',
-        );
+      const space = KeyBinding(action: KeyboardAction.space(), label: '');
+      expect(
+        space.resolveSemanticLabel(isShifted: false, isCapsLocked: false),
+        'Space',
+      );
 
-        const explicit = KeyDefinition(
-          action: KeyboardAction.character('a'),
-          label: 'a',
-          semanticLabel: 'Alpha',
-        );
-        expect(
-          explicit.resolveSemanticLabel(isShifted: true, isCapsLocked: false),
-          'Alpha',
-        );
-      },
-    );
+      const explicit = KeyBinding(
+        action: KeyboardAction.character('a'),
+        label: 'a',
+        semanticLabel: 'Alpha',
+      );
+      expect(
+        explicit.resolveSemanticLabel(isShifted: true, isCapsLocked: false),
+        'Alpha',
+      );
+    });
 
-    test(
-      'semanticLabel participates in KeyDefinition equality and copyWith',
-      () {
-        const base = KeyDefinition(
-          action: KeyboardAction.character('a'),
-          label: 'a',
-        );
-        const labelled = KeyDefinition(
-          action: KeyboardAction.character('a'),
-          label: 'a',
-          semanticLabel: 'Alpha',
-        );
+    test('semanticLabel participates in KeyBinding equality and copyWith', () {
+      const base = KeyBinding(
+        action: KeyboardAction.character('a'),
+        label: 'a',
+      );
+      const labelled = KeyBinding(
+        action: KeyboardAction.character('a'),
+        label: 'a',
+        semanticLabel: 'Alpha',
+      );
 
-        expect(base, isNot(equals(labelled)));
-        expect(base.hashCode, isNot(equals(labelled.hashCode)));
-        expect(base.copyWith(semanticLabel: 'Alpha'), equals(labelled));
-      },
-    );
+      expect(base, isNot(equals(labelled)));
+      expect(base.hashCode, isNot(equals(labelled.hashCode)));
+      expect(base.copyWith(semanticLabel: 'Alpha'), equals(labelled));
+    });
 
     test(
       'semanticLabel participates in KeyAlternate equality and hashCode',

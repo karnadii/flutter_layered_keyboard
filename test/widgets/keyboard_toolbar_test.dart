@@ -36,7 +36,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     Widget? toolbar,
-    int? rowCount,
+    double? bodyUnits,
     double width = 800,
     KeyboardTheme? theme,
   }) async {
@@ -64,7 +64,7 @@ void main() {
                   controller: keyboard,
                   theme: theme ?? KeyboardThemes.gboardLight,
                   toolbar: toolbar,
-                  rowCount: rowCount,
+                  bodyUnits: bodyUnits,
                 ),
               ],
             ),
@@ -125,8 +125,8 @@ void main() {
   ) async {
     await pump(
       tester,
-      rowCount: 4,
-      toolbar: const KeyboardToolbar(
+      bodyUnits: 4,
+      toolbar: KeyboardToolbar(
         tabs: [
           KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
           KeyboardToolbarTab.keymap(
@@ -204,9 +204,9 @@ void main() {
     );
     // The field records history in 500 ms groups.
     await tester.pump(const Duration(seconds: 1));
-    keyboard.tapKey(KeyDefinition.char('a'));
+    keyboard.tapKey(KeyBinding.char('a'));
     await tester.pump(const Duration(seconds: 1));
-    keyboard.tapKey(KeyDefinition.char('b'));
+    keyboard.tapKey(KeyBinding.char('b'));
     await tester.pump(const Duration(seconds: 1));
     expect(text.text, 'ab');
 

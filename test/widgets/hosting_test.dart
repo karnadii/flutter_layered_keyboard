@@ -9,13 +9,13 @@ import 'keyboard_harness.dart';
 
 /// Options for apps that host the keyboard, or single keys, themselves.
 void main() {
-  final withAlternates = KeyDefinition(
+  final withAlternates = KeyBinding(
     action: const KeyboardAction.character('a'),
     label: 'a',
     alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
   );
 
-  LayeredKeyboardController controllerFor(List<List<KeyDefinition>> rows) {
+  LayeredKeyboardController controllerFor(List<List<KeyBinding>> rows) {
     final controller = LayeredKeyboardController(keymap: keymapOf(rows));
     addTearDown(controller.dispose);
     return controller;
@@ -97,7 +97,7 @@ void main() {
       addTearDown(text.dispose);
       addTearDown(scroll.dispose);
       addTearDown(focus.dispose);
-      final key = KeyDefinition.char('x');
+      final key = KeyBinding.char('x');
       final controller = controllerFor([
         [key],
       ]);
@@ -140,7 +140,7 @@ void main() {
     tester,
   ) async {
     final controller = controllerFor([
-      [KeyDefinition.char('a')],
+      [KeyBinding.char('a')],
     ]);
     Future<void> show({required bool visible}) => pumpHosted(
       tester,
@@ -162,7 +162,7 @@ void main() {
 
   testWidgets('a custom press popup keeps the popup key', (tester) async {
     final controller = controllerFor([
-      [KeyDefinition.char('a')],
+      [KeyBinding.char('a')],
     ]);
     await pumpHosted(
       tester,
@@ -283,17 +283,14 @@ void main() {
       name: 'math',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            [
-              KeyDefinition(
-                action: const KeyboardAction.custom('pi'),
-                labelBuilder: (context, info) => const Text('pi'),
-              ),
-            ],
+        'default': KeyboardLayer.rows('default', [
+          [
+            KeyBinding(
+              action: const KeyboardAction.custom('pi'),
+              labelBuilder: (context, info) => const Text('pi'),
+            ),
           ],
-        ),
+        ]),
       },
     );
     final controller = LayeredKeyboardController(keymap: build());

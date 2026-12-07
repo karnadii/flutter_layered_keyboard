@@ -117,7 +117,7 @@ void main() {
       showModifierBar: true,
     );
     controller.tapKey(
-      const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+      const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
     );
     await tester.pumpAndSettle();
     await expectLater(
@@ -134,7 +134,7 @@ void main() {
       theme: KeyboardThemes.gboardLight,
     );
     controller.tapKey(
-      const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+      const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
     );
     await tester.pumpAndSettle();
     expect(controller.isShifted, isTrue);
@@ -151,7 +151,7 @@ void main() {
       theme: KeyboardThemes.gboardLight,
     );
     controller.tapKey(
-      const KeyDefinition(
+      const KeyBinding(
         action: KeyboardAction.layerTo('symbols'),
         label: '?123',
       ),

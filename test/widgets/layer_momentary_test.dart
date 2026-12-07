@@ -12,11 +12,11 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// `TapGestureRecognizer` wins the arena; `pumpAndSettle()` would advance the
 /// fake clock past the long-press threshold and hide the tap path entirely.
 void main() {
-  const momentary = KeyDefinition(
+  const momentary = KeyBinding(
     action: KeyboardAction.layerMomentary('symbols'),
     label: '?123',
   );
-  const one = KeyDefinition(action: KeyboardAction.character('1'), label: '1');
+  const one = KeyBinding(action: KeyboardAction.character('1'), label: '1');
 
   Future<LayeredKeyboardController> pumpKeyboard(
     WidgetTester tester,
@@ -37,29 +37,23 @@ void main() {
     return controller;
   }
 
-  bool isChar(KeyDefinition key, String value) =>
+  bool isChar(KeyBinding key, String value) =>
       key.action is CharacterAction &&
       (key.action as CharacterAction).value == value;
 
   int count(List<LayeredKeyboardEvent> events, LayeredKeyboardEventType type) =>
       events.where((e) => e.type == type).length;
 
-  KeyboardKeymap twoLayerKeymap() => const KeyboardKeymap(
+  KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
     name: 'two-layer',
     defaultLayerName: 'default',
     layers: {
-      'default': KeyboardLayer(
-        name: 'default',
-        rows: [
-          [momentary],
-        ],
-      ),
-      'symbols': KeyboardLayer(
-        name: 'symbols',
-        rows: [
-          [one],
-        ],
-      ),
+      'default': KeyboardLayer.rows('default', [
+        [momentary],
+      ]),
+      'symbols': KeyboardLayer.rows('symbols', [
+        [one],
+      ]),
     },
   );
 
@@ -194,29 +188,23 @@ void main() {
     (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'fewer-rows',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.character('q'),
-                    label: 'q',
-                  ),
-                ],
-                [momentary],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.character('q'),
+                  label: 'q',
+                ),
               ],
-            ),
+              [momentary],
+            ]),
             // Only one row: the widget in row 1 is unmounted on switch.
-            'symbols': KeyboardLayer(
-              name: 'symbols',
-              rows: [
-                [one],
-              ],
-            ),
+            'symbols': KeyboardLayer.rows('symbols', [
+              [one],
+            ]),
           },
         ),
         onKeyEvent: events.add,
@@ -333,27 +321,21 @@ void main() {
   // second finger never emitted a keyDown for it, so no keyUp may be emitted
   // for it either — that would leave the controller's momentary stack empty
   // while the widget believes a second hold is still active.
-  const backToDefault = KeyDefinition(
+  const backToDefault = KeyBinding(
     action: KeyboardAction.layerMomentary('default'),
     label: 'ABC',
   );
 
-  KeyboardKeymap nestedKeymap() => const KeyboardKeymap(
+  KeyboardKeymap nestedKeymap() => KeyboardKeymap(
     name: 'nested',
     defaultLayerName: 'default',
     layers: {
-      'default': KeyboardLayer(
-        name: 'default',
-        rows: [
-          [momentary],
-        ],
-      ),
-      'symbols': KeyboardLayer(
-        name: 'symbols',
-        rows: [
-          [backToDefault],
-        ],
-      ),
+      'default': KeyboardLayer.rows('default', [
+        [momentary],
+      ]),
+      'symbols': KeyboardLayer.rows('symbols', [
+        [backToDefault],
+      ]),
     },
   );
 

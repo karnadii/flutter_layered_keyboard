@@ -7,7 +7,7 @@ import 'package:flutter/scheduler.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_repeat_config.dart';
 import '../popup/popup_geometry.dart';
@@ -60,7 +60,7 @@ abstract interface class KeyPressHost {
 
   /// Shows the alternates popup.
   void showAlternatePopup({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required List<KeyAlternate> alternates,
     required int highlightedIndex,
     required KeyboardTheme theme,
@@ -72,13 +72,13 @@ abstract interface class KeyPressHost {
   });
 
   /// Whether the alternates popup is still owned by [owner].
-  bool hasAlternatePopup(KeyDefinition owner);
+  bool hasAlternatePopup(KeyBinding owner);
 
   /// Highlights another alternate.
-  void updateAlternateHighlight(KeyDefinition owner, int highlightedIndex);
+  void updateAlternateHighlight(KeyBinding owner, int highlightedIndex);
 
   /// Hides the alternates popup if [owner] owns it.
-  void hideAlternatePopup(KeyDefinition owner);
+  void hideAlternatePopup(KeyBinding owner);
 
   /// Rebuilds the key for the session's visual state.
   void updateVisuals();
@@ -110,7 +110,7 @@ class KeyPressSession {
   final int pointer;
 
   /// The key under the pointer at pointer-down.
-  final KeyDefinition definition;
+  final KeyBinding definition;
 
   /// The controller that key reported to at pointer-down.
   final LayeredKeyboardController controller;
@@ -279,7 +279,7 @@ class KeyPressSession {
         }
         _suppressNextTap = true;
         controller.tapKey(
-          const KeyDefinition(action: KeyboardAction.deleteWord()),
+          const KeyBinding(action: KeyboardAction.deleteWord()),
         );
         _perform(KeyboardFeedbackType.deleteWord);
       }
@@ -312,8 +312,8 @@ class KeyPressSession {
           for (var i = 0; i < decision.jumpCount; i++) {
             controller.tapKey(
               decision.direction > 0
-                  ? const KeyDefinition(action: KeyboardAction.arrowRight())
-                  : const KeyDefinition(action: KeyboardAction.arrowLeft()),
+                  ? const KeyBinding(action: KeyboardAction.arrowRight())
+                  : const KeyBinding(action: KeyboardAction.arrowLeft()),
             );
           }
           _spacebarTracker.resetAnchor(event.position.dx);
@@ -397,7 +397,7 @@ class KeyPressSession {
   }
 
   /// The key widget's definition changed under the held pointer.
-  void updateDefinition(KeyDefinition next) {
+  void updateDefinition(KeyBinding next) {
     if (_keyUpEmitted) return;
     if (_isSamePress(definition, next)) return;
     invalidate();
@@ -659,7 +659,6 @@ class KeyPressSession {
           action is LayerToggleAction ||
           action is LayerStickyAction ||
           action is TransparentAction ||
-          action is SpacerAction ||
           action is NoopAction) {
         _releaseOnce();
         return;
@@ -838,7 +837,7 @@ class KeyPressSession {
 ///
 /// Rebuilt keymaps create new but equivalent definitions, especially with
 /// builder closures, so identity would drop presses that are still valid.
-bool _isSamePress(KeyDefinition first, KeyDefinition second) {
+bool _isSamePress(KeyBinding first, KeyBinding second) {
   if (identical(first, second)) return true;
   if (first.action != second.action ||
       first.shiftedAction != second.shiftedAction ||

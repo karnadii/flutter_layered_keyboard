@@ -21,16 +21,16 @@ class KeyboardHarness {
 }
 
 /// A single-layer keymap holding [rows].
-KeyboardKeymap keymapOf(List<List<KeyDefinition>> rows) => KeyboardKeymap(
+KeyboardKeymap keymapOf(List<List<KeyBinding>> rows) => KeyboardKeymap(
   name: 'test',
   defaultLayerName: 'default',
-  layers: {'default': KeyboardLayer(name: 'default', rows: rows)},
+  layers: {'default': KeyboardLayer.rows('default', rows)},
 );
 
 /// Pumps a keyboard showing [rows].
 Future<KeyboardHarness> pumpRows(
   WidgetTester tester,
-  List<List<KeyDefinition>> rows, {
+  List<List<KeyBinding>> rows, {
   double textScale = 1,
   double width = 400,
   KeyboardTheme? theme,
@@ -96,16 +96,16 @@ class RecordingFeedback implements KeyboardFeedback {
   RecordingFeedback([this.onPerform]);
 
   /// Called for every interaction.
-  final void Function(KeyboardFeedbackType type, KeyDefinition key)? onPerform;
+  final void Function(KeyboardFeedbackType type, KeyBinding key)? onPerform;
 
   /// The interactions so far, oldest first.
   final List<KeyboardFeedbackType> types = [];
 
   /// The key of each entry in [types].
-  final List<KeyDefinition> keys = [];
+  final List<KeyBinding> keys = [];
 
   @override
-  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+  void perform(KeyboardFeedbackType type, KeyBinding key) {
     types.add(type);
     keys.add(key);
     onPerform?.call(type, key);

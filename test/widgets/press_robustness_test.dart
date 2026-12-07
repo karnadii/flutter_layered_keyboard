@@ -10,7 +10,7 @@ void main() {
   ) async {
     final harness = await pumpRows(tester, const [
       [
-        KeyDefinition(
+        KeyBinding(
           action: KeyboardAction.modifier(ModifierType.ctrl),
           label: 'ctrl',
         ),
@@ -34,22 +34,21 @@ void main() {
   ) async {
     final harness = await pumpKeymap(
       tester,
-      const KeyboardKeymap(
+      KeyboardKeymap(
         name: 'two-layers',
         defaultLayerName: 'one',
         layers: {
-          'one': KeyboardLayer(
-            name: 'one',
-            rows: [
-              [KeyDefinition(action: KeyboardAction.backspace(), label: 'del')],
+          'one': KeyboardLayer.rows('one', [
+            [
+              const KeyBinding(
+                action: KeyboardAction.backspace(),
+                label: 'del',
+              ),
             ],
-          ),
-          'two': KeyboardLayer(
-            name: 'two',
-            rows: [
-              [KeyDefinition(action: KeyboardAction.enter(), label: 'ok')],
-            ],
-          ),
+          ]),
+          'two': KeyboardLayer.rows('two', [
+            [const KeyBinding(action: KeyboardAction.enter(), label: 'ok')],
+          ]),
         },
       ),
     );
@@ -75,7 +74,7 @@ void main() {
     tester,
   ) async {
     KeyboardKeymap build(String label) => keymapOf([
-      [KeyDefinition.char('a', label: label)],
+      [KeyBinding.char('a', label: label)],
     ]);
     final harness = await pumpKeymap(tester, build('before'));
 
@@ -96,7 +95,7 @@ void main() {
   ) async {
     await pumpRows(tester, const [
       [
-        KeyDefinition(
+        KeyBinding(
           action: KeyboardAction.custom('main'),
           label: 'x',
           alternates: [
@@ -115,7 +114,7 @@ void main() {
     Future<double> hintHeight(double textScale) async {
       await pumpRows(tester, [
         [
-          KeyDefinition.char('a', alternates: [KeyAlternate.char('@')]),
+          KeyBinding.char('a', alternates: [KeyAlternate.char('@')]),
         ],
       ], textScale: textScale);
       return tester.getSize(find.text('@')).height;

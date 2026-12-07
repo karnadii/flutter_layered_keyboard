@@ -6,7 +6,7 @@ import 'package:flutter_layered_keyboard/src/widgets/keyboard_body.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const a = KeyDefinition(action: KeyboardAction.character('a'), label: 'a');
+  const a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
   LayoutMetrics metricsAt(double width) {
     final scale = (width / 400).clamp(0.85, 1.4);

@@ -310,7 +310,6 @@ class InputComposer {
       case TransparentAction():
       case HoldTapAction():
       case NoopAction():
-      case SpacerAction():
       case CustomAction():
         break;
     }

@@ -1,42 +1,120 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
-import 'key_definition.dart';
+import '../layout/keyboard_layout.dart';
+import '../layout/rows_layout_builder.dart';
+import 'key_binding.dart';
+import 'key_id.dart';
 
-/// One layer of a keymap: rows of keys.
+/// One layer of a keymap: bindings placed on a layout.
+///
+/// A layer refers to a [KeyboardLayout] of its keymap by [layoutId], and binds
+/// each slot id of that layout to a [KeyBinding]. A slot without a binding is
+/// left empty.
+///
+/// ```dart
+/// final letters = KeyboardLayer.rows('letters', [
+///   [KeyBinding.char('q'), KeyBinding.char('w')],
+///   [KeyBinding.shift(), KeyBinding.space()],
+/// ]);
+/// ```
 @immutable
 class KeyboardLayer {
-  /// Creates a layer.
-  const KeyboardLayer({required this.name, required this.rows});
+  /// Creates a layer that shows [bindings] on the layout [layoutId].
+  ///
+  /// Null [layoutId] shows the keymap's default layout.
+  const KeyboardLayer({
+    required this.name,
+    this.layoutId,
+    required this.bindings,
+    @internal this.layout,
+  });
+
+  /// Creates a layer from rows of keys, with a layout built from them.
+  ///
+  /// Each row becomes one row of the layout, and each entry becomes a slot.
+  /// Slots are named by their position, `auto:<row>:<column>` with zero-based
+  /// indexes that count gaps, so a transparent key without an id falls
+  /// through to the same position of the layer below, as rows did before.
+  /// A [KeyBinding] is one unit wide; [RowSpan] sets another width and
+  /// [RowGap] leaves space with no key.
+  ///
+  /// The binding's own [KeyBinding.id] is what a transparent key with an id
+  /// matches, wherever the layers place it. Rows may repeat an id, such as a
+  /// Shift on each side; the first real key in reading order wins.
+  ///
+  /// The layout is named after [name]. `KeyboardKeymap` collects it.
+  factory KeyboardLayer.rows(String name, List<List<RowItem>> rows) {
+    final built = buildRowsLayout(name, rows);
+    return KeyboardLayer._(
+      name: name,
+      layoutId: name,
+      bindings: built.bindings,
+      layout: built.layout,
+    );
+  }
+
+  const KeyboardLayer._({
+    required this.name,
+    required this.layoutId,
+    required this.bindings,
+    required this.layout,
+  });
 
   /// The name keys refer to the layer by.
   final String name;
 
-  /// The keys, row by row from the top.
-  final List<List<KeyDefinition>> rows;
+  /// The id of the layout this layer shows, or null for the keymap's default
+  /// layout.
+  final String? layoutId;
+
+  /// The key at each slot of the layout, by slot id.
+  ///
+  /// A slot id without a binding is empty space.
+  final Map<KeyId, KeyBinding> bindings;
+
+  /// The layout a [KeyboardLayer.rows] layer built, or null.
+  ///
+  /// `KeyboardKeymap` registers it under [layoutId]. A keymap that provides
+  /// its layouts itself leaves this null.
+  @internal
+  final KeyboardLayout? layout;
+
+  /// The first binding with [id], in slot order.
+  ///
+  /// It looks at [KeyBinding.id], not the slot ids of [bindings], so it finds
+  /// shared keys such as `space` in rows-built layers too.
+  KeyBinding? bindingForId(KeyId id) {
+    for (final binding in bindings.values) {
+      if (binding.id == id) return binding;
+    }
+    return null;
+  }
 
   /// A copy with the given fields replaced.
-  KeyboardLayer copyWith({String? name, List<List<KeyDefinition>>? rows}) {
-    return KeyboardLayer(name: name ?? this.name, rows: rows ?? this.rows);
+  KeyboardLayer copyWith({
+    String? name,
+    String? layoutId,
+    Map<KeyId, KeyBinding>? bindings,
+  }) {
+    return KeyboardLayer(
+      name: name ?? this.name,
+      layoutId: layoutId ?? this.layoutId,
+      bindings: bindings ?? this.bindings,
+      layout: layout,
+    );
   }
 
-  /// A copy with row [index] replaced by [row].
-  KeyboardLayer withRow(int index, List<KeyDefinition> row) {
-    final updated = [
-      for (var i = 0; i < rows.length; i++) i == index ? row : rows[i],
-    ];
-    return KeyboardLayer(name: name, rows: updated);
-  }
-
-  /// A copy with every key replaced by what [transform] returns.
-  KeyboardLayer mapKeys(
-    KeyDefinition Function(int row, int col, KeyDefinition key) transform,
+  /// A copy with every binding replaced by what [transform] returns.
+  KeyboardLayer mapBindings(
+    KeyBinding Function(KeyId id, KeyBinding binding) transform,
   ) {
-    final updated = [
-      for (var r = 0; r < rows.length; r++)
-        [for (var c = 0; c < rows[r].length; c++) transform(r, c, rows[r][c])],
-    ];
-    return KeyboardLayer(name: name, rows: updated);
+    return copyWith(
+      bindings: {
+        for (final entry in bindings.entries)
+          entry.key: transform(entry.key, entry.value),
+      },
+    );
   }
 
   @override
@@ -44,9 +122,15 @@ class KeyboardLayer {
       identical(this, other) ||
       other is KeyboardLayer &&
           other.name == name &&
-          const DeepCollectionEquality().equals(other.rows, rows);
+          other.layoutId == layoutId &&
+          other.layout == layout &&
+          const DeepCollectionEquality().equals(other.bindings, bindings);
 
   @override
-  int get hashCode =>
-      Object.hash(name, const DeepCollectionEquality().hash(rows));
+  int get hashCode => Object.hash(
+    name,
+    layoutId,
+    layout,
+    const DeepCollectionEquality().hash(bindings),
+  );
 }

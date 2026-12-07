@@ -6,8 +6,8 @@ import 'keyboard_harness.dart';
 
 /// The events a host app can rely on, and the per-key options that change them.
 void main() {
-  KeyDefinition keyWithAlternates({bool primaryOnStillRelease = false}) =>
-      KeyDefinition(
+  KeyBinding keyWithAlternates({bool primaryOnStillRelease = false}) =>
+      KeyBinding(
         action: const KeyboardAction.custom('integral'),
         label: 'int',
         releaseWithoutMovingTypesKey: primaryOnStillRelease,
@@ -59,7 +59,7 @@ void main() {
     tester,
   ) async {
     final harness = await pumpRows(tester, const [
-      [KeyDefinition(action: KeyboardAction.custom('pi'), label: 'pi')],
+      [KeyBinding(action: KeyboardAction.custom('pi'), label: 'pi')],
     ]);
 
     await release(tester, await hold(tester, 'pi'));
@@ -113,7 +113,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     final harness = await pumpRows(tester, const [
       [
-        KeyDefinition(
+        KeyBinding(
           action: KeyboardAction.custom('pi'),
           label: 'pi',
           semanticLabel: 'Pi',
@@ -136,12 +136,12 @@ void main() {
   testWidgets('showPressPopup overrides which keys preview', (tester) async {
     await pumpRows(tester, const [
       [
-        KeyDefinition(
+        KeyBinding(
           action: KeyboardAction.character('a'),
           label: 'a',
           showPressPopup: false,
         ),
-        KeyDefinition(
+        KeyBinding(
           action: KeyboardAction.custom('pi'),
           label: 'pi',
           showPressPopup: true,
@@ -167,9 +167,9 @@ void main() {
     ) async {
       final harness = await pumpRows(tester, [
         [
-          KeyDefinition.char('a'),
-          KeyDefinition.char('b'),
-          KeyDefinition(
+          KeyBinding.char('a'),
+          KeyBinding.char('b'),
+          KeyBinding(
             action: const KeyboardAction.backspace(),
             label: 'del',
             enableBackspaceWordSwipe: enabled ?? true,

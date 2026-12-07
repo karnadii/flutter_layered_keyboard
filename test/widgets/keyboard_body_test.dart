@@ -5,31 +5,26 @@ import 'package:flutter_layered_keyboard/src/layout/rows_layout_builder.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keyboard_body.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _a = KeyDefinition(
+const _a = KeyBinding(
   action: KeyboardAction.character('a'),
   label: 'a',
   id: KeyId('dup'),
-  flex: 2,
 );
-const _b = KeyDefinition(
+const _b = KeyBinding(
   action: KeyboardAction.character('b'),
   label: 'b',
   id: KeyId('dup'),
-  flex: 3,
 );
-const _c = KeyDefinition(action: KeyboardAction.character('c'), label: 'c');
+const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 
-KeyboardKeymap _customKeymap() => const KeyboardKeymap(
+KeyboardKeymap _customKeymap() => KeyboardKeymap(
   name: 'custom',
   defaultLayerName: 'default',
   layers: {
-    'default': KeyboardLayer(
-      name: 'default',
-      rows: [
-        [_a, KeyDefinition.spacer(flex: 1), _b],
-        [_c],
-      ],
-    ),
+    'default': KeyboardLayer.rows('default', [
+      [const RowSpan(_a, 2), const RowGap(), const RowSpan(_b, 3)],
+      [_c],
+    ]),
   },
 );
 
@@ -54,7 +49,7 @@ Future<LayeredKeyboardController> _pumpKeyboard(
   KeyboardKeymap keymap, {
   double width = 400,
   double? height,
-  int? rowCount,
+  double? bodyUnits,
 }) async {
   final controller = LayeredKeyboardController(keymap: keymap);
   addTearDown(controller.dispose);
@@ -70,7 +65,7 @@ Future<LayeredKeyboardController> _pumpKeyboard(
               theme: KeyboardThemes.gboardLight,
               feedback: KeyboardFeedback.none,
               height: height,
-              rowCount: rowCount,
+              bodyUnits: bodyUnits,
             ),
           ),
         ),
@@ -87,21 +82,22 @@ void _expectRenderedMatchesResolver(
   KeyboardLayer layer,
   LayoutMetrics metrics,
 ) {
-  final rows = buildRowsLayout(layer.name, layer.rows);
-  final expected = resolveLayoutFully(rows.layout, metrics);
+  final layout = layer.layout!;
+  final expected = resolveLayoutFully(layout, metrics);
 
   final body = find.byKey(const ValueKey('layered-keyboard-body'));
   final origin = tester.getTopLeft(body);
   final elements = find.byType(LayeredKeyboardKey).evaluate().toList();
-  expect(elements, hasLength(rows.layout.keyIds.length));
+  final ids = layout.keyIds.where(layer.bindings.containsKey).toList();
+  expect(elements, hasLength(ids.length));
 
   var index = 0;
-  for (final id in rows.layout.keyIds) {
+  for (final id in ids) {
     final element = elements[index++];
     final key = element.widget as LayeredKeyboardKey;
     expect(
       key.definition,
-      same(rows.keys[id]),
+      same(layer.bindings[id]),
       reason: 'the widget of ${id.value} shows its binding',
     );
 
@@ -167,9 +163,9 @@ void main() {
     );
   });
 
-  testWidgets('rowCount fixes the height in units', (tester) async {
+  testWidgets('bodyUnits fixes the height in units', (tester) async {
     final keymap = UsEnKeymap.defaultKeymap;
-    await _pumpKeyboard(tester, keymap, rowCount: 6);
+    await _pumpKeyboard(tester, keymap, bodyUnits: 6);
 
     _expectRenderedMatchesResolver(
       tester,
@@ -178,11 +174,11 @@ void main() {
     );
   });
 
-  testWidgets('rowCount keeps the height when the layer changes', (
+  testWidgets('bodyUnits keeps the height when the layer changes', (
     tester,
   ) async {
     final keymap = UsEnKeymap.defaultKeymap;
-    final controller = await _pumpKeyboard(tester, keymap, rowCount: 6);
+    final controller = await _pumpKeyboard(tester, keymap, bodyUnits: 6);
     final body = find.byKey(const ValueKey('layered-keyboard-body'));
     final before = tester.getSize(body).height;
 

@@ -8,6 +8,64 @@ import 'key_label_builder.dart';
 import 'key_role.dart';
 import 'keyboard_action.dart';
 
+/// One entry of a row in `KeyboardLayer.rows`.
+///
+/// A [KeyBinding] is a row item of one unit, so ordinary rows list bindings
+/// directly. [RowSpan] gives one key another width and [RowGap] leaves empty
+/// space, so widths and gaps belong to the layout, not to the binding.
+abstract interface class RowItem {}
+
+/// A key of a row, [flex] units wide.
+@immutable
+final class RowSpan implements RowItem {
+  /// Creates a span of [flex] units around [binding].
+  ///
+  /// [flex] must be greater than zero.
+  const RowSpan(this.binding, this.flex)
+    : assert(flex > 0, 'RowSpan.flex must be > 0');
+
+  /// The key shown in the span.
+  final KeyBinding binding;
+
+  /// The width in row units.
+  final double flex;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RowSpan && other.binding == binding && other.flex == flex;
+
+  @override
+  int get hashCode => Object.hash(binding, flex);
+
+  @override
+  String toString() => 'RowSpan($binding, $flex)';
+}
+
+/// Empty space in a row, [flex] units wide.
+///
+/// It takes its share of the row like a key, but draws nothing.
+@immutable
+final class RowGap implements RowItem {
+  /// Creates a gap of [flex] units.
+  ///
+  /// [flex] must be greater than zero.
+  const RowGap({this.flex = 1.0}) : assert(flex > 0, 'RowGap.flex must be > 0');
+
+  /// The width in row units.
+  final double flex;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is RowGap && other.flex == flex;
+
+  @override
+  int get hashCode => flex.hashCode;
+
+  @override
+  String toString() => 'RowGap($flex)';
+}
+
 /// One key of a keyboard layer: what it does and how it looks.
 ///
 /// The named constructors cover common keys. Use the unnamed constructor for
@@ -15,22 +73,19 @@ import 'keyboard_action.dart';
 ///
 /// ```dart
 /// final row = [
-///   KeyDefinition.char('1', shifted: '!'),
-///   const KeyDefinition.space(),
-///   const KeyDefinition.backspace(),
+///   KeyBinding.char('1', shifted: '!'),
+///   const KeyBinding.space(),
+///   const KeyBinding.backspace(),
 /// ];
 /// ```
 @immutable
-class KeyDefinition {
+class KeyBinding implements RowItem {
   /// Creates a key that runs [action].
-  ///
-  /// [flex] must be greater than zero.
-  const KeyDefinition({
+  const KeyBinding({
     required this.action,
     this.label,
     this.icon,
     this.activeIcon,
-    this.flex = 1.0,
     this.themeOverride,
     this.alternates = const [],
     this.semanticLabel,
@@ -46,15 +101,13 @@ class KeyDefinition {
     this.releaseWithoutMovingTypesKey = false,
     this.enableBackspaceWordSwipe = true,
     this.id,
-  }) : assert(flex > 0, 'KeyDefinition.flex must be > 0');
+  });
 
   /// Creates a slot that shows the key of the layer below (`&trans`).
   ///
   /// With [id], the key below is found by id instead of by position, so the
-  /// layers may arrange their rows differently. The slot's [flex] then sets
-  /// the width of the found key, so borrow a wide key like the spacebar with
-  /// its width: `KeyDefinition.transparent(id: KeyId('space'), flex: 5)`.
-  const KeyDefinition.transparent({this.flex = 1.0, this.id})
+  /// layers may arrange their keys differently.
+  const KeyBinding.transparent({this.id})
     : action = const KeyboardAction.transparent(),
       label = '',
       icon = null,
@@ -72,11 +125,10 @@ class KeyDefinition {
       showPressPopup = null,
       showLongPressSemantics = null,
       releaseWithoutMovingTypesKey = false,
-      enableBackspaceWordSwipe = true,
-      assert(flex > 0, 'KeyDefinition.flex must be > 0');
+      enableBackspaceWordSwipe = true;
 
   /// Creates a blank key that does nothing (`&none`).
-  const KeyDefinition.noop({this.flex = 1.0})
+  const KeyBinding.noop()
     : action = const KeyboardAction.noop(),
       label = '',
       icon = null,
@@ -95,38 +147,13 @@ class KeyDefinition {
       showLongPressSemantics = null,
       releaseWithoutMovingTypesKey = false,
       enableBackspaceWordSwipe = true,
-      id = null,
-      assert(flex > 0, 'KeyDefinition.flex must be > 0');
-
-  /// Creates an empty space in a row.
-  const KeyDefinition.spacer({this.flex = 1.0})
-    : action = const KeyboardAction.spacer(),
-      label = '',
-      icon = null,
-      activeIcon = null,
-      themeOverride = null,
-      alternates = const [],
-      semanticLabel = null,
-      role = KeyRole.spacer,
-      shiftedLabel = null,
-      shiftedAction = null,
-      hintLabel = null,
-      labelBuilder = null,
-      hintBuilder = null,
-      caption = null,
-      showPressPopup = null,
-      showLongPressSemantics = null,
-      releaseWithoutMovingTypesKey = false,
-      enableBackspaceWordSwipe = true,
-      id = null,
-      assert(flex > 0, 'KeyDefinition.flex must be > 0');
+      id = null;
 
   /// Creates a Shift key.
-  const KeyDefinition.shift({
+  const KeyBinding.shift({
     this.label = '⇧',
     this.icon,
     this.activeIcon,
-    this.flex = 1.5,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -142,14 +169,12 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = const KeyId('shift'),
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = const KeyId('shift');
 
   /// Creates a Backspace key.
-  const KeyDefinition.backspace({
+  const KeyBinding.backspace({
     this.label = '⌫',
     this.icon = KeyboardIcons.backspace,
-    this.flex = 1.5,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -166,14 +191,12 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = const KeyId('backspace'),
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = const KeyId('backspace');
 
   /// Creates an Enter key.
-  const KeyDefinition.enter({
+  const KeyBinding.enter({
     this.label = '↵',
     this.icon = KeyboardIcons.enter,
-    this.flex = 1.5,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -190,13 +213,11 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = const KeyId('enter'),
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = const KeyId('enter');
 
   /// Creates a spacebar.
-  const KeyDefinition.space({
+  const KeyBinding.space({
     this.label = '',
-    this.flex = 5.0,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -214,13 +235,12 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = const KeyId('space'),
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = const KeyId('space');
 
   /// Creates a key that types [value].
   ///
   /// [shifted] is typed instead while Shift is on, such as `!` on `1`.
-  KeyDefinition.char(
+  KeyBinding.char(
     String value, {
     this.labelBuilder,
     this.hintBuilder,
@@ -228,7 +248,6 @@ class KeyDefinition {
     String? label,
     String? shifted,
     String? hintLabel,
-    this.flex = 1.0,
     this.alternates = const [],
     this.role,
     this.themeOverride,
@@ -246,15 +265,13 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// Creates a key that switches to [layerName] (`&to`).
-  KeyDefinition.layerTo(
+  KeyBinding.layerTo(
     String layerName, {
     String? label,
     this.icon,
-    this.flex = 1.5,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -272,15 +289,13 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// Creates a key that shows [layerName] while held (`&mo`).
-  KeyDefinition.layerMomentary(
+  KeyBinding.layerMomentary(
     String layerName, {
     String? label,
     this.icon,
-    this.flex = 1.5,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -298,15 +313,13 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// Creates a key that turns [layerName] on and off (`&tog`).
-  KeyDefinition.layerToggle(
+  KeyBinding.layerToggle(
     String layerName, {
     String? label,
     this.icon,
-    this.flex = 1.5,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -324,15 +337,13 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// Creates a key that shows [layerName] for one key press (`&sl`).
-  KeyDefinition.layerSticky(
+  KeyBinding.layerSticky(
     String layerName, {
     String? label,
     this.icon,
-    this.flex = 1.5,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -350,19 +361,17 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// Creates a key that runs [tap] when tapped and [hold] when held, like
   /// `&lt` and `&mt`.
-  KeyDefinition.holdTap({
+  KeyBinding.holdTap({
     required KeyboardAction tap,
     required KeyboardAction hold,
     Duration? tappingTerm,
     this.label,
     this.hintLabel,
     this.icon,
-    this.flex = 1.0,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -382,15 +391,13 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// Creates a Ctrl, Alt, Meta or Shift key.
-  KeyDefinition.modifier(
+  KeyBinding.modifier(
     ModifierType type, {
     this.label,
     this.icon,
-    this.flex = 1.0,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -407,15 +414,13 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// Creates a key that types all of [value].
-  KeyDefinition.macro(
+  KeyBinding.macro(
     String value, {
     String? label,
     this.icon,
-    this.flex = 1.0,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -433,15 +438,13 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// Creates a key that runs [actions] in order.
-  KeyDefinition.macroSequence(
+  KeyBinding.macroSequence(
     List<KeyboardAction> actions, {
     required String this.label,
     this.icon,
-    this.flex = 1.0,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -458,8 +461,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null,
-       assert(flex > 0, 'KeyDefinition.flex must be > 0');
+       id = null;
 
   /// What the key does.
   final KeyboardAction action;
@@ -473,9 +475,6 @@ class KeyDefinition {
   /// An icon shown while the key is active, such as a latched modifier. Null
   /// keeps [icon].
   final IconData? activeIcon;
-
-  /// The width of the key relative to its neighbours.
-  final double flex;
 
   /// Colors and styles for this key only.
   final KeyboardTheme? themeOverride;
@@ -542,8 +541,8 @@ class KeyDefinition {
   /// Names this key across layers, for transparent keys that fall through by
   /// id instead of by position. Null falls through by position.
   ///
-  /// `KeyDefinition.space`, `enter`, `backspace` and `shift` set their own, and
-  /// [KeyDefinition.transparent] takes one as a parameter. Other named
+  /// `KeyBinding.space`, `enter`, `backspace` and `shift` set their own, and
+  /// [KeyBinding.transparent] takes one as a parameter. Other named
   /// constructors leave it null, so give a key built from a raw action an id
   /// with [copyWith]. [copyWith] keeps the id when the action changes, and
   /// cannot clear it; build a new key to drop it.
@@ -560,7 +559,6 @@ class KeyDefinition {
     LayerToggleAction() ||
     LayerStickyAction() => KeyRole.layer,
     SpaceAction() => KeyRole.space,
-    SpacerAction() => KeyRole.spacer,
     CharacterAction() ||
     MacroAction() ||
     MacroSequenceAction() => KeyRole.character,
@@ -639,12 +637,11 @@ class KeyDefinition {
   }
 
   /// A copy with the given fields replaced. Null arguments change nothing.
-  KeyDefinition copyWith({
+  KeyBinding copyWith({
     KeyboardAction? action,
     String? label,
     IconData? icon,
     IconData? activeIcon,
-    double? flex,
     KeyboardTheme? themeOverride,
     List<KeyAlternate>? alternates,
     String? semanticLabel,
@@ -661,12 +658,11 @@ class KeyDefinition {
     bool? enableBackspaceWordSwipe,
     KeyId? id,
   }) {
-    return KeyDefinition(
+    return KeyBinding(
       action: action ?? this.action,
       label: label ?? this.label,
       icon: icon ?? this.icon,
       activeIcon: activeIcon ?? this.activeIcon,
-      flex: flex ?? this.flex,
       themeOverride: themeOverride ?? this.themeOverride,
       alternates: alternates ?? this.alternates,
       semanticLabel: semanticLabel ?? this.semanticLabel,
@@ -691,12 +687,11 @@ class KeyDefinition {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is KeyDefinition &&
+      other is KeyBinding &&
           other.action == action &&
           other.label == label &&
           other.icon == icon &&
           other.activeIcon == activeIcon &&
-          other.flex == flex &&
           other.themeOverride == themeOverride &&
           other.semanticLabel == semanticLabel &&
           other.role == role &&
@@ -727,7 +722,6 @@ class KeyDefinition {
     label,
     icon,
     activeIcon,
-    flex,
     themeOverride,
     semanticLabel,
     role,

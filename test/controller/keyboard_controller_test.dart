@@ -7,23 +7,17 @@ bool _isCharacterTap(LayeredKeyboardEvent event) =>
     event.key.action is CharacterAction;
 
 void main() {
-  const keymap = KeyboardKeymap(
+  final keymap = KeyboardKeymap(
     name: 'test',
-    layers: {'default': KeyboardLayer(name: 'default', rows: [])},
+    layers: {'default': KeyboardLayer.rows('default', [])},
     defaultLayerName: 'default',
   );
 
-  const shiftKey = KeyDefinition(action: KeyboardAction.shift(), label: '⇧');
-  const capsKey = KeyDefinition(action: KeyboardAction.capsLock(), label: '⇪');
-  const charKey = KeyDefinition(
-    action: KeyboardAction.character('a'),
-    label: 'a',
-  );
-  const macroKey = KeyDefinition(
-    action: KeyboardAction.macro('hi'),
-    label: 'hi',
-  );
-  const ctrlKey = KeyDefinition(
+  const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
+  const capsKey = KeyBinding(action: KeyboardAction.capsLock(), label: '⇪');
+  const charKey = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+  const macroKey = KeyBinding(action: KeyboardAction.macro('hi'), label: 'hi');
+  const ctrlKey = KeyBinding(
     action: KeyboardAction.modifier(ModifierType.ctrl),
     label: 'Ctrl',
   );
@@ -217,15 +211,15 @@ void main() {
   });
 
   group('tapKey notification gating', () {
-    const twoLayerKeymap = KeyboardKeymap(
+    final twoLayerKeymap = KeyboardKeymap(
       name: 'test',
       layers: {
-        'default': KeyboardLayer(name: 'default', rows: []),
-        'symbols': KeyboardLayer(name: 'symbols', rows: []),
+        'default': KeyboardLayer.rows('default', []),
+        'symbols': KeyboardLayer.rows('symbols', []),
       },
       defaultLayerName: 'default',
     );
-    const layerKey = KeyDefinition(
+    const layerKey = KeyBinding(
       action: KeyboardAction.layerTo('symbols'),
       label: 'sym',
     );
@@ -378,19 +372,19 @@ void main() {
   });
 
   group('unknown momentary layers', () {
-    const twoLayerKeymap = KeyboardKeymap(
+    final twoLayerKeymap = KeyboardKeymap(
       name: 'test',
       layers: {
-        'default': KeyboardLayer(name: 'default', rows: []),
-        'symbols': KeyboardLayer(name: 'symbols', rows: []),
+        'default': KeyboardLayer.rows('default', []),
+        'symbols': KeyboardLayer.rows('symbols', []),
       },
       defaultLayerName: 'default',
     );
-    const unknownMomentaryKey = KeyDefinition(
+    const unknownMomentaryKey = KeyBinding(
       action: KeyboardAction.layerMomentary('missing'),
       label: 'missing',
     );
-    const validMomentaryKey = KeyDefinition(
+    const validMomentaryKey = KeyBinding(
       action: KeyboardAction.layerMomentary('symbols'),
       label: 'symbols',
     );
@@ -508,13 +502,13 @@ void main() {
   });
 
   group('sticky and one-shot modifiers', () {
-    const shiftModifierKey = KeyDefinition(
+    const shiftModifierKey = KeyBinding(
       action: KeyboardAction.modifier(ModifierType.shift),
       label: 'Shift',
     );
-    const tabKey = KeyDefinition(action: KeyboardAction.tab(), label: 'Tab');
-    const spaceKey = KeyDefinition(action: KeyboardAction.space(), label: ' ');
-    const enterKey = KeyDefinition(action: KeyboardAction.enter(), label: '↵');
+    const tabKey = KeyBinding(action: KeyboardAction.tab(), label: 'Tab');
+    const spaceKey = KeyBinding(action: KeyboardAction.space(), label: ' ');
+    const enterKey = KeyBinding(action: KeyboardAction.enter(), label: '↵');
 
     test('sticky explicit shift survives repeated character taps', () {
       final events = <LayeredKeyboardEvent>[];
@@ -656,9 +650,9 @@ void main() {
 
     test('caps lock, shift tap and keymap change clear the sticky marker', () {
       final events = <LayeredKeyboardEvent>[];
-      const replacementKeymap = KeyboardKeymap(
+      final replacementKeymap = KeyboardKeymap(
         name: 'replacement',
-        layers: {'default': KeyboardLayer(name: 'default', rows: [])},
+        layers: {'default': KeyboardLayer.rows('default', [])},
         defaultLayerName: 'default',
       );
       final controller = LayeredKeyboardController(

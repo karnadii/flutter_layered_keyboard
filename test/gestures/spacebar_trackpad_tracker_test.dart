@@ -224,7 +224,7 @@ void main() {
               controller: controller,
               child: KeyGestureHandler(
                 key: key,
-                definition: const KeyDefinition(
+                definition: const KeyBinding(
                   action: KeyboardAction.character('e'),
                   alternates: [
                     KeyAlternate(

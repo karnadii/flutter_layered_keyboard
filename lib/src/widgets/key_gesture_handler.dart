@@ -8,7 +8,7 @@ import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../gestures/key_press_session.dart';
 import '../models/key_alternate.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../popup/popup_geometry.dart';
 import '../popup/popup_host_space.dart';
@@ -59,7 +59,7 @@ class KeyGestureHandler extends StatefulWidget {
   });
 
   /// The key definition describing action, label, and alternates.
-  final KeyDefinition definition;
+  final KeyBinding definition;
 
   /// The controller managing keyboard state.
   final LayeredKeyboardController controller;
@@ -235,7 +235,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
 
   @override
   void showAlternatePopup({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required List<KeyAlternate> alternates,
     required int highlightedIndex,
     required KeyboardTheme theme,
@@ -259,13 +259,13 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   }
 
   @override
-  bool hasAlternatePopup(KeyDefinition owner) =>
+  bool hasAlternatePopup(KeyBinding owner) =>
       PopupOverlayController.maybeOf(context)
           ?.hasAlternatePopup(owner: owner) ??
       false;
 
   @override
-  void updateAlternateHighlight(KeyDefinition owner, int highlightedIndex) {
+  void updateAlternateHighlight(KeyBinding owner, int highlightedIndex) {
     try {
       PopupOverlayController.maybeOf(context)?.updateAlternateHighlight(
         owner: owner,
@@ -275,7 +275,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   }
 
   @override
-  void hideAlternatePopup(KeyDefinition owner) {
+  void hideAlternatePopup(KeyBinding owner) {
     try {
       PopupOverlayController.maybeOf(context)?.hideAlternatePopup(owner: owner);
     } catch (_) {}

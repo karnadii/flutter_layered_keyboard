@@ -4,10 +4,21 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the library exports what a host app builds with', () {
-    const key = KeyDefinition(
-      action: KeyboardAction.character('a'),
-      label: 'a',
+    const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+    const layout = KeyboardLayout(
+      'letters',
+      ColumnNode([
+        LayoutChild.flex(KeySlot(KeyId('a')), 1),
+        LayoutChild.flex(Gap(), 1),
+      ]),
     );
+    final geometry = const KeyGeometry(
+      hitBounds: Rect.fromLTWH(0, 0, 10, 10),
+      keycap: Rect.fromLTWH(1, 1, 8, 8),
+      focusOrder: 0,
+    );
+    const span = RowSpan(key, 2);
+    const rowGap = RowGap();
     final controller = LayeredKeyboardController(
       keymap: UsEnKeymap.defaultKeymap,
     );
@@ -37,7 +48,7 @@ void main() {
     composer.handle(
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
         character: 'a',
       ),
@@ -47,6 +58,11 @@ void main() {
     expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
     expect(const KeyId('space'), const KeyId('space'));
+    expect(layout.keyIds, [const KeyId('a')]);
+    expect(layout.intrinsicUnits, 2);
+    expect(geometry.focusOrder, 0);
+    expect(span.flex, 2);
+    expect(rowGap.flex, 1);
     expect(target.value.text, 'a');
     expect(target.hints, const TextTargetHints());
     expect(

@@ -8,14 +8,14 @@ import 'word_composer.dart';
 
 LayeredKeyboardEvent charEvent(String value) => LayeredKeyboardEvent(
   type: LayeredKeyboardEventType.keyTap,
-  key: KeyDefinition(action: KeyboardAction.character(value)),
+  key: KeyBinding(action: KeyboardAction.character(value)),
   layerName: 'default',
   character: value,
 );
 
 LayeredKeyboardEvent actionEvent(KeyboardAction action) => LayeredKeyboardEvent(
   type: LayeredKeyboardEventType.keyTap,
-  key: KeyDefinition(action: action),
+  key: KeyBinding(action: action),
   layerName: 'default',
 );
 

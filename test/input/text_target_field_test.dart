@@ -107,7 +107,7 @@ void main() {
         .widget<LayeredKeyboard>(keyboard)
         .controller;
     keyboardController.tapKey(
-      const KeyDefinition(action: KeyboardAction.selectAll()),
+      const KeyBinding(action: KeyboardAction.selectAll()),
     );
     await tester.pumpAndSettle();
 

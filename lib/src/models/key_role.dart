@@ -17,7 +17,4 @@ enum KeyRole {
 
   /// The accented key: Enter, Done, Search, Send, Go or Next.
   primary,
-
-  /// Empty layout spacer (`SpacerAction`).
-  spacer,
 }

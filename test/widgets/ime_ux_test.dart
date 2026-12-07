@@ -16,12 +16,9 @@ void main() {
         name: 'gap-hit',
         defaultLayerName: 'default',
         layers: {
-          'default': KeyboardLayer(
-            name: 'default',
-            rows: [
-              [KeyDefinition.char('a'), KeyDefinition.char('b')],
-            ],
-          ),
+          'default': KeyboardLayer.rows('default', [
+            [KeyBinding.char('a'), KeyBinding.char('b')],
+          ]),
         },
       );
       final controller = LayeredKeyboardController(
@@ -383,15 +380,12 @@ void main() {
           name: 'center-check',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition.char('q', alternates: [KeyAlternate.char('1')]),
-                  KeyDefinition.char('z'),
-                ],
+            'default': KeyboardLayer.rows('default', [
+              [
+                KeyBinding.char('q', alternates: [KeyAlternate.char('1')]),
+                KeyBinding.char('z'),
               ],
-            ),
+            ]),
           },
         );
         final controller = LayeredKeyboardController(keymap: keymap);

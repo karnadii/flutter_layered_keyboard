@@ -265,27 +265,24 @@ void main() {
         focus: const KeyboardFocusTheme(highlightColor: Color(0xFF222222)),
       );
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'focus-highlight',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.character('e'),
-                    label: 'e',
-                    alternates: [
-                      KeyAlternate(
-                        action: KeyboardAction.character('1'),
-                        label: '1',
-                      ),
-                    ],
-                  ),
-                ],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.character('e'),
+                  label: 'e',
+                  alternates: [
+                    KeyAlternate(
+                      action: KeyboardAction.character('1'),
+                      label: '1',
+                    ),
+                  ],
+                ),
               ],
-            ),
+            ]),
           },
         ),
       );
@@ -339,27 +336,24 @@ void main() {
         focus: const KeyboardFocusTheme(highlightColor: Color(0xFF222222)),
       );
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'pointer-focus',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.character('e'),
-                    label: 'e',
-                    alternates: [
-                      KeyAlternate(
-                        action: KeyboardAction.character('1'),
-                        label: '1',
-                      ),
-                    ],
-                  ),
-                ],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.character('e'),
+                  label: 'e',
+                  alternates: [
+                    KeyAlternate(
+                      action: KeyboardAction.character('1'),
+                      label: '1',
+                    ),
+                  ],
+                ),
               ],
-            ),
+            ]),
           },
         ),
       );
@@ -407,27 +401,24 @@ void main() {
   group('uppercase labels follow the inserted text', () {
     testWidgets('character corner hint uppercases after shift', (tester) async {
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'hint-character',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.character('e'),
-                    label: 'e',
-                    alternates: [
-                      KeyAlternate(
-                        action: KeyboardAction.character('é'),
-                        label: 'é',
-                      ),
-                    ],
-                  ),
-                ],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.character('e'),
+                  label: 'e',
+                  alternates: [
+                    KeyAlternate(
+                      action: KeyboardAction.character('é'),
+                      label: 'é',
+                    ),
+                  ],
+                ),
               ],
-            ),
+            ]),
           },
         ),
       );
@@ -438,7 +429,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      controller.tapKey(const KeyDefinition(action: KeyboardAction.shift()));
+      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
 
       expect(controller.isUpperCase, isTrue);
@@ -484,27 +475,24 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'hint',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.character('e'),
-                    label: 'e',
-                    alternates: [
-                      KeyAlternate(
-                        action: KeyboardAction.macro('gmail.com'),
-                        label: 'gmail.com',
-                      ),
-                    ],
-                  ),
-                ],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.character('e'),
+                  label: 'e',
+                  alternates: [
+                    KeyAlternate(
+                      action: KeyboardAction.macro('gmail.com'),
+                      label: 'gmail.com',
+                    ),
+                  ],
+                ),
               ],
-            ),
+            ]),
           },
         ),
       );
@@ -515,7 +503,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      controller.tapKey(const KeyDefinition(action: KeyboardAction.shift()));
+      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
 
       expect(find.text('gmail.com'), findsOneWidget);
@@ -630,7 +618,7 @@ void main() {
       final manager = tester.state<PopupOverlayManagerState>(
         find.byType(PopupOverlayManager),
       );
-      const owner = KeyDefinition(action: KeyboardAction.character('e'));
+      const owner = KeyBinding(action: KeyboardAction.character('e'));
       final many = List<KeyAlternate>.generate(
         5,
         (i) =>
@@ -690,7 +678,7 @@ void main() {
       final manager = tester.state<PopupOverlayManagerState>(
         find.byType(PopupOverlayManager),
       );
-      const owner = KeyDefinition(action: KeyboardAction.character('e'));
+      const owner = KeyBinding(action: KeyboardAction.character('e'));
       manager.showAlternatePopup(
         owner: owner,
         alternates: const [
@@ -721,31 +709,28 @@ void main() {
     ) async {
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'semantic',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.character('e'),
-                    label: 'e',
-                    alternates: [
-                      KeyAlternate(
-                        action: KeyboardAction.character('1'),
-                        label: '1',
-                      ),
-                      KeyAlternate(
-                        action: KeyboardAction.character('2'),
-                        label: '2',
-                      ),
-                    ],
-                  ),
-                ],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.character('e'),
+                  label: 'e',
+                  alternates: [
+                    KeyAlternate(
+                      action: KeyboardAction.character('1'),
+                      label: '1',
+                    ),
+                    KeyAlternate(
+                      action: KeyboardAction.character('2'),
+                      label: '2',
+                    ),
+                  ],
+                ),
               ],
-            ),
+            ]),
           },
         ),
         onKeyEvent: taps.add,
@@ -786,31 +771,28 @@ void main() {
   ) async {
     final selected = <int>[];
     final controller = LayeredKeyboardController(
-      keymap: const KeyboardKeymap(
+      keymap: KeyboardKeymap(
         name: 'barrier',
         defaultLayerName: 'default',
         layers: {
-          'default': KeyboardLayer(
-            name: 'default',
-            rows: [
-              [
-                KeyDefinition(
-                  action: KeyboardAction.character('e'),
-                  label: 'e',
-                  alternates: [
-                    KeyAlternate(
-                      action: KeyboardAction.character('1'),
-                      label: '1',
-                    ),
-                    KeyAlternate(
-                      action: KeyboardAction.character('2'),
-                      label: '2',
-                    ),
-                  ],
-                ),
-              ],
+          'default': KeyboardLayer.rows('default', [
+            [
+              const KeyBinding(
+                action: KeyboardAction.character('e'),
+                label: 'e',
+                alternates: [
+                  KeyAlternate(
+                    action: KeyboardAction.character('1'),
+                    label: '1',
+                  ),
+                  KeyAlternate(
+                    action: KeyboardAction.character('2'),
+                    label: '2',
+                  ),
+                ],
+              ),
             ],
-          ),
+          ]),
         },
       ),
     );
@@ -830,7 +812,7 @@ void main() {
       find.byType(PopupOverlayManager),
     );
     manager.showAlternatePopup(
-      owner: const KeyDefinition(action: KeyboardAction.character('e')),
+      owner: const KeyBinding(action: KeyboardAction.character('e')),
       alternates: const [
         KeyAlternate(action: KeyboardAction.character('1'), label: '1'),
         KeyAlternate(action: KeyboardAction.character('2'), label: '2'),
@@ -914,7 +896,7 @@ void main() {
   });
 
   group('accessible alternate selection end-to-end', () {
-    const alternateOwner = KeyDefinition(
+    const alternateOwner = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
       alternates: [
@@ -1040,7 +1022,7 @@ void main() {
       );
       await tester.pump();
 
-      const owner = KeyDefinition(
+      const owner = KeyBinding(
         action: KeyboardAction.character('a'),
         alternates: [
           KeyAlternate(action: KeyboardAction.character('1'), label: 'One'),
