@@ -478,10 +478,154 @@ void main() {
 
       expect(
         find.byType(SingleChildScrollView),
-        findsNothing,
-        reason: 'a layer without pinned rows keeps the old rendering',
+        findsOneWidget,
+        reason: 'the key area keeps one tree shape across layers',
       );
       expect(tester.getRect(_key('pin')), isNot(pinned));
+    });
+
+    testWidgets('the scrolling grid leaves the primary controller alone', (
+      tester,
+    ) async {
+      final primary = ScrollController();
+      addTearDown(primary.dispose);
+      final controller = LayeredKeyboardController(keymap: _pinnedKeymap());
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => PrimaryScrollController(
+            controller: primary,
+            child: MediaQuery(
+              data: MediaQuery.of(context),
+              child: Overlay.wrap(
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: ListView(children: const [SizedBox(height: 2000)]),
+                    ),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SizedBox(
+                        width: 400,
+                        height: 150,
+                        child: LayeredKeyboard(
+                          controller: controller,
+                          theme: KeyboardThemes.gboardLight,
+                          feedback: KeyboardFeedback.none,
+                          height: 150,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        primary.positions,
+        hasLength(1),
+        reason: 'only the primary ListView uses the inherited controller',
+      );
+    });
+
+    testWidgets('a held key keeps repeating across a pinned change', (
+      tester,
+    ) async {
+      final keymap = KeyboardKeymap(
+        name: 'two',
+        defaultLayerName: 'one',
+        layers: {
+          'one': KeyboardLayer.rows('one', const [
+            _row0,
+            _row1,
+            _row2,
+            [_pin],
+          ], pinnedRowCount: 1),
+          'two': KeyboardLayer.rows('two', const [
+            _row0,
+            _row1,
+            _row2,
+            [_pin],
+          ]),
+        },
+      );
+      final harness = await _pump(tester, keymap);
+      final gesture = await tester.startGesture(
+        tester.getCenter(_key('del')),
+        pointer: 61,
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
+      expect(repeats, greaterThan(0));
+
+      harness.controller.switchLayer('two');
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        harness.count(LayeredKeyboardEventType.keyRepeat),
+        greaterThan(repeats),
+        reason: 'the held key kept its element and its repeat',
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a held key keeps repeating when the grid starts to scroll', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(keymap: _pinnedKeymap());
+      addTearDown(controller.dispose);
+      Future<void> pumpHeight(double height) => pumpHosted(
+        tester,
+        LayeredKeyboard(
+          controller: controller,
+          theme: KeyboardThemes.gboardLight,
+          feedback: KeyboardFeedback.none,
+          height: height,
+        ),
+        width: 400,
+      );
+      final harness = KeyboardHarness(controller);
+      await pumpHeight(300);
+      expect(
+        tester
+            .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
+            .physics,
+        isA<NeverScrollableScrollPhysics>(),
+        reason: 'the grid fits at this height',
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(_key('del')),
+        pointer: 62,
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
+      expect(repeats, greaterThan(0));
+
+      await pumpHeight(80);
+      expect(
+        tester
+            .widget<SingleChildScrollView>(find.byType(SingleChildScrollView))
+            .physics,
+        isNot(isA<NeverScrollableScrollPhysics>()),
+        reason: 'the grid scrolls at this height',
+      );
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        harness.count(LayeredKeyboardEventType.keyRepeat),
+        greaterThan(repeats),
+        reason: 'a grid that starts to scroll keeps the held key',
+      );
+      await gesture.up();
+      await tester.pumpAndSettle();
     });
 
     testWidgets('a press across a layer change releases once', (tester) async {

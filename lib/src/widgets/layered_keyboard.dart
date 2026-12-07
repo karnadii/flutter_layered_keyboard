@@ -587,93 +587,84 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           );
                           final definitions = layer.bindings;
                           final currentLayout = layout!;
-                          if (currentLayout.pinnedUnits <= 0) {
-                            final resolution = _geometryCache.resolve(
-                              currentLayout,
-                              metrics,
-                            );
-                            return KeyboardBody(
-                              size: resolution.size,
-                              geometry: resolution.geometry,
-                              definitions: definitions,
-                              keyBuilder: widget.keyBuilder,
-                            );
-                          }
-
                           final split = _geometryCache.resolveSplit(
                             currentLayout,
                             metrics,
                           );
-                          Widget scrolling = KeyboardBody(
-                            size: split.scrolling.size,
-                            geometry: split.scrolling.geometry,
-                            definitions: definitions,
-                            keyBuilder: widget.keyBuilder,
-                          );
-                          // A grid that fits keeps its plain keys and
-                          // gestures; only a grid that can move gets a
-                          // scrollable, whose drags must not type.
-                          if (split.scrolling.size.height >
-                              split.scrollingViewportHeight) {
-                            scrolling =
-                                NotificationListener<ScrollNotification>(
-                                  onNotification: (notification) {
-                                    if (notification
-                                        is ScrollStartNotification) {
-                                      final details = notification.dragDetails;
-                                      if (details != null &&
-                                          notification.metrics.maxScrollExtent >
-                                              0) {
-                                        final pointer = _gridPointerAt(
-                                          details.globalPosition,
-                                        );
-                                        if (pointer != null) {
-                                          _keyPressOwner.cancelForScroll(
-                                            pointer,
-                                          );
-                                        }
+                          final bool canScroll =
+                              split.scrolling.size.height >
+                              split.scrollingViewportHeight;
+                          // A key's widget must survive a change of pinned rows
+                          // or of whether the grid fits, or a press under it is
+                          // lost. Every layer therefore builds the same tree;
+                          // only the physics and the sizes differ.
+                          final scrolling =
+                              NotificationListener<ScrollNotification>(
+                                onNotification: (notification) {
+                                  if (notification is ScrollStartNotification) {
+                                    final details = notification.dragDetails;
+                                    if (details != null &&
+                                        notification.metrics.maxScrollExtent >
+                                            0) {
+                                      final pointer = _gridPointerAt(
+                                        details.globalPosition,
+                                      );
+                                      if (pointer != null) {
+                                        _keyPressOwner.cancelForScroll(pointer);
                                       }
                                     }
-                                    // The keyboard's scrolling is private: a
-                                    // host scroll view must not dismiss its
-                                    // field or react to it.
-                                    return true;
-                                  },
-                                  child: SingleChildScrollView(
-                                    child: Listener(
-                                      behavior: HitTestBehavior.translucent,
-                                      onPointerDown: (event) =>
-                                          _gridPointerPositions[event.pointer] =
-                                              event.position,
-                                      onPointerMove: (event) =>
-                                          _gridPointerPositions[event.pointer] =
-                                              event.position,
-                                      onPointerUp: (event) =>
-                                          _gridPointerPositions.remove(
-                                            event.pointer,
-                                          ),
-                                      onPointerCancel: (event) =>
-                                          _gridPointerPositions.remove(
-                                            event.pointer,
-                                          ),
-                                      child: scrolling,
+                                  }
+                                  // The keyboard's scrolling is private: a
+                                  // host scroll view must not dismiss its
+                                  // field or react to it.
+                                  return true;
+                                },
+                                child: SingleChildScrollView(
+                                  primary: false,
+                                  physics: canScroll
+                                      ? null
+                                      : const NeverScrollableScrollPhysics(),
+                                  child: Listener(
+                                    behavior: HitTestBehavior.translucent,
+                                    onPointerDown: (event) =>
+                                        _gridPointerPositions[event.pointer] =
+                                            event.position,
+                                    onPointerMove: (event) =>
+                                        _gridPointerPositions[event.pointer] =
+                                            event.position,
+                                    onPointerUp: (event) =>
+                                        _gridPointerPositions.remove(
+                                          event.pointer,
+                                        ),
+                                    onPointerCancel: (event) =>
+                                        _gridPointerPositions.remove(
+                                          event.pointer,
+                                        ),
+                                    child: KeyboardBody(
+                                      size: split.scrolling.size,
+                                      geometry: split.scrolling.geometry,
+                                      definitions: definitions,
+                                      keyBuilder: widget.keyBuilder,
                                     ),
                                   ),
-                                );
-                          }
+                                ),
+                              );
                           return Padding(
                             padding: EdgeInsets.only(
-                              top: metrics.padding.top,
-                              bottom: metrics.padding.bottom,
+                              top: currentLayout.pinnedUnits > 0
+                                  ? metrics.padding.top
+                                  : 0,
+                              bottom: currentLayout.pinnedUnits > 0
+                                  ? metrics.padding.bottom
+                                  : 0,
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (split.scrollingViewportHeight > 0)
-                                  SizedBox(
-                                    height: split.scrollingViewportHeight,
-                                    child: scrolling,
-                                  ),
+                                SizedBox(
+                                  height: split.scrollingViewportHeight,
+                                  child: scrolling,
+                                ),
                                 if (split.pinned.size.height > 0)
                                   KeyboardBody(
                                     size: split.pinned.size,
@@ -698,9 +689,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           child: FocusTraversalGroup(
                             child: Listener(
                               onPointerMove: _keyPressOwner.handlePointerMove,
-                              onPointerUp: _keyPressOwner.handlePointerUp,
-                              onPointerCancel:
-                                  _keyPressOwner.handlePointerCancel,
+                              onPointerUp: (event) {
+                                _gridPointerPositions.remove(event.pointer);
+                                _keyPressOwner.handlePointerUp(event);
+                              },
+                              onPointerCancel: (event) {
+                                _gridPointerPositions.remove(event.pointer);
+                                _keyPressOwner.handlePointerCancel(event);
+                              },
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
