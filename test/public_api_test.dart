@@ -30,6 +30,7 @@ void main() {
 
     expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
+    expect(const KeyId('space'), const KeyId('space'));
   });
 
   test('every built-in keymap starts on a layer it defines', () {

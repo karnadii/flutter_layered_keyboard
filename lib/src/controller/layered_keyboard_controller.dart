@@ -803,14 +803,23 @@ class LayeredKeyboardController extends ChangeNotifier {
     KeyDefinition topCell,
   ) {
     // A key with an id is found by id, so layers may arrange rows differently.
-    final id = topCell.id;
+    final explicitId = topCell.id != null;
+    var id = topCell.id;
     for (var i = layers.length - 2; i >= 0; i--) {
       final lower = _keymap.layers[layers[i]];
       if (lower == null) continue;
       final candidate = id == null
           ? _keyAt(lower, rowIdx, colIdx)
           : _keyWithId(lower, id);
-      if (candidate == null || candidate.action is TransparentAction) continue;
+      if (candidate == null) continue;
+      if (candidate.action is TransparentAction) {
+        // A lower layer may redirect this slot to another id.
+        id = candidate.id ?? id;
+        continue;
+      }
+      // An explicit id takes the slot's width; a positional match keeps the
+      // width of the key it shows.
+      if (explicitId) return candidate.copyWith(flex: topCell.flex);
       if (topCell.flex != 1.0 && candidate.flex != topCell.flex) {
         return candidate.copyWith(flex: topCell.flex);
       }
@@ -826,10 +835,12 @@ class LayeredKeyboardController extends ChangeNotifier {
     return keys[col];
   }
 
+  /// The first key of [layer] with [id], in reading order. Transparent keys are
+  /// skipped, so a match never hides a real key further along the layer.
   static KeyDefinition? _keyWithId(KeyboardLayer layer, KeyId id) {
     for (final row in layer.rows) {
       for (final key in row) {
-        if (key.id == id) return key;
+        if (key.id == id && key.action is! TransparentAction) return key;
       }
     }
     return null;
