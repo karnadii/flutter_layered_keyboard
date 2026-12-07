@@ -139,6 +139,30 @@ void main() {
 
       expect(layout.validate, throwsArgumentError);
     });
+
+    test('rejects non-finite flex and units', () {
+      for (final child in <LayoutChild>[
+        const LayoutChild.flex(KeySlot(KeyId('a')), double.infinity),
+        const LayoutChild.flex(KeySlot(KeyId('a')), double.nan),
+        const LayoutChild.fixed(KeySlot(KeyId('a')), double.infinity),
+        const LayoutChild.fixed(KeySlot(KeyId('a')), double.nan),
+      ]) {
+        final layout = KeyboardLayout('non-finite', RowNode([child]));
+        expect(layout.validate, throwsArgumentError, reason: '$child');
+      }
+    });
+
+    test('accepts very large finite flex and units', () {
+      const layout = KeyboardLayout(
+        'large',
+        RowNode([
+          LayoutChild.flex(KeySlot(KeyId('a')), 1e300),
+          LayoutChild.fixed(KeySlot(KeyId('b')), 1e300),
+        ]),
+      );
+
+      expect(layout.validate, returnsNormally);
+    });
   });
 
   group('LayoutNode', () {

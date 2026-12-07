@@ -165,13 +165,13 @@ void main() {
     );
   });
 
-  testWidgets('a large flex is clamped to 10000', (tester) async {
+  testWidgets('a large flex keeps its ratio', (tester) async {
     await pumpKeyboard(tester, secondFlex: 100000, keyBuilder: plainBuilder);
 
-    // (100000 * 1000) is clamped down to the maximum flex of 10000.
+    // The weight is not capped, so the split follows it exactly.
     expect(
       slotWidth(tester, 'a') / slotWidth(tester, 'b'),
-      closeTo(0.1, 0.001),
+      closeTo(1 / 100000, 1e-9),
     );
   });
 

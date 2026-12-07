@@ -76,8 +76,8 @@ class KeyboardLayout {
   /// Checks the trees, throwing an [ArgumentError] when one is invalid.
   ///
   /// It rejects a key id that appears twice, in one tree or across both, a
-  /// grid cell outside its grid, two grid cells that overlap, a negative fixed
-  /// size and a non-positive flex.
+  /// grid cell outside its grid, two grid cells that overlap, a negative or
+  /// non-finite fixed size and a non-positive or non-finite flex.
   void validate() {
     final seenIds = <KeyId>{};
     _validateTree(root, seenIds);
@@ -107,18 +107,18 @@ class KeyboardLayout {
                 'A child needs exactly one of flex and units',
               );
             }
-            if (flex != null && flex <= 0) {
+            if (flex != null && (!flex.isFinite || flex <= 0)) {
               throw ArgumentError.value(
                 flex,
                 'layout "$id"',
-                'Flex must be greater than zero',
+                'Flex must be finite and greater than zero',
               );
             }
-            if (units != null && units < 0) {
+            if (units != null && (!units.isFinite || units < 0)) {
               throw ArgumentError.value(
                 units,
                 'layout "$id"',
-                'Fixed units must not be negative',
+                'Fixed units must be finite and not negative',
               );
             }
           }

@@ -103,6 +103,32 @@ void main() {
       expect(geometry[_c]!.hitBounds, const Rect.fromLTWH(100, 0, 100, 200));
     });
 
+    test('keeps the ratio of large flex weights', () {
+      final geometry = _resolve(
+        const RowNode([
+          LayoutChild.flex(KeySlot(_a), 20),
+          LayoutChild.flex(KeySlot(_b), 1),
+        ]),
+        width: 210,
+      );
+
+      expect(geometry[_a]!.hitBounds.width, closeTo(200, 1e-9));
+      expect(geometry[_b]!.hitBounds.width, closeTo(10, 1e-9));
+    });
+
+    test('resolves very large finite flex weights', () {
+      final geometry = _resolve(
+        const RowNode([
+          LayoutChild.flex(KeySlot(_a), 1e300),
+          LayoutChild.flex(KeySlot(_b), 1),
+        ]),
+        width: 400,
+      );
+
+      expect(geometry[_a]!.hitBounds.width, closeTo(400, 1e-9));
+      expect(geometry[_b]!.hitBounds.width, greaterThanOrEqualTo(0));
+    });
+
     test('mixes fixed units with flex', () {
       final geometry = _resolve(
         const RowNode([
