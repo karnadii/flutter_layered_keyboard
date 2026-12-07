@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/key_alternate.dart';
 import '../models/key_definition.dart';
+import '../models/key_id.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
@@ -801,19 +802,51 @@ class LayeredKeyboardController extends ChangeNotifier {
     int colIdx,
     KeyDefinition topCell,
   ) {
+    // A key with an id is found by id, so layers may arrange rows differently.
+    var id = topCell.id;
+    // The width to apply once an id decides the key. An explicit id keeps the
+    // slot's width; a redirect keeps the width of the key that redirected.
+    double? slotFlex = id == null ? null : topCell.flex;
     for (var i = layers.length - 2; i >= 0; i--) {
       final lower = _keymap.layers[layers[i]];
-      if (lower == null || rowIdx >= lower.rows.length) continue;
-      final lowerRow = lower.rows[rowIdx];
-      if (colIdx >= lowerRow.length) continue;
-      final candidate = lowerRow[colIdx];
-      if (candidate.action is TransparentAction) continue;
+      if (lower == null) continue;
+      final candidate = id == null
+          ? _keyAt(lower, rowIdx, colIdx)
+          : _keyWithId(lower, id);
+      if (candidate == null) continue;
+      if (candidate.action is TransparentAction) {
+        // A lower layer may redirect this slot to another id.
+        if (id == null && candidate.id != null) {
+          id = candidate.id;
+          slotFlex = topCell.flex != 1.0 ? topCell.flex : candidate.flex;
+        }
+        continue;
+      }
+      if (slotFlex != null) return candidate.copyWith(flex: slotFlex);
       if (topCell.flex != 1.0 && candidate.flex != topCell.flex) {
         return candidate.copyWith(flex: topCell.flex);
       }
       return candidate;
     }
     return KeyDefinition.noop(flex: topCell.flex);
+  }
+
+  static KeyDefinition? _keyAt(KeyboardLayer layer, int row, int col) {
+    if (row >= layer.rows.length) return null;
+    final keys = layer.rows[row];
+    if (col >= keys.length) return null;
+    return keys[col];
+  }
+
+  /// The first key of [layer] with [id], in reading order. Transparent keys are
+  /// skipped, so a match never hides a real key further along the layer.
+  static KeyDefinition? _keyWithId(KeyboardLayer layer, KeyId id) {
+    for (final row in layer.rows) {
+      for (final key in row) {
+        if (key.id == id && key.action is! TransparentAction) return key;
+      }
+    }
+    return null;
   }
 
   /// Makes [layerName] the base layer and clears toggled and sticky layers,

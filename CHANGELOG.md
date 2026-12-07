@@ -9,6 +9,10 @@
 - Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
   shown as text.
 - Double-space period is suppressed in obscured and non-prose fields.
+- `KeyId` names a logical key across layers. A transparent key with an id
+  falls through to the same id wherever it sits in the layer below; keys
+  without one still fall through by position. `space`, `enter`, `backspace` and
+  `shift` carry ids already.
 - Switching back from the device keyboard waits for its viewport inset to
   clear, so the app keyboard is laid out against the restored viewport instead
   of the shrunken one.

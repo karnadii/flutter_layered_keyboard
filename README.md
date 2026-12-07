@@ -244,6 +244,12 @@ shows the top one.
 | macro       | `KeyDefinition.macroSequence`  | Several actions from one tap         |
 | tri-layer   | `ConditionalLayer`             | A layer on while other layers are on |
 
+A transparent key falls through to the same position in the layer below. Give
+it an id, `KeyDefinition.transparent(id: KeyId('space'), flex: 5)`, to find the
+key with that id instead, so layers can arrange their rows differently; the
+slot's `flex` then sets the width. `space`, `enter`, `backspace` and `shift`
+have ids already, and any key can get one with `copyWith(id: ...)`.
+
 ## Writing a keymap
 
 ```dart
