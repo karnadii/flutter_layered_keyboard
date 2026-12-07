@@ -27,8 +27,7 @@ class KeyboardLayer {
     required this.name,
     this.layoutId,
     required this.bindings,
-    @internal this.layout,
-  });
+  }) : layout = null;
 
   /// Creates a layer from rows of keys, with a layout built from them.
   ///
@@ -89,17 +88,6 @@ class KeyboardLayer {
   @internal
   final KeyboardLayout? layout;
 
-  /// The first binding with [id], in slot order.
-  ///
-  /// It looks at [KeyBinding.id], not the slot ids of [bindings], so it finds
-  /// shared keys such as `space` in rows-built layers too.
-  KeyBinding? bindingForId(KeyId id) {
-    for (final binding in bindings.values) {
-      if (binding.id == id) return binding;
-    }
-    return null;
-  }
-
   /// A copy with the given fields replaced.
   ///
   /// Pointing a [KeyboardLayer.rows] layer at another [layoutId] drops the
@@ -109,7 +97,7 @@ class KeyboardLayer {
     String? layoutId,
     Map<KeyId, KeyBinding>? bindings,
   }) {
-    return KeyboardLayer(
+    return KeyboardLayer._(
       name: name ?? this.name,
       layoutId: layoutId ?? this.layoutId,
       bindings: bindings ?? this.bindings,
