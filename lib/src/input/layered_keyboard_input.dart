@@ -133,13 +133,14 @@ class LayeredKeyboardInput extends StatefulWidget {
   static LayeredKeyboardInputHandle? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_InputScope>()?.state;
 
-  /// The focused field as a [TextTarget], or null when no field is attached.
+  /// The focused field as a [ValueListenable] of [TextTarget]s, or null when
+  /// there is no [LayeredKeyboardInput] above [context].
   ///
-  /// Edits go through the field's [TextInputClient], so its formatters and
-  /// callbacks run. The target changes when another field is focused, and its
-  /// [TextTarget.externalChanges] reports edits made outside it. A host that
-  /// builds suggestions or a composer can use it without owning the field.
-  static TextTarget? textTargetOf(BuildContext context) =>
+  /// The value is null while no field is attached, and changes when a field is
+  /// focused, detached or loses the app keyboard. Edits go through the field's
+  /// [TextInputClient], so its formatters and callbacks run. A host that builds
+  /// suggestions or a composer can use it without owning the field.
+  static ValueListenable<TextTarget?>? textTargetOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_InputScope>()?.state._textTarget;
 
   static const DefaultKeymapResolver _resolver = DefaultKeymapResolver();
@@ -225,7 +226,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   TextInputClient? _client;
   // Kept after the field detaches, to draw the keyboard while it leaves.
   TextInputConfiguration? _configuration;
-  TextInputClientTarget? _textTarget;
+  TextInputClientTarget? _clientTarget;
+  final ValueNotifier<TextTarget?> _textTarget = ValueNotifier<TextTarget?>(
+    null,
+  );
   LayeredKeyboardInputOptions? _options;
   KeyboardKeymap? _fieldKeymap;
   TextEditingValue? _lastValue;
@@ -321,7 +325,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _slide.dispose();
     _visible.dispose();
     _height.dispose();
-    _textTarget?.dispose();
+    _setClientTarget(null);
+    _textTarget.value = null;
+    _textTarget.dispose();
     _ownController?.dispose();
     super.dispose();
   }
@@ -374,8 +380,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _installed = false;
     // A removed control hears nothing more, so let go of the field here.
     _client = null;
-    _textTarget?.dispose();
-    _textTarget = null;
+    _setClientTarget(null);
     _wanted = false;
     TextInput.restorePlatformInputControl();
     _whenIdle(_refreshVisibility);
@@ -434,10 +439,8 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _client = client;
     _configuration = configuration;
     _lastValue = null;
-    _textTarget?.dispose();
-    _textTarget = TextInputClientTarget(
-      client: client,
-      configuration: configuration,
+    _setClientTarget(
+      TextInputClientTarget(client: client, configuration: configuration),
     );
     _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
       configuration,
@@ -458,14 +461,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     // Detach also arrives for fields that used the device keyboard.
     if (!identical(_client, client)) return;
     _client = null;
-    _textTarget?.dispose();
-    _textTarget = null;
+    _setClientTarget(null);
   }
 
   void _updateConfiguration(TextInputConfiguration configuration) {
     if (_client == null) return;
     _configuration = configuration;
-    _textTarget?.updateConfiguration(configuration);
+    _clientTarget?.updateConfiguration(configuration);
     _whenIdle(() {
       setState(() => _applyKeymap(newField: false));
       _syncCapitalization();
@@ -473,10 +475,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   }
 
   void _setEditingState(TextEditingValue value) {
+    // Feed the target even while a key is applied: intent-driven changes such
+    // as a moved cursor, undo or select all never go through it. Its own write
+    // echoes are filtered there.
+    _clientTarget?.updateExternalValue(value);
     // While a key is applied, capitalization is the editor's job.
     if (_applying || value == _lastValue) return;
     _lastValue = value;
-    _textTarget?.updateExternalValue(value);
     _whenIdle(_syncCapitalization);
   }
 
@@ -546,7 +551,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         configuration: configuration,
         controller: controller,
         event: event,
-        target: _textTarget,
+        target: _clientTarget,
       );
     } finally {
       _applying = false;
@@ -645,6 +650,23 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         if (mounted) task();
       })
       ..ensureVisualUpdate();
+  }
+
+  // Keeps the published target in step with the attached field.
+  void _setClientTarget(TextInputClientTarget? target) {
+    final previous = _clientTarget;
+    if (identical(previous, target)) return;
+    _clientTarget = target;
+    previous?.dispose();
+    _publishTextTarget();
+  }
+
+  // Listeners must not run while the tree is being built.
+  void _publishTextTarget() {
+    _whenIdle(() {
+      if (!mounted) return;
+      _textTarget.value = _clientTarget;
+    });
   }
 
   // Layout.

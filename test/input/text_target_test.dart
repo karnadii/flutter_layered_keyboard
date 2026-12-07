@@ -7,6 +7,32 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_text_target.dart';
 
+/// Messages sent on the text input channel by a test.
+List<String> platformCalls = [];
+
+/// Attaches [client] as the current text input connection, so writes take the
+/// same path as in an app.
+TextInputConnection attachClient(
+  FakeTextInputClient client,
+  TextInputConfiguration configuration,
+) {
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(SystemChannels.textInput, (call) async {
+    platformCalls.add(call.method);
+    return null;
+  });
+  addTearDown(
+    () => messenger.setMockMethodCallHandler(SystemChannels.textInput, null),
+  );
+  final connection = TextInput.attach(client, configuration);
+  addTearDown(connection.close);
+  return connection;
+}
+
+/// A control that does nothing, so the platform control is not excluded.
+class _DummyControl with TextInputControl {}
+
 /// A field that keeps a value and records what the target sends it.
 class FakeTextInputClient with TextInputClient, DeltaTextInputClient {
   FakeTextInputClient(this._value);
@@ -254,6 +280,8 @@ void targetContractTests({
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('TextEditingControllerTarget', () {
     targetContractTests(
       create: (initial) {
@@ -327,12 +355,35 @@ void main() {
       expect(notifications, 1);
       expect(controller.text, 'ab');
     });
+
+    test('a disposed target is a no-op', () {
+      final controller = TextEditingController(text: 'ab');
+      addTearDown(controller.dispose);
+      final actions = <TextInputAction>[];
+      final target = TextEditingControllerTarget(
+        controller,
+        onAction: actions.add,
+      );
+      target.dispose();
+
+      target.commitText('X');
+      target.setComposing('Y');
+      target.finishComposing();
+      target.deleteSurrounding(1, 0);
+      target.replaceRange(const TextRange(start: 0, end: 1), 'Z');
+      target.performAction(TextInputAction.done);
+      target.batch(() => target.commitText('q'));
+
+      expect(controller.text, 'ab');
+      expect(actions, isEmpty);
+    });
   });
 
   group('TextInputClientTarget', () {
     targetContractTests(
       create: (initial) {
         final client = FakeTextInputClient(initial);
+        attachClient(client, const TextInputConfiguration());
         return TextInputClientTarget(
           client: client,
           configuration: const TextInputConfiguration(),
@@ -348,6 +399,7 @@ void main() {
       TextInputConfiguration configuration = const TextInputConfiguration(),
     }) {
       client = FakeTextInputClient(value ?? TextEditingValue.empty);
+      attachClient(client, configuration);
       final target = TextInputClientTarget(
         client: client,
         configuration: configuration,
@@ -361,6 +413,48 @@ void main() {
       target.commitText('hi');
       expect(client.currentTextEditingValue?.text, 'hi');
       expect(client.updates, hasLength(1));
+    });
+
+    test('a write also updates the platform control', () async {
+      final target = start();
+      TextInput.setInputControl(_DummyControl());
+      addTearDown(TextInput.restorePlatformInputControl);
+      target.commitText('a');
+      await pumpEventQueue();
+      expect(platformCalls, contains('TextInput.setEditingState'));
+    });
+
+    test('value follows the client when it changes outside', () {
+      final target = start(value: editing('ab', start: 2));
+      client.updateEditingValue(editing('abc', start: 1));
+      expect(target.value.text, 'abc');
+      expect(target.value.selection, const TextSelection.collapsed(offset: 1));
+    });
+
+    test('a batch starts from the client value', () {
+      final target = start(value: editing('ab', start: 2));
+      client.updateEditingValue(editing('abc', start: 3));
+      target.batch(() {
+        target.commitText('X');
+      });
+      expect(client.currentTextEditingValue?.text, 'abcX');
+    });
+
+    test('a disposed target is a no-op', () {
+      final target = start();
+      target.dispose();
+
+      target.commitText('X');
+      target.setComposing('Y');
+      target.finishComposing();
+      target.deleteSurrounding(1, 0);
+      target.replaceRange(const TextRange(start: 0, end: 1), 'Z');
+      target.performAction(TextInputAction.done);
+      target.batch(() => target.commitText('q'));
+
+      expect(client.currentTextEditingValue?.text, isEmpty);
+      expect(client.updates, isEmpty);
+      expect(client.performedAction, isNull);
     });
 
     test('hints come from the configuration', () {

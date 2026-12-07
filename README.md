@@ -212,11 +212,12 @@ adapters ship:
 - `TextEditingControllerTarget` edits a plain `TextEditingController`.
 - `TextInputClientTarget` edits the focused field of `LayeredKeyboardInput`
   through its `TextInputClient`, so the field's `inputFormatters`, `onChanged`
-  and other callbacks run and its controller is never written directly. Get it
-  with `LayeredKeyboardInput.textTargetOf(context)`.
+  and other callbacks run and its controller is never written directly.
+  `LayeredKeyboardInput.textTargetOf(context)` gives a
+  `ValueListenable<TextTarget?>` that follows focus changes.
 
 ```dart
-final target = LayeredKeyboardInput.textTargetOf(context);
+final target = LayeredKeyboardInput.textTargetOf(context)?.value;
 target?.setComposing('hello');
 target?.commitText('hello ');
 ```

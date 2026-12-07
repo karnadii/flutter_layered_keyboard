@@ -13,6 +13,11 @@ class _UpperCaseFormatter extends TextInputFormatter {
   ) => newValue.copyWith(text: newValue.text.toUpperCase());
 }
 
+/// The target of the only text field on screen.
+TextTarget focusedTarget(WidgetTester tester) =>
+    LayeredKeyboardInput.textTargetOf(tester.element(find.byType(TextField)))!
+        .value!;
+
 void main() {
   testWidgets('the focused field target runs formatters and callbacks', (
     tester,
@@ -30,9 +35,11 @@ void main() {
     );
     await focusField(tester);
 
-    final target = LayeredKeyboardInput.textTargetOf(
+    final listenable = LayeredKeyboardInput.textTargetOf(
       tester.element(find.byType(TextField)),
     );
+    expect(listenable, isNotNull);
+    final target = listenable!.value;
     expect(target, isNotNull);
 
     target!.commitText('abc');
@@ -48,9 +55,7 @@ void main() {
     final controller = TextEditingController();
     await tester.pumpWidget(inputApp(body: TextField(controller: controller)));
     await focusField(tester);
-    final target = LayeredKeyboardInput.textTargetOf(
-      tester.element(find.byType(TextField)),
-    )!;
+    final target = focusedTarget(tester);
     final seen = <String>[];
     target.externalChanges.listen((value) => seen.add(value.text));
 
@@ -65,9 +70,7 @@ void main() {
     final controller = TextEditingController();
     await tester.pumpWidget(inputApp(body: TextField(controller: controller)));
     await focusField(tester);
-    final target = LayeredKeyboardInput.textTargetOf(
-      tester.element(find.byType(TextField)),
-    )!;
+    final target = focusedTarget(tester);
     final seen = <String>[];
     target.externalChanges.listen((value) => seen.add(value.text));
 
@@ -84,13 +87,94 @@ void main() {
       inputApp(body: TextField(onSubmitted: submitted.add)),
     );
     await focusField(tester);
-    final target = LayeredKeyboardInput.textTargetOf(
-      tester.element(find.byType(TextField)),
-    )!;
+    final target = focusedTarget(tester);
 
     target.performAction(TextInputAction.done);
     await tester.pump();
 
     expect(submitted, ['']);
+  });
+
+  testWidgets('intent driven changes are external changes', (tester) async {
+    final controller = TextEditingController(text: 'ab');
+    await tester.pumpWidget(inputApp(body: TextField(controller: controller)));
+    await focusField(tester);
+    final target = focusedTarget(tester);
+    final seen = <TextEditingValue>[];
+    target.externalChanges.listen(seen.add);
+
+    final keyboardController = tester
+        .widget<LayeredKeyboard>(keyboard)
+        .controller;
+    keyboardController.tapKey(
+      const KeyDefinition(action: KeyboardAction.selectAll()),
+    );
+    await tester.pumpAndSettle();
+
+    expect(seen, isNotEmpty);
+    expect(
+      seen.last.selection,
+      const TextSelection(baseOffset: 0, extentOffset: 2),
+    );
+  });
+
+  testWidgets('a formatted write is not an external change', (tester) async {
+    final controller = TextEditingController();
+    await tester.pumpWidget(
+      inputApp(
+        body: TextField(
+          controller: controller,
+          inputFormatters: [_UpperCaseFormatter()],
+        ),
+      ),
+    );
+    await focusField(tester);
+    final target = focusedTarget(tester);
+    final seen = <TextEditingValue>[];
+    target.externalChanges.listen(seen.add);
+
+    target.commitText('abc');
+    await tester.pump();
+    await tester.pump();
+
+    expect(controller.text, 'ABC');
+    expect(seen, isEmpty);
+  });
+
+  testWidgets('the target listenable follows focus', (tester) async {
+    await tester.pumpWidget(
+      inputApp(
+        body: const Column(
+          children: [
+            TextField(key: Key('a')),
+            TextField(key: Key('b')),
+          ],
+        ),
+      ),
+    );
+    final listenable = LayeredKeyboardInput.textTargetOf(
+      tester.element(find.byKey(const Key('a'))),
+    )!;
+    expect(listenable.value, isNull);
+
+    await focusField(tester, find.byKey(const Key('a')));
+    final first = listenable.value;
+    expect(first, isNotNull);
+
+    await focusField(tester, find.byKey(const Key('b')));
+    expect(listenable.value, isNotNull);
+    expect(identical(listenable.value, first), isFalse);
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(listenable.value, isNull);
+  });
+
+  testWidgets('textTargetOf is null without an input', (tester) async {
+    await tester.pumpWidget(const SizedBox());
+    expect(
+      LayeredKeyboardInput.textTargetOf(tester.element(find.byType(SizedBox))),
+      isNull,
+    );
   });
 }
