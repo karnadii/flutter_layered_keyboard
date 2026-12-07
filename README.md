@@ -184,8 +184,8 @@ LayeredKeyboardInput(
 );
 ```
 
-`LayeredKeyboardInput.of(context)` gives `show`, `hide`, `isVisible` and
-`height`.
+`LayeredKeyboardInput.of(context)` gives `show`, `hide`, `isVisible`, `height`
+and `textTarget`.
 
 ## Driving a keyboard yourself
 
@@ -215,16 +215,18 @@ adapters ship:
 - `TextEditingControllerTarget` edits a plain `TextEditingController`.
 - `TextInputClientTarget` edits the focused field of `LayeredKeyboardInput`
   through its `TextInputClient`, so the field's `inputFormatters`, `onChanged`
-  and other callbacks run and its controller is never written directly.
-  `LayeredKeyboardInput.textTargetOf(context)` gives a
-  `ValueListenable<TextTarget?>` that follows focus changes, or null when there
-  is no `LayeredKeyboardInput` above the context.
+  and other callbacks run and its controller is never written directly. The
+  package owns it; get it from the input's handle instead of constructing it.
 
 ```dart
-final target = LayeredKeyboardInput.textTargetOf(context)?.value;
+final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
 target?.setComposing('hello');
 target?.commitText('hello ');
 ```
+
+The handle's `textTarget` is a `ValueListenable<TextTarget?>` that follows
+focus changes. `maybeOf` returns null when there is no `LayeredKeyboardInput`
+above the context.
 
 `TextTargetHints` describes the field: its input type, whether it is obscured,
 whether suggestions may learn from it and whether it wants autocorrect. An
@@ -256,6 +258,9 @@ final shift = composer.shiftFor(
 );
 if (shift != null) keyboardController.setShift(shift);
 ```
+
+Call `composer.dispose()` when you are done with it: it stops listening to the
+target, and a new target ends the old listener on its own.
 
 `TextInputHandler` and `LayeredKeyboardInput` run the same composer: pass the
 handler a `wordComposer:` and it applies to both a plain controller and the
@@ -493,10 +498,12 @@ Give `LayeredKeyboard` a height smaller than the rows and the grid scrolls in
 the space that is left, keeping its natural key height instead of shrinking.
 The pinned rows share the layer's bindings, scaled theme, feedback, focus
 order, press previews and alternates popups with the grid. A drag that scrolls
-types nothing, and only the finger that scrolls gives up its press: a key held
-by another finger, in a pinned row or elsewhere in the grid, keeps working. A
-tap, long press, key repeat and the spacebar trackpad still work. A layer
-without pinned rows renders exactly as before.
+types nothing, and only the finger that scrolls gives up its press, at once:
+its key stops looking pressed and a held layer pops without waiting for the
+lift. A key held by another finger, in a pinned row or elsewhere in the grid,
+keeps working. A tap, long press, key repeat and the spacebar trackpad still
+work. Every layer builds the same key tree, so a press survives a switch to or
+from pinned rows and between a grid that fits and one that scrolls.
 
 ## Toolbar
 
