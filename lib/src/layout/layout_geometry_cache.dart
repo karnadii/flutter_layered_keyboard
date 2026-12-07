@@ -15,6 +15,10 @@ class LayoutGeometryCache {
   LayoutMetrics? _metrics;
   LayoutResolution? _resolution;
 
+  KeyboardLayout? _splitLayout;
+  LayoutMetrics? _splitMetrics;
+  LayoutSplitResolution? _splitResolution;
+
   /// The keys and body size of [layout] for [metrics].
   ///
   /// Repeated calls with an equal layout and metrics return the same
@@ -28,6 +32,25 @@ class LayoutGeometryCache {
     _layout = layout;
     _metrics = metrics;
     _resolution = resolution;
+    return resolution;
+  }
+
+  /// The scrolling and pinned parts of [layout] for [metrics].
+  ///
+  /// Repeated calls with an equal layout and metrics return the same
+  /// [LayoutSplitResolution].
+  LayoutSplitResolution resolveSplit(
+    KeyboardLayout layout,
+    LayoutMetrics metrics,
+  ) {
+    final cached = _splitResolution;
+    if (cached != null && _splitLayout == layout && _splitMetrics == metrics) {
+      return cached;
+    }
+    final resolution = resolveLayoutSplit(layout, metrics);
+    _splitLayout = layout;
+    _splitMetrics = metrics;
+    _splitResolution = resolution;
     return resolution;
   }
 }

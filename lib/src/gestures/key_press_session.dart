@@ -138,6 +138,7 @@ class KeyPressSession {
   Duration? _lastMoveTimestamp;
 
   bool _pressInvalidated = false;
+  bool _suppressedByScroll = false;
   Offset? _pressStartPosition;
   bool _movedBeyondSlop = false;
 
@@ -216,6 +217,7 @@ class KeyPressSession {
     _cancelHoldTapTimer();
     _holdTapActivated = false;
     _pressInvalidated = false;
+    _suppressedByScroll = false;
     _keyUpEmitted = false;
     _deferredReleasePending = false;
     _pressStartPosition = position;
@@ -260,6 +262,8 @@ class KeyPressSession {
     // Without a key there is nothing to drag off or slide along: the press
     // only waits for its lift.
     if (!_isPressed || _host == null) return;
+    // A scroll owns this drag now: no swiping, trackpad or drag-off.
+    if (_suppressedByScroll) return;
 
     final start = _pressStartPosition;
     if (start != null && (event.position - start).distance > kTouchSlop) {
@@ -433,6 +437,30 @@ class KeyPressSession {
       host?.removePressPopup();
       host?.hideAlternatePopup(owner);
     });
+    _host?.updateVisuals();
+  }
+
+  /// A scroll took over the pointer: stop what this press would type.
+  ///
+  /// The session stays bound to its pointer and is released once when the
+  /// pointer lifts, so touch ownership is unchanged. A held layer or modifier
+  /// is still let go by that release.
+  void cancelForScroll() {
+    if (_keyUpEmitted || _suppressedByScroll) return;
+    _suppressedByScroll = true;
+    _suppressNextTap = true;
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _removeAlternatePopup();
+    _host?.removePressPopup();
+    _isLongPressing = false;
+    _highlightedAlternateIndex = -1;
+    if (_isSpacebarTrackpad) {
+      _isSpacebarTrackpad = false;
+      _spacebarTracker.reset();
+      _lastMoveTimestamp = null;
+    }
+    if (_backspaceTracker.isActivated) _backspaceTracker.reset();
     _host?.updateVisuals();
   }
 

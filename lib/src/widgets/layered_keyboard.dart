@@ -557,15 +557,73 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                 : null,
                             bodyUnits: bodyUnits,
                           );
-                          final resolution = _geometryCache.resolve(
-                            layout!,
+                          final definitions = layer.bindings;
+                          final currentLayout = layout!;
+                          if (currentLayout.pinnedUnits <= 0) {
+                            final resolution = _geometryCache.resolve(
+                              currentLayout,
+                              metrics,
+                            );
+                            return KeyboardBody(
+                              size: resolution.size,
+                              geometry: resolution.geometry,
+                              definitions: definitions,
+                              keyBuilder: widget.keyBuilder,
+                            );
+                          }
+
+                          final split = _geometryCache.resolveSplit(
+                            currentLayout,
                             metrics,
                           );
-                          return KeyboardBody(
-                            size: resolution.size,
-                            geometry: resolution.geometry,
-                            definitions: layer.bindings,
+                          Widget scrolling = KeyboardBody(
+                            size: split.scrolling.size,
+                            geometry: split.scrolling.geometry,
+                            definitions: definitions,
                             keyBuilder: widget.keyBuilder,
+                          );
+                          // A grid that fits keeps its plain keys and
+                          // gestures; only a grid that can move gets a
+                          // scrollable, whose drags must not type.
+                          if (split.scrolling.size.height >
+                              split.scrollingViewportHeight) {
+                            scrolling =
+                                NotificationListener<ScrollStartNotification>(
+                                  onNotification: (notification) {
+                                    if (notification.dragDetails != null &&
+                                        notification.metrics.maxScrollExtent >
+                                            0) {
+                                      _keyPressOwner.cancelForScroll();
+                                    }
+                                    return false;
+                                  },
+                                  child: SingleChildScrollView(
+                                    child: scrolling,
+                                  ),
+                                );
+                          }
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              top: metrics.padding.top,
+                              bottom: metrics.padding.bottom,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (split.scrollingViewportHeight > 0)
+                                  SizedBox(
+                                    height: split.scrollingViewportHeight,
+                                    child: scrolling,
+                                  ),
+                                if (split.pinned.size.height > 0)
+                                  KeyboardBody(
+                                    size: split.pinned.size,
+                                    geometry: split.pinned.geometry,
+                                    definitions: definitions,
+                                    keyBuilder: widget.keyBuilder,
+                                  ),
+                              ],
+                            ),
                           );
                         },
                       );

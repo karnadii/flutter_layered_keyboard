@@ -93,6 +93,10 @@ class LayoutResolution {
 /// [LayoutMetrics.height] instead sets the unit to `height / units`, and
 /// [LayoutMetrics.bodyUnits] replaces the layout's own unit count.
 ///
+/// This resolves [KeyboardLayout.root], the scrolling part. Use
+/// [resolveLayoutSplit] to resolve a layout with a
+/// [KeyboardLayout.pinnedRoot] as well.
+///
 /// The result is a pure function of its arguments: there is no ambient text
 /// direction, so a row always runs left to right. Keys are numbered by
 /// [KeyGeometry.focusOrder] in reading order.
@@ -121,6 +125,101 @@ Map<KeyId, KeyGeometry> resolveLayout(
 /// The body size [resolveLayout] uses for [layout] and [metrics].
 Size resolveLayoutSize(KeyboardLayout layout, LayoutMetrics metrics) =>
     resolveLayoutFully(layout, metrics).size;
+
+/// The resolved scrolling and pinned parts of a layout.
+@immutable
+class LayoutSplitResolution {
+  /// Creates a split resolution.
+  const LayoutSplitResolution({
+    required this.scrolling,
+    required this.pinned,
+    required this.scrollingViewportHeight,
+  });
+
+  /// The keys of [KeyboardLayout.root], laid out at their full height.
+  final LayoutResolution scrolling;
+
+  /// The keys of [KeyboardLayout.pinnedRoot], in their own coordinate space.
+  final LayoutResolution pinned;
+
+  /// The visible height of the scrolling part.
+  ///
+  /// [scrolling] is at least this tall; it is taller when the grid scrolls.
+  final double scrollingViewportHeight;
+}
+
+/// Resolves [layout] into its scrolling and pinned parts.
+///
+/// [metrics] describes the whole key area. The pinned part keeps its natural
+/// height at the bottom of the area. The scrolling part gets what is left and,
+/// when that is more than it needs, grows into it; when it is less, the part
+/// keeps its natural height and scrolls inside
+/// [LayoutSplitResolution.scrollingViewportHeight].
+///
+/// Without a [KeyboardLayout.pinnedRoot] it is [resolveLayoutFully] with an
+/// empty pinned part, so nothing about the scrolling part changes.
+LayoutSplitResolution resolveLayoutSplit(
+  KeyboardLayout layout,
+  LayoutMetrics metrics,
+) {
+  final pinnedRoot = layout.pinnedRoot;
+  if (pinnedRoot == null) {
+    final scrolling = resolveLayoutFully(layout, metrics);
+    return LayoutSplitResolution(
+      scrolling: scrolling,
+      pinned: const LayoutResolution(
+        geometry: <KeyId, KeyGeometry>{},
+        size: Size.zero,
+      ),
+      scrollingViewportHeight: scrolling.size.height,
+    );
+  }
+
+  final padding = metrics.padding;
+  final unit = metrics.unitHeight;
+  final scrollUnits = layout.intrinsicUnits;
+  final pinnedUnits = layout.pinnedUnits;
+  final contentHeight = metrics.height != null
+      ? math.max(0.0, metrics.height! - padding.vertical)
+      : (metrics.bodyUnits ?? (scrollUnits + pinnedUnits)) * unit;
+
+  final pinnedHeight = math.min(pinnedUnits * unit, contentHeight);
+  final viewportHeight = contentHeight - pinnedHeight;
+  final naturalScrollHeight = scrollUnits * unit;
+  final scrollHeight = viewportHeight >= naturalScrollHeight
+      ? viewportHeight
+      : naturalScrollHeight;
+
+  final horizontalPadding = EdgeInsets.only(
+    left: padding.left,
+    right: padding.right,
+  );
+  return LayoutSplitResolution(
+    scrolling: resolveLayoutFully(
+      KeyboardLayout(layout.id, layout.root),
+      LayoutMetrics(
+        width: metrics.width,
+        unitHeight: unit,
+        height: scrollHeight,
+        bodyUnits: scrollUnits,
+        keyGap: metrics.keyGap,
+        padding: horizontalPadding,
+      ),
+    ),
+    pinned: resolveLayoutFully(
+      KeyboardLayout(layout.id, pinnedRoot),
+      LayoutMetrics(
+        width: metrics.width,
+        unitHeight: unit,
+        height: pinnedHeight,
+        bodyUnits: pinnedUnits,
+        keyGap: metrics.keyGap,
+        padding: horizontalPadding,
+      ),
+    ),
+    scrollingViewportHeight: viewportHeight,
+  );
+}
 
 class _LayoutResolver {
   _LayoutResolver(this._layout, this._metrics) {

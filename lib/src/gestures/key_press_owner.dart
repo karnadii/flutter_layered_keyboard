@@ -51,6 +51,16 @@ class KeyPressOwner {
     _sessions[event.pointer]?.handlePointerCancel(event);
   }
 
+  /// Stops what the presses would type because a key area started scrolling.
+  ///
+  /// Every pointer keeps its session and still gets exactly one release when
+  /// it lifts; the presses stop repeating, tracking and showing popups.
+  void cancelForScroll() {
+    for (final session in sessions) {
+      session.cancelForScroll();
+    }
+  }
+
   void _remove(KeyPressSession session) {
     _sessions.removeWhere((_, held) => identical(held, session));
   }

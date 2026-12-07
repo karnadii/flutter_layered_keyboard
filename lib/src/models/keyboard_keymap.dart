@@ -86,13 +86,14 @@ class KeyboardKeymap {
   KeyboardLayout? layoutFor(String? layoutId) =>
       layouts[layoutId ?? resolvedDefaultLayoutId];
 
-  /// The height of the tallest layout, in row units.
+  /// The height of the tallest layout, in row units, pinned rows included.
   ///
   /// It is the keymap-wide height: a keyboard sized to it never resizes when
   /// it switches layers. Zero when the keymap has no layouts.
   double get bodyUnits => layouts.values.fold(
     0.0,
-    (tallest, layout) => math.max(tallest, layout.intrinsicUnits),
+    (tallest, layout) =>
+        math.max(tallest, layout.intrinsicUnits + layout.pinnedUnits),
   );
 
   /// The layer named [defaultLayerName], or the first layer if there is none.

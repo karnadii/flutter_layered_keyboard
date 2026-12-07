@@ -44,8 +44,17 @@ class KeyboardLayer {
   /// Shift on each side; the first real key in reading order wins.
   ///
   /// The layout is named after [name]. `KeyboardKeymap` collects it.
-  factory KeyboardLayer.rows(String name, List<List<RowItem>> rows) {
-    final built = buildRowsLayout(name, rows);
+  ///
+  /// [pinnedRowCount] keeps that many rows at the bottom, outside the part
+  /// that scrolls when the keyboard is too short for it. They share the
+  /// layer's bindings, theme, popups and touch ownership with the rest. Zero
+  /// pins nothing and builds the same layout as before.
+  factory KeyboardLayer.rows(
+    String name,
+    List<List<RowItem>> rows, {
+    int pinnedRowCount = 0,
+  }) {
+    final built = buildRowsLayout(name, rows, pinnedRowCount: pinnedRowCount);
     return KeyboardLayer._(
       name: name,
       layoutId: name,

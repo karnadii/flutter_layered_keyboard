@@ -135,6 +135,13 @@ a field, supply a keymap in `LayeredKeyboardInputOptions`.
   `ValueListenable<Set<KeyBinding>>` of the keys that are down. It follows
   touches, focus activation, semantics and direct calls, and standalone
   `LayeredKeyboardKey`s under `LayeredKeyboardHost` share it with the keyboard.
+- Pinned rows: `KeyboardLayer.rows(..., pinnedRowCount: n)`, or
+  `pinnedRoot` on a `KeyboardLayout`, keeps rows fixed below a key grid that
+  scrolls when the keyboard is too short. Pinned rows share the controller,
+  theme scaling, feedback, focus navigation, press previews and alternates
+  popups with the grid; a drag that scrolls types nothing, while taps, long
+  presses, key repeat and the spacebar trackpad still work. Layers without
+  pinned rows render as before.
 - Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
   shown as text.
 

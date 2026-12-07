@@ -464,9 +464,37 @@ final keymap = KeyboardKeymap(
 ```
 
 A slot without a binding is empty space. `KeyboardKeymap.bodyUnits` is the
-height of the tallest layout, in row units. `LayeredKeyboardInput` sizes its
-keyboard to it, so switching layers never resizes; `LayeredKeyboard.bodyUnits`
-overrides it.
+height of the tallest layout, in row units, pinned rows included.
+`LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
+resizes; `LayeredKeyboard.bodyUnits` overrides it.
+
+### Pinned rows
+
+Action rows can stay at the bottom while the key grid above them scrolls.
+Pass `pinnedRowCount` to `KeyboardLayer.rows`, or `pinnedRoot` to a
+`KeyboardLayout` you write yourself:
+
+```dart
+final mathLayers = KeyboardKeymap(
+  name: 'math',
+  defaultLayerName: 'symbols',
+  layers: {
+    'symbols': KeyboardLayer.rows('symbols', [
+      [KeyBinding.char('1'), KeyBinding.char('2')],
+      [KeyBinding.char('+'), KeyBinding.char('-')],
+      // Stays at the bottom while the rows above scroll.
+      [KeyBinding.backspace(), KeyBinding.enter()],
+    ], pinnedRowCount: 1),
+  },
+);
+```
+
+Give `LayeredKeyboard` a height smaller than the rows and the grid scrolls in
+the space that is left, keeping its natural key height instead of shrinking.
+The pinned rows share the layer's bindings, scaled theme, feedback, focus
+order, press previews and alternates popups with the grid. A drag that scrolls
+types nothing; a tap, long press, key repeat and the spacebar trackpad still
+work. A layer without pinned rows renders exactly as before.
 
 ## Toolbar
 
