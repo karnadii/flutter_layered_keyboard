@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../icons/keyboard_icons.dart';
 import '../theme/keyboard_theme.dart';
 import 'key_alternate.dart';
+import 'key_id.dart';
 import 'key_label_builder.dart';
 import 'key_role.dart';
 import 'keyboard_action.dart';
@@ -44,10 +45,14 @@ class KeyDefinition {
     this.showLongPressSemantics,
     this.releaseWithoutMovingTypesKey = false,
     this.enableBackspaceWordSwipe = true,
+    this.id,
   }) : assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a slot that shows the key of the layer below (`&trans`).
-  const KeyDefinition.transparent({this.flex = 1.0})
+  ///
+  /// With [id], the key below is found by id instead of by position, so the
+  /// layers may arrange their rows differently.
+  const KeyDefinition.transparent({this.flex = 1.0, this.id})
     : action = const KeyboardAction.transparent(),
       label = '',
       icon = null,
@@ -88,6 +93,7 @@ class KeyDefinition {
       showLongPressSemantics = null,
       releaseWithoutMovingTypesKey = false,
       enableBackspaceWordSwipe = true,
+      id = null,
       assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates an empty space in a row.
@@ -110,6 +116,7 @@ class KeyDefinition {
       showLongPressSemantics = null,
       releaseWithoutMovingTypesKey = false,
       enableBackspaceWordSwipe = true,
+      id = null,
       assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a Shift key.
@@ -133,6 +140,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = const KeyId('shift'),
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a Backspace key.
@@ -156,6 +164,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = const KeyId('backspace'),
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates an Enter key.
@@ -179,6 +188,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = const KeyId('enter'),
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a spacebar.
@@ -202,6 +212,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = const KeyId('space'),
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a key that types [value].
@@ -233,6 +244,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a key that switches to [layerName] (`&to`).
@@ -258,6 +270,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a key that shows [layerName] while held (`&mo`).
@@ -283,6 +296,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a key that turns [layerName] on and off (`&tog`).
@@ -308,6 +322,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a key that shows [layerName] for one key press (`&sl`).
@@ -333,6 +348,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a key that runs [tap] when tapped and [hold] when held, like
@@ -364,6 +380,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a Ctrl, Alt, Meta or Shift key.
@@ -388,6 +405,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a key that types all of [value].
@@ -413,6 +431,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// Creates a key that runs [actions] in order.
@@ -437,6 +456,7 @@ class KeyDefinition {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       id = null,
        assert(flex > 0, 'KeyDefinition.flex must be > 0');
 
   /// What the key does.
@@ -516,6 +536,10 @@ class KeyDefinition {
 
   /// Whether sliding left on a Backspace key deletes whole words.
   final bool enableBackspaceWordSwipe;
+
+  /// Names this key across layers, for transparent keys that fall through by
+  /// id instead of by position. Null falls through by position.
+  final KeyId? id;
 
   /// [role], or the role that suits [action].
   KeyRole get effectiveRole => role ?? _inferRole(action);
@@ -627,6 +651,7 @@ class KeyDefinition {
     bool? showLongPressSemantics,
     bool? releaseWithoutMovingTypesKey,
     bool? enableBackspaceWordSwipe,
+    KeyId? id,
   }) {
     return KeyDefinition(
       action: action ?? this.action,
@@ -651,6 +676,7 @@ class KeyDefinition {
           releaseWithoutMovingTypesKey ?? this.releaseWithoutMovingTypesKey,
       enableBackspaceWordSwipe:
           enableBackspaceWordSwipe ?? this.enableBackspaceWordSwipe,
+      id: id ?? this.id,
     );
   }
 
@@ -676,6 +702,7 @@ class KeyDefinition {
           other.showLongPressSemantics == showLongPressSemantics &&
           other.releaseWithoutMovingTypesKey == releaseWithoutMovingTypesKey &&
           other.enableBackspaceWordSwipe == enableBackspaceWordSwipe &&
+          other.id == id &&
           _alternatesEqual(other.alternates);
 
   bool _alternatesEqual(List<KeyAlternate> other) {
@@ -706,6 +733,7 @@ class KeyDefinition {
     showLongPressSemantics,
     releaseWithoutMovingTypesKey,
     enableBackspaceWordSwipe,
+    id,
     Object.hashAll(alternates),
   );
 }

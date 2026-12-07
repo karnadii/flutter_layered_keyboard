@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/key_alternate.dart';
 import '../models/key_definition.dart';
+import '../models/key_id.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
@@ -801,19 +802,37 @@ class LayeredKeyboardController extends ChangeNotifier {
     int colIdx,
     KeyDefinition topCell,
   ) {
+    // A key with an id is found by id, so layers may arrange rows differently.
+    final id = topCell.id;
     for (var i = layers.length - 2; i >= 0; i--) {
       final lower = _keymap.layers[layers[i]];
-      if (lower == null || rowIdx >= lower.rows.length) continue;
-      final lowerRow = lower.rows[rowIdx];
-      if (colIdx >= lowerRow.length) continue;
-      final candidate = lowerRow[colIdx];
-      if (candidate.action is TransparentAction) continue;
+      if (lower == null) continue;
+      final candidate = id == null
+          ? _keyAt(lower, rowIdx, colIdx)
+          : _keyWithId(lower, id);
+      if (candidate == null || candidate.action is TransparentAction) continue;
       if (topCell.flex != 1.0 && candidate.flex != topCell.flex) {
         return candidate.copyWith(flex: topCell.flex);
       }
       return candidate;
     }
     return KeyDefinition.noop(flex: topCell.flex);
+  }
+
+  static KeyDefinition? _keyAt(KeyboardLayer layer, int row, int col) {
+    if (row >= layer.rows.length) return null;
+    final keys = layer.rows[row];
+    if (col >= keys.length) return null;
+    return keys[col];
+  }
+
+  static KeyDefinition? _keyWithId(KeyboardLayer layer, KeyId id) {
+    for (final row in layer.rows) {
+      for (final key in row) {
+        if (key.id == id) return key;
+      }
+    }
+    return null;
   }
 
   /// Makes [layerName] the base layer and clears toggled and sticky layers,
