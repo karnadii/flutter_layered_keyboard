@@ -98,9 +98,9 @@ void main() {
         unitHeight: 100,
       );
 
-      expect(geometry[_a]!.hitBounds, const Rect.fromLTWH(0, 0, 100, 50));
-      expect(geometry[_b]!.hitBounds, const Rect.fromLTWH(0, 50, 100, 50));
-      expect(geometry[_c]!.hitBounds, const Rect.fromLTWH(100, 0, 100, 100));
+      expect(geometry[_a]!.hitBounds, const Rect.fromLTWH(0, 0, 100, 100));
+      expect(geometry[_b]!.hitBounds, const Rect.fromLTWH(0, 100, 100, 100));
+      expect(geometry[_c]!.hitBounds, const Rect.fromLTWH(100, 0, 100, 200));
     });
 
     test('mixes fixed units with flex', () {

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import '../models/key_id.dart';
@@ -12,8 +14,8 @@ sealed class LayoutNode {
 
   /// How many row units this node needs when nothing else sets its height.
   ///
-  /// A row is one unit, a column sums its children, a grid uses its row count
-  /// and a leaf is one unit. The resolver multiplies it by the resolved unit.
+  /// A row is as tall as its tallest child and at least one unit, a column sums
+  /// its children, a grid uses its row count and a leaf is one unit. The resolver multiplies it by the resolved unit.
   double get intrinsicUnits;
 }
 
@@ -119,8 +121,13 @@ final class RowNode extends LayoutNode {
   /// The children, from left to right.
   final List<LayoutChild> children;
 
+  // A child's flex or fixed size is its width here, so only its node says how
+  // tall it is.
   @override
-  double get intrinsicUnits => 1;
+  double get intrinsicUnits => children.fold(
+    1,
+    (tallest, child) => math.max(tallest, child.node.intrinsicUnits),
+  );
 
   @override
   bool operator ==(Object other) =>

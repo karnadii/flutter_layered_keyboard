@@ -157,7 +157,7 @@ void main() {
       expect(a.intrinsicUnits, 2);
     });
 
-    test('a row is one unit and a grid uses its row count', () {
+    test('a row takes its tallest child and a grid its row count', () {
       const row = RowNode([
         LayoutChild.flex(
           ColumnNode([
@@ -169,7 +169,7 @@ void main() {
       ]);
       const grid = GridNode(columns: 1, rows: 3, cells: []);
 
-      expect(row.intrinsicUnits, 1);
+      expect(row.intrinsicUnits, 2);
       expect(grid.intrinsicUnits, 3);
     });
   });

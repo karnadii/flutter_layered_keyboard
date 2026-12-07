@@ -11,12 +11,10 @@ import 'layout_node.dart';
 /// [KeyDefinition.flex] becomes its flex weight and a spacer becomes a [Gap]
 /// with the same weight.
 ///
-/// A key keeps its [KeyDefinition.id] when it has one. Keys without one get a
-/// deterministic id, `auto:<row>:<column>` with zero-based positions, and
-/// `auto:<row>:<column>#<n>` when that is already taken. Synthesised ids never
-/// equal a user id in the same layout.
-///
-/// Throws an [ArgumentError] when two keys of [rows] have the same explicit id.
+/// The first key with a [KeyDefinition.id] keeps it. Rows may repeat an id,
+/// such as a Shift on each side, so later ones get `<id>#<n>`. Keys without an
+/// id get `auto:<row>:<column>` with zero-based positions, suffixed the same
+/// way when taken. Synthesised ids never equal a user id in the same layout.
 KeyboardLayout layoutFromRows(String id, List<List<KeyDefinition>> rows) {
   final explicitIds = <KeyId>{};
   for (final row in rows) {
@@ -36,14 +34,14 @@ KeyboardLayout layoutFromRows(String id, List<List<KeyDefinition>> rows) {
         children.add(LayoutChild.flex(const Gap(), key.flex));
         continue;
       }
-      final keyId = key.id ?? _synthesiseId(row, column, explicitIds, usedIds);
-      if (!usedIds.add(keyId)) {
-        throw ArgumentError.value(
-          keyId.value,
-          'rows[$row][$column]',
-          'Duplicate key id "${keyId.value}" in layout "$id"',
-        );
-      }
+      final explicit = key.id;
+      final keyId = explicit != null && usedIds.add(explicit)
+          ? explicit
+          : _synthesiseId(
+              explicit?.value ?? 'auto:$row:$column',
+              explicitIds,
+              usedIds,
+            );
       children.add(LayoutChild.flex(KeySlot(keyId), key.flex));
     }
     rowNodes.add(LayoutChild.flex(RowNode(children), 1));
@@ -52,17 +50,12 @@ KeyboardLayout layoutFromRows(String id, List<List<KeyDefinition>> rows) {
   return KeyboardLayout.validated(id, ColumnNode(rowNodes));
 }
 
-KeyId _synthesiseId(
-  int row,
-  int column,
-  Set<KeyId> explicitIds,
-  Set<KeyId> usedIds,
-) {
-  final base = 'auto:$row:$column';
+KeyId _synthesiseId(String base, Set<KeyId> explicitIds, Set<KeyId> usedIds) {
   var candidate = KeyId(base);
   var suffix = 1;
   while (explicitIds.contains(candidate) || usedIds.contains(candidate)) {
     candidate = KeyId('$base#${suffix++}');
   }
+  usedIds.add(candidate);
   return candidate;
 }
