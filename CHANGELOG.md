@@ -22,6 +22,8 @@
 - Touch ownership moved to the keyboard: a pointer stays bound to the key it
   pressed, across layer, keymap and layout changes, and gets exactly one
   release. A relayout under a held finger no longer cancels the press.
+- A key that disappears while held is released when the finger lifts, not when
+  it disappears, so a held modifier stays held until then.
 
 Breaking changes:
 

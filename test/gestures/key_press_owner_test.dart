@@ -69,6 +69,57 @@ class _FakeHost implements KeyPressHost {
 }
 
 void main() {
+  KeyPressSession held(KeyPressOwner owner, KeyDefinition key) {
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(controller.dispose);
+    final session = KeyPressSession(
+      pointer: 1,
+      definition: key,
+      controller: controller,
+      host: _FakeHost(),
+      bounds: const Rect.fromLTWH(0, 0, 48, 48),
+    );
+    owner.bind(session);
+    // The key widget listens for the release too.
+    session
+      ..onFinished = (_) {}
+      ..start(const Offset(24, 24));
+    return session;
+  }
+
+  testWidgets('a finished press is forgotten', (tester) async {
+    final owner = KeyPressOwner();
+    final session = held(
+      owner,
+      const KeyDefinition(action: KeyboardAction.character('a')),
+    );
+
+    owner.handlePointerUp(const PointerUpEvent(pointer: 1));
+    await tester.pump();
+
+    expect(session.isReleased, isTrue);
+    expect(owner.sessions, isEmpty);
+  });
+
+  testWidgets('a press without its key ignores movement', (tester) async {
+    final owner = KeyPressOwner();
+    final session = held(
+      owner,
+      const KeyDefinition(action: KeyboardAction.character('a')),
+    )..detach();
+
+    owner.handlePointerMove(
+      const PointerMoveEvent(pointer: 1, position: Offset(300, 300)),
+    );
+
+    expect(session.isReleased, isFalse);
+    owner.handlePointerUp(const PointerUpEvent(pointer: 1));
+    await tester.pump();
+    expect(session.isReleased, isTrue);
+  });
+
   late LayeredKeyboardController controller;
   final host = _FakeHost();
 

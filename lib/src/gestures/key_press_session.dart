@@ -115,8 +115,11 @@ class KeyPressSession {
   /// The controller that key reported to at pointer-down.
   final LayeredKeyboardController controller;
 
-  /// Called once, after the single release.
+  /// Tells the key widget about the single release.
   void Function(KeyPressSession session)? onFinished;
+
+  /// Lets the owner forget the session after its release.
+  void Function(KeyPressSession session)? onRemove;
 
   KeyPressHost? _host;
   final Rect? _boundsAtDown;
@@ -254,7 +257,9 @@ class KeyPressSession {
   void handlePointerMove(PointerEvent event) {
     // Only the pointer that started the press drives its gestures.
     if (event.pointer != pointer || _keyUpEmitted) return;
-    if (!_isPressed) return;
+    // Without a key there is nothing to drag off or slide along: the press
+    // only waits for its lift.
+    if (!_isPressed || _host == null) return;
 
     final start = _pressStartPosition;
     if (start != null && (event.position - start).distance > kTouchSlop) {
@@ -457,7 +462,7 @@ class KeyPressSession {
     _host = null;
     _suppressNextTap = true;
     if (_keyUpEmitted) {
-      onFinished?.call(this);
+      _finishSession();
       return;
     }
     SchedulerBinding.instance
@@ -505,6 +510,7 @@ class KeyPressSession {
 
   void _finishSession() {
     _activePopupGeometry = null;
+    onRemove?.call(this);
     onFinished?.call(this);
   }
 

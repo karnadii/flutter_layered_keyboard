@@ -25,7 +25,7 @@ class KeyPressOwner {
     final existing = _sessions[session.pointer];
     if (existing != null && !existing.isReleased) return existing;
     _sessions[session.pointer] = session;
-    session.onFinished ??= _remove;
+    session.onRemove = _remove;
     return session;
   }
 
@@ -74,7 +74,7 @@ class KeyPressOwner {
     final outstanding = sessions.toList();
     _sessions.clear();
     for (final session in outstanding) {
-      session.onFinished = null;
+      session.onRemove = null;
       session.releaseForOwnerDispose();
     }
   }
