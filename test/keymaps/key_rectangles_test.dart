@@ -149,7 +149,7 @@ Map<String, String> _recordLayer(
       recorded[slot] =
           '${_round(rect.left)},${_round(rect.top)},'
           '${_round(rect.width)},${_round(rect.height)} '
-          '${widget.definition.action.defaultSemanticLabel}';
+          '${_describe(widget.definition.action)}';
     }
   }
   expect(
@@ -159,6 +159,14 @@ Map<String, String> _recordLayer(
   );
   return recorded;
 }
+
+/// Names [action] for the record. Both sides of a hold-tap are named, since
+/// the default semantic label only describes the tap.
+String _describe(KeyboardAction action) => switch (action) {
+  HoldTapAction(:final tap, :final hold) =>
+    'lt:${_describe(tap)}/${_describe(hold)}',
+  _ => action.defaultSemanticLabel,
+};
 
 /// Rounds to a tenth of a pixel, far below any visible difference, so that
 /// floating-point noise cannot fail the test. A value exactly on a rounding
