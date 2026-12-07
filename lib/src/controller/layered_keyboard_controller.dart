@@ -803,8 +803,10 @@ class LayeredKeyboardController extends ChangeNotifier {
     KeyDefinition topCell,
   ) {
     // A key with an id is found by id, so layers may arrange rows differently.
-    final explicitId = topCell.id != null;
     var id = topCell.id;
+    // The width to apply once an id decides the key. An explicit id keeps the
+    // slot's width; a redirect keeps the width of the key that redirected.
+    double? slotFlex = id == null ? null : topCell.flex;
     for (var i = layers.length - 2; i >= 0; i--) {
       final lower = _keymap.layers[layers[i]];
       if (lower == null) continue;
@@ -814,12 +816,13 @@ class LayeredKeyboardController extends ChangeNotifier {
       if (candidate == null) continue;
       if (candidate.action is TransparentAction) {
         // A lower layer may redirect this slot to another id.
-        id = candidate.id ?? id;
+        if (id == null && candidate.id != null) {
+          id = candidate.id;
+          slotFlex = topCell.flex != 1.0 ? topCell.flex : candidate.flex;
+        }
         continue;
       }
-      // An explicit id takes the slot's width; a positional match keeps the
-      // width of the key it shows.
-      if (explicitId) return candidate.copyWith(flex: topCell.flex);
+      if (slotFlex != null) return candidate.copyWith(flex: slotFlex);
       if (topCell.flex != 1.0 && candidate.flex != topCell.flex) {
         return candidate.copyWith(flex: topCell.flex);
       }
