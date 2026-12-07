@@ -51,7 +51,9 @@ class KeyDefinition {
   /// Creates a slot that shows the key of the layer below (`&trans`).
   ///
   /// With [id], the key below is found by id instead of by position, so the
-  /// layers may arrange their rows differently.
+  /// layers may arrange their rows differently. The slot's [flex] then sets
+  /// the width of the found key, so borrow a wide key like the spacebar with
+  /// its width: `KeyDefinition.transparent(id: KeyId('space'), flex: 5)`.
   const KeyDefinition.transparent({this.flex = 1.0, this.id})
     : action = const KeyboardAction.transparent(),
       label = '',

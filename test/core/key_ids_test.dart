@@ -311,13 +311,19 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller
-        ..toggleLayer('middle')
-        ..toggleLayer('plain');
+      controller.toggleLayer('middle');
+      final middleAlone = controller.currentLayer.rows[0][0];
+      expect(middleAlone.action, isA<SpaceAction>());
+      expect(middleAlone.flex, 1.0);
+
+      controller.toggleLayer('plain');
 
       // The plain transparent key at the same slot finds the middle layer's
-      // redirect to space, not the base layer's 'a' at that position.
-      expect(controller.currentLayer.rows[0][0].action, isA<SpaceAction>());
+      // redirect to space, not the base layer's 'a' at that position, and
+      // keeps the redirecting key's width instead of the spacebar's 5 units.
+      final redirected = controller.currentLayer.rows[0][0];
+      expect(redirected.action, isA<SpaceAction>());
+      expect(redirected.flex, 1.0);
     });
 
     test('an explicit id keeps the slot width', () {
