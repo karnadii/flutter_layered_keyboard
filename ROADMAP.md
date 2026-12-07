@@ -17,6 +17,8 @@ In 0.1.0-dev.1:
 
 For the next release:
 
+- Key rectangle tests for every built-in keymap at three widths, recorded in
+  `test/goldens/key_rectangles.json`.
 - Built-in layouts chosen from the field type, with a replaceable resolver slot
   for each one. The number row is a layout variant, not an overlay; the layout
   tree work below is where it becomes a decoration any layer can opt into.
@@ -53,8 +55,7 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.2**         | Key rectangle tests for every built-in keymap      | S      |                                        |                            |
-|                 | Key ids; transparency by id                        | M      | Layers with different shapes           |                            |
+| **0.2**         | Key ids; transparency by id                        | M      | Layers with different shapes           | rectangle tests            |
 |                 | Touch ownership at keyboard level                  | M      | Hold-tap, repeat, trackpad             | ids                        |
 |                 | Layout tree, resolver, unit-based height           | L      | Popups, focus, keymap porting          | ownership, rectangle tests |
 |                 | Text target and adapters                           | M      | Selection and composing edges          |                            |

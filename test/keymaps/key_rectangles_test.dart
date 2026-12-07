@@ -1,0 +1,203 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// The key area widths the layout is recorded at.
+const _widths = <double>[320, 400, 800];
+
+/// Where the recorded layout lives.
+const _recordedPath = 'test/goldens/key_rectangles.json';
+
+final _keymaps = <String, KeyboardKeymap>{
+  'us_en': UsEnKeymap.defaultKeymap,
+  'email': EmailKeymap.defaultKeymap,
+  'url': UrlKeymap.defaultKeymap,
+  'password': PasswordKeymap.defaultKeymap,
+  'digit_pad': DigitPadKeymap.defaultKeymap,
+  'phone': PhoneKeymap.defaultKeymap,
+  'date_time': DateTimeKeymap.defaultKeymap,
+  'numeric': NumericKeymap.defaultKeymap,
+  'numeric_decimal': NumericKeymap.decimalKeymap,
+  'numeric_signed': NumericKeymap.signedKeymap,
+  'calculator': CalculatorKeymap.defaultKeymap,
+  'programmer': ProgrammerKeymap.defaultKeymap,
+  'navigation': NavigationKeymap.defaultKeymap,
+};
+
+void main() {
+  // Records the touch rectangle of every slot, from the keyboard body's
+  // top-left corner, with the key it resolves to. It covers hit targets and
+  // the body size, not the painted keycap or the space between keys. Layers are
+  // recorded one at a time as base layers, not as composed stacks.
+  testWidgets('every built-in key keeps its position, size and action', (
+    tester,
+  ) async {
+    final recorded = <String, Map<String, Map<String, Map<String, String>>>>{};
+
+    for (final entry in _keymaps.entries) {
+      final keymap = entry.value;
+      final controller = LayeredKeyboardController(keymap: keymap);
+      addTearDown(controller.dispose);
+
+      final byWidth = <String, Map<String, Map<String, String>>>{};
+      for (final width in _widths) {
+        await tester.pumpWidget(_app(width, controller));
+        await tester.pump();
+
+        final byLayer = <String, Map<String, String>>{};
+        for (final layerName in keymap.layers.keys) {
+          controller.switchLayer(layerName);
+          await tester.pump();
+          expect(
+            controller.currentLayerName,
+            layerName,
+            reason: '${entry.key} at $width did not switch to $layerName',
+          );
+          byLayer[layerName] = _recordLayer(
+            tester,
+            keymap.layers[layerName]!,
+            reason: '${entry.key} "$layerName" at $width',
+          );
+        }
+        byWidth[width.toInt().toString()] = byLayer;
+      }
+      recorded[entry.key] = byWidth;
+    }
+
+    final file = File(_recordedPath);
+    if (autoUpdateGoldenFiles) {
+      file
+        ..createSync(recursive: true)
+        ..writeAsStringSync(
+          '${const JsonEncoder.withIndent('  ').convert(recorded)}\n',
+        );
+      return;
+    }
+
+    expect(
+      file.existsSync(),
+      isTrue,
+      reason: 'Run flutter test --update-goldens to create $_recordedPath',
+    );
+    final expected =
+        jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
+    final differences = <String>[];
+    _compare(expected, recorded, '', differences);
+    expect(
+      differences,
+      isEmpty,
+      reason:
+          'The key layout changed:\n${differences.join('\n')}\n'
+          'If the change is intended, run flutter test --update-goldens.',
+    );
+  });
+}
+
+Widget _app(double width, LayeredKeyboardController controller) {
+  return MaterialApp(
+    debugShowCheckedModeBanner: false,
+    home: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: width,
+          child: LayeredKeyboard(
+            controller: controller,
+            feedback: KeyboardFeedback.none,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Records the body size and each slot of [layer] as
+/// `left,top,width,height action`, or `spacer` for a slot that draws nothing.
+Map<String, String> _recordLayer(
+  WidgetTester tester,
+  KeyboardLayer layer, {
+  required String reason,
+}) {
+  final body = find.byKey(const ValueKey('layered-keyboard-body'));
+  final origin = tester.getTopLeft(body);
+  final bodySize = tester.getSize(body);
+  final keys = find.byType(LayeredKeyboardKey).evaluate().toList();
+  var next = 0;
+  final recorded = <String, String>{
+    '__body__': '${_round(bodySize.width)},${_round(bodySize.height)}',
+  };
+
+  for (var row = 0; row < layer.rows.length; row++) {
+    for (var col = 0; col < layer.rows[row].length; col++) {
+      final slot = '${row + 1},${col + 1}';
+      if (layer.rows[row][col].action is SpacerAction) {
+        recorded[slot] = 'spacer';
+        continue;
+      }
+      expect(
+        next,
+        lessThan(keys.length),
+        reason: '$reason: no key for slot $slot',
+      );
+      final element = keys[next++];
+      final box = element.renderObject! as RenderBox;
+      final rect = (box.localToGlobal(Offset.zero) - origin) & box.size;
+      final widget = element.widget as LayeredKeyboardKey;
+      recorded[slot] =
+          '${_round(rect.left)},${_round(rect.top)},'
+          '${_round(rect.width)},${_round(rect.height)} '
+          '${_describe(widget.definition.action)}';
+    }
+  }
+  expect(
+    next,
+    keys.length,
+    reason: '$reason: ${keys.length - next} key(s) not in the layer data',
+  );
+  return recorded;
+}
+
+/// Names [action] for the record. Both sides of a hold-tap are named, since
+/// the default semantic label only describes the tap.
+String _describe(KeyboardAction action) => switch (action) {
+  HoldTapAction(:final tap, :final hold) =>
+    'lt:${_describe(tap)}/${_describe(hold)}',
+  _ => action.defaultSemanticLabel,
+};
+
+/// Rounds to a tenth of a pixel, far below any visible difference, so that
+/// floating-point noise cannot fail the test. A value exactly on a rounding
+/// boundary could still differ between platforms.
+String _round(double value) => ((value * 10).round() / 10).toStringAsFixed(1);
+
+/// Walks [expected] and [actual] together and lists every difference, including
+/// entries that exist on only one side.
+void _compare(
+  Object? expected,
+  Object? actual,
+  String path,
+  List<String> differences,
+) {
+  if (expected is Map && actual is Map) {
+    final expectedKeys = expected.keys.toSet();
+    final actualKeys = actual.keys.toSet();
+    for (final key in expectedKeys.difference(actualKeys)) {
+      differences.add('${_join(path, key)}: missing');
+    }
+    for (final key in actualKeys.difference(expectedKeys)) {
+      differences.add('${_join(path, key)}: unexpected');
+    }
+    for (final key in expectedKeys.intersection(actualKeys)) {
+      _compare(expected[key], actual[key], _join(path, key), differences);
+    }
+    return;
+  }
+  if (expected != actual) {
+    differences.add('$path: expected $expected, got $actual');
+  }
+}
+
+String _join(String path, Object? key) => path.isEmpty ? '$key' : '$path/$key';
