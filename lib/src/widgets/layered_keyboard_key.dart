@@ -47,8 +47,12 @@ class LayeredKeyboardKey extends StatefulWidget {
 
   /// Overrides the scope's theme for this key.
   ///
-  /// Unlike [KeyBinding.themeOverride] it is used as given, without scaling
-  /// its spacing.
+  /// Like [KeyBinding.themeOverride], its spacing and elevation are scaled by
+  /// the scope's `scaleFactor`, so a theme written at scale 1 looks right on
+  /// every keyboard width. [KeyBinding.themeOverride] still wins when both are
+  /// set.
+  ///
+  /// Passing the scope's own theme back is a no-op: it is already scaled.
   final KeyboardTheme? theme;
 
   @override
@@ -61,9 +65,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   double _scaleFactor = 1.0;
   bool _isFocused = false;
 
-  KeyboardTheme? _cachedThemeOverride;
-  KeyboardTheme? _cachedScaledOverride;
-  double _cachedOverrideScale = -1;
+  KeyboardTheme? _cachedTheme;
+  KeyboardTheme? _cachedScaledTheme;
+  double _cachedThemeScale = -1;
 
   ValueListenable<Set<KeyBinding>>? _pressedKeysListenable;
   bool _isPressedGlobally = false;
@@ -126,17 +130,20 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   KeyboardTheme get _effectiveTheme {
-    final override = widget.definition.themeOverride;
+    final override = widget.definition.themeOverride ?? widget.theme;
     if (override == null) return _baseTheme;
-    if (identical(override, _cachedThemeOverride) &&
-        _cachedOverrideScale == _scaleFactor &&
-        _cachedScaledOverride != null) {
-      return _cachedScaledOverride!;
+    // The scope's theme already carries its scale, so passing it back must
+    // not scale its spacing a second time.
+    if (identical(override, _scope.theme)) return override;
+    if (identical(override, _cachedTheme) &&
+        _cachedThemeScale == _scaleFactor &&
+        _cachedScaledTheme != null) {
+      return _cachedScaledTheme!;
     }
     final scaled = override.scaled(_scaleFactor);
-    _cachedThemeOverride = override;
-    _cachedOverrideScale = _scaleFactor;
-    _cachedScaledOverride = scaled;
+    _cachedTheme = override;
+    _cachedThemeScale = _scaleFactor;
+    _cachedScaledTheme = scaled;
     return scaled;
   }
 

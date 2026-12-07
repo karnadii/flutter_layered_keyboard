@@ -528,7 +528,9 @@ final adjusted = KeyboardThemes.gboardLight.copyWith(
 `KeyboardThemes` has `gboardLight`, `gboardDark`, `iosLight`, `iosDark`,
 `materialLight`, `materialDark`, `windowsLight`, `windowsDark` and
 `forPlatform`. `KeyboardTheme.fromPalette` takes your own surface and accent
-colors. One key can differ from the rest with `KeyBinding.themeOverride`.
+colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
+with `LayeredKeyboardKey.theme` when you build the key yourself; both are
+scaled to the keyboard width the way the keyboard theme is.
 
 ## Haptics and sound
 

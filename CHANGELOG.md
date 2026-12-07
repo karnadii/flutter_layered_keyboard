@@ -6,6 +6,8 @@ changes.
 
 ### Breaking changes
 
+**`LayeredKeyboardKey.theme` is scaled by the keyboard.** A per-key theme now has its spacing and elevation scaled by the scope's scale factor, exactly like `KeyBinding.themeOverride`, instead of being used as given. A host that pre-scaled it would scale it twice: pass the theme as written at scale 1. The scope's own theme is left as is, since it already carries the scale. `KeyBinding.themeOverride` still wins when both are set.
+
 **`KeyDefinition` is now `KeyBinding`, and key size moved to the layout.**
 `KeyBinding` has no `flex`, no `spacer` constructor, and there is no
 `SpacerAction` or `KeyRole.spacer`. A plain `KeyBinding` is one unit wide;
