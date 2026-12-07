@@ -73,7 +73,20 @@ class LayoutMetrics {
       'padding: $padding)';
 }
 
-/// Resolves [layout] into the geometry of each of its keys.
+/// The resolved keys and body size of one layout.
+@immutable
+class LayoutResolution {
+  /// Creates a resolution.
+  const LayoutResolution({required this.geometry, required this.size});
+
+  /// Where each key of the layout is.
+  final Map<KeyId, KeyGeometry> geometry;
+
+  /// The size of the body the geometry was resolved in.
+  final Size size;
+}
+
+/// Resolves [layout] into the geometry of each of its keys and its body size.
 ///
 /// [metrics] gives the body width and one row unit. The body height is the
 /// number of units times the unit, plus [LayoutMetrics.padding]; an explicit
@@ -86,14 +99,28 @@ class LayoutMetrics {
 ///
 /// Throws an [ArgumentError] if the layout does not pass
 /// [KeyboardLayout.validate].
+LayoutResolution resolveLayoutFully(
+  KeyboardLayout layout,
+  LayoutMetrics metrics,
+) {
+  final resolver = _LayoutResolver(layout, metrics);
+  return LayoutResolution(
+    geometry: resolver.resolveKeys(),
+    size: resolver.size,
+  );
+}
+
+/// Resolves [layout] into the geometry of each of its keys.
+///
+/// See [resolveLayoutFully] for how [metrics] sizes the body.
 Map<KeyId, KeyGeometry> resolveLayout(
   KeyboardLayout layout,
   LayoutMetrics metrics,
-) => _LayoutResolver(layout, metrics).resolveKeys();
+) => resolveLayoutFully(layout, metrics).geometry;
 
 /// The body size [resolveLayout] uses for [layout] and [metrics].
 Size resolveLayoutSize(KeyboardLayout layout, LayoutMetrics metrics) =>
-    _LayoutResolver(layout, metrics).size;
+    resolveLayoutFully(layout, metrics).size;
 
 class _LayoutResolver {
   _LayoutResolver(this._layout, this._metrics) {

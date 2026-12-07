@@ -24,9 +24,10 @@ void main() {
               showPressPopups: showPressPopups,
               feedback: KeyboardFeedback.none,
               keyBuilder: (context, def, child) {
-                // No Key: KeyboardRow must reuse the same LayeredKeyboardKey State
-                // when the definition changes during a layer switch. Only the
-                // 'a' key is swapped so the other keys remain a stable backdrop.
+                // No Key: the layout body must reuse the same LayeredKeyboardKey
+                // State when the definition changes during a layer switch. Only
+                // the 'a' key is swapped so the other keys remain a stable
+                // backdrop.
                 final chosen = def.action == const KeyboardAction.character('a')
                     ? current
                     : def;

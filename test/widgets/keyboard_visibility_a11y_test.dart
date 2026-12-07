@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/widgets/keyboard_row.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keyboard_announcement.dart'
     as vk_a11y;
 
@@ -340,13 +339,17 @@ void main() {
 
       final emptyBarHeight = tester.getSize(barFinder).height;
       expect(emptyBarHeight, greaterThan(0));
-      final rowTopBefore = tester.getTopLeft(find.byType(KeyboardRow).first).dy;
+      final rowTopBefore = tester
+          .getTopLeft(find.byType(LayeredKeyboardKey).first)
+          .dy;
 
       c.tapKey(const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'));
       await tester.pumpAndSettle();
 
       final activeBarHeight = tester.getSize(barFinder).height;
-      final rowTopAfter = tester.getTopLeft(find.byType(KeyboardRow).first).dy;
+      final rowTopAfter = tester
+          .getTopLeft(find.byType(LayeredKeyboardKey).first)
+          .dy;
 
       expect(activeBarHeight, greaterThan(0));
       // The placeholder and the active bar are close enough that the key rows

@@ -32,4 +32,36 @@ void main() {
     expect(row.intrinsicUnits, 2);
     expect(const RowNode([]).intrinsicUnits, 1);
   });
+
+  test('every slot maps to the key that built it', () {
+    const first = KeyDefinition(
+      action: KeyboardAction.character('a'),
+      label: 'a',
+      id: KeyId('letter'),
+    );
+    const second = KeyDefinition(
+      action: KeyboardAction.character('b'),
+      label: 'b',
+      id: KeyId('letter'),
+    );
+    const plain = KeyDefinition(
+      action: KeyboardAction.character('c'),
+      label: 'c',
+    );
+
+    final rows = buildRowsLayout('letters', const [
+      [first, KeyDefinition.spacer(flex: 2), second],
+      [plain],
+    ]);
+
+    expect(rows.layout.keyIds.map((id) => id.value), [
+      'letter',
+      'letter#1',
+      'auto:1:0',
+    ]);
+    expect(rows.keys[const KeyId('letter')], same(first));
+    expect(rows.keys[const KeyId('letter#1')], same(second));
+    expect(rows.keys[const KeyId('auto:1:0')], same(plain));
+    expect(rows.keys, hasLength(3));
+  });
 }
