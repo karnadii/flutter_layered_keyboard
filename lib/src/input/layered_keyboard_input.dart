@@ -22,6 +22,7 @@ import 'input_types.dart';
 import 'keyboard_back_handler.dart';
 import 'keyboard_switch_bar.dart';
 import 'size_observer.dart';
+import 'web_scroll.dart';
 
 /// Replaces the device keyboard with a [LayeredKeyboard] for every text field
 /// below.
@@ -383,6 +384,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _afterFrame(() {
       if (node.context == null) return;
       node.requestFocus();
+      resetWebScroll();
       if (field == null || selection == null || !selection.isValid) return;
       _afterFrame(() {
         if (field.mounted) field.widget.controller.selection = selection;
@@ -556,6 +558,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         _systemInset <= 0;
     if (visible == _visible.value) return;
     setState(() => _visible.value = visible);
+    if (visible) resetWebScroll();
     visible ? _slide.forward() : _slide.reverse();
   }
 

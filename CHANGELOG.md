@@ -12,6 +12,9 @@
 - Switching back from the device keyboard waits for its viewport inset to
   clear, so the app keyboard is laid out against the restored viewport instead
   of the shrunken one.
+- On web, the browser's visual viewport is reset when the app keyboard takes
+  over, so a mobile browser's focus scroll cannot leave the keyboard near the
+  top of the screen.
 
 Breaking changes:
 
