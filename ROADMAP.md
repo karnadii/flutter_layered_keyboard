@@ -15,29 +15,19 @@ In 0.1.0-dev.1:
   fields through Flutter's `TextInputControl`.
 - The `KeyboardFeedback` interface for haptics and sounds.
 
-For the next release:
+In 0.2.0:
 
-- `TextTarget` and its adapters for a `TextEditingController` and the focused
-  field of `LayeredKeyboardInput`.
-- `InputComposer`, the pipeline from key events to a `TextTarget`: macro
-  expansion, composing words, the double-space period and the
-  auto-capitalization hint, batched into one field update.
-- Key ids, with transparent keys able to fall through by id instead of
-  position.
+- The layout tree as the public keymap model, rendered with
+  `CustomMultiChildLayout`: rows, columns and grids with spanning cells,
+  `RowSpan`/`RowGap` widths and a keymap-wide `bodyUnits`.
+- Key ids, with transparent keys falling through by id.
+- Touch ownership at the keyboard level: one release per pointer, across
+  layer, keymap and layout changes.
+- `TextTarget` and its adapters, `InputComposer` and `WordComposer`.
+- Built-in layouts chosen from the field type, with a replaceable resolver slot
+  for each one.
 - Key rectangle tests for every built-in keymap at three widths, recorded in
   `test/goldens/key_rectangles.json`.
-- Built-in layouts chosen from the field type, with a replaceable resolver slot
-  for each one. The number row is a layout variant, not an overlay; the layout
-  tree work below is where it becomes a decoration any layer can opt into.
-- Touch ownership at the keyboard level: a pointer stays bound to the key it
-  pressed, across layer, keymap and layout changes, and produces exactly one
-  release.
-- The key area is rendered from the layout tree with `CustomMultiChildLayout`,
-  reproducing every recorded key rectangle.
-- The layout tree is the public model: a layer holds bindings by slot id, a
-  keymap holds its layouts and their default, and `bodyUnits` sizes the keyboard
-  to the tallest one. `KeyboardLayer.rows` still writes plain rows with
-  `RowSpan` and `RowGap` widths.
 
 ## Wanted
 
@@ -45,16 +35,12 @@ For the next release:
 - Voice to text.
 - Key press sounds, plain and mechanical-keyboard styles.
 - Background images: stretched, fitted or tiled.
-- Irregular layouts: nested rows and columns, scrolling keys (like the symbol
-  column of Gboard's number pad), D-pad, joystick, mouse, ISO.
+- Irregular layouts: scrolling keys (like the symbol column of Gboard's number
+  pad), D-pad, joystick, mouse, ISO.
 - Later: emoji, GIFs and stickers.
 
 ## Where the design stands
 
-- **The tree is the public model.** A layer holds `bindings` by slot id and a
-  keymap holds its layouts; rows are one way to write a layout. Grid cells
-  span, columns nest and transparent keys fall through by id. Scrolling,
-  regions and custom shapes are still to come.
 - **No key matrix.** A matrix describes wiring. ZMK describes geometry
   separately, as a physical layout with `w h x y r rx ry` per key, and keymap
   bindings follow the same key order. The plan copies that split: **geometry**,
@@ -62,8 +48,9 @@ For the next release:
 - **A tree is the model, not flat rectangles.** Phone keyboards are flex-sized
   and change geometry between layers (letters, symbols, number pad). A tree of
   rows, columns and grids is resolved into flat rectangles for each size.
-- **The hard part is not drawing the layout.** It is keeping touches correct
-  when the geometry changes under a finger.
+- **Keeping touches correct is the hard part.** A pointer is bound to one key
+  for its whole press. Sliding to another key, hit testing in gaps and regions
+  will build on that.
 
 ## Priority and size
 
@@ -72,11 +59,10 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.2**         | Layout tree, resolver, unit-based height           | L      | Popups, focus, keymap porting          | ownership, rectangle tests |
 | **0.3**         | Background image                                   | S      | Contrast, blur cost                    |                            |
 |                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
 |                 | Scrolling key column                               | M      | Tap vs scroll vs hold                  | layout tree                |
-|                 | ISO Enter and spanning keys                        | M      | Hit testing, popup anchor              | layout tree                |
+|                 | ISO Enter (L-shaped key)                           | M      | Hit testing, popup anchor              | layout tree                |
 |                 | Suggestion strip with provider interface           | M      | Async races                            | composer                   |
 |                 | Panel stack (host for emoji and others)            | M      | Focus and text hand-off                | layout tree                |
 | **0.4+**        | Emoji panel and data package                       | L      | Data size, search, rendering           | panels                     |
@@ -87,64 +73,12 @@ relative estimates.
 | **Later**       | A correction engine and dictionaries               | XL     | Quality, size, licences, each language | autocorrect                |
 |                 | GIF and sticker panels (host supplies the service) | M      | Third-party terms                      | panels                     |
 |                 | Kaomoji and clipboard panels                       | S each |                                        | panels                     |
-| **Deferred**    | Glide typing                                       | XL     | Needs a decoder                        | engine, ownership          |
+| **Deferred**    | Glide typing                                       | XL     | Needs a decoder                        | engine                     |
 | **Not planned** | Firmware key matrix                                |        | Solves nothing here                    |                            |
 
 ## Layout model
 
-In place:
-
-```dart
-extension type const KeyId(String value) {}
-
-sealed class LayoutNode { const LayoutNode(); }
-
-// RowNode, ColumnNode: children with flex or fixed units.
-// KeySlot(id), Gap: leaves.
-// GridNode: columns, rows, cells with columnSpan and rowSpan.
-
-class KeyboardLayout {
-  const KeyboardLayout(this.id, this.root);
-  final String id;
-  final LayoutNode root;
-}
-
-class KeyGeometry {
-  final Rect hitBounds; // keycap plus its share of the gaps
-  final Rect keycap;
-  final Path? shape; // only for non-rectangular keys
-  final Rect anchor; // where popups attach
-  final int focusOrder;
-}
-
-class KeyboardLayer {
-  const KeyboardLayer({
-    required this.name,
-    this.layoutId, // null: the keymap's default layout
-    required this.bindings,
-  });
-
-  /// Builds the layout and the slot ids from rows.
-  factory KeyboardLayer.rows(String name, List<List<RowItem>> rows);
-
-  final String name;
-  final String? layoutId;
-  final Map<KeyId, KeyBinding> bindings;
-}
-```
-
-- `KeyBinding` replaces `KeyDefinition`. `flex`, the spacer constructor and
-  `SpacerAction` are gone: size and gaps belong to the layout. A plain
-  `KeyBinding` is a row item of one unit, `RowSpan` sets another width and
-  `RowGap` leaves space.
-- A transparent key falls through only to the same id lower in the stack.
-  Shared ids (`space`, `enter`, `backspace`, `shift`) carry across layouts. A
-  missing id does nothing. Rows name their slots by position, so a transparent
-  key without an id keeps the old positional fall-through.
-- Layouts stay `const`, and the renderer places keys with
-  `CustomMultiChildLayout` and `LayoutId(keyId)`.
-
-Still to come:
+The tree, its resolver, spans and key ids are in 0.2.0. Still to come:
 
 - User remapping is an overlay, `{layer: {keyId: binding}}`. A saved overlay
   needs a schema version from the first release, and must not contain widgets,
@@ -155,90 +89,23 @@ Still to come:
 - An L-shaped slot of two rectangles, for ISO Enter only.
 - `RegionSlot(id, region)`: a non-key area.
 
-### Height
-
-- One unit is `keyHeight * scale`. A row is 1 unit, a column sums its children,
-  a grid uses its row count, a scrolling region counts what is visible.
-- An explicit `height` sets the unit to `height / units`.
-- A keymap-wide `bodyUnits` replaces `rowCount`, defaulting to the tallest
-  layout, so switching layers never resizes the keyboard.
-- Panels get the same body height. Toolbar and modifier bar are outside it.
-
-### Touch ownership
-
-> A pointer is bound at pointer-down to one key id and binding. It produces
-> exactly one release for that binding, whatever layer, layout or panel changes
-> happen afterwards. New geometry never retargets a held pointer. A pointer
-> whose key disappears gets no tap, repeat or popup, but still gets `keyUp` or
-> hold release.
-
-This is in place. The same place later gives slide-to-retarget, nearest-key hit
-testing in gaps, and the pointer path for glide typing.
-
 ### Regions
 
 - **Key region** (scrolling column): a list of bindings with ids such as
-  `strip:0`, so layers and remaps still apply.
+  `strip:0`, so layers and remaps still apply. Its height counts what is
+  visible.
 - **Widget region** (D-pad, trackpad, joystick, custom): a builder that reports
   through the controller. The core ships the slot, the scrolling column and a
   D-pad that sends the existing arrow actions. A joystick or mouse stays an
   example, because a text field cannot consume their events.
 
-### Order of work
+## Text input
 
-1. Tests that record every built-in key rectangle at three widths. Done.
-2. Key ids and transparency by id. Done.
-3. Move touch ownership to the keyboard. Done.
-4. Tree, resolver and `CustomMultiChildLayout`, reproducing today's rectangles.
-   Done.
-5. Spans, ISO and regions. Grid spans are in; ISO and regions are not.
+`TextTarget`, `InputComposer` and `WordComposer` are in 0.2.0. Still to come:
 
-## Text input (0.2)
-
-Suggestions, autocorrect, voice and emoji search all need to read and edit the
-text around the cursor. `TextTarget` is that interface, with adapters for a
-plain `TextEditingController` and for the focused field of
-`LayeredKeyboardInput`. A host that is not a text field, such as a custom
-editor, implements `TextTarget` itself.
-
-```dart
-abstract interface class TextTarget {
-  TextEditingValue get value;
-  TextTargetHints get hints; // input type, obscured, learning allowed
-  Stream<TextEditingValue> get externalChanges;
-  void commitText(String text);
-  void setComposing(String text);
-  void finishComposing();
-  void deleteSurrounding(int before, int after);
-  void replaceRange(TextRange range, String text);
-  void performAction(TextInputAction action);
-  void batch(void Function() edits);
-}
-```
-
-Adapters cover `LayeredKeyboardInput` and a plain `TextEditingController`. A
-host that is not a text field, such as a custom editor, implements `TextTarget`
-itself.
-
-### Input composer
-
-The pipeline between the controller and the target is in place:
-`macro expansion → word and autocorrect → punctuation → auto-capital hint`.
-
-- Auto-capitalization and the double-space period run in it. The Shift hint is
-  its keyboard-state output, and it hears outside edits through
-  `TextTarget.externalChanges`.
-- A composing word is extended by typing and shortened by Backspace, instead
-  of every edit clearing the composing range.
-- A `WordComposer` can replace the word stage, for a dictionary, an input
-  method or an autocorrect policy. The pipeline decides when it may run (no
-  obscured or non-prose fields) and when to reset it.
-- A test-only dictionary word composer proves the contract: it composes the
-  current word, commits a correction on space and reverts it on an immediate
-  backspace, using only the public `TextTarget` members.
-
-Still to come here: dead keys, transliteration and CJK input; a suggestion
-provider; and a real autocorrect policy with undo.
+- Dead keys, transliteration and CJK input, as a word stage.
+- A suggestion provider.
+- A real autocorrect policy with undo.
 
 ## Suggestions and autocorrect
 
@@ -250,15 +117,15 @@ abstract interface class SuggestionProvider {
 ```
 
 - The query carries the composing word, text before the cursor and locale.
-  Touch positions can be added once the keyboard owns pointers.
+  Touch positions can be added from the keyboard's pointer owner.
 - The strip shares the toolbar slot, as Gboard does.
 - Autocorrect is a separate policy: threshold, separators, backspace reverts.
 - **Never suggest, learn or correct in obscured fields**, and no correction for
   URL, email or number input.
 - Hosts can plug in their own provider first. A built-in engine comes later:
-  SymSpell-style candidates ranked by edit distance, key proximity (from the new
-  geometry) and word frequency, as a pure Dart companion package, starting with
-  English and Indonesian.
+  SymSpell-style candidates ranked by edit distance, key proximity (from the
+  resolved geometry) and word frequency, as a pure Dart companion package,
+  starting with English and Indonesian.
 
 ## Panels: emoji, GIF, stickers
 
@@ -267,6 +134,8 @@ them, and searching shows the letter keys and the panel at the same time.
 
 - The controller keeps a panel stack with `openPanel(id)` and `closePanel()`.
 - A panel says whether it keeps the toolbar and which key layer sits under it.
+- A panel gets the keyboard's body height; the toolbar and modifier bar stay
+  outside it.
 - While searching, the text target is redirected to the panel's search box, then
   restored.
 - The Gboard layout to match: back, search and category tabs on top; a sectioned
@@ -350,5 +219,5 @@ tested.
   screen readers; announcements for suggestions; reduced motion.
 - **Persistence:** an interface the host implements for remaps, recent emoji,
   learned words and the chosen sound pack.
-- **Testing:** assertions on resolved rectangles, goldens
-  per layout mode, and the dependency boundary test extended to companions.
+- **Testing:** assertions on resolved rectangles, goldens per layout mode, and
+  the dependency boundary test extended to companions.
