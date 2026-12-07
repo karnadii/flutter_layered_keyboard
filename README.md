@@ -232,6 +232,37 @@ combining marks are never split. An invalid selection edits at the end of the
 text; composing text is replaced by `commitText` and adjusted or cleared by
 other edits.
 
+## Input composer
+
+`InputComposer` is the pipeline between a keyboard and a `TextTarget`. It
+expands macros, keeps a composing word together, turns a double space into a
+period and asks for Shift when the next character starts a sentence.
+
+```dart
+final composer = InputComposer(enableDoubleSpacePeriod: true);
+composer.handle(event, target);
+final shift = composer.shiftFor(
+  event,
+  before: before,
+  after: target.value,
+  textCapitalization: TextCapitalization.sentences,
+);
+if (shift != null) keyboardController.setShift(shift);
+```
+
+`TextInputHandler` and `LayeredKeyboardInput` run the same composer. Each key
+reaches the field as one update, so its formatters and callbacks run once.
+`TextTargetHints` tells the composer what the field accepts: obscured fields,
+fields with autocorrect off and non-prose input types such as email or number
+never get the double-space period.
+
+A word composer, an input method for dead keys or transliteration, or a
+suggestion engine builds on the same pieces. `TextTarget.setComposing` shows a
+composing range, `commitText` accepts it, and `externalChanges` says when the
+field changed elsewhere so the composer starts over. A dictionary word
+composer that corrects on space and reverts on an immediate backspace needs
+nothing beyond that public contract.
+
 ## Handling events
 
 This applies when you drive a keyboard yourself. The controller holds no text. Every interaction arrives as a
