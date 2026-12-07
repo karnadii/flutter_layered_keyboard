@@ -1,0 +1,270 @@
+import 'package:flutter/foundation.dart';
+
+import '../models/key_id.dart';
+
+/// One node of a keyboard layout tree.
+///
+/// A layout is a tree of containers ([RowNode], [ColumnNode], [GridNode]) and
+/// leaves ([KeySlot], [Gap]). The resolver turns it into flat rectangles.
+sealed class LayoutNode {
+  /// Creates a layout node.
+  const LayoutNode();
+
+  /// How many row units this node needs when nothing else sets its height.
+  ///
+  /// A row is one unit, a column sums its children, a grid uses its row count
+  /// and a leaf is one unit. The resolver multiplies it by the resolved unit.
+  double get intrinsicUnits;
+}
+
+/// A key of the layout, identified by [id].
+final class KeySlot extends LayoutNode {
+  /// Creates a slot for the key [id].
+  const KeySlot(this.id);
+
+  /// The key this slot shows.
+  final KeyId id;
+
+  @override
+  double get intrinsicUnits => 1;
+
+  @override
+  bool operator ==(Object other) => other is KeySlot && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
+
+  @override
+  String toString() => 'KeySlot(${id.value})';
+}
+
+/// Empty space in a layout.
+///
+/// It takes its share of the row or column like a key, but draws nothing and
+/// resolves to no geometry. Today's spacer keys become gaps.
+final class Gap extends LayoutNode {
+  /// Creates an empty slot.
+  const Gap();
+
+  @override
+  double get intrinsicUnits => 1;
+
+  @override
+  bool operator ==(Object other) => other is Gap;
+
+  @override
+  int get hashCode => 0;
+
+  @override
+  String toString() => 'Gap()';
+}
+
+/// One child of a [RowNode] or [ColumnNode], with how it is sized.
+///
+/// Exactly one of [flex] and [units] is set. A flexible child shares the space
+/// that is left after the fixed ones; a fixed child takes [units] row units.
+@immutable
+class LayoutChild {
+  /// Creates a child that shares the remaining space with the weight [flex].
+  ///
+  /// [flex] must be greater than zero.
+  const LayoutChild.flex(this.node, this.flex) : units = null;
+
+  /// Creates a child that takes [units] row units.
+  ///
+  /// [units] must not be negative.
+  const LayoutChild.fixed(this.node, this.units) : flex = null;
+
+  /// The node to place.
+  final LayoutNode node;
+
+  /// The weight among flexible siblings, or null for a fixed child.
+  final double? flex;
+
+  /// The number of row units, or null for a flexible child.
+  final double? units;
+
+  /// Whether this child shares the remaining space.
+  bool get isFlex => flex != null;
+
+  /// The row units this child adds to its parent's intrinsic height.
+  ///
+  /// A fixed child adds its units; a flexible child adds the intrinsic units of
+  /// its node, since flex only redistributes space that the parent already has.
+  double get intrinsicUnits => units ?? node.intrinsicUnits;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LayoutChild &&
+      other.node == node &&
+      other.flex == flex &&
+      other.units == units;
+
+  @override
+  int get hashCode => Object.hash(node, flex, units);
+
+  @override
+  String toString() =>
+      'LayoutChild($node, ${flex != null ? 'flex: $flex' : 'units: $units'})';
+}
+
+/// Places its children side by side, left to right.
+///
+/// Children are sized by flex or fixed units; see [LayoutChild]. Their physical
+/// order is always left to right, whatever the app's text direction.
+final class RowNode extends LayoutNode {
+  /// Creates a row of [children].
+  const RowNode(this.children);
+
+  /// The children, from left to right.
+  final List<LayoutChild> children;
+
+  @override
+  double get intrinsicUnits => 1;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RowNode && listEquals(other.children, children);
+
+  @override
+  int get hashCode => Object.hash(RowNode, Object.hashAll(children));
+
+  @override
+  String toString() => 'RowNode($children)';
+}
+
+/// Stacks its children top to bottom.
+///
+/// Its intrinsic height is the sum of its children's units.
+final class ColumnNode extends LayoutNode {
+  /// Creates a column of [children].
+  const ColumnNode(this.children);
+
+  /// The children, from top to bottom.
+  final List<LayoutChild> children;
+
+  @override
+  double get intrinsicUnits =>
+      children.fold(0, (sum, child) => sum + child.intrinsicUnits);
+
+  @override
+  bool operator ==(Object other) =>
+      other is ColumnNode && listEquals(other.children, children);
+
+  @override
+  int get hashCode => Object.hash(ColumnNode, Object.hashAll(children));
+
+  @override
+  String toString() => 'ColumnNode($children)';
+}
+
+/// One entry of a [GridNode]: [node] at [column], [row], spanning cells.
+@immutable
+class GridCell {
+  /// Creates a cell of [node] at [column], [row].
+  ///
+  /// [column] and [row] are zero based. [columnSpan] and [rowSpan] are at least
+  /// one; `KeyboardLayout.validate` checks that the cell fits the grid.
+  const GridCell({
+    required this.node,
+    required this.column,
+    required this.row,
+    this.columnSpan = 1,
+    this.rowSpan = 1,
+  });
+
+  /// What the cell shows.
+  final LayoutNode node;
+
+  /// The first column, zero based.
+  final int column;
+
+  /// The first row, zero based.
+  final int row;
+
+  /// How many columns the cell covers.
+  final int columnSpan;
+
+  /// How many rows the cell covers.
+  final int rowSpan;
+
+  @override
+  bool operator ==(Object other) =>
+      other is GridCell &&
+      other.node == node &&
+      other.column == column &&
+      other.row == row &&
+      other.columnSpan == columnSpan &&
+      other.rowSpan == rowSpan;
+
+  @override
+  int get hashCode => Object.hash(node, column, row, columnSpan, rowSpan);
+
+  @override
+  String toString() =>
+      'GridCell($node, column: $column, row: $row, '
+      'columnSpan: $columnSpan, rowSpan: $rowSpan)';
+}
+
+/// A grid of [columns] by [rows] equal tracks with spanning cells.
+///
+/// Its intrinsic height is [rows] units. Cells are placed in reading order for
+/// focus; `KeyboardLayout.validate` rejects cells outside the grid and
+/// overlapping cells.
+final class GridNode extends LayoutNode {
+  /// Creates a grid.
+  ///
+  /// [columns] and [rows] must be positive.
+  const GridNode({
+    required this.columns,
+    required this.rows,
+    required this.cells,
+  });
+
+  /// The number of equal-width columns.
+  final int columns;
+
+  /// The number of equal-height rows.
+  final int rows;
+
+  /// The cells of the grid, in no required order.
+  final List<GridCell> cells;
+
+  @override
+  double get intrinsicUnits => rows.toDouble();
+
+  @override
+  bool operator ==(Object other) =>
+      other is GridNode &&
+      other.columns == columns &&
+      other.rows == rows &&
+      listEquals(other.cells, cells);
+
+  @override
+  int get hashCode =>
+      Object.hash(GridNode, columns, rows, Object.hashAll(cells));
+
+  @override
+  String toString() =>
+      'GridNode(columns: $columns, rows: $rows, cells: $cells)';
+}
+
+/// Visits [root] and its descendants in tree order.
+///
+/// Rows and columns keep their child order; grid cells are visited in list
+/// order. Key slots come out in reading order for a rows-built layout.
+Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
+  yield root;
+  switch (root) {
+    case RowNode(:final children) || ColumnNode(:final children):
+      for (final child in children) {
+        yield* walkLayout(child.node);
+      }
+    case GridNode(:final cells):
+      for (final cell in cells) {
+        yield* walkLayout(cell.node);
+      }
+    case KeySlot():
+    case Gap():
+  }
+}
