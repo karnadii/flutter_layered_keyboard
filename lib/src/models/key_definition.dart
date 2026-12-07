@@ -539,6 +539,12 @@ class KeyDefinition {
 
   /// Names this key across layers, for transparent keys that fall through by
   /// id instead of by position. Null falls through by position.
+  ///
+  /// `KeyDefinition.space`, `enter`, `backspace` and `shift` set their own, and
+  /// [KeyDefinition.transparent] takes one as a parameter. Other named
+  /// constructors leave it null, so give a key built from a raw action an id
+  /// with [copyWith]. [copyWith] keeps the id when the action changes, and
+  /// cannot clear it; build a new key to drop it.
   final KeyId? id;
 
   /// [role], or the role that suits [action].

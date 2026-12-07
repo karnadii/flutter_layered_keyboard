@@ -1,6 +1,7 @@
 import '../icons/keyboard_icons.dart';
 import '../models/key_alternate.dart';
 import '../models/key_definition.dart';
+import '../models/key_id.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
@@ -307,6 +308,7 @@ abstract final class UsEnKeymap {
           action: KeyboardAction.backspace(),
           label: '⌫',
           icon: KeyboardIcons.backspace,
+          id: KeyId('backspace'),
         ),
       ],
       [
