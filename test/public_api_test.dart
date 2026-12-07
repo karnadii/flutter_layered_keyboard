@@ -32,14 +32,30 @@ void main() {
     addTearDown(textController.dispose);
     final target = TextEditingControllerTarget(textController);
     addTearDown(target.dispose);
+    final composer = InputComposer();
+    composer.handle(
+      const LayeredKeyboardEvent(
+        type: LayeredKeyboardEventType.keyTap,
+        key: KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        layerName: 'default',
+        character: 'a',
+      ),
+      target,
+    );
 
     expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
     expect(const KeyId('space'), const KeyId('space'));
-    expect(target.value.text, isEmpty);
+    expect(target.value.text, 'a');
     expect(target.hints, const TextTargetHints());
+    expect(
+      const TextTargetHints(isAutocorrectEnabled: false).isAutocorrectEnabled,
+      isFalse,
+    );
+    expect(composer.enableDoubleSpacePeriod, isFalse);
     expect(TextTarget, isA<Type>());
     expect(TextInputClientTarget, isA<Type>());
+    expect(InputComposer, isA<Type>());
   });
 
   test('every built-in keymap starts on a layer it defines', () {
