@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -59,6 +60,10 @@ class TextInputHandler {
   int? _lastSpaceCursorOffset;
   Object? _lastSpaceStateKey;
   String? _lastSpaceTextSnapshot;
+
+  /// Forgets a pending double-space, as when another field is focused.
+  @internal
+  void resetDoubleSpace() => _resetSpaceState();
 
   void _resetSpaceState() {
     _lastSpaceTapTime = null;

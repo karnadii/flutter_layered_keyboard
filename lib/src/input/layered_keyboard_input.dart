@@ -1,0 +1,817 @@
+import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import '../controller/text_input_handler.dart';
+import '../icons/keyboard_icons.dart';
+import '../keymaps/numeric_keymap.dart';
+import '../keymaps/us_en_keymap.dart';
+import '../models/keyboard_action.dart';
+import '../models/keyboard_keymap.dart';
+import '../models/layered_keyboard_event.dart';
+import '../theme/keyboard_themes.dart';
+import '../widgets/keyboard_toolbar.dart';
+import '../widgets/layered_keyboard.dart';
+import 'input_client_editor.dart';
+import 'input_types.dart';
+import 'keyboard_back_handler.dart';
+import 'keyboard_switch_bar.dart';
+import 'size_observer.dart';
+
+/// Replaces the device keyboard with a [LayeredKeyboard] for every text field
+/// below.
+///
+/// Place one around the app, in the `builder` of `MaterialApp`, `CupertinoApp`
+/// or [WidgetsApp]:
+///
+/// ```dart
+/// MaterialApp(
+///   builder: (context, child) => LayeredKeyboardInput(child: child!),
+///   home: const HomePage(),
+/// )
+/// ```
+///
+/// Focusing a field slides the keyboard in, and the app sees its height in
+/// [MediaQueryData.viewInsets], as with the device keyboard. Text goes through
+/// the field's formatters and callbacks. The system back button and Escape
+/// close the keyboard first.
+///
+/// Flutter allows one custom text input in an app, so mount only one of these.
+/// Fields can choose another keymap, or the device keyboard, with
+/// [LayeredKeyboardInputOptions].
+class LayeredKeyboardInput extends StatefulWidget {
+  /// Creates an app-wide keyboard around [child].
+  const LayeredKeyboardInput({
+    super.key,
+    required this.child,
+    this.enabled = true,
+    this.onEnabledChanged,
+    this.keyboardBuilder = defaultKeyboardBuilder,
+    this.resolveKeymap = defaultKeymap,
+    this.onKey,
+    this.controller,
+    this.textInputHandler,
+    this.showSwitchBar = true,
+    this.switchBarBuilder,
+    this.animationDuration = const Duration(milliseconds: 250),
+    this.animationCurve = Curves.easeOutCubic,
+  });
+
+  /// The app.
+  final Widget child;
+
+  /// Whether fields use this keyboard. False leaves them the device keyboard.
+  ///
+  /// Changing it while a field is focused unfocuses and refocuses the field,
+  /// so that the other keyboard can open.
+  final bool enabled;
+
+  /// Called when the user asks to change [enabled] from a keyboard.
+  ///
+  /// Update [enabled] in response. Null offers no switching.
+  final ValueChanged<bool>? onEnabledChanged;
+
+  /// Builds the keyboard for the focused field.
+  ///
+  /// It must use [LayeredKeyboardInputDetails.controller], and leave
+  /// [LayeredKeyboard.isVisible] and [LayeredKeyboard.tapRegionGroupId] alone.
+  final LayeredKeyboardInputBuilder keyboardBuilder;
+
+  /// Chooses the keymap of a field that has none in its options.
+  final LayeredKeyboardKeymapResolver resolveKeymap;
+
+  /// Sees each key event before it types.
+  final LayeredKeyboardKeyHandler? onKey;
+
+  /// A controller to use instead of an internal one.
+  ///
+  /// Its keymap is replaced whenever a field is focused.
+  final LayeredKeyboardController? controller;
+
+  /// How keys change text, for example with a double-space period.
+  final TextInputHandler? textInputHandler;
+
+  /// Whether a strip above the device keyboard offers to switch back, while
+  /// [enabled] is false and [onEnabledChanged] is set.
+  ///
+  /// Keyboards that take no screen space, such as hardware or floating ones,
+  /// show no strip, so offer the setting elsewhere too.
+  final bool showSwitchBar;
+
+  /// Replaces the default switch strip.
+  final LayeredKeyboardSwitchBarBuilder? switchBarBuilder;
+
+  /// How long showing or hiding takes.
+  final Duration animationDuration;
+
+  /// The curve of the show and hide animation.
+  final Curve animationCurve;
+
+  /// The nearest input's handle.
+  static LayeredKeyboardInputHandle of(BuildContext context) {
+    final handle = maybeOf(context);
+    assert(handle != null, 'No LayeredKeyboardInput above this context.');
+    return handle!;
+  }
+
+  /// The nearest input's handle, or null.
+  static LayeredKeyboardInputHandle? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_InputScope>()?.state;
+
+  /// A keyboard styled for the platform, with the field's Enter action, no
+  /// press previews for passwords and, when switching is offered, a toolbar
+  /// button for the device keyboard.
+  static Widget defaultKeyboardBuilder(
+    BuildContext context,
+    LayeredKeyboardInputDetails details,
+  ) {
+    final configuration = details.configuration;
+    final switchToSystem = details.switchToSystemKeyboard;
+    return LayeredKeyboard(
+      controller: details.controller,
+      theme: KeyboardThemes.forPlatform(
+        defaultTargetPlatform,
+        configuration.keyboardAppearance,
+      ),
+      textInputAction: configuration.inputAction,
+      showPressPopups: !configuration.obscureText,
+      toolbar: switchToSystem == null
+          ? null
+          : KeyboardToolbar(
+              items: [
+                KeyboardToolbarItem(
+                  semanticLabel: 'Use device keyboard',
+                  icon: KeyboardIcons.language,
+                  onPressed: switchToSystem,
+                ),
+              ],
+            ),
+    );
+  }
+
+  /// The numeric keymap for number and phone fields, US English otherwise.
+  static KeyboardKeymap defaultKeymap(TextInputConfiguration configuration) {
+    final type = configuration.inputType.index;
+    return type == TextInputType.number.index ||
+            type == TextInputType.phone.index
+        ? NumericKeymap.defaultKeymap
+        : UsEnKeymap.defaultKeymap;
+  }
+
+  @override
+  State<LayeredKeyboardInput> createState() => _LayeredKeyboardInputState();
+}
+
+class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
+    with SingleTickerProviderStateMixin
+    implements LayeredKeyboardInputHandle {
+  // The mounted inputs, to catch a second one. The last installed one owns the
+  // global text input control.
+  static final Set<_LayeredKeyboardInputState> _mounted = {};
+  static _LayeredKeyboardInputState? _owner;
+
+  late final _InputControl _control = _InputControl(this);
+  late final AnimationController _slide = AnimationController(vsync: this)
+    ..addListener(_updateHeight)
+    ..addStatusListener(_onSlideStatus);
+  final ValueNotifier<bool> _visible = ValueNotifier<bool>(false);
+  final ValueNotifier<double> _height = ValueNotifier<double>(0);
+  late final InputClientEditor _editor = InputClientEditor(
+    widget.textInputHandler ?? TextInputHandler(),
+  );
+  LayeredKeyboardController? _ownController;
+
+  bool _installed = false;
+  TextInputClient? _client;
+  // Kept after the field detaches, to draw the keyboard while it leaves.
+  TextInputConfiguration? _configuration;
+  LayeredKeyboardInputOptions? _options;
+  KeyboardKeymap? _fieldKeymap;
+  TextEditingValue? _lastValue;
+  bool _wanted = false;
+  bool _applying = false;
+  double _keyboardHeight = 0;
+  double _barHeight = 0;
+
+  @override
+  LayeredKeyboardController get controller =>
+      widget.controller ??
+      (_ownController ??= LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+      ));
+
+  @override
+  ValueListenable<bool> get isVisible => _visible;
+
+  @override
+  ValueListenable<double> get height => _height;
+
+  @override
+  void initState() {
+    super.initState();
+    _mounted.add(this);
+    assert(() {
+      // A replaced input is still mounted until the end of the frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        assert(
+          _mounted.length <= 1,
+          'Only one LayeredKeyboardInput can be mounted, because Flutter has '
+          'one text input control.',
+        );
+      });
+      return true;
+    }());
+    controller.addKeyEventListener(_onKeyEvent);
+    FocusManager.instance
+      ..addListener(_onFocusChanged)
+      ..addEarlyKeyEventHandler(_onEarlyKeyEvent);
+    _syncControl();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncDuration();
+  }
+
+  @override
+  void didUpdateWidget(LayeredKeyboardInput oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncDuration();
+    if (oldWidget.controller != widget.controller) {
+      (oldWidget.controller ?? _ownController)?.removeKeyEventListener(
+        _onKeyEvent,
+      );
+      controller.addKeyEventListener(_onKeyEvent);
+      _fieldKeymap = null;
+    }
+    if (oldWidget.textInputHandler != widget.textInputHandler) {
+      _editor.handler = widget.textInputHandler ?? TextInputHandler();
+    }
+    if (oldWidget.enabled != widget.enabled) {
+      _afterFrame(_switchKeyboards);
+    }
+  }
+
+  @override
+  void dispose() {
+    _mounted.remove(this);
+    FocusManager.instance
+      ..removeListener(_onFocusChanged)
+      ..removeEarlyKeyEventHandler(_onEarlyKeyEvent);
+    (widget.controller ?? _ownController)?.removeKeyEventListener(_onKeyEvent);
+    if (identical(_owner, this)) {
+      _owner = null;
+      TextInput.restorePlatformInputControl();
+    }
+    _slide.dispose();
+    _visible.dispose();
+    _height.dispose();
+    _ownController?.dispose();
+    super.dispose();
+  }
+
+  void _syncDuration() {
+    _slide.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : widget.animationDuration;
+  }
+
+  // Which keyboard.
+
+  static EditableTextState? _focusedField() => FocusManager
+      .instance
+      .primaryFocus
+      ?.context
+      ?.findAncestorStateOfType<EditableTextState>();
+
+  static LayeredKeyboardInputOptions? _focusedOptions() => FocusManager
+      .instance
+      .primaryFocus
+      ?.context
+      ?.findAncestorWidgetOfExactType<LayeredKeyboardInputOptions>();
+
+  bool get _wantsSystemKeyboard =>
+      !widget.enabled || (_focusedOptions()?.useSystemKeyboard ?? false);
+
+  /// Installs or removes the input control to suit the focused field.
+  ///
+  /// It must run before the field opens its connection, which is why options
+  /// widgets call it from their focus callbacks.
+  void _syncControl() {
+    if (!_wantsSystemKeyboard) {
+      _installed = true;
+      _owner = this;
+      TextInput.setInputControl(_control);
+      return;
+    }
+    if (!_installed) return;
+    _installed = false;
+    // A removed control hears nothing more, so let go of the field here.
+    _client = null;
+    _wanted = false;
+    TextInput.restorePlatformInputControl();
+    _whenIdle(_refreshVisibility);
+  }
+
+  /// Moves the focused field from one keyboard to the other.
+  void _switchKeyboards() {
+    final node = FocusManager.instance.primaryFocus;
+    final field = _focusedField();
+    if (node == null || (field == null && _client == null)) {
+      _syncControl();
+      setState(() {});
+      return;
+    }
+    // Flutter only sets a field up for a keyboard when it connects, so the
+    // field has to reconnect.
+    final selection = field?.textEditingValue.selection;
+    node.unfocus();
+    _syncControl();
+    setState(() {});
+    _afterFrame(() {
+      if (node.context == null) return;
+      node.requestFocus();
+      if (field == null || selection == null || !selection.isValid) return;
+      _afterFrame(() {
+        if (field.mounted) field.widget.controller.selection = selection;
+      });
+    });
+  }
+
+  void _onFocusChanged() {
+    _syncControl();
+    // The switch strip depends on which field is focused.
+    if (!widget.enabled) _whenIdle(() => setState(() {}));
+  }
+
+  void _optionsChanged({required bool keyboardChanged}) {
+    _afterFrame(() {
+      if (keyboardChanged && widget.enabled && _focusedField() != null) {
+        _switchKeyboards();
+        return;
+      }
+      _syncControl();
+      if (_client == null) return;
+      setState(() {
+        _options = _focusedOptions();
+        _applyKeymap(newField: false);
+      });
+    });
+  }
+
+  // Messages from the framework.
+
+  void _attach(TextInputClient client, TextInputConfiguration configuration) {
+    _client = client;
+    _configuration = configuration;
+    _lastValue = null;
+    _editor.handler.resetDoubleSpace();
+    _whenIdle(() {
+      if (!identical(_client, client)) return;
+      setState(() {
+        _options = _focusedOptions();
+        _applyKeymap(newField: true);
+      });
+      _syncCapitalization();
+      _refreshVisibility();
+    });
+  }
+
+  void _detach(TextInputClient client) {
+    // Detach also arrives for fields that used the device keyboard.
+    if (identical(_client, client)) _client = null;
+  }
+
+  void _updateConfiguration(TextInputConfiguration configuration) {
+    if (_client == null) return;
+    _configuration = configuration;
+    _whenIdle(() {
+      setState(() => _applyKeymap(newField: false));
+      _syncCapitalization();
+    });
+  }
+
+  void _setEditingState(TextEditingValue value) {
+    // While a key is applied, capitalization is the editor's job.
+    if (_applying || value == _lastValue) return;
+    _lastValue = value;
+    _whenIdle(_syncCapitalization);
+  }
+
+  void _setWanted(bool wanted) {
+    _wanted = wanted;
+    _whenIdle(_refreshVisibility);
+  }
+
+  void _applyKeymap({required bool newField}) {
+    final configuration = _configuration;
+    if (configuration == null) return;
+    final keymap = _options?.keymap ?? widget.resolveKeymap(configuration);
+    // A new field starts on a fresh keyboard. Otherwise keep the layer and
+    // Shift unless the field now wants another keymap.
+    if (newField || keymap != _fieldKeymap) controller.keymap = keymap;
+    _fieldKeymap = keymap;
+  }
+
+  void _syncCapitalization() {
+    final client = _client;
+    final configuration = _configuration;
+    if (client == null || configuration == null) return;
+    _editor.syncCapitalization(
+      client: client,
+      configuration: configuration,
+      controller: controller,
+    );
+  }
+
+  // Typing.
+
+  LayeredKeyboardInputDetails _details(TextInputConfiguration configuration) {
+    final onEnabledChanged = widget.onEnabledChanged;
+    return LayeredKeyboardInputDetails(
+      controller: controller,
+      configuration: configuration,
+      options: _options,
+      hide: hide,
+      switchToSystemKeyboard: onEnabledChanged == null
+          ? null
+          : () => onEnabledChanged(false),
+    );
+  }
+
+  void _onKeyEvent(LayeredKeyboardEvent event) {
+    final client = _client;
+    final configuration = _configuration;
+    if (client == null || configuration == null) return;
+    if (widget.onKey?.call(event, _details(configuration)) ?? false) return;
+    if (event.effectiveAction is DismissKeyboardAction) {
+      if (event.type == LayeredKeyboardEventType.keyTap) hide();
+      return;
+    }
+    _applying = true;
+    try {
+      _editor.apply(
+        client: client,
+        configuration: configuration,
+        controller: controller,
+        event: event,
+      );
+    } finally {
+      _applying = false;
+    }
+    if (identical(_client, client)) {
+      _lastValue = client.currentTextEditingValue;
+    }
+  }
+
+  KeyEventResult _onEarlyKeyEvent(KeyEvent event) {
+    if (!_visible.value || event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    if (event is KeyDownEvent) hide();
+    return KeyEventResult.handled;
+  }
+
+  // Showing and hiding.
+
+  @override
+  void show() => _setWanted(true);
+
+  @override
+  void hide() => _setWanted(false);
+
+  void _refreshVisibility() {
+    final visible = _wanted && _client != null && _installed;
+    if (visible == _visible.value) return;
+    setState(() => _visible.value = visible);
+    visible ? _slide.forward() : _slide.reverse();
+  }
+
+  void _onSlideStatus(AnimationStatus status) {
+    if (status == AnimationStatus.completed) {
+      _afterFrame(_revealField);
+    } else if (status == AnimationStatus.dismissed) {
+      _whenIdle(() => setState(() {}));
+    }
+  }
+
+  void _updateHeight() {
+    _height.value =
+        widget.animationCurve.transform(_slide.value) * _keyboardHeight;
+  }
+
+  void _onKeyboardSize(Size size) {
+    if (!mounted) return;
+    _keyboardHeight = size.height;
+    _updateHeight();
+    if (_slide.isCompleted) _afterFrame(_revealField);
+  }
+
+  void _onBarSize(Size size) {
+    if (!mounted || size.height == _barHeight) return;
+    setState(() => _barHeight = size.height);
+    _afterFrame(_revealField);
+  }
+
+  // Flutter scrolls to the cursor when the platform's insets change, which
+  // ours are not.
+  void _revealField() {
+    final field = _focusedField();
+    if (field == null || !field.mounted) return;
+    final selection = field.textEditingValue.selection;
+    if (!selection.isValid) return;
+    final caret = field.renderEditable.getLocalRectForCaret(selection.extent);
+    field.renderEditable.showOnScreen(
+      rect: field.widget.scrollPadding.inflateRect(caret),
+      duration: const Duration(milliseconds: 100),
+      curve: Curves.easeOut,
+    );
+  }
+
+  /// Runs [task] now, or after the frame if one is being built.
+  void _whenIdle(VoidCallback task) {
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      _afterFrame(task);
+    } else if (mounted) {
+      task();
+    }
+  }
+
+  void _afterFrame(VoidCallback task) {
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        if (mounted) task();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  // Layout.
+
+  bool _showsSwitchBar(double systemInset) {
+    if (widget.enabled ||
+        !widget.showSwitchBar ||
+        widget.onEnabledChanged == null ||
+        systemInset <= 0) {
+      return false;
+    }
+    final field = _focusedField();
+    return field != null &&
+        !field.widget.readOnly &&
+        !(_focusedOptions()?.useSystemKeyboard ?? false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    final systemInset = media.viewInsets.bottom;
+    final showsBar = _showsSwitchBar(systemInset);
+    final barHeight = showsBar ? _barHeight : 0.0;
+    return _InputScope(
+      state: this,
+      child: KeyboardBackHandler(
+        isVisible: _visible,
+        onBack: hide,
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            ValueListenableBuilder<double>(
+              valueListenable: _height,
+              child: widget.child,
+              builder: (context, height, child) => MediaQuery(
+                data: media.copyWith(
+                  viewInsets: media.viewInsets.copyWith(
+                    bottom: math.max(systemInset + barHeight, height),
+                  ),
+                  padding: media.padding.copyWith(
+                    bottom: math.max(0, media.padding.bottom - height),
+                  ),
+                ),
+                child: child!,
+              ),
+            ),
+            // A sibling of the app, so key popups have an overlay without
+            // changing which overlay the app finds.
+            Positioned.fill(
+              child: Overlay.wrap(
+                child: Stack(
+                  children: [
+                    if (showsBar) _buildSwitchBar(context, systemInset),
+                    _buildKeyboard(context),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSwitchBar(BuildContext context, double systemInset) {
+    void switchBack() => widget.onEnabledChanged?.call(true);
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: systemInset,
+      child: TextFieldTapRegion(
+        child: SizeObserver(
+          onSize: _onBarSize,
+          child: _PlainTextStyle(
+            brightness: MediaQuery.platformBrightnessOf(context),
+            child: Builder(
+              builder: (context) =>
+                  widget.switchBarBuilder?.call(context, switchBack) ??
+                  KeyboardSwitchBar(onPressed: switchBack),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildKeyboard(BuildContext context) {
+    final configuration = _configuration;
+    if (configuration == null || (_slide.isDismissed && !_visible.value)) {
+      return const SizedBox.shrink();
+    }
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: AnimatedBuilder(
+        animation: _slide,
+        builder: (context, child) => FractionalTranslation(
+          translation: Offset(
+            0,
+            1 - widget.animationCurve.transform(_slide.value),
+          ),
+          child: child,
+        ),
+        child: TextFieldTapRegion(
+          // Taking focus would disconnect the field being typed into.
+          child: ExcludeFocus(
+            child: IgnorePointer(
+              ignoring: !_visible.value,
+              child: SizeObserver(
+                onSize: _onKeyboardSize,
+                child: _PlainTextStyle(
+                  brightness: configuration.keyboardAppearance,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Builder(
+                        builder: (context) => widget.keyboardBuilder(
+                          context,
+                          _details(configuration),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Replaces the text style inherited above the Navigator, which is Flutter's
+/// heavy monospace warning about missing Material.
+class _PlainTextStyle extends StatelessWidget {
+  const _PlainTextStyle({required this.brightness, required this.child});
+
+  final Brightness brightness;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = KeyboardThemes.forPlatform(defaultTargetPlatform, brightness);
+    return DefaultTextStyle(
+      style: TextStyle(
+        color: theme.textColor,
+        fontSize: 14,
+        decoration: TextDecoration.none,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Forwards the framework's text input messages to the state.
+class _InputControl with TextInputControl {
+  _InputControl(this._state);
+
+  final _LayeredKeyboardInputState _state;
+
+  @override
+  void attach(TextInputClient client, TextInputConfiguration configuration) =>
+      _state._attach(client, configuration);
+
+  @override
+  void detach(TextInputClient client) => _state._detach(client);
+
+  @override
+  void show() => _state._setWanted(true);
+
+  @override
+  void hide() => _state._setWanted(false);
+
+  @override
+  void updateConfig(TextInputConfiguration configuration) =>
+      _state._updateConfiguration(configuration);
+
+  @override
+  void setEditingState(TextEditingValue value) =>
+      _state._setEditingState(value);
+}
+
+class _InputScope extends InheritedWidget {
+  const _InputScope({required this.state, required super.child});
+
+  final _LayeredKeyboardInputState state;
+
+  @override
+  bool updateShouldNotify(_InputScope oldWidget) => state != oldWidget.state;
+}
+
+/// Changes how [LayeredKeyboardInput] treats the text fields below.
+///
+/// The options nearest to a field apply to it.
+///
+/// ```dart
+/// LayeredKeyboardInputOptions(
+///   keymap: CalculatorKeymap.defaultKeymap,
+///   child: const TextField(),
+/// )
+/// ```
+class LayeredKeyboardInputOptions extends StatefulWidget {
+  /// Gives the fields below the app's keyboard, with [keymap].
+  const LayeredKeyboardInputOptions({
+    super.key,
+    this.keymap,
+    required this.child,
+  }) : useSystemKeyboard = false;
+
+  /// Gives the fields below the device keyboard.
+  const LayeredKeyboardInputOptions.system({super.key, required this.child})
+    : keymap = null,
+      useSystemKeyboard = true;
+
+  /// The keymap of the fields below. Null leaves the choice to
+  /// [LayeredKeyboardInput.resolveKeymap].
+  final KeyboardKeymap? keymap;
+
+  /// Whether the fields below use the device keyboard.
+  final bool useSystemKeyboard;
+
+  /// The widgets these options apply to.
+  final Widget child;
+
+  @override
+  State<LayeredKeyboardInputOptions> createState() =>
+      _LayeredKeyboardInputOptionsState();
+}
+
+class _LayeredKeyboardInputOptionsState
+    extends State<LayeredKeyboardInputOptions> {
+  _LayeredKeyboardInputState? _input;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _input = context.dependOnInheritedWidgetOfExactType<_InputScope>()?.state;
+  }
+
+  @override
+  void didUpdateWidget(LayeredKeyboardInputOptions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final keyboardChanged =
+        oldWidget.useSystemKeyboard != widget.useSystemKeyboard;
+    if (keyboardChanged || oldWidget.keymap != widget.keymap) {
+      _input?._optionsChanged(keyboardChanged: keyboardChanged);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      // Runs before the newly focused field connects.
+      onFocusChange: (_) {
+        final input = _input;
+        if (input != null && input.mounted) input._syncControl();
+      },
+      child: widget.child,
+    );
+  }
+}

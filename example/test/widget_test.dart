@@ -1,5 +1,7 @@
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_example/main.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('every tab builds', (tester) async {
@@ -7,6 +9,19 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Flutter Layered Keyboard'), findsOneWidget);
+    expect(find.text('Use the app keyboard'), findsOneWidget);
+    await tester.tap(find.byType(TextField).first);
+    await tester.pumpAndSettle();
+    expect(find.byType(LayeredKeyboard), findsOneWidget);
+
+    await tester.tap(find.byIcon(KeyboardIcons.language));
+    await tester.pumpAndSettle();
+    expect(find.byType(LayeredKeyboard), findsNothing);
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
     expect(find.text('Text field'), findsOneWidget);
 
     await tester.tap(find.text('Layers'));

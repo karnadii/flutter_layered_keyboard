@@ -8,13 +8,17 @@
 An on-screen keyboard widget for Flutter. A layout is a set of layers, in the
 way [ZMK](https://zmk.dev) keyboard firmware describes them.
 
-It is a widget inside your app, not a system keyboard that other apps can use.
+Put it around your app and every text field uses it instead of the device
+keyboard. It works inside your app only: it is not a system keyboard that other
+apps can use.
 
 > **Pre-release.** The package is not on pub.dev yet, and its API may still
 > change in breaking ways.
 
 ## What it does
 
+- Replaces the device keyboard for your app's text fields, with an option to
+  switch back.
 - Layers: switch, hold, toggle, one-shot, transparent and conditional.
 - Hold-tap keys, macros and separate shifted symbols.
 - Press previews, long-press alternates, key repeat, swipe on Backspace to
@@ -47,74 +51,121 @@ flutter:
 
 ## Quick start
 
-Set `keyboardType: TextInputType.none` on the field, so the system keyboard
-stays closed, and let `TextInputHandler` turn key events into text.
-
 ```dart
-import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:material_ui/material_ui.dart';
-
-class NoteEditor extends StatefulWidget {
-  const NoteEditor({super.key});
-
-  @override
-  State<NoteEditor> createState() => _NoteEditorState();
-}
-
-class _NoteEditorState extends State<NoteEditor> {
-  final _text = TextEditingController();
-  final _handler = TextInputHandler(enableDoubleSpacePeriod: true);
-  late final LayeredKeyboardController _keyboard;
-
-  @override
-  void initState() {
-    super.initState();
-    _keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-      onKeyEvent: (event) => _handler.applyAndCapitalize(
-        _text,
-        _keyboard,
-        event,
-        textCapitalization: TextCapitalization.sentences,
-      ),
-    );
-    // Capitalize the first letter.
-    _handler.syncAutoCapitalization(_keyboard, _text.value);
-  }
-
-  @override
-  void dispose() {
-    _keyboard.dispose();
-    _text.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: TextField(
-            controller: _text,
-            autofocus: true,
-            keyboardType: TextInputType.none,
-            showCursor: true,
-            maxLines: null,
-          ),
-        ),
-        LayeredKeyboard(controller: _keyboard, spacebarLabel: 'English'),
-      ],
-    );
-  }
-}
+MaterialApp(
+  builder: (context, child) => LayeredKeyboardInput(child: child!),
+  home: const HomePage(),
+);
 ```
 
-Typing never takes focus away from the field. Without a `theme`, the keyboard
-picks one for the platform and brightness.
+That is all. Ordinary `TextField`s now open this keyboard:
+
+- It slides up, and `Scaffold` makes room, because its height is reported in
+  `MediaQuery.viewInsets`.
+- Typed text goes through the field's `inputFormatters`, `onChanged` and
+  `onSubmitted`.
+- Number and phone fields get a numeric layout. Enter shows the field's action,
+  passwords have no press previews, and capitalization follows the field.
+- The system back button and Escape close the keyboard first.
+
+Mount only one `LayeredKeyboardInput`, because Flutter has one text input
+control for the whole app.
+
+## Options per field
+
+The options nearest to a field apply to it.
+
+```dart
+// Another layout.
+LayeredKeyboardInputOptions(
+  keymap: ProgrammerKeymap.defaultKeymap,
+  child: const TextField(),
+);
+
+// The device keyboard.
+LayeredKeyboardInputOptions.system(child: const TextField());
+```
+
+## Letting users choose their keyboard
+
+Your app owns the setting. With `enabled: false` fields open the device
+keyboard.
+
+```dart
+MaterialApp(
+  builder: (context, child) => ValueListenableBuilder<bool>(
+    valueListenable: useAppKeyboard,
+    child: child,
+    builder: (context, enabled, child) => LayeredKeyboardInput(
+      enabled: enabled,
+      onEnabledChanged: (value) => useAppKeyboard.value = value,
+      child: child!,
+    ),
+  ),
+  home: const HomePage(),
+);
+```
+
+Setting `onEnabledChanged` adds a button for the device keyboard to the default
+keyboard, and a strip above the device keyboard that leads back. Hardware and
+floating keyboards show no strip, so offer the setting in your app too.
+
+Changing `enabled` while a field is focused unfocuses and refocuses it, so code
+that runs when a field loses focus will run.
+
+## Customizing the app keyboard
+
+`keyboardBuilder` replaces the keyboard. Build a `LayeredKeyboard` with
+`details.controller` and any of its options:
+
+```dart
+LayeredKeyboardInput(
+  keyboardBuilder: (context, details) => LayeredKeyboard(
+    controller: details.controller,
+    theme: KeyboardThemes.gboardDark,
+    textInputAction: details.configuration.inputAction,
+    showPressPopups: !details.configuration.obscureText,
+  ),
+  // The layout of fields that give none in their options.
+  resolveKeymap: LayeredKeyboardInput.defaultKeymap,
+  // Handle your own actions. True means nothing is typed.
+  onKey: (event, details) {
+    if (event.effectiveAction case CustomAction(id: 'emoji')) {
+      if (event.type == LayeredKeyboardEventType.keyTap) openEmojiPicker();
+      return true;
+    }
+    return false;
+  },
+  textInputHandler: TextInputHandler(enableDoubleSpacePeriod: true),
+  child: child,
+);
+```
+
+`LayeredKeyboardInput.of(context)` gives `show`, `hide`, `isVisible` and
+`height`.
+
+## Driving a keyboard yourself
+
+For an editor that is not a text field, such as a calculator display or a math
+editor, place a `LayeredKeyboard` where you want it and handle its events.
+
+```dart
+final keyboard = LayeredKeyboardController(
+  keymap: CalculatorKeymap.defaultKeymap,
+  onKeyEvent: (event) => handler.applyEventToController(display, event),
+);
+
+LayeredKeyboard(controller: keyboard);
+```
+
+`TextInputHandler` writes to the `TextEditingController` directly, so a field's
+formatters and `onChanged` do not run. If the controller belongs to a
+`TextField`, give the field `keyboardType: TextInputType.none` so that the
+device keyboard stays closed.
 
 ## Handling events
 
-The controller holds no text. Every interaction arrives as a
+This applies when you drive a keyboard yourself. The controller holds no text. Every interaction arrives as a
 `LayeredKeyboardEvent`, and `effectiveAction` is what it means after Shift,
 alternates and hold-taps are taken into account. Handle your own actions and
 pass the rest on:
@@ -386,7 +437,11 @@ LayeredKeyboardHost(
 
 ## Limitations
 
-- No word suggestions, autocorrect or glide typing.
+- No word suggestions, autocorrect, glide typing or autofill.
+- `LayeredKeyboardInput` works with Flutter text fields and other
+  `TextInputClient`s. Its keys cannot be focused with a remote or D-pad.
+- On Android, the keyboard behaviour of `LayeredKeyboardInput` is covered by
+  widget tests only; it has not been tried on a device.
 - The only language layout included is US English.
 - Built-in key names and screen reader announcements are in English.
   `semanticLabelBuilder` renames keys, but not announcements such as "Caps Lock
@@ -394,7 +449,7 @@ LayeredKeyboardHost(
 
 ## Example
 
-[`example/`](example) shows typing into a text field, ZMK-style layers, a math
+[`example/`](example) shows ordinary text fields, typing with your own wiring, ZMK-style layers, a math
 keyboard and D-pad navigation.
 
 ## License

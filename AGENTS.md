@@ -45,6 +45,8 @@ and look at the new images before committing them.
   modifiers, events) and `TextInputHandler` (events to text).
 - `lib/src/widgets/`: `LayeredKeyboard`, rows, `LayeredKeyboardKey`, the key
   gesture handler, key face layout, scope, toolbar and modifier bar.
+- `lib/src/input/`: `LayeredKeyboardInput`, which installs a `TextInputControl`,
+  turns key events into edits on the focused client, and handles back.
 - `lib/src/popup/`: the press preview, the alternates popup, their geometry, the
   overlay manager and `LayeredKeyboardHost`.
 - `lib/src/gestures/`: key repeat, spacebar trackpad and Backspace swipe state,
@@ -68,6 +70,13 @@ and look at the new images before committing them.
   right-to-left apps.
 - A hint or caption never moves or resizes the label.
 - The keyboard never takes focus from the text field while typing.
+- `LayeredKeyboardInput` edits text only through the focused `TextInputClient`,
+  never a `TextEditingController`, so formatters and callbacks run.
+- Which keyboard a field gets is decided before it connects. That relies on the
+  order in which `FocusManager` notifies nodes, which Flutter does not promise;
+  the tests of `LayeredKeyboardInputOptions.system` guard it.
+- The back handling reorders `WidgetsBinding` observers so that it is asked
+  before the app pops a page. Keep its tests passing across Flutter upgrades.
 - Touch responses go through `KeyboardFeedback`. Do not call `HapticFeedback` or
   play sounds elsewhere.
 - Keys read their controller, theme and settings from `LayeredKeyboardScope`.

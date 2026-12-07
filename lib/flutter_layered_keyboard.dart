@@ -16,6 +16,8 @@ export 'src/controller/layered_keyboard_controller.dart';
 export 'src/controller/text_input_handler.dart';
 export 'src/feedback/keyboard_feedback.dart';
 export 'src/icons/keyboard_icons.dart';
+export 'src/input/input_types.dart';
+export 'src/input/layered_keyboard_input.dart';
 export 'src/keymaps/calculator_keymap.dart';
 export 'src/keymaps/navigation_keymap.dart';
 export 'src/keymaps/numeric_keymap.dart';

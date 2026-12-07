@@ -1,0 +1,84 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import '../models/keyboard_keymap.dart';
+import '../models/layered_keyboard_event.dart';
+import 'layered_keyboard_input.dart';
+
+/// Builds the keyboard that `LayeredKeyboardInput` shows for a focused field.
+typedef LayeredKeyboardInputBuilder = Widget Function(
+  BuildContext context,
+  LayeredKeyboardInputDetails details,
+);
+
+/// Chooses the keymap for a field with [configuration].
+typedef LayeredKeyboardKeymapResolver = KeyboardKeymap Function(
+  TextInputConfiguration configuration,
+);
+
+/// Sees each key event of `LayeredKeyboardInput` before it types.
+///
+/// Return true to say the event is handled, so nothing is typed.
+typedef LayeredKeyboardKeyHandler = bool Function(
+  LayeredKeyboardEvent event,
+  LayeredKeyboardInputDetails details,
+);
+
+/// Builds the strip shown above the device keyboard, with which the user
+/// returns to the app's keyboard by calling [switchToAppKeyboard].
+typedef LayeredKeyboardSwitchBarBuilder = Widget Function(
+  BuildContext context,
+  VoidCallback switchToAppKeyboard,
+);
+
+/// What a [LayeredKeyboardInputBuilder] needs to show a keyboard for the
+/// focused field.
+@immutable
+class LayeredKeyboardInputDetails {
+  /// Creates the details of one focused field.
+  const LayeredKeyboardInputDetails({
+    required this.controller,
+    required this.configuration,
+    required this.hide,
+    this.options,
+    this.switchToSystemKeyboard,
+  });
+
+  /// The controller the keyboard must be built with.
+  final LayeredKeyboardController controller;
+
+  /// The input type, action, capitalization and so on of the field.
+  final TextInputConfiguration configuration;
+
+  /// The nearest [LayeredKeyboardInputOptions] around the field, if any.
+  final LayeredKeyboardInputOptions? options;
+
+  /// Hides the keyboard, as the dismiss key does.
+  final VoidCallback hide;
+
+  /// Asks the app to use the device keyboard instead.
+  ///
+  /// Null when [LayeredKeyboardInput.onEnabledChanged] is null.
+  final VoidCallback? switchToSystemKeyboard;
+}
+
+/// Controls the nearest [LayeredKeyboardInput].
+abstract interface class LayeredKeyboardInputHandle {
+  /// The controller that drives the keyboard.
+  LayeredKeyboardController get controller;
+
+  /// Whether the keyboard is shown or sliding in.
+  ValueListenable<bool> get isVisible;
+
+  /// The height of the keyboard on screen, which follows its animation.
+  ValueListenable<double> get height;
+
+  /// Shows the keyboard for the focused field, if there is one.
+  void show();
+
+  /// Hides the keyboard and leaves the field focused. Tapping the field shows
+  /// the keyboard again.
+  void hide();
+}

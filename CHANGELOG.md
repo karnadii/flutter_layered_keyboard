@@ -2,6 +2,8 @@
 
 First pre-release. The API may still change.
 
+- `LayeredKeyboardInput` replaces the device keyboard for the app's text
+  fields, with per-field options and a switch back to the device keyboard.
 - `LayeredKeyboard` and `LayeredKeyboardController` with ZMK-style layers:
   `&to`, `&mo`, `&tog`, `&sl`, `&trans`, `&none`, hold-tap, macros and
   conditional layers.

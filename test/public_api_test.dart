@@ -22,10 +22,13 @@ void main() {
       ),
       const ModifierIndicatorBar(),
       const KeyboardToolbar(),
+      const LayeredKeyboardInput(
+        child: LayeredKeyboardInputOptions.system(child: SizedBox()),
+      ),
     ];
     const KeyboardFeedback feedback = KeyboardHapticFeedback();
 
-    expect(widgets, hasLength(4));
+    expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
   });
 

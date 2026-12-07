@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'fields_example.dart';
 import 'math_example.dart';
 import 'tv_example.dart';
 
@@ -19,6 +20,13 @@ class MyApp extends StatefulWidget {
 
 class _MyAppState extends State<MyApp> {
   ThemeMode _themeMode = ThemeMode.system;
+  final AppKeyboardSettings _keyboardSettings = AppKeyboardSettings();
+
+  @override
+  void dispose() {
+    _keyboardSettings.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,6 +34,8 @@ class _MyAppState extends State<MyApp> {
       title: 'Layered keyboard example',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
+      builder: (context, child) =>
+          AppKeyboard(settings: _keyboardSettings, child: child!),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A73E8)),
         useMaterial3: true,
@@ -38,6 +48,7 @@ class _MyAppState extends State<MyApp> {
         useMaterial3: true,
       ),
       home: KeyboardShowcaseHome(
+        keyboardSettings: _keyboardSettings,
         themeMode: _themeMode,
         onToggleThemeMode: () {
           setState(() {
@@ -51,17 +62,19 @@ class _MyAppState extends State<MyApp> {
   }
 }
 
-/// Tabs for typing into a text field, ZMK-style layers, a math keyboard and
+/// Tabs for ordinary text fields, typing into one with your own wiring, ZMK-style layers, a math keyboard and
 /// D-pad navigation.
 class KeyboardShowcaseHome extends StatefulWidget {
   const KeyboardShowcaseHome({
     super.key,
     required this.themeMode,
     required this.onToggleThemeMode,
+    required this.keyboardSettings,
   });
 
   final ThemeMode themeMode;
   final VoidCallback onToggleThemeMode;
+  final AppKeyboardSettings keyboardSettings;
 
   @override
   State<KeyboardShowcaseHome> createState() => _KeyboardShowcaseHomeState();
@@ -85,15 +98,20 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
         ],
       ),
       body: switch (_tabIndex) {
-        0 => const _TypingTab(),
-        1 => const _LayersTab(),
-        2 => const MathExampleView(),
+        0 => FieldsExampleView(settings: widget.keyboardSettings),
+        1 => const _TypingTab(),
+        2 => const _LayersTab(),
+        3 => const MathExampleView(),
         _ => const TVExampleView(),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
-        onDestinationSelected: (idx) => setState(() => _tabIndex = idx),
+        onDestinationSelected: (idx) {
+          widget.keyboardSettings.isFieldsTabOpen = idx == 0;
+          setState(() => _tabIndex = idx);
+        },
         destinations: const [
+          NavigationDestination(icon: Icon(Icons.edit_note), label: 'Fields'),
           NavigationDestination(
             icon: Icon(Icons.keyboard_alt_outlined),
             selectedIcon: Icon(Icons.keyboard_alt),

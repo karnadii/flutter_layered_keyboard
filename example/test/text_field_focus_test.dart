@@ -14,10 +14,8 @@ void main() {
     ) async {
       await tester.pumpWidget(const MyApp());
       await tester.pumpAndSettle();
-      if (tab != 'Typing') {
-        await tester.tap(find.text(tab), kind: PointerDeviceKind.mouse);
-        await tester.pumpAndSettle();
-      }
+      await tester.tap(find.text(tab), kind: PointerDeviceKind.mouse);
+      await tester.pumpAndSettle();
       expect(field(tester).widget.focusNode.hasFocus, isTrue, reason: 'load');
 
       await tester.tapAt(
@@ -40,6 +38,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
     await tester.pumpAndSettle();
     final controller = field(tester).widget.controller;
 
