@@ -22,6 +22,8 @@ import 'input_types.dart';
 import 'keyboard_back_handler.dart';
 import 'keyboard_switch_bar.dart';
 import 'size_observer.dart';
+import 'text_input_client_target.dart';
+import 'text_target.dart';
 import 'web_scroll.dart';
 
 /// Replaces the device keyboard with a [LayeredKeyboard] for every text field
@@ -131,6 +133,15 @@ class LayeredKeyboardInput extends StatefulWidget {
   static LayeredKeyboardInputHandle? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_InputScope>()?.state;
 
+  /// The focused field as a [TextTarget], or null when no field is attached.
+  ///
+  /// Edits go through the field's [TextInputClient], so its formatters and
+  /// callbacks run. The target changes when another field is focused, and its
+  /// [TextTarget.externalChanges] reports edits made outside it. A host that
+  /// builds suggestions or a composer can use it without owning the field.
+  static TextTarget? textTargetOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_InputScope>()?.state._textTarget;
+
   static const DefaultKeymapResolver _resolver = DefaultKeymapResolver();
 
   /// A keyboard styled for the platform, with the field's Enter action, no
@@ -214,6 +225,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   TextInputClient? _client;
   // Kept after the field detaches, to draw the keyboard while it leaves.
   TextInputConfiguration? _configuration;
+  TextInputClientTarget? _textTarget;
   LayeredKeyboardInputOptions? _options;
   KeyboardKeymap? _fieldKeymap;
   TextEditingValue? _lastValue;
@@ -309,6 +321,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _slide.dispose();
     _visible.dispose();
     _height.dispose();
+    _textTarget?.dispose();
     _ownController?.dispose();
     super.dispose();
   }
@@ -361,6 +374,8 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _installed = false;
     // A removed control hears nothing more, so let go of the field here.
     _client = null;
+    _textTarget?.dispose();
+    _textTarget = null;
     _wanted = false;
     TextInput.restorePlatformInputControl();
     _whenIdle(_refreshVisibility);
@@ -419,6 +434,11 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _client = client;
     _configuration = configuration;
     _lastValue = null;
+    _textTarget?.dispose();
+    _textTarget = TextInputClientTarget(
+      client: client,
+      configuration: configuration,
+    );
     _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
       configuration,
     );
@@ -436,12 +456,16 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   void _detach(TextInputClient client) {
     // Detach also arrives for fields that used the device keyboard.
-    if (identical(_client, client)) _client = null;
+    if (!identical(_client, client)) return;
+    _client = null;
+    _textTarget?.dispose();
+    _textTarget = null;
   }
 
   void _updateConfiguration(TextInputConfiguration configuration) {
     if (_client == null) return;
     _configuration = configuration;
+    _textTarget?.updateConfiguration(configuration);
     _whenIdle(() {
       setState(() => _applyKeymap(newField: false));
       _syncCapitalization();
@@ -452,6 +476,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     // While a key is applied, capitalization is the editor's job.
     if (_applying || value == _lastValue) return;
     _lastValue = value;
+    _textTarget?.updateExternalValue(value);
     _whenIdle(_syncCapitalization);
   }
 
@@ -521,6 +546,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         configuration: configuration,
         controller: controller,
         event: event,
+        target: _textTarget,
       );
     } finally {
       _applying = false;
