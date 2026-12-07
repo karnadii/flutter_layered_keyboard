@@ -131,6 +131,10 @@ a field, supply a keymap in `LayeredKeyboardInputOptions`.
   release. A relayout under a held finger no longer cancels the press, and a
   key that disappears while held is released when the finger lifts, so a held
   modifier stays held until then.
+- `LayeredKeyboardController.pressedKeys` is a read-only
+  `ValueListenable<Set<KeyBinding>>` of the keys that are down. It follows
+  touches, focus activation, semantics and direct calls, and standalone
+  `LayeredKeyboardKey`s under `LayeredKeyboardHost` share it with the keyboard.
 - Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
   shown as text.
 

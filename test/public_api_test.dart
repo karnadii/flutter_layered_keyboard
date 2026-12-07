@@ -57,6 +57,8 @@ void main() {
 
     expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
+    expect(controller.pressedKeys.value, isEmpty);
+    expect(() => controller.pressedKeys.value.add(key), throwsUnsupportedError);
     expect(const KeyId('space'), const KeyId('space'));
     expect(layout.keyIds, [const KeyId('a')]);
     expect(layout.intrinsicUnits, 2);

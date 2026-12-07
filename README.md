@@ -621,6 +621,17 @@ LayeredKeyboardHost(
 );
 ```
 
+Hosted keys share the controller's pressed state. `pressedKeys` is a read-only
+`ValueListenable<Set<KeyBinding>>` of the keys that are down, so a custom
+header or a row of your own can mirror the grid:
+
+```dart
+ValueListenableBuilder<Set<KeyBinding>>(
+  valueListenable: keyboard.pressedKeys,
+  builder: (context, pressed, _) => Text('${pressed.length} down'),
+);
+```
+
 ## Other options
 
 | Option                  | Use                                              |

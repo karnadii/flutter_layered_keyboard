@@ -7,7 +7,6 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../layout/layout_geometry_cache.dart';
-import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
 import '../popup/popup_overlay_manager.dart';
@@ -130,7 +129,7 @@ class LayeredKeyboard extends StatefulWidget {
   /// Whether keys show their corner hints.
   final bool showKeyHints;
 
-  /// Whether [KeyBinding.caption] is drawn under key labels, where a key
+  /// Whether `KeyBinding.caption` is drawn under key labels, where a key
   /// has room for it.
   final bool showKeyCaptions;
 
@@ -194,9 +193,6 @@ class LayeredKeyboard extends StatefulWidget {
 
 class _LayeredKeyboardState extends State<LayeredKeyboard>
     with SingleTickerProviderStateMixin {
-  final ValueNotifier<Set<KeyBinding>> _pressedKeysNotifier =
-      ValueNotifier<Set<KeyBinding>>(Set<KeyBinding>.identity());
-
   final GlobalKey<PopupOverlayManagerState> _popupManagerKey =
       GlobalKey<PopupOverlayManagerState>();
 
@@ -302,7 +298,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
       widget.controller.addListener(_onControllerChanged);
       widget.controller.addKeyEventListener(_handleKeyEvent);
-      _pressedKeysNotifier.value = Set<KeyBinding>.identity();
       _syncControllerSnapshot();
     }
     if (oldWidget.animationCurve != widget.animationCurve) {
@@ -323,7 +318,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _visibilityAnimation.dispose();
     _animationController.dispose();
     _focusNode.dispose();
-    _pressedKeysNotifier.dispose();
     _keyPressOwner.dispose();
     super.dispose();
   }
@@ -426,20 +420,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         (event.type == LayeredKeyboardEventType.keyTap ||
             event.type == LayeredKeyboardEventType.keyRepeat)) {
       _revealCursor();
-    }
-    final pressed = _pressedKeysNotifier.value;
-    if (event.type == LayeredKeyboardEventType.keyDown) {
-      if (!pressed.contains(event.key)) {
-        _pressedKeysNotifier.value = Set<KeyBinding>.identity()
-          ..addAll(pressed)
-          ..add(event.key);
-      }
-    } else if (event.type == LayeredKeyboardEventType.keyUp) {
-      if (pressed.contains(event.key)) {
-        _pressedKeysNotifier.value = Set<KeyBinding>.identity()
-          ..addAll(pressed)
-          ..remove(event.key);
-      }
     }
   }
 
@@ -633,7 +613,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         enableFocusNavigation: widget.enableFocusNavigation,
                         scaleFactor: scaleFactor,
                         pressPopupBuilder: widget.pressPopupBuilder,
-                        pressedKeys: _pressedKeysNotifier,
+                        pressedKeys: widget.controller.pressedKeys,
                         semanticLabelBuilder: widget.semanticLabelBuilder,
                         enableSpacebarTrackpad: widget.enableSpacebarTrackpad,
                         enableKeyPressAnimation: widget.enableKeyPressAnimation,
