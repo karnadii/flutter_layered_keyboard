@@ -1,0 +1,287 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../input/text_target.dart';
+
+/// What a [Suggestion] is, for styling and for provider bookkeeping.
+enum SuggestionKind {
+  /// An ordinary candidate, such as a completion.
+  plain,
+
+  /// The word exactly as the user typed it.
+  typedWord,
+
+  /// A longer word that starts with the typed one.
+  completion,
+
+  /// A replacement for a misspelled word.
+  correction,
+}
+
+/// One word the suggestion strip offers to insert.
+///
+/// [text] is what gets typed, [label] is what the strip shows when it differs
+/// (for example a shorter form of a long candidate) and [kind] lets the strip
+/// style the entry and a provider tell its own results apart.
+@immutable
+class Suggestion {
+  /// Creates a suggestion of [text].
+  const Suggestion(this.text, {this.label, this.kind = SuggestionKind.plain})
+    : assert(text != '', 'A suggestion needs text to insert');
+
+  /// The text inserted when the suggestion is picked.
+  final String text;
+
+  /// The text shown in the strip. Defaults to [text].
+  final String? label;
+
+  /// What kind of candidate this is.
+  final SuggestionKind kind;
+
+  /// The text the strip shows: [label], or [text] when there is none.
+  String get displayText => label ?? text;
+
+  /// A copy with the given fields replaced.
+  Suggestion copyWith({String? text, String? label, SuggestionKind? kind}) =>
+      Suggestion(
+        text ?? this.text,
+        label: label ?? this.label,
+        kind: kind ?? this.kind,
+      );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Suggestion &&
+          other.text == text &&
+          other.label == label &&
+          other.kind == kind;
+
+  @override
+  int get hashCode => Object.hash(text, label, kind);
+
+  @override
+  String toString() => 'Suggestion($text, label: $label, kind: $kind)';
+}
+
+/// What a [SuggestionProvider] is asked about the text being typed.
+///
+/// Build one from a field's value with [forValue], which takes the composing
+/// word when there is one and the word before the cursor otherwise.
+@immutable
+class SuggestionQuery {
+  /// Creates a query for [word] with the text before the cursor around it.
+  const SuggestionQuery({
+    required this.word,
+    required this.textBeforeCursor,
+    this.locale,
+  }) : assert(word != '', 'A query needs a word');
+
+  /// The longest [textBeforeCursor] keeps, in UTF-16 code units.
+  ///
+  /// Providers rarely need the whole field, and a bounded string keeps a long
+  /// document cheap to compare and to send over a network.
+  static const int maxTextBeforeCursorLength = 100;
+
+  /// The word being typed: the composing word, or the word before the cursor.
+  final String word;
+
+  /// The text from the start of the field up to the cursor, at most
+  /// [maxTextBeforeCursorLength] code units of it.
+  final String textBeforeCursor;
+
+  /// The locale of the text, when the app's locale is known.
+  final Locale? locale;
+
+  /// The query for [value], or null when there is no word at the cursor.
+  ///
+  /// [locale] is passed through for providers that have dictionaries per
+  /// language.
+  static SuggestionQuery? forValue(TextEditingValue value, {Locale? locale}) {
+    final range = wordRange(value);
+    final text = value.text;
+    if (range.isCollapsed || range.start < 0 || range.end > text.length) {
+      return null;
+    }
+    final word = text.substring(range.start, range.end);
+    if (word.isEmpty) return null;
+    final selection = value.selection;
+    final cursor = (selection.isValid ? selection.extentOffset : range.end)
+        .clamp(0, text.length);
+    return SuggestionQuery(
+      word: word,
+      textBeforeCursor: _textBefore(text, cursor),
+      locale: locale,
+    );
+  }
+
+  /// The range of the word [forValue] uses.
+  ///
+  /// It is the composing range when the field is composing, so a replacement
+  /// keeps the field's own idea of the word, and otherwise the run of letters,
+  /// digits, marks and apostrophes before the cursor.
+  static TextRange wordRange(TextEditingValue value) {
+    final text = value.text;
+    final composing = value.composing;
+    if (composing.isValid &&
+        !composing.isCollapsed &&
+        composing.start >= 0 &&
+        composing.end <= text.length) {
+      return composing;
+    }
+    final selection = value.selection;
+    final cursor = (selection.isValid ? selection.extentOffset : text.length)
+        .clamp(0, text.length);
+    var start = cursor;
+    while (start > 0 && _isWordCharacter(text[start - 1])) {
+      start--;
+    }
+    return TextRange(start: start, end: cursor);
+  }
+
+  static final RegExp _wordCharacter = RegExp(
+    r"[\p{L}\p{N}\p{M}']",
+    unicode: true,
+  );
+
+  static bool _isWordCharacter(String unit) => _wordCharacter.hasMatch(unit);
+
+  static String _textBefore(String text, int cursor) {
+    if (cursor <= maxTextBeforeCursorLength) return text.substring(0, cursor);
+    var start = cursor - maxTextBeforeCursorLength;
+    // Never cut a surrogate pair in half.
+    if (start > 0 && _isLowSurrogate(text.codeUnitAt(start))) start++;
+    return text.substring(start, cursor);
+  }
+
+  static bool _isLowSurrogate(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
+
+  /// A copy with the given fields replaced.
+  SuggestionQuery copyWith({
+    String? word,
+    String? textBeforeCursor,
+    Locale? locale,
+  }) => SuggestionQuery(
+    word: word ?? this.word,
+    textBeforeCursor: textBeforeCursor ?? this.textBeforeCursor,
+    locale: locale ?? this.locale,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SuggestionQuery &&
+          other.word == word &&
+          other.textBeforeCursor == textBeforeCursor &&
+          other.locale == locale;
+
+  @override
+  int get hashCode => Object.hash(word, textBeforeCursor, locale);
+
+  @override
+  String toString() =>
+      'SuggestionQuery(word: $word, '
+      'textBeforeCursor: $textBeforeCursor, locale: $locale)';
+}
+
+/// Tells a [SuggestionProvider] that its answer is no longer wanted.
+///
+/// The keyboard cancels a query as soon as the text changes again. A provider
+/// can poll [isCancelled], await [whenCancelled] to race it against slow work,
+/// or call [throwIfCancelled] between steps. It is plain Dart, so a provider
+/// can use it off the UI isolate.
+class SuggestionCancellation {
+  /// Creates a cancellation that starts out live.
+  SuggestionCancellation();
+
+  final Completer<void> _cancelled = Completer<void>();
+
+  /// Whether the query has been cancelled.
+  bool get isCancelled => _cancelled.isCompleted;
+
+  /// Completes when the query is cancelled, and never otherwise.
+  Future<void> get whenCancelled => _cancelled.future;
+
+  /// Throws [SuggestionCancelledException] when the query was cancelled.
+  ///
+  /// A provider can call it between expensive steps instead of checking
+  /// [isCancelled] itself.
+  void throwIfCancelled() {
+    if (isCancelled) throw const SuggestionCancelledException();
+  }
+
+  /// Cancels the query.
+  ///
+  /// The keyboard calls this; a provider only reads the result. Later calls do
+  /// nothing.
+  void cancel() {
+    if (!_cancelled.isCompleted) _cancelled.complete();
+  }
+}
+
+/// Thrown by [SuggestionCancellation.throwIfCancelled] after cancellation.
+class SuggestionCancelledException implements Exception {
+  /// Creates the exception.
+  const SuggestionCancelledException();
+
+  @override
+  String toString() => 'SuggestionCancelledException: the query was cancelled';
+}
+
+/// Supplies the words the suggestion strip shows.
+///
+/// The strip calls [suggest] after every change of the word, cancelling the
+/// previous query first. An implementation may be slow: a cancelled or
+/// superseded result is dropped. Errors are reported to `FlutterError` and
+/// never break typing.
+///
+/// ```dart
+/// class MyProvider implements SuggestionProvider {
+///   @override
+///   Future<List<Suggestion>> suggest(
+///     SuggestionQuery query,
+///     SuggestionCancellation cancel,
+///   ) async {
+///     final words = await dictionary.lookup(query.word);
+///     cancel.throwIfCancelled();
+///     return [for (final word in words) Suggestion(word)];
+///   }
+///
+///   @override
+///   void learn(String committed) => dictionary.add(committed);
+/// }
+/// ```
+abstract interface class SuggestionProvider {
+  /// The suggestions for [query], best first.
+  ///
+  /// Return an empty list for none. Check [cancel] or await its
+  /// [SuggestionCancellation.whenCancelled] before expensive work finishes.
+  Future<List<Suggestion>> suggest(
+    SuggestionQuery query,
+    SuggestionCancellation cancel,
+  );
+
+  /// Called with a word the user committed, so the provider can learn it.
+  ///
+  /// It runs only when the field allows learning: never for obscured fields
+  /// or when [TextTargetHints.isLearningAllowed] is false.
+  void learn(String committed);
+}
+
+/// Whether [hints] allow suggestions to be queried, shown or learned.
+///
+/// Obscured fields, fields that forbid learning and fields for content that is
+/// not prose, such as email, URL, number, phone, date or password, never get
+/// suggestions. A field with autocorrect off still may: suggestions are
+/// useful without correction.
+bool allowsSuggestions(TextTargetHints hints) {
+  if (hints.isObscured || !hints.isLearningAllowed) return false;
+  final index = hints.inputType.index;
+  return index != TextInputType.emailAddress.index &&
+      index != TextInputType.url.index &&
+      index != TextInputType.number.index &&
+      index != TextInputType.phone.index &&
+      index != TextInputType.datetime.index &&
+      index != TextInputType.visiblePassword.index;
+}
