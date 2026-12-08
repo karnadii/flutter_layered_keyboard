@@ -69,7 +69,7 @@ relative estimates.
 |                 | Scroll node on either axis                         | M      | Tap vs scroll vs hold, nested scrolls  | layout tree, ownership     |
 |                 | Split keys in rows shorthand                       | S      |                                        | layout tree                |
 |                 | Free-position node                                 | M      | Overlap, focus order                   | layout tree                |
-|                 | Vertical alternates popup and layout-key popup     | S      | Popup placement at screen edges        |                            |
+|                 | Vertical alternates popup                          | S      | Popup placement at screen edges        |                            |
 |                 | Slide down for the default alternate               | S–M    | Conflicts with other key gestures      | ownership                  |
 | **0.4**         | Touch regions and the region event channel         | L      | API shape, event rates                 | free-position node         |
 |                 | Trackpad, joystick, pointing stick, D-pad regions  | M      | Feel on real devices                   | regions                    |
@@ -126,8 +126,8 @@ A region slot is a non-key area placed by the layout, which may sit over keys
   remote control and mouse input.
 - **Joystick:** a vector from the centre, with a dead zone and spring back. A
   small one between keys is a pointing stick, like a ThinkPad's: holding it
-  dims the keys and shows a round arrow pad around the finger, and nudging
-  sends arrows.
+  dims the keys and shows a round arrow pad around the finger, and holding a
+  direction repeats its arrow, faster the further the finger moves.
 - **Radial menu:** a flick from a region or key opens an arc of actions (for
   example reload, files, settings) chosen by sliding to one.
 - **Arrow navigation and D-pad:** sends the existing arrow actions, repeating by
@@ -141,15 +141,12 @@ together.
 
 ### Alternates
 
-- An option for a vertical alternates popup, beside the horizontal one. It
-  opens above the key, or below it when there is no room.
+- The alternates popup can be horizontal or vertical. A vertical one opens
+  above the key, or below it when there is no room.
 - A key can show up to three alternates as corner hints.
-- Sliding down on a key picks its default alternate without waiting for the
-  long press: the key face shows the alternate, a small strip of choices
-  appears below it, and lifting types it. Keys with their own swipe, such as
-  Backspace and the spacebar, keep it.
-- A layout key whose popup lists keymaps (math, emoji, a language) and whose
-  label shows the current one.
+- Sliding down on a key types its default alternate, as on the iPad keyboard:
+  the key face shows the alternate while sliding, and lifting types it. Keys
+  with their own swipe, such as Backspace and the spacebar, keep it.
 
 ## Text input
 
