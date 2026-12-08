@@ -33,6 +33,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('EXPRESSION'), findsOneWidget);
 
+    await tester.tap(find.text('Gamepad'));
+    await tester.pumpAndSettle();
+    expect(find.text('Press a face button'), findsOneWidget);
+
     await tester.tap(find.text('D-pad'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Remote and D-pad'), findsOneWidget);

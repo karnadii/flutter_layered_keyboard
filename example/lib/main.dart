@@ -102,6 +102,7 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
         1 => const _TypingTab(),
         2 => const _LayersTab(),
         3 => const MathExampleView(),
+        4 => const _GamepadTab(),
         _ => const TVExampleView(),
       },
       bottomNavigationBar: NavigationBar(
@@ -123,6 +124,10 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
             label: 'Layers',
           ),
           NavigationDestination(icon: Icon(Icons.functions), label: 'Math'),
+          NavigationDestination(
+            icon: Icon(Icons.sports_esports),
+            label: 'Gamepad',
+          ),
           NavigationDestination(
             icon: Icon(Icons.tv_outlined),
             selectedIcon: Icon(Icons.tv),
@@ -649,6 +654,133 @@ class _LayersTabState extends State<_LayersTab> {
           theme: theme,
           spacebarLabel: 'HOLD FOR NAV',
           modifierBar: const ModifierIndicatorBar(showActiveLayers: true),
+        ),
+      ],
+    );
+  }
+}
+
+const _gamepadLayout = KeyboardLayout(
+  'gamepad',
+  GridNode(
+    columns: 3,
+    rows: 3,
+    cells: [
+      GridCell(
+        node: KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        column: 1,
+        row: 0,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        column: 0,
+        row: 1,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('start'), shape: KeyShape.stadium()),
+        column: 1,
+        row: 1,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+        column: 2,
+        row: 1,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        column: 1,
+        row: 2,
+      ),
+    ],
+  ),
+);
+
+final _gamepadKeymap = KeyboardKeymap(
+  name: 'gamepad',
+  defaultLayerName: 'default',
+  layouts: const {'gamepad': _gamepadLayout},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'gamepad',
+      bindings: {
+        const KeyId('y'): KeyBinding.char('y', label: 'Y'),
+        const KeyId('x'): KeyBinding.char('x', label: 'X'),
+        const KeyId('b'): KeyBinding.char('b', label: 'B'),
+        const KeyId('a'): KeyBinding.char('a', label: 'A'),
+        const KeyId('start'): KeyBinding.char(
+          ' ',
+          label: 'START',
+          role: KeyRole.primary,
+        ),
+      },
+    ),
+  },
+);
+
+/// A gamepad of round face buttons and a pill Start, on a shaped grid.
+class _GamepadTab extends StatefulWidget {
+  const _GamepadTab();
+
+  @override
+  State<_GamepadTab> createState() => _GamepadTabState();
+}
+
+class _GamepadTabState extends State<_GamepadTab> {
+  final ValueNotifier<String> _last = ValueNotifier('Press a face button');
+  late final LayeredKeyboardController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = LayeredKeyboardController(
+      keymap: _gamepadKeymap,
+      onKeyEvent: (event) {
+        if (event.type != LayeredKeyboardEventType.keyTap) return;
+        _last.value = event.key.label ?? 'Button';
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    _last.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final theme = KeyboardTheme.fromSeed(
+      seedColor: colorScheme.primary,
+      brightness: colorScheme.brightness,
+    );
+    return Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: ValueListenableBuilder<String>(
+              valueListenable: _last,
+              builder: (context, value, _) => Text(
+                value,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: 320,
+            height: 320,
+            child: LayeredKeyboard(
+              controller: _controller,
+              theme: theme,
+              height: 320,
+              shapeHitPolicy: KeyShapeHitPolicy.nearest,
+            ),
+          ),
         ),
       ],
     );
