@@ -163,6 +163,108 @@ void main() {
       expect(theme.effectivePopup, same(theme.effectivePopup));
       expect(theme.effectiveModifierBar, same(theme.effectiveModifierBar));
       expect(theme.effectiveFocus, same(theme.effectiveFocus));
+      expect(theme.effectiveSuggestion, same(theme.effectiveSuggestion));
+    });
+  });
+
+  group('KeyboardSuggestionTheme', () {
+    const bare = KeyboardTheme(
+      backgroundColor: Color(0xFFF0F2F5),
+      keyColor: Color(0xFFE0E0E0),
+      keyPressedColor: Color(0xFFC0C0C0),
+      textColor: Color(0xFF000000),
+    );
+
+    test('a bare theme resolves suggestion colors from the keyboard', () {
+      final suggestion = bare.effectiveSuggestion;
+      expect(suggestion.textColor, bare.textColor.withValues(alpha: 0.72));
+      expect(suggestion.emphasisTextColor, bare.textColor);
+      expect(suggestion.emphasisBackgroundColor, isNotNull);
+      expect(suggestion.backgroundColor, isNull);
+    });
+
+    test('a set sub-theme wins over the fallbacks', () {
+      const theme = KeyboardTheme(
+        backgroundColor: Color(0xFFFFFFFF),
+        keyColor: Color(0xFFE0E0E0),
+        keyPressedColor: Color(0xFFC0C0C0),
+        textColor: Color(0xFF000000),
+        suggestion: KeyboardSuggestionTheme(
+          backgroundColor: Color(0xFF111111),
+          textColor: Color(0xFF222222),
+          emphasisTextColor: Color(0xFF333333),
+          emphasisBackgroundColor: Color(0xFF444444),
+          textStyle: TextStyle(fontSize: 13),
+          emphasisTextStyle: TextStyle(fontSize: 15),
+          borderRadius: BorderRadius.all(Radius.circular(4)),
+        ),
+      );
+
+      final suggestion = theme.effectiveSuggestion;
+      expect(suggestion.backgroundColor, const Color(0xFF111111));
+      expect(suggestion.textColor, const Color(0xFF222222));
+      expect(suggestion.emphasisTextColor, const Color(0xFF333333));
+      expect(suggestion.emphasisBackgroundColor, const Color(0xFF444444));
+      expect(suggestion.textStyle, const TextStyle(fontSize: 13));
+      expect(suggestion.emphasisTextStyle, const TextStyle(fontSize: 15));
+      expect(
+        suggestion.borderRadius,
+        const BorderRadius.all(Radius.circular(4)),
+      );
+    });
+
+    test('copyWith replaces fields and equality covers them', () {
+      const theme = KeyboardSuggestionTheme(
+        textColor: Color(0xFF000000),
+        emphasisTextStyle: TextStyle(fontSize: 12),
+      );
+      expect(theme.copyWith(), theme);
+      expect(theme.copyWith(textColor: const Color(0xFFFFFFFF)), isNot(theme));
+      expect(
+        theme.copyWith(emphasisTextStyle: const TextStyle(fontSize: 14)),
+        isNot(theme),
+      );
+      expect(
+        theme.copyWith(textColor: const Color(0xFFFFFFFF)).hashCode,
+        isNot(theme.hashCode),
+      );
+    });
+
+    test('lerp blends colors and text styles', () {
+      const a = KeyboardSuggestionTheme(
+        textColor: Color(0xFF000000),
+        emphasisTextStyle: TextStyle(fontSize: 10),
+      );
+      const b = KeyboardSuggestionTheme(
+        textColor: Color(0xFFFFFFFF),
+        emphasisTextStyle: TextStyle(fontSize: 20),
+      );
+
+      final middle = KeyboardSuggestionTheme.lerp(a, b, 0.5)!;
+
+      expect(
+        middle.textColor,
+        Color.lerp(const Color(0xFF000000), const Color(0xFFFFFFFF), 0.5),
+      );
+      expect(middle.emphasisTextStyle!.fontSize, 15);
+      expect(KeyboardSuggestionTheme.lerp(null, null, 0.5), isNull);
+    });
+
+    test('every preset resolves a usable suggestion theme', () {
+      for (final theme in <KeyboardTheme>[
+        KeyboardThemes.gboardLight,
+        KeyboardThemes.gboardDark,
+        KeyboardThemes.iosLight,
+        KeyboardThemes.iosDark,
+        KeyboardThemes.windowsLight,
+        KeyboardThemes.windowsDark,
+        KeyboardThemes.materialLight,
+        KeyboardThemes.materialDark,
+      ]) {
+        expect(theme.effectiveSuggestion.textColor, isNotNull);
+        expect(theme.effectiveSuggestion.emphasisTextColor, isNotNull);
+        expect(theme.effectiveSuggestion.emphasisBackgroundColor, isNotNull);
+      }
     });
   });
 }

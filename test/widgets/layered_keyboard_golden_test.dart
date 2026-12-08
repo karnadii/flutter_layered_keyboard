@@ -418,4 +418,63 @@ void main() {
       matchesGoldenFile('../goldens/layered_keyboard_arrow_cluster.png'),
     );
   });
+
+  testWidgets('suggestion strip golden', (tester) async {
+    final text = TextEditingController(text: 'hel')
+      ..selection = const TextSelection.collapsed(offset: 3);
+    addTearDown(text.dispose);
+    final target = TextEditingControllerTarget(text);
+    addTearDown(target.dispose);
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox.fromSize(
+              size: surfaceSize,
+              child: LayeredKeyboard(
+                controller: controller,
+                theme: KeyboardThemes.gboardLight,
+                feedback: KeyboardFeedback.none,
+                suggestionProvider: const _ThreeSuggestionProvider(),
+                suggestionTarget: target,
+                toolbar: const KeyboardToolbar(
+                  tabs: [KeyboardToolbarTab.layer('default', label: 'ABC')],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SuggestionStrip), findsOneWidget);
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_suggestion_strip.png'),
+    );
+  });
+}
+
+class _ThreeSuggestionProvider implements SuggestionProvider {
+  const _ThreeSuggestionProvider();
+
+  @override
+  Future<List<Suggestion>> suggest(
+    SuggestionQuery query,
+    SuggestionCancellation cancel,
+  ) async => const [
+    Suggestion('hello'),
+    Suggestion('help', kind: SuggestionKind.completion),
+    Suggestion('held', kind: SuggestionKind.correction),
+  ];
+
+  @override
+  void learn(String committed) {}
 }
