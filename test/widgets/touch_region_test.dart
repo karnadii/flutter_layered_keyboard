@@ -146,17 +146,17 @@ void main() {
       ]);
 
       var mark = harness.regionEvents.length;
-      await first.moveBy(const Offset(6, 2));
+      await first.moveBy(const Offset(30, 10));
       await tester.pump();
       expect(_after(harness.regionEvents, mark), [
-        const TrackpadScrollEvent(regionId: _pad, delta: Offset(3, 1)),
+        const TrackpadScrollEvent(regionId: _pad, delta: Offset(15, 5)),
       ]);
 
       mark = harness.regionEvents.length;
-      await second.moveBy(const Offset(4, 8));
+      await second.moveBy(const Offset(20, 40));
       await tester.pump();
       expect(_after(harness.regionEvents, mark), [
-        const TrackpadScrollEvent(regionId: _pad, delta: Offset(2, 4)),
+        const TrackpadScrollEvent(regionId: _pad, delta: Offset(10, 20)),
       ]);
 
       mark = harness.regionEvents.length;
@@ -193,6 +193,38 @@ void main() {
         const TrackpadTwoFingerTapEvent(regionId: _pad),
         const RegionTouchEndEvent(regionId: _pad),
       ]);
+    });
+
+    testWidgets('jitter within the slop keeps a two-finger tap', (
+      tester,
+    ) async {
+      final harness = await _pump(tester, _keymap());
+      final center = tester.getCenter(_regionBox);
+      final first = await tester.startGesture(
+        center - const Offset(20, 0),
+        pointer: 1,
+      );
+      final second = await tester.startGesture(
+        center + const Offset(20, 0),
+        pointer: 2,
+      );
+      await tester.pump();
+      await first.moveBy(const Offset(1, 1));
+      await second.moveBy(const Offset(-1, 0));
+      await tester.pump();
+
+      await first.up();
+      await second.up();
+      await tester.pump();
+
+      expect(
+        harness.regionEvents,
+        contains(const TrackpadTwoFingerTapEvent(regionId: _pad)),
+      );
+      expect(
+        harness.regionEvents.last,
+        const RegionTouchEndEvent(regionId: _pad),
+      );
     });
 
     testWidgets('a cancel ends without a tap', (tester) async {

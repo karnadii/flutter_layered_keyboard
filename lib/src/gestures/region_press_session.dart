@@ -110,7 +110,8 @@ class RegionPressSession {
     }
     final count = _pointers.length;
     if (count >= 2) {
-      if (event.delta != Offset.zero) _moved = true;
+      // Resting fingers jitter by a pixel or two, so only movement past the
+      // touch slop above turns a two-finger tap into a scroll.
       controller.emitRegionEvent(
         TrackpadScrollEvent(
           regionId: regionId,

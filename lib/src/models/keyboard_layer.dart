@@ -91,7 +91,9 @@ class KeyboardLayer {
   /// The behaviour at each region slot, by region id.
   ///
   /// A region id without a binding is inert: it draws nothing and takes no
-  /// touches.
+  /// touches. Regions do not fall through like transparent keys, so a
+  /// momentary layer that should keep a trackpad binds it again; sharing one
+  /// `const` map between the layers does that.
   final Map<String, KeyboardRegion> regions;
 
   /// The layout a [KeyboardLayer.rows] layer built, or null.
