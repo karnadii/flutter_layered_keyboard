@@ -1,5 +1,10 @@
 ## Unreleased
 
+- `TextTarget`, a text editing interface for keyboards and composers, with
+  `TextEditingControllerTarget` for a plain controller and
+  `TextInputClientTarget` for the focused field of `LayeredKeyboardInput`,
+  reached with `LayeredKeyboardInput.textTargetOf`. `TextTargetHints` describes
+  the field.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
   password, phone, numeric, date/time and a compact digit pad.
   `DefaultKeymapResolver` exposes one replaceable slot per layout.
