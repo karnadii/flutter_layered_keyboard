@@ -60,6 +60,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.showKeyCaptions = true,
     this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     this.dimOnAlternatePopup = true,
+    this.enableAlternateSlide = true,
     this.enableSpacebarTrackpad = true,
     this.enableKeyPressAnimation = false,
     this.enableFocusNavigation = false,
@@ -148,6 +149,15 @@ class LayeredKeyboard extends StatefulWidget {
   ///
   /// With false, watch [LayeredKeyboardController.shouldDim] to draw your own.
   final bool dimOnAlternatePopup;
+
+  /// Whether sliding down on a key with alternates previews and types its
+  /// first alternate.
+  ///
+  /// It is on by default: it needs a deliberate downward slide and only
+  /// applies to keys that already offer alternates, so ordinary taps and keys
+  /// without alternates are unchanged. Backspace, spacebar, hold-tap and
+  /// momentary layer keys keep their own gestures either way.
+  final bool enableAlternateSlide;
 
   /// Whether sliding along the spacebar moves the cursor.
   final bool enableSpacebarTrackpad;
@@ -739,6 +749,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         pressedKeys: widget.controller.pressedKeys,
                         semanticLabelBuilder: widget.semanticLabelBuilder,
                         enableSpacebarTrackpad: widget.enableSpacebarTrackpad,
+                        enableAlternateSlide: widget.enableAlternateSlide,
                         enableKeyPressAnimation: widget.enableKeyPressAnimation,
                         longPressDuration: widget.longPressDuration,
                         keyPressOwner: _keyPressOwner,

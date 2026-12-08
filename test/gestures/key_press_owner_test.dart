@@ -28,6 +28,9 @@ class _FakeHost implements KeyPressHost {
   bool get enableSpacebarTrackpad => true;
 
   @override
+  bool get enableAlternateSlide => true;
+
+  @override
   KeyboardFeedback get feedback => KeyboardFeedback.none;
 
   @override
@@ -41,7 +44,7 @@ class _FakeHost implements KeyPressHost {
       AlternatePopupOrientation.horizontal;
 
   @override
-  void showPressPopup() {}
+  void showPressPopup({KeyAlternate? alternate}) {}
 
   @override
   void removePressPopup() {}

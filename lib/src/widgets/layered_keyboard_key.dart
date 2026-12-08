@@ -432,23 +432,28 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
   }
 
-  void _showPressPopup() {
+  void _showPressPopup([KeyAlternate? alternate]) {
     if (!_scope.showPressPopups || !mounted) return;
     final manager = PopupOverlayController.maybeOf(context);
     if (manager == null) return;
     final rect = _resolveKeycapRect();
     if (rect == null) return;
+    final isUpperCase = _controller.isUpperCase;
     _activeOverlay = manager;
     manager.showPressPopup(
       owner: widget.definition,
-      label: _label,
+      label: alternate == null
+          ? _label
+          : resolveAlternateDisplayLabel(alternate, isUpperCase: isUpperCase),
       theme: _effectiveTheme,
       offset: rect.offset,
       size: rect.size,
       scaleFactor: _scaleFactor,
       builder: _scope.pressPopupBuilder,
-      labelBuilder: widget.definition.labelBuilder,
-      isUpperCase: _controller.isUpperCase,
+      labelBuilder: alternate != null
+          ? alternate.labelBuilder
+          : widget.definition.labelBuilder,
+      isUpperCase: isUpperCase,
     );
   }
 
@@ -663,6 +668,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     bool isFocused,
     LayeredKeyboardScope scope,
     bool isSpacebarTrackpad,
+    KeyAlternate? alternatePreview,
   ) {
     final theme = _effectiveTheme;
     final fgColor = _foregroundColor;
@@ -694,7 +700,34 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
     final labelBuilder = widget.definition.labelBuilder;
     final Widget mainLabel;
-    if (labelBuilder != null) {
+    if (alternatePreview != null) {
+      // The finger slid down to the default alternate: the key face shows what
+      // lifting would type, with the same Shift casing as the popup.
+      final alternateBuilder = alternatePreview.labelBuilder;
+      if (alternateBuilder != null) {
+        mainLabel = CustomKeyLabel(
+          builder: alternateBuilder,
+          info: _labelInfo(fgColor, scope),
+        );
+      } else if (alternatePreview.icon != null) {
+        mainLabel = Icon(
+          alternatePreview.icon,
+          color: fgColor,
+          size: 20 * scaleFactor,
+        );
+      } else {
+        mainLabel = FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            resolveAlternateDisplayLabel(
+              alternatePreview,
+              isUpperCase: _controller.isUpperCase,
+            ),
+            style: mergedStyle,
+          ),
+        );
+      }
+    } else if (labelBuilder != null) {
       mainLabel = CustomKeyLabel(
         builder: labelBuilder,
         info: _labelInfo(fgColor, scope),
@@ -916,6 +949,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                           ? Duration.zero
                           : releaseDuration;
 
+                      final previewAlternate =
+                          !isLongPressing &&
+                              highlightedIndex >= 0 &&
+                              highlightedIndex <
+                                  widget.definition.alternates.length
+                          ? widget.definition.alternates[highlightedIndex]
+                          : null;
                       Widget keyContent = Padding(
                         padding: EdgeInsets.only(
                           left: inset.left * _scaleFactor,
@@ -928,6 +968,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                           _isFocused,
                           scope,
                           isSpacebarTrackpad,
+                          previewAlternate,
                         ),
                       );
                       if (isSpacebarTrackpad) {

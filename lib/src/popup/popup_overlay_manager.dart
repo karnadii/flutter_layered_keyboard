@@ -699,6 +699,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     this.showKeyHints = true,
     this.showKeyCaptions = true,
     this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
+    this.enableAlternateSlide = true,
     this.enableFocusNavigation = false,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.pressPopupBuilder,
@@ -733,6 +734,9 @@ class LayeredKeyboardHost extends StatelessWidget {
   /// How alternates popups arrange their options by default.
   final AlternatePopupOrientation alternatePopupOrientation;
 
+  /// Whether sliding down on a key with alternates types its first alternate.
+  final bool enableAlternateSlide;
+
   /// Whether keys can take focus, for remotes and D-pads.
   final bool enableFocusNavigation;
 
@@ -759,6 +763,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     showKeyHints: showKeyHints,
     showKeyCaptions: showKeyCaptions,
     alternatePopupOrientation: alternatePopupOrientation,
+    enableAlternateSlide: enableAlternateSlide,
     enableFocusNavigation: enableFocusNavigation,
     longPressDuration: longPressDuration,
     pressPopupBuilder: pressPopupBuilder,
