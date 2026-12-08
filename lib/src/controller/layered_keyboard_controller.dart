@@ -10,6 +10,7 @@ import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_repeat_config.dart';
+import '../models/keyboard_region_event.dart';
 import '../models/layered_keyboard_event.dart';
 
 /// The state of a `LayeredKeyboard`: its layers, Shift, modifiers and key
@@ -110,6 +111,9 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Listeners fired on key interactions.
   final List<ValueChanged<LayeredKeyboardEvent>> _keyEventListeners = [];
 
+  /// Listeners fired on region interactions.
+  final List<ValueChanged<KeyboardRegionEvent>> _regionEventListeners = [];
+
   List<String>? _cachedActiveLayers;
   KeyboardLayer? _cachedResolvedLayer;
 
@@ -129,6 +133,34 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Stops calling [listener].
   void removeKeyEventListener(ValueChanged<LayeredKeyboardEvent> listener) {
     _keyEventListeners.remove(listener);
+  }
+
+  /// Calls [listener] for every region event until it is removed.
+  ///
+  /// Region events are touches on a region of the layout, such as a trackpad's
+  /// movement, taps and two-finger scrolling. They are separate from key
+  /// events: a region types nothing.
+  ///
+  /// Does nothing after [dispose].
+  void addRegionEventListener(ValueChanged<KeyboardRegionEvent> listener) {
+    if (_disposed) return;
+    _regionEventListeners.add(listener);
+  }
+
+  /// Stops calling [listener].
+  void removeRegionEventListener(ValueChanged<KeyboardRegionEvent> listener) {
+    _regionEventListeners.remove(listener);
+  }
+
+  /// Reports [event] to the region event listeners.
+  ///
+  /// The keyboard's region widgets call this; a host listens instead.
+  @internal
+  void emitRegionEvent(KeyboardRegionEvent event) {
+    if (_disposed) return;
+    for (final listener in List.of(_regionEventListeners)) {
+      listener(event);
+    }
   }
 
   static String? _momentaryLayerNameFor(KeyBinding key) => switch (key.action) {
@@ -265,6 +297,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
     _keyEventListeners.clear();
+    _regionEventListeners.clear();
     super.dispose();
   }
 
@@ -813,6 +846,7 @@ class LayeredKeyboardController extends ChangeNotifier {
       name: topLayer.name,
       layoutId: topLayer.layoutId,
       bindings: Map<KeyId, KeyBinding>.unmodifiable(resolved),
+      regions: topLayer.regions,
     );
     _cachedResolvedLayer = layer;
     return layer;
