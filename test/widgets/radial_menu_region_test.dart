@@ -1,0 +1,493 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/popup/radial_menu_geometry.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'keyboard_harness.dart';
+import 'region_harness.dart';
+
+const _pad = 'radial';
+
+const _layout = KeyboardLayout(
+  'regions',
+  RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+);
+
+const _items = [
+  RadialMenuItem(action: KeyboardAction.character('a'), label: 'A'),
+  RadialMenuItem(action: KeyboardAction.character('b'), label: 'B'),
+  RadialMenuItem(action: KeyboardAction.character('c'), label: 'C'),
+];
+
+final _menuKey = LayeredKeyboardWidgetKeys.radialMenu;
+
+Future<RegionHarness> _pump(
+  WidgetTester tester, {
+  RadialMenuRegion region = const RadialMenuRegion(items: _items),
+  KeyboardFeedback feedback = KeyboardFeedback.none,
+  KeyboardLayout layout = _layout,
+  double textScale = 1,
+  bool disableAnimations = false,
+}) => pumpRegionKeyboard(
+  tester,
+  layout: layout,
+  regions: {_pad: region},
+  feedback: feedback,
+  textScale: textScale,
+  disableAnimations: disableAnimations,
+);
+
+Finder _item(int index) =>
+    find.byKey(LayeredKeyboardWidgetKeys.radialMenuItem(index));
+
+void main() {
+  group('radial menu region', () {
+    testWidgets('a flick opens the arc and the lift sends the item', (
+      tester,
+    ) async {
+      final harness = await _pump(tester);
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre);
+      await tester.pump();
+      expect(find.byKey(_menuKey), findsNothing);
+
+      await gesture.moveBy(const Offset(0, -50));
+      await tester.pump();
+      expect(find.byKey(_menuKey), findsOneWidget);
+      expect(harness.controller.shouldDim, isTrue);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.tappedActionsAfter(0), [
+        const KeyboardAction.character('b'),
+      ]);
+      expect(find.byKey(_menuKey), findsNothing);
+      expect(harness.controller.shouldDim, isFalse);
+    });
+
+    testWidgets('a hold opens the arc and a centre lift cancels', (
+      tester,
+    ) async {
+      final harness = await _pump(tester);
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre);
+      await tester.pump(const Duration(milliseconds: 310));
+      expect(find.byKey(_menuKey), findsOneWidget);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.tappedActionsAfter(0), isEmpty);
+      expect(find.byKey(_menuKey), findsNothing);
+      expect(harness.controller.shouldDim, isFalse);
+    });
+
+    testWidgets('a hold then a slide picks the item', (tester) async {
+      final harness = await _pump(tester);
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre);
+      await tester.pump(const Duration(milliseconds: 310));
+      // Up-left points at the first item.
+      await gesture.moveBy(const Offset(-60, -20));
+      await tester.pump();
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.tappedActionsAfter(0), [
+        const KeyboardAction.character('a'),
+      ]);
+    });
+
+    testWidgets('the dead zone and the outside of the arc highlight nothing', (
+      tester,
+    ) async {
+      final harness = await _pump(tester);
+      final centre = regionCenter(tester, _pad);
+
+      var gesture = await tester.startGesture(centre);
+      await tester.pump(const Duration(milliseconds: 310));
+      await gesture.moveBy(const Offset(0, -10));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.tappedActionsAfter(0), isEmpty);
+
+      final mark = harness.keyEvents.length;
+      gesture = await tester.startGesture(centre);
+      await tester.pump(const Duration(milliseconds: 310));
+      // Straight down is outside the upward half circle.
+      await gesture.moveBy(const Offset(0, 80));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.keyEventsAfter(mark), isEmpty);
+    });
+
+    testWidgets('a layer action switches layers', (tester) async {
+      final harness = await _pump(
+        tester,
+        region: const RadialMenuRegion(
+          items: [
+            RadialMenuItem(
+              action: KeyboardAction.layerTo('plain'),
+              label: 'Plain',
+            ),
+            RadialMenuItem(action: KeyboardAction.character('x'), label: 'X'),
+          ],
+        ),
+      );
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre);
+      await tester.pump();
+      await gesture.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(harness.controller.currentLayerName, 'plain');
+    });
+
+    testWidgets('a custom action reaches the host', (tester) async {
+      final harness = await _pump(
+        tester,
+        region: const RadialMenuRegion(
+          items: [
+            RadialMenuItem(
+              action: KeyboardAction.custom('copy'),
+              label: 'Copy',
+            ),
+            RadialMenuItem(action: KeyboardAction.character('x'), label: 'X'),
+          ],
+        ),
+      );
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre);
+      await tester.pump();
+      await gesture.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(harness.tappedActionsAfter(0), [
+        const KeyboardAction.custom('copy'),
+      ]);
+    });
+
+    testWidgets('the dim is released when the region is removed mid-gesture', (
+      tester,
+    ) async {
+      final harness = await _pump(tester);
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre);
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, -50));
+      await tester.pump();
+      expect(harness.controller.shouldDim, isTrue);
+
+      harness.controller.switchLayer('plain');
+      await tester.pumpAndSettle();
+      expect(regionBox(_pad), findsNothing);
+      expect(harness.controller.shouldDim, isFalse);
+      expect(find.byKey(_menuKey), findsNothing);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(harness.tappedActionsAfter(0), isEmpty);
+      expect(
+        harness.regionEvents.whereType<RegionTouchStartEvent>(),
+        hasLength(1),
+      );
+      expect(
+        harness.regionEvents.whereType<RegionTouchEndEvent>(),
+        hasLength(1),
+      );
+    });
+
+    testWidgets('the dim is released when the keyboard is disposed', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(
+        keymap: const KeyboardKeymap(
+          name: 'regions',
+          defaultLayerName: 'default',
+          layouts: {'regions': _layout},
+          layers: {
+            'default': KeyboardLayer(
+              name: 'default',
+              layoutId: 'regions',
+              bindings: {},
+              regions: {_pad: RadialMenuRegion(items: _items)},
+            ),
+          },
+        ),
+      );
+      addTearDown(controller.dispose);
+      final events = <KeyboardRegionEvent>[];
+      controller.addRegionEventListener(events.add);
+      await pumpHosted(
+        tester,
+        LayeredKeyboard(
+          controller: controller,
+          theme: KeyboardThemes.gboardLight,
+          feedback: KeyboardFeedback.none,
+        ),
+      );
+
+      final gesture = await tester.startGesture(regionCenter(tester, _pad));
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, -50));
+      await tester.pump();
+      expect(controller.shouldDim, isTrue);
+      expect(find.byKey(_menuKey), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+      expect(controller.shouldDim, isFalse);
+      expect(events.whereType<RegionTouchEndEvent>(), hasLength(1));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(events.whereType<RegionTouchEndEvent>(), hasLength(1));
+    });
+
+    testWidgets('screen readers trigger items without focus', (tester) async {
+      final harness = await _pump(tester);
+      final handle = tester.ensureSemantics();
+      final semantics = find.descendant(
+        of: regionBox(_pad),
+        matching: find.byType(Semantics),
+      );
+      final node = tester.getSemantics(semantics);
+      final data = node.getSemanticsData();
+      final actionIds = data.customSemanticsActionIds ?? const <int>[];
+      final labels = actionIds
+          .map(CustomSemanticsAction.getAction)
+          .map((action) => action?.label)
+          .toSet();
+
+      expect(data.label, 'Radial menu');
+      expect(labels, containsAll(['A', 'B', 'C']));
+      expect(data.hasAction(SemanticsAction.focus), isFalse);
+
+      final bId = actionIds.firstWhere(
+        (id) => CustomSemanticsAction.getAction(id)?.label == 'B',
+      );
+      tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
+        node.id,
+        SemanticsAction.customAction,
+        bId,
+      );
+      await tester.pump();
+      expect(harness.tappedActionsAfter(0), [
+        const KeyboardAction.character('b'),
+      ]);
+
+      handle.dispose();
+    });
+
+    testWidgets('item labels follow text scaling', (tester) async {
+      await _pump(tester, textScale: 2);
+      final centre = regionCenter(tester, _pad);
+      final gesture = await tester.startGesture(centre);
+      await tester.pump(const Duration(milliseconds: 310));
+
+      final label = tester.widget<Text>(
+        find.descendant(of: _item(0), matching: find.byType(Text)),
+      );
+      expect(label.style?.fontSize, const TextScaler.linear(2).scale(12));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('reduced motion drops the open animation', (tester) async {
+      await _pump(tester, disableAnimations: true);
+      final centre = regionCenter(tester, _pad);
+      final gesture = await tester.startGesture(centre);
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, -50));
+      await tester.pump();
+
+      final opacities = tester
+          .widgetList<Opacity>(
+            find.descendant(
+              of: find.byKey(_menuKey),
+              matching: find.byType(Opacity),
+            ),
+          )
+          .map((opacity) => opacity.opacity);
+      expect(opacities, isNotEmpty);
+      expect(opacities, everyElement(1.0));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('records the open and highlight feedback', (tester) async {
+      final feedback = RecordingFeedback();
+      await _pump(tester, feedback: feedback);
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre);
+      await tester.pump();
+      await gesture.moveBy(const Offset(0, -50));
+      await tester.pump();
+      expect(feedback.types, contains(KeyboardFeedbackType.longPress));
+
+      await gesture.moveBy(const Offset(-60, 0));
+      await tester.pump();
+      expect(feedback.types, contains(KeyboardFeedbackType.alternateHover));
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  group('radial menu model', () {
+    test('items and regions compare by value', () {
+      expect(
+        const RadialMenuItem(action: KeyboardAction.character('a'), label: 'A'),
+        const RadialMenuItem(action: KeyboardAction.character('a'), label: 'A'),
+      );
+      expect(
+        const RadialMenuItem(action: KeyboardAction.character('a')),
+        isNot(const RadialMenuItem(action: KeyboardAction.character('b'))),
+      );
+      expect(
+        const RadialMenuRegion(items: _items),
+        const RadialMenuRegion(items: _items),
+      );
+      expect(
+        const RadialMenuRegion(items: _items, radius: 80),
+        isNot(const RadialMenuRegion(items: _items)),
+      );
+    });
+
+    test('rejects empty, oversized and non-finite options', () {
+      expect(
+        () => const RadialMenuRegion(items: []).validate(),
+        throwsArgumentError,
+      );
+      expect(
+        () => RadialMenuRegion(
+          items: List.generate(
+            RadialMenuRegion.maxItems + 1,
+            (i) => RadialMenuItem(action: KeyboardAction.character('$i')),
+          ),
+        ).validate(),
+        throwsArgumentError,
+      );
+      expect(
+        () => const KeyboardKeymap(
+          name: 'invalid',
+          defaultLayerName: 'default',
+          layouts: {'regions': _layout},
+          layers: {
+            'default': KeyboardLayer(
+              name: 'default',
+              layoutId: 'regions',
+              bindings: {},
+              regions: {_pad: RadialMenuRegion(items: [])},
+            ),
+          },
+        ).validate(),
+        throwsArgumentError,
+      );
+      expect(
+        () => RadialMenuRegion(items: _items, sweepAngle: 0),
+        throwsAssertionError,
+      );
+      expect(
+        () => RadialMenuRegion(items: _items, sweepAngle: double.nan),
+        throwsAssertionError,
+      );
+      expect(
+        () => RadialMenuRegion(items: _items, radius: double.infinity),
+        throwsAssertionError,
+      );
+      expect(
+        () => RadialMenuRegion(items: _items, deadZone: -1),
+        throwsAssertionError,
+      );
+      expect(
+        () => RadialMenuRegion(items: _items, openThreshold: double.nan),
+        throwsAssertionError,
+      );
+    });
+  });
+
+  group('radial menu geometry', () {
+    const host = Rect.fromLTWH(0, 0, 400, 400);
+
+    RadialMenuGeometry geometryAt(
+      Offset down, {
+      int itemCount = 5,
+      double sweepAngle = 3.141592653589793,
+    }) => RadialMenuGeometry(
+      downPosition: down,
+      hostRect: host,
+      topInset: 0,
+      itemCount: itemCount,
+      sweepAngle: sweepAngle,
+      radius: 96,
+      itemSize: 48,
+    );
+
+    test('opens upward with room above and flips near the top', () {
+      expect(geometryAt(const Offset(200, 300)).isFlipped, isFalse);
+      final flipped = geometryAt(const Offset(200, 20));
+      expect(flipped.isFlipped, isTrue);
+      // Straight below the centre is the middle item once flipped.
+      expect(flipped.highlightedIndex(const Offset(200, 120), deadZone: 16), 2);
+    });
+
+    test('keeps every item box inside the host', () {
+      for (final down in const [
+        Offset(2, 2),
+        Offset(398, 2),
+        Offset(2, 398),
+        Offset(398, 398),
+      ]) {
+        final geometry = geometryAt(down);
+        for (var i = 0; i < 5; i++) {
+          final rect = geometry.rectOf(i);
+          expect(host.contains(rect.topLeft), isTrue, reason: '$down $i');
+          expect(
+            host.contains(rect.bottomRight - const Offset(0.1, 0.1)),
+            isTrue,
+            reason: '$down $i',
+          );
+        }
+      }
+    });
+
+    test('highlights the nearest item by angle, outside the dead zone', () {
+      final geometry = geometryAt(const Offset(200, 300));
+      expect(
+        geometry.highlightedIndex(const Offset(200, 290), deadZone: 16),
+        -1,
+      );
+      // Straight up is the middle item of five.
+      expect(
+        geometry.highlightedIndex(const Offset(200, 240), deadZone: 16),
+        2,
+      );
+      // Far left is the first item.
+      expect(
+        geometry.highlightedIndex(const Offset(100, 300), deadZone: 16),
+        0,
+      );
+      // Straight down is outside the arc.
+      expect(
+        geometry.highlightedIndex(const Offset(200, 380), deadZone: 16),
+        -1,
+      );
+    });
+  });
+}

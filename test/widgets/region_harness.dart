@@ -57,6 +57,8 @@ Future<RegionHarness> pumpRegionKeyboard(
   double width = 400,
   double? height,
   bool enableFocusNavigation = false,
+  double textScale = 1,
+  bool disableAnimations = false,
 }) {
   final keymap = KeyboardKeymap(
     name: 'regions',
@@ -84,6 +86,8 @@ Future<RegionHarness> pumpRegionKeyboard(
     width: width,
     height: height,
     enableFocusNavigation: enableFocusNavigation,
+    textScale: textScale,
+    disableAnimations: disableAnimations,
   );
 }
 
@@ -96,6 +100,8 @@ Future<RegionHarness> pumpRegionKeymap(
   double width = 400,
   double? height,
   bool enableFocusNavigation = false,
+  double textScale = 1,
+  bool disableAnimations = false,
 }) async {
   final controller = LayeredKeyboardController(
     keymap: keymap,
@@ -113,6 +119,8 @@ Future<RegionHarness> pumpRegionKeymap(
       enableFocusNavigation: enableFocusNavigation,
     ),
     width: width,
+    textScale: textScale,
+    disableAnimations: disableAnimations,
   );
   return harness;
 }
