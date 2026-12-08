@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
+import '../gestures/region_press_owner.dart';
 import '../layout/key_shape.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
@@ -264,6 +265,12 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   /// The keyboard-level owner of pointer bindings, shared by every key below.
   final KeyPressOwner _keyPressOwner = KeyPressOwner();
 
+  /// The keyboard-level owner of region pointer bindings.
+  ///
+  /// It is separate from [_keyPressOwner], so a pointer bound to a region can
+  /// never type a key.
+  final RegionPressOwner _regionPressOwner = RegionPressOwner();
+
   /// Where each pointer down in the scrolling key area is, by pointer.
   ///
   /// The scroll notification names no pointer, so a drag is matched to its
@@ -359,6 +366,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         dimController: oldWidget.controller,
       );
       _keyPressOwner.releaseForController(oldWidget.controller);
+      _regionPressOwner.releaseForController(oldWidget.controller);
 
       widget.controller.addListener(_onControllerChanged);
       widget.controller.addKeyEventListener(_handleKeyEvent);
@@ -396,6 +404,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _focusNode.dispose();
     _panelFocusNode.dispose();
     _keyPressOwner.dispose();
+    _regionPressOwner.dispose();
     _gridPointerPositions.clear();
     for (final controller in _stripControllers.values) {
       controller.dispose();
@@ -725,14 +734,19 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           bottom: true,
                           child: FocusTraversalGroup(
                             child: Listener(
-                              onPointerMove: _keyPressOwner.handlePointerMove,
+                              onPointerMove: (event) {
+                                _keyPressOwner.handlePointerMove(event);
+                                _regionPressOwner.handlePointerMove(event);
+                              },
                               onPointerUp: (event) {
                                 _gridPointerPositions.remove(event.pointer);
                                 _keyPressOwner.handlePointerUp(event);
+                                _regionPressOwner.handlePointerUp(event);
                               },
                               onPointerCancel: (event) {
                                 _gridPointerPositions.remove(event.pointer);
                                 _keyPressOwner.handlePointerCancel(event);
+                                _regionPressOwner.handlePointerCancel(event);
                               },
                               child: Column(
                                 key: const ValueKey('layered-keyboard-column'),
@@ -773,6 +787,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         enableKeyPressAnimation: widget.enableKeyPressAnimation,
                         longPressDuration: widget.longPressDuration,
                         keyPressOwner: _keyPressOwner,
+                        regionPressOwner: _regionPressOwner,
                         textInputAction: widget.textInputAction,
                         textInputActionLabel: widget.textInputActionLabel,
                         spacebarLabel: widget.spacebarLabel,
@@ -910,6 +925,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
               child: KeyboardBody(
                 size: split.scrolling.size,
                 geometry: split.scrolling.geometry,
+                regions: layer.regions,
+                regionGeometry: split.scrolling.regions,
                 strips: split.scrolling.strips,
                 stripControllerFor: _stripController,
                 definitions: definitions,
@@ -932,6 +949,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 KeyboardBody(
                   size: split.pinned.size,
                   geometry: split.pinned.geometry,
+                  regions: layer.regions,
+                  regionGeometry: split.pinned.regions,
                   strips: split.pinned.strips,
                   stripControllerFor: _stripController,
                   definitions: definitions,

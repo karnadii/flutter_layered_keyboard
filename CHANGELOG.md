@@ -13,6 +13,7 @@
   key events to a panel's own `TextTarget`, such as a search box, while the
   focused field keeps focus, and back closes the top panel before the keyboard.
   Assigning another keymap closes every panel.
+- Touch regions. `RegionSlot` places a non-key touch area in a layout, with an optional shape, and `KeyboardLayer.regions` binds behaviour to it by id. `TrackpadRegion` reports movement, taps, two-finger taps and two-finger scrolling through `LayeredKeyboardController.addRegionEventListener`, as a sealed `KeyboardRegionEvent` hierarchy. A pointer that lands on a region never types a key; a region takes no focus and a region slot without a binding is inert. Region ids are unique, must not equal a key id, and a region cannot sit inside a scroll strip. Region surfaces are styled by the new `KeyboardRegionTheme`.
 
 ## 0.3.0-dev.1
 

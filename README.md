@@ -696,6 +696,60 @@ then left to right, not list order. A child must lie inside the canvas, since
 the canvas does not clip; `KeyboardLayout.validate` rejects one that does not,
 along with non-finite sizes and a canvas without a positive size.
 
+### Touch regions
+
+A `RegionSlot` is a non-key touch area placed by the layout, such as a trackpad
+on a remote control. It takes a cell like a key, may carry a `KeyShape`, and is
+bound by id in the layer with `KeyboardLayer.regions`:
+
+```dart
+const remoteLayout = KeyboardLayout(
+  'remote',
+  RowNode([
+    LayoutChild.flex(KeySlot(KeyId('back')), 1),
+    LayoutChild.flex(RegionSlot('trackpad'), 3),
+  ]),
+);
+
+final remote = KeyboardLayer(
+  name: 'remote',
+  layoutId: 'remote',
+  bindings: {const KeyId('back'): KeyBinding.backspace()},
+  regions: const {'trackpad': TrackpadRegion(semanticLabel: 'Touch pad')},
+);
+```
+
+A pointer that lands on a region belongs to it: it never types a key, even when
+it slides over one, and a second finger on the same region joins the same
+sequence. The region reports through the controller, separately from key
+events:
+
+```dart
+controller.addRegionEventListener((event) {
+  switch (event) {
+    case RegionTouchStartEvent():
+      // A finger landed.
+    case RegionTouchEndEvent():
+      // The last finger left.
+    case TrackpadMoveEvent(:final delta):
+      // Move a cursor by delta.
+    case TrackpadScrollEvent(:final delta):
+      // Two fingers scrolled by delta.
+    case TrackpadTapEvent():
+    case TrackpadTwoFingerTapEvent():
+      // A click.
+  }
+});
+```
+
+`TrackpadMoveEvent` reports each pointer move in logical pixels, and
+`TrackpadScrollEvent` the movement of two fingers' centroid. A region slot
+without a binding is inert: it draws nothing and takes no touches. Regions are
+pointer-only: they take no focus, are skipped by D-pad traversal and never
+take focus from the text field. A region cannot sit inside a scroll strip,
+whose scrolling would compete with its drag; `KeyboardLayout.validate` rejects
+it. Region ids must be unique and must not equal a key id.
+
 ## Toolbar
 
 `KeyboardToolbar` is one strip above the keys, with layout tabs on one side and
