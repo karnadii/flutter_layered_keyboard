@@ -174,6 +174,9 @@ class KeyboardBody extends StatelessWidget {
       child: _ShapedCustomMultiChildLayout(
         geometry: geometry,
         hitPolicy: hitPolicy,
+        stripPaintOrders: {
+          for (final strip in topLevel) _stripBoxId(strip.id): strip.paintOrder,
+        },
         delegate: KeyboardBodyLayout(
           geometry,
           stripViewports: {
@@ -535,11 +538,13 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
     required super.delegate,
     required this.geometry,
     required this.hitPolicy,
+    required this.stripPaintOrders,
     super.children,
   });
 
   final Map<KeyId, KeyGeometry> geometry;
   final KeyShapeHitPolicy hitPolicy;
+  final Map<String, int> stripPaintOrders;
 
   @override
   RenderCustomMultiChildLayoutBox createRenderObject(BuildContext context) =>
@@ -547,6 +552,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
         delegate: delegate,
         geometry: geometry,
         hitPolicy: hitPolicy,
+        stripPaintOrders: stripPaintOrders,
       );
 
   @override
@@ -557,7 +563,8 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
     super.updateRenderObject(context, renderObject);
     (renderObject as _RenderShapedMultiChildLayout)
       ..geometry = geometry
-      ..hitPolicy = hitPolicy;
+      ..hitPolicy = hitPolicy
+      ..stripPaintOrders = stripPaintOrders;
   }
 }
 
@@ -571,10 +578,42 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     required super.delegate,
     required this.geometry,
     required this.hitPolicy,
+    required this.stripPaintOrders,
   });
 
   Map<KeyId, KeyGeometry> geometry;
   KeyShapeHitPolicy hitPolicy;
+  Map<String, int> stripPaintOrders;
+
+  /// The stacking position of [child], a key or a strip box.
+  int _paintOrderOf(RenderBox child) {
+    final id = (child.parentData! as MultiChildLayoutParentData).id;
+    final key = geometry[id];
+    return key?.paintOrder ?? stripPaintOrders[id] ?? 0;
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    // Children are listed in reading order for focus and semantics, but a
+    // free canvas stacks them in list order, so paint by stacking position.
+    final children = <(int, RenderBox)>[];
+    var index = 0;
+    for (
+      RenderBox? child = firstChild;
+      child != null;
+      child = childAfter(child)
+    ) {
+      children.add((index++, child));
+    }
+    children.sort((a, b) {
+      final byPaint = _paintOrderOf(a.$2).compareTo(_paintOrderOf(b.$2));
+      return byPaint != 0 ? byPaint : a.$1.compareTo(b.$1);
+    });
+    for (final (_, child) in children) {
+      final parentData = child.parentData! as MultiChildLayoutParentData;
+      context.paintChild(child, offset + parentData.offset);
+    }
+  }
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
@@ -632,12 +671,25 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
 
   /// The key a touch at [position] belongs to, or null for none.
   KeyId? _targetAt(Offset position, Set<KeyId> ids) {
+    // Topmost first: a free canvas stacks its children by list order, so the
+    // last placed key wins an overlap, not the first.
+    final candidates = ids.toList()
+      ..sort((a, b) {
+        final byPaint = geometry[b]!.paintOrder.compareTo(
+          geometry[a]!.paintOrder,
+        );
+        return byPaint != 0
+            ? byPaint
+            : geometry[b]!.focusOrder.compareTo(geometry[a]!.focusOrder);
+      });
+    for (final id in candidates) {
+      if (_contains(geometry[id]!, position)) return id;
+    }
     KeyId? containing;
-    for (final entry in geometry.entries) {
-      if (!ids.contains(entry.key)) continue;
-      if (_contains(entry.value, position)) return entry.key;
-      if (containing == null && entry.value.hitBounds.contains(position)) {
-        containing = entry.key;
+    for (final id in candidates) {
+      if (geometry[id]!.hitBounds.contains(position)) {
+        containing = id;
+        break;
       }
     }
     if (hitPolicy == KeyShapeHitPolicy.none || containing == null) {
@@ -647,12 +699,12 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     // cell it landed in wins ties, so a plain rectangle keeps its whole cell.
     var nearest = containing;
     var best = _distanceTo(geometry[containing]!, position);
-    for (final entry in geometry.entries) {
-      if (!ids.contains(entry.key) || entry.key == containing) continue;
-      final distance = _distanceTo(entry.value, position);
+    for (final id in candidates) {
+      if (id == containing) continue;
+      final distance = _distanceTo(geometry[id]!, position);
       if (distance < best) {
         best = distance;
-        nearest = entry.key;
+        nearest = id;
       }
     }
     return nearest;

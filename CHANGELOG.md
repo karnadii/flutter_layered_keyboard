@@ -2,6 +2,13 @@
 
 ### Added
 
+- `CanvasNode`: free placement on a canvas of units. `PlacedChild` puts any
+  node at x, y, width and height, for gamepad-style layouts and anything else
+  that does not sit on a grid. The canvas fills its slot, keeping its aspect
+  ratio and centring by default (`CanvasFit.contain`) or stretching
+  (`CanvasFit.stretch`). Children may overlap and stack in list order while
+  focus and semantics follow reading order. `KeyGeometry.paintOrder` and
+  `ScrollStripGeometry.paintOrder` record the stacking.
 - Split keys in rows. `RowSplit.vertical` stacks keys in one cell and
   `RowSplit.horizontal` places them side by side, with `units` setting the cell
   width. Each part gets its own slot id, `auto:<row>:<column>:<part>`, so

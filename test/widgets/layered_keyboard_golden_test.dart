@@ -76,6 +76,142 @@ KeyboardKeymap _gamepadKeymap() => KeyboardKeymap(
   },
 );
 
+const _canvasGamepadLayout = KeyboardLayout(
+  'canvas-gamepad',
+  CanvasNode(
+    width: 8,
+    height: 6,
+    children: [
+      // Shoulder buttons along the top.
+      PlacedChild(
+        KeySlot(KeyId('l1'), shape: KeyShape.stadium()),
+        x: 0.3,
+        y: 0.4,
+        width: 3,
+        height: 0.8,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('r1'), shape: KeyShape.stadium()),
+        x: 4.7,
+        y: 0.4,
+        width: 3,
+        height: 0.8,
+      ),
+      // D-pad cluster on the left.
+      PlacedChild(
+        KeySlot(KeyId('up'), shape: KeyShape.roundedRectangle()),
+        x: 1.2,
+        y: 2.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('left'), shape: KeyShape.roundedRectangle()),
+        x: 0.2,
+        y: 3.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('right'), shape: KeyShape.roundedRectangle()),
+        x: 2.2,
+        y: 3.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('down'), shape: KeyShape.roundedRectangle()),
+        x: 1.2,
+        y: 4.4,
+        width: 1,
+        height: 1,
+      ),
+      // Start and Select pills between the clusters.
+      PlacedChild(
+        KeySlot(KeyId('select'), shape: KeyShape.stadium()),
+        x: 3.55,
+        y: 3,
+        width: 0.9,
+        height: 0.6,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('start'), shape: KeyShape.stadium()),
+        x: 3.55,
+        y: 4,
+        width: 0.9,
+        height: 0.6,
+      ),
+      // Face buttons in a diamond on the right.
+      PlacedChild(
+        KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        x: 6,
+        y: 2.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        x: 5,
+        y: 3.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+        x: 7,
+        y: 3.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        x: 6,
+        y: 4.4,
+        width: 1,
+        height: 1,
+      ),
+    ],
+  ),
+);
+
+KeyboardKeymap _canvasGamepadKeymap() => KeyboardKeymap(
+  name: 'canvas-gamepad',
+  defaultLayerName: 'default',
+  layouts: const {'canvas-gamepad': _canvasGamepadLayout},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'canvas-gamepad',
+      bindings: {
+        const KeyId('l1'): KeyBinding.char('q', label: 'L1'),
+        const KeyId('r1'): KeyBinding.char('e', label: 'R1'),
+        const KeyId('up'): const KeyBinding(
+          action: KeyboardAction.arrowUp(),
+          label: '↑',
+        ),
+        const KeyId('left'): const KeyBinding(
+          action: KeyboardAction.arrowLeft(),
+          label: '←',
+        ),
+        const KeyId('right'): const KeyBinding(
+          action: KeyboardAction.arrowRight(),
+          label: '→',
+        ),
+        const KeyId('down'): const KeyBinding(
+          action: KeyboardAction.arrowDown(),
+          label: '↓',
+        ),
+        const KeyId('select'): KeyBinding.char(' ', label: 'SEL'),
+        const KeyId('start'): KeyBinding.char(' ', label: 'START'),
+        const KeyId('y'): KeyBinding.char('y', label: 'Y'),
+        const KeyId('x'): KeyBinding.char('x', label: 'X'),
+        const KeyId('b'): KeyBinding.char('b', label: 'B'),
+        const KeyId('a'): KeyBinding.char('a', label: 'A'),
+      },
+    ),
+  },
+);
+
 KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(
   name: 'arrows',
   defaultLayerName: 'default',
@@ -251,6 +387,22 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_gamepad.png'),
+    );
+  });
+
+  testWidgets('free-position gamepad golden', (tester) async {
+    final controller = LayeredKeyboardController(
+      keymap: _canvasGamepadKeymap(),
+    );
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_canvas_gamepad.png'),
     );
   });
 

@@ -3,6 +3,12 @@ import 'package:flutter/foundation.dart';
 import '../models/key_id.dart';
 import 'layout_node.dart';
 
+/// How far a placed child may pass its canvas edge, in units.
+///
+/// Fractional positions such as `0.1 + 0.2` round past the edge in floating
+/// point, so an exact comparison would reject a child that fits.
+const double _canvasTolerance = 1e-9;
+
 /// A named layout tree.
 ///
 /// It is a plain value: [root] describes geometry only, never bindings. A layer
@@ -78,7 +84,9 @@ class KeyboardLayout {
   /// It rejects a key id that appears twice, in one tree or across both, a
   /// scroll strip id that appears twice, a grid cell outside its grid, two grid
   /// cells that overlap, a scroll strip without a positive visible extent, a
-  /// negative or non-finite fixed size and a non-positive or non-finite flex.
+  /// canvas without a positive size, a placed child outside its canvas or with
+  /// a non-positive size, a negative or non-finite fixed size and a
+  /// non-positive or non-finite flex.
   void validate() {
     final seenIds = <KeyId>{};
     final seenStrips = <String>{};
@@ -179,6 +187,41 @@ class KeyboardLayout {
               'layout "${this.id}"',
               'Scroll strip "$id" visible units must be finite and positive',
             );
+          }
+        case CanvasNode(:final width, :final height, :final children):
+          if (!width.isFinite ||
+              width <= 0 ||
+              !height.isFinite ||
+              height <= 0) {
+            throw ArgumentError.value(
+              '$width x $height',
+              'layout "$id"',
+              'Canvas width and height must be finite and positive',
+            );
+          }
+          for (final child in children) {
+            final validSize =
+                child.width.isFinite &&
+                child.width > 0 &&
+                child.height.isFinite &&
+                child.height > 0;
+            final validPosition =
+                child.x.isFinite &&
+                child.y.isFinite &&
+                child.x >= 0 &&
+                child.y >= 0 &&
+                child.x + child.width <= width + _canvasTolerance &&
+                child.y + child.height <= height + _canvasTolerance;
+            if (!validSize || !validPosition) {
+              throw ArgumentError.value(
+                child,
+                'layout "$id"',
+                validSize
+                    ? 'Placed child is outside the $width x $height canvas'
+                    : 'Placed child width and height must be finite and '
+                          'positive',
+              );
+            }
           }
         case Gap():
       }
