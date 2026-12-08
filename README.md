@@ -400,6 +400,28 @@ Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
 leaves empty space. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
 `mapBindings` to derive one keymap from another.
 
+### Split keys
+
+A row cell can hold several smaller keys. `RowSplit.vertical` stacks them top
+to bottom and `RowSplit.horizontal` places them side by side. `units` sets the
+width of the cell, and the parts share it equally:
+
+```dart
+[
+  KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
+  RowSplit.vertical([
+    KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+    KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
+  ]),
+  KeyBinding(action: KeyboardAction.arrowRight(), label: '→'),
+]
+```
+
+The parts keep the normal gap between them, so a stacked pair looks like two
+half-height keys in one cell. They get their own slot ids in reading order,
+`auto:<row>:<column>:<part>`, so a transparent part falls through to the same
+part of the layer below and the ids of the other keys do not move.
+
 ## Alternates
 
 A key offers alternates with `alternates`. A long press opens them in a popup,

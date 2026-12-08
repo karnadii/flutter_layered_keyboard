@@ -1,0 +1,168 @@
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _Harness {
+  _Harness(this.controller, this.events);
+
+  final LayeredKeyboardController controller;
+  final List<LayeredKeyboardEvent> events;
+
+  List<LayeredKeyboardEvent> ofType(LayeredKeyboardEventType type) =>
+      events.where((event) => event.type == type).toList();
+}
+
+Future<_Harness> _pump(
+  WidgetTester tester,
+  KeyboardKeymap keymap, {
+  double width = 300,
+}) async {
+  final controller = LayeredKeyboardController(keymap: keymap);
+  addTearDown(controller.dispose);
+  final events = <LayeredKeyboardEvent>[];
+  controller.addKeyEventListener(events.add);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            child: LayeredKeyboard(
+              controller: controller,
+              theme: KeyboardThemes.gboardLight,
+              feedback: KeyboardFeedback.none,
+              showPressPopups: false,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return _Harness(controller, events);
+}
+
+KeyboardKeymap _keymap(List<List<RowItem>> rows) => KeyboardKeymap(
+  name: 'test',
+  defaultLayerName: 'default',
+  layers: {'default': KeyboardLayer.rows('default', rows)},
+);
+
+Rect _cell(WidgetTester tester, String label) => tester.getRect(
+  find.byWidgetPredicate(
+    (widget) =>
+        widget is LayeredKeyboardKey && widget.definition.label == label,
+  ),
+);
+
+void main() {
+  testWidgets('each part of a stacked split types its own key', (tester) async {
+    final harness = await _pump(
+      tester,
+      _keymap([
+        [
+          RowSplit.vertical([KeyBinding.char('a'), KeyBinding.char('b')]),
+        ],
+      ]),
+    );
+
+    await tester.tapAt(_cell(tester, 'a').center);
+    await tester.pump();
+    await tester.tapAt(_cell(tester, 'b').center);
+    await tester.pump();
+
+    expect(
+      harness
+          .ofType(LayeredKeyboardEventType.keyTap)
+          .map((event) => event.character),
+      ['a', 'b'],
+    );
+  });
+
+  testWidgets('each part of a side-by-side split types its own key', (
+    tester,
+  ) async {
+    final harness = await _pump(
+      tester,
+      _keymap([
+        [
+          RowSplit.horizontal([KeyBinding.char('a'), KeyBinding.char('b')]),
+        ],
+      ]),
+    );
+
+    await tester.tapAt(_cell(tester, 'a').center);
+    await tester.pump();
+    await tester.tapAt(_cell(tester, 'b').center);
+    await tester.pump();
+
+    expect(
+      harness
+          .ofType(LayeredKeyboardEventType.keyTap)
+          .map((event) => event.character),
+      ['a', 'b'],
+    );
+  });
+
+  testWidgets('a transparent part falls through to the same part below', (
+    tester,
+  ) async {
+    final harness = await _pump(
+      tester,
+      KeyboardKeymap(
+        name: 'test',
+        defaultLayerName: 'base',
+        layers: {
+          'base': KeyboardLayer.rows('base', [
+            [
+              RowSplit.vertical([KeyBinding.char('a'), KeyBinding.char('b')]),
+            ],
+          ]),
+          'top': KeyboardLayer.rows('top', [
+            [
+              const RowSplit.vertical([
+                KeyBinding.transparent(),
+                KeyBinding.transparent(),
+              ]),
+            ],
+          ]),
+        },
+      ),
+    );
+    harness.controller.toggleLayer('top');
+    await tester.pump();
+
+    await tester.tapAt(_cell(tester, 'a').center);
+    await tester.pump();
+    await tester.tapAt(_cell(tester, 'b').center);
+    await tester.pump();
+
+    expect(
+      harness
+          .ofType(LayeredKeyboardEventType.keyTap)
+          .map((event) => event.character),
+      ['a', 'b'],
+    );
+  });
+
+  testWidgets('keys are built in reading order around a split', (tester) async {
+    await _pump(
+      tester,
+      _keymap([
+        [
+          KeyBinding.char('a'),
+          RowSplit.vertical([KeyBinding.char('b'), KeyBinding.char('c')]),
+          KeyBinding.char('d'),
+        ],
+      ]),
+    );
+
+    expect(
+      tester
+          .widgetList<LayeredKeyboardKey>(find.byType(LayeredKeyboardKey))
+          .map((key) => key.definition.label),
+      ['a', 'b', 'c', 'd'],
+    );
+  });
+}

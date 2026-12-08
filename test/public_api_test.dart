@@ -25,6 +25,7 @@ void main() {
     );
     const span = RowSpan(key, 2);
     const rowGap = RowGap();
+    const split = RowSplit.horizontal([key, key], units: 2);
     const pinnedLayout = KeyboardLayout(
       'pinned',
       ColumnNode([LayoutChild.flex(KeySlot(KeyId('a')), 1)]),
@@ -82,6 +83,9 @@ void main() {
     expect(geometry.focusOrder, 0);
     expect(span.flex, 2);
     expect(rowGap.flex, 1);
+    expect(split.units, 2);
+    expect(split.axis, Axis.horizontal);
+    expect(split.keys, [key, key]);
     expect(pinnedLayout.pinnedUnits, 1);
     expect(pinnedLayer.layout!.pinnedUnits, 1);
     expect(target.value.text, 'a');
