@@ -14,6 +14,7 @@ import '../keymaps/us_en_keymap.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
+import '../suggestions/suggestion.dart';
 import '../theme/keyboard_themes.dart';
 import '../widgets/keyboard_toolbar.dart';
 import '../widgets/layered_keyboard.dart';
@@ -60,6 +61,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.controller,
     this.textInputHandler,
     this.feedback = const KeyboardHapticFeedback(),
+    this.suggestionProvider,
     this.showSwitchBar = true,
     this.switchBarBuilder,
     this.animationDuration = const Duration(milliseconds: 250),
@@ -105,6 +107,19 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// A custom [keyboardBuilder] gets it as
   /// [LayeredKeyboardInputDetails.feedback].
   final KeyboardFeedback feedback;
+
+  /// Supplies word suggestions for the focused field.
+  ///
+  /// The default keyboard builder shows them in the toolbar slot while a word
+  /// is typed, replacing the device-keyboard button. It is passed to a custom
+  /// [keyboardBuilder] as [LayeredKeyboardInputDetails.suggestionProvider],
+  /// together with the field's target as
+  /// [LayeredKeyboardInputDetails.textTarget].
+  ///
+  /// Suggestions are never queried, shown or learned for obscured fields, when
+  /// the field forbids learning, or for email, URL, number, phone, date and
+  /// password input.
+  final SuggestionProvider? suggestionProvider;
 
   /// Whether a strip above the device keyboard offers to switch back, while
   /// [enabled] is false and [onEnabledChanged] is set.
@@ -156,6 +171,8 @@ class LayeredKeyboardInput extends StatefulWidget {
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
       showPressPopups: !configuration.obscureText,
+      suggestionProvider: details.suggestionProvider,
+      suggestionTarget: details.textTarget,
       toolbar: switchToSystem == null
           ? null
           : KeyboardToolbar(
@@ -524,6 +541,8 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       options: _options,
       hide: hide,
       feedback: widget.feedback,
+      textTarget: _textTarget.value,
+      suggestionProvider: widget.suggestionProvider,
       switchToSystemKeyboard: onEnabledChanged == null
           ? null
           : () => onEnabledChanged(false),
@@ -538,6 +557,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     if (widget.onKey?.call(event, _details(configuration)) ?? false) return;
     if (event.effectiveAction is DismissKeyboardAction) {
       if (event.type == LayeredKeyboardEventType.keyTap) hide();
+      return;
+    }
+    // A panel can take the keys for its own text, such as a search box, while
+    // the focused field keeps focus and its connection.
+    final redirect = controller.redirectedTextTarget;
+    if (redirect != null) {
+      _typeIntoRedirect(redirect, event);
       return;
     }
     _applying = true;
@@ -557,12 +583,49 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     }
   }
 
+  /// Types [event] into the text target a panel redirected the keys to.
+  ///
+  /// Only text edits go there: cursor movement, undo and redo keep their
+  /// meaning for the focused field, so they do nothing here. Enter reports the
+  /// target's action instead of typing a line break, since a panel target is
+  /// usually a search box.
+  void _typeIntoRedirect(TextTarget target, LayeredKeyboardEvent event) {
+    if (event.type != LayeredKeyboardEventType.keyTap &&
+        event.type != LayeredKeyboardEventType.keyRepeat) {
+      return;
+    }
+    if (event.effectiveAction is EnterAction) {
+      target.finishComposing();
+      target.performAction(TextInputAction.done);
+      return;
+    }
+    _applying = true;
+    try {
+      _editor.handler.applyEventToTarget(
+        target,
+        event,
+        textCapitalization: TextCapitalization.none,
+      );
+    } finally {
+      _applying = false;
+    }
+  }
+
   KeyEventResult _onEarlyKeyEvent(KeyEvent event) {
     if (!_visible.value || event.logicalKey != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
     }
-    if (event is KeyDownEvent) hide();
+    if (event is KeyDownEvent) _handleBack();
     return KeyEventResult.handled;
+  }
+
+  /// Closes the panel on top first, then the keyboard, as back does.
+  void _handleBack() {
+    if (controller.hasOpenPanel) {
+      controller.closePanel();
+      return;
+    }
+    hide();
   }
 
   // Showing and hiding.
@@ -690,7 +753,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       state: this,
       child: KeyboardBackHandler(
         isVisible: _visible,
-        onBack: hide,
+        onBack: _handleBack,
         child: Stack(
           fit: StackFit.passthrough,
           children: [

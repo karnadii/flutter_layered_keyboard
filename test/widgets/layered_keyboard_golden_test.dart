@@ -393,6 +393,7 @@ void main() {
     String? spacebarLabel,
     double? height,
     LayeredKeyboardController? controller,
+    Map<String, KeyboardPanel> panels = const {},
   }) async {
     final c =
         controller ??
@@ -410,6 +411,7 @@ void main() {
                 controller: c,
                 theme: theme,
                 height: height,
+                panels: panels,
                 modifierBar: showModifierBar
                     ? const ModifierIndicatorBar()
                     : null,
@@ -549,6 +551,38 @@ void main() {
     );
   });
 
+  testWidgets('open panel with keys below golden', (tester) async {
+    final controller = await pumpKeyboard(
+      tester,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+      panels: {
+        'symbols': KeyboardPanel(
+          keyLayerName: 'default',
+          builder: (context, panel) => ColoredBox(
+            color: panel.theme.backgroundColor,
+            child: Center(
+              child: Text(
+                'Symbols',
+                style: TextStyle(
+                  color: panel.theme.textColor,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      },
+    );
+    controller.openPanel('symbols');
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_panel.png'),
+    );
+  });
+
   testWidgets('trackpad region golden', (tester) async {
     final controller = LayeredKeyboardController(
       keymap: _trackpadRegionKeymap(),
@@ -580,4 +614,63 @@ void main() {
       matchesGoldenFile('../goldens/layered_keyboard_stick_regions.png'),
     );
   });
+
+  testWidgets('suggestion strip golden', (tester) async {
+    final text = TextEditingController(text: 'hel')
+      ..selection = const TextSelection.collapsed(offset: 3);
+    addTearDown(text.dispose);
+    final target = TextEditingControllerTarget(text);
+    addTearDown(target.dispose);
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(controller.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox.fromSize(
+              size: surfaceSize,
+              child: LayeredKeyboard(
+                controller: controller,
+                theme: KeyboardThemes.gboardLight,
+                feedback: KeyboardFeedback.none,
+                suggestionProvider: const _ThreeSuggestionProvider(),
+                suggestionTarget: target,
+                toolbar: const KeyboardToolbar(
+                  tabs: [KeyboardToolbarTab.layer('default', label: 'ABC')],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SuggestionStrip), findsOneWidget);
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_suggestion_strip.png'),
+    );
+  });
+}
+
+class _ThreeSuggestionProvider implements SuggestionProvider {
+  const _ThreeSuggestionProvider();
+
+  @override
+  Future<List<Suggestion>> suggest(
+    SuggestionQuery query,
+    SuggestionCancellation cancel,
+  ) async => const [
+    Suggestion('hello'),
+    Suggestion('help', kind: SuggestionKind.completion),
+    Suggestion('held', kind: SuggestionKind.correction),
+  ];
+
+  @override
+  void learn(String committed) {}
 }

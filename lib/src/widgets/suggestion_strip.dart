@@ -1,0 +1,189 @@
+import 'dart:math' show min;
+
+import 'package:flutter/widgets.dart';
+
+import '../suggestions/suggestion.dart';
+import '../theme/keyboard_theme.dart';
+import 'layered_keyboard_scope.dart';
+
+/// A row of word suggestions that shares the toolbar slot.
+///
+/// `LayeredKeyboard` shows it in place of its toolbar while a word is being
+/// typed and a `SuggestionProvider` has candidates. It can also be placed
+/// anywhere below a [LayeredKeyboardScope], for example in a
+/// `KeyboardToolbar` slot of your own.
+///
+/// The middle suggestion is emphasized, as on Gboard. Up to three suggestions
+/// share the width evenly; more scroll sideways.
+///
+/// ```dart
+/// SuggestionStrip(
+///   suggestions: const [Suggestion('hello'), Suggestion('help')],
+///   onSelected: (suggestion) => print(suggestion.text),
+/// )
+/// ```
+class SuggestionStrip extends StatelessWidget {
+  /// Creates a strip showing [suggestions].
+  ///
+  /// [onSelected] runs with the tapped suggestion. [height] is the height
+  /// before the keyboard's scale factor, matching `KeyboardToolbar.height`.
+  /// [theme] overrides the keyboard theme's suggestion styling.
+  const SuggestionStrip({
+    super.key,
+    required this.suggestions,
+    required this.onSelected,
+    this.height = 40,
+    this.theme,
+  });
+
+  /// The words to show, best first.
+  final List<Suggestion> suggestions;
+
+  /// Called with the suggestion the user tapped.
+  final ValueChanged<Suggestion> onSelected;
+
+  /// The height of the strip before the keyboard's scale factor.
+  final double height;
+
+  /// Styling for this strip only. Null uses [KeyboardTheme.effectiveSuggestion].
+  final KeyboardSuggestionTheme? theme;
+
+  @override
+  Widget build(BuildContext context) {
+    if (suggestions.isEmpty) return const SizedBox.shrink();
+    final scope = LayeredKeyboardScope.of(context);
+    final style = theme ?? scope.theme.effectiveSuggestion;
+    final scale = min(scope.scaleFactor, 1.0);
+    final buttons = <Widget>[
+      for (var i = 0; i < suggestions.length; i++)
+        _SuggestionButton(
+          suggestion: suggestions[i],
+          emphasized: _isEmphasized(i, suggestions.length),
+          theme: style,
+          scale: scale,
+          onPressed: () => onSelected(suggestions[i]),
+        ),
+    ];
+    final Widget row = suggestions.length <= 3
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [for (final button in buttons) Expanded(child: button)],
+          )
+        : SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: buttons,
+            ),
+          );
+    return SizedBox(
+      height: height * scale,
+      child: ColoredBox(
+        color: style.backgroundColor ?? const Color(0x00000000),
+        child: ClipRect(child: row),
+      ),
+    );
+  }
+
+  /// The middle of an odd list, and the one before the middle of an even one.
+  static bool _isEmphasized(int index, int count) => index == (count - 1) ~/ 2;
+}
+
+class _SuggestionButton extends StatefulWidget {
+  const _SuggestionButton({
+    required this.suggestion,
+    required this.emphasized,
+    required this.theme,
+    required this.scale,
+    required this.onPressed,
+  });
+
+  final Suggestion suggestion;
+  final bool emphasized;
+  final KeyboardSuggestionTheme theme;
+  final double scale;
+  final VoidCallback onPressed;
+
+  @override
+  State<_SuggestionButton> createState() => _SuggestionButtonState();
+}
+
+class _SuggestionButtonState extends State<_SuggestionButton> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (mounted && _pressed != value) setState(() => _pressed = value);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = widget.theme;
+    final emphasized = widget.emphasized;
+    final color = emphasized ? theme.emphasisTextColor : theme.textColor;
+    final style =
+        (emphasized ? theme.emphasisTextStyle : theme.textStyle)?.copyWith(
+          color:
+              (emphasized ? theme.emphasisTextStyle : theme.textStyle)?.color ??
+              color,
+        ) ??
+        TextStyle(
+          color: color,
+          fontSize: 14 * widget.scale,
+          fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
+        );
+    final radius =
+        theme.borderRadius ?? BorderRadius.circular(20 * widget.scale);
+    final label = widget.suggestion.displayText;
+    final Color? background;
+    if (emphasized) {
+      background = _pressed
+          ? (theme.emphasisBackgroundColor ?? theme.emphasisTextColor)
+                ?.withValues(alpha: 0.9)
+          : theme.emphasisBackgroundColor;
+    } else {
+      background = _pressed ? theme.textColor?.withValues(alpha: 0.08) : null;
+    }
+
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: widget.onPressed,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) => _setPressed(true),
+        onTapUp: (_) => _setPressed(false),
+        onTapCancel: () => _setPressed(false),
+        onTap: widget.onPressed,
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: 4 * widget.scale,
+            vertical: 4 * widget.scale,
+          ),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: 88 * widget.scale),
+            child: DecoratedBox(
+              decoration: ShapeDecoration(
+                color: background,
+                shape: RoundedRectangleBorder(borderRadius: radius),
+              ),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10 * widget.scale),
+                child: Center(
+                  widthFactor: 1,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: style,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

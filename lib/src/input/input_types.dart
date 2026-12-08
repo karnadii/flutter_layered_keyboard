@@ -6,6 +6,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
+import '../suggestions/suggestion.dart';
 import 'layered_keyboard_input.dart';
 import 'text_target.dart';
 
@@ -47,6 +48,8 @@ class LayeredKeyboardInputDetails {
     this.options,
     this.switchToSystemKeyboard,
     this.feedback = const KeyboardHapticFeedback(),
+    this.textTarget,
+    this.suggestionProvider,
   });
 
   /// The controller the keyboard must be built with.
@@ -68,6 +71,14 @@ class LayeredKeyboardInputDetails {
 
   /// The [LayeredKeyboardInput.feedback] to build the keyboard with.
   final KeyboardFeedback feedback;
+
+  /// The focused field's target, for a keyboard that suggests or composes.
+  ///
+  /// It is the current value of [LayeredKeyboardInputHandle.textTarget].
+  final TextTarget? textTarget;
+
+  /// The [LayeredKeyboardInput.suggestionProvider] to build the keyboard with.
+  final SuggestionProvider? suggestionProvider;
 }
 
 /// Controls the nearest [LayeredKeyboardInput].

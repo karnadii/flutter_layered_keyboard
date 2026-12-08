@@ -42,6 +42,8 @@ A dark Material-style theme is also included:
   auto-capitalization and a pluggable word stage.
 - Themes modelled on Gboard, iOS, Windows and Material 3.
 - Toolbar with layout tabs and buttons.
+- Panels above the keys, for emoji, GIF, sticker or symbol pickers, with text
+  hand-off to a panel's search box.
 - Any widget as a key label.
 - Screen reader labels and D-pad focus navigation.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
@@ -837,6 +839,153 @@ A button has either an `action`, which reaches `onKeyEvent` like a key, or an
 `onPressed` callback. For undo and redo, give the same `UndoHistoryController`
 to the text field and to the handler. Speech recognition is up to your app.
 
+## Suggestions
+
+A `SuggestionProvider` supplies word suggestions. While a word is being typed
+and there are candidates, a `SuggestionStrip` takes the toolbar's place; when
+the word ends or there is nothing to suggest, the toolbar comes back.
+
+```dart
+class MyProvider implements SuggestionProvider {
+  @override
+  Future<List<Suggestion>> suggest(
+    SuggestionQuery query,
+    SuggestionCancellation cancel,
+  ) async {
+    final words = await dictionary.lookup(query.word, locale: query.locale);
+    // The text may have changed while the lookup ran.
+    cancel.throwIfCancelled();
+    return [for (final word in words) Suggestion(word)];
+  }
+
+  @override
+  void learn(String committed) => dictionary.add(committed);
+}
+
+LayeredKeyboard(
+  controller: keyboard,
+  suggestionProvider: MyProvider(),
+  // Under LayeredKeyboardInput this is the focused field, passed for you.
+  suggestionTarget: TextEditingControllerTarget(textController),
+);
+```
+
+The query carries the composing word (or the word before the cursor), the text
+before the cursor, capped at `SuggestionQuery.maxTextBeforeCursorLength`, and
+the locale when known. Every new word cancels the previous query, and a result
+that arrives late is dropped, so a slow provider never types into the wrong
+place. A provider that throws is reported to `FlutterError` and does not break
+typing.
+
+Picking a suggestion replaces the word through the `TextTarget`, so a field's
+formatters and callbacks run, adds a trailing space and calls `learn`. Under
+`LayeredKeyboardInput` the target is the focused field's `TextInputClient`
+target, which is what the app-wide keyboard uses. A host with its own
+`TextInputHandler` passes a target over its text controller, as above; there
+the controller's listeners run, but formatters only run when the field applies
+them.
+
+Suggestions are never queried, shown or learned for obscured fields, when the
+field forbids learning (`enableIMEPersonalizedLearning: false`), or for email,
+URL, number, phone, date and password input.
+
+The strip follows `KeyboardTheme`: set `KeyboardSuggestionTheme` on the theme,
+or with `KeyboardTheme.effectiveSuggestion` for the resolved defaults. There is
+no built-in engine or dictionary yet; that is a later companion package.
+## Panels
+
+A panel is a widget shown in the key area: an emoji picker, a GIF or sticker
+browser, a symbol grid. Panels are not layers, so layer rules do not apply to
+them, and they do not change the active layer. Declare them by id on
+`LayeredKeyboard.panels` and open one from a key or a toolbar item with
+`KeyboardAction.openPanel(id)`:
+
+```dart
+LayeredKeyboard(
+  controller: keyboard,
+  panels: {
+    'symbols': KeyboardPanel(
+      semanticLabel: 'Symbols',
+      builder: (context, panel) => SymbolsGrid(panel: panel),
+    ),
+  },
+  toolbar: KeyboardToolbar(
+    items: [
+      KeyboardToolbarItem(
+        semanticLabel: 'Symbols',
+        label: '±',
+        action: const KeyboardAction.openPanel('symbols'),
+      ),
+    ],
+  ),
+);
+```
+
+The controller keeps the stack. `openPanel` pushes, also from your own code,
+`closePanel` pops one and `closeAllPanels` clears it; `panelStack` and
+`topPanelId` read it. Opening the panel already on top does nothing. Assigning
+another keymap closes every panel, since the new keymap may not have what the
+panel was built for. `KeyboardAction.closePanel()` closes the top one, and back
+closes it before the keyboard.
+
+The panel takes the key area below the toolbar and modifier bar, so the
+keyboard keeps its height while it is open. `KeyboardPanel.keepsToolbar` says
+whether the toolbar stays; without it the panel takes the toolbar's room in a
+keyboard of fixed height. `KeyboardPanel.keyLayerName` shows a key layer below
+the panel, such as the letters while searching:
+
+```dart
+KeyboardPanel(
+  keyLayerName: 'default',
+  builder: (context, panel) => SearchGrid(panel: panel),
+)
+```
+
+### Typing into a panel
+
+By default keys still type into the focused field while a panel is open. A
+panel with its own text, such as a search box, takes them instead with
+`KeyboardPanelContext.redirectTextTo`:
+
+```dart
+class SearchGrid extends StatefulWidget {
+  const SearchGrid({super.key, required this.panel});
+
+  final KeyboardPanelContext panel;
+
+  @override
+  State<SearchGrid> createState() => _SearchGridState();
+}
+
+class _SearchGridState extends State<SearchGrid> {
+  final TextEditingController _search = TextEditingController();
+  late final TextEditingControllerTarget _target =
+      TextEditingControllerTarget(_search);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.panel.redirectTextTo(_target);
+  }
+
+  @override
+  void dispose() {
+    widget.panel.redirectTextTo(null);
+    _target.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+  // Build the search display from _search, not a focusable TextField: the
+  // focused field must keep focus and its text input connection.
+}
+```
+
+Keys, including those of `keyLayerName`, then edit the panel's target through
+the composer, while the field keeps focus and its text input connection.
+Closing or replacing the panel clears the redirect. The panel owns the target
+and disposes it after clearing the redirect. Enter calls the target's
+`performAction` instead of typing a line break.
+
 ## Themes
 
 ```dart
@@ -963,6 +1112,7 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | Option                  | Use                                              |
 | ----------------------- | ------------------------------------------------ |
 | `bodyUnits`             | Pin the key area to a height in layout units     |
+| `panels`                | Panels that keys and toolbar items can open      |
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
 | `shapeHitPolicy`       | Where a touch outside a shaped key goes          |
 | `textInputAction`       | Show search, send, done and so on on Enter       |

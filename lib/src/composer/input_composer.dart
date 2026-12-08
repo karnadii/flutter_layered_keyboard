@@ -292,6 +292,8 @@ class InputComposer {
       case UndoAction():
       case RedoAction():
       case DismissKeyboardAction():
+      case OpenPanelAction():
+      case ClosePanelAction():
       case ArrowLeftAction():
       case ArrowRightAction():
       case ArrowUpAction():

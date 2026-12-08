@@ -134,6 +134,16 @@ sealed class KeyboardAction {
   /// Asks to close the keyboard. Your code decides how.
   const factory KeyboardAction.dismiss() = DismissKeyboardAction._;
 
+  /// Opens the panel named [panelId] on the keyboard.
+  ///
+  /// Panels are declared with `LayeredKeyboard.panels`. Opening the panel that
+  /// is already on top does nothing. Unlike a layer, a panel does not change
+  /// which layer is active.
+  const factory KeyboardAction.openPanel(String panelId) = OpenPanelAction._;
+
+  /// Closes the panel on top, if one is open.
+  const factory KeyboardAction.closePanel() = ClosePanelAction._;
+
   /// Inserts all of [value] at once, such as an email address.
   const factory KeyboardAction.macro(String value) = MacroAction._;
 
@@ -189,6 +199,8 @@ sealed class KeyboardAction {
     RedoAction() => '↷',
     ClearAction() => 'Clear',
     DismissKeyboardAction() => 'Dismiss',
+    OpenPanelAction(:final panelId) => panelId,
+    ClosePanelAction() => 'Close',
     MacroAction(:final value) => value,
     MacroSequenceAction(:final actions) =>
       actions
@@ -234,6 +246,8 @@ sealed class KeyboardAction {
     RedoAction() => 'Redo',
     ClearAction() => 'Clear',
     DismissKeyboardAction() => 'Dismiss keyboard',
+    OpenPanelAction(:final panelId) => 'Open $panelId panel',
+    ClosePanelAction() => 'Close panel',
     MacroAction(:final value) => value,
     MacroSequenceAction(:final actions) =>
       actions
@@ -535,6 +549,31 @@ final class ClearAction extends KeyboardAction {
 /// clash with Flutter's `DismissAction` widget from `widgets.dart`.
 final class DismissKeyboardAction extends KeyboardAction {
   const DismissKeyboardAction._();
+}
+
+/// Opens the panel named [panelId].
+///
+/// The controller applies it to its panel stack, so a key or toolbar item that
+/// carries it needs no host code.
+@immutable
+final class OpenPanelAction extends KeyboardAction {
+  const OpenPanelAction._(this.panelId);
+
+  /// The id of the panel in `LayeredKeyboard.panels`.
+  final String panelId;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OpenPanelAction && other.panelId == panelId;
+
+  @override
+  int get hashCode => panelId.hashCode;
+}
+
+/// Closes the panel on top.
+final class ClosePanelAction extends KeyboardAction {
+  const ClosePanelAction._();
 }
 
 /// Inserts a multi-character string.
