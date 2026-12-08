@@ -737,6 +737,60 @@ A button has either an `action`, which reaches `onKeyEvent` like a key, or an
 `onPressed` callback. For undo and redo, give the same `UndoHistoryController`
 to the text field and to the handler. Speech recognition is up to your app.
 
+## Suggestions
+
+A `SuggestionProvider` supplies word suggestions. While a word is being typed
+and there are candidates, a `SuggestionStrip` takes the toolbar's place; when
+the word ends or there is nothing to suggest, the toolbar comes back.
+
+```dart
+class MyProvider implements SuggestionProvider {
+  @override
+  Future<List<Suggestion>> suggest(
+    SuggestionQuery query,
+    SuggestionCancellation cancel,
+  ) async {
+    final words = await dictionary.lookup(query.word, locale: query.locale);
+    // The text may have changed while the lookup ran.
+    cancel.throwIfCancelled();
+    return [for (final word in words) Suggestion(word)];
+  }
+
+  @override
+  void learn(String committed) => dictionary.add(committed);
+}
+
+LayeredKeyboard(
+  controller: keyboard,
+  suggestionProvider: MyProvider(),
+  // Under LayeredKeyboardInput this is the focused field, passed for you.
+  suggestionTarget: TextEditingControllerTarget(textController),
+);
+```
+
+The query carries the composing word (or the word before the cursor), the text
+before the cursor, capped at `SuggestionQuery.maxTextBeforeCursorLength`, and
+the locale when known. Every new word cancels the previous query, and a result
+that arrives late is dropped, so a slow provider never types into the wrong
+place. A provider that throws is reported to `FlutterError` and does not break
+typing.
+
+Picking a suggestion replaces the word through the `TextTarget`, so a field's
+formatters and callbacks run, adds a trailing space and calls `learn`. Under
+`LayeredKeyboardInput` the target is the focused field's `TextInputClient`
+target, which is what the app-wide keyboard uses. A host with its own
+`TextInputHandler` passes a target over its text controller, as above; there
+the controller's listeners run, but formatters only run when the field applies
+them.
+
+Suggestions are never queried, shown or learned for obscured fields, when the
+field forbids learning (`enableIMEPersonalizedLearning: false`), or for email,
+URL, number, phone, date and password input.
+
+The strip follows `KeyboardTheme`: set `KeyboardSuggestionTheme` on the theme,
+or with `KeyboardTheme.effectiveSuggestion` for the resolved defaults. There is
+no built-in engine or dictionary yet; that is a later companion package.
+
 ## Themes
 
 ```dart

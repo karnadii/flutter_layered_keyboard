@@ -2,6 +2,17 @@
 
 ### Added
 
+- Suggestion strip with a provider interface. `SuggestionProvider` supplies
+  candidates for the word being typed, as a `SuggestionQuery` with the word,
+  the text before the cursor and the locale, and learns the words the user
+  picks. `LayeredKeyboard.suggestionProvider` and `LayeredKeyboard.suggestionTarget`,
+  or `LayeredKeyboardInput.suggestionProvider` for the app-wide keyboard, show a
+  `SuggestionStrip` in the toolbar slot while suggestions exist; picking one
+  replaces the word through the `TextTarget` and adds a space. Superseded
+  queries are cancelled and stale results dropped, and provider errors never
+  break typing. Nothing is queried, shown or learned for obscured fields, when
+  the field forbids learning, or for email, URL, number, phone, date and
+  password input. `KeyboardSuggestionTheme` styles the strip.
 - `CanvasNode`: free placement on a canvas of units. `PlacedChild` puts any
   node at x, y, width and height, for gamepad-style layouts and anything else
   that does not sit on a grid. The canvas fills its slot, keeping its aspect
