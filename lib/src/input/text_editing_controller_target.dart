@@ -12,7 +12,7 @@ import 'text_target_editing.dart';
 /// that owns the controller runs its formatters and callbacks only when the
 /// controller is attached to the field; to edit such a field through them use
 /// the target of the focused field instead, see
-/// `LayeredKeyboardInput.textTargetOf`.
+/// `LayeredKeyboardInput.maybeOf(context)?.textTarget`.
 ///
 /// ```dart
 /// final target = TextEditingControllerTarget(controller);

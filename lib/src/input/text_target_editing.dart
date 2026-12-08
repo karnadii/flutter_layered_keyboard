@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'text_target.dart';
@@ -13,21 +14,26 @@ mixin TextTargetEditing implements TextTarget {
   TextEditingValue? _batchValue;
 
   /// Whether this target has been disposed and must ignore edits.
+  @protected
   bool get isDisposed;
 
   /// Whether a [batch] is open, so outside changes should not be applied yet.
+  @protected
   bool get isBatching => _batchDepth > 0;
 
   /// The field's value right now, read fresh from the field.
+  @protected
   TextEditingValue readValue();
 
   /// Writes one value to the field, with no batching of its own.
+  @protected
   void writeValue(TextEditingValue value);
 
   @override
   TextEditingValue get value => _batchValue ?? readValue();
 
   /// Applies an edited value, keeping it in the open batch if there is one.
+  @protected
   void applyEdit(TextEditingValue value) {
     if (_batchDepth > 0) {
       _batchValue = value;
@@ -39,6 +45,7 @@ mixin TextTargetEditing implements TextTarget {
   /// Writes what an open [batch] has edited so far.
   ///
   /// An action must see the text typed before it, so adapters call this first.
+  @protected
   void flushBatch() {
     final pending = _batchValue;
     if (pending == null) return;

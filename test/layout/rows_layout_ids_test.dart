@@ -50,6 +50,26 @@ void main() {
     expect(const RowNode([]).intrinsicUnits, 1);
   });
 
+  test('rows reject non-finite widths', () {
+    expect(
+      () => buildRowsLayout('letters', [
+        [const RowGap(flex: double.infinity)],
+      ]),
+      throwsArgumentError,
+    );
+    expect(
+      () => buildRowsLayout('letters', [
+        [
+          const RowSpan(
+            KeyBinding(action: KeyboardAction.character('a')),
+            double.infinity,
+          ),
+        ],
+      ]),
+      throwsArgumentError,
+    );
+  });
+
   test('every slot maps to the key that built it, at its width', () {
     const first = KeyBinding(
       action: KeyboardAction.character('a'),

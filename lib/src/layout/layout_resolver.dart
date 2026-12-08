@@ -262,9 +262,30 @@ class _LayoutResolver {
     return _geometry;
   }
 
-  /// The flex weight as the row renderer sees it, so that both agree on
-  /// thousandth-rounded flex values and the clamp.
-  static int _flexOf(double flex) => (flex * 1000).round().clamp(1, 10000);
+  /// The flex weight in thousandths.
+  ///
+  /// Rounding keeps equal weights exactly equal, so shared space does not
+  /// drift with floating point sums. A positive weight never becomes zero: a
+  /// tiny one still takes a thousandth, the smallest share there is.
+  static int _flexOf(double flex) => math.max(1, (flex * 1000).round());
+
+  /// The weights of the flexible [children], in order.
+  ///
+  /// Ordinary weights keep the thousandth rounding of [_flexOf]. Scaling the
+  /// largest one would overflow near the top of the double range, so then every
+  /// weight is divided by it first: finite weights still resolve, and their
+  /// ratio survives.
+  static List<double> _flexWeights(List<LayoutChild> children) {
+    final flexes = [
+      for (final child in children)
+        if (child.units == null) child.flex!,
+    ];
+    final largest = flexes.fold(0.0, math.max);
+    if ((largest * 1000).isFinite) {
+      return [for (final flex in flexes) _flexOf(flex).toDouble()];
+    }
+    return [for (final flex in flexes) flex / largest];
+  }
 
   void _place(LayoutNode node, Rect rect) {
     switch (node) {
@@ -304,14 +325,16 @@ class _LayoutResolver {
   }
 
   void _placeRow(List<LayoutChild> children, Rect rect) {
+    final weights = _flexWeights(children);
+    var weightIndex = 0;
     var fixedTotal = 0.0;
-    var totalFlex = 0;
+    var totalFlex = 0.0;
     for (final child in children) {
       final units = child.units;
       if (units != null) {
         fixedTotal += units * _unit;
       } else {
-        totalFlex += _flexOf(child.flex!);
+        totalFlex += weights[weightIndex++];
       }
     }
     final double free = math.max(0.0, rect.width - fixedTotal);
@@ -321,11 +344,12 @@ class _LayoutResolver {
     // a render tree composes offsets in. It keeps the last bits of the
     // position the same as the widget renderer's.
     var x = 0.0;
+    weightIndex = 0;
     for (final child in children) {
       final units = child.units;
       final double width = units != null
           ? units * _unit
-          : spacePerFlex * _flexOf(child.flex!);
+          : spacePerFlex * weights[weightIndex++];
       _place(
         child.node,
         Rect.fromLTWH(rect.left + x, rect.top, width, rect.height),
@@ -335,25 +359,28 @@ class _LayoutResolver {
   }
 
   void _placeColumn(List<LayoutChild> children, Rect rect) {
+    final weights = _flexWeights(children);
+    var weightIndex = 0;
     var fixedTotal = 0.0;
-    var totalFlex = 0;
+    var totalFlex = 0.0;
     for (final child in children) {
       final units = child.units;
       if (units != null) {
         fixedTotal += units * _unit;
       } else {
-        totalFlex += _flexOf(child.flex!);
+        totalFlex += weights[weightIndex++];
       }
     }
     final double free = math.max(0.0, rect.height - fixedTotal);
     final double spacePerFlex = totalFlex > 0 ? free / totalFlex : 0.0;
 
     var y = 0.0;
+    weightIndex = 0;
     for (final child in children) {
       final units = child.units;
       final double height = units != null
           ? units * _unit
-          : spacePerFlex * _flexOf(child.flex!);
+          : spacePerFlex * weights[weightIndex++];
       _place(
         child.node,
         Rect.fromLTWH(rect.left, rect.top + y, rect.width, height),

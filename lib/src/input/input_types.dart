@@ -7,6 +7,7 @@ import '../feedback/keyboard_feedback.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
 import 'layered_keyboard_input.dart';
+import 'text_target.dart';
 
 /// Builds the keyboard that `LayeredKeyboardInput` shows for a focused field.
 typedef LayeredKeyboardInputBuilder = Widget Function(
@@ -79,6 +80,14 @@ abstract interface class LayeredKeyboardInputHandle {
 
   /// The height of the keyboard on screen, which follows its animation.
   ValueListenable<double> get height;
+
+  /// The focused field as a [ValueListenable] of [TextTarget]s.
+  ///
+  /// The value is null while no field is attached, and changes when a field is
+  /// focused, detached or loses the app keyboard. Edits go through the field's
+  /// [TextInputClient], so its formatters and callbacks run. A host that builds
+  /// suggestions or a composer can use it without owning the field.
+  ValueListenable<TextTarget?> get textTarget;
 
   /// Shows the keyboard for the focused field, if there is one.
   void show();

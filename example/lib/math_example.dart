@@ -126,6 +126,7 @@ class _MathExampleViewState extends State<MathExampleView> {
 
   @override
   void dispose() {
+    _handler.dispose();
     _controller.dispose();
     _textController.dispose();
     _undoController.dispose();

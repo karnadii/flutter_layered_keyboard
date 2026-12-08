@@ -415,6 +415,24 @@ void main() {
       expect(client.updates, hasLength(1));
     });
 
+    test('learning follows obscurity and the IME setting', () {
+      expect(start().hints.isLearningAllowed, isTrue);
+      expect(
+        start(
+          configuration: const TextInputConfiguration(
+            enableIMEPersonalizedLearning: false,
+          ),
+        ).hints.isLearningAllowed,
+        isFalse,
+      );
+      expect(
+        start(configuration: const TextInputConfiguration(obscureText: true))
+            .hints
+            .isLearningAllowed,
+        isFalse,
+      );
+    });
+
     test('a write also updates the platform control', () async {
       final target = start();
       TextInput.setInputControl(_DummyControl());

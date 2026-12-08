@@ -55,8 +55,8 @@ class KeyPressOwner {
   ///
   /// Only the pointer that scrolls gives up its press. A key held by another
   /// pointer, in a pinned row or under a second finger, keeps repeating,
-  /// tracking and tapping; its session is not touched. The scrolling pointer
-  /// keeps its session too and still gets exactly one release when it lifts.
+  /// tracking and tapping; its session is not touched. The scrolling pointer's
+  /// press is released once, now, so its key and layer do not wait for the lift.
   void cancelForScroll(int pointer) {
     _sessions[pointer]?.cancelForScroll();
   }
