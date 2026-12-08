@@ -691,34 +691,97 @@ class _LayersTabState extends State<_LayersTab> {
 
 const _gamepadLayout = KeyboardLayout(
   'gamepad',
-  GridNode(
-    columns: 3,
-    rows: 3,
-    cells: [
-      GridCell(
-        node: KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
-        column: 1,
-        row: 0,
+  CanvasNode(
+    width: 8,
+    height: 6,
+    children: [
+      // Shoulder buttons along the top.
+      PlacedChild(
+        KeySlot(KeyId('l1'), shape: KeyShape.stadium()),
+        x: 0.3,
+        y: 0.4,
+        width: 3,
+        height: 0.8,
       ),
-      GridCell(
-        node: KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
-        column: 0,
-        row: 1,
+      PlacedChild(
+        KeySlot(KeyId('r1'), shape: KeyShape.stadium()),
+        x: 4.7,
+        y: 0.4,
+        width: 3,
+        height: 0.8,
       ),
-      GridCell(
-        node: KeySlot(KeyId('start'), shape: KeyShape.stadium()),
-        column: 1,
-        row: 1,
+      // D-pad cluster on the left.
+      PlacedChild(
+        KeySlot(KeyId('up'), shape: KeyShape.roundedRectangle()),
+        x: 1.2,
+        y: 2.4,
+        width: 1,
+        height: 1,
       ),
-      GridCell(
-        node: KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
-        column: 2,
-        row: 1,
+      PlacedChild(
+        KeySlot(KeyId('left'), shape: KeyShape.roundedRectangle()),
+        x: 0.2,
+        y: 3.4,
+        width: 1,
+        height: 1,
       ),
-      GridCell(
-        node: KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
-        column: 1,
-        row: 2,
+      PlacedChild(
+        KeySlot(KeyId('right'), shape: KeyShape.roundedRectangle()),
+        x: 2.2,
+        y: 3.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('down'), shape: KeyShape.roundedRectangle()),
+        x: 1.2,
+        y: 4.4,
+        width: 1,
+        height: 1,
+      ),
+      // Start and Select pills between the clusters.
+      PlacedChild(
+        KeySlot(KeyId('select'), shape: KeyShape.stadium()),
+        x: 3.55,
+        y: 3,
+        width: 0.9,
+        height: 0.6,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('start'), shape: KeyShape.stadium()),
+        x: 3.55,
+        y: 4,
+        width: 0.9,
+        height: 0.6,
+      ),
+      // Face buttons in a diamond on the right.
+      PlacedChild(
+        KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        x: 6,
+        y: 2.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        x: 5,
+        y: 3.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+        x: 7,
+        y: 3.4,
+        width: 1,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        x: 6,
+        y: 4.4,
+        width: 1,
+        height: 1,
       ),
     ],
   ),
@@ -733,10 +796,33 @@ final _gamepadKeymap = KeyboardKeymap(
       name: 'default',
       layoutId: 'gamepad',
       bindings: {
+        const KeyId('l1'): KeyBinding.char('q', label: 'L1'),
+        const KeyId('r1'): KeyBinding.char('e', label: 'R1'),
+        const KeyId('up'): KeyBinding(
+          action: KeyboardAction.arrowUp(),
+          label: '↑',
+        ),
+        const KeyId('left'): KeyBinding(
+          action: KeyboardAction.arrowLeft(),
+          label: '←',
+        ),
+        const KeyId('right'): KeyBinding(
+          action: KeyboardAction.arrowRight(),
+          label: '→',
+        ),
+        const KeyId('down'): KeyBinding(
+          action: KeyboardAction.arrowDown(),
+          label: '↓',
+        ),
         const KeyId('y'): KeyBinding.char('y', label: 'Y'),
         const KeyId('x'): KeyBinding.char('x', label: 'X'),
         const KeyId('b'): KeyBinding.char('b', label: 'B'),
         const KeyId('a'): KeyBinding.char('a', label: 'A'),
+        const KeyId('select'): KeyBinding.char(
+          ' ',
+          label: 'SELECT',
+          role: KeyRole.primary,
+        ),
         const KeyId('start'): KeyBinding.char(
           ' ',
           label: 'START',
@@ -747,7 +833,8 @@ final _gamepadKeymap = KeyboardKeymap(
   },
 );
 
-/// A gamepad of round face buttons and a pill Start, on a shaped grid.
+/// A gamepad of a D-pad, round face buttons and pill Start/Select, placed
+/// freely on a canvas.
 class _GamepadTab extends StatefulWidget {
   const _GamepadTab();
 

@@ -2,6 +2,13 @@
 
 ### Added
 
+- `CanvasNode`: free placement on a canvas of units. `PlacedChild` puts any
+  node at x, y, width and height, for gamepad-style layouts and anything else
+  that does not sit on a grid. The canvas fills its slot, keeping its aspect
+  ratio and centring by default (`CanvasFit.contain`) or stretching
+  (`CanvasFit.stretch`). Children may overlap and stack in list order while
+  focus and semantics follow reading order. `KeyGeometry.paintOrder` and
+  `ScrollStripGeometry.paintOrder` record the stacking.
 - Vertical alternates popups. `AlternatePopupOrientation.vertical` stacks the
   long-press choices in one column that opens above the key, or below it at the
   top edge. Set it with `LayeredKeyboard.alternatePopupOrientation` or per key

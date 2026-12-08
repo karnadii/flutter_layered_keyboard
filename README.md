@@ -440,8 +440,9 @@ uppercased, as in the popup.
 ## Layouts
 
 A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`,
-`GridNode` and `ScrollNode` containers with `KeySlot` and `Gap` leaves.
-`LayoutChild` sizes each child by `flex` or fixed `units`. `KeyboardKeymap` holds the layouts, and a
+`GridNode`, `ScrollNode` and `CanvasNode` containers with `KeySlot` and `Gap`
+leaves. `LayoutChild` sizes each child by `flex` or fixed `units`.
+`KeyboardKeymap` holds the layouts, and a
 layer shows one by `layoutId`; a layer without one uses the keymap's default
 layout. `KeyboardLayer.rows` builds a layout for you. For anything rows cannot
 express, write the tree:
@@ -629,6 +630,47 @@ enabled, focusing a key scrolls the strip to show it.
 
 `KeyboardLayer.rows` has no strip item: a vertical strip cannot span rows
 there. Write the tree for a strip.
+
+### Free placement
+
+A `CanvasNode` places its children freely on a canvas of its own units, for
+layouts that do not sit on a grid: a gamepad with a D-pad cluster on one side
+and face buttons on the other, a Steam-Deck-like layout, or a pointing stick
+between letter keys. Each `PlacedChild` gets an x, y, width and height in
+canvas units:
+
+```dart
+const gamepad = KeyboardLayout(
+  'gamepad',
+  CanvasNode(
+    width: 8,
+    height: 6,
+    children: [
+      PlacedChild(KeySlot(KeyId('up')), x: 1, y: 1, width: 1, height: 1),
+      PlacedChild(KeySlot(KeyId('left')), x: 0, y: 2, width: 1, height: 1),
+      PlacedChild(
+        KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        x: 6,
+        y: 2,
+        width: 1,
+        height: 1,
+      ),
+    ],
+  ),
+);
+```
+
+The canvas fills the slot its parent gives it. `CanvasFit.contain`, the
+default, keeps the canvas aspect ratio and centres it in the slot, so circles
+stay circles however the keyboard is sized; `CanvasFit.stretch` fills the slot
+on both axes instead. A canvas is `height` row units tall for intrinsic height.
+
+Children may be any node, including rows, grids, scroll strips and shaped keys,
+and they may overlap: later children paint on top and win a touch where they
+overlap. Focus and screen reader order follow reading order, top to bottom and
+then left to right, not list order. A child must lie inside the canvas, since
+the canvas does not clip; `KeyboardLayout.validate` rejects one that does not,
+along with non-finite sizes and a canvas without a positive size.
 
 ## Toolbar
 
