@@ -1,4 +1,4 @@
-## Unreleased
+## 0.3.0-dev.1
 
 ### Added
 
@@ -41,7 +41,15 @@
   outline goes to the nearest key (the default) or does nothing. Shapes are set
   through the layout tree. `KeyGeometry.shape` is now a `KeyShape?` instead of
   an unused `Path?`.
-- `ScrollNode`: a strip of keys in a layout tree that scrolls inside its own slot, on either axis, anywhere in the tree. `visibleUnits` sets the scale of the axis, so a horizontal strip of ten units matches a plain ten-key row and a vertical one scales to the height it gets. Its keys keep normal key ids, its position is kept by strip id across rebuilds and layer switches, and `snapToPages` settles a drag on whole pages. A drag along the strip scrolls it and releases only that finger's press; taps, long presses, key repeat, other fingers and focus navigation keep working. `KeyboardLayer.rows` has no strip item; write the layout tree for one.
+- `ScrollNode`: a strip of keys in a layout tree that scrolls inside its own
+  slot, on either axis, anywhere in the tree. `visibleUnits` sets the scale of
+  the axis, so a horizontal strip of ten units matches a plain ten-key row and a
+  vertical one scales to the height it gets. Its keys keep normal key ids, its
+  position is kept by strip id across rebuilds and layer switches, and
+  `snapToPages` settles a drag on whole pages. A drag along the strip scrolls it
+  and releases only that finger's press; taps, long presses, key repeat, other
+  fingers and focus navigation keep working. `KeyboardLayer.rows` has no strip
+  item; write the layout tree for one.
 
 ## 0.2.0-dev.1
 
