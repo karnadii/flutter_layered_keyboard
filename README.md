@@ -42,6 +42,8 @@ A dark Material-style theme is also included:
   auto-capitalization and a pluggable word stage.
 - Themes modelled on Gboard, iOS, Windows and Material 3.
 - Toolbar with layout tabs and buttons.
+- Panels above the keys, for emoji, GIF, sticker or symbol pickers, with text
+  hand-off to a panel's search box.
 - Any widget as a key label.
 - Screen reader labels and D-pad focus navigation.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
@@ -791,6 +793,100 @@ A button has either an `action`, which reaches `onKeyEvent` like a key, or an
 `onPressed` callback. For undo and redo, give the same `UndoHistoryController`
 to the text field and to the handler. Speech recognition is up to your app.
 
+## Panels
+
+A panel is a widget shown in the key area: an emoji picker, a GIF or sticker
+browser, a symbol grid. Panels are not layers, so layer rules do not apply to
+them, and they do not change the active layer. Declare them by id on
+`LayeredKeyboard.panels` and open one from a key or a toolbar item with
+`KeyboardAction.openPanel(id)`:
+
+```dart
+LayeredKeyboard(
+  controller: keyboard,
+  panels: {
+    'symbols': KeyboardPanel(
+      semanticLabel: 'Symbols',
+      builder: (context, panel) => SymbolsGrid(panel: panel),
+    ),
+  },
+  toolbar: KeyboardToolbar(
+    items: [
+      KeyboardToolbarItem(
+        semanticLabel: 'Symbols',
+        label: '±',
+        action: const KeyboardAction.openPanel('symbols'),
+      ),
+    ],
+  ),
+);
+```
+
+The controller keeps the stack. `openPanel` pushes, also from your own code,
+`closePanel` pops one and `closeAllPanels` clears it; `panelStack` and
+`topPanelId` read it. Opening the panel already on top does nothing. Assigning
+another keymap closes every panel, since the new keymap may not have what the
+panel was built for. `KeyboardAction.closePanel()` closes the top one, and back
+closes it before the keyboard.
+
+The panel takes the key area below the toolbar and modifier bar, so the
+keyboard keeps its height while it is open. `KeyboardPanel.keepsToolbar` says
+whether the toolbar stays; without it the panel takes the toolbar's room in a
+keyboard of fixed height. `KeyboardPanel.keyLayerName` shows a key layer below
+the panel, such as the letters while searching:
+
+```dart
+KeyboardPanel(
+  keyLayerName: 'default',
+  builder: (context, panel) => SearchGrid(panel: panel),
+)
+```
+
+### Typing into a panel
+
+By default keys still type into the focused field while a panel is open. A
+panel with its own text, such as a search box, takes them instead with
+`KeyboardPanelContext.redirectTextTo`:
+
+```dart
+class SearchGrid extends StatefulWidget {
+  const SearchGrid({super.key, required this.panel});
+
+  final KeyboardPanelContext panel;
+
+  @override
+  State<SearchGrid> createState() => _SearchGridState();
+}
+
+class _SearchGridState extends State<SearchGrid> {
+  final TextEditingController _search = TextEditingController();
+  late final TextEditingControllerTarget _target =
+      TextEditingControllerTarget(_search);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.panel.redirectTextTo(_target);
+  }
+
+  @override
+  void dispose() {
+    widget.panel.redirectTextTo(null);
+    _target.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+  // Build the search display from _search, not a focusable TextField: the
+  // focused field must keep focus and its text input connection.
+}
+```
+
+Keys, including those of `keyLayerName`, then edit the panel's target through
+the composer, while the field keeps focus and its text input connection.
+Closing or replacing the panel clears the redirect. The panel owns the target
+and disposes it after clearing the redirect. Enter calls the target's
+`performAction` instead of typing a line break.
+
 ## Themes
 
 ```dart
@@ -917,6 +1013,7 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | Option                  | Use                                              |
 | ----------------------- | ------------------------------------------------ |
 | `bodyUnits`             | Pin the key area to a height in layout units     |
+| `panels`                | Panels that keys and toolbar items can open      |
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
 | `shapeHitPolicy`       | Where a touch outside a shaped key goes          |
 | `textInputAction`       | Show search, send, done and so on on Enter       |

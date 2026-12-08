@@ -540,6 +540,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       if (event.type == LayeredKeyboardEventType.keyTap) hide();
       return;
     }
+    // A panel can take the keys for its own text, such as a search box, while
+    // the focused field keeps focus and its connection.
+    final redirect = controller.redirectedTextTarget;
+    if (redirect != null) {
+      _typeIntoRedirect(redirect, event);
+      return;
+    }
     _applying = true;
     try {
       _editor.apply(
@@ -557,12 +564,49 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     }
   }
 
+  /// Types [event] into the text target a panel redirected the keys to.
+  ///
+  /// Only text edits go there: cursor movement, undo and redo keep their
+  /// meaning for the focused field, so they do nothing here. Enter reports the
+  /// target's action instead of typing a line break, since a panel target is
+  /// usually a search box.
+  void _typeIntoRedirect(TextTarget target, LayeredKeyboardEvent event) {
+    if (event.type != LayeredKeyboardEventType.keyTap &&
+        event.type != LayeredKeyboardEventType.keyRepeat) {
+      return;
+    }
+    if (event.effectiveAction is EnterAction) {
+      target.finishComposing();
+      target.performAction(TextInputAction.done);
+      return;
+    }
+    _applying = true;
+    try {
+      _editor.handler.applyEventToTarget(
+        target,
+        event,
+        textCapitalization: TextCapitalization.none,
+      );
+    } finally {
+      _applying = false;
+    }
+  }
+
   KeyEventResult _onEarlyKeyEvent(KeyEvent event) {
     if (!_visible.value || event.logicalKey != LogicalKeyboardKey.escape) {
       return KeyEventResult.ignored;
     }
-    if (event is KeyDownEvent) hide();
+    if (event is KeyDownEvent) _handleBack();
     return KeyEventResult.handled;
+  }
+
+  /// Closes the panel on top first, then the keyboard, as back does.
+  void _handleBack() {
+    if (controller.hasOpenPanel) {
+      controller.closePanel();
+      return;
+    }
+    hide();
   }
 
   // Showing and hiding.
@@ -690,7 +734,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       state: this,
       child: KeyboardBackHandler(
         isVisible: _visible,
-        onBack: hide,
+        onBack: _handleBack,
         child: Stack(
           fit: StackFit.passthrough,
           children: [

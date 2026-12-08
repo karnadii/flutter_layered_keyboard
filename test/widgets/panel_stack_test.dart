@@ -1,0 +1,420 @@
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/widgets/keyboard_announcement.dart'
+    as vk_a11y;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../input/input_harness.dart';
+import 'keyboard_harness.dart';
+
+void main() {
+  const panelKey = Key('panel');
+
+  KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
+    name: 'test',
+    defaultLayerName: 'default',
+    layers: {
+      'default': KeyboardLayer.rows('default', [
+        [KeyBinding.char('a', label: 'a')],
+      ]),
+      'numbers': KeyboardLayer.rows('numbers', [
+        [KeyBinding.char('1', label: 'one')],
+      ]),
+    },
+  );
+
+  Future<LayeredKeyboardController> pumpKeyboard(
+    WidgetTester tester, {
+    required Map<String, KeyboardPanel> panels,
+    Widget? toolbar,
+    double? height,
+    KeyboardKeymap? keymap,
+    bool enableFocusNavigation = false,
+  }) async {
+    final controller = LayeredKeyboardController(
+      keymap: keymap ?? twoLayerKeymap(),
+    );
+    addTearDown(controller.dispose);
+    await pumpHosted(
+      tester,
+      LayeredKeyboard(
+        controller: controller,
+        theme: KeyboardThemes.gboardLight,
+        feedback: KeyboardFeedback.none,
+        panels: panels,
+        toolbar: toolbar,
+        height: height,
+        enableFocusNavigation: enableFocusNavigation,
+      ),
+    );
+    return controller;
+  }
+
+  KeyboardPanel placeholderPanel({
+    bool keepsToolbar = true,
+    String? keyLayerName,
+    String? semanticLabel,
+  }) => KeyboardPanel(
+    keepsToolbar: keepsToolbar,
+    keyLayerName: keyLayerName,
+    semanticLabel: semanticLabel,
+    builder: (context, panel) => ColoredBox(
+      key: panelKey,
+      color: panel.theme.keyColor,
+      child: Center(child: Text('panel ${panel.panelId}')),
+    ),
+  );
+
+  double columnHeight(WidgetTester tester) => tester
+      .getSize(find.byKey(const ValueKey('layered-keyboard-column')))
+      .height;
+
+  group('panel layout', () {
+    testWidgets('takes the key body, keeps the toolbar and the height', (
+      tester,
+    ) async {
+      await pumpKeyboard(
+        tester,
+        panels: {'symbols': placeholderPanel()},
+        toolbar: const KeyboardToolbar(
+          items: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Symbols',
+              label: '±',
+              action: KeyboardAction.openPanel('symbols'),
+            ),
+          ],
+        ),
+      );
+      final heightBefore = columnHeight(tester);
+      final toolbarHeight = tester.getSize(find.byType(KeyboardToolbar)).height;
+
+      await tester.tap(find.text('±'));
+      await tester.pumpAndSettle();
+
+      expect(columnHeight(tester), heightBefore);
+      expect(find.byType(KeyboardToolbar), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(panelKey)).height,
+        heightBefore - toolbarHeight,
+      );
+      expect(find.byType(LayeredKeyboardKey), findsNothing);
+      expect(find.text('panel symbols'), findsOneWidget);
+    });
+
+    testWidgets('without keepsToolbar the toolbar is gone and the panel '
+        'takes its room in a keyboard of fixed height', (tester) async {
+      final controller = await pumpKeyboard(
+        tester,
+        height: 300,
+        panels: {'symbols': placeholderPanel(keepsToolbar: false)},
+        toolbar: const KeyboardToolbar(
+          items: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Symbols',
+              label: '±',
+              action: KeyboardAction.openPanel('symbols'),
+            ),
+          ],
+        ),
+      );
+      expect(find.byType(KeyboardToolbar), findsOneWidget);
+
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(KeyboardToolbar), findsNothing);
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('layered-keyboard-body')))
+            .height,
+        300,
+      );
+      expect(tester.getSize(find.byKey(panelKey)).height, 300);
+    });
+
+    testWidgets('keys of keyLayerName are shown below the panel', (
+      tester,
+    ) async {
+      final controller = await pumpKeyboard(
+        tester,
+        panels: {'symbols': placeholderPanel(keyLayerName: 'numbers')},
+      );
+
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+
+      expect(find.text('panel symbols'), findsOneWidget);
+      expect(find.text('one'), findsWidgets);
+      expect(find.text('a'), findsNothing);
+      expect(
+        tester.getBottomLeft(find.byKey(panelKey)).dy,
+        lessThanOrEqualTo(tester.getTopLeft(find.text('one').first).dy),
+      );
+    });
+
+    testWidgets('a missing key layer is ignored', (tester) async {
+      final controller = await pumpKeyboard(
+        tester,
+        panels: {'symbols': placeholderPanel(keyLayerName: 'missing')},
+      );
+
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+
+      expect(find.text('panel symbols'), findsOneWidget);
+      expect(tester.getSize(find.byKey(panelKey)).height, columnHeight(tester));
+    });
+
+    testWidgets('a keymap change closes the panel', (tester) async {
+      final controller = await pumpKeyboard(
+        tester,
+        panels: {'symbols': placeholderPanel()},
+      );
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+      expect(find.byKey(panelKey), findsOneWidget);
+
+      controller.keymap = UsEnKeymap.defaultKeymap;
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(panelKey), findsNothing);
+      expect(find.byType(LayeredKeyboardKey), findsWidgets);
+    });
+
+    testWidgets('removing the panel from the map closes it after the frame', (
+      tester,
+    ) async {
+      final controller = await pumpKeyboard(
+        tester,
+        panels: {'symbols': placeholderPanel()},
+      );
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+
+      await pumpHosted(
+        tester,
+        LayeredKeyboard(
+          controller: controller,
+          theme: KeyboardThemes.gboardLight,
+          feedback: KeyboardFeedback.none,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(controller.hasOpenPanel, isFalse);
+      expect(find.byType(LayeredKeyboardKey), findsWidgets);
+    });
+
+    testWidgets('the panel fade is instant when animations are disabled', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(keymap: twoLayerKeymap());
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(disableAnimations: true),
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: LayeredKeyboard(
+              controller: controller,
+              theme: KeyboardThemes.gboardLight,
+              feedback: KeyboardFeedback.none,
+              panels: {'symbols': placeholderPanel()},
+            ),
+          ),
+        ),
+      );
+
+      controller.openPanel('symbols');
+      await tester.pump();
+
+      final fade = tester.widget<TweenAnimationBuilder<double>>(
+        find.byType(TweenAnimationBuilder<double>),
+      );
+      expect(fade.duration, Duration.zero);
+    });
+
+    testWidgets('D-pad focus moves into the panel when it opens', (
+      tester,
+    ) async {
+      final controller = await pumpKeyboard(
+        tester,
+        panels: {'symbols': placeholderPanel()},
+        enableFocusNavigation: true,
+      );
+
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+
+      final panelScope = tester.widget<FocusScope>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is FocusScope &&
+              widget.focusNode?.debugLabel == 'LayeredKeyboard panel',
+        ),
+      );
+      expect(panelScope.focusNode!.hasFocus, isTrue);
+    });
+  });
+
+  group('panel text hand-off', () {
+    Widget app(Map<String, KeyboardPanel> panels) => MaterialApp(
+      builder: (context, child) => LayeredKeyboardInput(
+        keyboardBuilder: (context, details) => LayeredKeyboard(
+          controller: details.controller,
+          theme: KeyboardThemes.gboardLight,
+          feedback: KeyboardFeedback.none,
+          panels: panels,
+        ),
+        child: child!,
+      ),
+      home: const Scaffold(body: TextField()),
+    );
+
+    String fieldText(WidgetTester tester) =>
+        tester.widget<EditableText>(find.byType(EditableText)).controller.text;
+
+    testWidgets('keys type into the panel target, then back into the field', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        app({
+          'search': KeyboardPanel(
+            keyLayerName: 'default',
+            builder: (context, panel) => _SearchPanel(panelContext: panel),
+          ),
+        }),
+      );
+      await focusField(tester);
+      final controller = LayeredKeyboardInput.of(
+        tester.element(find.byType(TextField)),
+      ).controller;
+
+      controller.openPanel('search');
+      await tester.pumpAndSettle();
+      expect(find.text('search:'), findsOneWidget);
+
+      await press(tester, charKey('a').first);
+      expect(find.text('search:a'), findsOneWidget);
+      expect(fieldText(tester), isEmpty);
+
+      controller.closePanel();
+      await tester.pumpAndSettle();
+      await press(tester, charKey('a').first);
+
+      expect(fieldText(tester), 'a');
+      expect(find.text('search:a'), findsNothing);
+    });
+
+    testWidgets('back closes the panel before the keyboard', (tester) async {
+      await tester.pumpWidget(
+        app({
+          'search': KeyboardPanel(
+            keyLayerName: 'default',
+            builder: (context, panel) => _SearchPanel(panelContext: panel),
+          ),
+        }),
+      );
+      await focusField(tester);
+      final controller = LayeredKeyboardInput.of(
+        tester.element(find.byType(TextField)),
+      ).controller;
+      controller.openPanel('search');
+      await tester.pumpAndSettle();
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(controller.hasOpenPanel, isFalse);
+      expect(keyboard, findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(keyboard, findsNothing);
+    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
+
+  group('panel accessibility', () {
+    testWidgets('opening and closing is announced once', (tester) async {
+      final announcements = <String>[];
+      vk_a11y.debugKeyboardAnnouncementSender =
+          (view, message, direction) async {
+            announcements.add(message);
+          };
+      addTearDown(() => vk_a11y.debugKeyboardAnnouncementSender = null);
+
+      final controller = await pumpKeyboard(
+        tester,
+        panels: {'symbols': placeholderPanel(semanticLabel: 'Symbols')},
+      );
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+      expect(announcements, ['Symbols panel opened']);
+
+      controller.closePanel();
+      await tester.pumpAndSettle();
+      expect(announcements, ['Symbols panel opened', 'Symbols panel closed']);
+    });
+
+    testWidgets('the panel content is in the semantics tree', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final controller = await pumpKeyboard(
+        tester,
+        panels: {
+          'symbols': KeyboardPanel(
+            builder: (context, panel) => Semantics(
+              label: 'Symbols grid',
+              child: const SizedBox.expand(),
+            ),
+          ),
+        },
+      );
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('Symbols grid'), findsOneWidget);
+      semantics.dispose();
+    });
+  });
+}
+
+/// A panel with a search box that takes the keys while it is open.
+class _SearchPanel extends StatefulWidget {
+  const _SearchPanel({required this.panelContext});
+
+  final KeyboardPanelContext panelContext;
+
+  @override
+  State<_SearchPanel> createState() => _SearchPanelState();
+}
+
+class _SearchPanelState extends State<_SearchPanel> {
+  final TextEditingController _search = TextEditingController();
+  late final TextEditingControllerTarget _target = TextEditingControllerTarget(
+    _search,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    widget.panelContext.redirectTextTo(_target);
+  }
+
+  @override
+  void dispose() {
+    widget.panelContext.redirectTextTo(null);
+    _target.dispose();
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _search,
+        builder: (context, value, _) => Align(
+          alignment: Alignment.topCenter,
+          child: Text('search:${value.text}'),
+        ),
+      );
+}

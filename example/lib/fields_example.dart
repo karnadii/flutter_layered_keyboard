@@ -1,6 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'symbols_panel_example.dart';
 
 /// When the app-wide keyboard is in use.
 ///
@@ -44,7 +47,46 @@ class AppKeyboard extends StatelessWidget {
         onEnabledChanged: settings.isFieldsTabOpen
             ? (value) => settings.useAppKeyboard = value
             : null,
+        keyboardBuilder: _buildKeyboard,
         child: child!,
+      ),
+    );
+  }
+
+  /// The default keyboard, with a toolbar that opens the Symbols panel.
+  static Widget _buildKeyboard(
+    BuildContext context,
+    LayeredKeyboardInputDetails details,
+  ) {
+    final configuration = details.configuration;
+    final switchToSystem = details.switchToSystemKeyboard;
+    final bodyUnits = details.controller.keymap.bodyUnits;
+    return LayeredKeyboard(
+      controller: details.controller,
+      theme: KeyboardThemes.forPlatform(
+        defaultTargetPlatform,
+        configuration.keyboardAppearance,
+      ),
+      bodyUnits: bodyUnits > 0 ? bodyUnits : null,
+      textInputAction: configuration.inputAction,
+      textInputActionLabel: configuration.actionLabel,
+      feedback: details.feedback,
+      showPressPopups: !configuration.obscureText,
+      panels: {'symbols': symbolsPanel},
+      toolbar: KeyboardToolbar(
+        items: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Symbols',
+            label: '±§',
+            action: const KeyboardAction.openPanel('symbols'),
+          ),
+          if (switchToSystem != null)
+            KeyboardToolbarItem(
+              semanticLabel: 'Use device keyboard',
+              icon: KeyboardIcons.language,
+              onPressed: switchToSystem,
+            ),
+        ],
       ),
     );
   }

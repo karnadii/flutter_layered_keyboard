@@ -1,0 +1,131 @@
+import 'package:flutter/widgets.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import '../input/text_target.dart';
+import '../theme/keyboard_theme.dart';
+
+/// Builds the content of a [KeyboardPanel].
+///
+/// [panelContext] carries what the panel needs from the keyboard it is in.
+typedef KeyboardPanelBuilder = Widget Function(
+  BuildContext context,
+  KeyboardPanelContext panelContext,
+);
+
+/// A panel of the keyboard, such as an emoji, GIF or symbol browser.
+///
+/// Panels are not layers. They stack beside the layer stack, so layer rules
+/// such as momentary or transparent keys do not apply to them, and they do not
+/// change the active layer. Declare them on `LayeredKeyboard.panels` and open
+/// one with `KeyboardAction.openPanel(id)` from a key or a toolbar item.
+///
+/// The panel fills the key area, below the toolbar and modifier bar, so the
+/// keyboard keeps its height while it is open. A panel with [keyLayerName]
+/// shares the key area with that layer: the panel takes the room above the
+/// keys.
+///
+/// ```dart
+/// LayeredKeyboard(
+///   controller: controller,
+///   panels: {
+///     'emoji': KeyboardPanel(
+///       builder: (context, panel) => EmojiGrid(
+///         onPick: (emoji) => controller.tapKey(
+///           KeyBinding(action: KeyboardAction.character(emoji)),
+///         ),
+///       ),
+///     ),
+///   },
+///   toolbar: KeyboardToolbar(
+///     items: [
+///       KeyboardToolbarItem(
+///         semanticLabel: 'Emoji',
+///         label: '☺',
+///         action: const KeyboardAction.openPanel('emoji'),
+///       ),
+///     ],
+///   ),
+/// );
+/// ```
+@immutable
+class KeyboardPanel {
+  /// Creates a panel.
+  const KeyboardPanel({
+    required this.builder,
+    this.keepsToolbar = true,
+    this.keyLayerName,
+    this.semanticLabel,
+  });
+
+  /// Builds what the panel shows.
+  ///
+  /// It is called again whenever the keyboard rebuilds, so keep state in a
+  /// stateful widget of your own.
+  final KeyboardPanelBuilder builder;
+
+  /// Whether the toolbar stays above the panel.
+  ///
+  /// With false the toolbar is left out and the panel takes its room in a
+  /// keyboard of fixed height. A keyboard sized to its content becomes shorter
+  /// by the toolbar's height, since the toolbar is what made it that tall.
+  final bool keepsToolbar;
+
+  /// A key layer shown below the panel, or null for a panel over the whole key
+  /// area.
+  ///
+  /// It is the layer's own keys, not the active layer stack, so a search panel
+  /// can show the letters while the user is on another layer. Keys of that
+  /// layer type into the panel's redirected target when it has one. A layer
+  /// name the keymap does not have is ignored.
+  final String? keyLayerName;
+
+  /// The name screen readers announce when the panel opens or closes.
+  ///
+  /// Null uses the panel id.
+  final String? semanticLabel;
+}
+
+/// What a [KeyboardPanel] can do with the keyboard it is shown in.
+///
+/// It is a snapshot of one build: read [theme] and [scaleFactor] from the
+/// context you are given rather than keeping an old one.
+@immutable
+class KeyboardPanelContext {
+  /// Creates a context for the panel [panelId] of [controller].
+  const KeyboardPanelContext({
+    required this.panelId,
+    required this.controller,
+    required this.theme,
+    required this.scaleFactor,
+  });
+
+  /// The id of the panel, as opened by `KeyboardAction.openPanel`.
+  final String panelId;
+
+  /// The keyboard's controller.
+  final LayeredKeyboardController controller;
+
+  /// How the keyboard looks, already scaled by [scaleFactor].
+  final KeyboardTheme theme;
+
+  /// How much the keyboard is scaled for its width.
+  final double scaleFactor;
+
+  /// Sends key events to [target] instead of the focused text field.
+  ///
+  /// A search box uses it: the panel builds a [TextTarget] over its search
+  /// controller and the keys shown below the panel edit that text, while the
+  /// focused field keeps focus and its connection. Pass null to give the keys
+  /// back to the field. Closing or replacing the panel clears it anyway.
+  ///
+  /// Call it from the panel's `initState` or from a callback, not from
+  /// `build`. The panel owns [target] and must dispose it after clearing the
+  /// redirect.
+  void redirectTextTo(TextTarget? target) =>
+      controller.redirectPanelText(panelId, target);
+
+  /// Closes this panel if it is the one on top.
+  void close() {
+    if (controller.topPanelId == panelId) controller.closePanel();
+  }
+}
