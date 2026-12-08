@@ -170,6 +170,8 @@ class _TypingTabState extends State<_TypingTab> {
   bool _showModifierBar = false;
   bool _showKeyHints = true;
   bool _spacebarTrackpad = true;
+  bool _verticalAlternates = false;
+  bool _alternateSlide = true;
   bool _feedback = true;
   bool _pressAnimation = false;
   String _lastEventLabel = 'Tap a key or slide on the spacebar';
@@ -319,7 +321,9 @@ class _TypingTabState extends State<_TypingTab> {
                   maxLines: 4,
                   decoration: InputDecoration(
                     labelText: 'Text field',
-                    hintText: 'Try Shift, accents and sliding on the spacebar',
+                    hintText:
+                        'Try Shift, accents, sliding down for an alternate and '
+                        'sliding on the spacebar',
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -478,6 +482,20 @@ class _TypingTabState extends State<_TypingTab> {
                 SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
+                  title: const Text('Vertical alternates popup'),
+                  value: _verticalAlternates,
+                  onChanged: (v) => setState(() => _verticalAlternates = v),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Slide down for the first alternate'),
+                  value: _alternateSlide,
+                  onChanged: (v) => setState(() => _alternateSlide = v),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
                   title: const Text('Slide on the spacebar to move the cursor'),
                   value: _spacebarTrackpad,
                   onChanged: (v) => setState(() => _spacebarTrackpad = v),
@@ -512,6 +530,10 @@ class _TypingTabState extends State<_TypingTab> {
               ? const ModifierIndicatorBar(showActiveLayers: true)
               : null,
           showKeyHints: _showKeyHints,
+          alternatePopupOrientation: _verticalAlternates
+              ? AlternatePopupOrientation.vertical
+              : AlternatePopupOrientation.horizontal,
+          enableAlternateSlide: _alternateSlide,
           enableSpacebarTrackpad: _spacebarTrackpad,
           enableKeyPressAnimation: _pressAnimation,
           feedback: _feedback ? const _ClickFeedback() : KeyboardFeedback.none,

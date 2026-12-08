@@ -70,8 +70,9 @@ class KeyGestureHandler extends StatefulWidget {
   /// Scale factor from the keyboard for responsive sizing.
   final double scaleFactor;
 
-  /// Called when the press popup should be shown.
-  final VoidCallback? onPressPopupShow;
+  /// Called when the press popup should be shown, with the alternate to
+  /// preview or null for the key itself.
+  final ValueChanged<KeyAlternate?>? onPressPopupShow;
 
   /// Called when the press popup should be removed.
   final VoidCallback? onPressPopupRemove;
@@ -219,6 +220,9 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   bool get enableSpacebarTrackpad => _scope?.enableSpacebarTrackpad ?? true;
 
   @override
+  bool get enableAlternateSlide => _scope?.enableAlternateSlide ?? true;
+
+  @override
   KeyboardFeedback get feedback => _scope?.feedback ?? KeyboardFeedback.none;
 
   @override
@@ -228,7 +232,12 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   bool get enableFocusNavigation => _scope?.enableFocusNavigation ?? false;
 
   @override
-  void showPressPopup() => widget.onPressPopupShow?.call();
+  AlternatePopupOrientation get alternatePopupOrientation =>
+      _scope?.alternatePopupOrientation ?? AlternatePopupOrientation.horizontal;
+
+  @override
+  void showPressPopup({KeyAlternate? alternate}) =>
+      widget.onPressPopupShow?.call(alternate);
 
   @override
   void removePressPopup() => widget.onPressPopupRemove?.call();
@@ -244,6 +253,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
     required double scaleFactor,
     required bool isUpperCase,
     required bool enableFocusNavigation,
+    required AlternatePopupOrientation orientation,
   }) {
     PopupOverlayController.maybeOf(context)?.showAlternatePopup(
       owner: owner,
@@ -255,6 +265,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       scaleFactor: scaleFactor,
       isUpperCase: isUpperCase,
       enableFocusNavigation: enableFocusNavigation,
+      orientation: orientation,
     );
   }
 

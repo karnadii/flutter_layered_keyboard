@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
+import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../popup/popup_types.dart';
 import '../theme/keyboard_theme.dart';
@@ -35,6 +36,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.pressedKeys,
     this.semanticLabelBuilder,
     this.enableSpacebarTrackpad = true,
+    this.enableAlternateSlide = true,
     this.enableKeyPressAnimation = false,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.keyPressOwner,
@@ -43,6 +45,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.spacebarLabel,
     this.showKeyHints = true,
     this.showKeyCaptions = true,
+    this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     required super.child,
   });
 
@@ -79,6 +82,9 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// Whether sliding along the spacebar moves the cursor.
   final bool enableSpacebarTrackpad;
 
+  /// Whether sliding down on a key with alternates types its first alternate.
+  final bool enableAlternateSlide;
+
   /// Whether a pressed key shrinks slightly.
   final bool enableKeyPressAnimation;
 
@@ -107,6 +113,11 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// Whether keys show [KeyBinding.caption].
   final bool showKeyCaptions;
 
+  /// How alternates popups arrange their options by default.
+  ///
+  /// A [KeyBinding.alternatePopupOrientation] overrides it per key.
+  final AlternatePopupOrientation alternatePopupOrientation;
+
   /// The scope above [context]. There must be one.
   static LayeredKeyboardScope of(BuildContext context) {
     final scope = maybeOf(context);
@@ -130,6 +141,7 @@ class LayeredKeyboardScope extends InheritedWidget {
       pressedKeys != oldWidget.pressedKeys ||
       semanticLabelBuilder != oldWidget.semanticLabelBuilder ||
       enableSpacebarTrackpad != oldWidget.enableSpacebarTrackpad ||
+      enableAlternateSlide != oldWidget.enableAlternateSlide ||
       enableKeyPressAnimation != oldWidget.enableKeyPressAnimation ||
       longPressDuration != oldWidget.longPressDuration ||
       keyPressOwner != oldWidget.keyPressOwner ||
@@ -137,5 +149,6 @@ class LayeredKeyboardScope extends InheritedWidget {
       textInputActionLabel != oldWidget.textInputActionLabel ||
       spacebarLabel != oldWidget.spacebarLabel ||
       showKeyHints != oldWidget.showKeyHints ||
-      showKeyCaptions != oldWidget.showKeyCaptions;
+      showKeyCaptions != oldWidget.showKeyCaptions ||
+      alternatePopupOrientation != oldWidget.alternatePopupOrientation;
 }
