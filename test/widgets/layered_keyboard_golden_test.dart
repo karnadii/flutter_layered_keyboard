@@ -287,6 +287,61 @@ KeyboardKeymap _trackpadRegionKeymap() => const KeyboardKeymap(
   },
 );
 
+const _stickRegionLayout = KeyboardLayout(
+  'stick-regions',
+  CanvasNode(
+    width: 8,
+    height: 4,
+    children: [
+      PlacedChild(
+        RegionSlot('joystick', shape: KeyShape.ellipse()),
+        x: 0.3,
+        y: 0.3,
+        width: 3.2,
+        height: 3.2,
+      ),
+      PlacedChild(
+        RegionSlot('dpad', shape: KeyShape.roundedRectangle(radius: 0.1)),
+        x: 3.9,
+        y: 0.3,
+        width: 3.2,
+        height: 3.2,
+      ),
+      PlacedChild(KeySlot(KeyId('a')), x: 6.9, y: 1.4, width: 1, height: 1.2),
+      PlacedChild(
+        RegionSlot('stick'),
+        x: 7.15,
+        y: 1.5,
+        width: 0.6,
+        height: 0.9,
+      ),
+    ],
+  ),
+);
+
+KeyboardKeymap _stickRegionKeymap() => const KeyboardKeymap(
+  name: 'stick-regions',
+  defaultLayerName: 'default',
+  layouts: {'stick-regions': _stickRegionLayout},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'stick-regions',
+      bindings: {
+        KeyId('a'): KeyBinding(
+          action: KeyboardAction.character('a'),
+          label: 'A',
+        ),
+      },
+      regions: {
+        'joystick': JoystickRegion(),
+        'dpad': DPadRegion(centerAction: KeyboardAction.enter()),
+        'stick': PointingStickRegion(),
+      },
+    ),
+  },
+);
+
 KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(
   name: 'arrows',
   defaultLayerName: 'default',
@@ -507,6 +562,22 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_trackpad_region.png'),
+    );
+  });
+
+  testWidgets('joystick, D-pad and pointing stick regions golden', (
+    tester,
+  ) async {
+    final controller = LayeredKeyboardController(keymap: _stickRegionKeymap());
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_stick_regions.png'),
     );
   });
 }
