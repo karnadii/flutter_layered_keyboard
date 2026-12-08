@@ -64,6 +64,18 @@ class MathKeymap {
     semanticLabel: 'Move cursor left',
   );
 
+  static const KeyBinding _arrowUp = KeyBinding(
+    action: KeyboardAction.arrowUp(),
+    label: '↑',
+    semanticLabel: 'Move cursor up',
+  );
+
+  static const KeyBinding _arrowDown = KeyBinding(
+    action: KeyboardAction.arrowDown(),
+    label: '↓',
+    semanticLabel: 'Move cursor down',
+  );
+
   static const KeyBinding _arrowRight = KeyBinding(
     action: KeyboardAction.arrowRight(),
     label: '→',
@@ -439,6 +451,7 @@ class MathKeymap {
         ),
         KeyBinding(action: KeyboardAction.character('.'), label: '.'),
         _arrowLeft,
+        RowSplit.vertical([_arrowUp, _arrowDown]),
         _arrowRight,
         _enter,
       ],
