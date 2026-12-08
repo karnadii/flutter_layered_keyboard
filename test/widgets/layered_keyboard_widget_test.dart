@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_layered_keyboard/src/widgets/keyboard_row.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/widgets/keyboard_body.dart';
 
 class _ConstantHalfCurve extends Curve {
   const _ConstantHalfCurve();
@@ -43,8 +43,8 @@ void main() {
         find.byKey(const ValueKey('layered-keyboard-body')),
       );
       expect(body.width, closeTo(expectedBody, 1.0));
-      final scope = LayeredKeyboardScope.of(
-        tester.element(find.byType(KeyboardRow).first),
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope).first,
       );
       expect(scope.scaleFactor, closeTo(expectedScale, 0.001));
     }
@@ -595,13 +595,16 @@ void main() {
       return controller;
     }
 
-    double sumRowHeights(WidgetTester tester) {
-      final rows = find.byType(KeyboardRow);
-      var sum = 0.0;
-      for (var i = 0; i < rows.evaluate().length; i++) {
-        sum += tester.getSize(rows.at(i)).height;
+    double keyAreaHeight(WidgetTester tester) =>
+        tester.getSize(find.byType(KeyboardBody)).height;
+
+    int rowCount(WidgetTester tester) {
+      final tops = <double>{};
+      for (final element in find.byType(LayeredKeyboardKey).evaluate()) {
+        final box = element.renderObject! as RenderBox;
+        tops.add(box.localToGlobal(Offset.zero).dy);
       }
-      return sum;
+      return tops.length;
     }
 
     testWidgets('height: 150 lays out four rows without overflow', (
@@ -609,7 +612,7 @@ void main() {
     ) async {
       await pumpKeyboard(tester, height: 150);
       expect(tester.takeException(), isNull);
-      expect(find.byType(KeyboardRow), findsNWidgets(4));
+      expect(rowCount(tester), 4);
     });
 
     testWidgets('rows share the available body height when height is set', (
@@ -621,13 +624,13 @@ void main() {
           .getSize(find.byKey(const ValueKey('layered-keyboard-body')))
           .height;
       expect(bodyHeight, closeTo(150, 1.0));
-      expect(sumRowHeights(tester), closeTo(bodyHeight, 1.0));
+      expect(keyAreaHeight(tester), closeTo(bodyHeight, 1.0));
     });
 
     testWidgets('height: null keeps intrinsic row heights', (tester) async {
       await pumpKeyboard(tester);
       expect(tester.takeException(), isNull);
-      final rowSize = tester.getSize(find.byType(KeyboardRow).first);
+      final rowSize = tester.getSize(find.byType(LayeredKeyboardKey).first);
       expect(
         rowSize.height,
         closeTo(KeyboardThemes.gboardLight.keyHeight, 1.0),
@@ -646,7 +649,7 @@ void main() {
     ) async {
       await pumpKeyboard(tester, height: 60);
       expect(tester.takeException(), isNull);
-      expect(sumRowHeights(tester), closeTo(60, 1.0));
+      expect(keyAreaHeight(tester), closeTo(60, 1.0));
     });
 
     testWidgets('modifier bar keeps its slot with an explicit height', (
@@ -655,7 +658,7 @@ void main() {
       await pumpKeyboard(tester, height: 200, showModifierBar: true);
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      final rowsSum = sumRowHeights(tester);
+      final rowsSum = keyAreaHeight(tester);
       expect(rowsSum, closeTo(200 - 24, 1.0));
     });
 
@@ -668,7 +671,7 @@ void main() {
         await pumpKeyboard(tester, height: height, showModifierBar: true);
         expect(tester.takeException(), isNull, reason: 'height $height');
         expect(find.byType(ModifierIndicatorBar), findsNothing);
-        expect(sumRowHeights(tester), closeTo(height, 1.0));
+        expect(keyAreaHeight(tester), closeTo(height, 1.0));
       }
     });
 
@@ -702,7 +705,7 @@ void main() {
         modifierBar: const SizedBox(height: 400),
       );
       expect(tester.takeException(), isNull);
-      expect(sumRowHeights(tester), closeTo(60 - 24, 1.0));
+      expect(keyAreaHeight(tester), closeTo(60 - 24, 1.0));
     });
 
     testWidgets('negative height is rejected with a clear assertion', (
@@ -733,7 +736,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsNothing);
       // 40 - 34 = 6 px of body left for the rows.
-      expect(sumRowHeights(tester), closeTo(6, 1.0));
+      expect(keyAreaHeight(tester), closeTo(6, 1.0));
     });
 
     testWidgets('a scaled bar is omitted against the post-SafeArea height', (
@@ -749,7 +752,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsNothing);
       // 50 - 34 = 16 px left, below the 48 px (2x) reserved slot.
-      expect(sumRowHeights(tester), closeTo(16, 1.0));
+      expect(keyAreaHeight(tester), closeTo(16, 1.0));
     });
 
     testWidgets('the reserved slot is clamped to 24..96 logical pixels', (
@@ -764,7 +767,7 @@ void main() {
         );
         expect(tester.takeException(), isNull, reason: 'text scale $scale');
         expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-        expect(sumRowHeights(tester), closeTo(400 - slot, 1.0));
+        expect(keyAreaHeight(tester), closeTo(400 - slot, 1.0));
       }
     });
 
@@ -774,7 +777,7 @@ void main() {
       await pumpKeyboard(tester, height: 24, showModifierBar: true);
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      expect(sumRowHeights(tester), closeTo(0, 1.0));
+      expect(keyAreaHeight(tester), closeTo(0, 1.0));
     });
 
     testWidgets('multiple active chips do not overflow a capped bar', (
@@ -803,7 +806,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      expect(sumRowHeights(tester), closeTo(60 - 24, 1.0));
+      expect(keyAreaHeight(tester), closeTo(60 - 24, 1.0));
     });
   });
 }
