@@ -57,6 +57,7 @@ class LayeredKeyboardKey extends StatefulWidget {
   ///
   /// It carries the slot's outline and the anchor of its popups. Null is a
   /// standalone key, which paints a plain rectangle.
+  @internal
   final KeyGeometry? geometry;
 
   /// Overrides the scope's theme for this key.
