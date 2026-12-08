@@ -1,3 +1,16 @@
+## Unreleased
+
+### Added
+
+- Vertical alternates popups. `AlternatePopupOrientation.vertical` stacks the
+  long-press choices in one column that opens above the key, or below it at the
+  top edge. Set it with `LayeredKeyboard.alternatePopupOrientation` or per key
+  with `KeyBinding.alternatePopupOrientation`.
+- Slide down for the first alternate. On a key with alternates, sliding down
+  previews the first alternate on the key and in the press preview; lifting
+  types it and sliding back up cancels. `LayeredKeyboard.enableAlternateSlide`
+  turns it off.
+
 ## 0.2.0-dev.1
 
 This release moves keys onto a layout tree and adds a text pipeline between the
