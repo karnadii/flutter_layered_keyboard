@@ -737,6 +737,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     theme: theme.scaled(scaleFactor),
     scaleFactor: scaleFactor,
     feedback: feedback,
+    pressedKeys: controller.pressedKeys,
     showPressPopups: showPressPopups,
     showKeyHints: showKeyHints,
     showKeyCaptions: showKeyCaptions,

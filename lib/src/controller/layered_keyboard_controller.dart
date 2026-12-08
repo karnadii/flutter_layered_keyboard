@@ -239,10 +239,29 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   bool _disposed = false;
 
+  final _PressedKeys _pressedKeys = _PressedKeys();
+
+  /// The keys that are down right now.
+  ///
+  /// It is read-only: the returned set cannot be changed, and only the
+  /// controller adds and removes keys. Listen to it to rebuild when it
+  /// changes. A key enters on its press and leaves on its release, whichever
+  /// input started it: a pointer, focus activation, a semantics action or a
+  /// direct [pressKey] call. Keys are compared by identity, as the binding
+  /// instance that was pressed.
+  ///
+  /// A key pressed twice, such as the same binding under two fingers, stays
+  /// until both are released. The set is empty once the controller is
+  /// disposed.
+  ValueListenable<Set<KeyBinding>> get pressedKeys => _pressedKeys;
+
   @override
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _pressedKeys
+      ..clearForDispose()
+      ..dispose();
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
     _keyEventListeners.clear();
@@ -659,8 +678,11 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Reports that [key] went down.
   ///
   /// Starts a `&mo` layer and the timer that turns a held Shift into Caps Lock.
-  /// A [HoldTapAction] key waits for [activateHold].
+  /// A [HoldTapAction] key waits for [activateHold]. The key is added to
+  /// [pressedKeys] until its release.
   void pressKey(KeyBinding key) {
+    if (_disposed) return;
+    _pressedKeys.press(key);
     final action = key.action;
     if (action is LayerMomentaryAction) {
       _pushMomentary(key, action.layerName);
@@ -683,8 +705,11 @@ class LayeredKeyboardController extends ChangeNotifier {
   }
 
   /// Reports that [key] came up, ending a held layer.
+  ///
+  /// Removes one press of [key] from [pressedKeys].
   void releaseKey(KeyBinding key) {
     if (_disposed) return;
+    _pressedKeys.release(key);
     final action = key.action;
     if (action is LayerMomentaryAction ||
         (action is HoldTapAction && action.hold is LayerMomentaryAction)) {
@@ -886,5 +911,49 @@ class LayeredKeyboardController extends ChangeNotifier {
     _dimmedPopupCount--;
     if (_dimmedPopupCount < 0) _dimmedPopupCount = 0;
     if (_dimmedPopupCount == 0) notifyListeners();
+  }
+}
+
+/// The keys that are down, counted, as a read-only listenable.
+///
+/// It is not a `ValueNotifier` so callers cannot set the value. Each press
+/// counts, so a key held twice is removed once per release.
+class _PressedKeys extends ChangeNotifier
+    implements ValueListenable<Set<KeyBinding>> {
+  final Map<KeyBinding, int> _counts = Map<KeyBinding, int>.identity();
+  Set<KeyBinding>? _value;
+
+  @override
+  Set<KeyBinding> get value => _value ??= UnmodifiableSetView(
+    Set<KeyBinding>.identity()..addAll(_counts.keys),
+  );
+
+  /// Adds one press of [key].
+  void press(KeyBinding key) {
+    final count = _counts[key] ?? 0;
+    _counts[key] = count + 1;
+    if (count == 0) {
+      _value = null;
+      notifyListeners();
+    }
+  }
+
+  /// Removes one press of [key], if there is one.
+  void release(KeyBinding key) {
+    final count = _counts[key];
+    if (count == null) return;
+    if (count > 1) {
+      _counts[key] = count - 1;
+      return;
+    }
+    _counts.remove(key);
+    _value = null;
+    notifyListeners();
+  }
+
+  /// Empties the set without telling listeners, for the controller's dispose.
+  void clearForDispose() {
+    _counts.clear();
+    _value = null;
   }
 }

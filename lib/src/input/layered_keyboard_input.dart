@@ -133,16 +133,6 @@ class LayeredKeyboardInput extends StatefulWidget {
   static LayeredKeyboardInputHandle? maybeOf(BuildContext context) =>
       context.getInheritedWidgetOfExactType<_InputScope>()?.state;
 
-  /// The focused field as a [ValueListenable] of [TextTarget]s, or null when
-  /// there is no [LayeredKeyboardInput] above [context].
-  ///
-  /// The value is null while no field is attached, and changes when a field is
-  /// focused, detached or loses the app keyboard. Edits go through the field's
-  /// [TextInputClient], so its formatters and callbacks run. A host that builds
-  /// suggestions or a composer can use it without owning the field.
-  static ValueListenable<TextTarget?>? textTargetOf(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_InputScope>()?.state._textTarget;
-
   static const DefaultKeymapResolver _resolver = DefaultKeymapResolver();
 
   /// A keyboard styled for the platform, with the field's Enter action, no
@@ -215,8 +205,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   final ValueNotifier<bool> _visible = ValueNotifier<bool>(false);
   final ValueNotifier<double> _height = ValueNotifier<double>(0);
   late final InputClientEditor _editor = InputClientEditor(
-    widget.textInputHandler ?? TextInputHandler(),
+    _handlerFor(widget.textInputHandler),
   );
+  TextInputHandler? _ownedHandler;
   LayeredKeyboardController? _ownController;
 
   bool _installed = false;
@@ -253,6 +244,12 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   @override
   ValueListenable<double> get height => _height;
+
+  @override
+  ValueListenable<TextTarget?> get textTarget => _textTarget;
+
+  TextInputHandler _handlerFor(TextInputHandler? handler) =>
+      handler ?? (_ownedHandler = TextInputHandler());
 
   @override
   void initState() {
@@ -301,7 +298,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _fieldKeymap = null;
     }
     if (oldWidget.textInputHandler != widget.textInputHandler) {
-      _editor.handler = widget.textInputHandler ?? TextInputHandler();
+      _ownedHandler?.dispose();
+      _ownedHandler = null;
+      _editor.handler = _handlerFor(widget.textInputHandler);
     }
     if (oldWidget.enabled != widget.enabled) {
       _afterFrame(_switchKeyboards);
@@ -323,6 +322,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _visible.dispose();
     _height.dispose();
     _setClientTarget(null);
+    _ownedHandler?.dispose();
     _textTarget.dispose();
     _ownController?.dispose();
     super.dispose();

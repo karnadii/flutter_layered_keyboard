@@ -69,12 +69,12 @@ final class Gap extends LayoutNode {
 class LayoutChild {
   /// Creates a child that shares the remaining space with the weight [flex].
   ///
-  /// [flex] must be greater than zero.
+  /// [flex] must be finite and greater than zero.
   const LayoutChild.flex(this.node, this.flex) : units = null;
 
   /// Creates a child that takes [units] row units.
   ///
-  /// [units] must not be negative.
+  /// [units] must be finite and not negative.
   const LayoutChild.fixed(this.node, this.units) : flex = null;
 
   /// The node to place.

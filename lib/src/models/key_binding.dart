@@ -20,7 +20,7 @@ abstract interface class RowItem {}
 final class RowSpan implements RowItem {
   /// Creates a span of [flex] units around [binding].
   ///
-  /// [flex] must be greater than zero.
+  /// [flex] must be finite and greater than zero.
   const RowSpan(this.binding, this.flex)
     : assert(flex > 0, 'RowSpan.flex must be > 0');
 
@@ -49,7 +49,7 @@ final class RowSpan implements RowItem {
 final class RowGap implements RowItem {
   /// Creates a gap of [flex] units.
   ///
-  /// [flex] must be greater than zero.
+  /// [flex] must be finite and greater than zero.
   const RowGap({this.flex = 1.0}) : assert(flex > 0, 'RowGap.flex must be > 0');
 
   /// The width in row units.

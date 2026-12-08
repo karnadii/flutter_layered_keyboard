@@ -360,9 +360,8 @@ class InputComposer {
 
   void _watchTarget(TextTarget target) {
     if (identical(_watchedTarget, target)) return;
-    _watch?.cancel();
-    _resetPunctuation();
-    _wordComposer.reset();
+    // The old target's word and punctuation state belongs to it.
+    dispose();
     _watchedTarget = target;
     _watch = target.externalChanges.listen(
       (_) {
@@ -377,6 +376,17 @@ class InputComposer {
         _watch = null;
       },
     );
+  }
+
+  /// Stops listening to the current target and forgets its pending state.
+  ///
+  /// A host that owns the composer calls this when the target goes away.
+  void dispose() {
+    _watch?.cancel();
+    _watch = null;
+    _watchedTarget = null;
+    _resetPunctuation();
+    _wordComposer.reset();
   }
 }
 

@@ -43,6 +43,7 @@ class _TVExampleViewState extends State<TVExampleView> {
 
   @override
   void dispose() {
+    _inputHandler.dispose();
     _keyboardController.dispose();
     super.dispose();
   }

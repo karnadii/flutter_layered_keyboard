@@ -39,6 +39,9 @@ class FakeTextTarget implements TextTarget {
   /// Whether [dispose] was called.
   bool get isDisposed => _disposed;
 
+  /// Whether something listens to [externalChanges] right now.
+  bool get hasExternalListener => _changes.hasListener;
+
   /// Reports [value] as a change from outside the target.
   void emitExternal(TextEditingValue value) {
     _value = value;

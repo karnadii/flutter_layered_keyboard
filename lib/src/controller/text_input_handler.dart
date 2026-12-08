@@ -92,6 +92,12 @@ class TextInputHandler {
   @internal
   void resetComposer() => _composer.reset();
 
+  /// Releases the composer's listener on the target it last edited.
+  ///
+  /// Call it when the handler is no longer used. `LayeredKeyboardInput` disposes
+  /// the handler it created itself.
+  void dispose() => _composer.dispose();
+
   /// The result of typing [event] into [value].
   ///
   /// Only taps and repeats change anything. Undo and redo need a history, so
