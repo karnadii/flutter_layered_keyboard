@@ -9,8 +9,8 @@ import 'key_shape.dart';
 /// One node of a keyboard layout tree.
 ///
 /// A layout is a tree of containers ([RowNode], [ColumnNode], [GridNode],
-/// [ScrollNode], [CanvasNode]) and leaves ([KeySlot], [Gap]). The resolver
-/// turns it into flat rectangles.
+/// [ScrollNode], [CanvasNode]) and leaves ([KeySlot], [RegionSlot], [Gap]).
+/// The resolver turns it into flat rectangles.
 sealed class LayoutNode {
   /// Creates a layout node.
   const LayoutNode();
@@ -51,6 +51,49 @@ final class KeySlot extends LayoutNode {
   @override
   String toString() =>
       shape == null ? 'KeySlot(${id.value})' : 'KeySlot(${id.value}, $shape)';
+}
+
+/// A non-key touch area of the layout, identified by [id].
+///
+/// A region takes its share of the row or column like a key, but it has no
+/// label and types nothing: it is a surface for touches, such as a trackpad.
+/// The layer binds behaviour to [id] with `KeyboardLayer.regions`; a region
+/// slot without a binding is inert.
+///
+/// Region ids are their own namespace. They must be unique in a layout and
+/// must not equal any key id, and a region cannot sit inside a [ScrollNode],
+/// whose scrolling would compete with the region's drag.
+///
+/// A region is not focusable: it is skipped by D-pad traversal, since a
+/// trackpad or joystick cannot be operated by a D-pad. It never takes focus
+/// from the text field.
+final class RegionSlot extends LayoutNode {
+  /// Creates a region slot for [id], with an optional [shape].
+  const RegionSlot(this.id, {this.shape});
+
+  /// The region this slot shows, bound by id in the layer.
+  final String id;
+
+  /// The outline of the region, or null for a plain rectangle.
+  ///
+  /// The shape is geometry, so it follows the slot through every layer that
+  /// uses this layout. It decides how the region is painted and where it is
+  /// touched.
+  final KeyShape? shape;
+
+  @override
+  double get intrinsicUnits => 1;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RegionSlot && other.id == id && other.shape == shape;
+
+  @override
+  int get hashCode => Object.hash(id, shape);
+
+  @override
+  String toString() =>
+      shape == null ? 'RegionSlot($id)' : 'RegionSlot($id, $shape)';
 }
 
 /// Empty space in a layout.
@@ -516,6 +559,7 @@ Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
         yield* walkLayout(child.node);
       }
     case KeySlot():
+    case RegionSlot():
     case Gap():
   }
 }

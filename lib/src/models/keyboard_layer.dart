@@ -5,12 +5,13 @@ import '../layout/keyboard_layout.dart';
 import '../layout/rows_layout_builder.dart';
 import 'key_binding.dart';
 import 'key_id.dart';
+import 'keyboard_region.dart';
 
 /// One layer of a keymap: bindings placed on a layout.
 ///
 /// A layer refers to a [KeyboardLayout] of its keymap by [layoutId], and binds
 /// each slot id of that layout to a [KeyBinding]. A slot without a binding is
-/// left empty.
+/// left empty. Region slots are bound separately, by region id, in [regions].
 ///
 /// ```dart
 /// final letters = KeyboardLayer.rows('letters', [
@@ -22,11 +23,14 @@ import 'key_id.dart';
 class KeyboardLayer {
   /// Creates a layer that shows [bindings] on the layout [layoutId].
   ///
-  /// Null [layoutId] shows the keymap's default layout.
+  /// Null [layoutId] shows the keymap's default layout. [regions] binds
+  /// behaviour to the layout's region slots by region id; a region slot
+  /// without a binding is inert.
   const KeyboardLayer({
     required this.name,
     this.layoutId,
     required this.bindings,
+    this.regions = const {},
   }) : layout = null;
 
   /// Creates a layer from rows of keys, with a layout built from them.
@@ -68,6 +72,7 @@ class KeyboardLayer {
     required this.name,
     required this.layoutId,
     required this.bindings,
+    this.regions = const {},
     required this.layout,
   });
 
@@ -82,6 +87,12 @@ class KeyboardLayer {
   ///
   /// A slot id without a binding is empty space.
   final Map<KeyId, KeyBinding> bindings;
+
+  /// The behaviour at each region slot, by region id.
+  ///
+  /// A region id without a binding is inert: it draws nothing and takes no
+  /// touches.
+  final Map<String, KeyboardRegion> regions;
 
   /// The layout a [KeyboardLayer.rows] layer built, or null.
   ///
@@ -98,11 +109,13 @@ class KeyboardLayer {
     String? name,
     String? layoutId,
     Map<KeyId, KeyBinding>? bindings,
+    Map<String, KeyboardRegion>? regions,
   }) {
     return KeyboardLayer._(
       name: name ?? this.name,
       layoutId: layoutId ?? this.layoutId,
       bindings: bindings ?? this.bindings,
+      regions: regions ?? this.regions,
       // The rows layout belongs to the id it was built for.
       layout: layoutId == null || layoutId == this.layoutId ? layout : null,
     );
@@ -127,7 +140,8 @@ class KeyboardLayer {
           other.name == name &&
           other.layoutId == layoutId &&
           other.layout == layout &&
-          const DeepCollectionEquality().equals(other.bindings, bindings);
+          const DeepCollectionEquality().equals(other.bindings, bindings) &&
+          const DeepCollectionEquality().equals(other.regions, regions);
 
   @override
   int get hashCode => Object.hash(
@@ -135,5 +149,6 @@ class KeyboardLayer {
     layoutId,
     layout,
     const DeepCollectionEquality().hash(bindings),
+    const DeepCollectionEquality().hash(regions),
   );
 }
