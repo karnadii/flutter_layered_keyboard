@@ -254,6 +254,12 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   /// press in a pinned row is never part of the scroll.
   final Map<int, Offset> _gridPointerPositions = {};
 
+  /// The scroll controller of each scroll strip, by strip id.
+  ///
+  /// A strip keeps its position across rebuilds and layer changes while it is
+  /// shown; [_pruneStripControllers] drops the ones whose strip is gone.
+  final Map<String, ScrollController> _stripControllers = {};
+
   @override
   void initState() {
     super.initState();
@@ -359,6 +365,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _focusNode.dispose();
     _keyPressOwner.dispose();
     _gridPointerPositions.clear();
+    for (final controller in _stripControllers.values) {
+      controller.dispose();
+    }
+    _stripControllers.clear();
     super.dispose();
   }
 
@@ -480,6 +490,28 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       }
     }
     return best <= kTouchSlop ? nearest : null;
+  }
+
+  /// The scroll controller of strip [id], kept for as long as it is shown.
+  ScrollController _stripController(String id) =>
+      _stripControllers.putIfAbsent(id, () => _KeepOffsetScrollController());
+
+  /// Forgets the strips that are no longer in the layout.
+  ///
+  /// Disposal waits for the end of the frame, when their widgets are gone and
+  /// their positions are detached from the controllers.
+  void _pruneStripControllers(Set<String> liveIds) {
+    final gone = [
+      for (final id in _stripControllers.keys)
+        if (!liveIds.contains(id)) id,
+    ];
+    if (gone.isEmpty) return;
+    final removed = [for (final id in gone) _stripControllers.remove(id)!];
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final controller in removed) {
+        controller.dispose();
+      }
+    });
   }
 
   Color _getTonalColor(Color base) {
@@ -625,6 +657,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           final bool canScroll =
                               split.scrolling.size.height >
                               split.scrollingViewportHeight;
+                          _pruneStripControllers({
+                            for (final strip in split.scrolling.strips)
+                              strip.id,
+                            for (final strip in split.pinned.strips) strip.id,
+                          });
                           // A key's widget must survive a change of pinned rows
                           // or of whether the grid fits, or a press under it is
                           // lost. Every layer therefore builds the same tree;
@@ -674,6 +711,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                     child: KeyboardBody(
                                       size: split.scrolling.size,
                                       geometry: split.scrolling.geometry,
+                                      strips: split.scrolling.strips,
+                                      stripControllerFor: _stripController,
                                       definitions: definitions,
                                       keyBuilder: widget.keyBuilder,
                                       hitPolicy: widget.shapeHitPolicy,
@@ -701,6 +740,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                   KeyboardBody(
                                     size: split.pinned.size,
                                     geometry: split.pinned.geometry,
+                                    strips: split.pinned.strips,
+                                    stripControllerFor: _stripController,
                                     definitions: definitions,
                                     keyBuilder: widget.keyBuilder,
                                     hitPolicy: widget.shapeHitPolicy,
@@ -833,5 +874,49 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       groupId: widget.tapRegionGroupId ?? EditableText,
       child: keyboard,
     );
+  }
+}
+
+/// A scroll controller that keeps its offset when its position is recreated.
+///
+/// A layer change can rebuild the scrollable of a strip, or move it between the
+/// scrolling and pinned parts. The controller carries the offset over, until
+/// the strip itself is gone and the controller is dropped.
+class _KeepOffsetScrollController extends ScrollController {
+  double _offset = 0;
+
+  @override
+  ScrollPosition createScrollPosition(
+    ScrollPhysics physics,
+    ScrollContext context,
+    ScrollPosition? oldPosition,
+  ) {
+    return ScrollPositionWithSingleContext(
+      physics: physics,
+      context: context,
+      // The old position knows best while the scrollable is rebuilt.
+      initialPixels: oldPosition?.pixels ?? _offset,
+      keepScrollOffset: false,
+      oldPosition: oldPosition,
+    );
+  }
+
+  @override
+  void attach(ScrollPosition position) {
+    super.attach(position);
+    position.addListener(_remember);
+    _remember();
+  }
+
+  @override
+  void detach(ScrollPosition position) {
+    _remember();
+    position.removeListener(_remember);
+    super.detach(position);
+  }
+
+  /// Keeps the last offset, also while an old position is still attached.
+  void _remember() {
+    if (positions.length == 1) _offset = positions.first.pixels;
   }
 }

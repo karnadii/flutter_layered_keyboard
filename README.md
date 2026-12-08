@@ -439,9 +439,9 @@ uppercased, as in the popup.
 
 ## Layouts
 
-A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`
-and `GridNode` containers with `KeySlot` and `Gap` leaves. `LayoutChild` sizes
-each child by `flex` or fixed `units`. `KeyboardKeymap` holds the layouts, and a
+A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`,
+`GridNode` and `ScrollNode` containers with `KeySlot` and `Gap` leaves.
+`LayoutChild` sizes each child by `flex` or fixed `units`. `KeyboardKeymap` holds the layouts, and a
 layer shows one by `layoutId`; a layer without one uses the keymap's default
 layout. `KeyboardLayer.rows` builds a layout for you. For anything rows cannot
 express, write the tree:
@@ -581,6 +581,54 @@ keeps working. A tap, long press, key repeat and the spacebar trackpad still
 work. A held key in the grid keeps working when the layer gains or loses pinned
 rows, or the grid starts or stops scrolling. A key that moves between the grid
 and the pinned rows stops repeating and does not tap, and is released when the finger lifts.
+
+### Scrolling strips
+
+A `ScrollNode` is a strip of keys that scrolls inside its own slot, on either
+axis, anywhere in the tree. Two cases it is made for: the operator column of
+Gboard's number pad, which scrolls vertically in a one-key-wide column, and a
+row of symbols that pages sideways. Its keys are ordinary keys with `KeyId`s,
+so layers, transparent keys, `pressedKeys` and alternates work as everywhere
+else.
+
+```dart
+const operators = ScrollNode(
+  id: 'operators',
+  axis: Axis.vertical,
+  visibleUnits: 4,
+  children: [
+    KeySlot(KeyId('plus')),
+    KeySlot(KeyId('minus')),
+    KeySlot(KeyId('times')),
+    KeySlot(KeyId('divide')),
+    KeySlot(KeyId('percent')),
+  ],
+);
+```
+
+The strip fills the slot the layout gives it and clips the rest. `visibleUnits`
+sets the scale of the axis: exactly that many one-unit children fit the
+viewport. A horizontal strip of ten in a full-width row therefore has keys as
+wide as a plain ten-key row, and a vertical strip in a taller slot has taller
+keys. Hidden keys do not make the keyboard taller: a vertical strip counts as
+`visibleUnits` row units for intrinsic height. `snapToPages` settles a drag on
+whole pages, a page being the visible length of the strip; with a fractional
+`visibleUnits` a page ends in the middle of a key. Children of a strip may be
+any node, including another strip.
+
+The strip `id` keeps its scroll position across rebuilds and layer switches
+while a strip with that id is shown, and forgets it when the strip goes away.
+
+A drag along the strip's axis scrolls it and releases only that finger's press:
+taps, long presses, key repeat and other fingers keep working, exactly as in
+the scrolling grid. A drag across the axis is left to the key, such as the
+spacebar trackpad. Inside the scrolling grid the strip wins a drag; when its
+content fits, the grid takes the drag instead. Once the strip owns a drag it
+keeps it to its edge, so the grid takes over on the next drag. With D-pad focus
+enabled, focusing a key scrolls the strip to show it.
+
+`KeyboardLayer.rows` has no strip item: a vertical strip cannot span rows
+there. Write the tree for a strip.
 
 ## Toolbar
 
