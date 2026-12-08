@@ -1,4 +1,4 @@
-## 0.2.0
+## 0.2.0-dev.1
 
 This release moves keys onto a layout tree and adds a text pipeline between the
 keyboard and the field. Upgrading from 0.1.0-dev.1? Start with the breaking

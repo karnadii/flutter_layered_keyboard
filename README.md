@@ -53,7 +53,7 @@ A dark Material-style theme is also included:
 Add the package:
 
 ```sh
-flutter pub add flutter_layered_keyboard:^0.2.0
+flutter pub add flutter_layered_keyboard:^0.2.0-dev.1
 ```
 
 Requires Flutter 3.47 or later. The built-in icons use the Material icon font,
