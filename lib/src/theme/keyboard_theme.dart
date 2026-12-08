@@ -6,6 +6,7 @@ import '../models/key_role.dart';
 final _popupThemeCache = Expando<KeyboardPopupTheme>();
 final _modifierBarThemeCache = Expando<KeyboardModifierBarTheme>();
 final _focusThemeCache = Expando<KeyboardFocusTheme>();
+final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
 
 /// The shadow drawn behind a keycap.
 enum KeyShadowStyle {
@@ -233,6 +234,121 @@ class KeyboardFocusTheme {
       Object.hash(keyColor, highlightColor, border, scale, textStyle);
 }
 
+/// Theme for the suggestion strip that shares the toolbar slot.
+@immutable
+class KeyboardSuggestionTheme {
+  /// Creates a suggestion strip theme.
+  const KeyboardSuggestionTheme({
+    this.backgroundColor,
+    this.textColor,
+    this.emphasisTextColor,
+    this.emphasisBackgroundColor,
+    this.textStyle,
+    this.emphasisTextStyle,
+    this.borderRadius,
+  });
+
+  /// Background of the whole strip. Null leaves the keyboard background.
+  final Color? backgroundColor;
+
+  /// Color of an ordinary suggestion.
+  final Color? textColor;
+
+  /// Color of the emphasized suggestion, the one in the middle.
+  final Color? emphasisTextColor;
+
+  /// Background of the emphasized suggestion. Null draws no pill.
+  final Color? emphasisBackgroundColor;
+
+  /// Text style of an ordinary suggestion.
+  final TextStyle? textStyle;
+
+  /// Text style of the emphasized suggestion.
+  final TextStyle? emphasisTextStyle;
+
+  /// Corner radius of a suggestion button. Null makes it a stadium.
+  final BorderRadiusGeometry? borderRadius;
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyboardSuggestionTheme copyWith({
+    Color? backgroundColor,
+    Color? textColor,
+    Color? emphasisTextColor,
+    Color? emphasisBackgroundColor,
+    TextStyle? textStyle,
+    TextStyle? emphasisTextStyle,
+    BorderRadiusGeometry? borderRadius,
+  }) {
+    return KeyboardSuggestionTheme(
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      textColor: textColor ?? this.textColor,
+      emphasisTextColor: emphasisTextColor ?? this.emphasisTextColor,
+      emphasisBackgroundColor:
+          emphasisBackgroundColor ?? this.emphasisBackgroundColor,
+      textStyle: textStyle ?? this.textStyle,
+      emphasisTextStyle: emphasisTextStyle ?? this.emphasisTextStyle,
+      borderRadius: borderRadius ?? this.borderRadius,
+    );
+  }
+
+  /// The theme between [a] and [b] at [t], for animated theme changes.
+  static KeyboardSuggestionTheme? lerp(
+    KeyboardSuggestionTheme? a,
+    KeyboardSuggestionTheme? b,
+    double t,
+  ) {
+    if (a == null && b == null) return null;
+    return KeyboardSuggestionTheme(
+      backgroundColor: Color.lerp(a?.backgroundColor, b?.backgroundColor, t),
+      textColor: Color.lerp(a?.textColor, b?.textColor, t),
+      emphasisTextColor: Color.lerp(
+        a?.emphasisTextColor,
+        b?.emphasisTextColor,
+        t,
+      ),
+      emphasisBackgroundColor: Color.lerp(
+        a?.emphasisBackgroundColor,
+        b?.emphasisBackgroundColor,
+        t,
+      ),
+      textStyle: TextStyle.lerp(a?.textStyle, b?.textStyle, t),
+      emphasisTextStyle: TextStyle.lerp(
+        a?.emphasisTextStyle,
+        b?.emphasisTextStyle,
+        t,
+      ),
+      borderRadius: BorderRadiusGeometry.lerp(
+        a?.borderRadius,
+        b?.borderRadius,
+        t,
+      ),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardSuggestionTheme &&
+          other.backgroundColor == backgroundColor &&
+          other.textColor == textColor &&
+          other.emphasisTextColor == emphasisTextColor &&
+          other.emphasisBackgroundColor == emphasisBackgroundColor &&
+          other.textStyle == textStyle &&
+          other.emphasisTextStyle == emphasisTextStyle &&
+          other.borderRadius == borderRadius;
+
+  @override
+  int get hashCode => Object.hash(
+    backgroundColor,
+    textColor,
+    emphasisTextColor,
+    emphasisBackgroundColor,
+    textStyle,
+    emphasisTextStyle,
+    borderRadius,
+  );
+}
+
 /// How a `LayeredKeyboard` looks.
 ///
 /// Pick a preset from `KeyboardThemes`, derive one from your app's colors with
@@ -282,6 +398,7 @@ class KeyboardTheme {
     this.popup,
     this.modifierBar,
     this.focus,
+    this.suggestion,
   });
 
   /// Derives a theme from [seedColor], in the style of Material 3.
@@ -647,6 +764,10 @@ class KeyboardTheme {
   /// Focus styling (remote/D-pad navigation).
   final KeyboardFocusTheme? focus;
 
+  /// Suggestion strip styling, shown in the toolbar slot while a word is
+  /// being typed.
+  final KeyboardSuggestionTheme? suggestion;
+
   // --- Resolved accessors ---
 
   /// Horizontal key spacing falling back to [keySpacing].
@@ -698,6 +819,21 @@ class KeyboardTheme {
       border: focus?.border,
       scale: focus?.scale ?? 1.0,
       textStyle: focus?.textStyle ?? keyTextStyle,
+    );
+  }
+
+  /// Resolved suggestion strip theme.
+  KeyboardSuggestionTheme get effectiveSuggestion {
+    return _suggestionThemeCache[this] ??= KeyboardSuggestionTheme(
+      backgroundColor: suggestion?.backgroundColor,
+      textColor: suggestion?.textColor ?? textColor.withValues(alpha: 0.72),
+      emphasisTextColor: suggestion?.emphasisTextColor ?? textColor,
+      emphasisBackgroundColor:
+          suggestion?.emphasisBackgroundColor ??
+          keyPressedColor.withValues(alpha: 0.55),
+      textStyle: suggestion?.textStyle,
+      emphasisTextStyle: suggestion?.emphasisTextStyle,
+      borderRadius: suggestion?.borderRadius,
     );
   }
 
@@ -760,6 +896,7 @@ class KeyboardTheme {
     KeyboardPopupTheme? popup,
     KeyboardModifierBarTheme? modifierBar,
     KeyboardFocusTheme? focus,
+    KeyboardSuggestionTheme? suggestion,
   }) {
     return KeyboardTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
@@ -807,6 +944,7 @@ class KeyboardTheme {
       popup: popup ?? this.popup,
       modifierBar: modifierBar ?? this.modifierBar,
       focus: focus ?? this.focus,
+      suggestion: suggestion ?? this.suggestion,
     );
   }
 
@@ -853,7 +991,8 @@ class KeyboardTheme {
           other.outerBackgroundColor == outerBackgroundColor &&
           other.popup == popup &&
           other.modifierBar == modifierBar &&
-          other.focus == focus;
+          other.focus == focus &&
+          other.suggestion == suggestion;
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
@@ -897,5 +1036,6 @@ class KeyboardTheme {
     popup,
     modifierBar,
     focus,
+    suggestion,
   ]);
 }

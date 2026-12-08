@@ -64,3 +64,4 @@ export 'src/widgets/layered_keyboard.dart';
 export 'src/widgets/layered_keyboard_key.dart' show LayeredKeyboardKey;
 export 'src/widgets/layered_keyboard_scope.dart';
 export 'src/widgets/modifier_indicator_bar.dart';
+export 'src/widgets/suggestion_strip.dart';
