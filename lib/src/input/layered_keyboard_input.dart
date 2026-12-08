@@ -444,7 +444,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
       configuration,
     );
-    _editor.handler.resetDoubleSpace();
+    _editor.handler.resetComposer();
     _whenIdle(() {
       if (!identical(_client, client)) return;
       setState(() {

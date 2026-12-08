@@ -95,6 +95,7 @@ class TextTargetHints {
     this.inputType = TextInputType.text,
     this.isObscured = false,
     this.isLearningAllowed = true,
+    this.isAutocorrectEnabled = true,
   });
 
   /// The kind of content the field expects, such as a number or a password.
@@ -109,15 +110,23 @@ class TextTargetHints {
   /// sensitive content.
   final bool isLearningAllowed;
 
+  /// Whether the field wants its words corrected.
+  ///
+  /// False turns off the double-space period in the input composer, as do
+  /// [isObscured] and a non-prose [inputType].
+  final bool isAutocorrectEnabled;
+
   /// A copy with the given fields replaced.
   TextTargetHints copyWith({
     TextInputType? inputType,
     bool? isObscured,
     bool? isLearningAllowed,
+    bool? isAutocorrectEnabled,
   }) => TextTargetHints(
     inputType: inputType ?? this.inputType,
     isObscured: isObscured ?? this.isObscured,
     isLearningAllowed: isLearningAllowed ?? this.isLearningAllowed,
+    isAutocorrectEnabled: isAutocorrectEnabled ?? this.isAutocorrectEnabled,
   );
 
   @override
@@ -125,13 +134,20 @@ class TextTargetHints {
       other is TextTargetHints &&
       other.inputType == inputType &&
       other.isObscured == isObscured &&
-      other.isLearningAllowed == isLearningAllowed;
+      other.isLearningAllowed == isLearningAllowed &&
+      other.isAutocorrectEnabled == isAutocorrectEnabled;
 
   @override
-  int get hashCode => Object.hash(inputType, isObscured, isLearningAllowed);
+  int get hashCode => Object.hash(
+    inputType,
+    isObscured,
+    isLearningAllowed,
+    isAutocorrectEnabled,
+  );
 
   @override
   String toString() =>
       'TextTargetHints(inputType: $inputType, '
-      'isObscured: $isObscured, isLearningAllowed: $isLearningAllowed)';
+      'isObscured: $isObscured, isLearningAllowed: $isLearningAllowed, '
+      'isAutocorrectEnabled: $isAutocorrectEnabled)';
 }

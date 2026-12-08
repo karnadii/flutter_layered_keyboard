@@ -45,6 +45,7 @@ class TextInputClientTarget with TextTargetEditing {
     inputType: _configuration.inputType,
     isObscured: _configuration.obscureText,
     isLearningAllowed: !_configuration.obscureText,
+    isAutocorrectEnabled: _configuration.autocorrect,
   );
 
   @override

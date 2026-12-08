@@ -109,7 +109,7 @@ void main() {
       expect(r2.text, '');
     });
 
-    test('composing cleared on text change, preserved on move', () {
+    test('composing is adjusted by edits and preserved on move', () {
       final h = TextInputHandler();
       const charEv = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
@@ -127,10 +127,20 @@ void main() {
         selection: TextSelection.collapsed(offset: 2),
         composing: TextRange(start: 0, end: 2),
       );
+      // Typing at the end of the composing word extends it, instead of
+      // clearing composing on every change.
       final changed = h.applyEventToValue(value, charEv);
-      expect(changed.composing, TextRange.empty);
+      expect(changed.text, 'hix');
+      expect(changed.composing, const TextRange(start: 0, end: 3));
       final moved = h.applyEventToValue(value, leftEv);
       expect(moved.composing, value.composing);
+      // An edit that overlaps the composing range still clears it.
+      const inside = TextEditingValue(
+        text: 'hi',
+        selection: TextSelection.collapsed(offset: 1),
+        composing: TextRange(start: 0, end: 2),
+      );
+      expect(h.applyEventToValue(inside, charEv).composing, TextRange.empty);
     });
 
     test('tabSize clamped 1..8', () {
