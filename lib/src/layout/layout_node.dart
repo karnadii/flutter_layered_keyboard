@@ -1,13 +1,15 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Axis;
 
 import '../models/key_id.dart';
 
 /// One node of a keyboard layout tree.
 ///
-/// A layout is a tree of containers ([RowNode], [ColumnNode], [GridNode]) and
-/// leaves ([KeySlot], [Gap]). The resolver turns it into flat rectangles.
+/// A layout is a tree of containers ([RowNode], [ColumnNode], [GridNode],
+/// [ScrollNode]) and leaves ([KeySlot], [Gap]). The resolver turns it into flat
+/// rectangles.
 sealed class LayoutNode {
   /// Creates a layout node.
   const LayoutNode();
@@ -256,10 +258,96 @@ final class GridNode extends LayoutNode {
       'GridNode(columns: $columns, rows: $rows, cells: $cells)';
 }
 
+/// A strip of the layout that scrolls inside its own slot.
+///
+/// The strip fills the slot its parent gives it and clips the content to it.
+/// Children are laid out one after another at their natural size along [axis],
+/// so content longer than the slot scrolls.
+///
+/// [visibleUnits] is what the strip counts as for its parent's intrinsic
+/// height: a vertical strip is that many row units tall, and hidden children
+/// do not make the keyboard taller. A horizontal strip is as tall as its
+/// tallest child.
+///
+/// The strip is identified by [id]. The keyboard keeps its scroll position
+/// while a strip with the same id is shown, across rebuilds and layer changes,
+/// and forgets it when the strip goes away.
+///
+/// ```dart
+/// const ScrollNode(
+///   id: 'operators',
+///   axis: Axis.vertical,
+///   visibleUnits: 1,
+///   children: [KeySlot(KeyId('plus')), KeySlot(KeyId('minus'))],
+/// )
+/// ```
+final class ScrollNode extends LayoutNode {
+  /// Creates a scrolling strip.
+  ///
+  /// [visibleUnits] must be finite and greater than zero.
+  const ScrollNode({
+    required this.id,
+    required this.axis,
+    required this.children,
+    required this.visibleUnits,
+    this.snapToPages = false,
+  });
+
+  /// The name the strip keeps its scroll position under.
+  final String id;
+
+  /// The direction the content scrolls in.
+  final Axis axis;
+
+  /// The content, in scroll order.
+  final List<LayoutNode> children;
+
+  /// How many row units the strip counts as for intrinsic height.
+  ///
+  /// A vertical strip asks its parent for this height; the slot may still give
+  /// it another one. A horizontal strip is as tall as its tallest child.
+  final double visibleUnits;
+
+  /// Whether a drag settles on whole pages, a page being the visible length.
+  final bool snapToPages;
+
+  @override
+  double get intrinsicUnits => axis == Axis.vertical
+      ? visibleUnits
+      : children.fold(
+          1,
+          (tallest, child) => math.max(tallest, child.intrinsicUnits),
+        );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScrollNode &&
+      other.id == id &&
+      other.axis == axis &&
+      listEquals(other.children, children) &&
+      other.visibleUnits == visibleUnits &&
+      other.snapToPages == snapToPages;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    axis,
+    Object.hashAll(children),
+    visibleUnits,
+    snapToPages,
+  );
+
+  @override
+  String toString() =>
+      'ScrollNode($id, axis: $axis, visibleUnits: $visibleUnits'
+      '${snapToPages ? ', snapToPages' : ''}, children: $children)';
+}
+
 /// Visits [root] and its descendants in tree order.
 ///
 /// Rows and columns keep their child order; grid cells are visited in list
-/// order. Key slots come out in reading order for a rows-built layout.
+/// order and a scroll strip visits its content in scroll order. Key slots come
+/// out in reading order for a rows-built layout.
 Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
   yield root;
   switch (root) {
@@ -270,6 +358,10 @@ Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
     case GridNode(:final cells):
       for (final cell in cells) {
         yield* walkLayout(cell.node);
+      }
+    case ScrollNode(:final children):
+      for (final child in children) {
+        yield* walkLayout(child);
       }
     case KeySlot():
     case Gap():

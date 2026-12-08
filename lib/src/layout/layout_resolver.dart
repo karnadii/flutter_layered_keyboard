@@ -2,7 +2,7 @@ import 'dart:math' as math;
 import 'dart:ui' show Rect, Size;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show EdgeInsets;
+import 'package:flutter/painting.dart' show Axis, EdgeInsets;
 
 import '../models/key_id.dart';
 import 'key_geometry.dart';
@@ -73,17 +73,108 @@ class LayoutMetrics {
       'padding: $padding)';
 }
 
+/// A scroll strip of a resolved layout.
+///
+/// The strip's [viewport] is where it sits in the keyboard body; its keys are
+/// in content coordinates, which the keyboard shifts by the scroll offset.
+@immutable
+class ScrollStripGeometry {
+  /// Creates a strip.
+  const ScrollStripGeometry({
+    required this.id,
+    required this.parentId,
+    required this.axis,
+    required this.viewport,
+    required this.contentExtent,
+    required this.snapToPages,
+    required this.keyIds,
+    required this.firstFocusOrder,
+  });
+
+  /// The id of the [ScrollNode] this strip comes from.
+  final String id;
+
+  /// The id of the strip this one is nested in, or null at the top level.
+  final String? parentId;
+
+  /// The direction the content scrolls in.
+  final Axis axis;
+
+  /// The visible part, in keyboard body coordinates.
+  final Rect viewport;
+
+  /// The full length of the content along [axis].
+  final double contentExtent;
+
+  /// Whether a drag settles on whole pages.
+  final bool snapToPages;
+
+  /// The keys this strip shows itself, in content order.
+  ///
+  /// The keys of a nested strip belong to that strip, not to this one.
+  final List<KeyId> keyIds;
+
+  /// The focus order of the first key placed inside the strip.
+  final int firstFocusOrder;
+
+  /// The visible length along [axis].
+  double get visibleExtent => switch (axis) {
+    Axis.horizontal => viewport.width,
+    Axis.vertical => viewport.height,
+  };
+
+  /// Whether the content is longer than the visible part.
+  bool get canScroll => contentExtent > visibleExtent;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ScrollStripGeometry &&
+          other.id == id &&
+          other.parentId == parentId &&
+          other.axis == axis &&
+          other.viewport == viewport &&
+          other.contentExtent == contentExtent &&
+          other.snapToPages == snapToPages &&
+          listEquals(other.keyIds, keyIds) &&
+          other.firstFocusOrder == firstFocusOrder;
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    parentId,
+    axis,
+    viewport,
+    contentExtent,
+    snapToPages,
+    Object.hashAll(keyIds),
+    firstFocusOrder,
+  );
+
+  @override
+  String toString() =>
+      'ScrollStripGeometry($id, axis: $axis, viewport: $viewport, '
+      'contentExtent: $contentExtent)';
+}
+
 /// The resolved keys and body size of one layout.
 @immutable
 class LayoutResolution {
   /// Creates a resolution.
-  const LayoutResolution({required this.geometry, required this.size});
+  const LayoutResolution({
+    required this.geometry,
+    required this.size,
+    this.strips = const [],
+  });
 
   /// Where each key of the layout is.
   final Map<KeyId, KeyGeometry> geometry;
 
   /// The size of the body the geometry was resolved in.
   final Size size;
+
+  /// The scroll strips of the layout, nested strips included.
+  final List<ScrollStripGeometry> strips;
 }
 
 /// Resolves [layout] into the geometry of each of its keys and its body size.
@@ -108,9 +199,11 @@ LayoutResolution resolveLayoutFully(
   LayoutMetrics metrics,
 ) {
   final resolver = _LayoutResolver(layout, metrics);
+  final geometry = resolver.resolveKeys();
   return LayoutResolution(
-    geometry: resolver.resolveKeys(),
+    geometry: geometry,
     size: resolver.size,
+    strips: resolver.strips,
   );
 }
 
@@ -247,6 +340,8 @@ class _LayoutResolver {
   final KeyboardLayout _layout;
   final LayoutMetrics _metrics;
   final Map<KeyId, KeyGeometry> _geometry = {};
+  final List<ScrollStripGeometry> _strips = [];
+  final List<String> _stripStack = [];
   late final double _unit;
   late final double _contentHeight;
   late final Rect _content;
@@ -256,6 +351,9 @@ class _LayoutResolver {
     _metrics.width,
     _metrics.height ?? _contentHeight + _metrics.padding.vertical,
   );
+
+  /// The strips placed so far, in placement order.
+  List<ScrollStripGeometry> get strips => List.unmodifiable(_strips);
 
   Map<KeyId, KeyGeometry> resolveKeys() {
     _place(_layout.root, _content);
@@ -299,6 +397,104 @@ class _LayoutResolver {
         _placeColumn(children, rect);
       case GridNode():
         _placeGrid(node, rect);
+      case ScrollNode():
+        _placeScroll(node, rect);
+    }
+  }
+
+  /// Places a strip's content along its axis and records the strip.
+  ///
+  /// The slot is the viewport: the strip fills what its parent gives it.
+  /// Children follow one another at their natural size, so the content can be
+  /// longer than the viewport.
+  void _placeScroll(ScrollNode node, Rect slot) {
+    final viewport = slot;
+    final parentId = _stripStack.isEmpty ? null : _stripStack.last;
+    final firstFocusOrder = _focusOrder;
+    _stripStack.add(node.id);
+
+    final keyIds = <KeyId>[];
+    var offset = 0.0;
+    for (final child in node.children) {
+      final double extent = _naturalUnits(child, node.axis) * _unit;
+      final Rect childRect = switch (node.axis) {
+        Axis.horizontal => Rect.fromLTWH(
+          viewport.left + offset,
+          viewport.top,
+          extent,
+          viewport.height,
+        ),
+        Axis.vertical => Rect.fromLTWH(
+          viewport.left,
+          viewport.top + offset,
+          viewport.width,
+          extent,
+        ),
+      };
+      keyIds.addAll(_stripKeyIds(child));
+      _place(child, childRect);
+      offset += extent;
+    }
+
+    _stripStack.removeLast();
+    _strips.add(
+      ScrollStripGeometry(
+        id: node.id,
+        parentId: parentId,
+        axis: node.axis,
+        viewport: viewport,
+        contentExtent: offset,
+        snapToPages: node.snapToPages,
+        keyIds: List.unmodifiable(keyIds),
+        firstFocusOrder: firstFocusOrder,
+      ),
+    );
+  }
+
+  /// How many row units [node] takes along [axis] at its natural size.
+  double _naturalUnits(LayoutNode node, Axis axis) =>
+      axis == Axis.vertical ? node.intrinsicUnits : _naturalWidth(node);
+
+  /// How many row units wide [node] is at its natural size.
+  double _naturalWidth(LayoutNode node) => switch (node) {
+    KeySlot() || Gap() => 1,
+    RowNode(:final children) => children.fold(
+      0,
+      (sum, child) => sum + (child.units ?? _naturalWidth(child.node)),
+    ),
+    ColumnNode(:final children) => children.fold(
+      1,
+      (widest, child) => math.max(widest, _naturalWidth(child.node)),
+    ),
+    GridNode(:final columns) => columns.toDouble(),
+    ScrollNode(:final axis, :final children, :final visibleUnits) =>
+      axis == Axis.horizontal
+          ? visibleUnits
+          : children.fold(
+              1,
+              (widest, child) => math.max(widest, _naturalWidth(child)),
+            ),
+  };
+
+  /// The keys of [node] that a strip shows itself.
+  ///
+  /// A nested strip shows its own keys, so it is not descended into.
+  Iterable<KeyId> _stripKeyIds(LayoutNode node) sync* {
+    switch (node) {
+      case KeySlot(:final id):
+        yield id;
+      case ScrollNode():
+        return;
+      case RowNode(:final children) || ColumnNode(:final children):
+        for (final child in children) {
+          yield* _stripKeyIds(child.node);
+        }
+      case GridNode(:final cells):
+        for (final cell in cells) {
+          yield* _stripKeyIds(cell.node);
+        }
+      case Gap():
+        return;
     }
   }
 

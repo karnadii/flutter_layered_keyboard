@@ -17,6 +17,12 @@ void main() {
       keycap: Rect.fromLTWH(1, 1, 8, 8),
       focusOrder: 0,
     );
+    const strip = ScrollNode(
+      id: 'operators',
+      axis: Axis.vertical,
+      visibleUnits: 1,
+      children: [KeySlot(KeyId('a')), KeySlot(KeyId('b'))],
+    );
     const span = RowSpan(key, 2);
     const rowGap = RowGap();
     const pinnedLayout = KeyboardLayout(
@@ -71,6 +77,8 @@ void main() {
     expect(const KeyId('space'), const KeyId('space'));
     expect(layout.keyIds, [const KeyId('a')]);
     expect(layout.intrinsicUnits, 2);
+    expect(strip.intrinsicUnits, 1);
+    expect(strip.axis, Axis.vertical);
     expect(geometry.focusOrder, 0);
     expect(span.flex, 2);
     expect(rowGap.flex, 1);

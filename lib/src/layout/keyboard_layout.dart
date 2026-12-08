@@ -76,16 +76,22 @@ class KeyboardLayout {
   /// Checks the trees, throwing an [ArgumentError] when one is invalid.
   ///
   /// It rejects a key id that appears twice, in one tree or across both, a
-  /// grid cell outside its grid, two grid cells that overlap, a negative or
-  /// non-finite fixed size and a non-positive or non-finite flex.
+  /// scroll strip id that appears twice, a grid cell outside its grid, two grid
+  /// cells that overlap, a scroll strip without a positive visible extent, a
+  /// negative or non-finite fixed size and a non-positive or non-finite flex.
   void validate() {
     final seenIds = <KeyId>{};
-    _validateTree(root, seenIds);
+    final seenStrips = <String>{};
+    _validateTree(root, seenIds, seenStrips);
     final pinned = pinnedRoot;
-    if (pinned != null) _validateTree(pinned, seenIds);
+    if (pinned != null) _validateTree(pinned, seenIds, seenStrips);
   }
 
-  void _validateTree(LayoutNode tree, Set<KeyId> seenIds) {
+  void _validateTree(
+    LayoutNode tree,
+    Set<KeyId> seenIds,
+    Set<String> seenStrips,
+  ) {
     for (final node in walkLayout(tree)) {
       switch (node) {
         case KeySlot(:final id):
@@ -158,6 +164,21 @@ class KeyboardLayout {
                 }
               }
             }
+          }
+        case ScrollNode(:final id, :final visibleUnits):
+          if (!seenStrips.add(id)) {
+            throw ArgumentError.value(
+              id,
+              'layout "${this.id}"',
+              'Duplicate scroll strip id "$id"',
+            );
+          }
+          if (!visibleUnits.isFinite || visibleUnits <= 0) {
+            throw ArgumentError.value(
+              visibleUnits,
+              'layout "${this.id}"',
+              'Scroll strip "$id" visible units must be finite and positive',
+            );
           }
         case Gap():
       }
