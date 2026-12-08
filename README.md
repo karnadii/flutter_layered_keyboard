@@ -531,10 +531,14 @@ const operators = ScrollNode(
 ```
 
 The strip fills the slot the layout gives it and clips the rest. `visibleUnits`
-is how many row units it counts as for intrinsic height: hidden keys do not
-make the keyboard taller. `snapToPages` settles a drag on whole pages, a page
-being the visible length of the strip. Children of a strip may be any node,
-including another strip.
+sets the scale of the axis: exactly that many one-unit children fit the
+viewport. A horizontal strip of ten in a full-width row therefore has keys as
+wide as a plain ten-key row, and a vertical strip in a taller slot has taller
+keys. Hidden keys do not make the keyboard taller: a vertical strip counts as
+`visibleUnits` row units for intrinsic height. `snapToPages` settles a drag on
+whole pages, a page being the visible length of the strip; with a fractional
+`visibleUnits` a page ends in the middle of a key. Children of a strip may be
+any node, including another strip.
 
 The strip `id` keeps its scroll position across rebuilds and layer switches
 while a strip with that id is shown, and forgets it when the strip goes away.

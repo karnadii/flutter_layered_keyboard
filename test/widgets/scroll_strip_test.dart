@@ -81,6 +81,33 @@ KeyboardKeymap _stripKeymap({
   );
 }
 
+KeyboardKeymap _plainRowKeymap(int count) {
+  final keys = [for (var i = 0; i < count; i++) _char('p$i')];
+  final ids = [for (final key in keys) key.id!];
+  return KeyboardKeymap(
+    name: 'plain',
+    defaultLayerName: 'default',
+    layouts: {
+      'default': KeyboardLayout.validated(
+        'default',
+        ColumnNode([
+          LayoutChild.flex(
+            RowNode([for (final id in ids) LayoutChild.flex(KeySlot(id), 1)]),
+            1,
+          ),
+        ]),
+      ),
+    },
+    layers: {
+      'default': KeyboardLayer(
+        name: 'default',
+        layoutId: 'default',
+        bindings: {for (var i = 0; i < count; i++) ids[i]: keys[i]},
+      ),
+    },
+  );
+}
+
 Future<KeyboardHarness> _pump(
   WidgetTester tester,
   KeyboardKeymap keymap, {
@@ -330,6 +357,25 @@ void main() {
       expect(harness.count(LayeredKeyboardEventType.keyTap), 0);
     });
 
+    testWidgets('a horizontal strip of ten matches a plain ten-key row', (
+      tester,
+    ) async {
+      await _pump(tester, _plainRowKeymap(10));
+      final plainWidth = tester.getSize(_key('p0')).width;
+
+      await _pump(
+        tester,
+        _stripKeymap(
+          axis: Axis.horizontal,
+          visibleUnits: 10,
+          keys: [for (var i = 0; i < 20; i++) _char('k$i')],
+        ),
+      );
+      final stripWidth = tester.getSize(_key('k0')).width;
+
+      expect(stripWidth, moreOrLessEquals(plainWidth, epsilon: 0.001));
+    });
+
     testWidgets('a horizontal strip stays left to right in an RTL app', (
       tester,
     ) async {
@@ -396,6 +442,12 @@ void main() {
         pixels == position.maxScrollExtent || (pixels % page).abs() < 0.01,
         isTrue,
         reason: 'a snapped strip rests on a page boundary or at its end',
+      );
+      final keyWidth = tester.getSize(_key('k0')).width;
+      expect(
+        (pixels % keyWidth).abs(),
+        lessThan(0.01),
+        reason: 'a page holds whole keys, so it ends on a key boundary',
       );
       expect(harness.count(LayeredKeyboardEventType.keyTap), 0);
     });

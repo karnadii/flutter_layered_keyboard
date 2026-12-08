@@ -147,6 +147,83 @@ void main() {
       );
     });
 
+    test('a horizontal strip of ten units matches a plain ten-key row', () {
+      final ids = [for (var i = 0; i < 10; i++) KeyId('k$i')];
+      final strip = _resolve(
+        ColumnNode([
+          LayoutChild.fixed(
+            ScrollNode(
+              id: 'symbols',
+              axis: Axis.horizontal,
+              visibleUnits: 10,
+              children: [for (final id in ids) KeySlot(id), const KeySlot(_d)],
+            ),
+            1,
+          ),
+        ]),
+      );
+      final plain = _resolve(
+        ColumnNode([
+          LayoutChild.fixed(
+            RowNode([for (final id in ids) LayoutChild.flex(KeySlot(id), 1)]),
+            1,
+          ),
+        ]),
+      );
+
+      for (final id in ids) {
+        expect(
+          strip.geometry[id]!.hitBounds.width,
+          moreOrLessEquals(plain.geometry[id]!.hitBounds.width, epsilon: 1e-9),
+          reason: '${id.value} is as wide as in a plain row',
+        );
+      }
+      expect(strip.strips.single.contentExtent, 110);
+    });
+
+    test('a vertical strip scales its keys to the slot', () {
+      final taller = _resolve(
+        const ColumnNode([
+          LayoutChild.fixed(
+            ScrollNode(
+              id: 'ops',
+              axis: Axis.vertical,
+              visibleUnits: 2,
+              children: [KeySlot(_a), KeySlot(_b), KeySlot(_c)],
+            ),
+            4,
+          ),
+        ]),
+        bodyUnits: 4,
+      );
+      expect(
+        taller.geometry[_a]!.hitBounds.height,
+        100,
+        reason: 'two keys share a four-unit slot',
+      );
+      expect(taller.geometry[_b]!.hitBounds.top, 100);
+
+      final shorter = _resolve(
+        const ColumnNode([
+          LayoutChild.fixed(
+            ScrollNode(
+              id: 'ops',
+              axis: Axis.vertical,
+              visibleUnits: 2,
+              children: [KeySlot(_a), KeySlot(_b)],
+            ),
+            1,
+          ),
+        ]),
+        bodyUnits: 1,
+      );
+      expect(
+        shorter.geometry[_a]!.hitBounds.height,
+        25,
+        reason: 'two keys share a one-unit slot',
+      );
+    });
+
     test('counts only the visible units as its intrinsic height', () {
       final layout = const KeyboardLayout(
         'tall',
@@ -223,7 +300,10 @@ void main() {
       expect(inner.viewport, const Rect.fromLTWH(0, 50, 100, 50));
       expect(
         resolution.geometry[_c]!.hitBounds,
-        const Rect.fromLTWH(50, 50, 50, 50),
+        const Rect.fromLTWH(100, 50, 100, 50),
+        reason:
+            'the inner strip is one unit wide, so its unit is the full '
+            'viewport width',
       );
     });
 

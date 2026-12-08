@@ -261,13 +261,17 @@ final class GridNode extends LayoutNode {
 /// A strip of the layout that scrolls inside its own slot.
 ///
 /// The strip fills the slot its parent gives it and clips the content to it.
-/// Children are laid out one after another at their natural size along [axis],
-/// so content longer than the slot scrolls.
+/// Children are laid out one after another along [axis], so content longer
+/// than the slot scrolls.
 ///
-/// [visibleUnits] is what the strip counts as for its parent's intrinsic
-/// height: a vertical strip is that many row units tall, and hidden children
-/// do not make the keyboard taller. A horizontal strip is as tall as its
-/// tallest child.
+/// [visibleUnits] sets the scale of the axis: one strip unit is the viewport
+/// extent divided by it, so exactly that many one-unit children fit. A
+/// horizontal strip of ten units in a full-width row has keys as wide as a
+/// plain ten-key row, and a vertical strip in a taller slot has taller keys.
+/// The count also sets the strip's intrinsic height: a vertical strip is that
+/// many row units tall, and hidden children do not make the keyboard taller.
+/// A horizontal strip is as tall as its tallest child. With a fractional
+/// count a page ends in the middle of a child.
 ///
 /// The strip is identified by [id]. The keyboard keeps its scroll position
 /// while a strip with the same id is shown, across rebuilds and layer changes,
@@ -302,10 +306,12 @@ final class ScrollNode extends LayoutNode {
   /// The content, in scroll order.
   final List<LayoutNode> children;
 
-  /// How many row units the strip counts as for intrinsic height.
+  /// How many child units fit in the viewport along [axis].
   ///
-  /// A vertical strip asks its parent for this height; the slot may still give
-  /// it another one. A horizontal strip is as tall as its tallest child.
+  /// The strip scales its axis by this, so its children follow the space it
+  /// gets. A vertical strip also asks its parent for this many row units of
+  /// height; the slot may still give it another one. A horizontal strip is as
+  /// tall as its tallest child.
   final double visibleUnits;
 
   /// Whether a drag settles on whole pages, a page being the visible length.

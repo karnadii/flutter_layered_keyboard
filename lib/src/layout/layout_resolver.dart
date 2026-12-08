@@ -385,30 +385,51 @@ class _LayoutResolver {
     return [for (final flex in flexes) flex / largest];
   }
 
-  void _place(LayoutNode node, Rect rect) {
+  /// Places [node] in [rect].
+  ///
+  /// [horizontalUnit] and [verticalUnit] are the row units of each axis. They
+  /// differ inside a strip, whose axis is scaled to fit its visible units;
+  /// they default to the layout's [LayoutMetrics.unitHeight].
+  void _place(
+    LayoutNode node,
+    Rect rect, {
+    double? horizontalUnit,
+    double? verticalUnit,
+  }) {
+    final double hUnit = horizontalUnit ?? _unit;
+    final double vUnit = verticalUnit ?? _unit;
     switch (node) {
       case KeySlot():
         _placeKey(node, rect);
       case Gap():
         return;
       case RowNode(:final children):
-        _placeRow(children, rect);
+        _placeRow(children, rect, hUnit, vUnit);
       case ColumnNode(:final children):
-        _placeColumn(children, rect);
+        _placeColumn(children, rect, hUnit, vUnit);
       case GridNode():
-        _placeGrid(node, rect);
+        _placeGrid(node, rect, hUnit, vUnit);
       case ScrollNode():
-        _placeScroll(node, rect);
+        _placeScroll(node, rect, hUnit, vUnit);
     }
   }
 
   /// Places a strip's content along its axis and records the strip.
   ///
-  /// The slot is the viewport: the strip fills what its parent gives it.
-  /// Children follow one another at their natural size, so the content can be
+  /// The slot is the viewport: the strip fills what its parent gives it. One
+  /// strip unit is `viewport extent / visibleUnits` along the axis, so exactly
+  /// [ScrollNode.visibleUnits] children of one unit fit. Children follow one
+  /// another at their natural size in strip units, so the content can be
   /// longer than the viewport.
-  void _placeScroll(ScrollNode node, Rect slot) {
+  void _placeScroll(ScrollNode node, Rect slot, double hUnit, double vUnit) {
     final viewport = slot;
+    final double mainExtent = switch (node.axis) {
+      Axis.horizontal => viewport.width,
+      Axis.vertical => viewport.height,
+    };
+    final double stripUnit = mainExtent / node.visibleUnits;
+    final double childHUnit = node.axis == Axis.horizontal ? stripUnit : hUnit;
+    final double childVUnit = node.axis == Axis.vertical ? stripUnit : vUnit;
     final parentId = _stripStack.isEmpty ? null : _stripStack.last;
     final firstFocusOrder = _focusOrder;
     _stripStack.add(node.id);
@@ -416,7 +437,7 @@ class _LayoutResolver {
     final keyIds = <KeyId>[];
     var offset = 0.0;
     for (final child in node.children) {
-      final double extent = _naturalUnits(child, node.axis) * _unit;
+      final double extent = _naturalUnits(child, node.axis) * stripUnit;
       final Rect childRect = switch (node.axis) {
         Axis.horizontal => Rect.fromLTWH(
           viewport.left + offset,
@@ -432,7 +453,12 @@ class _LayoutResolver {
         ),
       };
       keyIds.addAll(_stripKeyIds(child));
-      _place(child, childRect);
+      _place(
+        child,
+        childRect,
+        horizontalUnit: childHUnit,
+        verticalUnit: childVUnit,
+      );
       offset += extent;
     }
 
@@ -520,7 +546,12 @@ class _LayoutResolver {
     );
   }
 
-  void _placeRow(List<LayoutChild> children, Rect rect) {
+  void _placeRow(
+    List<LayoutChild> children,
+    Rect rect,
+    double hUnit,
+    double vUnit,
+  ) {
     final weights = _flexWeights(children);
     var weightIndex = 0;
     var fixedTotal = 0.0;
@@ -528,7 +559,7 @@ class _LayoutResolver {
     for (final child in children) {
       final units = child.units;
       if (units != null) {
-        fixedTotal += units * _unit;
+        fixedTotal += units * hUnit;
       } else {
         totalFlex += weights[weightIndex++];
       }
@@ -544,17 +575,24 @@ class _LayoutResolver {
     for (final child in children) {
       final units = child.units;
       final double width = units != null
-          ? units * _unit
+          ? units * hUnit
           : spacePerFlex * weights[weightIndex++];
       _place(
         child.node,
         Rect.fromLTWH(rect.left + x, rect.top, width, rect.height),
+        horizontalUnit: hUnit,
+        verticalUnit: vUnit,
       );
       x += width;
     }
   }
 
-  void _placeColumn(List<LayoutChild> children, Rect rect) {
+  void _placeColumn(
+    List<LayoutChild> children,
+    Rect rect,
+    double hUnit,
+    double vUnit,
+  ) {
     final weights = _flexWeights(children);
     var weightIndex = 0;
     var fixedTotal = 0.0;
@@ -562,7 +600,7 @@ class _LayoutResolver {
     for (final child in children) {
       final units = child.units;
       if (units != null) {
-        fixedTotal += units * _unit;
+        fixedTotal += units * vUnit;
       } else {
         totalFlex += weights[weightIndex++];
       }
@@ -575,17 +613,19 @@ class _LayoutResolver {
     for (final child in children) {
       final units = child.units;
       final double height = units != null
-          ? units * _unit
+          ? units * vUnit
           : spacePerFlex * weights[weightIndex++];
       _place(
         child.node,
         Rect.fromLTWH(rect.left, rect.top + y, rect.width, height),
+        horizontalUnit: hUnit,
+        verticalUnit: vUnit,
       );
       y += height;
     }
   }
 
-  void _placeGrid(GridNode grid, Rect rect) {
+  void _placeGrid(GridNode grid, Rect rect, double hUnit, double vUnit) {
     final double cellWidth = rect.width / grid.columns;
     final double cellHeight = rect.height / grid.rows;
     // Reading order, so focus follows the physical grid and not the order the
@@ -604,6 +644,8 @@ class _LayoutResolver {
           cell.columnSpan * cellWidth,
           cell.rowSpan * cellHeight,
         ),
+        horizontalUnit: hUnit,
+        verticalUnit: vUnit,
       );
     }
   }
