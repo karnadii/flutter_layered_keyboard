@@ -32,14 +32,24 @@ In 0.2.0:
 - Key rectangle tests for every built-in keymap at three widths, recorded in
   `test/goldens/key_rectangles.json`.
 
+In 0.3.0-dev.1:
+
+- Shaped keys: `KeySlot.shape` with rectangle, rounded, ellipse, stadium and
+  custom outlines, painted and hit tested by outline, with a policy for touches
+  between keys.
+- `ScrollNode`: strips of keys that scroll on either axis anywhere in the tree,
+  optionally snapping by pages.
+- Split keys in the rows shorthand: `RowSplit.vertical` and
+  `RowSplit.horizontal`.
+- `CanvasNode`: children placed freely by x, y, width and height in units,
+  with overlap and reading-order focus.
+- Vertical alternates popups and sliding down on a key to type its first
+  alternate.
+
 ## Wanted
 
-- Flexible layouts: keys of any shape, strips of keys that scroll on either
-  axis, keys split into smaller keys, and keys placed freely.
 - Touch regions: trackpad, joystick, pointing stick and D-pad, for remote
   controls, mouse input, arrow navigation and gamepad-style keyboards.
-- Vertical alternates popups and sliding down on a key to type its default
-  alternate.
 - Suggestions and autocorrect, from the host app or built in.
 - Voice to text.
 - Key press sounds and background images.
@@ -65,12 +75,6 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.3**         | Shaped keys with outline hit testing               | S–M    | Gaps between round keys                | layout tree                |
-|                 | Scroll node on either axis                         | M      | Tap vs scroll vs hold, nested scrolls  | layout tree, ownership     |
-|                 | Split keys in rows shorthand                       | S      |                                        | layout tree                |
-|                 | Free-position node                                 | M      | Overlap, focus order                   | layout tree                |
-|                 | Vertical alternates popup                          | S      | Popup placement at screen edges        |                            |
-|                 | Slide down for the default alternate               | S–M    | Conflicts with other key gestures      | ownership                  |
 | **0.4**         | Touch regions and the region event channel         | L      | API shape, event rates                 | free-position node         |
 |                 | Trackpad, joystick, pointing stick, D-pad regions  | M      | Feel on real devices                   | regions                    |
 |                 | Radial action menu                                 | S–M    | Discoverability                        | regions                    |
@@ -91,25 +95,14 @@ relative estimates.
 
 ## Layout model
 
-The tree, its resolver, spans and key ids are in 0.2.0. Nodes nest freely, like
-Flutter's `Row` and `Column`; `KeyboardLayer.rows` is shorthand. Still to come:
+The tree, its resolver, spans and key ids are in 0.2.0; shaped keys, scroll
+strips, split keys and free placement are in 0.3.0-dev.1. Nodes nest freely,
+like Flutter's `Row` and `Column`; `KeyboardLayer.rows` is shorthand. Still to
+come:
 
-- **Shaped keys.** A key slot can carry an outline: rounded, circle or any
-  path. Painting and hit testing follow the outline, so face buttons in a
-  diamond and an L-shaped Enter are possible. A setting decides whether a touch
-  between shaped keys goes to the nearest key or to nothing.
-- **Scroll node.** A strip of key slots on either axis, showing a given number
-  of units and scrolling the rest, like the operator column on Gboard's number
-  pad. It can also snap by pages, so a row of symbols pages sideways, with a
-  page indicator such as dots on the spacebar. Its keys have ids, so layers, transparent keys and remaps apply. A drag
-  that scrolls types nothing for that finger only, as in the pinned grid. Inside
-  a grid that scrolls on the same axis, the inner strip wins.
-- **Split keys.** A key cell that holds smaller keys, such as the up and down
-  arrows of a Mac keyboard sharing one key's height. The tree does this already
-  with a column inside a row; the rows shorthand needs a way to write it.
-- **Free-position node.** Children placed by x, y, width and height in key
-  units, like ZMK's physical layouts, for layouts that do not sit on a grid.
-  Rotation can come later.
+- **Scroll strip pages.** A listenable for the current page of a paged strip,
+  so a page indicator such as dots on the spacebar can follow it.
+- **Rotation** of freely placed children.
 - User remapping is an overlay, `{layer: {keyId: binding}}`. A saved overlay
   needs a schema version from the first release, and must not contain widgets,
   so serialisable fields are kept apart from builders, icons and style
@@ -141,12 +134,9 @@ together.
 
 ### Alternates
 
-- The alternates popup can be horizontal or vertical. A vertical one opens
-  above the key, or below it when there is no room.
-- A key can show up to three alternates as corner hints.
-- Sliding down on a key types its default alternate, as on the iPad keyboard:
-  the key face shows the alternate while sliding, and lifting types it. Keys
-  with their own swipe, such as Backspace and the spacebar, keep it.
+The vertical popup and sliding down for the first alternate are in
+0.3.0-dev.1. Still to come: a key can show up to three alternates as corner
+hints.
 
 ## Text input
 
