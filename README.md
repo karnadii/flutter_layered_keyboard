@@ -21,12 +21,12 @@ The keyboard itself, in four of the built-in themes:
 
 |                                                               |                                                             |
 | ------------------------------------------------------------- | ----------------------------------------------------------- |
-| ![Light, Gboard-style](https://raw.githubusercontent.com/karnadii/flutter_layered_keyboard/main/screenshots/keyboard_gboard_light.png) | ![Dark, Gboard-style](https://raw.githubusercontent.com/karnadii/flutter_layered_keyboard/main/screenshots/keyboard_gboard_dark.png) |
-| ![Light, iOS-style](https://raw.githubusercontent.com/karnadii/flutter_layered_keyboard/main/screenshots/keyboard_ios_light.png)       | ![Dark, iOS-style](https://raw.githubusercontent.com/karnadii/flutter_layered_keyboard/main/screenshots/keyboard_ios_dark.png)       |
+| ![Light, Gboard-style](screenshots/keyboard_gboard_light.png) | ![Dark, Gboard-style](screenshots/keyboard_gboard_dark.png) |
+| ![Light, iOS-style](screenshots/keyboard_ios_light.png)       | ![Dark, iOS-style](screenshots/keyboard_ios_dark.png)       |
 
 A dark Material-style theme is also included:
 
-![Dark, Material-style](https://raw.githubusercontent.com/karnadii/flutter_layered_keyboard/main/screenshots/keyboard_material_dark.png)
+![Dark, Material-style](screenshots/keyboard_material_dark.png)
 
 ## What it does
 
