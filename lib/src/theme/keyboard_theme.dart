@@ -248,10 +248,15 @@ class KeyboardRegionTheme {
     this.borderRadius,
   });
 
-  /// Background of a resting region. Defaults to [KeyboardTheme.keyColor].
+  /// Background of a resting region.
+  ///
+  /// Defaults to [KeyboardTheme.actionKeyColor], then
+  /// [KeyboardTheme.keyColor].
   final Color? backgroundColor;
 
-  /// Background of a region while it is touched. Defaults to
+  /// Background of a region while it is touched.
+  ///
+  /// Defaults to [KeyboardTheme.actionKeyPressedColor], then
   /// [KeyboardTheme.keyPressedColor].
   final Color? pressedColor;
 
@@ -793,8 +798,9 @@ class KeyboardTheme {
   /// [region], with unset colors, outline and radius taken from this theme.
   KeyboardRegionTheme get effectiveRegion {
     return _regionThemeCache[this] ??= KeyboardRegionTheme(
-      backgroundColor: region?.backgroundColor ?? keyColor,
-      pressedColor: region?.pressedColor ?? keyPressedColor,
+      backgroundColor: region?.backgroundColor ?? actionKeyColor ?? keyColor,
+      pressedColor:
+          region?.pressedColor ?? actionKeyPressedColor ?? keyPressedColor,
       border: region?.border ?? keyBorder,
       borderRadius: region?.borderRadius ?? keyBorderRadius,
     );
