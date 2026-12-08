@@ -1,0 +1,170 @@
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  group('KeyboardRegion', () {
+    test('a trackpad has a default spoken label', () {
+      const region = TrackpadRegion();
+      expect(region.defaultSemanticLabel, 'Trackpad');
+      expect(region.semanticLabel, isNull);
+    });
+
+    test('trackpads compare by value', () {
+      expect(const TrackpadRegion(), const TrackpadRegion());
+      expect(
+        const TrackpadRegion(semanticLabel: 'Touch area'),
+        isNot(const TrackpadRegion()),
+      );
+      expect(
+        const TrackpadRegion(semanticLabel: 'Touch area').hashCode,
+        const TrackpadRegion(semanticLabel: 'Touch area').hashCode,
+      );
+    });
+  });
+
+  group('KeyboardRegionEvent', () {
+    test('events compare by kind, region and delta', () {
+      expect(
+        const TrackpadMoveEvent(regionId: 'pad', delta: Offset(2, 3)),
+        const TrackpadMoveEvent(regionId: 'pad', delta: Offset(2, 3)),
+      );
+      expect(
+        const TrackpadMoveEvent(regionId: 'pad', delta: Offset(2, 3)),
+        isNot(const TrackpadMoveEvent(regionId: 'pad', delta: Offset(3, 2))),
+      );
+      expect(
+        const TrackpadScrollEvent(regionId: 'pad', delta: Offset(1, 1)),
+        isNot(const TrackpadMoveEvent(regionId: 'pad', delta: Offset(1, 1))),
+      );
+      expect(
+        const RegionTouchStartEvent(regionId: 'pad'),
+        isNot(const RegionTouchEndEvent(regionId: 'pad')),
+      );
+      expect(
+        const TrackpadTapEvent(regionId: 'pad'),
+        isNot(const TrackpadTwoFingerTapEvent(regionId: 'pad')),
+      );
+    });
+  });
+
+  group('region bindings', () {
+    const layout = KeyboardLayout(
+      'regions',
+      RowNode([
+        LayoutChild.flex(KeySlot(KeyId('a')), 1),
+        LayoutChild.flex(RegionSlot('pad'), 1),
+      ]),
+    );
+
+    test('a layer binds a region by id and keeps it in copyWith', () {
+      const layer = KeyboardLayer(
+        name: 'default',
+        layoutId: 'regions',
+        bindings: {
+          KeyId('a'): KeyBinding(
+            action: KeyboardAction.character('a'),
+            label: 'a',
+          ),
+        },
+        regions: {'pad': TrackpadRegion()},
+      );
+
+      expect(layer.regions['pad'], const TrackpadRegion());
+      expect(layer.copyWith().regions, layer.regions);
+      expect(layer.copyWith(regions: const {}).regions, isEmpty);
+      expect(layer, isNot(layer.copyWith(regions: const {})));
+    });
+
+    test('a keymap accepts a region binding with a region slot', () {
+      const keymap = KeyboardKeymap(
+        name: 'regions',
+        defaultLayerName: 'default',
+        layouts: {'regions': layout},
+        layers: {
+          'default': KeyboardLayer(
+            name: 'default',
+            layoutId: 'regions',
+            bindings: {
+              KeyId('a'): KeyBinding(
+                action: KeyboardAction.character('a'),
+                label: 'a',
+              ),
+            },
+            regions: {'pad': TrackpadRegion()},
+          ),
+        },
+      );
+
+      expect(keymap.validate, returnsNormally);
+    });
+
+    test('a keymap rejects a region binding with no region slot', () {
+      const keymap = KeyboardKeymap(
+        name: 'regions',
+        defaultLayerName: 'default',
+        layouts: {'regions': layout},
+        layers: {
+          'default': KeyboardLayer(
+            name: 'default',
+            layoutId: 'regions',
+            bindings: {
+              KeyId('a'): KeyBinding(
+                action: KeyboardAction.character('a'),
+                label: 'a',
+              ),
+            },
+            regions: {'a': TrackpadRegion()},
+          ),
+        },
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('Region binding "a" has no region slot'),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('region event channel', () {
+    test('delivers to listeners until removed', () {
+      final controller = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+      );
+      addTearDown(controller.dispose);
+      final first = <KeyboardRegionEvent>[];
+      final second = <KeyboardRegionEvent>[];
+      controller
+        ..addRegionEventListener(first.add)
+        ..addRegionEventListener(second.add);
+
+      controller.emitRegionEvent(const RegionTouchStartEvent(regionId: 'pad'));
+      controller.removeRegionEventListener(second.add);
+      controller.emitRegionEvent(const RegionTouchEndEvent(regionId: 'pad'));
+
+      expect(first, const [
+        RegionTouchStartEvent(regionId: 'pad'),
+        RegionTouchEndEvent(regionId: 'pad'),
+      ]);
+      expect(second, const [RegionTouchStartEvent(regionId: 'pad')]);
+    });
+
+    test('key listeners do not see region events', () {
+      final controller = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+      );
+      addTearDown(controller.dispose);
+      final keys = <LayeredKeyboardEvent>[];
+      controller.addKeyEventListener(keys.add);
+
+      controller.emitRegionEvent(const RegionTouchStartEvent(regionId: 'pad'));
+
+      expect(keys, isEmpty);
+    });
+  });
+}

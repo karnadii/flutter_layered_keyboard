@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_id.dart';
@@ -10,6 +11,7 @@ import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_repeat_config.dart';
+import '../models/keyboard_region_event.dart';
 import '../models/layered_keyboard_event.dart';
 
 /// The state of a `LayeredKeyboard`: its layers, Shift, modifiers and key
@@ -52,6 +54,14 @@ class LayeredKeyboardController extends ChangeNotifier {
   String? _stickyLayer;
   final List<KeyBinding> _momentaryStack = [];
   final Map<KeyBinding, ModifierType> _heldModifiers = {};
+
+  /// The open panels, bottom to top. Panels are not layers: they leave the
+  /// layer stack alone.
+  final List<String> _panelStack = [];
+
+  /// The panel that redirected key events, and where it sent them.
+  String? _redirectedPanelId;
+  TextTarget? _redirectedTextTarget;
 
   bool _isShifted = false;
   bool _isCapsLocked = false;
@@ -110,6 +120,9 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Listeners fired on key interactions.
   final List<ValueChanged<LayeredKeyboardEvent>> _keyEventListeners = [];
 
+  /// Listeners fired on region interactions.
+  final List<ValueChanged<KeyboardRegionEvent>> _regionEventListeners = [];
+
   List<String>? _cachedActiveLayers;
   KeyboardLayer? _cachedResolvedLayer;
 
@@ -129,6 +142,34 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Stops calling [listener].
   void removeKeyEventListener(ValueChanged<LayeredKeyboardEvent> listener) {
     _keyEventListeners.remove(listener);
+  }
+
+  /// Calls [listener] for every region event until it is removed.
+  ///
+  /// Region events are touches on a region of the layout, such as a trackpad's
+  /// movement, taps and two-finger scrolling. They are separate from key
+  /// events: a region types nothing.
+  ///
+  /// Does nothing after [dispose].
+  void addRegionEventListener(ValueChanged<KeyboardRegionEvent> listener) {
+    if (_disposed) return;
+    _regionEventListeners.add(listener);
+  }
+
+  /// Stops calling [listener].
+  void removeRegionEventListener(ValueChanged<KeyboardRegionEvent> listener) {
+    _regionEventListeners.remove(listener);
+  }
+
+  /// Reports [event] to the region event listeners.
+  ///
+  /// The keyboard's region widgets call this; a host listens instead.
+  @internal
+  void emitRegionEvent(KeyboardRegionEvent event) {
+    if (_disposed) return;
+    for (final listener in List.of(_regionEventListeners)) {
+      listener(event);
+    }
   }
 
   static String? _momentaryLayerNameFor(KeyBinding key) => switch (key.action) {
@@ -265,6 +306,9 @@ class LayeredKeyboardController extends ChangeNotifier {
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
     _keyEventListeners.clear();
+    _panelStack.clear();
+    _clearPanelRedirect();
+    _regionEventListeners.clear();
     super.dispose();
   }
 
@@ -372,6 +416,91 @@ class LayeredKeyboardController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The ids of the open panels, from the bottom of the stack to the top.
+  ///
+  /// Panels are not layers: they stack beside the layer stack and never change
+  /// it. The list is a read-only copy; listen to the controller for changes.
+  List<String> get panelStack => List<String>.unmodifiable(_panelStack);
+
+  /// The id of the panel on top, or null when no panel is open.
+  String? get topPanelId => _panelStack.isEmpty ? null : _panelStack.last;
+
+  /// Whether at least one panel is open.
+  bool get hasOpenPanel => _panelStack.isNotEmpty;
+
+  /// The text target the top panel redirected key events to, if any.
+  ///
+  /// A panel sets it with `KeyboardPanelContext.redirectTextTo`. It is null
+  /// while no panel redirects, so keys edit the focused field as usual.
+  TextTarget? get redirectedTextTarget => _redirectedTextTarget;
+
+  /// Opens the panel [panelId] on top of the stack.
+  ///
+  /// Opening the panel that is already on top does nothing. Opening another
+  /// panel keeps the one below it in the stack, and drops any text redirect of
+  /// the panel that was on top.
+  ///
+  /// The keyboard shows the panel of [topPanelId] from its
+  /// `LayeredKeyboard.panels` map. A stack change clears the redirect, so a
+  /// closed or replaced panel never keeps receiving keys.
+  void openPanel(String panelId) {
+    if (_pushPanel(panelId)) notifyListeners();
+  }
+
+  /// Closes the panel on top, if any.
+  ///
+  /// Back on the keyboard closes a panel before it hides the keyboard.
+  void closePanel() {
+    if (_popPanel()) notifyListeners();
+  }
+
+  /// Closes every panel.
+  void closeAllPanels() {
+    if (_clearPanels()) notifyListeners();
+  }
+
+  /// Points keys at [target] for the panel [panelId], or clears it.
+  ///
+  /// `KeyboardPanelContext.redirectTextTo` is the public way in. It does
+  /// nothing when [panelId] is not the top panel, so a disposing panel cannot
+  /// take over the redirect of the panel that replaced it.
+  @internal
+  void redirectPanelText(String panelId, TextTarget? target) {
+    if (panelId != topPanelId) return;
+    if (identical(_redirectedTextTarget, target) &&
+        _redirectedPanelId == (target == null ? null : panelId)) {
+      return;
+    }
+    _redirectedPanelId = target == null ? null : panelId;
+    _redirectedTextTarget = target;
+  }
+
+  bool _pushPanel(String panelId) {
+    if (_panelStack.isNotEmpty && _panelStack.last == panelId) return false;
+    _panelStack.add(panelId);
+    _clearPanelRedirect();
+    return true;
+  }
+
+  bool _popPanel() {
+    if (_panelStack.isEmpty) return false;
+    _panelStack.removeLast();
+    _clearPanelRedirect();
+    return true;
+  }
+
+  bool _clearPanels() {
+    if (_panelStack.isEmpty && _redirectedTextTarget == null) return false;
+    _panelStack.clear();
+    _clearPanelRedirect();
+    return true;
+  }
+
+  void _clearPanelRedirect() {
+    _redirectedPanelId = null;
+    _redirectedTextTarget = null;
+  }
+
   static bool _keepsStickyLayer(KeyboardAction action) =>
       action is ShiftAction ||
       action is CapsLockAction ||
@@ -381,6 +510,8 @@ class LayeredKeyboardController extends ChangeNotifier {
       action is LayerToggleAction ||
       action is LayerStickyAction ||
       action is TransparentAction ||
+      action is OpenPanelAction ||
+      action is ClosePanelAction ||
       action is NoopAction;
 
   /// Taps [key]: applies its effect on layers, Shift and modifiers, and sends
@@ -397,6 +528,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     final initialIsShifted = _isShifted;
     final initialIsCapsLocked = _isCapsLocked;
     final initialModifiers = Set<ModifierType>.from(_activeModifiers);
+    final initialPanels = List<String>.of(_panelStack);
     final preEmitLayerName = initialActiveLayers.last;
     final preEmitStickyLayer = _stickyLayer;
 
@@ -409,6 +541,14 @@ class LayeredKeyboardController extends ChangeNotifier {
     if (effectiveAction is! ShiftAction) {
       _lastShiftTapTime = null;
       _shiftLongPressFired = false;
+    }
+
+    // Panels stack beside layers, so they are handled before the layer actions
+    // rather than as one of them.
+    if (effectiveAction case OpenPanelAction(:final panelId)) {
+      _pushPanel(panelId);
+    } else if (effectiveAction is ClosePanelAction) {
+      _popPanel();
     }
 
     switch (effectiveAction) {
@@ -499,6 +639,8 @@ class LayeredKeyboardController extends ChangeNotifier {
       case RedoAction():
       case ClearAction():
       case DismissKeyboardAction():
+      case OpenPanelAction():
+      case ClosePanelAction():
         break;
     }
 
@@ -591,7 +733,8 @@ class LayeredKeyboardController extends ChangeNotifier {
         !const SetEquality<ModifierType>().equals(
           initialModifiers,
           _activeModifiers,
-        );
+        ) ||
+        !const ListEquality<String>().equals(initialPanels, _panelStack);
     if (stateChanged) notifyListeners();
   }
 
@@ -752,8 +895,8 @@ class LayeredKeyboardController extends ChangeNotifier {
     );
   }
 
-  /// The layers being shown. Assigning another keymap resets layers, Shift,
-  /// modifiers and focus.
+  /// The layers being shown. Assigning another keymap resets layers, panels,
+  /// Shift, modifiers and focus.
   KeyboardKeymap get keymap => _keymap;
 
   set keymap(KeyboardKeymap value) {
@@ -764,6 +907,11 @@ class LayeredKeyboardController extends ChangeNotifier {
     _stickyLayer = null;
     _momentaryStack.clear();
     _heldModifiers.clear();
+    // A panel belongs to the keyboard it was opened on: another keymap may not
+    // have the layers or keys it was built for, so it closes instead of
+    // silently staying open.
+    _panelStack.clear();
+    _clearPanelRedirect();
     _isShifted = false;
     _isCapsLocked = false;
     _shiftFromModifierAction = false;
@@ -813,6 +961,7 @@ class LayeredKeyboardController extends ChangeNotifier {
       name: topLayer.name,
       layoutId: topLayer.layoutId,
       bindings: Map<KeyId, KeyBinding>.unmodifiable(resolved),
+      regions: topLayer.regions,
     );
     _cachedResolvedLayer = layer;
     return layer;

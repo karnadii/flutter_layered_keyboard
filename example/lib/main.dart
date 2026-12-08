@@ -718,6 +718,14 @@ const _gamepadLayout = KeyboardLayout(
         width: 3,
         height: 0.8,
       ),
+      // A Steam-style trackpad between the shoulders and the buttons.
+      PlacedChild(
+        RegionSlot('trackpad', shape: KeyShape.roundedRectangle(radius: 0.12)),
+        x: 3.0,
+        y: 1.4,
+        width: 2.0,
+        height: 1.2,
+      ),
       // D-pad cluster on the left.
       PlacedChild(
         KeySlot(KeyId('up'), shape: KeyShape.roundedRectangle()),
@@ -837,6 +845,7 @@ final _gamepadKeymap = KeyboardKeymap(
           role: KeyRole.primary,
         ),
       },
+      regions: const {'trackpad': TrackpadRegion(semanticLabel: 'Touch pad')},
     ),
   },
 );
@@ -864,10 +873,26 @@ class _GamepadTabState extends State<_GamepadTab> {
         _last.value = event.key.label ?? 'Button';
       },
     );
+    _controller.addRegionEventListener(_onRegionEvent);
+  }
+
+  /// Shows what the trackpad reports, so its events are visible.
+  void _onRegionEvent(KeyboardRegionEvent event) {
+    _last.value = switch (event) {
+      RegionTouchStartEvent() => 'Touch',
+      RegionTouchEndEvent() => 'Touch ended',
+      TrackpadMoveEvent(:final delta) =>
+        'Move ${delta.dx.toStringAsFixed(0)}, ${delta.dy.toStringAsFixed(0)}',
+      TrackpadScrollEvent(:final delta) =>
+        'Scroll ${delta.dx.toStringAsFixed(0)}, ${delta.dy.toStringAsFixed(0)}',
+      TrackpadTapEvent() => 'Tap',
+      TrackpadTwoFingerTapEvent() => 'Two-finger tap',
+    };
   }
 
   @override
   void dispose() {
+    _controller.removeRegionEventListener(_onRegionEvent);
     _controller.dispose();
     _last.dispose();
     super.dispose();

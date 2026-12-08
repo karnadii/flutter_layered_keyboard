@@ -35,6 +35,8 @@ bool isNonEditingAction(KeyboardAction action) =>
     action is CustomAction ||
     action is UndoAction ||
     action is RedoAction ||
+    action is OpenPanelAction ||
+    action is ClosePanelAction ||
     action is DismissKeyboardAction;
 
 /// Whether [action] leaves a word in progress alone.
@@ -51,6 +53,8 @@ bool keepsWord(KeyboardAction action) =>
     action is LayerStickyAction ||
     action is TransparentAction ||
     action is HoldTapAction ||
+    action is OpenPanelAction ||
+    action is ClosePanelAction ||
     action is NoopAction;
 
 /// Whether [hints] allow word work: composing, suggestions and corrections.

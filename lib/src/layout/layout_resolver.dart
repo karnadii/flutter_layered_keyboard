@@ -8,6 +8,7 @@ import '../models/key_id.dart';
 import 'key_geometry.dart';
 import 'keyboard_layout.dart';
 import 'layout_node.dart';
+import 'region_geometry.dart';
 
 /// The box and spacing a layout is resolved into.
 ///
@@ -166,7 +167,7 @@ class ScrollStripGeometry {
       'contentExtent: $contentExtent)';
 }
 
-/// The resolved keys and body size of one layout.
+/// The resolved keys, regions and body size of one layout.
 @immutable
 class LayoutResolution {
   /// Creates a resolution.
@@ -174,10 +175,14 @@ class LayoutResolution {
     required this.geometry,
     required this.size,
     this.strips = const [],
+    this.regions = const {},
   });
 
   /// Where each key of the layout is.
   final Map<KeyId, KeyGeometry> geometry;
+
+  /// Where each region of the layout is, by region id.
+  final Map<String, RegionGeometry> regions;
 
   /// The size of the body the geometry was resolved in.
   final Size size;
@@ -186,7 +191,8 @@ class LayoutResolution {
   final List<ScrollStripGeometry> strips;
 }
 
-/// Resolves [layout] into the geometry of each of its keys and its body size.
+/// Resolves [layout] into the geometry of each of its keys and regions and its
+/// body size.
 ///
 /// [metrics] gives the body width and one row unit. The body height is the
 /// number of units times the unit, plus [LayoutMetrics.padding]; an explicit
@@ -199,7 +205,7 @@ class LayoutResolution {
 ///
 /// The result is a pure function of its arguments: there is no ambient text
 /// direction, so a row always runs left to right. Keys are numbered by
-/// [KeyGeometry.focusOrder] in reading order.
+/// [KeyGeometry.focusOrder] in reading order; regions have no focus order.
 ///
 /// Throws an [ArgumentError] if the layout does not pass
 /// [KeyboardLayout.validate].
@@ -211,6 +217,7 @@ LayoutResolution resolveLayoutFully(
   final geometry = resolver.resolveKeys();
   return LayoutResolution(
     geometry: geometry,
+    regions: resolver.regions,
     size: resolver.size,
     strips: resolver.strips,
   );
@@ -349,6 +356,7 @@ class _LayoutResolver {
   final KeyboardLayout _layout;
   final LayoutMetrics _metrics;
   final Map<KeyId, KeyGeometry> _geometry = {};
+  final Map<String, RegionGeometry> _regions = {};
   final List<ScrollStripGeometry> _strips = [];
   final List<String> _stripStack = [];
   late final double _unit;
@@ -364,6 +372,9 @@ class _LayoutResolver {
 
   /// The strips placed so far, in placement order.
   List<ScrollStripGeometry> get strips => List.unmodifiable(_strips);
+
+  /// The regions placed so far, by region id.
+  Map<String, RegionGeometry> get regions => Map.unmodifiable(_regions);
 
   Map<KeyId, KeyGeometry> resolveKeys() {
     _place(_layout.root, _content);
@@ -411,6 +422,8 @@ class _LayoutResolver {
     switch (node) {
       case KeySlot():
         _placeKey(node, rect);
+      case RegionSlot():
+        _placeRegion(node, rect);
       case Gap():
         return;
       case RowNode(:final children):
@@ -497,7 +510,7 @@ class _LayoutResolver {
 
   /// How many row units wide [node] is at its natural size.
   double _naturalWidth(LayoutNode node) => switch (node) {
-    KeySlot() || Gap() => 1,
+    KeySlot() || RegionSlot() || Gap() => 1,
     RowNode(:final children) => children.fold(
       0,
       (sum, child) => sum + (child.units ?? _naturalWidth(child.node)),
@@ -538,6 +551,7 @@ class _LayoutResolver {
         for (final child in children) {
           yield* _stripKeyIds(child.node);
         }
+      case RegionSlot():
       case Gap():
         return;
     }
@@ -566,6 +580,18 @@ class _LayoutResolver {
       shape: shape,
       anchor: shapeBounds == null || shapeBounds.isEmpty ? keycap : shapeBounds,
       focusOrder: _focusOrder++,
+      paintOrder: _paintOrder++,
+    );
+  }
+
+  /// Places a region over its whole slot.
+  ///
+  /// A region has no keycap inset: its surface is the area it was given, so
+  /// the whole cell is painted and touched unless the slot has a shape.
+  void _placeRegion(RegionSlot slot, Rect bounds) {
+    _regions[slot.id] = RegionGeometry(
+      bounds: bounds,
+      shape: slot.shape,
       paintOrder: _paintOrder++,
     );
   }

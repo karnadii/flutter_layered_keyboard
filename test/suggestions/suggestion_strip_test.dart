@@ -12,6 +12,7 @@ void main() {
     required SuggestionProvider provider,
     required TextTarget target,
     Widget? toolbar,
+    Map<String, KeyboardPanel> panels = const {},
     double textScale = 1,
   }) async {
     final controller = LayeredKeyboardController(
@@ -37,6 +38,7 @@ void main() {
                 suggestionProvider: provider,
                 suggestionTarget: target,
                 toolbar: toolbar,
+                panels: panels,
               ),
             ),
           ),
@@ -209,6 +211,41 @@ void main() {
 
       expect(find.byType(KeyboardToolbar), findsOneWidget);
       expect(find.byType(SuggestionStrip), findsNothing);
+    });
+
+    testWidgets('an open panel hides the strip and keeps its toolbar', (
+      tester,
+    ) async {
+      final target = FakeTextTarget();
+      final provider = RecordingProvider(results: const [Suggestion('hello')]);
+      final controller = await pumpKeyboard(
+        tester,
+        provider: provider,
+        target: target,
+        toolbar: const KeyboardToolbar(
+          tabs: [KeyboardToolbarTab.layer('default', label: 'ABC')],
+        ),
+        panels: {
+          'symbols': KeyboardPanel(
+            keepsToolbar: true,
+            builder: (context, panel) => const SizedBox.expand(),
+          ),
+        },
+      );
+      target.emitExternal(composing('hel'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SuggestionStrip), findsOneWidget);
+
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SuggestionStrip), findsNothing);
+      expect(find.byType(KeyboardToolbar), findsOneWidget);
+
+      controller.closePanel();
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SuggestionStrip), findsOneWidget);
     });
 
     testWidgets('more than three suggestions scroll sideways', (tester) async {

@@ -37,6 +37,13 @@ void main() {
       expect(bare.effectiveFocus.border, isNull);
     });
 
+    test('bare theme resolves region colors from the keys', () {
+      expect(bare.effectiveRegion.backgroundColor, bare.keyColor);
+      expect(bare.effectiveRegion.pressedColor, bare.keyPressedColor);
+      expect(bare.effectiveRegion.border, bare.keyBorder);
+      expect(bare.effectiveRegion.borderRadius, bare.keyBorderRadius);
+    });
+
     test('fully specified sub-themes win over core-field fallbacks', () {
       const theme = KeyboardTheme(
         backgroundColor: Color(0xFFFFFFFF),
@@ -62,6 +69,12 @@ void main() {
           highlightColor: Color(0xFF888888),
           scale: 1.2,
           textStyle: TextStyle(fontSize: 11),
+        ),
+        region: KeyboardRegionTheme(
+          backgroundColor: Color(0xFF999999),
+          pressedColor: Color(0xFFAAAAAA),
+          border: BorderSide(color: Color(0xFFBBBBBB), width: 3),
+          borderRadius: BorderRadius.all(Radius.circular(18)),
         ),
       );
 
@@ -163,6 +176,7 @@ void main() {
       expect(theme.effectivePopup, same(theme.effectivePopup));
       expect(theme.effectiveModifierBar, same(theme.effectiveModifierBar));
       expect(theme.effectiveFocus, same(theme.effectiveFocus));
+      expect(theme.effectiveRegion, same(theme.effectiveRegion));
       expect(theme.effectiveSuggestion, same(theme.effectiveSuggestion));
     });
   });
@@ -265,6 +279,64 @@ void main() {
         expect(theme.effectiveSuggestion.emphasisTextColor, isNotNull);
         expect(theme.effectiveSuggestion.emphasisBackgroundColor, isNotNull);
       }
+    });
+  });
+
+  group('KeyboardRegionTheme', () {
+    const base = KeyboardRegionTheme(
+      backgroundColor: Color(0xFF101010),
+      pressedColor: Color(0xFF202020),
+      border: BorderSide(color: Color(0xFF303030)),
+      borderRadius: BorderRadius.all(Radius.circular(6)),
+    );
+
+    test('copyWith replaces only the given fields', () {
+      final copy = base.copyWith(pressedColor: const Color(0xFF404040));
+      expect(copy.backgroundColor, base.backgroundColor);
+      expect(copy.pressedColor, const Color(0xFF404040));
+      expect(copy.border, base.border);
+      expect(copy.borderRadius, base.borderRadius);
+    });
+
+    test('compares by value', () {
+      expect(
+        base,
+        const KeyboardRegionTheme(
+          backgroundColor: Color(0xFF101010),
+          pressedColor: Color(0xFF202020),
+          border: BorderSide(color: Color(0xFF303030)),
+          borderRadius: BorderRadius.all(Radius.circular(6)),
+        ),
+      );
+      expect(
+        base,
+        isNot(base.copyWith(backgroundColor: const Color(0xFF111111))),
+      );
+    });
+
+    test('lerp moves between the values', () {
+      const other = KeyboardRegionTheme(
+        backgroundColor: Color(0xFF303030),
+        pressedColor: Color(0xFF404040),
+        border: BorderSide(color: Color(0xFF505050), width: 3),
+        borderRadius: BorderRadius.all(Radius.circular(14)),
+      );
+      final half = KeyboardRegionTheme.lerp(base, other, 0.5);
+      expect(
+        half.backgroundColor,
+        Color.lerp(base.backgroundColor, other.backgroundColor, 0.5),
+      );
+      expect(
+        half.pressedColor,
+        Color.lerp(base.pressedColor, other.pressedColor, 0.5),
+      );
+      expect(half.border!.width, closeTo(2, 1e-9));
+      expect(
+        half.borderRadius,
+        BorderRadiusGeometry.lerp(base.borderRadius, other.borderRadius, 0.5),
+      );
+      expect(KeyboardRegionTheme.lerp(base, other, 0), base);
+      expect(KeyboardRegionTheme.lerp(base, other, 1), other);
     });
   });
 }

@@ -6,6 +6,7 @@ import '../models/key_role.dart';
 final _popupThemeCache = Expando<KeyboardPopupTheme>();
 final _modifierBarThemeCache = Expando<KeyboardModifierBarTheme>();
 final _focusThemeCache = Expando<KeyboardFocusTheme>();
+final _regionThemeCache = Expando<KeyboardRegionTheme>();
 final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
 
 /// The shadow drawn behind a keycap.
@@ -234,6 +235,95 @@ class KeyboardFocusTheme {
       Object.hash(keyColor, highlightColor, border, scale, textStyle);
 }
 
+/// Theme for region surfaces such as a trackpad.
+///
+/// A region is a non-key touch area of the layout. Unset fields take their
+/// value from the key theme: see [KeyboardTheme.effectiveRegion].
+@immutable
+class KeyboardRegionTheme {
+  /// Creates a [KeyboardRegionTheme].
+  const KeyboardRegionTheme({
+    this.backgroundColor,
+    this.pressedColor,
+    this.border,
+    this.borderRadius,
+  });
+
+  /// Background of a resting region.
+  ///
+  /// Defaults to [KeyboardTheme.actionKeyColor], then
+  /// [KeyboardTheme.keyColor].
+  final Color? backgroundColor;
+
+  /// Background of a region while it is touched.
+  ///
+  /// Defaults to [KeyboardTheme.actionKeyPressedColor], then
+  /// [KeyboardTheme.keyPressedColor].
+  final Color? pressedColor;
+
+  /// Outline around the region. Defaults to [KeyboardTheme.keyBorder].
+  final BorderSide? border;
+
+  /// Corner radius of a plain rectangular region.
+  ///
+  /// Defaults to [KeyboardTheme.keyBorderRadius]. A region slot with its own
+  /// shape is painted through that shape instead.
+  final BorderRadiusGeometry? borderRadius;
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyboardRegionTheme copyWith({
+    Color? backgroundColor,
+    Color? pressedColor,
+    BorderSide? border,
+    BorderRadiusGeometry? borderRadius,
+  }) {
+    return KeyboardRegionTheme(
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      pressedColor: pressedColor ?? this.pressedColor,
+      border: border ?? this.border,
+      borderRadius: borderRadius ?? this.borderRadius,
+    );
+  }
+
+  /// Interpolates between [a] and [b], for a theme animation.
+  static KeyboardRegionTheme lerp(
+    KeyboardRegionTheme? a,
+    KeyboardRegionTheme? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a ?? b ?? const KeyboardRegionTheme();
+    final from = a ?? const KeyboardRegionTheme();
+    final to = b ?? const KeyboardRegionTheme();
+    return KeyboardRegionTheme(
+      backgroundColor: Color.lerp(from.backgroundColor, to.backgroundColor, t),
+      pressedColor: Color.lerp(from.pressedColor, to.pressedColor, t),
+      border: BorderSide.lerp(
+        from.border ?? BorderSide.none,
+        to.border ?? BorderSide.none,
+        t,
+      ),
+      borderRadius: BorderRadiusGeometry.lerp(
+        from.borderRadius,
+        to.borderRadius,
+        t,
+      ),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardRegionTheme &&
+          other.backgroundColor == backgroundColor &&
+          other.pressedColor == pressedColor &&
+          other.border == border &&
+          other.borderRadius == borderRadius;
+
+  @override
+  int get hashCode =>
+      Object.hash(backgroundColor, pressedColor, border, borderRadius);
+}
+
 /// Theme for the suggestion strip that shares the toolbar slot.
 @immutable
 class KeyboardSuggestionTheme {
@@ -398,6 +488,7 @@ class KeyboardTheme {
     this.popup,
     this.modifierBar,
     this.focus,
+    this.region,
     this.suggestion,
   });
 
@@ -764,6 +855,9 @@ class KeyboardTheme {
   /// Focus styling (remote/D-pad navigation).
   final KeyboardFocusTheme? focus;
 
+  /// Region surface styling, such as a trackpad.
+  final KeyboardRegionTheme? region;
+
   /// Suggestion strip styling, shown in the toolbar slot while a word is
   /// being typed.
   final KeyboardSuggestionTheme? suggestion;
@@ -819,6 +913,17 @@ class KeyboardTheme {
       border: focus?.border,
       scale: focus?.scale ?? 1.0,
       textStyle: focus?.textStyle ?? keyTextStyle,
+    );
+  }
+
+  /// [region], with unset colors, outline and radius taken from this theme.
+  KeyboardRegionTheme get effectiveRegion {
+    return _regionThemeCache[this] ??= KeyboardRegionTheme(
+      backgroundColor: region?.backgroundColor ?? actionKeyColor ?? keyColor,
+      pressedColor:
+          region?.pressedColor ?? actionKeyPressedColor ?? keyPressedColor,
+      border: region?.border ?? keyBorder,
+      borderRadius: region?.borderRadius ?? keyBorderRadius,
     );
   }
 
@@ -896,6 +1001,7 @@ class KeyboardTheme {
     KeyboardPopupTheme? popup,
     KeyboardModifierBarTheme? modifierBar,
     KeyboardFocusTheme? focus,
+    KeyboardRegionTheme? region,
     KeyboardSuggestionTheme? suggestion,
   }) {
     return KeyboardTheme(
@@ -944,6 +1050,7 @@ class KeyboardTheme {
       popup: popup ?? this.popup,
       modifierBar: modifierBar ?? this.modifierBar,
       focus: focus ?? this.focus,
+      region: region ?? this.region,
       suggestion: suggestion ?? this.suggestion,
     );
   }
@@ -992,6 +1099,7 @@ class KeyboardTheme {
           other.popup == popup &&
           other.modifierBar == modifierBar &&
           other.focus == focus &&
+          other.region == region &&
           other.suggestion == suggestion;
 
   @override
@@ -1036,6 +1144,7 @@ class KeyboardTheme {
     popup,
     modifierBar,
     focus,
+    region,
     suggestion,
   ]);
 }

@@ -79,35 +79,71 @@ class KeyboardLayout {
     }
   }
 
+  /// Every region id in [root] and [pinnedRoot], in tree order.
+  Iterable<String> get regionIds sync* {
+    yield* walkLayout(root).whereType<RegionSlot>().map((slot) => slot.id);
+    final pinned = pinnedRoot;
+    if (pinned != null) {
+      yield* walkLayout(pinned).whereType<RegionSlot>().map((slot) => slot.id);
+    }
+  }
+
   /// Checks the trees, throwing an [ArgumentError] when one is invalid.
   ///
   /// It rejects a key id that appears twice, in one tree or across both, a
-  /// scroll strip id that appears twice, a grid cell outside its grid, two grid
-  /// cells that overlap, a scroll strip without a positive visible extent, a
-  /// canvas without a positive size, a placed child outside its canvas or with
-  /// a non-positive size, a negative or non-finite fixed size and a
-  /// non-positive or non-finite flex.
+  /// region id that appears twice or that equals a key id, a region inside a
+  /// scroll strip, a scroll strip id that appears twice, a grid cell outside
+  /// its grid, two grid cells that overlap, a scroll strip without a positive
+  /// visible extent, a canvas without a positive size, a placed child outside
+  /// its canvas or with a non-positive size, a negative or non-finite fixed
+  /// size and a non-positive or non-finite flex.
   void validate() {
     final seenIds = <KeyId>{};
+    final seenRegions = <String>{};
     final seenStrips = <String>{};
-    _validateTree(root, seenIds, seenStrips);
+    _validateTree(root, seenIds, seenRegions, seenStrips);
     final pinned = pinnedRoot;
-    if (pinned != null) _validateTree(pinned, seenIds, seenStrips);
+    if (pinned != null) {
+      _validateTree(pinned, seenIds, seenRegions, seenStrips);
+    }
   }
 
   void _validateTree(
     LayoutNode tree,
     Set<KeyId> seenIds,
+    Set<String> seenRegions,
     Set<String> seenStrips,
   ) {
     for (final node in walkLayout(tree)) {
       switch (node) {
         case KeySlot(:final id):
+          if (seenRegions.contains(id.value)) {
+            throw ArgumentError.value(
+              id.value,
+              'layout "${this.id}"',
+              'Key id "${id.value}" is also a region id',
+            );
+          }
           if (!seenIds.add(id)) {
             throw ArgumentError.value(
               id.value,
               'layout "${this.id}"',
               'Duplicate key id "${id.value}"',
+            );
+          }
+        case RegionSlot(:final id):
+          if (seenIds.contains(KeyId(id))) {
+            throw ArgumentError.value(
+              id,
+              'layout "${this.id}"',
+              'Region id "$id" is also a key id',
+            );
+          }
+          if (!seenRegions.add(id)) {
+            throw ArgumentError.value(
+              id,
+              'layout "${this.id}"',
+              'Duplicate region id "$id"',
             );
           }
         case RowNode(:final children) || ColumnNode(:final children):
@@ -173,7 +209,7 @@ class KeyboardLayout {
               }
             }
           }
-        case ScrollNode(:final id, :final visibleUnits):
+        case ScrollNode(:final id, :final visibleUnits, :final children):
           if (!seenStrips.add(id)) {
             throw ArgumentError.value(
               id,
@@ -187,6 +223,18 @@ class KeyboardLayout {
               'layout "${this.id}"',
               'Scroll strip "$id" visible units must be finite and positive',
             );
+          }
+          for (final child in children) {
+            for (final descendant in walkLayout(child)) {
+              if (descendant is RegionSlot) {
+                throw ArgumentError.value(
+                  descendant.id,
+                  'layout "${this.id}"',
+                  'Region "${descendant.id}" cannot be inside scroll strip '
+                      '"$id": its scrolling would compete with the region',
+                );
+              }
+            }
           }
         case CanvasNode(:final width, :final height, :final children):
           if (!width.isFinite ||

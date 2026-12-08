@@ -13,6 +13,26 @@
   break typing. Nothing is queried, shown or learned for obscured fields, when
   the field forbids learning, or for email, URL, number, phone, date and
   password input. `KeyboardSuggestionTheme` styles the strip.
+- Panels, the host for emoji, GIF, symbol and other non-layer widgets.
+  `LayeredKeyboard.panels` declares them by id and the controller keeps the
+  open stack: `openPanel`, `closePanel` pops one and `closeAllPanels` clears it,
+  with `panelStack` and `topPanelId` to read it. Keys and toolbar items use
+  `KeyboardAction.openPanel(id)` and `KeyboardAction.closePanel()`. A panel
+  takes the key area below the toolbar and the keyboard keeps its height; it
+  may keep the toolbar (`KeyboardPanel.keepsToolbar`) or share the area with a
+  key layer (`KeyboardPanel.keyLayerName`). `KeyboardPanelContext` redirects
+  key events to a panel's own `TextTarget`, such as a search box, while the
+  focused field keeps focus, and back closes the top panel before the keyboard.
+  Assigning another keymap closes every panel.
+- Touch regions. `RegionSlot` places a non-key touch area in a layout, with an
+  optional shape, and `KeyboardLayer.regions` binds behaviour to it by id.
+  `TrackpadRegion` reports movement, taps, two-finger taps and two-finger
+  scrolling through `LayeredKeyboardController.addRegionEventListener`, as a
+  sealed `KeyboardRegionEvent` hierarchy. A pointer that lands on a region never
+  types a key; a region takes no focus and a region slot without a binding is
+  inert. Region ids are unique, must not equal a key id, and a region cannot sit
+  inside a scroll strip. Region surfaces are styled by the new
+  `KeyboardRegionTheme`.
 
 ## 0.3.0-dev.1
 
@@ -217,8 +237,12 @@ a field, supply a keymap in `LayeredKeyboardInputOptions`.
 
 ### Fixes
 
-- A select key (Enter, Space or Select) pressed with focus navigation taps and releases the key it was pressed on. Moving focus or unfocusing before the key is lifted no longer types the newly focused key or leaves the old one pressed; a key whose widget is removed or replaced is released without a tap.
-- Scrolling inside the keyboard no longer reaches a host scroll view, so it cannot dismiss the text field or trigger other host scroll behaviour.
+- A select key (Enter, Space or Select) pressed with focus navigation taps and
+  releases the key it was pressed on. Moving focus or unfocusing before the key
+  is lifted no longer types the newly focused key or leaves the old one pressed;
+  a key whose widget is removed or replaced is released without a tap.
+- Scrolling inside the keyboard no longer reaches a host scroll view, so it
+  cannot dismiss the text field or trigger other host scroll behaviour.
 - Showing a password no longer changes the keymap, layer or keyboard height.
 - Switching back from the device keyboard waits for its viewport inset to
   clear, so the app keyboard is laid out against the restored viewport instead

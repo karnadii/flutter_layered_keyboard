@@ -212,6 +212,81 @@ KeyboardKeymap _canvasGamepadKeymap() => KeyboardKeymap(
   },
 );
 
+const _trackpadRegionLayout = KeyboardLayout(
+  'trackpad-region',
+  CanvasNode(
+    width: 8,
+    height: 4,
+    children: [
+      // A large trackpad on the left.
+      PlacedChild(
+        RegionSlot('trackpad', shape: KeyShape.roundedRectangle(radius: 0.08)),
+        x: 0.4,
+        y: 0.4,
+        width: 4.4,
+        height: 3.2,
+      ),
+      // A few keys beside it.
+      PlacedChild(
+        KeySlot(KeyId('up'), shape: KeyShape.roundedRectangle()),
+        x: 5.2,
+        y: 0.4,
+        width: 1.2,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('left'), shape: KeyShape.roundedRectangle()),
+        x: 5.2,
+        y: 1.5,
+        width: 0.55,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('right'), shape: KeyShape.roundedRectangle()),
+        x: 5.85,
+        y: 1.5,
+        width: 0.55,
+        height: 1,
+      ),
+      PlacedChild(
+        KeySlot(KeyId('down'), shape: KeyShape.roundedRectangle()),
+        x: 5.2,
+        y: 2.6,
+        width: 1.2,
+        height: 1,
+      ),
+    ],
+  ),
+);
+
+KeyboardKeymap _trackpadRegionKeymap() => const KeyboardKeymap(
+  name: 'trackpad-region',
+  defaultLayerName: 'default',
+  layouts: {'trackpad-region': _trackpadRegionLayout},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'trackpad-region',
+      bindings: {
+        KeyId('up'): KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+        KeyId('left'): KeyBinding(
+          action: KeyboardAction.arrowLeft(),
+          label: '←',
+        ),
+        KeyId('right'): KeyBinding(
+          action: KeyboardAction.arrowRight(),
+          label: '→',
+        ),
+        KeyId('down'): KeyBinding(
+          action: KeyboardAction.arrowDown(),
+          label: '↓',
+        ),
+      },
+      regions: {'trackpad': TrackpadRegion()},
+    ),
+  },
+);
+
 KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(
   name: 'arrows',
   defaultLayerName: 'default',
@@ -263,6 +338,7 @@ void main() {
     String? spacebarLabel,
     double? height,
     LayeredKeyboardController? controller,
+    Map<String, KeyboardPanel> panels = const {},
   }) async {
     final c =
         controller ??
@@ -280,6 +356,7 @@ void main() {
                 controller: c,
                 theme: theme,
                 height: height,
+                panels: panels,
                 modifierBar: showModifierBar
                     ? const ModifierIndicatorBar()
                     : null,
@@ -416,6 +493,54 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_arrow_cluster.png'),
+    );
+  });
+
+  testWidgets('open panel with keys below golden', (tester) async {
+    final controller = await pumpKeyboard(
+      tester,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+      panels: {
+        'symbols': KeyboardPanel(
+          keyLayerName: 'default',
+          builder: (context, panel) => ColoredBox(
+            color: panel.theme.backgroundColor,
+            child: Center(
+              child: Text(
+                'Symbols',
+                style: TextStyle(
+                  color: panel.theme.textColor,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      },
+    );
+    controller.openPanel('symbols');
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_panel.png'),
+    );
+  });
+
+  testWidgets('trackpad region golden', (tester) async {
+    final controller = LayeredKeyboardController(
+      keymap: _trackpadRegionKeymap(),
+    );
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_trackpad_region.png'),
     );
   });
 
