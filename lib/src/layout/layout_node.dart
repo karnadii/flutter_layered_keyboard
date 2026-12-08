@@ -9,8 +9,8 @@ import 'key_shape.dart';
 /// One node of a keyboard layout tree.
 ///
 /// A layout is a tree of containers ([RowNode], [ColumnNode], [GridNode],
-/// [ScrollNode]) and leaves ([KeySlot], [Gap]). The resolver turns it into flat
-/// rectangles.
+/// [ScrollNode], [CanvasNode]) and leaves ([KeySlot], [Gap]). The resolver
+/// turns it into flat rectangles.
 sealed class LayoutNode {
   /// Creates a layout node.
   const LayoutNode();
@@ -18,7 +18,8 @@ sealed class LayoutNode {
   /// How many row units this node needs when nothing else sets its height.
   ///
   /// A row is as tall as its tallest child and at least one unit, a column sums
-  /// its children, a grid uses its row count and a leaf is one unit. The resolver multiplies it by the resolved unit.
+  /// its children, a grid uses its row count, a canvas its height and a leaf is
+  /// one unit. The resolver multiplies it by the resolved unit.
   double get intrinsicUnits;
 }
 
@@ -359,11 +360,142 @@ final class ScrollNode extends LayoutNode {
       '${snapToPages ? ', snapToPages' : ''}, children: $children)';
 }
 
+/// How a [CanvasNode] maps its unit space onto the slot it is given.
+enum CanvasFit {
+  /// Fills the slot, scaling x and y independently.
+  ///
+  /// A square child becomes a rectangle unless the slot has the canvas aspect
+  /// ratio.
+  stretch,
+
+  /// Keeps the canvas aspect ratio and centres it in the slot.
+  ///
+  /// A square child stays square, so circles stay circles. This is the
+  /// default.
+  contain,
+}
+
+/// One child of a [CanvasNode], placed at [x], [y] with a size, in canvas
+/// units.
+@immutable
+class PlacedChild {
+  /// Places [node] at ([x], [y]) with [width] and [height] canvas units.
+  const PlacedChild(
+    this.node, {
+    required this.x,
+    required this.y,
+    required this.width,
+    required this.height,
+  });
+
+  /// The node to place.
+  final LayoutNode node;
+
+  /// The left edge, in canvas units.
+  final double x;
+
+  /// The top edge, in canvas units.
+  final double y;
+
+  /// The width, in canvas units.
+  final double width;
+
+  /// The height, in canvas units.
+  final double height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is PlacedChild &&
+      other.node == node &&
+      other.x == x &&
+      other.y == y &&
+      other.width == width &&
+      other.height == height;
+
+  @override
+  int get hashCode => Object.hash(node, x, y, width, height);
+
+  @override
+  String toString() =>
+      'PlacedChild($node, x: $x, y: $y, width: $width, height: $height)';
+}
+
+/// A free canvas of [width] by [height] units with children placed on it.
+///
+/// Each [PlacedChild] sits at its own position and size, so layouts that do
+/// not follow a grid, such as a gamepad with a D-pad cluster on one side and
+/// face buttons on the other, are written directly.
+///
+/// Children may overlap. Later children paint on top of earlier ones and win a
+/// touch where they overlap. Focus and semantics follow reading order, top to
+/// bottom and then left to right, not list order.
+///
+/// The canvas fills the slot its parent gives it. By default it keeps its
+/// aspect ratio and is centred in the slot ([CanvasFit.contain]), so circles
+/// stay circles; [CanvasFit.stretch] fills the slot on both axes instead. Its
+/// intrinsic height is [height] units.
+///
+/// ```dart
+/// const CanvasNode(
+///   width: 4,
+///   height: 2,
+///   children: [
+///     PlacedChild(KeySlot(KeyId('left')), x: 0, y: 0.5, width: 1, height: 1),
+///     PlacedChild(KeySlot(KeyId('right')), x: 1, y: 0.5, width: 3, height: 1),
+///   ],
+/// )
+/// ```
+final class CanvasNode extends LayoutNode {
+  /// Creates a canvas.
+  ///
+  /// [width] and [height] must be finite and greater than zero. Every child
+  /// must lie inside the canvas; `KeyboardLayout.validate` checks it.
+  const CanvasNode({
+    required this.width,
+    required this.height,
+    required this.children,
+    this.fit = CanvasFit.contain,
+  });
+
+  /// The canvas width, in units.
+  final double width;
+
+  /// The canvas height, in units.
+  final double height;
+
+  /// The children, in stacking order: later children are on top.
+  final List<PlacedChild> children;
+
+  /// How units map onto the slot.
+  final CanvasFit fit;
+
+  @override
+  double get intrinsicUnits => height;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CanvasNode &&
+      other.width == width &&
+      other.height == height &&
+      other.fit == fit &&
+      listEquals(other.children, children);
+
+  @override
+  int get hashCode =>
+      Object.hash(CanvasNode, width, height, fit, Object.hashAll(children));
+
+  @override
+  String toString() =>
+      'CanvasNode(width: $width, height: $height, fit: $fit, '
+      'children: $children)';
+}
+
 /// Visits [root] and its descendants in tree order.
 ///
 /// Rows and columns keep their child order; grid cells are visited in list
-/// order and a scroll strip visits its content in scroll order. Key slots come
-/// out in reading order for a rows-built layout.
+/// order, a scroll strip visits its content in scroll order and a canvas
+/// visits its children in stacking order. Key slots come out in reading order
+/// for a rows-built layout.
 Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
   yield root;
   switch (root) {
@@ -378,6 +510,10 @@ Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
     case ScrollNode(:final children):
       for (final child in children) {
         yield* walkLayout(child);
+      }
+    case CanvasNode(:final children):
+      for (final child in children) {
+        yield* walkLayout(child.node);
       }
     case KeySlot():
     case Gap():

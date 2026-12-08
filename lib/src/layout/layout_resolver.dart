@@ -89,7 +89,8 @@ class ScrollStripGeometry {
     required this.snapToPages,
     required this.keyIds,
     required this.firstFocusOrder,
-  });
+    int? paintOrder,
+  }) : paintOrder = paintOrder ?? firstFocusOrder;
 
   /// The id of the [ScrollNode] this strip comes from.
   final String id;
@@ -117,6 +118,12 @@ class ScrollStripGeometry {
   /// The focus order of the first key placed inside the strip.
   final int firstFocusOrder;
 
+  /// The stacking position of the strip, from back to front.
+  ///
+  /// It follows placement order like [KeyGeometry.paintOrder], so a
+  /// [CanvasNode] can stack a strip among its other children.
+  final int paintOrder;
+
   /// The visible length along [axis].
   double get visibleExtent => switch (axis) {
     Axis.horizontal => viewport.width,
@@ -137,7 +144,8 @@ class ScrollStripGeometry {
           other.contentExtent == contentExtent &&
           other.snapToPages == snapToPages &&
           listEquals(other.keyIds, keyIds) &&
-          other.firstFocusOrder == firstFocusOrder;
+          other.firstFocusOrder == firstFocusOrder &&
+          other.paintOrder == paintOrder;
 
   @override
   int get hashCode => Object.hash(
@@ -149,6 +157,7 @@ class ScrollStripGeometry {
     snapToPages,
     Object.hashAll(keyIds),
     firstFocusOrder,
+    paintOrder,
   );
 
   @override
@@ -346,6 +355,7 @@ class _LayoutResolver {
   late final double _contentHeight;
   late final Rect _content;
   int _focusOrder = 0;
+  int _paintOrder = 0;
 
   Size get size => Size(
     _metrics.width,
@@ -411,6 +421,8 @@ class _LayoutResolver {
         _placeGrid(node, rect, hUnit, vUnit);
       case ScrollNode():
         _placeScroll(node, rect, hUnit, vUnit);
+      case CanvasNode():
+        _placeCanvas(node, rect);
     }
   }
 
@@ -432,6 +444,7 @@ class _LayoutResolver {
     final double childVUnit = node.axis == Axis.vertical ? stripUnit : vUnit;
     final parentId = _stripStack.isEmpty ? null : _stripStack.last;
     final firstFocusOrder = _focusOrder;
+    final paintOrder = _paintOrder++;
     _stripStack.add(node.id);
 
     final keyIds = <KeyId>[];
@@ -473,6 +486,7 @@ class _LayoutResolver {
         snapToPages: node.snapToPages,
         keyIds: List.unmodifiable(keyIds),
         firstFocusOrder: firstFocusOrder,
+        paintOrder: paintOrder,
       ),
     );
   }
@@ -493,6 +507,7 @@ class _LayoutResolver {
       (widest, child) => math.max(widest, _naturalWidth(child.node)),
     ),
     GridNode(:final columns) => columns.toDouble(),
+    CanvasNode(:final width) => width,
     ScrollNode(:final axis, :final children, :final visibleUnits) =>
       axis == Axis.horizontal
           ? visibleUnits
@@ -518,6 +533,10 @@ class _LayoutResolver {
       case GridNode(:final cells):
         for (final cell in cells) {
           yield* _stripKeyIds(cell.node);
+        }
+      case CanvasNode(:final children):
+        for (final child in children) {
+          yield* _stripKeyIds(child.node);
         }
       case Gap():
         return;
@@ -547,6 +566,7 @@ class _LayoutResolver {
       shape: shape,
       anchor: shapeBounds == null || shapeBounds.isEmpty ? keycap : shapeBounds,
       focusOrder: _focusOrder++,
+      paintOrder: _paintOrder++,
     );
   }
 
@@ -652,5 +672,79 @@ class _LayoutResolver {
         verticalUnit: vUnit,
       );
     }
+  }
+
+  /// Places the children of a free canvas in [slot].
+  ///
+  /// The canvas maps its own unit space onto the slot, stretched or contained
+  /// and centred, and every child is placed in that space. Children keep their
+  /// list order for stacking, while their focus numbers follow reading order:
+  /// a D-pad listed left, up, right, down is still focused up first.
+  void _placeCanvas(CanvasNode canvas, Rect slot) {
+    final double scaleX;
+    final double scaleY;
+    final double left;
+    final double top;
+    switch (canvas.fit) {
+      case CanvasFit.stretch:
+        scaleX = slot.width / canvas.width;
+        scaleY = slot.height / canvas.height;
+        left = slot.left;
+        top = slot.top;
+      case CanvasFit.contain:
+        final scale = math.min(
+          slot.width / canvas.width,
+          slot.height / canvas.height,
+        );
+        scaleX = scale;
+        scaleY = scale;
+        left = slot.left + (slot.width - canvas.width * scale) / 2;
+        top = slot.top + (slot.height - canvas.height * scale) / 2;
+    }
+
+    final children = canvas.children;
+    final rects = [
+      for (final child in children)
+        Rect.fromLTWH(
+          left + child.x * scaleX,
+          top + child.y * scaleY,
+          child.width * scaleX,
+          child.height * scaleY,
+        ),
+    ];
+    // Reading order decides focus; the list decides stacking.
+    final order = List<int>.generate(children.length, (index) => index)
+      ..sort((a, b) {
+        final byTop = rects[a].top.compareTo(rects[b].top);
+        if (byTop != 0) return byTop;
+        final byLeft = rects[a].left.compareTo(rects[b].left);
+        return byLeft != 0 ? byLeft : a.compareTo(b);
+      });
+    var next = _focusOrder;
+    final starts = List<int>.filled(children.length, 0);
+    for (final index in order) {
+      starts[index] = next;
+      next += _keyCount(children[index].node);
+    }
+    final end = next;
+    for (var index = 0; index < children.length; index++) {
+      _focusOrder = starts[index];
+      _place(
+        children[index].node,
+        rects[index],
+        horizontalUnit: scaleX,
+        verticalUnit: scaleY,
+      );
+    }
+    _focusOrder = end;
+  }
+
+  /// How many keys [node] holds, nested strips and canvases included.
+  int _keyCount(LayoutNode node) {
+    var count = 0;
+    for (final descendant in walkLayout(node)) {
+      if (descendant is KeySlot) count++;
+    }
+    return count;
   }
 }

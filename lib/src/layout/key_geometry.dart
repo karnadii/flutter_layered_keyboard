@@ -14,9 +14,11 @@ class KeyGeometry {
     required this.hitBounds,
     required this.keycap,
     required this.focusOrder,
+    int? paintOrder,
     Rect? anchor,
     this.shape,
-  }) : anchor = anchor ?? keycap;
+  }) : paintOrder = paintOrder ?? focusOrder,
+       anchor = anchor ?? keycap;
 
   /// The touch target: the keycap plus its share of the gaps around it.
   ///
@@ -42,7 +44,16 @@ class KeyGeometry {
   ///
   /// Rows, columns and grid cells are walked in their physical left-to-right,
   /// top-to-bottom order, so focus does not follow the app's text direction.
+  /// A free canvas numbers its children by position even though it stacks
+  /// them in list order.
   final int focusOrder;
+
+  /// The stacking position of the key, from back to front.
+  ///
+  /// It equals [focusOrder] unless keys are placed freely: a free canvas
+  /// stacks its children in list order while focus follows their position, so
+  /// a key with a larger paint order covers one with a smaller value.
+  final int paintOrder;
 
   @override
   bool operator ==(Object other) =>
@@ -52,13 +63,15 @@ class KeyGeometry {
           other.keycap == keycap &&
           other.shape == shape &&
           other.anchor == anchor &&
-          other.focusOrder == focusOrder;
+          other.focusOrder == focusOrder &&
+          other.paintOrder == paintOrder;
 
   @override
-  int get hashCode => Object.hash(hitBounds, keycap, shape, anchor, focusOrder);
+  int get hashCode =>
+      Object.hash(hitBounds, keycap, shape, anchor, focusOrder, paintOrder);
 
   @override
   String toString() =>
       'KeyGeometry(hitBounds: $hitBounds, keycap: $keycap, '
-      'anchor: $anchor, focusOrder: $focusOrder)';
+      'anchor: $anchor, focusOrder: $focusOrder, paintOrder: $paintOrder)';
 }
