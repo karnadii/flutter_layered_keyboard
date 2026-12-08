@@ -1,4 +1,4 @@
-## 0.3.0-dev.1
+## Unreleased
 
 ### Added
 
@@ -13,6 +13,11 @@
   break typing. Nothing is queried, shown or learned for obscured fields, when
   the field forbids learning, or for email, URL, number, phone, date and
   password input. `KeyboardSuggestionTheme` styles the strip.
+
+## 0.3.0-dev.1
+
+### Added
+
 - `CanvasNode`: free placement on a canvas of units. `PlacedChild` puts any
   node at x, y, width and height, for gamepad-style layouts and anything else
   that does not sit on a grid. The canvas fills its slot, keeping its aspect
