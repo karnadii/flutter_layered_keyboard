@@ -28,6 +28,54 @@ class _TolerantGoldenComparator extends LocalFileComparator {
   }
 }
 
+const _gamepadLayout = KeyboardLayout(
+  'gamepad',
+  GridNode(
+    columns: 3,
+    rows: 3,
+    cells: [
+      GridCell(
+        node: KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        column: 1,
+        row: 0,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        column: 0,
+        row: 1,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+        column: 2,
+        row: 1,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        column: 1,
+        row: 2,
+      ),
+    ],
+  ),
+);
+
+KeyboardKeymap _gamepadKeymap() => KeyboardKeymap(
+  name: 'gamepad',
+  defaultLayerName: 'default',
+  layouts: const {'gamepad': _gamepadLayout},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'gamepad',
+      bindings: {
+        const KeyId('y'): KeyBinding.char('y', label: 'Y'),
+        const KeyId('x'): KeyBinding.char('x', label: 'X'),
+        const KeyId('b'): KeyBinding.char('b', label: 'B'),
+        const KeyId('a'): KeyBinding.char('a', label: 'A'),
+      },
+    ),
+  },
+);
+
 void main() {
   const surfaceSize = Size(400, 400);
   late GoldenFileComparator previousComparator;
@@ -51,6 +99,7 @@ void main() {
     bool showPressPopups = false,
     bool enableHapticFeedback = false,
     String? spacebarLabel,
+    double? height,
     LayeredKeyboardController? controller,
   }) async {
     final c =
@@ -68,6 +117,7 @@ void main() {
               child: LayeredKeyboard(
                 controller: c,
                 theme: theme,
+                height: height,
                 modifierBar: showModifierBar
                     ? const ModifierIndicatorBar()
                     : null,
@@ -161,6 +211,20 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_symbols.png'),
+    );
+  });
+
+  testWidgets('gamepad of round keys golden', (tester) async {
+    final controller = LayeredKeyboardController(keymap: _gamepadKeymap());
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_gamepad.png'),
     );
   });
 }
