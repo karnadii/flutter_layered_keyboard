@@ -1,3 +1,9 @@
+## Unreleased
+
+### Added
+
+- `ScrollNode`: a strip of keys in a layout tree that scrolls inside its own slot, on either axis, anywhere in the tree. Its keys keep normal key ids, its position is kept by strip id across rebuilds and layer switches, and `snapToPages` settles a drag on whole pages. A drag along the strip scrolls it and releases only that finger's press; taps, long presses, key repeat, other fingers and focus navigation keep working. `KeyboardLayer.rows` has no strip item; write the layout tree for one.
+
 ## 0.2.0-dev.1
 
 This release moves keys onto a layout tree and adds a text pipeline between the

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fields_example.dart';
 import 'math_example.dart';
+import 'scroll_strip_example.dart';
 import 'tv_example.dart';
 
 void main() {
@@ -102,7 +103,8 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
         1 => const _TypingTab(),
         2 => const _LayersTab(),
         3 => const MathExampleView(),
-        _ => const TVExampleView(),
+        4 => const TVExampleView(),
+        _ => const ScrollStripExampleView(),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
@@ -127,6 +129,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
             icon: Icon(Icons.tv_outlined),
             selectedIcon: Icon(Icons.tv),
             label: 'D-pad',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.dialpad_outlined),
+            selectedIcon: Icon(Icons.dialpad),
+            label: 'Numpad',
           ),
         ],
       ),
