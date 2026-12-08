@@ -37,6 +37,7 @@ Widget inputApp({
   ValueChanged<bool>? onEnabledChanged,
   LayeredKeyboardKeyHandler? onKey,
   TextInputHandler? textInputHandler,
+  SuggestionProvider? suggestionProvider,
   KeyboardFeedback feedback = const KeyboardHapticFeedback(),
   GlobalKey<NavigatorState>? navigatorKey,
 }) {
@@ -47,6 +48,7 @@ Widget inputApp({
       onEnabledChanged: onEnabledChanged,
       onKey: onKey,
       textInputHandler: textInputHandler,
+      suggestionProvider: suggestionProvider,
       feedback: feedback,
       child: child!,
     ),

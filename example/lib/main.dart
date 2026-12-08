@@ -3,6 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fields_example.dart';
+import 'in_memory_suggestion_provider.dart';
 import 'math_example.dart';
 import 'scroll_strip_example.dart';
 import 'tv_example.dart';
@@ -169,6 +170,10 @@ class _TypingTab extends StatefulWidget {
 class _TypingTabState extends State<_TypingTab> {
   final TextEditingController _textController = TextEditingController();
   final UndoHistoryController _undoController = UndoHistoryController();
+  final InMemorySuggestionProvider _suggestionProvider =
+      InMemorySuggestionProvider();
+  late final TextEditingControllerTarget _suggestionTarget =
+      TextEditingControllerTarget(_textController);
   late TextInputHandler _handler;
   late final LayeredKeyboardController _keyboardController;
 
@@ -228,6 +233,7 @@ class _TypingTabState extends State<_TypingTab> {
   void dispose() {
     _handler.dispose();
     _keyboardController.dispose();
+    _suggestionTarget.dispose();
     _textController.dispose();
     _undoController.dispose();
     super.dispose();
@@ -538,6 +544,8 @@ class _TypingTabState extends State<_TypingTab> {
           // Holds one height across 4-row and 5-row keymaps.
           bodyUnits: 4,
           toolbar: _buildToolbar(),
+          suggestionProvider: _suggestionProvider,
+          suggestionTarget: _suggestionTarget,
           modifierBar: _showModifierBar
               ? const ModifierIndicatorBar(showActiveLayers: true)
               : null,

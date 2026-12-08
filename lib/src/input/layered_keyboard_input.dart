@@ -14,6 +14,7 @@ import '../keymaps/us_en_keymap.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
+import '../suggestions/suggestion.dart';
 import '../theme/keyboard_themes.dart';
 import '../widgets/keyboard_toolbar.dart';
 import '../widgets/layered_keyboard.dart';
@@ -60,6 +61,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.controller,
     this.textInputHandler,
     this.feedback = const KeyboardHapticFeedback(),
+    this.suggestionProvider,
     this.showSwitchBar = true,
     this.switchBarBuilder,
     this.animationDuration = const Duration(milliseconds: 250),
@@ -105,6 +107,19 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// A custom [keyboardBuilder] gets it as
   /// [LayeredKeyboardInputDetails.feedback].
   final KeyboardFeedback feedback;
+
+  /// Supplies word suggestions for the focused field.
+  ///
+  /// The default keyboard builder shows them in the toolbar slot while a word
+  /// is typed, replacing the device-keyboard button. It is passed to a custom
+  /// [keyboardBuilder] as [LayeredKeyboardInputDetails.suggestionProvider],
+  /// together with the field's target as
+  /// [LayeredKeyboardInputDetails.textTarget].
+  ///
+  /// Suggestions are never queried, shown or learned for obscured fields, when
+  /// the field forbids learning, or for email, URL, number, phone, date and
+  /// password input.
+  final SuggestionProvider? suggestionProvider;
 
   /// Whether a strip above the device keyboard offers to switch back, while
   /// [enabled] is false and [onEnabledChanged] is set.
@@ -156,6 +171,8 @@ class LayeredKeyboardInput extends StatefulWidget {
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
       showPressPopups: !configuration.obscureText,
+      suggestionProvider: details.suggestionProvider,
+      suggestionTarget: details.textTarget,
       toolbar: switchToSystem == null
           ? null
           : KeyboardToolbar(
@@ -524,6 +541,8 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       options: _options,
       hide: hide,
       feedback: widget.feedback,
+      textTarget: _textTarget.value,
+      suggestionProvider: widget.suggestionProvider,
       switchToSystemKeyboard: onEnabledChanged == null
           ? null
           : () => onEnabledChanged(false),

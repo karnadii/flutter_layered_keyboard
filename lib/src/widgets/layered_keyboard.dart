@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -9,6 +11,7 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
+import '../input/text_target.dart';
 import '../gestures/region_press_owner.dart';
 import '../layout/key_shape.dart';
 import '../layout/keyboard_layout.dart';
@@ -20,12 +23,16 @@ import '../models/keyboard_panel.dart';
 import '../models/layered_keyboard_event.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../popup/popup_types.dart';
+import '../suggestions/suggestion.dart';
+import '../suggestions/suggestion_session.dart';
 import '../theme/keyboard_themes.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_announcement.dart';
 import 'keyboard_body.dart';
+import 'keyboard_toolbar.dart';
 import 'layered_keyboard_scope.dart';
 import 'modifier_indicator_bar.dart';
+import 'suggestion_strip.dart';
 
 export 'keyboard_body.dart' show KeyBuilder;
 
@@ -80,6 +87,8 @@ class LayeredKeyboard extends StatefulWidget {
     this.tapRegionGroupId,
     this.toolbar,
     this.modifierBar,
+    this.suggestionProvider,
+    this.suggestionTarget,
     this.panels = const {},
     this.keyBuilder,
     this.pressPopupBuilder,
@@ -217,6 +226,25 @@ class LayeredKeyboard extends StatefulWidget {
   /// [ModifierIndicatorBar].
   final Widget? modifierBar;
 
+  /// Supplies word suggestions for the toolbar slot.
+  ///
+  /// While a word is being typed and this provider has candidates, a
+  /// [SuggestionStrip] replaces [toolbar]. Picking one replaces the word in
+  /// [suggestionTarget] and reports it to the provider.
+  ///
+  /// Suggestions are never queried, shown or learned for obscured fields, when
+  /// the field forbids learning, or for email, URL, number, phone, date and
+  /// password input. See [SuggestionProvider].
+  final SuggestionProvider? suggestionProvider;
+
+  /// The field the suggestion strip reads and edits.
+  ///
+  /// Under `LayeredKeyboardInput` the focused field's target is passed in
+  /// automatically. A host that drives its own field passes one here, for
+  /// example a `TextEditingControllerTarget` over its controller. Null shows
+  /// no strip.
+  final TextTarget? suggestionTarget;
+
   /// The panels that keys and toolbar items can open, by id.
   ///
   /// Open one with `KeyboardAction.openPanel(id)`. The panel on top of the
@@ -261,6 +289,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   KeyboardTheme? _cachedBaseTheme;
 
   final LayoutGeometryCache _geometryCache = LayoutGeometryCache();
+
+  SuggestionSession? _suggestionSession;
+  TextTarget? _suggestionTarget;
+  TextTarget? _watchedSuggestionTarget;
+  StreamSubscription<TextEditingValue>? _suggestionChanges;
+  Locale? _suggestionLocale;
+  bool _suggestionRefreshScheduled = false;
+  bool _suggestionRebuildScheduled = false;
 
   /// The keyboard-level owner of pointer bindings, shared by every key below.
   final KeyPressOwner _keyPressOwner = KeyPressOwner();
@@ -307,6 +343,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _focusNode = FocusScopeNode(debugLabel: 'LayeredKeyboard scope');
     _panelFocusNode = FocusScopeNode(debugLabel: 'LayeredKeyboard panel');
     _syncControllerSnapshot();
+    _syncSuggestionProvider();
     widget.controller.addListener(_onControllerChanged);
     widget.controller.addKeyEventListener(_handleKeyEvent);
   }
@@ -320,6 +357,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     if (MediaQuery.disableAnimationsOf(context)) {
       _animationController.value = widget.isVisible ? 1.0 : 0.0;
     }
+    final locale = Localizations.maybeLocaleOf(context);
+    final localeChanged = locale != _suggestionLocale;
+    _suggestionLocale = locale;
+    _bindSuggestionTarget();
+    if (localeChanged) _scheduleSuggestionRefresh();
   }
 
   void _syncControllerSnapshot() {
@@ -333,6 +375,15 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   @override
   void didUpdateWidget(covariant LayeredKeyboard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.suggestionProvider != widget.suggestionProvider) {
+      _syncSuggestionProvider();
+    }
+    if (oldWidget.suggestionTarget != widget.suggestionTarget) {
+      _bindSuggestionTarget();
+    }
+    // The field's configuration can change without a new target, such as when
+    // it turns into a password field.
+    _scheduleSuggestionRefresh();
     if (oldWidget.isVisible != widget.isVisible) {
       if (!widget.isVisible) {
         _popupManagerKey.currentState?.dismissAll();
@@ -406,6 +457,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _keyPressOwner.dispose();
     _regionPressOwner.dispose();
     _gridPointerPositions.clear();
+    _suggestionChanges?.cancel();
+    _suggestionSession?.dispose();
     for (final controller in _stripControllers.values) {
       controller.dispose();
     }
@@ -533,6 +586,108 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
             event.type == LayeredKeyboardEventType.keyRepeat)) {
       _revealCursor();
     }
+    _scheduleSuggestionRefresh();
+  }
+
+  // Suggestions.
+
+  void _syncSuggestionProvider() {
+    final provider = widget.suggestionProvider;
+    final session = _suggestionSession;
+    if (provider == null) {
+      session?.dispose();
+      _suggestionSession = null;
+      return;
+    }
+    if (session == null) {
+      _suggestionSession = SuggestionSession(provider)
+        ..addListener(_onSuggestionsChanged);
+    } else {
+      session.setProvider(provider);
+    }
+  }
+
+  /// Follows [LayeredKeyboard.suggestionTarget] and its outside edits.
+  void _bindSuggestionTarget() {
+    final target = widget.suggestionTarget;
+    if (identical(target, _watchedSuggestionTarget)) return;
+    _watchedSuggestionTarget = target;
+    _suggestionChanges?.cancel();
+    _suggestionChanges = null;
+    _suggestionTarget = target;
+    // Never leave the old field's words over a new one, even for a frame.
+    _suggestionSession?.update(null);
+    if (target == null) return;
+    _suggestionChanges = target.externalChanges.listen(
+      (_) => _scheduleSuggestionRefresh(),
+      onDone: () {
+        _suggestionChanges = null;
+        if (!identical(_suggestionTarget, target)) return;
+        // The field is gone: never show its words against another one.
+        _suggestionTarget = null;
+        _scheduleSuggestionRefresh();
+      },
+    );
+    _scheduleSuggestionRefresh();
+  }
+
+  /// Reads the target after the current frame, when a key has already edited it.
+  ///
+  /// The keyboard may hear a key event before the host that types it, so the
+  /// text is read once the event has been through every listener.
+  void _scheduleSuggestionRefresh() {
+    if (_suggestionRefreshScheduled) return;
+    _suggestionRefreshScheduled = true;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) {
+        _suggestionRefreshScheduled = false;
+        if (mounted) _refreshSuggestions();
+      })
+      ..ensureVisualUpdate();
+  }
+
+  void _refreshSuggestions() {
+    final session = _suggestionSession;
+    if (session == null) return;
+    final target = _suggestionTarget;
+    if (target == null || !allowsSuggestions(target.hints)) {
+      session.update(null);
+      return;
+    }
+    session.update(
+      SuggestionQuery.forValue(target.value, locale: _suggestionLocale),
+    );
+  }
+
+  void _onSuggestionsChanged() {
+    if (!mounted) return;
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      if (_suggestionRebuildScheduled) return;
+      _suggestionRebuildScheduled = true;
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        _suggestionRebuildScheduled = false;
+        if (mounted) setState(() {});
+      });
+      return;
+    }
+    setState(() {});
+  }
+
+  /// Replaces the current word with [suggestion] and a trailing space.
+  void _selectSuggestion(Suggestion suggestion) {
+    final target = _suggestionTarget;
+    if (target == null) return;
+    final hints = target.hints;
+    if (!allowsSuggestions(hints)) return;
+    final range = SuggestionQuery.wordRange(target.value);
+    if (range.isCollapsed) return;
+    final insert = suggestion.text.endsWith(' ')
+        ? suggestion.text
+        : '${suggestion.text} ';
+    target.replaceRange(range, insert);
+    if (hints.isLearningAllowed) _suggestionSession?.learn(suggestion.text);
+    _suggestionSession?.update(null);
   }
 
   /// The pointer down in the scrolling grid at [position], if any.
@@ -599,6 +754,16 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     assert(layout != null, 'A validated keymap has a layout for every layer');
     final theme = _effectiveTheme;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final suggestions = _suggestionSession?.suggestions ?? const <Suggestion>[];
+    final toolbar = widget.toolbar;
+    // The strip takes the toolbar's place and its height, as Gboard does.
+    final Widget? suggestionStrip = suggestions.isEmpty
+        ? null
+        : SuggestionStrip(
+            suggestions: suggestions,
+            onSelected: _selectSuggestion,
+            height: toolbar is KeyboardToolbar ? toolbar.height : 40,
+          );
 
     // Taps on the keyboard count as taps inside the focused text field, so
     // they never unfocus it.
@@ -752,7 +917,12 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                 key: const ValueKey('layered-keyboard-column'),
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if ((panel == null || panel.keepsToolbar) &&
+                                  // A panel's own content owns the area, so the strip waits
+                                  // until no panel is open.
+                                  if (panel == null && suggestionStrip != null)
+                                    suggestionStrip
+                                  else if ((panel == null ||
+                                          panel.keepsToolbar) &&
                                       widget.toolbar != null)
                                     widget.toolbar!,
                                   ?hasExplicitHeight && modifierBar != null

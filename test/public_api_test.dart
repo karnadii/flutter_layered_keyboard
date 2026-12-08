@@ -52,6 +52,7 @@ void main() {
       ),
       const ModifierIndicatorBar(),
       const KeyboardToolbar(),
+      SuggestionStrip(suggestions: const [Suggestion('a')], onSelected: (_) {}),
       const LayeredKeyboardInput(
         child: LayeredKeyboardInputOptions.system(child: SizedBox()),
       ),
@@ -74,7 +75,7 @@ void main() {
       target,
     );
 
-    expect(widgets, hasLength(5));
+    expect(widgets, hasLength(6));
     expect(feedback, isNot(KeyboardFeedback.none));
     expect(controller.pressedKeys.value, isEmpty);
     expect(() => controller.pressedKeys.value.add(key), throwsUnsupportedError);
@@ -103,6 +104,11 @@ void main() {
     expect(TextInputClientTarget, isA<Type>());
     expect(InputComposer, isA<Type>());
     expect(WordComposer, isA<Type>());
+    expect(SuggestionProvider, isA<Type>());
+    expect(SuggestionQuery, isA<Type>());
+    expect(SuggestionCancellation, isA<Type>());
+    expect(Suggestion, isA<Type>());
+    expect(KeyboardSuggestionTheme, isA<Type>());
   });
 
   test('every built-in keymap starts on a layer it defines', () {
