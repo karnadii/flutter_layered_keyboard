@@ -28,9 +28,18 @@ void main() {
     ];
     const KeyboardFeedback feedback = KeyboardHapticFeedback();
 
+    final textController = TextEditingController();
+    addTearDown(textController.dispose);
+    final target = TextEditingControllerTarget(textController);
+    addTearDown(target.dispose);
+
     expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
     expect(const KeyId('space'), const KeyId('space'));
+    expect(target.value.text, isEmpty);
+    expect(target.hints, const TextTargetHints());
+    expect(TextTarget, isA<Type>());
+    expect(TextInputClientTarget, isA<Type>());
   });
 
   test('every built-in keymap starts on a layer it defines', () {

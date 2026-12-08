@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -8,6 +6,10 @@ import '../controller/text_input_handler.dart';
 import '../models/key_definition.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
+import 'text_editing_delta.dart';
+import 'text_input_client_target.dart';
+
+export 'text_editing_delta.dart' show textEditingDelta;
 
 /// Applies key events to the focused text input client, the way a platform
 /// keyboard would, so that the field's formatters and callbacks run.
@@ -22,12 +24,15 @@ class InputClientEditor {
 
   /// Applies [event] to [client], which was attached with [configuration].
   ///
-  /// [controller] has its Shift updated for the field's capitalization.
+  /// [controller] has its Shift updated for the field's capitalization. When
+  /// [target] is given, text edits are written through it so that its value and
+  /// external changes stay in step.
   void apply({
     required TextInputClient client,
     required TextInputConfiguration configuration,
     required LayeredKeyboardController controller,
     required LayeredKeyboardEvent event,
+    TextInputClientTarget? target,
   }) {
     if (event.type != LayeredKeyboardEventType.keyTap &&
         event.type != LayeredKeyboardEventType.keyRepeat) {
@@ -41,7 +46,7 @@ class InputClientEditor {
     }
     final before = client.currentTextEditingValue;
     if (before == null) return;
-    _perform(client, configuration, event, depth: 0);
+    _perform(client, configuration, event, target: target, depth: 0);
     _capitalize(client, configuration, controller, before, action);
   }
 
@@ -64,6 +69,7 @@ class InputClientEditor {
     TextInputClient client,
     TextInputConfiguration configuration,
     LayeredKeyboardEvent event, {
+    TextInputClientTarget? target,
     required int depth,
   }) {
     final action = event.effectiveAction;
@@ -77,12 +83,18 @@ class InputClientEditor {
             layerName: event.layerName,
             character: step is CharacterAction ? step.value : null,
           );
-          _perform(client, configuration, stepEvent, depth: depth + 1);
+          _perform(
+            client,
+            configuration,
+            stepEvent,
+            target: target,
+            depth: depth + 1,
+          );
         }
       case EnterAction():
         // A multiline field expects the keyboard to type the line break.
         if (configuration.inputAction == TextInputAction.newline) {
-          _edit(client, configuration, event);
+          _edit(client, configuration, event, target);
         }
         client.performAction(configuration.inputAction);
       case UndoAction():
@@ -93,12 +105,12 @@ class InputClientEditor {
         if (!_invoke(
           const SelectAllTextIntent(SelectionChangedCause.keyboard),
         )) {
-          _edit(client, configuration, event);
+          _edit(client, configuration, event, target);
         }
       default:
         final intent = _movementIntent(action);
         if (intent == null || !_invoke(intent)) {
-          _edit(client, configuration, event);
+          _edit(client, configuration, event, target);
         }
     }
   }
@@ -150,6 +162,7 @@ class InputClientEditor {
     TextInputClient client,
     TextInputConfiguration configuration,
     LayeredKeyboardEvent event,
+    TextInputClientTarget? target,
   ) {
     final before = client.currentTextEditingValue;
     if (before == null) return;
@@ -159,7 +172,10 @@ class InputClientEditor {
       enableDoubleSpacePeriod: _allowsDoubleSpacePeriod(configuration),
     );
     if (after == before) return;
-    if (configuration.enableDeltaModel && client is DeltaTextInputClient) {
+    if (target != null) {
+      target.applyValue(after);
+    } else if (configuration.enableDeltaModel &&
+        client is DeltaTextInputClient) {
       client.updateEditingValueWithDeltas([textEditingDelta(before, after)]);
     } else {
       TextInput.updateEditingValue(after);
@@ -214,66 +230,3 @@ class InputClientEditor {
     if (capitalizes(before) && !capitalizes(after)) controller.setShift(false);
   }
 }
-
-/// The smallest delta that turns [before] into [after].
-TextEditingDelta textEditingDelta(
-  TextEditingValue before,
-  TextEditingValue after,
-) {
-  final old = before.text;
-  final text = after.text;
-  if (old == text) {
-    return TextEditingDeltaNonTextUpdate(
-      oldText: old,
-      selection: after.selection,
-      composing: after.composing,
-    );
-  }
-  final shortest = math.min(old.length, text.length);
-  var prefix = 0;
-  while (prefix < shortest &&
-      old.codeUnitAt(prefix) == text.codeUnitAt(prefix)) {
-    prefix++;
-  }
-  // Neither end of the change may split a surrogate pair.
-  if (prefix > 0 && _isHighSurrogate(old.codeUnitAt(prefix - 1))) prefix--;
-  var suffix = 0;
-  while (suffix < shortest - prefix &&
-      old.codeUnitAt(old.length - 1 - suffix) ==
-          text.codeUnitAt(text.length - 1 - suffix)) {
-    suffix++;
-  }
-  if (suffix > 0 && _isLowSurrogate(old.codeUnitAt(old.length - suffix))) {
-    suffix--;
-  }
-  final removed = TextRange(start: prefix, end: old.length - suffix);
-  final inserted = text.substring(prefix, text.length - suffix);
-  if (removed.isCollapsed) {
-    return TextEditingDeltaInsertion(
-      oldText: old,
-      textInserted: inserted,
-      insertionOffset: prefix,
-      selection: after.selection,
-      composing: after.composing,
-    );
-  }
-  if (inserted.isEmpty) {
-    return TextEditingDeltaDeletion(
-      oldText: old,
-      deletedRange: removed,
-      selection: after.selection,
-      composing: after.composing,
-    );
-  }
-  return TextEditingDeltaReplacement(
-    oldText: old,
-    replacementText: inserted,
-    replacedRange: removed,
-    selection: after.selection,
-    composing: after.composing,
-  );
-}
-
-bool _isHighSurrogate(int unit) => unit & 0xFC00 == 0xD800;
-
-bool _isLowSurrogate(int unit) => unit & 0xFC00 == 0xDC00;
