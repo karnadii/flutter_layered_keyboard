@@ -3,6 +3,12 @@ import 'package:flutter/foundation.dart';
 import '../models/key_id.dart';
 import 'layout_node.dart';
 
+/// How far a placed child may pass its canvas edge, in units.
+///
+/// Fractional positions such as `0.1 + 0.2` round past the edge in floating
+/// point, so an exact comparison would reject a child that fits.
+const double _canvasTolerance = 1e-9;
+
 /// A named layout tree.
 ///
 /// It is a plain value: [root] describes geometry only, never bindings. A layer
@@ -204,8 +210,8 @@ class KeyboardLayout {
                 child.y.isFinite &&
                 child.x >= 0 &&
                 child.y >= 0 &&
-                child.x + child.width <= width &&
-                child.y + child.height <= height;
+                child.x + child.width <= width + _canvasTolerance &&
+                child.y + child.height <= height + _canvasTolerance;
             if (!validSize || !validPosition) {
               throw ArgumentError.value(
                 child,

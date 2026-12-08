@@ -372,6 +372,22 @@ void main() {
       expect(layout.validate, returnsNormally);
     });
 
+    test('accepts fractional children whose sum rounds past the edge', () {
+      // 0.1 + 0.2 is 0.30000000000000004 in floating point.
+      const layout = KeyboardLayout(
+        'fractions',
+        CanvasNode(
+          width: 0.3,
+          height: 0.3,
+          children: [
+            PlacedChild(KeySlot(_a), x: 0.1, y: 0.1, width: 0.2, height: 0.2),
+          ],
+        ),
+      );
+
+      expect(layout.validate, returnsNormally);
+    });
+
     test('rejects a non-positive or non-finite canvas size', () {
       for (final size in [0.0, -1.0, double.infinity, double.nan]) {
         expectInvalid(
