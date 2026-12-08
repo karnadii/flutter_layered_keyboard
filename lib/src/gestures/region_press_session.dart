@@ -1,11 +1,18 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show Rect;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../controller/layered_keyboard_controller.dart';
+import '../feedback/keyboard_feedback.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_region.dart';
 import '../models/keyboard_region_event.dart';
+import 'key_repeat_scheduler.dart';
+import 'region_direction.dart';
 
 /// What a [RegionPressSession] may ask of the region widget that started it.
 ///
@@ -19,6 +26,484 @@ abstract interface class RegionPressHost {
   void updateVisuals();
 }
 
+/// What a held region shows, for the widget that draws it.
+///
+/// A session exposes the state of its region kind through
+/// [RegionPressSession.visuals]. Fields that a kind does not use keep their
+/// defaults.
+@immutable
+class RegionPressVisuals {
+  /// Creates an empty visual state.
+  const RegionPressVisuals({
+    this.vector = Offset.zero,
+    this.direction,
+    this.downPosition,
+    this.isCenterPressed = false,
+  });
+
+  /// The joystick vector, normalised to the inscribed circle and clamped.
+  final Offset vector;
+
+  /// The active direction of a directional region.
+  final RegionDirection? direction;
+
+  /// Where the finger went down, in global coordinates.
+  final Offset? downPosition;
+
+  /// Whether the centre button of a D-pad is pressed.
+  final bool isCenterPressed;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegionPressVisuals &&
+          other.vector == vector &&
+          other.direction == direction &&
+          other.downPosition == downPosition &&
+          other.isCenterPressed == isCenterPressed;
+
+  @override
+  int get hashCode =>
+      Object.hash(vector, direction, downPosition, isCenterPressed);
+}
+
+/// The behaviour of one region kind during a touch sequence.
+///
+/// One instance is chosen from the sealed [KeyboardRegion] at pointer-down.
+/// The session owns the pointers and the single end event; a behaviour only
+/// reacts to them, so every kind keeps the same ownership guarantees.
+abstract class _RegionPressBehaviour {
+  const _RegionPressBehaviour();
+
+  /// The behaviour of [region], as one switch over every region kind.
+  factory _RegionPressBehaviour.forRegion(KeyboardRegion region) =>
+      switch (region) {
+        TrackpadRegion() => const _TrackpadBehaviour(),
+        JoystickRegion() => _JoystickBehaviour(),
+        PointingStickRegion() => _PointingStickBehaviour(),
+        DPadRegion() => _DPadBehaviour(),
+      };
+
+  void start(RegionPressSession session, Offset position) {}
+
+  void addPointer(RegionPressSession session, int pointer, Offset position) {}
+
+  void move(RegionPressSession session, PointerEvent event) {}
+
+  /// The last pointer lifted.
+  ///
+  /// [isTap] is true when the fingers stayed within the touch slop and the
+  /// region widget was still attached. [maxPointers] is the most fingers the
+  /// sequence held at once.
+  void lift(
+    RegionPressSession session, {
+    required bool isTap,
+    required int maxPointers,
+  }) {}
+
+  void cancel(RegionPressSession session) {}
+
+  /// The region widget is gone.
+  void detach(RegionPressSession session) {}
+
+  /// Releases everything the behaviour owns. Called once per sequence, from
+  /// the session's end, and safe to call again.
+  void finish(RegionPressSession session) {}
+
+  /// What the region widget draws.
+  RegionPressVisuals get visuals => const RegionPressVisuals();
+}
+
+void _performFeedback(
+  RegionPressSession session,
+  KeyboardFeedbackType type,
+  KeyBinding key,
+) {
+  session.feedback.perform(type, key);
+}
+
+/// Movement, taps and two-finger scrolling of a trackpad.
+class _TrackpadBehaviour extends _RegionPressBehaviour {
+  const _TrackpadBehaviour();
+
+  @override
+  void move(RegionPressSession session, PointerEvent event) {
+    final count = session.pointerCount;
+    if (count >= 2) {
+      // Resting fingers jitter by a pixel or two, so only movement past the
+      // touch slop turns a two-finger tap into a scroll.
+      session.controller.emitRegionEvent(
+        TrackpadScrollEvent(
+          regionId: session.regionId,
+          delta: event.delta / count.toDouble(),
+        ),
+      );
+    } else {
+      session.controller.emitRegionEvent(
+        TrackpadMoveEvent(regionId: session.regionId, delta: event.delta),
+      );
+    }
+  }
+
+  @override
+  void lift(
+    RegionPressSession session, {
+    required bool isTap,
+    required int maxPointers,
+  }) {
+    if (!isTap) return;
+    if (maxPointers == 1) {
+      session.controller.emitRegionEvent(
+        TrackpadTapEvent(regionId: session.regionId),
+      );
+    } else if (maxPointers == 2) {
+      session.controller.emitRegionEvent(
+        TrackpadTwoFingerTapEvent(regionId: session.regionId),
+      );
+    }
+  }
+}
+
+/// A vector from the region's centre, reported as joystick events.
+class _JoystickBehaviour extends _RegionPressBehaviour {
+  _JoystickBehaviour();
+
+  Offset _vector = Offset.zero;
+
+  @override
+  void start(RegionPressSession session, Offset position) {
+    _report(session, _vectorAt(session, position));
+  }
+
+  @override
+  void move(RegionPressSession session, PointerEvent event) {
+    if (event.pointer != session.pointer) return;
+    _report(session, _vectorAt(session, event.position));
+  }
+
+  @override
+  void finish(RegionPressSession session) {
+    _report(session, Offset.zero);
+  }
+
+  Offset _vectorAt(RegionPressSession session, Offset position) {
+    final bounds = session.regionRect;
+    final radius = math.min(bounds.width, bounds.height) / 2;
+    if (radius <= 0) return Offset.zero;
+    var vector = (position - bounds.center) / radius;
+    final length = vector.distance;
+    final deadZone = switch (session.region) {
+      JoystickRegion(:final deadZone) => deadZone,
+      _ => 0.0,
+    };
+    if (length <= deadZone) return Offset.zero;
+    if (length > 1) vector = vector / length;
+    return vector;
+  }
+
+  void _report(RegionPressSession session, Offset vector) {
+    if (vector == _vector) return;
+    _vector = vector;
+    session.controller.emitRegionEvent(
+      JoystickMoveEvent(regionId: session.regionId, vector: vector),
+    );
+    session.requestVisuals();
+  }
+
+  @override
+  RegionPressVisuals get visuals => RegionPressVisuals(vector: _vector);
+}
+
+/// A small stick that types repeating arrows while held.
+class _PointingStickBehaviour extends _RegionPressBehaviour {
+  _PointingStickBehaviour();
+
+  Offset? _downPosition;
+  Offset? _pointerPosition;
+  RegionDirection? _direction;
+  Timer? _timer;
+  int _repeatCount = 0;
+  bool _isDimmed = false;
+
+  PointingStickRegion get _region => _regionOf();
+
+  PointingStickRegion _regionOf() {
+    final session = _session;
+    final region = session?.region;
+    return region is PointingStickRegion ? region : const PointingStickRegion();
+  }
+
+  RegionPressSession? _session;
+
+  @override
+  void start(RegionPressSession session, Offset position) {
+    _session = session;
+    _downPosition = position;
+    _pointerPosition = position;
+    if (!_isDimmed) {
+      _isDimmed = true;
+      session.controller.incrementDimmedPopupCount();
+    }
+  }
+
+  @override
+  void addPointer(RegionPressSession session, int pointer, Offset position) {
+    if (pointer != session.pointer) return;
+    _pointerPosition = position;
+    session.requestVisuals();
+  }
+
+  @override
+  void move(RegionPressSession session, PointerEvent event) {
+    if (event.pointer != session.pointer) return;
+    final down = _downPosition;
+    if (down == null) return;
+    _pointerPosition = event.position;
+    final offset = event.position - down;
+    final distance = offset.distance;
+    final region = _region;
+    final scale = session.scaleFactor;
+    final direction = distance <= region.deadZone * scale
+        ? null
+        : RegionDirection.sectorOf(offset);
+
+    if (direction != _direction) {
+      _direction = direction;
+      _stopRepeat();
+      _repeatCount = 0;
+      if (direction != null) {
+        session.controller.tapKey(direction.binding);
+        _performFeedback(
+          session,
+          KeyboardFeedbackType.press,
+          direction.binding,
+        );
+        _scheduleRepeat(session, distance);
+      }
+    }
+    session.requestVisuals();
+  }
+
+  void _scheduleRepeat(RegionPressSession session, double distance) {
+    final interval = _intervalFor(_region, distance, session.scaleFactor);
+    _timer = Timer(interval, () => _tick(session));
+  }
+
+  void _tick(RegionPressSession session) {
+    final direction = _direction;
+    if (direction == null || session.isEnded) return;
+    session.controller.repeatKey(direction.binding);
+    _repeatCount++;
+    if (_repeatCount % 3 == 0) {
+      _performFeedback(session, KeyboardFeedbackType.repeat, direction.binding);
+    }
+    final position = _pointerPosition;
+    final down = _downPosition;
+    final distance = position == null || down == null
+        ? 0.0
+        : (position - down).distance;
+    _scheduleRepeat(session, distance);
+  }
+
+  static Duration _intervalFor(
+    PointingStickRegion region,
+    double distance,
+    double scale,
+  ) {
+    Duration positive(Duration interval) =>
+        interval > Duration.zero ? interval : const Duration(microseconds: 1);
+    final slow = region.slowDistance * scale;
+    final fast = region.fastDistance * scale;
+    if (distance <= slow) return positive(region.slowInterval);
+    if (distance >= fast) return positive(region.fastInterval);
+    // An invalid option pair in a release build would divide by zero.
+    if (fast <= slow) return positive(region.fastInterval);
+    final t = (distance - slow) / (fast - slow);
+    final micros =
+        region.slowInterval.inMicroseconds +
+        (region.fastInterval.inMicroseconds -
+                region.slowInterval.inMicroseconds) *
+            t;
+    return Duration(microseconds: math.max(1, micros.round()));
+  }
+
+  void _stopRepeat() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  void _releaseDim() {
+    final session = _session;
+    if (!_isDimmed) return;
+    _isDimmed = false;
+    final controller = session?.controller;
+    if (controller == null) return;
+    // A region can be removed while the tree is locked, so the count is
+    // released after the frame, as an alternates popup does.
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => controller.decrementDimmedPopupCount(),
+    );
+  }
+
+  @override
+  void lift(
+    RegionPressSession session, {
+    required bool isTap,
+    required int maxPointers,
+  }) {
+    _stopRepeat();
+    _direction = null;
+  }
+
+  @override
+  void cancel(RegionPressSession session) {
+    _stopRepeat();
+    _direction = null;
+  }
+
+  @override
+  void detach(RegionPressSession session) {
+    _stopRepeat();
+    _releaseDim();
+    _direction = null;
+  }
+
+  @override
+  void finish(RegionPressSession session) {
+    _stopRepeat();
+    _releaseDim();
+    _direction = null;
+    _session = null;
+  }
+
+  @override
+  RegionPressVisuals get visuals =>
+      RegionPressVisuals(direction: _direction, downPosition: _downPosition);
+}
+
+/// Four sectors and an optional centre button, typing repeated arrows.
+class _DPadBehaviour extends _RegionPressBehaviour {
+  _DPadBehaviour();
+
+  RegionDirection? _direction;
+  bool _isCenterPressed = false;
+  KeyRepeatScheduler? _scheduler;
+
+  DPadRegion get _region {
+    final region = _session?.region;
+    return region is DPadRegion ? region : const DPadRegion();
+  }
+
+  RegionPressSession? _session;
+
+  @override
+  void start(RegionPressSession session, Offset position) {
+    _session = session;
+    _update(session, position);
+  }
+
+  @override
+  void addPointer(RegionPressSession session, int pointer, Offset position) {
+    if (pointer != session.pointer) return;
+    _update(session, position);
+  }
+
+  @override
+  void move(RegionPressSession session, PointerEvent event) {
+    if (event.pointer != session.pointer) return;
+    _update(session, event.position);
+  }
+
+  void _update(RegionPressSession session, Offset position) {
+    final region = _region;
+    final bounds = session.regionRect;
+    final radius = math.min(bounds.width, bounds.height) / 2;
+    final offset = position - bounds.center;
+    final inCenter =
+        region.centerAction != null &&
+        radius > 0 &&
+        offset.distance <= region.centerRadius * radius;
+    final direction = inCenter ? null : RegionDirection.sectorOf(offset);
+
+    if (direction == _direction && inCenter == _isCenterPressed) return;
+    _direction = direction;
+    _isCenterPressed = inCenter;
+    _stopRepeat();
+
+    if (direction != null) {
+      session.controller.tapKey(direction.binding);
+      _performFeedback(session, KeyboardFeedbackType.press, direction.binding);
+      _startRepeat(session, direction);
+    }
+    session.requestVisuals();
+  }
+
+  void _startRepeat(RegionPressSession session, RegionDirection direction) {
+    late final KeyRepeatScheduler scheduler;
+    scheduler = KeyRepeatScheduler(session.controller.repeatConfig, () {
+      if (session.isEnded || _direction != direction) return;
+      session.controller.repeatKey(direction.binding);
+      if (scheduler.tickCount % 3 == 0) {
+        _performFeedback(
+          session,
+          KeyboardFeedbackType.repeat,
+          direction.binding,
+        );
+      }
+    });
+    _scheduler = scheduler;
+    scheduler.start();
+  }
+
+  void _stopRepeat() {
+    _scheduler?.stop();
+    _scheduler = null;
+  }
+
+  @override
+  void lift(
+    RegionPressSession session, {
+    required bool isTap,
+    required int maxPointers,
+  }) {
+    _stopRepeat();
+    final action = _region.centerAction;
+    if (_isCenterPressed && action != null) {
+      final key = KeyBinding(action: action, label: action.defaultLabel);
+      session.controller.tapKey(key);
+      _performFeedback(session, KeyboardFeedbackType.press, key);
+    }
+    _direction = null;
+    _isCenterPressed = false;
+  }
+
+  @override
+  void cancel(RegionPressSession session) {
+    _stopRepeat();
+    _direction = null;
+    _isCenterPressed = false;
+  }
+
+  @override
+  void detach(RegionPressSession session) {
+    _stopRepeat();
+    _direction = null;
+    _isCenterPressed = false;
+  }
+
+  @override
+  void finish(RegionPressSession session) {
+    _stopRepeat();
+    _session = null;
+  }
+
+  @override
+  RegionPressVisuals get visuals => RegionPressVisuals(
+    direction: _isCenterPressed ? null : _direction,
+    isCenterPressed: _isCenterPressed,
+  );
+}
+
 /// Everything about one touch sequence on a region, owned by the keyboard.
 ///
 /// It is plain Dart: it holds the region id and controller captured at
@@ -26,16 +511,29 @@ abstract interface class RegionPressHost {
 /// widget only renders it and reports input. When that widget goes away the
 /// session stays with the owner, so the sequence still ends exactly once when
 /// the last pointer lifts or the keyboard is disposed.
+///
+/// The kind-specific part lives in a [_RegionPressBehaviour] chosen once from
+/// the sealed [KeyboardRegion].
 class RegionPressSession {
   /// Creates the sequence started by [pointer] on [regionId].
+  ///
+  /// [regionRect] is the region's bounds in global coordinates, for regions
+  /// that work from their centre. [scaleFactor] is the keyboard's scale, for
+  /// distances that are given in logical pixels.
   RegionPressSession({
     required this.pointer,
     required this.regionId,
     required this.region,
     required this.controller,
     required RegionPressHost host,
-  }) {
-    _host = host;
+    this.regionRect = Rect.zero,
+    this.scaleFactor = 1,
+    this.feedback = KeyboardFeedback.none,
+  }) : // The named parameter is `host`, the private field is `_host`; an
+       // initializing formal would make the parameter private.
+       // ignore: prefer_initializing_formals
+       _host = host,
+       _behaviour = _RegionPressBehaviour.forRegion(region) {
     _pointers.add(pointer);
     _downPositions[pointer] = null;
     _maxPointers = 1;
@@ -53,6 +551,15 @@ class RegionPressSession {
   /// The controller the region reported to at pointer-down.
   final LayeredKeyboardController controller;
 
+  /// The region's bounds in global coordinates at pointer-down.
+  final Rect regionRect;
+
+  /// The keyboard's scale factor at pointer-down.
+  final double scaleFactor;
+
+  /// What responds to the region's touches.
+  final KeyboardFeedback feedback;
+
   /// Lets the owner forget the session after its end.
   void Function(RegionPressSession session)? onRemove;
 
@@ -60,6 +567,7 @@ class RegionPressSession {
   void Function(RegionPressSession session)? onFinished;
 
   RegionPressHost? _host;
+  final _RegionPressBehaviour _behaviour;
   final Set<int> _pointers = {};
   final Map<int, Offset?> _downPositions = {};
   int _maxPointers = 0;
@@ -73,14 +581,24 @@ class RegionPressSession {
   /// Whether the end event was reported.
   bool get isEnded => _ended;
 
+  /// The number of pointers held by the sequence, including the first.
+  int get pointerCount => _pointers.length;
+
   /// The pointers held by the sequence, including the first.
   Set<int> get pointers => Set.unmodifiable(_pointers);
+
+  /// What the region widget draws for this sequence.
+  RegionPressVisuals get visuals => _behaviour.visuals;
+
+  /// Asks the region widget to rebuild for the current [visuals].
+  void requestVisuals() => _updateVisuals();
 
   /// Reports the beginning of the sequence at [position].
   void start(Offset position) {
     if (_ended) return;
     _downPositions[pointer] = position;
     controller.emitRegionEvent(RegionTouchStartEvent(regionId: regionId));
+    _behaviour.start(this, position);
   }
 
   /// Adds a finger that landed on the same region.
@@ -90,6 +608,7 @@ class RegionPressSession {
     if (_ended || !_pointers.add(pointer)) return;
     _downPositions[pointer] = position;
     _maxPointers = math.max(_maxPointers, _pointers.length);
+    _behaviour.addPointer(this, pointer, position);
     _updateVisuals();
   }
 
@@ -99,49 +618,28 @@ class RegionPressSession {
   }
 
   /// Feeds a move of one of the sequence's pointers.
-  ///
-  /// One finger reports its own delta. Two or more report the movement of
-  /// their centroid, so fingers moving together scroll by their common delta.
   void handlePointerMove(PointerEvent event) {
     if (_ended || !_pointers.contains(event.pointer)) return;
     final down = _downPositions[event.pointer];
     if (down != null && (event.position - down).distance > kTouchSlop) {
       _moved = true;
     }
-    final count = _pointers.length;
-    if (count >= 2) {
-      // Resting fingers jitter by a pixel or two, so only movement past the
-      // touch slop above turns a two-finger tap into a scroll.
-      controller.emitRegionEvent(
-        TrackpadScrollEvent(
-          regionId: regionId,
-          delta: event.delta / count.toDouble(),
-        ),
-      );
-    } else {
-      controller.emitRegionEvent(
-        TrackpadMoveEvent(regionId: regionId, delta: event.delta),
-      );
-    }
+    _behaviour.move(this, event);
   }
 
   /// Feeds a lift of one of the sequence's pointers.
   ///
-  /// The last lift reports a tap when the fingers stayed within the touch
-  /// slop, then ends the sequence.
+  /// The last lift reports a tap for a region that has one, then ends the
+  /// sequence.
   void handlePointerUp(PointerEvent event) {
     if (_ended || !_pointers.remove(event.pointer)) return;
     _downPositions.remove(event.pointer);
     if (_pointers.isNotEmpty) return;
-    if (!_moved && !_detached) {
-      if (_maxPointers == 1) {
-        controller.emitRegionEvent(TrackpadTapEvent(regionId: regionId));
-      } else if (_maxPointers == 2) {
-        controller.emitRegionEvent(
-          TrackpadTwoFingerTapEvent(regionId: regionId),
-        );
-      }
-    }
+    _behaviour.lift(
+      this,
+      isTap: !_moved && !_detached,
+      maxPointers: _maxPointers,
+    );
     _finish();
   }
 
@@ -152,16 +650,18 @@ class RegionPressSession {
     if (_ended || !_pointers.remove(event.pointer)) return;
     _downPositions.remove(event.pointer);
     if (_pointers.isNotEmpty) return;
+    _behaviour.cancel(this);
     _finish();
   }
 
   /// The region widget is gone. Keep the sequence for its pointers.
   ///
   /// A sequence whose region disappeared reports no tap when it ends, only its
-  /// end event.
+  /// end event, and releases what the region held.
   void detach() {
     _host = null;
     _detached = true;
+    _behaviour.detach(this);
   }
 
   /// The keyboard is going away: end the sequence after the frame.
@@ -184,6 +684,7 @@ class RegionPressSession {
   void _finish() {
     if (_ended) return;
     _ended = true;
+    _behaviour.finish(this);
     controller.emitRegionEvent(RegionTouchEndEvent(regionId: regionId));
     onRemove?.call(this);
     onFinished?.call(this);
