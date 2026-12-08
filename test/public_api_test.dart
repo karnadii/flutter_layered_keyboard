@@ -41,7 +41,10 @@ void main() {
     addTearDown(controller.dispose);
 
     final widgets = <Widget>[
-      LayeredKeyboard(controller: controller),
+      LayeredKeyboard(
+        controller: controller,
+        panels: {'test': const KeyboardPanel(builder: _buildPanel)},
+      ),
       LayeredKeyboardHost(
         controller: controller,
         theme: KeyboardThemes.gboardLight,
@@ -136,3 +139,7 @@ class _TestWordComposer implements WordComposer {
   @override
   void reset() {}
 }
+
+/// A host-side panel, to show the type is constructible.
+Widget _buildPanel(BuildContext context, KeyboardPanelContext panel) =>
+    const SizedBox.shrink();

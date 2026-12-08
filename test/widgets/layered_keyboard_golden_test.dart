@@ -263,6 +263,7 @@ void main() {
     String? spacebarLabel,
     double? height,
     LayeredKeyboardController? controller,
+    Map<String, KeyboardPanel> panels = const {},
   }) async {
     final c =
         controller ??
@@ -280,6 +281,7 @@ void main() {
                 controller: c,
                 theme: theme,
                 height: height,
+                panels: panels,
                 modifierBar: showModifierBar
                     ? const ModifierIndicatorBar()
                     : null,
@@ -416,6 +418,38 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_arrow_cluster.png'),
+    );
+  });
+
+  testWidgets('open panel with keys below golden', (tester) async {
+    final controller = await pumpKeyboard(
+      tester,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+      panels: {
+        'symbols': KeyboardPanel(
+          keyLayerName: 'default',
+          builder: (context, panel) => ColoredBox(
+            color: panel.theme.backgroundColor,
+            child: Center(
+              child: Text(
+                'Symbols',
+                style: TextStyle(
+                  color: panel.theme.textColor,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      },
+    );
+    controller.openPanel('symbols');
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_panel.png'),
     );
   });
 }
