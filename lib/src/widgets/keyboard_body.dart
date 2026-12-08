@@ -8,9 +8,12 @@ import 'package:flutter/widgets.dart';
 import '../layout/key_geometry.dart';
 import '../layout/key_shape.dart';
 import '../layout/layout_resolver.dart';
+import '../layout/region_geometry.dart';
 import '../models/key_binding.dart';
 import '../models/key_id.dart';
+import '../models/keyboard_region.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_region_surface.dart';
 import 'layered_keyboard_key.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -68,6 +71,27 @@ LayoutMetrics keyboardBodyMetrics({
 /// space of the body layout.
 String _stripBoxId(String id) => 'strip:$id';
 
+/// The child id of the box of region [id].
+///
+/// It is its own type because [KeyId] is an extension type over String: a
+/// region id as a plain String would pass a key type test. Having this type
+/// tells regions, keys and strips apart.
+@immutable
+class _RegionBoxId {
+  const _RegionBoxId(this.id);
+
+  final String id;
+
+  @override
+  bool operator ==(Object other) => other is _RegionBoxId && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(_RegionBoxId, id);
+
+  @override
+  String toString() => 'region:$id';
+}
+
 /// The keys of a keyboard, placed at their resolved rectangles.
 ///
 /// Every key is a [LayoutId] named by its [KeyId], so [KeyboardBodyLayout] can
@@ -84,6 +108,8 @@ class KeyboardBody extends StatelessWidget {
     required this.size,
     required this.geometry,
     required this.definitions,
+    this.regions = const {},
+    this.regionGeometry = const {},
     this.keyBuilder,
     this.strips = const [],
     this.stripControllerFor,
@@ -98,6 +124,12 @@ class KeyboardBody extends StatelessWidget {
 
   /// The key at each slot, by id.
   final Map<KeyId, KeyBinding> definitions;
+
+  /// The behaviour at each region slot, by region id.
+  final Map<String, KeyboardRegion> regions;
+
+  /// Where each region goes, relative to the top-left corner of the key area.
+  final Map<String, RegionGeometry> regionGeometry;
 
   /// Wraps or replaces each key.
   final KeyBuilder? keyBuilder;
@@ -143,6 +175,27 @@ class KeyboardBody extends StatelessWidget {
       ));
     }
 
+    // A region slot without a binding is inert, so it gets no widget and no
+    // place in hit testing.
+    for (final entry in regionGeometry.entries) {
+      final region = regions[entry.key];
+      if (region == null) continue;
+      entries.add((
+        order: entry.value.paintOrder,
+        child: LayoutId(
+          key: ValueKey('region:${entry.key}'),
+          id: _RegionBoxId(entry.key),
+          child: RepaintBoundary(
+            child: KeyboardRegionSurface(
+              regionId: entry.key,
+              region: region,
+              geometry: entry.value,
+            ),
+          ),
+        ),
+      ));
+    }
+
     final topLevel = strips.where((strip) => strip.parentId == null).toList()
       ..sort((a, b) => a.firstFocusOrder.compareTo(b.firstFocusOrder));
     for (final strip in topLevel) {
@@ -173,12 +226,14 @@ class KeyboardBody extends StatelessWidget {
       size: size,
       child: _ShapedCustomMultiChildLayout(
         geometry: geometry,
+        regionGeometry: regionGeometry,
         hitPolicy: hitPolicy,
         stripPaintOrders: {
           for (final strip in topLevel) _stripBoxId(strip.id): strip.paintOrder,
         },
         delegate: KeyboardBodyLayout(
           geometry,
+          regionGeometry: regionGeometry,
           stripViewports: {
             for (final strip in topLevel) strip.id: strip.viewport,
           },
@@ -500,11 +555,18 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
   /// Creates a delegate for [geometry].
   ///
   /// [stripViewports] holds the viewport of each top-level scroll strip, by
-  /// strip id.
-  KeyboardBodyLayout(this.geometry, {this.stripViewports = const {}});
+  /// strip id. [regionGeometry] holds where each region goes, by region id.
+  KeyboardBodyLayout(
+    this.geometry, {
+    this.regionGeometry = const {},
+    this.stripViewports = const {},
+  });
 
   /// Where each key goes.
   final Map<KeyId, KeyGeometry> geometry;
+
+  /// Where each region goes.
+  final Map<String, RegionGeometry> regionGeometry;
 
   /// Where each top-level strip viewport goes, by strip id.
   final Map<String, Rect> stripViewports;
@@ -516,6 +578,13 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
       final hitBounds = entry.value.hitBounds;
       layoutChild(entry.key, BoxConstraints.tight(hitBounds.size));
       positionChild(entry.key, hitBounds.topLeft);
+    }
+    for (final entry in regionGeometry.entries) {
+      final id = _RegionBoxId(entry.key);
+      if (!hasChild(id)) continue;
+      final bounds = entry.value.bounds;
+      layoutChild(id, BoxConstraints.tight(bounds.size));
+      positionChild(id, bounds.topLeft);
     }
     for (final entry in stripViewports.entries) {
       final id = _stripBoxId(entry.key);
@@ -529,6 +598,7 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
   @override
   bool shouldRelayout(KeyboardBodyLayout oldDelegate) =>
       oldDelegate.geometry != geometry ||
+      !mapEquals(oldDelegate.regionGeometry, regionGeometry) ||
       !mapEquals(oldDelegate.stripViewports, stripViewports);
 }
 
@@ -537,12 +607,14 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
   const _ShapedCustomMultiChildLayout({
     required super.delegate,
     required this.geometry,
+    required this.regionGeometry,
     required this.hitPolicy,
     required this.stripPaintOrders,
     super.children,
   });
 
   final Map<KeyId, KeyGeometry> geometry;
+  final Map<String, RegionGeometry> regionGeometry;
   final KeyShapeHitPolicy hitPolicy;
   final Map<String, int> stripPaintOrders;
 
@@ -551,6 +623,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
       _RenderShapedMultiChildLayout(
         delegate: delegate,
         geometry: geometry,
+        regionGeometry: regionGeometry,
         hitPolicy: hitPolicy,
         stripPaintOrders: stripPaintOrders,
       );
@@ -563,6 +636,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
     super.updateRenderObject(context, renderObject);
     (renderObject as _RenderShapedMultiChildLayout)
       ..geometry = geometry
+      ..regionGeometry = regionGeometry
       ..hitPolicy = hitPolicy
       ..stripPaintOrders = stripPaintOrders;
   }
@@ -577,17 +651,22 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
   _RenderShapedMultiChildLayout({
     required super.delegate,
     required this.geometry,
+    required this.regionGeometry,
     required this.hitPolicy,
     required this.stripPaintOrders,
   });
 
   Map<KeyId, KeyGeometry> geometry;
+  Map<String, RegionGeometry> regionGeometry;
   KeyShapeHitPolicy hitPolicy;
   Map<String, int> stripPaintOrders;
 
-  /// The stacking position of [child], a key or a strip box.
+  /// The stacking position of [child], a key, region or strip box.
   int _paintOrderOf(RenderBox child) {
     final id = (child.parentData! as MultiChildLayoutParentData).id;
+    if (id is _RegionBoxId) {
+      return regionGeometry[id.id]?.paintOrder ?? 0;
+    }
     final key = geometry[id];
     return key?.paintOrder ?? stripPaintOrders[id] ?? 0;
   }
@@ -617,57 +696,117 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
 
   @override
   bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
-    final ids = <KeyId>{};
+    final targets =
+        <
+          ({
+            RenderBox child,
+            int index,
+            int paintOrder,
+            Object id,
+            KeyId? keyId,
+            KeyGeometry? key,
+            RegionGeometry? region,
+          })
+        >[];
+    var index = 0;
     for (
       RenderBox? child = firstChild;
       child != null;
       child = childAfter(child)
     ) {
-      // KeyId is an extension type over String, so a type test cannot tell a
-      // key from a strip box; having geometry can.
-      final id = (child.parentData! as MultiChildLayoutParentData).id;
-      if (id is KeyId && geometry.containsKey(id)) ids.add(id);
+      final Object id = (child.parentData! as MultiChildLayoutParentData).id!;
+      if (id is _RegionBoxId) {
+        final region = regionGeometry[id.id];
+        if (region != null) {
+          targets.add((
+            child: child,
+            index: index,
+            paintOrder: region.paintOrder,
+            id: id,
+            keyId: null,
+            key: null,
+            region: region,
+          ));
+        }
+      } else {
+        // KeyId is an extension type over String, so a type test cannot tell a
+        // key from a strip box; having geometry can.
+        final key = id is KeyId ? geometry[id] : null;
+        targets.add((
+          child: child,
+          index: index,
+          paintOrder: key?.paintOrder ?? stripPaintOrders[id] ?? 0,
+          id: id,
+          keyId: key == null ? null : id as KeyId,
+          key: key,
+          region: null,
+        ));
+      }
+      index++;
     }
-    // A scroll strip is one child with its own keys inside; it hit tests them
-    // itself, so a touch in its viewport goes straight to it.
-    for (
-      RenderBox? child = lastChild;
-      child != null;
-      child = childBefore(child)
-    ) {
+    // Topmost first: a free canvas stacks its children by list order, and
+    // regions and keys share one paint order.
+    targets.sort((a, b) {
+      final byPaint = b.paintOrder.compareTo(a.paintOrder);
+      return byPaint != 0 ? byPaint : b.index.compareTo(a.index);
+    });
+
+    for (final target in targets) {
+      final child = target.child;
       final parentData = child.parentData! as MultiChildLayoutParentData;
-      final id = parentData.id;
-      if (id is KeyId && geometry.containsKey(id)) continue;
+      final local = position - parentData.offset;
+      final region = target.region;
+      if (region != null) {
+        if (!region.contains(position)) continue;
+        return child.hitTest(result, position: local);
+      }
+      final key = target.key;
+      if (key != null) {
+        if (!_contains(key, position)) continue;
+        return child.hitTest(
+          result,
+          position: _clampedToChild(local, child.size),
+        );
+      }
+      // A scroll strip is one child with its own keys inside; it hit tests them
+      // itself, so a touch in its viewport goes straight to it.
       if (!(parentData.offset & child.size).contains(position)) continue;
       return result.addWithPaintOffset(
         offset: parentData.offset,
         position: position,
         hitTest: (result, transformed) =>
-            child!.hitTest(result, position: transformed),
+            child.hitTest(result, position: transformed),
       );
     }
-    final target = _targetAt(position, ids);
-    if (target == null) return false;
-    for (
-      RenderBox? child = firstChild;
-      child != null;
-      child = childAfter(child)
-    ) {
+
+    final ids = <KeyId>{
+      for (final target in targets)
+        if (target.keyId != null) target.keyId!,
+    };
+    final targetId = _targetAt(position, ids);
+    if (targetId == null) return false;
+    for (final target in targets) {
+      if (target.keyId != targetId) continue;
+      final child = target.child;
       final parentData = child.parentData! as MultiChildLayoutParentData;
-      if (parentData.id != target) continue;
-      // The nearest key can be a neighbour, and Flutter only hit tests inside
-      // a child's box. Clamping the local position to that box lets the press
-      // start there; the pointer's global position is unchanged, so gestures
-      // still see the real one.
       final local = position - parentData.offset;
-      final clamped = Offset(
-        local.dx.clamp(0.0, math.max(0.0, child.size.width - 0.01)),
-        local.dy.clamp(0.0, math.max(0.0, child.size.height - 0.01)),
+      return child.hitTest(
+        result,
+        position: _clampedToChild(local, child.size),
       );
-      return child.hitTest(result, position: clamped);
     }
     return false;
   }
+
+  /// [local] inside [size], for a child that was chosen from outside its box.
+  ///
+  /// The nearest key can be a neighbour, and Flutter only hit tests inside a
+  /// child's box. Clamping lets the press start there; the pointer's global
+  /// position is unchanged, so gestures still see the real one.
+  static Offset _clampedToChild(Offset local, Size size) => Offset(
+    local.dx.clamp(0.0, math.max(0.0, size.width - 0.01)),
+    local.dy.clamp(0.0, math.max(0.0, size.height - 0.01)),
+  );
 
   /// The key a touch at [position] belongs to, or null for none.
   KeyId? _targetAt(Offset position, Set<KeyId> ids) {

@@ -25,13 +25,8 @@ LayoutMetrics _metrics({
   padding: padding,
 );
 
-LayoutResolution _resolve(
-  LayoutNode root, {
-  LayoutMetrics? metrics,
-}) => resolveLayoutFully(
-  KeyboardLayout('test', root),
-  metrics ?? _metrics(),
-);
+LayoutResolution _resolve(LayoutNode root, {LayoutMetrics? metrics}) =>
+    resolveLayoutFully(KeyboardLayout('test', root), metrics ?? _metrics());
 
 void main() {
   group('RegionSlot resolution', () {
@@ -120,9 +115,7 @@ void main() {
         const KeyboardLayout(
           'test',
           RowNode([LayoutChild.flex(KeySlot(_a), 1)]),
-          pinnedRoot: RowNode([
-            LayoutChild.flex(RegionSlot(_trackpad), 1),
-          ]),
+          pinnedRoot: RowNode([LayoutChild.flex(RegionSlot(_trackpad), 1)]),
         ),
         _metrics(bodyUnits: 2),
       );
@@ -133,10 +126,7 @@ void main() {
     test('keeps the shape for painting and touching', () {
       final resolution = _resolve(
         const RowNode([
-          LayoutChild.flex(
-            RegionSlot(_trackpad, shape: KeyShape.ellipse()),
-            1,
-          ),
+          LayoutChild.flex(RegionSlot(_trackpad, shape: KeyShape.ellipse()), 1),
         ]),
       );
 
@@ -164,9 +154,7 @@ void main() {
           LayoutChild.flex(KeySlot(_a), 1),
           LayoutChild.flex(RegionSlot('two'), 1),
         ]),
-        pinnedRoot: RowNode([
-          LayoutChild.flex(RegionSlot('pinned'), 1),
-        ]),
+        pinnedRoot: RowNode([LayoutChild.flex(RegionSlot('pinned'), 1)]),
       );
 
       expect(layout.regionIds, ['one', 'two', 'pinned']);
@@ -176,9 +164,7 @@ void main() {
       const layout = KeyboardLayout(
         'duplicate',
         RowNode([LayoutChild.flex(RegionSlot(_trackpad), 1)]),
-        pinnedRoot: RowNode([
-          LayoutChild.flex(RegionSlot(_trackpad), 1),
-        ]),
+        pinnedRoot: RowNode([LayoutChild.flex(RegionSlot(_trackpad), 1)]),
       );
 
       expect(
