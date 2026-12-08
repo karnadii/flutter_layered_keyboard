@@ -35,8 +35,10 @@ class KeyboardLayer {
   /// Slots are named by their position, `auto:<row>:<column>` with zero-based
   /// indexes that count gaps, so a transparent key without an id falls
   /// through to the same position of the layer below, as rows did before.
-  /// A [KeyBinding] is one unit wide; [RowSpan] sets another width and
-  /// [RowGap] leaves space with no key.
+  /// A [KeyBinding] is one unit wide; [RowSpan] sets another width,
+  /// [RowSplit] shares one cell between several keys and [RowGap] leaves
+  /// space with no key. The parts of a split are named
+  /// `auto:<row>:<column>:<part>`, so the ids of the other keys do not move.
   ///
   /// The binding's own [KeyBinding.id] is what a transparent key with an id
   /// matches, wherever the layers place it. Rows may repeat an id, such as a
