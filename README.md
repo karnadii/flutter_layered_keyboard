@@ -184,8 +184,8 @@ LayeredKeyboardInput(
 );
 ```
 
-`LayeredKeyboardInput.of(context)` gives `show`, `hide`, `isVisible` and
-`height`.
+`LayeredKeyboardInput.of(context)` gives `show`, `hide`, `isVisible`, `height`
+and `textTarget`.
 
 ## Driving a keyboard yourself
 
@@ -215,16 +215,18 @@ adapters ship:
 - `TextEditingControllerTarget` edits a plain `TextEditingController`.
 - `TextInputClientTarget` edits the focused field of `LayeredKeyboardInput`
   through its `TextInputClient`, so the field's `inputFormatters`, `onChanged`
-  and other callbacks run and its controller is never written directly.
-  `LayeredKeyboardInput.textTargetOf(context)` gives a
-  `ValueListenable<TextTarget?>` that follows focus changes, or null when there
-  is no `LayeredKeyboardInput` above the context.
+  and other callbacks run and its controller is never written directly. The
+  package owns it; get it from the input's handle instead of constructing it.
 
 ```dart
-final target = LayeredKeyboardInput.textTargetOf(context)?.value;
+final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
 target?.setComposing('hello');
 target?.commitText('hello ');
 ```
+
+The handle's `textTarget` is a `ValueListenable<TextTarget?>` that follows
+focus changes. `maybeOf` returns null when there is no `LayeredKeyboardInput`
+above the context.
 
 `TextTargetHints` describes the field: its input type, whether it is obscured,
 whether suggestions may learn from it and whether it wants autocorrect. An
@@ -256,6 +258,9 @@ final shift = composer.shiftFor(
 );
 if (shift != null) keyboardController.setShift(shift);
 ```
+
+Call `composer.dispose()` when you are done with it: it stops listening to the
+target, and a new target ends the old listener on its own.
 
 `TextInputHandler` and `LayeredKeyboardInput` run the same composer: pass the
 handler a `wordComposer:` and it applies to both a plain controller and the
@@ -464,9 +469,42 @@ final keymap = KeyboardKeymap(
 ```
 
 A slot without a binding is empty space. `KeyboardKeymap.bodyUnits` is the
-height of the tallest layout, in row units. `LayeredKeyboardInput` sizes its
-keyboard to it, so switching layers never resizes; `LayeredKeyboard.bodyUnits`
-overrides it.
+height of the tallest layout, in row units, pinned rows included.
+`LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
+resizes; `LayeredKeyboard.bodyUnits` overrides it.
+
+### Pinned rows
+
+Action rows can stay at the bottom while the key grid above them scrolls.
+Pass `pinnedRowCount` to `KeyboardLayer.rows`, or `pinnedRoot` to a
+`KeyboardLayout` you write yourself:
+
+```dart
+final mathLayers = KeyboardKeymap(
+  name: 'math',
+  defaultLayerName: 'symbols',
+  layers: {
+    'symbols': KeyboardLayer.rows('symbols', [
+      [KeyBinding.char('1'), KeyBinding.char('2')],
+      [KeyBinding.char('+'), KeyBinding.char('-')],
+      // Stays at the bottom while the rows above scroll.
+      [KeyBinding.backspace(), KeyBinding.enter()],
+    ], pinnedRowCount: 1),
+  },
+);
+```
+
+Give `LayeredKeyboard` a height smaller than the rows and the grid scrolls in
+the space that is left, keeping its natural key height instead of shrinking.
+The pinned rows share the layer's bindings, scaled theme, feedback, focus
+order, press previews and alternates popups with the grid. A drag that scrolls
+types nothing, and only the finger that scrolls gives up its press, at once:
+its key stops looking pressed and a held layer pops without waiting for the
+lift. A key held by another finger, in a pinned row or elsewhere in the grid,
+keeps working. A tap, long press, key repeat and the spacebar trackpad still
+work. A held key in the grid keeps working when the layer gains or loses pinned
+rows, or the grid starts or stops scrolling. A key that moves between the grid
+and the pinned rows stops repeating and does not tap, and is released when the finger lifts.
 
 ## Toolbar
 
@@ -528,7 +566,9 @@ final adjusted = KeyboardThemes.gboardLight.copyWith(
 `KeyboardThemes` has `gboardLight`, `gboardDark`, `iosLight`, `iosDark`,
 `materialLight`, `materialDark`, `windowsLight`, `windowsDark` and
 `forPlatform`. `KeyboardTheme.fromPalette` takes your own surface and accent
-colors. One key can differ from the rest with `KeyBinding.themeOverride`.
+colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
+with `LayeredKeyboardKey.theme` when you build the key yourself; both are
+scaled to the keyboard width the way the keyboard theme is.
 
 ## Haptics and sound
 
@@ -616,6 +656,17 @@ LayeredKeyboardHost(
       ],
     ),
   ),
+);
+```
+
+Hosted keys share the controller's pressed state. `pressedKeys` is a read-only
+`ValueListenable<Set<KeyBinding>>` of the keys that are down, so a custom
+header or a row of your own can mirror the grid:
+
+```dart
+ValueListenableBuilder<Set<KeyBinding>>(
+  valueListenable: keyboard.pressedKeys,
+  builder: (context, pressed, _) => Text('${pressed.length} down'),
 );
 ```
 

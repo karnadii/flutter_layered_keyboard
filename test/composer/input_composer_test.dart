@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../input/fake_text_target.dart';
+
 LayeredKeyboardEvent keyEvent(
   KeyboardAction action, {
   String? character,
@@ -467,6 +469,30 @@ void main() {
       start(wordComposer: words..consume = true);
       composer.handle(char('a'), target);
       expect(controller.text, 'ab');
+    });
+  });
+
+  group('target listener', () {
+    test('dispose cancels the external changes listener', () {
+      final target = FakeTextTarget();
+      final composer = InputComposer();
+      composer.handle(char('a'), target);
+      expect(target.hasExternalListener, isTrue);
+
+      composer.dispose();
+
+      expect(target.hasExternalListener, isFalse);
+    });
+
+    test('a new target ends the old listener', () {
+      final first = FakeTextTarget();
+      final second = FakeTextTarget();
+      final composer = InputComposer();
+      composer.handle(char('a'), first);
+      composer.handle(char('b'), second);
+
+      expect(first.hasExternalListener, isFalse);
+      expect(second.hasExternalListener, isTrue);
     });
   });
 }

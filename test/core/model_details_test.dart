@@ -256,6 +256,21 @@ void main() {
       );
       expect(a, isNot('not a layer'));
     });
+
+    test('copyWith keeps the rows layout only for its own id', () {
+      final layer = KeyboardLayer.rows('a', [
+        [const KeyBinding(action: KeyboardAction.character('x'))],
+      ]);
+      expect(layer.layout, isNotNull);
+      expect(layer.copyWith().layout, same(layer.layout));
+      expect(layer.copyWith(name: 'b').layout, same(layer.layout));
+      expect(layer.copyWith(layoutId: 'a').layout, same(layer.layout));
+      expect(
+        layer.copyWith(layoutId: 'other').layout,
+        isNull,
+        reason: 'a layout belongs to the id it was built for',
+      );
+    });
   });
 
   group('LayeredKeyboardEvent', () {

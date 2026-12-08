@@ -19,6 +19,15 @@ void main() {
     );
     const span = RowSpan(key, 2);
     const rowGap = RowGap();
+    const pinnedLayout = KeyboardLayout(
+      'pinned',
+      ColumnNode([LayoutChild.flex(KeySlot(KeyId('a')), 1)]),
+      pinnedRoot: RowNode([LayoutChild.flex(KeySlot(KeyId('pinned')), 1)]),
+    );
+    final pinnedLayer = KeyboardLayer.rows('pinned', [
+      [key],
+      [key],
+    ], pinnedRowCount: 1);
     final controller = LayeredKeyboardController(
       keymap: UsEnKeymap.defaultKeymap,
     );
@@ -57,12 +66,16 @@ void main() {
 
     expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
+    expect(controller.pressedKeys.value, isEmpty);
+    expect(() => controller.pressedKeys.value.add(key), throwsUnsupportedError);
     expect(const KeyId('space'), const KeyId('space'));
     expect(layout.keyIds, [const KeyId('a')]);
     expect(layout.intrinsicUnits, 2);
     expect(geometry.focusOrder, 0);
     expect(span.flex, 2);
     expect(rowGap.flex, 1);
+    expect(pinnedLayout.pinnedUnits, 1);
+    expect(pinnedLayer.layout!.pinnedUnits, 1);
     expect(target.value.text, 'a');
     expect(target.hints, const TextTargetHints());
     expect(

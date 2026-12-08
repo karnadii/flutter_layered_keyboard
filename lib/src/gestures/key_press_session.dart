@@ -138,6 +138,7 @@ class KeyPressSession {
   Duration? _lastMoveTimestamp;
 
   bool _pressInvalidated = false;
+  bool _suppressedByScroll = false;
   Offset? _pressStartPosition;
   bool _movedBeyondSlop = false;
 
@@ -216,6 +217,7 @@ class KeyPressSession {
     _cancelHoldTapTimer();
     _holdTapActivated = false;
     _pressInvalidated = false;
+    _suppressedByScroll = false;
     _keyUpEmitted = false;
     _deferredReleasePending = false;
     _pressStartPosition = position;
@@ -260,6 +262,8 @@ class KeyPressSession {
     // Without a key there is nothing to drag off or slide along: the press
     // only waits for its lift.
     if (!_isPressed || _host == null) return;
+    // A scroll owns this drag now: no swiping, trackpad or drag-off.
+    if (_suppressedByScroll) return;
 
     final start = _pressStartPosition;
     if (start != null && (event.position - start).distance > kTouchSlop) {
@@ -434,6 +438,40 @@ class KeyPressSession {
       host?.hideAlternatePopup(owner);
     });
     _host?.updateVisuals();
+  }
+
+  /// A scroll took over the pointer: stop what this press would type.
+  ///
+  /// The press is released now, so its key leaves `pressedKeys`, stops looking
+  /// pressed and gives back a held layer or modifier without waiting for the
+  /// finger. The session is finished, so the lift does not release it again:
+  /// one `keyDown` still gets exactly one `keyUp`.
+  void cancelForScroll() {
+    if (_keyUpEmitted || _suppressedByScroll) return;
+    _suppressedByScroll = true;
+    _suppressNextTap = true;
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _removeAlternatePopup();
+    _host?.removePressPopup();
+    _isLongPressing = false;
+    _highlightedAlternateIndex = -1;
+    if (_isSpacebarTrackpad) {
+      _isSpacebarTrackpad = false;
+      _spacebarTracker.reset();
+      _lastMoveTimestamp = null;
+    }
+    if (_backspaceTracker.isActivated) _backspaceTracker.reset();
+    if (_holdTapActivated) {
+      _holdTapActivated = false;
+      final action = definition.action;
+      if (action is HoldTapAction) {
+        controller.releaseHold(definition, action.hold);
+      }
+    }
+    _isPressed = false;
+    _host?.updateVisuals();
+    _releaseOnce(force: true);
   }
 
   /// The key widget is gone. Stop its timers and popup, keep the release.

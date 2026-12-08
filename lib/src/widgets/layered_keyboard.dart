@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -7,7 +8,6 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../layout/layout_geometry_cache.dart';
-import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
 import '../popup/popup_overlay_manager.dart';
@@ -130,7 +130,7 @@ class LayeredKeyboard extends StatefulWidget {
   /// Whether keys show their corner hints.
   final bool showKeyHints;
 
-  /// Whether [KeyBinding.caption] is drawn under key labels, where a key
+  /// Whether `KeyBinding.caption` is drawn under key labels, where a key
   /// has room for it.
   final bool showKeyCaptions;
 
@@ -194,9 +194,6 @@ class LayeredKeyboard extends StatefulWidget {
 
 class _LayeredKeyboardState extends State<LayeredKeyboard>
     with SingleTickerProviderStateMixin {
-  final ValueNotifier<Set<KeyBinding>> _pressedKeysNotifier =
-      ValueNotifier<Set<KeyBinding>>(Set<KeyBinding>.identity());
-
   final GlobalKey<PopupOverlayManagerState> _popupManagerKey =
       GlobalKey<PopupOverlayManagerState>();
 
@@ -218,6 +215,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   /// The keyboard-level owner of pointer bindings, shared by every key below.
   final KeyPressOwner _keyPressOwner = KeyPressOwner();
+
+  /// Where each pointer down in the scrolling key area is, by pointer.
+  ///
+  /// The scroll notification names no pointer, so a drag is matched to its
+  /// pointer by position. Only pointers that started in the grid are here: a
+  /// press in a pinned row is never part of the scroll.
+  final Map<int, Offset> _gridPointerPositions = {};
 
   @override
   void initState() {
@@ -302,7 +306,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
       widget.controller.addListener(_onControllerChanged);
       widget.controller.addKeyEventListener(_handleKeyEvent);
-      _pressedKeysNotifier.value = Set<KeyBinding>.identity();
       _syncControllerSnapshot();
     }
     if (oldWidget.animationCurve != widget.animationCurve) {
@@ -323,8 +326,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _visibilityAnimation.dispose();
     _animationController.dispose();
     _focusNode.dispose();
-    _pressedKeysNotifier.dispose();
     _keyPressOwner.dispose();
+    _gridPointerPositions.clear();
     super.dispose();
   }
 
@@ -427,20 +430,25 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
             event.type == LayeredKeyboardEventType.keyRepeat)) {
       _revealCursor();
     }
-    final pressed = _pressedKeysNotifier.value;
-    if (event.type == LayeredKeyboardEventType.keyDown) {
-      if (!pressed.contains(event.key)) {
-        _pressedKeysNotifier.value = Set<KeyBinding>.identity()
-          ..addAll(pressed)
-          ..add(event.key);
-      }
-    } else if (event.type == LayeredKeyboardEventType.keyUp) {
-      if (pressed.contains(event.key)) {
-        _pressedKeysNotifier.value = Set<KeyBinding>.identity()
-          ..addAll(pressed)
-          ..remove(event.key);
+  }
+
+  /// The pointer down in the scrolling grid at [position], if any.
+  ///
+  /// A drag start names no pointer, only where it started. The tracking
+  /// listener has already seen the same event, so the positions match;
+  /// touch slop covers any rounding between the two.
+  int? _gridPointerAt(Offset position) {
+    int? nearest;
+    var best = double.infinity;
+    for (final entry in _gridPointerPositions.entries) {
+      final distance = (entry.value - position).distance;
+      if (distance == 0) return entry.key;
+      if (distance < best) {
+        best = distance;
+        nearest = entry.key;
       }
     }
+    return best <= kTouchSlop ? nearest : null;
   }
 
   Color _getTonalColor(Color base) {
@@ -577,15 +585,95 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                 : null,
                             bodyUnits: bodyUnits,
                           );
-                          final resolution = _geometryCache.resolve(
-                            layout!,
+                          final definitions = layer.bindings;
+                          final currentLayout = layout!;
+                          final split = _geometryCache.resolveSplit(
+                            currentLayout,
                             metrics,
                           );
-                          return KeyboardBody(
-                            size: resolution.size,
-                            geometry: resolution.geometry,
-                            definitions: layer.bindings,
-                            keyBuilder: widget.keyBuilder,
+                          final bool canScroll =
+                              split.scrolling.size.height >
+                              split.scrollingViewportHeight;
+                          // A key's widget must survive a change of pinned rows
+                          // or of whether the grid fits, or a press under it is
+                          // lost. Every layer therefore builds the same tree;
+                          // only the physics and the sizes differ.
+                          final scrolling =
+                              NotificationListener<ScrollNotification>(
+                                onNotification: (notification) {
+                                  if (notification is ScrollStartNotification) {
+                                    final details = notification.dragDetails;
+                                    if (details != null &&
+                                        notification.metrics.maxScrollExtent >
+                                            0) {
+                                      final pointer = _gridPointerAt(
+                                        details.globalPosition,
+                                      );
+                                      if (pointer != null) {
+                                        _keyPressOwner.cancelForScroll(pointer);
+                                      }
+                                    }
+                                  }
+                                  // The keyboard's scrolling is private: a
+                                  // host scroll view must not dismiss its
+                                  // field or react to it.
+                                  return true;
+                                },
+                                child: SingleChildScrollView(
+                                  primary: false,
+                                  physics: canScroll
+                                      ? null
+                                      : const NeverScrollableScrollPhysics(),
+                                  child: Listener(
+                                    behavior: HitTestBehavior.translucent,
+                                    onPointerDown: (event) =>
+                                        _gridPointerPositions[event.pointer] =
+                                            event.position,
+                                    onPointerMove: (event) =>
+                                        _gridPointerPositions[event.pointer] =
+                                            event.position,
+                                    onPointerUp: (event) =>
+                                        _gridPointerPositions.remove(
+                                          event.pointer,
+                                        ),
+                                    onPointerCancel: (event) =>
+                                        _gridPointerPositions.remove(
+                                          event.pointer,
+                                        ),
+                                    child: KeyboardBody(
+                                      size: split.scrolling.size,
+                                      geometry: split.scrolling.geometry,
+                                      definitions: definitions,
+                                      keyBuilder: widget.keyBuilder,
+                                    ),
+                                  ),
+                                ),
+                              );
+                          return Padding(
+                            padding: EdgeInsets.only(
+                              top: currentLayout.pinnedUnits > 0
+                                  ? metrics.padding.top
+                                  : 0,
+                              bottom: currentLayout.pinnedUnits > 0
+                                  ? metrics.padding.bottom
+                                  : 0,
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                SizedBox(
+                                  height: split.scrollingViewportHeight,
+                                  child: scrolling,
+                                ),
+                                if (split.pinned.size.height > 0)
+                                  KeyboardBody(
+                                    size: split.pinned.size,
+                                    geometry: split.pinned.geometry,
+                                    definitions: definitions,
+                                    keyBuilder: widget.keyBuilder,
+                                  ),
+                              ],
+                            ),
                           );
                         },
                       );
@@ -601,9 +689,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           child: FocusTraversalGroup(
                             child: Listener(
                               onPointerMove: _keyPressOwner.handlePointerMove,
-                              onPointerUp: _keyPressOwner.handlePointerUp,
-                              onPointerCancel:
-                                  _keyPressOwner.handlePointerCancel,
+                              onPointerUp: (event) {
+                                _gridPointerPositions.remove(event.pointer);
+                                _keyPressOwner.handlePointerUp(event);
+                              },
+                              onPointerCancel: (event) {
+                                _gridPointerPositions.remove(event.pointer);
+                                _keyPressOwner.handlePointerCancel(event);
+                              },
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -633,7 +726,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         enableFocusNavigation: widget.enableFocusNavigation,
                         scaleFactor: scaleFactor,
                         pressPopupBuilder: widget.pressPopupBuilder,
-                        pressedKeys: _pressedKeysNotifier,
+                        pressedKeys: widget.controller.pressedKeys,
                         semanticLabelBuilder: widget.semanticLabelBuilder,
                         enableSpacebarTrackpad: widget.enableSpacebarTrackpad,
                         enableKeyPressAnimation: widget.enableKeyPressAnimation,

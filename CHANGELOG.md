@@ -6,6 +6,8 @@ changes.
 
 ### Breaking changes
 
+**`LayeredKeyboardKey.theme` is scaled by the keyboard.** A per-key theme now has its spacing and elevation scaled by the scope's scale factor, exactly like `KeyBinding.themeOverride`, instead of being used as given. A host that pre-scaled it would scale it twice: pass the theme as written at scale 1. The scope's own theme is left as is, since it already carries the scale. `KeyBinding.themeOverride` still wins when both are set.
+
 **`KeyDefinition` is now `KeyBinding`, and key size moved to the layout.**
 `KeyBinding` has no `flex`, no `spacer` constructor, and there is no
 `SpacerAction` or `KeyRole.spacer`. A plain `KeyBinding` is one unit wide;
@@ -63,7 +65,9 @@ final keymap = KeyboardKeymap(
 
 Rows are built at run time, so `KeyboardLayer.rows` cannot be `const`, and
 built-in keymaps such as `UsEnKeymap.defaultKeymap` are `final`, not `const`.
-Remove `const` from expressions that use them.
+Remove `const` from expressions that use them. The layout a rows layer builds
+stays internal: `KeyboardLayer` takes only `layoutId` and `bindings`, and
+`KeyboardKeymap` collects the built layout.
 
 **Transparent keys fall through by id.** A transparent key finds the key at
 the same slot id in the layer below, or the key named by its `KeyBinding.id`
@@ -97,9 +101,13 @@ a field, supply a keymap in `LayeredKeyboardInputOptions`.
   input type, obscurity, learning and autocorrect flags. `TextEditingControllerTarget`
   edits a plain `TextEditingController`; `TextInputClientTarget` edits the
   focused field of `LayeredKeyboardInput` through its `TextInputClient`, so the
-  field's formatters and callbacks run. `LayeredKeyboardInput.textTargetOf`
-  returns a `ValueListenable<TextTarget?>?` that follows focus, or null when
-  there is no `LayeredKeyboardInput` above the context.
+  field's formatters and callbacks run. The input's handle exposes the focused
+  target with `textTarget`, a `ValueListenable<TextTarget?>` that follows
+  focus; `LayeredKeyboardInput.maybeOf(context)?.textTarget` reads it, and
+  `maybeOf` is null when there is no input above the context. The package owns
+  the focused-field target, so hosts get it from there instead of constructing
+  it. Learning is reported as allowed only when the field is not obscured and
+  the platform may personalize the IME.
 - Text edits adjust the composing range instead of always clearing it: they
   shift it, or clear it only when the edit overlaps it. Ranges are UTF-16
   offsets, and text-counting operations such as `deleteSurrounding` count
@@ -109,6 +117,8 @@ a field, supply a keymap in `LayeredKeyboardInputOptions`.
   period and hints when Shift should be on. `TextInputHandler` and
   `LayeredKeyboardInput` run the same pipeline, and text edits from one key
   reach the field as one batched update, so formatters and callbacks run once.
+  `dispose()` stops its listener on the target; switching target does that on
+  its own.
 - `WordComposer`, a pluggable word stage for `InputComposer` and
   `TextInputHandler` (`wordComposer:`). The pipeline only calls it for fields
   that allow word work and resets it when a word ends, so a host can add a
@@ -128,12 +138,29 @@ a field, supply a keymap in `LayeredKeyboardInputOptions`.
   pressed, across layer, keymap and layout changes, and gets exactly one
   release. A relayout under a held finger no longer cancels the press, and a
   key that disappears while held is released when the finger lifts, so a held
-  modifier stays held until then.
+  modifier stays held until then. A drag that takes over the pointer as a
+  scroll releases its press at once instead, so the key and a held layer do not
+  wait for the lift.
+- `LayeredKeyboardController.pressedKeys` is a read-only
+  `ValueListenable<Set<KeyBinding>>` of the keys that are down. It follows
+  touches, focus activation, semantics and direct calls, and standalone
+  `LayeredKeyboardKey`s under `LayeredKeyboardHost` share it with the keyboard.
+- Pinned rows: `KeyboardLayer.rows(..., pinnedRowCount: n)`, or
+  `pinnedRoot` on a `KeyboardLayout`, keeps rows fixed below a key grid that
+  scrolls when the keyboard is too short. Pinned rows share the controller,
+  theme scaling, feedback, focus navigation, press previews and alternates
+  popups with the grid; a drag that scrolls types nothing, while taps, long
+  presses, key repeat and the spacebar trackpad still work. A held key in the
+  grid keeps working when the layer gains or loses pinned rows, or the grid
+  starts or stops scrolling. A key that moves between the grid and the pinned
+  rows stops repeating and does not tap, and is released when the finger lifts.
 - Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
   shown as text.
 
 ### Fixes
 
+- A select key (Enter, Space or Select) pressed with focus navigation taps and releases the key it was pressed on. Moving focus or unfocusing before the key is lifted no longer types the newly focused key or leaves the old one pressed; a key whose widget is removed or replaced is released without a tap.
+- Scrolling inside the keyboard no longer reaches a host scroll view, so it cannot dismiss the text field or trigger other host scroll behaviour.
 - Showing a password no longer changes the keymap, layer or keyboard height.
 - Switching back from the device keyboard waits for its viewport inset to
   clear, so the app keyboard is laid out against the restored viewport instead

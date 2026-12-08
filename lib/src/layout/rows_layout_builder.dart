@@ -43,9 +43,25 @@ class RowsLayout {
 /// that count gaps. A transparent key without an id therefore falls through to
 /// the same position of the layer below. A binding's own [KeyBinding.id] is
 /// matched separately, so shared ids still carry across layouts.
-RowsLayout buildRowsLayout(String id, List<List<RowItem>> rows) {
+///
+/// [pinnedRowCount] moves the last rows into [KeyboardLayout.pinnedRoot], where
+/// they keep their natural height below the scrolling area. Their slot ids keep
+/// the row numbers of the whole layer.
+RowsLayout buildRowsLayout(
+  String id,
+  List<List<RowItem>> rows, {
+  int pinnedRowCount = 0,
+}) {
+  RangeError.checkValueInInterval(
+    pinnedRowCount,
+    0,
+    rows.length,
+    'pinnedRowCount',
+  );
+  final pinnedStart = rows.length - pinnedRowCount;
   final bindings = <KeyId, KeyBinding>{};
   final rowNodes = <LayoutChild>[];
+  final pinnedNodes = <LayoutChild>[];
   for (var row = 0; row < rows.length; row++) {
     final children = <LayoutChild>[];
     for (var column = 0; column < rows[row].length; column++) {
@@ -63,17 +79,27 @@ RowsLayout buildRowsLayout(String id, List<List<RowItem>> rows) {
           children.add(LayoutChild.flex(KeySlot(keyId), 1));
       }
     }
-    rowNodes.add(LayoutChild.flex(RowNode(children), 1));
+    (row < pinnedStart ? rowNodes : pinnedNodes).add(
+      LayoutChild.flex(RowNode(children), 1),
+    );
   }
 
   return RowsLayout(
-    layout: KeyboardLayout.validated(id, ColumnNode(rowNodes)),
+    layout: KeyboardLayout.validated(
+      id,
+      ColumnNode(rowNodes),
+      pinnedRoot: pinnedRowCount == 0 ? null : ColumnNode(pinnedNodes),
+    ),
     bindings: Map<KeyId, KeyBinding>.unmodifiable(bindings),
   );
 }
 
 /// Builds a [KeyboardLayout] from rows of keys.
 ///
-/// See [buildRowsLayout] for the ids it gives the slots.
-KeyboardLayout layoutFromRows(String id, List<List<RowItem>> rows) =>
-    buildRowsLayout(id, rows).layout;
+/// See [buildRowsLayout] for the ids it gives the slots and what
+/// [pinnedRowCount] does.
+KeyboardLayout layoutFromRows(
+  String id,
+  List<List<RowItem>> rows, {
+  int pinnedRowCount = 0,
+}) => buildRowsLayout(id, rows, pinnedRowCount: pinnedRowCount).layout;

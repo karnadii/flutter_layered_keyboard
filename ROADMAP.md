@@ -23,6 +23,9 @@ In 0.2.0:
 - Key ids, with transparent keys falling through by id.
 - Touch ownership at the keyboard level: one release per pointer, across
   layer, keymap and layout changes.
+- A read-only pressed-key set on the controller, shared by the keyboard and
+  hosted standalone keys.
+- Pinned action rows below a vertically scrolling key grid.
 - `TextTarget` and its adapters, `InputComposer` and `WordComposer`.
 - Built-in layouts chosen from the field type, with a replaceable resolver slot
   for each one.
