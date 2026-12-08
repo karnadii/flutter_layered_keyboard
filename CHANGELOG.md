@@ -2,6 +2,17 @@
 
 ### Added
 
+- Panels, the host for emoji, GIF, symbol and other non-layer widgets.
+  `LayeredKeyboard.panels` declares them by id and the controller keeps the
+  open stack: `openPanel`, `closePanel` pops one and `closeAllPanels` clears it,
+  with `panelStack` and `topPanelId` to read it. Keys and toolbar items use
+  `KeyboardAction.openPanel(id)` and `KeyboardAction.closePanel()`. A panel
+  takes the key area below the toolbar and the keyboard keeps its height; it
+  may keep the toolbar (`KeyboardPanel.keepsToolbar`) or share the area with a
+  key layer (`KeyboardPanel.keyLayerName`). `KeyboardPanelContext` redirects
+  key events to a panel's own `TextTarget`, such as a search box, while the
+  focused field keeps focus, and back closes the top panel before the keyboard.
+  Assigning another keymap closes every panel.
 - `CanvasNode`: free placement on a canvas of units. `PlacedChild` puts any
   node at x, y, width and height, for gamepad-style layouts and anything else
   that does not sit on a grid. The canvas fills its slot, keeping its aspect
