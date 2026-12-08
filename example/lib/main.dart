@@ -718,34 +718,21 @@ const _gamepadLayout = KeyboardLayout(
         width: 2.0,
         height: 1.2,
       ),
-      // D-pad cluster on the left.
+      // A joystick above the D-pad.
       PlacedChild(
-        KeySlot(KeyId('up'), shape: KeyShape.roundedRectangle()),
-        x: 1.2,
-        y: 2.4,
-        width: 1,
-        height: 1,
+        RegionSlot('joystick', shape: KeyShape.ellipse()),
+        x: 0.3,
+        y: 1.3,
+        width: 2.4,
+        height: 1.0,
       ),
+      // D-pad region on the left.
       PlacedChild(
-        KeySlot(KeyId('left'), shape: KeyShape.roundedRectangle()),
+        RegionSlot('dpad', shape: KeyShape.roundedRectangle(radius: 0.12)),
         x: 0.2,
-        y: 3.4,
-        width: 1,
-        height: 1,
-      ),
-      PlacedChild(
-        KeySlot(KeyId('right'), shape: KeyShape.roundedRectangle()),
-        x: 2.2,
-        y: 3.4,
-        width: 1,
-        height: 1,
-      ),
-      PlacedChild(
-        KeySlot(KeyId('down'), shape: KeyShape.roundedRectangle()),
-        x: 1.2,
-        y: 4.4,
-        width: 1,
-        height: 1,
+        y: 2.4,
+        width: 3,
+        height: 3,
       ),
       // Start and Select pills between the clusters.
       PlacedChild(
@@ -806,22 +793,6 @@ final _gamepadKeymap = KeyboardKeymap(
       bindings: {
         const KeyId('l1'): KeyBinding.char('q', label: 'L1'),
         const KeyId('r1'): KeyBinding.char('e', label: 'R1'),
-        const KeyId('up'): KeyBinding(
-          action: KeyboardAction.arrowUp(),
-          label: '↑',
-        ),
-        const KeyId('left'): KeyBinding(
-          action: KeyboardAction.arrowLeft(),
-          label: '←',
-        ),
-        const KeyId('right'): KeyBinding(
-          action: KeyboardAction.arrowRight(),
-          label: '→',
-        ),
-        const KeyId('down'): KeyBinding(
-          action: KeyboardAction.arrowDown(),
-          label: '↓',
-        ),
         const KeyId('y'): KeyBinding.char('y', label: 'Y'),
         const KeyId('x'): KeyBinding.char('x', label: 'X'),
         const KeyId('b'): KeyBinding.char('b', label: 'B'),
@@ -837,13 +808,20 @@ final _gamepadKeymap = KeyboardKeymap(
           role: KeyRole.primary,
         ),
       },
-      regions: const {'trackpad': TrackpadRegion(semanticLabel: 'Touch pad')},
+      regions: const {
+        'trackpad': TrackpadRegion(semanticLabel: 'Touch pad'),
+        'joystick': JoystickRegion(semanticLabel: 'Stick'),
+        'dpad': DPadRegion(
+          centerAction: KeyboardAction.enter(),
+          semanticLabel: 'Direction pad',
+        ),
+      },
     ),
   },
 );
 
-/// A gamepad of a D-pad, round face buttons and pill Start/Select, placed
-/// freely on a canvas.
+/// A gamepad of a D-pad region, a joystick, round face buttons and pill
+/// Start/Select, placed freely on a canvas.
 class _GamepadTab extends StatefulWidget {
   const _GamepadTab();
 
@@ -853,6 +831,7 @@ class _GamepadTab extends StatefulWidget {
 
 class _GamepadTabState extends State<_GamepadTab> {
   final ValueNotifier<String> _last = ValueNotifier('Press a face button');
+  final ValueNotifier<Offset> _stickVector = ValueNotifier(Offset.zero);
   late final LayeredKeyboardController _controller;
 
   @override
@@ -868,8 +847,11 @@ class _GamepadTabState extends State<_GamepadTab> {
     _controller.addRegionEventListener(_onRegionEvent);
   }
 
-  /// Shows what the trackpad reports, so its events are visible.
+  /// Shows what the regions report, so their events are visible.
   void _onRegionEvent(KeyboardRegionEvent event) {
+    if (event case JoystickMoveEvent(:final vector)) {
+      _stickVector.value = vector;
+    }
     _last.value = switch (event) {
       RegionTouchStartEvent() => 'Touch',
       RegionTouchEndEvent() => 'Touch ended',
@@ -879,6 +861,9 @@ class _GamepadTabState extends State<_GamepadTab> {
         'Scroll ${delta.dx.toStringAsFixed(0)}, ${delta.dy.toStringAsFixed(0)}',
       TrackpadTapEvent() => 'Tap',
       TrackpadTwoFingerTapEvent() => 'Two-finger tap',
+      JoystickMoveEvent(:final vector) =>
+        'Stick ${vector.dx.toStringAsFixed(2)}, '
+            '${vector.dy.toStringAsFixed(2)}',
     };
   }
 
@@ -887,6 +872,7 @@ class _GamepadTabState extends State<_GamepadTab> {
     _controller.removeRegionEventListener(_onRegionEvent);
     _controller.dispose();
     _last.dispose();
+    _stickVector.dispose();
     super.dispose();
   }
 
@@ -901,12 +887,26 @@ class _GamepadTabState extends State<_GamepadTab> {
       children: [
         Expanded(
           child: Center(
-            child: ValueListenableBuilder<String>(
-              valueListenable: _last,
-              builder: (context, value, _) => Text(
-                value,
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ValueListenableBuilder<String>(
+                  valueListenable: _last,
+                  builder: (context, value, _) => Text(
+                    value,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ValueListenableBuilder<Offset>(
+                  valueListenable: _stickVector,
+                  builder: (context, vector, _) => Text(
+                    'Stick ${vector.dx.toStringAsFixed(2)}, '
+                    '${vector.dy.toStringAsFixed(2)}',
+                    style: Theme.of(context).textTheme.bodyLarge,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

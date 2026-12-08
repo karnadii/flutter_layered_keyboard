@@ -3,6 +3,7 @@
 ### Added
 
 - Touch regions. `RegionSlot` places a non-key touch area in a layout, with an optional shape, and `KeyboardLayer.regions` binds behaviour to it by id. `TrackpadRegion` reports movement, taps, two-finger taps and two-finger scrolling through `LayeredKeyboardController.addRegionEventListener`, as a sealed `KeyboardRegionEvent` hierarchy. A pointer that lands on a region never types a key; a region takes no focus and a region slot without a binding is inert. Region ids are unique, must not equal a key id, and a region cannot sit inside a scroll strip. Region surfaces are styled by the new `KeyboardRegionTheme`.
+- More region kinds. `JoystickRegion` reports a vector from its centre, normalised to the inscribed circle, clamped to length 1 and zeroed inside a dead zone, as `JoystickMoveEvent`; it springs back to zero on release. `PointingStickRegion` dims the keys and shows a round arrow pad while held, typing repeating arrows that get faster the further the finger moves. `DPadRegion` has four arrow sectors and an optional centre action, repeating with the keyboard's key repeat timing and switching direction at once. All region kinds keep one start and one end per touch sequence, survive widget removal mid-touch, and take no focus; screen readers operate the directional ones with custom actions.
 
 ## 0.3.0-dev.1
 
