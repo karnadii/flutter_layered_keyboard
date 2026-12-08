@@ -6,29 +6,22 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
+import '../layout/layout_geometry_cache.dart';
+import '../layout/rows_layout_builder.dart';
 import '../models/key_definition.dart';
 import '../models/keyboard_keymap.dart';
+import '../models/keyboard_layer.dart';
 import '../models/layered_keyboard_event.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../popup/popup_types.dart';
 import '../theme/keyboard_themes.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_announcement.dart';
-import 'keyboard_row.dart';
+import 'keyboard_body.dart';
 import 'layered_keyboard_scope.dart';
 import 'modifier_indicator_bar.dart';
 
-/// Wraps or replaces one key.
-///
-/// [child] is the default key for [definition]. Return it inside another
-/// widget to decorate it, or return something else to replace it; a
-/// replacement reads `LayeredKeyboardScope.of(context)` for the controller and
-/// theme.
-typedef KeyBuilder = Widget Function(
-  BuildContext context,
-  KeyDefinition definition,
-  Widget child,
-);
+export 'keyboard_body.dart' show KeyBuilder;
 
 /// An on-screen keyboard made of layers.
 ///
@@ -222,6 +215,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
 
+  KeyboardLayer? _cachedRowsLayer;
+  RowsLayout? _cachedRowsLayout;
+  final LayoutGeometryCache _geometryCache = LayoutGeometryCache();
+
   /// The keyboard-level owner of pointer bindings, shared by every key below.
   final KeyPressOwner _keyPressOwner = KeyPressOwner();
 
@@ -407,6 +404,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     return scaled;
   }
 
+  /// The layout and bindings of [layer], rebuilt only when the layer changes.
+  RowsLayout _rowsLayoutFor(KeyboardLayer layer) {
+    final cached = _cachedRowsLayout;
+    if (cached != null && identical(layer, _cachedRowsLayer)) return cached;
+    _cachedRowsLayer = layer;
+    return _cachedRowsLayout = buildRowsLayout(layer.name, layer.rows);
+  }
+
   EditableTextState? _focusedField() => FocusManager
       .instance
       .primaryFocus
@@ -564,57 +569,36 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           ? widget.modifierBar
                           : null;
 
-                      final kbPad = theme.keyboardPadding;
-                      final rowsAvailableHeight = hasExplicitHeight
-                          ? availableBodyHeight -
-                                (modifierBar != null ? reservedBarHeight : 0.0)
-                          : double.infinity;
-                      final applyVerticalKbPad =
-                          !hasExplicitHeight ||
-                          rowsAvailableHeight > kbPad.vertical * scaleFactor;
                       final rowCount = hasExplicitHeight
                           ? null
                           : widget.rowCount;
-                      final fillRows = hasExplicitHeight || rowCount != null;
-                      Widget rowsColumn = Padding(
-                        padding: EdgeInsets.only(
-                          left: kbPad.left * scaleFactor,
-                          top: applyVerticalKbPad ? kbPad.top * scaleFactor : 0,
-                          right: kbPad.right * scaleFactor,
-                          bottom: applyVerticalKbPad
-                              ? kbPad.bottom * scaleFactor
-                              : 0,
-                        ),
-                        child: Column(
-                          mainAxisSize: fillRows
-                              ? MainAxisSize.max
-                              : MainAxisSize.min,
-                          children: [
-                            ...layer.rows.indexed.map((entry) {
-                              final (index, row) = entry;
-                              final rowWidget = RepaintBoundary(
-                                key: ValueKey('row_$index'),
-                                child: KeyboardRow(
-                                  keys: row,
-                                  keyBuilder: widget.keyBuilder,
-                                ),
-                              );
-                              return fillRows
-                                  ? Expanded(child: rowWidget)
-                                  : rowWidget;
-                            }),
-                          ],
-                        ),
-                      );
+                      final rowsLayout = _rowsLayoutFor(layer);
 
-                      if (rowCount != null) {
-                        rowsColumn = SizedBox(
-                          height:
-                              rowCount * scaledTheme.keyHeight * scaleFactor +
-                              kbPad.vertical * scaleFactor,
-                          child: rowsColumn,
-                        );
-                      }
+                      // The key area resolves its geometry from the room it
+                      // finally gets, after the toolbar and modifier bar.
+                      final Widget keyArea = LayoutBuilder(
+                        builder: (context, constraints) {
+                          final metrics = keyboardBodyMetrics(
+                            width: constraints.maxWidth,
+                            theme: scaledTheme,
+                            scaleFactor: scaleFactor,
+                            height: hasExplicitHeight
+                                ? constraints.maxHeight
+                                : null,
+                            bodyUnits: rowCount?.toDouble(),
+                          );
+                          final resolution = _geometryCache.resolve(
+                            rowsLayout.layout,
+                            metrics,
+                          );
+                          return KeyboardBody(
+                            size: resolution.size,
+                            geometry: resolution.geometry,
+                            definitions: rowsLayout.keys,
+                            keyBuilder: widget.keyBuilder,
+                          );
+                        },
+                      );
 
                       final Widget keyboardBody = Container(
                         key: const ValueKey('layered-keyboard-body'),
@@ -641,9 +625,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                         )
                                       : modifierBar,
                                   if (hasExplicitHeight)
-                                    Expanded(child: rowsColumn)
+                                    Expanded(child: keyArea)
                                   else
-                                    rowsColumn,
+                                    keyArea,
                                 ],
                               ),
                             ),

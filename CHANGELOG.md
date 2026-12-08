@@ -29,6 +29,8 @@
   release. A relayout under a held finger no longer cancels the press.
 - A key that disappears while held is released when the finger lifts, not when
   it disappears, so a held modifier stays held until then.
+- The key area is laid out from the layout tree with `CustomMultiChildLayout`,
+  placing each key by its resolved geometry. The rows API is unchanged.
 
 Breaking changes:
 

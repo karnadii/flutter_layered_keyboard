@@ -43,8 +43,11 @@ and look at the new images before committing them.
   `LayeredKeyboardEvent`.
 - `lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events) and `TextInputHandler` (events to text).
-- `lib/src/widgets/`: `LayeredKeyboard`, rows, `LayeredKeyboardKey`, the key
-  gesture handler, key face layout, scope, toolbar and modifier bar.
+- `lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area,
+  `LayeredKeyboardKey`, the key gesture handler, key face layout, scope, toolbar
+  and modifier bar.
+- `lib/src/layout/`: the layout tree, its resolver, rows-to-layout conversion and
+  the geometry cache.
 - `lib/src/input/`: `LayeredKeyboardInput`, which installs a `TextInputControl`,
   turns key events into edits on the focused client, and handles back.
 - `lib/src/popup/`: the press preview, the alternates popup, their geometry, the

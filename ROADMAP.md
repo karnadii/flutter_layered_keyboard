@@ -29,6 +29,8 @@ For the next release:
 - Touch ownership at the keyboard level: a pointer stays bound to the key it
   pressed, across layer, keymap and layout changes, and produces exactly one
   release.
+- The key area is rendered from the layout tree with `CustomMultiChildLayout`,
+  reproducing every recorded key rectangle.
 
 ## Wanted
 
@@ -42,9 +44,11 @@ For the next release:
 
 ## Where the design stands
 
-- **Only rows today.** A layer is `List<List<KeyDefinition>>`, each row a `Row`
-  of flex children. Nothing spans rows, nests, scrolls or has a custom shape,
-  and transparent keys fall through by (row, column) index.
+- **Rows in the public model, a tree in the renderer.** A layer is still
+  `List<List<KeyDefinition>>`; it is converted to a layout tree and resolved to
+  rectangles before rendering. Nothing spans rows, nests, scrolls or has a
+  custom shape yet, and transparent keys fall through by (row, column) index
+  unless they carry an id.
 - **No key matrix.** A matrix describes wiring. ZMK describes geometry
   separately, as a physical layout with `w h x y r rx ry` per key, and keymap
   bindings follow the same key order. The plan copies that split: **geometry**,
@@ -178,6 +182,7 @@ hit testing in gaps, and the pointer path for glide typing.
 2. Key ids and transparency by id, still on rows.
 3. Move touch ownership to the keyboard.
 4. Tree, resolver and `CustomMultiChildLayout`, reproducing today's rectangles.
+   The tree, resolver and renderer are in; layers still convert from rows.
 5. Spans, ISO and regions.
 
 ## Text input (0.2)

@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/widgets/keyboard_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -268,14 +267,11 @@ void main() {
           ),
         );
         final strip = tester.getRect(find.byType(KeyboardToolbar));
-        final row = tester.getRect(find.byType(KeyboardRow).first);
-        final scaled = tester.widget<KeyboardRow>(
-          find.byType(KeyboardRow).first,
-        );
-        final scope = LayeredKeyboardScope.of(
-          tester.element(find.byWidget(scaled)),
-        );
-        final keycapTop = row.top + scope.theme.effectiveVerticalKeySpacing / 2;
+        final key = find.byType(LayeredKeyboardKey).first;
+        final keyRect = tester.getRect(key);
+        final scope = LayeredKeyboardScope.of(tester.element(key));
+        final keycapTop =
+            keyRect.top + scope.theme.effectiveVerticalKeySpacing / 2;
 
         expect(
           pill.top - strip.top,

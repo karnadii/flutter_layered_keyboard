@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
-/// The row owns [Expanded] so a custom `keyBuilder`
+/// The layout body owns the slot size so a custom `keyBuilder`
 /// may wrap [LayeredKeyboardKey] in other widgets.
 void main() {
   const firstKey = KeyDefinition(
@@ -58,17 +58,9 @@ void main() {
     return controller;
   }
 
-  /// The flex of the [Expanded] the row installed for the slot holding [label].
-  int slotFlex(WidgetTester tester, String label) {
-    return tester
-        .widget<Expanded>(
-          find.ancestor(
-            of: find.byKey(ValueKey<String>(label)),
-            matching: find.byWidgetPredicate((widget) => widget is Expanded),
-          ),
-        )
-        .flex;
-  }
+  /// The width share the layout gives the slot holding [label].
+  double slotWidth(WidgetTester tester, String label) =>
+      tester.getSize(find.byKey(ValueKey<String>(label))).width;
 
   testWidgets('builder wrapping a key in Padding does not throw', (
     tester,
@@ -171,17 +163,21 @@ void main() {
     await pumpKeyboard(tester, secondFlex: 0.0001, keyBuilder: plainBuilder);
 
     // (0.0001 * 1000).round() == 0, which must be clamped up to 1 rather than
-    // producing a zero-flex Expanded.
-    expect(slotFlex(tester, 'a'), 1000);
-    expect(slotFlex(tester, 'b'), 1);
+    // producing a zero-width slot.
+    expect(
+      slotWidth(tester, 'a') / slotWidth(tester, 'b'),
+      closeTo(1000, 0.01),
+    );
   });
 
   testWidgets('a large flex is clamped to 10000', (tester) async {
     await pumpKeyboard(tester, secondFlex: 100000, keyBuilder: plainBuilder);
 
-    // (100000 * 1000) is clamped down to the row's maximum flex of 10000.
-    expect(slotFlex(tester, 'a'), 1000);
-    expect(slotFlex(tester, 'b'), 10000);
+    // (100000 * 1000) is clamped down to the maximum flex of 10000.
+    expect(
+      slotWidth(tester, 'a') / slotWidth(tester, 'b'),
+      closeTo(0.1, 0.001),
+    );
   });
 
   testWidgets('standalone LayeredKeyboardKey has no Expanded descendant', (
@@ -225,15 +221,16 @@ void main() {
         matching: find.byWidgetPredicate((widget) => widget is Expanded),
       ),
       findsNothing,
-      reason: 'the row, not the key, owns the flex wrapper',
+      reason: 'the layout body, not the key, sizes the slot',
     );
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a builder returning Expanded is rejected', (tester) async {
-    // The row owns flex, so a builder-supplied Expanded competes with it. Two
-    // keys produce two errors; capture them via the error handler rather than
-    // letting the framework turn them into unexpected-test-exceptions.
+    // The layout body owns sizing, so a builder-supplied Expanded has no
+    // Flex ancestor. Two keys produce two errors; capture them via the error
+    // handler rather than letting the framework turn them into
+    // unexpected-test-exceptions.
     final errors = <FlutterErrorDetails>[];
     final previousHandler = FlutterError.onError;
     FlutterError.onError = errors.add;

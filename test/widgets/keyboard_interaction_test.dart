@@ -10,7 +10,6 @@ import 'package:flutter_layered_keyboard/src/popup/key_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart';
 import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
-import 'package:flutter_layered_keyboard/src/widgets/keyboard_row.dart';
 
 // Focus and physical keys, hover, semantics, popups, widget updates, platform
 // themes and gesture edge cases.
@@ -583,9 +582,9 @@ void main() {
       // uses its RenderBox as the key box.
       final center = tester.getCenter(find.byType(KeyGestureHandler).first);
       final keySize = tester.getSize(find.byType(KeyGestureHandler).first);
-      final scaleFactor = LayeredKeyboardScope.of(
-        tester.element(find.byType(KeyboardRow).first),
-      ).scaleFactor;
+      final scaleFactor = tester
+          .widget<LayeredKeyboardScope>(find.byType(LayeredKeyboardScope))
+          .scaleFactor;
       final keyTopLeft = center - Offset(keySize.width / 2, keySize.height / 2);
       final geometry = PopupGeometry(
         keySize: keySize,
