@@ -8,7 +8,8 @@
   with `KeyBinding.alternatePopupOrientation`.
 - Slide down for the first alternate. On a key with alternates, sliding down
   previews the first alternate on the key and in the press preview; lifting
-  types it and sliding back up cancels. `LayeredKeyboard.enableAlternateSlide`
+  types it and sliding back up cancels. It is on by default, so keys with
+  alternates in existing keymaps gain it; `LayeredKeyboard.enableAlternateSlide`
   turns it off.
 
 ## 0.2.0-dev.1
