@@ -212,6 +212,32 @@ KeyboardKeymap _canvasGamepadKeymap() => KeyboardKeymap(
   },
 );
 
+KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(
+  name: 'arrows',
+  defaultLayerName: 'default',
+  layers: {
+    'default': KeyboardLayer.rows('default', [
+      [
+        KeyBinding.char('q'),
+        KeyBinding.char('w'),
+        KeyBinding.char('e'),
+        KeyBinding.char('r'),
+        KeyBinding.char('t'),
+      ],
+      [
+        const RowSpan(KeyBinding.space(label: 'space'), 1.5),
+        const RowGap(flex: 0.5),
+        const KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
+        const RowSplit.vertical([
+          KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+          KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
+        ]),
+        const KeyBinding(action: KeyboardAction.arrowRight(), label: '→'),
+      ],
+    ]),
+  },
+);
+
 void main() {
   const surfaceSize = Size(400, 400);
   late GoldenFileComparator previousComparator;
@@ -377,6 +403,19 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_canvas_gamepad.png'),
+    );
+  });
+
+  testWidgets('mac-style arrow cluster golden', (tester) async {
+    final controller = LayeredKeyboardController(keymap: _arrowClusterKeymap());
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardThemes.gboardLight,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_arrow_cluster.png'),
     );
   });
 }

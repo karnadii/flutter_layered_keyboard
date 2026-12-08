@@ -9,6 +9,11 @@
   (`CanvasFit.stretch`). Children may overlap and stack in list order while
   focus and semantics follow reading order. `KeyGeometry.paintOrder` and
   `ScrollStripGeometry.paintOrder` record the stacking.
+- Split keys in rows. `RowSplit.vertical` stacks keys in one cell and
+  `RowSplit.horizontal` places them side by side, with `units` setting the cell
+  width. Each part gets its own slot id, `auto:<row>:<column>:<part>`, so
+  transparent keys fall through by part and the ids of the other keys do not
+  move.
 - Vertical alternates popups. `AlternatePopupOrientation.vertical` stacks the
   long-press choices in one column that opens above the key, or below it at the
   top edge. Set it with `LayeredKeyboard.alternatePopupOrientation` or per key

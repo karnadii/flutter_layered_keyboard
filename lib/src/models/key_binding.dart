@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../icons/keyboard_icons.dart';
@@ -11,8 +12,9 @@ import 'keyboard_action.dart';
 /// One entry of a row in `KeyboardLayer.rows`.
 ///
 /// A [KeyBinding] is a row item of one unit, so ordinary rows list bindings
-/// directly. [RowSpan] gives one key another width and [RowGap] leaves empty
-/// space, so widths and gaps belong to the layout, not to the binding.
+/// directly. [RowSpan] gives one key another width, [RowSplit] shares one cell
+/// between several keys and [RowGap] leaves empty space, so widths, splits and
+/// gaps belong to the layout, not to the binding.
 abstract interface class RowItem {}
 
 /// A key of a row, [flex] units wide.
@@ -40,6 +42,66 @@ final class RowSpan implements RowItem {
 
   @override
   String toString() => 'RowSpan($binding, $flex)';
+}
+
+/// A row cell shared by several keys.
+///
+/// The parts together take one cell of [units] width. [RowSplit.vertical]
+/// stacks them top to bottom and [RowSplit.horizontal] places them left to
+/// right. Each part gets an equal share of the cell and the normal key gap
+/// around it, so the parts look like smaller keys inside one cell.
+///
+/// `KeyboardLayer.rows` gives each part its own slot id,
+/// `auto:<row>:<column>:<part>`, with zero-based part indexes in reading order.
+/// A transparent part therefore falls through to the same part of the layer
+/// below.
+///
+/// ```dart
+/// RowSplit.vertical([
+///   KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+///   KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
+/// ]),
+/// ```
+@immutable
+final class RowSplit implements RowItem {
+  /// Creates a split of [keys] stacked top to bottom.
+  ///
+  /// [units] is the width of the cell. It must be finite and greater than
+  /// zero. [keys] must not be empty.
+  const RowSplit.vertical(this.keys, {this.units = 1})
+    : assert(units > 0, 'RowSplit.units must be > 0'),
+      axis = Axis.vertical;
+
+  /// Creates a split of [keys] placed left to right.
+  ///
+  /// [units] is the width of the cell. It must be finite and greater than
+  /// zero. [keys] must not be empty.
+  const RowSplit.horizontal(this.keys, {this.units = 1})
+    : assert(units > 0, 'RowSplit.units must be > 0'),
+      axis = Axis.horizontal;
+
+  /// The keys of the cell, in reading order.
+  final List<KeyBinding> keys;
+
+  /// The width of the cell in row units.
+  final double units;
+
+  /// The direction the parts are placed in.
+  final Axis axis;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RowSplit &&
+          other.axis == axis &&
+          other.units == units &&
+          listEquals(other.keys, keys);
+
+  @override
+  int get hashCode => Object.hash(axis, units, Object.hashAll(keys));
+
+  @override
+  String toString() => 'RowSplit.${axis.name}($keys, units: $units)';
 }
 
 /// Empty space in a row, [flex] units wide.

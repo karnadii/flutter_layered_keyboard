@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Axis;
 
 import '../models/key_binding.dart';
 import '../models/key_id.dart';
@@ -36,13 +37,15 @@ class RowsLayout {
 ///
 /// Each row becomes a flexible [RowNode] in a [ColumnNode], so an explicit
 /// height shares space between rows just as the rows renderer does. A
-/// [KeyBinding] is one unit wide, a [RowSpan] sets its own width and a
-/// [RowGap] becomes a [Gap].
+/// [KeyBinding] is one unit wide, a [RowSpan] sets its own width, a [RowSplit]
+/// shares one cell between keys and a [RowGap] becomes a [Gap].
 ///
 /// Slots are named by position, `auto:<row>:<column>`, with zero-based indexes
 /// that count gaps. A transparent key without an id therefore falls through to
-/// the same position of the layer below. A binding's own [KeyBinding.id] is
-/// matched separately, so shared ids still carry across layouts.
+/// the same position of the layer below. The parts of a [RowSplit] add one
+/// index of their own, `auto:<row>:<column>:<part>`, so the ids of every other
+/// key stay where they were. A binding's own [KeyBinding.id] is matched
+/// separately, so shared ids still carry across layouts.
 ///
 /// [pinnedRowCount] moves the last rows into [KeyboardLayout.pinnedRoot], where
 /// they keep their natural height below the scrolling area. Their slot ids keep
@@ -73,6 +76,26 @@ RowsLayout buildRowsLayout(
           final keyId = KeyId('auto:$row:$column');
           bindings[keyId] = binding;
           children.add(LayoutChild.flex(KeySlot(keyId), flex));
+        case RowSplit(:final keys, :final units, :final axis):
+          if (keys.isEmpty) {
+            throw ArgumentError.value(
+              item,
+              'rows[$row][$column]',
+              'A split needs at least one key',
+            );
+          }
+          final parts = <LayoutChild>[];
+          for (var part = 0; part < keys.length; part++) {
+            final keyId = KeyId('auto:$row:$column:$part');
+            bindings[keyId] = keys[part];
+            parts.add(LayoutChild.flex(KeySlot(keyId), 1));
+          }
+          children.add(
+            LayoutChild.flex(switch (axis) {
+              Axis.vertical => _sharedRowHeight(ColumnNode(parts)),
+              Axis.horizontal => RowNode(parts),
+            }, units),
+          );
         case KeyBinding():
           final keyId = KeyId('auto:$row:$column');
           bindings[keyId] = item;
@@ -93,6 +116,18 @@ RowsLayout buildRowsLayout(
     bindings: Map<KeyId, KeyBinding>.unmodifiable(bindings),
   );
 }
+
+/// Wraps [node] so its row keeps one unit of intrinsic height.
+///
+/// A row is as tall as its tallest child, and a column of stacked parts is as
+/// tall as all of them together. A one-cell grid reports one row while still
+/// giving [node] the whole cell, so the parts share the height of the row
+/// instead of making it taller.
+LayoutNode _sharedRowHeight(LayoutNode node) => GridNode(
+  columns: 1,
+  rows: 1,
+  cells: [GridCell(node: node, column: 0, row: 0)],
+);
 
 /// Builds a [KeyboardLayout] from rows of keys.
 ///
