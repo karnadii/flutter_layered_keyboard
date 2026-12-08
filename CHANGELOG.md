@@ -1,4 +1,4 @@
-## 0.3.0-dev.1
+## Unreleased
 
 ### Added
 
@@ -13,6 +13,11 @@
   key events to a panel's own `TextTarget`, such as a search box, while the
   focused field keeps focus, and back closes the top panel before the keyboard.
   Assigning another keymap closes every panel.
+
+## 0.3.0-dev.1
+
+### Added
+
 - `CanvasNode`: free placement on a canvas of units. `PlacedChild` puts any
   node at x, y, width and height, for gamepad-style layouts and anything else
   that does not sit on a grid. The canvas fills its slot, keeping its aspect
