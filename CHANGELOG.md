@@ -11,6 +11,13 @@
   types it and sliding back up cancels. It is on by default, so keys with
   alternates in existing keymaps gain it; `LayeredKeyboard.enableAlternateSlide`
   turns it off.
+- Shaped keys. `KeySlot` takes an optional `shape` (`KeyShape.ellipse`,
+  `stadium`, `roundedRectangle` or `custom`), which is painted, hit tested and
+  anchors the popups. A plain rectangle keeps its whole cell tappable; for other
+  shapes `LayeredKeyboard.shapeHitPolicy` decides whether a touch outside the
+  outline goes to the nearest key (the default) or does nothing. Shapes are set
+  through the layout tree. `KeyGeometry.shape` is now a `KeyShape?` instead of
+  an unused `Path?`.
 
 ## 0.2.0-dev.1
 

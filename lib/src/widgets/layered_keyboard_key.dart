@@ -8,6 +8,8 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
+import '../layout/key_geometry.dart';
+import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
@@ -41,10 +43,22 @@ double _cornerClearance(BorderRadiusGeometry radius, double scaleFactor) =>
 /// the neighboring keys is drawn inside it.
 class LayeredKeyboardKey extends StatefulWidget {
   /// Creates the key described by [definition].
-  const LayeredKeyboardKey({super.key, required this.definition, this.theme});
+  const LayeredKeyboardKey({
+    super.key,
+    required this.definition,
+    this.geometry,
+    this.theme,
+  });
 
   /// What the key does and shows.
   final KeyBinding definition;
+
+  /// Where the key sits in its keyboard, when a keyboard body builds it.
+  ///
+  /// It carries the slot's outline and the anchor of its popups. Null is a
+  /// standalone key, which paints a plain rectangle.
+  @internal
+  final KeyGeometry? geometry;
 
   /// Overrides the scope's theme for this key.
   ///
@@ -395,9 +409,23 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     vertical: _effectiveTheme.effectiveVerticalKeySpacing / 2,
   );
 
-  ({Offset offset, Size size})? _resolveKeycapRect() {
+  /// The part of the cell popups anchor to, in this key's coordinates.
+  Rect? get _anchorLocalRect {
+    final geometry = widget.geometry;
+    if (geometry == null) return null;
+    return geometry.anchor.shift(-geometry.hitBounds.topLeft);
+  }
+
+  ({Offset offset, Size size})? _resolveAnchorRect() {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    final anchor = _anchorLocalRect;
+    if (anchor != null) {
+      return (
+        offset: renderObject.localToGlobal(anchor.topLeft),
+        size: anchor.size,
+      );
+    }
     final margin = _keycapMargin;
     return (
       offset: renderObject.localToGlobal(Offset(margin.left, margin.top)),
@@ -410,7 +438,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   void _openAlternatesFromSemantics() {
     final manager = PopupOverlayController.maybeOf(context);
-    final rect = _resolveKeycapRect();
+    final rect = _resolveAnchorRect();
     if (manager == null || rect == null || !mounted) {
       _controller.longPressKey(widget.definition);
       return;
@@ -436,7 +464,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     if (!_scope.showPressPopups || !mounted) return;
     final manager = PopupOverlayController.maybeOf(context);
     if (manager == null) return;
-    final rect = _resolveKeycapRect();
+    final rect = _resolveAnchorRect();
     if (rect == null) return;
     final isUpperCase = _controller.isUpperCase;
     _activeOverlay = manager;
@@ -931,6 +959,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 onPressPopupRemove: _removePressPopup,
                 isPressedOverride: _isPressedGlobally,
                 keycapMargin: keycapMargin,
+                anchorRect: _anchorLocalRect,
                 builder:
                     (
                       context,
@@ -990,28 +1019,53 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                           ],
                         );
                       }
+                      final KeyShape? shape = widget.geometry?.shape;
+                      final usesShape =
+                          shape != null && shape is! RectangleKeyShape;
+                      final BorderSide? border =
+                          _isFocused && focusBorder != null
+                          ? focusBorder
+                          : _effectiveTheme.keyBorder;
+                      final keyColor = isSpacebarTrackpad
+                          ? (_effectiveTheme.actionKeyPressedColor ??
+                                _effectiveTheme.keyPressedColor)
+                          : _getKeyColor(isPressed, isHovered, _isFocused);
+                      final shadows = _buildShadows(
+                        isPressed,
+                        _scaleFactor,
+                        _isFocused,
+                      );
                       final keyBox = AnimatedContainer(
                         duration: containerDuration,
                         curve: Curves.easeOutCubic,
-                        decoration: BoxDecoration(
-                          color: isSpacebarTrackpad
-                              ? (_effectiveTheme.actionKeyPressedColor ??
-                                    _effectiveTheme.keyPressedColor)
-                              : _getKeyColor(isPressed, isHovered, _isFocused),
-                          borderRadius: _scaledBorderRadius(_scaleFactor),
-                          border: _isFocused && focusBorder != null
-                              ? Border.fromBorderSide(focusBorder)
-                              : switch (_effectiveTheme.keyBorder) {
-                                  null => null,
-                                  final side => Border.fromBorderSide(side),
-                                },
-                          boxShadow: _buildShadows(
-                            isPressed,
-                            _scaleFactor,
-                            _isFocused,
-                          ),
-                        ),
-                        child: keyContent,
+                        decoration: usesShape
+                            ? ShapeDecoration(
+                                color: keyColor,
+                                shape: _KeyShapeBorder(
+                                  shape: shape,
+                                  side: border ?? BorderSide.none,
+                                ),
+                                shadows: shadows,
+                              )
+                            : BoxDecoration(
+                                color: keyColor,
+                                borderRadius: _scaledBorderRadius(_scaleFactor),
+                                border: border == null
+                                    ? null
+                                    : Border.fromBorderSide(border),
+                                boxShadow: shadows,
+                              ),
+                        child: usesShape
+                            ? ClipPath(
+                                clipper: ShapeBorderClipper(
+                                  shape: _KeyShapeBorder(
+                                    shape: shape,
+                                    side: BorderSide.none,
+                                  ),
+                                ),
+                                child: keyContent,
+                              )
+                            : keyContent,
                       );
                       final Widget keycap = scope.enableKeyPressAnimation
                           ? AnimatedScale(
@@ -1103,4 +1157,74 @@ class _ShiftGlyphPainter extends CustomPainter {
       color != oldDelegate.color ||
       isShifted != oldDelegate.isShifted ||
       isCapsLocked != oldDelegate.isCapsLocked;
+}
+
+/// Draws a [KeyShape] and its border for a keycap.
+class _KeyShapeBorder extends ShapeBorder {
+  const _KeyShapeBorder({required this.shape, required this.side});
+
+  final KeyShape shape;
+  final BorderSide side;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      shape.pathFor(rect);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) {
+    final inset = side.width;
+    if (rect.width <= inset * 2 || rect.height <= inset * 2) return Path();
+    return shape.pathFor(rect.deflate(inset));
+  }
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.style == BorderStyle.none || side.width <= 0) return;
+    final path = rect.width > side.width && rect.height > side.width
+        ? shape.pathFor(rect.deflate(side.width / 2))
+        : shape.pathFor(rect);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = side.color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = side.width,
+    );
+  }
+
+  @override
+  ShapeBorder scale(double t) =>
+      _KeyShapeBorder(shape: shape, side: side.scale(t));
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
+    if (a is _KeyShapeBorder) {
+      return _KeyShapeBorder(
+        shape: t < 0.5 ? a.shape : shape,
+        side: BorderSide.lerp(a.side, side, t),
+      );
+    }
+    return super.lerpFrom(a, t);
+  }
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) {
+    if (b is _KeyShapeBorder) {
+      return _KeyShapeBorder(
+        shape: t < 0.5 ? shape : b.shape,
+        side: BorderSide.lerp(side, b.side, t),
+      );
+    }
+    return super.lerpTo(b, t);
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _KeyShapeBorder && other.shape == shape && other.side == side;
+
+  @override
+  int get hashCode => Object.hash(_KeyShapeBorder, shape, side);
 }

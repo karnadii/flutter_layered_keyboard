@@ -317,9 +317,13 @@ class _LayoutResolver {
       hitBounds.right - halfGapX,
       hitBounds.bottom - halfGapY,
     );
+    final shape = slot.shape;
+    final Rect? shapeBounds = shape?.pathFor(keycap).getBounds();
     _geometry[slot.id] = KeyGeometry(
       hitBounds: hitBounds,
       keycap: keycap,
+      shape: shape,
+      anchor: shapeBounds == null || shapeBounds.isEmpty ? keycap : shapeBounds,
       focusOrder: _focusOrder++,
     );
   }

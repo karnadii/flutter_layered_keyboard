@@ -56,6 +56,7 @@ class KeyGestureHandler extends StatefulWidget {
     required this.builder,
     this.isPressedOverride,
     this.keycapMargin = EdgeInsets.zero,
+    this.anchorRect,
   });
 
   /// The key definition describing action, label, and alternates.
@@ -87,6 +88,12 @@ class KeyGestureHandler extends StatefulWidget {
   /// bounds so popups anchor to the visible keycap while keeping edge-to-edge
   /// hit-testing across the whole cell.
   final EdgeInsets keycapMargin;
+
+  /// The part of the cell that popups anchor to, in this handler's coordinates.
+  ///
+  /// Null anchors to the keycap inset by [keycapMargin]. A shaped key passes
+  /// the bounds of its outline, so a popup does not float over empty space.
+  final Rect? anchorRect;
 
   @override
   State<KeyGestureHandler> createState() => _KeyGestureHandlerState();
@@ -194,6 +201,10 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   Rect? get keycapGlobalRect {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    final anchor = widget.anchorRect;
+    if (anchor != null) {
+      return renderObject.localToGlobal(anchor.topLeft) & anchor.size;
+    }
     final margin = widget.keycapMargin;
     final topLeft = renderObject.localToGlobal(Offset(margin.left, margin.top));
     return topLeft &
@@ -207,6 +218,10 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   Offset? keycapLocalPosition(Offset globalPosition) {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox) return null;
+    final anchor = widget.anchorRect;
+    if (anchor != null) {
+      return renderObject.globalToLocal(globalPosition) - anchor.topLeft;
+    }
     final margin = widget.keycapMargin;
     return renderObject.globalToLocal(globalPosition) -
         Offset(margin.left, margin.top);
