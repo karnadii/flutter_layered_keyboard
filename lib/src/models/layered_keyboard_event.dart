@@ -2,7 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import 'key_alternate.dart';
-import 'key_definition.dart';
+import 'key_binding.dart';
 import 'keyboard_action.dart';
 
 /// What happened to a key.
@@ -53,7 +53,7 @@ class LayeredKeyboardEvent {
   final LayeredKeyboardEventType type;
 
   /// The key it happened to.
-  final KeyDefinition key;
+  final KeyBinding key;
 
   /// The layer on top at that moment.
   final String layerName;

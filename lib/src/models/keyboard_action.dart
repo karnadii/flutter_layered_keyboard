@@ -105,9 +105,6 @@ sealed class KeyboardAction {
   /// A modifier key (Ctrl, Alt, Meta, Shift).
   const factory KeyboardAction.modifier(ModifierType type) = ModifierAction._;
 
-  /// An empty spacer that takes up flex width without rendering a key.
-  const factory KeyboardAction.spacer() = SpacerAction._;
-
   /// A user-defined custom action identified by [id].
   ///
   /// The controller emits an event with this action intact; the consumer is
@@ -185,7 +182,6 @@ sealed class KeyboardAction {
     PageUpAction() => 'PgUp',
     PageDownAction() => 'PgDn',
     NoopAction() => '',
-    SpacerAction() => '',
     CustomAction(:final id) => id,
     TabAction() => '⇥',
     SelectAllAction() => 'Sel All',
@@ -231,7 +227,6 @@ sealed class KeyboardAction {
     PageUpAction() => 'Page up',
     PageDownAction() => 'Page down',
     NoopAction() => 'No action',
-    SpacerAction() => '',
     CustomAction(:final id) => id,
     TabAction() => 'Tab',
     SelectAllAction() => 'Select all',
@@ -447,11 +442,6 @@ final class PageUpAction extends KeyboardAction {
 /// Moves the cursor down one page.
 final class PageDownAction extends KeyboardAction {
   const PageDownAction._();
-}
-
-/// A spacer that takes up layout space without rendering a key.
-final class SpacerAction extends KeyboardAction {
-  const SpacerAction._();
 }
 
 /// Types of modifier keys.

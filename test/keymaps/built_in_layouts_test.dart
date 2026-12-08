@@ -155,7 +155,7 @@ void main() {
     });
 
     test('slots can be replaced', () {
-      const replaced = DefaultKeymapResolver(text: PhoneKeymap.defaultKeymap);
+      final replaced = DefaultKeymapResolver(text: PhoneKeymap.defaultKeymap);
       expect(
         replaced(configuration(inputType: TextInputType.text)),
         PhoneKeymap.defaultKeymap,
@@ -189,7 +189,7 @@ void main() {
         for (final entry in keymaps.entries) {
           final keymap = entry.value;
           for (final layer in keymap.layers.values) {
-            final keys = layer.rows.expand((row) => row).toList();
+            final keys = layer.bindings.values.toList();
             for (final key in keys) {
               final action = key.action;
               if (action is LayerToAction) {
@@ -225,8 +225,10 @@ void main() {
         PasswordKeymap.defaultKeymap,
       ]) {
         final layer = keymap.layers[keymap.defaultLayerName]!;
-        expect(layer.rows.last.length, 5);
-        final keys = layer.rows.expand((row) => row).toList();
+        final rows = keymap.layoutFor(layer.layoutId)!.root as ColumnNode;
+        final lastRow = (rows.children.last.node as RowNode).children;
+        expect(lastRow.length, 5);
+        final keys = layer.bindings.values.toList();
         expect(
           keys.any((key) => key.action is ShiftAction),
           isTrue,

@@ -50,7 +50,7 @@ void main() {
 
     Future<void> send(WidgetTester tester, KeyboardAction action) async {
       final controller = tester.widget<LayeredKeyboard>(keyboard).controller;
-      controller.tapKey(KeyDefinition(action: action));
+      controller.tapKey(KeyBinding(action: action));
       await tester.pump(const Duration(seconds: 1));
     }
 

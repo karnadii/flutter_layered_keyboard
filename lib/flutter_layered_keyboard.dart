@@ -14,10 +14,15 @@ import 'src/widgets/layered_keyboard.dart';
 
 export 'src/controller/layered_keyboard_controller.dart';
 export 'src/controller/text_input_handler.dart';
+export 'src/composer/input_composer.dart';
+export 'src/composer/word_composer.dart';
 export 'src/feedback/keyboard_feedback.dart';
 export 'src/icons/keyboard_icons.dart';
 export 'src/input/input_types.dart';
 export 'src/input/layered_keyboard_input.dart';
+export 'src/input/text_editing_controller_target.dart';
+export 'src/input/text_input_client_target.dart';
+export 'src/input/text_target.dart';
 export 'src/keymaps/calculator_keymap.dart';
 export 'src/keymaps/date_time_keymap.dart';
 export 'src/keymaps/default_keymap_resolver.dart';
@@ -30,13 +35,16 @@ export 'src/keymaps/phone_keymap.dart';
 export 'src/keymaps/programmer_keymap.dart';
 export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
+export 'src/layout/key_geometry.dart';
+export 'src/layout/keyboard_layout.dart';
+export 'src/layout/layout_node.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'
     hide
         isUppercaseableAlternate,
         resolveAlternateDisplayLabel,
         resolveAlternateSemanticLabel;
-export 'src/models/key_definition.dart';
+export 'src/models/key_binding.dart';
 export 'src/models/key_id.dart';
 export 'src/models/key_label_builder.dart';
 export 'src/models/key_role.dart';

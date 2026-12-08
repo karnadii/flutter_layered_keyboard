@@ -58,6 +58,7 @@ void main() {
           );
           byLayer[layerName] = _recordLayer(
             tester,
+            keymap,
             keymap.layers[layerName]!,
             reason: '${entry.key} "$layerName" at $width',
           );
@@ -118,6 +119,7 @@ Widget _app(double width, LayeredKeyboardController controller) {
 /// `left,top,width,height action`, or `spacer` for a slot that draws nothing.
 Map<String, String> _recordLayer(
   WidgetTester tester,
+  KeyboardKeymap keymap,
   KeyboardLayer layer, {
   required String reason,
 }) {
@@ -130,10 +132,13 @@ Map<String, String> _recordLayer(
     '__body__': '${_round(bodySize.width)},${_round(bodySize.height)}',
   };
 
-  for (var row = 0; row < layer.rows.length; row++) {
-    for (var col = 0; col < layer.rows[row].length; col++) {
+  final layout = keymap.layoutFor(layer.layoutId)!;
+  final rows = layout.root as ColumnNode;
+  for (var row = 0; row < rows.children.length; row++) {
+    final cells = (rows.children[row].node as RowNode).children;
+    for (var col = 0; col < cells.length; col++) {
       final slot = '${row + 1},${col + 1}';
-      if (layer.rows[row][col].action is SpacerAction) {
+      if (cells[col].node is Gap) {
         recorded[slot] = 'spacer';
         continue;
       }

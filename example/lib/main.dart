@@ -139,7 +139,7 @@ class _ClickFeedback implements KeyboardFeedback {
   const _ClickFeedback();
 
   @override
-  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+  void perform(KeyboardFeedbackType type, KeyBinding key) {
     const KeyboardHapticFeedback().perform(type, key);
     if (type == KeyboardFeedbackType.press) {
       SystemSound.play(SystemSoundType.click);
@@ -212,6 +212,7 @@ class _TypingTabState extends State<_TypingTab> {
 
   @override
   void dispose() {
+    _handler.dispose();
     _keyboardController.dispose();
     _textController.dispose();
     _undoController.dispose();
@@ -245,7 +246,7 @@ class _TypingTabState extends State<_TypingTab> {
     return ValueListenableBuilder<UndoHistoryValue>(
       valueListenable: _undoController,
       builder: (context, history, _) => KeyboardToolbar(
-        tabs: const [
+        tabs: [
           KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
           KeyboardToolbarTab.keymap(
             ProgrammerKeymap.defaultKeymap,
@@ -443,6 +444,7 @@ class _TypingTabState extends State<_TypingTab> {
                   onChanged: (v) {
                     setState(() {
                       _doubleSpacePeriod = v;
+                      _handler.dispose();
                       _handler = TextInputHandler(enableDoubleSpacePeriod: v);
                     });
                   },
@@ -504,7 +506,7 @@ class _TypingTabState extends State<_TypingTab> {
           textInputAction: _textInputAction,
           spacebarLabel: 'English',
           // Holds one height across 4-row and 5-row keymaps.
-          rowCount: 4,
+          bodyUnits: 4,
           toolbar: _buildToolbar(),
           modifierBar: _showModifierBar
               ? const ModifierIndicatorBar(showActiveLayers: true)
@@ -549,6 +551,7 @@ class _LayersTabState extends State<_LayersTab> {
 
   @override
   void dispose() {
+    _handler.dispose();
     _controller.dispose();
     _codeController.dispose();
     super.dispose();

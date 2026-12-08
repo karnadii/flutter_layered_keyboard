@@ -4,10 +4,30 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('the library exports what a host app builds with', () {
-    const key = KeyDefinition(
-      action: KeyboardAction.character('a'),
-      label: 'a',
+    const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+    const layout = KeyboardLayout(
+      'letters',
+      ColumnNode([
+        LayoutChild.flex(KeySlot(KeyId('a')), 1),
+        LayoutChild.flex(Gap(), 1),
+      ]),
     );
+    final geometry = const KeyGeometry(
+      hitBounds: Rect.fromLTWH(0, 0, 10, 10),
+      keycap: Rect.fromLTWH(1, 1, 8, 8),
+      focusOrder: 0,
+    );
+    const span = RowSpan(key, 2);
+    const rowGap = RowGap();
+    const pinnedLayout = KeyboardLayout(
+      'pinned',
+      ColumnNode([LayoutChild.flex(KeySlot(KeyId('a')), 1)]),
+      pinnedRoot: RowNode([LayoutChild.flex(KeySlot(KeyId('pinned')), 1)]),
+    );
+    final pinnedLayer = KeyboardLayer.rows('pinned', [
+      [key],
+      [key],
+    ], pinnedRowCount: 1);
     final controller = LayeredKeyboardController(
       keymap: UsEnKeymap.defaultKeymap,
     );
@@ -28,9 +48,46 @@ void main() {
     ];
     const KeyboardFeedback feedback = KeyboardHapticFeedback();
 
+    final textController = TextEditingController();
+    addTearDown(textController.dispose);
+    final target = TextEditingControllerTarget(textController);
+    addTearDown(target.dispose);
+    final words = _TestWordComposer();
+    final composer = InputComposer(wordComposer: words);
+    composer.handle(
+      const LayeredKeyboardEvent(
+        type: LayeredKeyboardEventType.keyTap,
+        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+        layerName: 'default',
+        character: 'a',
+      ),
+      target,
+    );
+
     expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
+    expect(controller.pressedKeys.value, isEmpty);
+    expect(() => controller.pressedKeys.value.add(key), throwsUnsupportedError);
     expect(const KeyId('space'), const KeyId('space'));
+    expect(layout.keyIds, [const KeyId('a')]);
+    expect(layout.intrinsicUnits, 2);
+    expect(geometry.focusOrder, 0);
+    expect(span.flex, 2);
+    expect(rowGap.flex, 1);
+    expect(pinnedLayout.pinnedUnits, 1);
+    expect(pinnedLayer.layout!.pinnedUnits, 1);
+    expect(target.value.text, 'a');
+    expect(target.hints, const TextTargetHints());
+    expect(
+      const TextTargetHints(isAutocorrectEnabled: false).isAutocorrectEnabled,
+      isFalse,
+    );
+    expect(composer.enableDoubleSpacePeriod, isFalse);
+    expect(words.handled, 1);
+    expect(TextTarget, isA<Type>());
+    expect(TextInputClientTarget, isA<Type>());
+    expect(InputComposer, isA<Type>());
+    expect(WordComposer, isA<Type>());
   });
 
   test('every built-in keymap starts on a layer it defines', () {
@@ -52,4 +109,18 @@ void main() {
       expect(keymap.layers, contains(keymap.defaultLayerName));
     }
   });
+}
+
+/// A host-side word composer, to show the interface is implementable.
+class _TestWordComposer implements WordComposer {
+  int handled = 0;
+
+  @override
+  bool handle(LayeredKeyboardEvent event, TextTarget target) {
+    handled++;
+    return false;
+  }
+
+  @override
+  void reset() {}
 }

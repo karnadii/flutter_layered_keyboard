@@ -1,0 +1,892 @@
+import 'dart:async';
+import 'dart:ui' show Offset, Rect, Size;
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/scheduler.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import '../feedback/keyboard_feedback.dart';
+import '../models/key_alternate.dart';
+import '../models/key_binding.dart';
+import '../models/keyboard_action.dart';
+import '../models/keyboard_repeat_config.dart';
+import '../popup/popup_geometry.dart';
+import '../theme/keyboard_theme.dart';
+import 'backspace_swipe_tracker.dart';
+import 'key_repeat_scheduler.dart';
+import 'spacebar_trackpad_tracker.dart';
+
+/// What a [KeyPressSession] may ask of the key widget that started it.
+///
+/// The widget answers while it is mounted. A session that outlives its widget
+/// keeps working without one: it only needs the callbacks that have already
+/// been captured.
+abstract interface class KeyPressHost {
+  /// Whether the key widget is still in the tree.
+  bool get isAttached;
+
+  /// The key's theme.
+  KeyboardTheme get theme;
+
+  /// How much the keyboard is scaled.
+  double get scaleFactor;
+
+  /// The keycap in global coordinates, or null before layout.
+  Rect? get keycapGlobalRect;
+
+  /// [globalPosition] in keycap coordinates, or null before layout.
+  Offset? keycapLocalPosition(Offset globalPosition);
+
+  /// The overlay space that popups are placed in.
+  ({Offset origin, Size size, double topInset}) get popupHostSpace;
+
+  /// Whether sliding along the spacebar moves the cursor.
+  bool get enableSpacebarTrackpad;
+
+  /// What responds to touches.
+  KeyboardFeedback get feedback;
+
+  /// Whether characters are typed in capitals.
+  bool get isUpperCase;
+
+  /// Whether keys can take focus, for remotes and D-pads.
+  bool get enableFocusNavigation;
+
+  /// Shows the preview above the key.
+  void showPressPopup();
+
+  /// Removes the preview.
+  void removePressPopup();
+
+  /// Shows the alternates popup.
+  void showAlternatePopup({
+    required KeyBinding owner,
+    required List<KeyAlternate> alternates,
+    required int highlightedIndex,
+    required KeyboardTheme theme,
+    required Offset offset,
+    required Size size,
+    required double scaleFactor,
+    required bool isUpperCase,
+    required bool enableFocusNavigation,
+  });
+
+  /// Whether the alternates popup is still owned by [owner].
+  bool hasAlternatePopup(KeyBinding owner);
+
+  /// Highlights another alternate.
+  void updateAlternateHighlight(KeyBinding owner, int highlightedIndex);
+
+  /// Hides the alternates popup if [owner] owns it.
+  void hideAlternatePopup(KeyBinding owner);
+
+  /// Rebuilds the key for the session's visual state.
+  void updateVisuals();
+}
+
+/// Everything about one press, owned by the keyboard instead of a key.
+///
+/// It is plain Dart: it holds the definition and controller captured at
+/// pointer-down, the key's bounds then, its timers, trackers, popup state and
+/// the single release. A key widget only renders it and reports input. When
+/// that widget goes away the session stays with the owner, so the pointer
+/// still gets its release when it lifts.
+class KeyPressSession {
+  /// Creates the press of [pointer] on [definition].
+  KeyPressSession({
+    required this.pointer,
+    required this.definition,
+    required this.controller,
+    required KeyPressHost host,
+    Rect? bounds,
+  }) : _host = host,
+       _boundsAtDown = bounds,
+       _feedback = host.feedback,
+       _enableSpacebarTrackpad = host.enableSpacebarTrackpad {
+    _pointers.add(pointer);
+  }
+
+  /// The pointer that started the press.
+  final int pointer;
+
+  /// The key under the pointer at pointer-down.
+  final KeyBinding definition;
+
+  /// The controller that key reported to at pointer-down.
+  final LayeredKeyboardController controller;
+
+  /// Tells the key widget about the single release.
+  void Function(KeyPressSession session)? onFinished;
+
+  /// Lets the owner forget the session after its release.
+  void Function(KeyPressSession session)? onRemove;
+
+  KeyPressHost? _host;
+  final Rect? _boundsAtDown;
+  final KeyboardFeedback _feedback;
+  final bool _enableSpacebarTrackpad;
+
+  final Set<int> _pointers = {};
+  bool _releaseRequested = false;
+
+  bool _isPressed = false;
+  bool _isLongPressing = false;
+  bool _isSpacebarTrackpad = false;
+  int _highlightedAlternateIndex = -1;
+
+  bool _suppressNextTap = false;
+  Duration? _lastMoveTimestamp;
+
+  bool _pressInvalidated = false;
+  bool _suppressedByScroll = false;
+  Offset? _pressStartPosition;
+  bool _movedBeyondSlop = false;
+
+  bool _keyUpEmitted = false;
+  bool _deferredReleasePending = false;
+
+  Timer? _holdTapTimer;
+  bool _holdTapActivated = false;
+
+  final SpacebarTrackpadTracker _spacebarTracker = SpacebarTrackpadTracker();
+  final BackspaceWordSwipeTracker _backspaceTracker =
+      BackspaceWordSwipeTracker();
+
+  KeyRepeatScheduler? _repeatScheduler;
+
+  PopupGeometry? _activePopupGeometry;
+
+  /// Whether the press still holds its pointers.
+  bool get isHeld => _pointers.isNotEmpty && !_keyUpEmitted;
+
+  /// Whether the key that started this press holds a momentary layer.
+  bool get holdsMomentaryLayer {
+    final action = definition.action;
+    return action is LayerMomentaryAction ||
+        (action is HoldTapAction && action.hold is LayerMomentaryAction);
+  }
+
+  /// Whether the key now means something else.
+  bool get isInvalidated => _pressInvalidated;
+
+  /// Whether the key is drawn pressed.
+  bool get isPressed => _isPressed;
+
+  /// Whether a long press has opened alternates.
+  bool get isLongPressing => _isLongPressing;
+
+  /// Whether the spacebar is acting as a trackpad.
+  bool get isSpacebarTrackpad => _isSpacebarTrackpad;
+
+  /// The alternate under the finger, or -1.
+  int get highlightedAlternateIndex => _highlightedAlternateIndex;
+
+  /// The geometry cached when the alternate popup was shown.
+  PopupGeometry? get activePopupGeometry => _activePopupGeometry;
+
+  /// Whether a repeat scheduler has been allocated.
+  bool get hasRepeatScheduler => _repeatScheduler != null;
+
+  /// Whether the session has produced its release.
+  bool get isReleased => _keyUpEmitted;
+
+  /// Adds a second pointer that holds the same binding.
+  void addPointer(int pointer) {
+    if (_keyUpEmitted) return;
+    _pointers.add(pointer);
+  }
+
+  /// Tells the session not to tap when the current pointer lifts.
+  void suppressTap() {
+    _suppressNextTap = true;
+  }
+
+  /// Drops a pointer, returning whether none are left.
+  bool removePointer(int pointer) {
+    _pointers.remove(pointer);
+    return _pointers.isEmpty;
+  }
+
+  /// Runs a deferred release before a new press takes over the widget.
+  void flushPendingRelease() {
+    if (_deferredReleasePending) _releaseOnce();
+  }
+
+  /// Starts the press: reports it, previews it and arms its timers.
+  void start(Offset position) {
+    _cancelHoldTapTimer();
+    _holdTapActivated = false;
+    _pressInvalidated = false;
+    _suppressedByScroll = false;
+    _keyUpEmitted = false;
+    _deferredReleasePending = false;
+    _pressStartPosition = position;
+    _movedBeyondSlop = false;
+    _lastMoveTimestamp = null;
+    _isPressed = true;
+    _host?.updateVisuals();
+
+    final action = definition.action;
+    if (action is SpaceAction) {
+      _spacebarTracker.start(position.dx);
+    } else if (action is BackspaceAction) {
+      if (definition.enableBackspaceWordSwipe) {
+        _backspaceTracker.start(position.dx);
+      } else {
+        _backspaceTracker.reset();
+      }
+    }
+
+    _perform(KeyboardFeedbackType.press);
+    controller.pressKey(definition);
+
+    final typesCharacter =
+        action is CharacterAction ||
+        (action is HoldTapAction && action.tap is CharacterAction);
+    if (definition.showPressPopup ?? typesCharacter) {
+      _host?.showPressPopup();
+    }
+
+    if (action is HoldTapAction) {
+      final term = action.tappingTerm ?? controller.tappingTerm;
+      _holdTapTimer = Timer(term, _onHoldTapTimeout);
+    }
+
+    _startRepeat();
+  }
+
+  /// Feeds a move of one of this press's pointers.
+  void handlePointerMove(PointerEvent event) {
+    // Only the pointer that started the press drives its gestures.
+    if (event.pointer != pointer || _keyUpEmitted) return;
+    // Without a key there is nothing to drag off or slide along: the press
+    // only waits for its lift.
+    if (!_isPressed || _host == null) return;
+    // A scroll owns this drag now: no swiping, trackpad or drag-off.
+    if (_suppressedByScroll) return;
+
+    final start = _pressStartPosition;
+    if (start != null && (event.position - start).distance > kTouchSlop) {
+      _movedBeyondSlop = true;
+    }
+
+    final normalizedDelta = _normalizedDelta(event);
+    final action = definition.action;
+
+    if (action is BackspaceAction && definition.enableBackspaceWordSwipe) {
+      if (_pressInvalidated) return;
+      final wasActivated = _backspaceTracker.isActivated;
+      if (_backspaceTracker.consumeDeleteWord(event.position.dx)) {
+        if (!wasActivated) {
+          _stopRepeat();
+          _host?.removePressPopup();
+        }
+        _suppressNextTap = true;
+        controller.tapKey(
+          const KeyBinding(action: KeyboardAction.deleteWord()),
+        );
+        _perform(KeyboardFeedbackType.deleteWord);
+      }
+      if (!_backspaceTracker.isActivated &&
+          !_isLongPressing &&
+          _isPointerOutsideKey(event)) {
+        _cancelPressFromDragOff();
+      }
+      return;
+    }
+
+    if (action is SpaceAction && _enableSpacebarTrackpad) {
+      if (!_spacebarTracker.isActivated) {
+        if (_spacebarTracker.shouldActivate(event.position.dx)) {
+          _stopRepeat();
+          _spacebarTracker.activate();
+          _spacebarTracker.resetAnchor(event.position.dx);
+          _suppressNextTap = true;
+          _host?.removePressPopup();
+          _isSpacebarTrackpad = true;
+          _host?.updateVisuals();
+          return;
+        }
+      } else {
+        final decision = _spacebarTracker.decideMove(
+          x: event.position.dx,
+          velocityX: normalizedDelta,
+        );
+        if (decision.shouldEmit) {
+          for (var i = 0; i < decision.jumpCount; i++) {
+            controller.tapKey(
+              decision.direction > 0
+                  ? const KeyBinding(action: KeyboardAction.arrowRight())
+                  : const KeyBinding(action: KeyboardAction.arrowLeft()),
+            );
+          }
+          _spacebarTracker.resetAnchor(event.position.dx);
+          _perform(KeyboardFeedbackType.cursorMove);
+        }
+        return;
+      }
+    }
+
+    if (_isLongPressing || _isSpacebarTrackpad || _holdTapActivated) return;
+    if (_isPointerOutsideKey(event)) _cancelPressFromDragOff();
+  }
+
+  /// Feeds a lift of one of this press's pointers.
+  void handlePointerUp(PointerEvent event) {
+    final wasLast = removePointer(event.pointer);
+    if (!wasLast) return;
+    if (_releaseRequested) {
+      _cleanup();
+      _releaseOnce();
+      return;
+    }
+    if (_holdTapActivated) {
+      _finishHoldTapRelease();
+      return;
+    }
+    if (_isSpacebarTrackpad) {
+      _cleanup();
+      _isPressed = false;
+      _isSpacebarTrackpad = false;
+      _spacebarTracker.reset();
+      _lastMoveTimestamp = null;
+      _host?.updateVisuals();
+      _releaseOnce();
+      return;
+    }
+    if (_backspaceTracker.isActivated) {
+      _cleanup();
+      _isPressed = false;
+      _backspaceTracker.reset();
+      _host?.updateVisuals();
+      _releaseOnce();
+      return;
+    }
+    if (_isLongPressing) return;
+    if (_isPressed) _deferKeyUpFromPointerUp();
+  }
+
+  /// Feeds a cancel of one of this press's pointers.
+  void handlePointerCancel(PointerEvent event) {
+    final wasLast = removePointer(event.pointer);
+    if (!wasLast) return;
+    if (_releaseRequested) {
+      _cleanup();
+      _releaseOnce();
+      return;
+    }
+    if (_holdTapActivated) {
+      _finishHoldTapRelease();
+      return;
+    }
+    if (_isSpacebarTrackpad) {
+      _cleanup();
+      _isPressed = false;
+      _isSpacebarTrackpad = false;
+      _spacebarTracker.reset();
+      _lastMoveTimestamp = null;
+      _host?.updateVisuals();
+      _releaseOnce();
+      return;
+    }
+    if (_backspaceTracker.isActivated) {
+      _cleanup();
+      _isPressed = false;
+      _backspaceTracker.reset();
+      _host?.updateVisuals();
+      _releaseOnce();
+      return;
+    }
+    if (_isPressed) _handleTapCancel();
+  }
+
+  /// The key widget's definition changed under the held pointer.
+  void updateDefinition(KeyBinding next) {
+    if (_keyUpEmitted) return;
+    if (_isSamePress(definition, next)) return;
+    invalidate();
+  }
+
+  /// The key widget's controller changed under the held pointer.
+  void updateController(LayeredKeyboardController next) {
+    if (_keyUpEmitted || identical(next, controller)) return;
+    invalidate();
+  }
+
+  /// The repeat cadence changed under the held pointer.
+  void updateRepeatConfig(KeyboardRepeatConfig config) {
+    final scheduler = _repeatScheduler;
+    if (scheduler == null) return;
+    final wasRunning = scheduler.isRunning;
+    scheduler.dispose();
+    _repeatScheduler = KeyRepeatScheduler(config, _onRepeatTick);
+    if (wasRunning) _repeatScheduler!.start();
+  }
+
+  /// Stops what the press started because its key now means something else.
+  void invalidate() {
+    _pressInvalidated = true;
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _isLongPressing = false;
+    _highlightedAlternateIndex = -1;
+    final host = _host;
+    final owner = definition;
+    _activePopupGeometry = null;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      host?.removePressPopup();
+      host?.hideAlternatePopup(owner);
+    });
+    _host?.updateVisuals();
+  }
+
+  /// A scroll took over the pointer: stop what this press would type.
+  ///
+  /// The press is released now, so its key leaves `pressedKeys`, stops looking
+  /// pressed and gives back a held layer or modifier without waiting for the
+  /// finger. The session is finished, so the lift does not release it again:
+  /// one `keyDown` still gets exactly one `keyUp`.
+  void cancelForScroll() {
+    if (_keyUpEmitted || _suppressedByScroll) return;
+    _suppressedByScroll = true;
+    _suppressNextTap = true;
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _removeAlternatePopup();
+    _host?.removePressPopup();
+    _isLongPressing = false;
+    _highlightedAlternateIndex = -1;
+    if (_isSpacebarTrackpad) {
+      _isSpacebarTrackpad = false;
+      _spacebarTracker.reset();
+      _lastMoveTimestamp = null;
+    }
+    if (_backspaceTracker.isActivated) _backspaceTracker.reset();
+    if (_holdTapActivated) {
+      _holdTapActivated = false;
+      final action = definition.action;
+      if (action is HoldTapAction) {
+        controller.releaseHold(definition, action.hold);
+      }
+    }
+    _isPressed = false;
+    _host?.updateVisuals();
+    _releaseOnce(force: true);
+  }
+
+  /// The key widget is gone. Stop its timers and popup, keep the release.
+  void detach() {
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    final host = _host;
+    _activePopupGeometry = null;
+    host?.removePressPopup();
+    host?.hideAlternatePopup(definition);
+    _host = null;
+    _pressInvalidated = true;
+    _suppressNextTap = true;
+    _isLongPressing = false;
+    _highlightedAlternateIndex = -1;
+  }
+
+  /// The whole keyboard is going away: release after the frame.
+  ///
+  /// Listeners cannot be notified while the tree is locked.
+  void releaseForOwnerDispose() {
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _host?.removePressPopup();
+    _host?.hideAlternatePopup(definition);
+    _host = null;
+    _suppressNextTap = true;
+    if (_keyUpEmitted) {
+      _finishSession();
+      return;
+    }
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) => _forceRelease())
+      ..ensureVisualUpdate();
+  }
+
+  void _forceRelease() {
+    if (_keyUpEmitted) return;
+    _keyUpEmitted = true;
+    final action = definition.action;
+    if (_holdTapActivated && action is HoldTapAction) {
+      controller.releaseHold(definition, action.hold);
+    }
+    _feedback.perform(KeyboardFeedbackType.release, definition);
+    controller.releaseKey(definition);
+    _finishSession();
+  }
+
+  void _perform(KeyboardFeedbackType type) {
+    _feedback.perform(type, definition);
+  }
+
+  void _cancelHoldTapTimer() {
+    _holdTapTimer?.cancel();
+    _holdTapTimer = null;
+  }
+
+  void _releasePressedKey() {
+    _perform(KeyboardFeedbackType.release);
+    controller.releaseKey(definition);
+  }
+
+  void _releaseOnce({bool force = false}) {
+    if (!force && _pointers.isNotEmpty) {
+      _releaseRequested = true;
+      return;
+    }
+    _deferredReleasePending = false;
+    if (_keyUpEmitted) return;
+    _keyUpEmitted = true;
+    _releasePressedKey();
+    _finishSession();
+  }
+
+  void _finishSession() {
+    _activePopupGeometry = null;
+    onRemove?.call(this);
+    onFinished?.call(this);
+  }
+
+  void _deferKeyUpFromPointerUp() {
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _host?.removePressPopup();
+    _isPressed = false;
+    _host?.updateVisuals();
+    if (_keyUpEmitted || _deferredReleasePending) return;
+    _deferredReleasePending = true;
+    scheduleMicrotask(() {
+      if (!_deferredReleasePending) return;
+      _releaseOnce();
+    });
+  }
+
+  void _onHoldTapTimeout() {
+    _holdTapTimer = null;
+    if (!_isPressed || _suppressNextTap || _pressInvalidated || _keyUpEmitted) {
+      return;
+    }
+    final action = definition.action;
+    if (action is! HoldTapAction) return;
+
+    _holdTapActivated = true;
+    _suppressNextTap = true;
+    _stopRepeat();
+    _host?.removePressPopup();
+    _perform(KeyboardFeedbackType.longPress);
+    controller.activateHold(definition, action.hold);
+  }
+
+  void _handleTapCancel() {
+    if (!_isPressed) return;
+    _suppressNextTap = true;
+    _cancelHoldTapTimer();
+    _isPressed = false;
+    _isLongPressing = false;
+    _highlightedAlternateIndex = -1;
+    _host?.updateVisuals();
+    _cleanup();
+    if (_holdTapActivated) {
+      final action = definition.action;
+      if (action is HoldTapAction) {
+        controller.releaseHold(definition, action.hold);
+      }
+      _holdTapActivated = false;
+    }
+    _releaseOnce();
+  }
+
+  /// The tap recognizer resolved this press.
+  void handleTap() {
+    if (_isSpacebarTrackpad) return;
+    if (_isLongPressing) return;
+    if (_holdTapActivated) return;
+    if (_suppressNextTap) return;
+    if (_pressInvalidated) return;
+    _cancelHoldTapTimer();
+    controller.tapKey(definition);
+    _releaseOnce();
+  }
+
+  /// The long-press recognizer started.
+  void handleLongPressStart() {
+    final action = definition.action;
+    if (_suppressNextTap || _pressInvalidated || _keyUpEmitted) return;
+    if (action is SpaceAction || action is HoldTapAction) return;
+
+    _perform(KeyboardFeedbackType.longPress);
+
+    if (action is BackspaceAction) {
+      _host?.removePressPopup();
+      return;
+    }
+
+    if (definition.alternates.isEmpty) return;
+
+    _stopRepeat();
+    _host?.removePressPopup();
+
+    _isLongPressing = true;
+    _highlightedAlternateIndex = 0;
+    _host?.updateVisuals();
+
+    _showAlternatePopup();
+  }
+
+  /// The finger moved during a long press.
+  void handleLongPressMoveUpdate(Offset globalPosition) {
+    final host = _host;
+    if (host == null) return;
+    if (_suppressNextTap) return;
+    if (_isSpacebarTrackpad || _holdTapActivated) return;
+    if (!_isLongPressing) return;
+
+    if (!host.hasAlternatePopup(definition)) {
+      _isLongPressing = false;
+      _highlightedAlternateIndex = -1;
+      _host?.updateVisuals();
+      _pressInvalidated = true;
+      _activePopupGeometry = null;
+      return;
+    }
+
+    final localPosition = host.keycapLocalPosition(globalPosition);
+    if (localPosition == null) return;
+
+    final geometry = _activePopupGeometry;
+    if (geometry == null) return;
+
+    final index = geometry.computeHighlightedIndex(localPosition);
+    if (index != _highlightedAlternateIndex) {
+      _highlightedAlternateIndex = index;
+      _host?.updateVisuals();
+      _host?.updateAlternateHighlight(definition, index);
+      _perform(KeyboardFeedbackType.alternateHover);
+    }
+  }
+
+  /// The long-press recognizer ended.
+  void handleLongPressEnd() {
+    if (_suppressNextTap || _keyUpEmitted) {
+      _isPressed = false;
+      _isLongPressing = false;
+      _highlightedAlternateIndex = -1;
+      _host?.updateVisuals();
+      _removeAlternatePopup();
+      _releaseOnce();
+      return;
+    }
+    final action = definition.action;
+    if (!_isLongPressing) {
+      if (action is ModifierAction) {
+        handleTap();
+        _releaseOnce();
+        return;
+      }
+      if (action is SpaceAction ||
+          action is BackspaceAction ||
+          action is ShiftAction ||
+          action is CapsLockAction ||
+          action is LayerToAction ||
+          action is LayerMomentaryAction ||
+          action is LayerToggleAction ||
+          action is LayerStickyAction ||
+          action is TransparentAction ||
+          action is NoopAction) {
+        _releaseOnce();
+        return;
+      }
+      if (_suppressNextTap || _pressInvalidated) {
+        _releaseOnce();
+        return;
+      }
+      controller.longPressKey(definition);
+      _releaseOnce();
+      return;
+    }
+
+    final alternates = definition.alternates;
+    final selectedAlternate =
+        _highlightedAlternateIndex >= 0 &&
+            _highlightedAlternateIndex < alternates.length
+        ? alternates[_highlightedAlternateIndex]
+        : null;
+
+    final host = _host;
+    final popupStolen =
+        _isLongPressing && host != null && !host.hasAlternatePopup(definition);
+
+    final activatePrimary =
+        definition.releaseWithoutMovingTypesKey &&
+        !_movedBeyondSlop &&
+        _highlightedAlternateIndex == 0;
+
+    if (selectedAlternate != null &&
+        !popupStolen &&
+        !_suppressNextTap &&
+        !_pressInvalidated) {
+      controller.tapKey(
+        definition,
+        alternate: activatePrimary ? null : selectedAlternate,
+      );
+    }
+    _releaseOnce();
+
+    _isPressed = false;
+    _isLongPressing = false;
+    _highlightedAlternateIndex = -1;
+    _host?.updateVisuals();
+    _removeAlternatePopup();
+  }
+
+  void _showAlternatePopup() {
+    final host = _host;
+    if (host == null) return;
+    final keycap = host.keycapGlobalRect;
+    if (keycap == null) return;
+    final popupHost = host.popupHostSpace;
+    final theme = definition.themeOverride ?? host.theme;
+
+    _activePopupGeometry = PopupGeometry(
+      keySize: keycap.size,
+      keyGlobalOffset: keycap.topLeft - popupHost.origin,
+      screenWidth: popupHost.size.width,
+      screenHeight: popupHost.size.height,
+      itemCount: definition.alternates.length,
+      scaleFactor: host.scaleFactor,
+      topInset: popupHost.topInset,
+      gapAboveKey: theme.popup?.gapAboveKey ?? PopupGeometry.defaultGap,
+    );
+
+    host.showAlternatePopup(
+      owner: definition,
+      alternates: definition.alternates,
+      highlightedIndex: _highlightedAlternateIndex,
+      theme: theme,
+      offset: keycap.topLeft,
+      size: keycap.size,
+      scaleFactor: host.scaleFactor,
+      isUpperCase: host.isUpperCase,
+      enableFocusNavigation: host.enableFocusNavigation,
+    );
+  }
+
+  void _removeAlternatePopup() {
+    _activePopupGeometry = null;
+    _host?.hideAlternatePopup(definition);
+  }
+
+  void _startRepeat() {
+    if (!_supportsRepeat) return;
+    _repeatScheduler ??= KeyRepeatScheduler(
+      controller.repeatConfig,
+      _onRepeatTick,
+    );
+    _repeatScheduler!.start();
+  }
+
+  bool get _supportsRepeat {
+    final action = definition.action;
+    if (action is SpaceAction) return !_enableSpacebarTrackpad;
+    return action is BackspaceAction ||
+        action is ArrowLeftAction ||
+        action is ArrowRightAction ||
+        action is ArrowUpAction ||
+        action is ArrowDownAction ||
+        action is PageUpAction ||
+        action is PageDownAction;
+  }
+
+  void _onRepeatTick() {
+    final scheduler = _repeatScheduler;
+    if (scheduler == null || _pressInvalidated || _keyUpEmitted) {
+      _stopRepeat();
+      return;
+    }
+    controller.repeatKey(definition);
+    if (scheduler.tickCount % 3 == 0) {
+      _perform(KeyboardFeedbackType.repeat);
+    }
+  }
+
+  void _stopRepeat() {
+    _repeatScheduler?.stop();
+  }
+
+  double _normalizedDelta(PointerEvent event) {
+    final previous = _lastMoveTimestamp;
+    _lastMoveTimestamp = event.timeStamp;
+    return normalizeTrackpadDeltaTo60Hz(
+      deltaX: event.delta.dx.abs(),
+      sinceLastMove: previous == null ? null : event.timeStamp - previous,
+    );
+  }
+
+  bool _isPointerOutsideKey(PointerEvent event) {
+    final host = _host;
+    final bounds = _boundsAtDown ?? host?.keycapGlobalRect;
+    if (bounds == null) return false;
+    final margin = 8.0 * (host?.scaleFactor ?? 1);
+    return !Rect.fromLTRB(
+      bounds.left - margin,
+      bounds.top - margin,
+      bounds.right + margin,
+      bounds.bottom + margin,
+    ).contains(event.position);
+  }
+
+  void _cancelPressFromDragOff() {
+    _suppressNextTap = true;
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _host?.removePressPopup();
+    _isPressed = false;
+    _host?.updateVisuals();
+    _releaseOnce(force: true);
+  }
+
+  void _cleanup() {
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _removeAlternatePopup();
+    _activePopupGeometry = null;
+    _host?.removePressPopup();
+  }
+
+  void _finishHoldTapRelease() {
+    _cleanup();
+    _isPressed = false;
+    _host?.updateVisuals();
+    _holdTapActivated = false;
+    final action = definition.action;
+    if (action is HoldTapAction) {
+      controller.releaseHold(definition, action.hold);
+    }
+    _releaseOnce();
+  }
+}
+
+/// Whether a press that started on [first] still means the same on [second].
+///
+/// Rebuilt keymaps create new but equivalent definitions, especially with
+/// builder closures, so identity would drop presses that are still valid.
+bool _isSamePress(KeyBinding first, KeyBinding second) {
+  if (identical(first, second)) return true;
+  if (first.action != second.action ||
+      first.shiftedAction != second.shiftedAction ||
+      first.releaseWithoutMovingTypesKey !=
+          second.releaseWithoutMovingTypesKey ||
+      first.enableBackspaceWordSwipe != second.enableBackspaceWordSwipe ||
+      first.alternates.length != second.alternates.length) {
+    return false;
+  }
+  for (var i = 0; i < first.alternates.length; i++) {
+    if (first.alternates[i].action != second.alternates[i].action) return false;
+  }
+  return true;
+}

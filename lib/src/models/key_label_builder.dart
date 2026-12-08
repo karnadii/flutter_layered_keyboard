@@ -14,7 +14,7 @@ import 'package:flutter/widgets.dart';
 /// every `build`.
 ///
 /// ```dart
-/// KeyDefinition(
+/// KeyBinding(
 ///   action: const KeyboardAction.custom('sqrt'),
 ///   semanticLabel: 'Square root',
 ///   labelBuilder: (context, info) =>

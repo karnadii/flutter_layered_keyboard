@@ -1,6 +1,7 @@
 import 'dart:math' show max, sqrt2;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -8,7 +9,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/key_alternate.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
@@ -43,12 +44,18 @@ class LayeredKeyboardKey extends StatefulWidget {
   const LayeredKeyboardKey({super.key, required this.definition, this.theme});
 
   /// What the key does and shows.
-  final KeyDefinition definition;
+  final KeyBinding definition;
 
   /// Overrides the scope's theme for this key.
   ///
-  /// Unlike [KeyDefinition.themeOverride] it is used as given, without scaling
-  /// its spacing.
+  /// Like [KeyBinding.themeOverride], its spacing and elevation are scaled by
+  /// the scope's `scaleFactor`, so a theme written at scale 1 looks right on
+  /// every keyboard width. [KeyBinding.themeOverride] still wins when both are
+  /// set.
+  ///
+  /// Passing the scope's own theme instance back is a no-op: it is already
+  /// scaled. Only that exact instance is exempt, so
+  /// `scope.theme.copyWith(...)` is scaled again.
   final KeyboardTheme? theme;
 
   @override
@@ -61,18 +68,28 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   double _scaleFactor = 1.0;
   bool _isFocused = false;
 
-  KeyboardTheme? _cachedThemeOverride;
-  KeyboardTheme? _cachedScaledOverride;
-  double _cachedOverrideScale = -1;
+  KeyboardTheme? _cachedTheme;
+  KeyboardTheme? _cachedScaledTheme;
+  double _cachedThemeScale = -1;
 
-  ValueListenable<Set<KeyDefinition>>? _pressedKeysListenable;
+  ValueListenable<Set<KeyBinding>>? _pressedKeysListenable;
   bool _isPressedGlobally = false;
+
+  /// The key a select key pressed on this focused key, until its release.
+  KeyBinding? _focusPressedKey;
+
+  /// The controller that press went to, which may no longer be the scope's.
+  LayeredKeyboardController? _focusPressedController;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _scope = LayeredKeyboardScope.of(context);
     _scaleFactor = _scope.scaleFactor;
+    if (_focusPressedKey != null &&
+        !identical(_focusPressedController, _scope.controller)) {
+      _releaseFocusPressSafely();
+    }
     final listenable = _scope.pressedKeys;
     if (identical(listenable, _pressedKeysListenable)) return;
     _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
@@ -83,6 +100,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   LayeredKeyboardController get _controller => _scope.controller;
 
+  /// The theme the gesture handler gets.
+  ///
+  /// It only reads popup colors and [KeyboardPopupTheme.gapAboveKey], which
+  /// [KeyboardTheme.scaled] never changes, so the widget theme as given is
+  /// enough; the key's own metrics use [_effectiveTheme].
   KeyboardTheme get _baseTheme => widget.theme ?? _scope.theme;
 
   bool get _isActionKey {
@@ -94,6 +116,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   void didUpdateWidget(covariant LayeredKeyboardKey oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (!identical(oldWidget.definition, widget.definition)) {
+      _releaseFocusPressSafely();
       _activeOverlay?.hidePressPopup(owner: oldWidget.definition);
       _activeOverlay = null;
       _isPressedGlobally =
@@ -105,13 +128,56 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
   }
 
+  /// Whether a frame is in progress, where notifying a listener could rebuild
+  /// a widget in the middle of a build.
+  bool get _isInFrame {
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    return phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks;
+  }
+
+  /// Releases the press of a select key on this focused key, without a tap.
+  void _releaseFocusPress() {
+    final key = _focusPressedKey;
+    final controller = _focusPressedController;
+    if (key == null || controller == null) return;
+    _focusPressedKey = null;
+    _focusPressedController = null;
+    controller.releaseKey(key);
+  }
+
+  /// Releases the select press after the frame.
+  ///
+  /// A host listening to [LayeredKeyboardController.pressedKeys] may rebuild
+  /// on the notification, and must not be asked to during a build or while
+  /// the tree is locked.
+  void _releaseFocusPressAfterFrame() {
+    final key = _focusPressedKey;
+    final controller = _focusPressedController;
+    if (key == null || controller == null) return;
+    _focusPressedKey = null;
+    _focusPressedController = null;
+    SchedulerBinding.instance
+      ..addPostFrameCallback((_) => controller.releaseKey(key))
+      ..ensureVisualUpdate();
+  }
+
+  /// Releases the select press now, or after the frame during a build.
+  void _releaseFocusPressSafely() {
+    if (_isInFrame) {
+      _releaseFocusPressAfterFrame();
+    } else {
+      _releaseFocusPress();
+    }
+  }
+
   void _onPressedKeysChanged() {
     final listenable = _pressedKeysListenable;
     if (listenable == null || !mounted) return;
     _syncPressedState(listenable.value);
   }
 
-  void _syncPressedState(Set<KeyDefinition> pressedKeys) {
+  void _syncPressedState(Set<KeyBinding> pressedKeys) {
     final isPressed = pressedKeys.contains(widget.definition);
     if (isPressed == _isPressedGlobally) return;
     setState(() => _isPressedGlobally = isPressed);
@@ -119,6 +185,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   @override
   void dispose() {
+    // Always deferred: disposal happens inside a tree update, and the release
+    // notifies hosts that may rebuild.
+    _releaseFocusPressAfterFrame();
     _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
     _removePressPopup();
     _controller.replaceFocusedKey(widget.definition, null);
@@ -126,17 +195,20 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   KeyboardTheme get _effectiveTheme {
-    final override = widget.definition.themeOverride;
+    final override = widget.definition.themeOverride ?? widget.theme;
     if (override == null) return _baseTheme;
-    if (identical(override, _cachedThemeOverride) &&
-        _cachedOverrideScale == _scaleFactor &&
-        _cachedScaledOverride != null) {
-      return _cachedScaledOverride!;
+    // The scope's theme already carries its scale, so passing it back must
+    // not scale its spacing a second time.
+    if (identical(override, _scope.theme)) return override;
+    if (identical(override, _cachedTheme) &&
+        _cachedThemeScale == _scaleFactor &&
+        _cachedScaledTheme != null) {
+      return _cachedScaledTheme!;
     }
     final scaled = override.scaled(_scaleFactor);
-    _cachedThemeOverride = override;
-    _cachedOverrideScale = _scaleFactor;
-    _cachedScaledOverride = scaled;
+    _cachedTheme = override;
+    _cachedThemeScale = _scaleFactor;
+    _cachedScaledTheme = scaled;
     return scaled;
   }
 
@@ -756,8 +828,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               setState(() => _isFocused = focused);
               if (focused) {
                 _controller.focusedKey = widget.definition;
-              } else if (identical(_controller.focusedKey, widget.definition)) {
-                _controller.focusedKey = null;
+              } else {
+                // The release belongs to the key that was pressed, not to
+                // whatever the focus moves to.
+                _releaseFocusPressSafely();
+                if (identical(_controller.focusedKey, widget.definition)) {
+                  _controller.focusedKey = null;
+                }
               }
             },
             onKeyEvent: (node, event) {
@@ -769,16 +846,37 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               if (!isSelect) return KeyEventResult.ignored;
 
               if (event is KeyUpEvent) {
-                _controller.tapKey(widget.definition);
-                _controller.releaseKey(widget.definition);
+                // The focus may have moved since the press; only the key it
+                // started on may tap, and it always releases.
+                final key = _focusPressedKey;
+                final controller = _focusPressedController;
+                _focusPressedKey = null;
+                _focusPressedController = null;
+                if (key != null && controller != null) {
+                  if (identical(key, widget.definition)) {
+                    controller.tapKey(key);
+                  }
+                  controller.releaseKey(key);
+                }
                 return KeyEventResult.handled;
               }
 
               if (event is KeyRepeatEvent) {
-                _controller.repeatKey(widget.definition);
+                final key = _focusPressedKey;
+                final controller = _focusPressedController;
+                if (key != null &&
+                    controller != null &&
+                    identical(key, widget.definition)) {
+                  controller.repeatKey(key);
+                }
                 return KeyEventResult.handled;
               }
 
+              // A down without its up, such as another select key while one
+              // is held: let the old press go first.
+              _releaseFocusPressSafely();
+              _focusPressedKey = widget.definition;
+              _focusPressedController = _controller;
               _controller.pressKey(widget.definition);
               return KeyEventResult.handled;
             },

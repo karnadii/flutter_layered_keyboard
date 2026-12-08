@@ -1,0 +1,137 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import 'text_target.dart';
+import 'text_target_edits.dart';
+
+/// The editing rules shared by [TextTarget] adapters.
+///
+/// A subclass supplies [readValue], [writeValue] and [isDisposed]. This handles
+/// selections, composing ranges, grapheme-aware deletion and batching, so an
+/// adapter only has to move values in and out of its field.
+mixin TextTargetEditing implements TextTarget {
+  int _batchDepth = 0;
+  TextEditingValue? _batchValue;
+
+  /// Whether this target has been disposed and must ignore edits.
+  @protected
+  bool get isDisposed;
+
+  /// Whether a [batch] is open, so outside changes should not be applied yet.
+  @protected
+  bool get isBatching => _batchDepth > 0;
+
+  /// The field's value right now, read fresh from the field.
+  @protected
+  TextEditingValue readValue();
+
+  /// Writes one value to the field, with no batching of its own.
+  @protected
+  void writeValue(TextEditingValue value);
+
+  @override
+  TextEditingValue get value => _batchValue ?? readValue();
+
+  /// Applies an edited value, keeping it in the open batch if there is one.
+  @protected
+  void applyEdit(TextEditingValue value) {
+    if (_batchDepth > 0) {
+      _batchValue = value;
+    } else {
+      writeValue(value);
+    }
+  }
+
+  /// Writes what an open [batch] has edited so far.
+  ///
+  /// An action must see the text typed before it, so adapters call this first.
+  @protected
+  void flushBatch() {
+    final pending = _batchValue;
+    if (pending == null) return;
+    writeValue(pending);
+    // The field may have formatted the value.
+    _batchValue = readValue();
+  }
+
+  @override
+  void commitText(String text) {
+    if (isDisposed) return;
+    final current = value;
+    final range = hasComposing(current)
+        ? current.composing
+        : editingSpan(current);
+    applyEdit(replaceText(current, range, text));
+  }
+
+  @override
+  void setComposing(String text) {
+    if (isDisposed) return;
+    final current = value;
+    if (text.isEmpty) {
+      if (hasComposing(current)) {
+        applyEdit(replaceText(current, current.composing, ''));
+      } else if (current.composing.isValid) {
+        applyEdit(current.copyWith(composing: TextRange.empty));
+      }
+      return;
+    }
+    final range = hasComposing(current)
+        ? current.composing
+        : editingSpan(current);
+    final start = range.start.clamp(0, current.text.length);
+    final result = replaceText(current, range, text);
+    applyEdit(
+      result.copyWith(
+        composing: TextRange(start: start, end: start + text.length),
+      ),
+    );
+  }
+
+  @override
+  void finishComposing() {
+    if (isDisposed) return;
+    final current = value;
+    if (!current.composing.isValid) return;
+    applyEdit(current.copyWith(composing: TextRange.empty));
+  }
+
+  @override
+  void deleteSurrounding(int before, int after) {
+    if (isDisposed) return;
+    final current = value;
+    final range = deleteSurroundingRange(current, before, after);
+    if (range.isCollapsed) return;
+    applyEdit(replaceText(current, range, ''));
+  }
+
+  @override
+  void replaceRange(TextRange range, String text) {
+    if (isDisposed) return;
+    applyEdit(replaceText(value, range, text));
+  }
+
+  @override
+  void batch(void Function() edits) {
+    if (isDisposed) return;
+    if (_batchDepth > 0) {
+      _batchDepth++;
+      try {
+        edits();
+      } finally {
+        _batchDepth--;
+      }
+      return;
+    }
+    _batchDepth = 1;
+    _batchValue = readValue();
+    try {
+      edits();
+    } finally {
+      final result = _batchValue!;
+      _batchDepth = 0;
+      _batchValue = null;
+      writeValue(result);
+    }
+  }
+}

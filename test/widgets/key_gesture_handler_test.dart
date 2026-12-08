@@ -11,7 +11,7 @@ import 'keyboard_harness.dart';
 
 Widget _wrap({
   required LayeredKeyboardController controller,
-  required KeyDefinition definition,
+  required KeyBinding definition,
   KeyboardTheme? theme,
   double scaleFactor = 1.0,
   VoidCallback? onPressPopupShow,
@@ -60,7 +60,7 @@ Widget _wrap({
 Widget _wrapWithKey({
   required GlobalKey<State<KeyGestureHandler>> key,
   required LayeredKeyboardController controller,
-  required KeyDefinition definition,
+  required KeyBinding definition,
   bool? isPressedOverride,
 }) {
   return MaterialApp(
@@ -88,7 +88,7 @@ Widget _wrapWithKey({
 /// long-press recognizer resolves the press.
 Widget _wrapWithParentDrag({
   required LayeredKeyboardController controller,
-  required KeyDefinition definition,
+  required KeyBinding definition,
 }) {
   return MaterialApp(
     home: Scaffold(
@@ -131,8 +131,8 @@ Widget _wrapWithParentDrag({
 /// assert that each completed press produces exactly one keyUp sound.
 Widget _wrapWithSound({
   required LayeredKeyboardController controller,
-  required KeyDefinition definition,
-  required ValueNotifier<Set<KeyDefinition>> pressedKeys,
+  required KeyBinding definition,
+  required ValueNotifier<Set<KeyBinding>> pressedKeys,
   required ValueChanged<KeyboardFeedbackType> onFeedback,
 }) {
   return MaterialApp(
@@ -174,8 +174,8 @@ Widget _wrapWithSound({
 Widget _wrapWithOwners({
   required LayeredKeyboardController scopeController,
   required LayeredKeyboardController controller,
-  required KeyDefinition definition,
-  required ValueNotifier<Set<KeyDefinition>> pressedKeys,
+  required KeyBinding definition,
+  required ValueNotifier<Set<KeyBinding>> pressedKeys,
   required KeyboardFeedback feedback,
 }) {
   return MaterialApp(
@@ -233,9 +233,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: controller,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
         ),
       );
 
@@ -249,9 +247,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: controller,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
         ),
       );
 
@@ -280,7 +276,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: controller,
-          definition: const KeyDefinition(
+          definition: const KeyBinding(
             action: KeyboardAction.character('e'),
             alternates: [
               KeyAlternate(action: KeyboardAction.character('é'), label: 'é'),
@@ -315,7 +311,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: controller,
-          definition: const KeyDefinition(
+          definition: const KeyBinding(
             action: KeyboardAction.character('e'),
             alternates: [
               KeyAlternate(action: KeyboardAction.character('é'), label: 'é'),
@@ -343,7 +339,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: controller,
-          definition: const KeyDefinition(action: KeyboardAction.space()),
+          definition: const KeyBinding(action: KeyboardAction.space()),
         ),
       );
 
@@ -375,7 +371,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: controller,
-          definition: const KeyDefinition(action: KeyboardAction.backspace()),
+          definition: const KeyBinding(action: KeyboardAction.backspace()),
         ),
       );
 
@@ -405,9 +401,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: controller,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
           onPressPopupShow: () {
             popupShown = true;
           },
@@ -428,9 +422,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: controller,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
           isPressedOverride: true,
         ),
       );
@@ -467,7 +459,7 @@ void main() {
       addTearDown(fastController.dispose);
 
       final key = GlobalKey<State<KeyGestureHandler>>();
-      const def = KeyDefinition(action: KeyboardAction.backspace());
+      const def = KeyBinding(action: KeyboardAction.backspace());
 
       // First hold initialises the scheduler from the slow controller.
       await tester.pumpWidget(
@@ -503,7 +495,7 @@ void main() {
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
-      const def = KeyDefinition(action: KeyboardAction.character('a'));
+      const def = KeyBinding(action: KeyboardAction.character('a'));
 
       final key = GlobalKey<State<KeyGestureHandler>>();
       await tester.pumpWidget(
@@ -541,7 +533,7 @@ void main() {
       onKeyEvent: events.add,
     );
     addTearDown(c.dispose);
-    const definition = KeyDefinition(
+    const definition = KeyBinding(
       action: KeyboardAction.character('e'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('1'), label: '1'),
@@ -578,7 +570,7 @@ void main() {
     await tester.pumpWidget(
       _wrap(
         controller: controller,
-        definition: const KeyDefinition(
+        definition: const KeyBinding(
           action: KeyboardAction.character('a'),
           label: 'a',
         ),
@@ -601,7 +593,7 @@ void main() {
       events.map((event) => event.type.name).toList();
 
   group('shift long-press state and event order', () {
-    const shiftKey = KeyDefinition(action: KeyboardAction.shift(), label: '⇧');
+    const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
     testWidgets(
       'long-press Shift then a programmatic tap turns Caps Lock off',
@@ -650,9 +642,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: c,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
         ),
       );
 
@@ -674,9 +664,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: c,
-          definition: const KeyDefinition(
-            action: KeyboardAction.custom('custom'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.custom('custom')),
         ),
       );
 
@@ -703,7 +691,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: c,
-          definition: const KeyDefinition(
+          definition: const KeyBinding(
             action: KeyboardAction.character('e'),
             alternates: [
               KeyAlternate(action: KeyboardAction.character('1'), label: '1'),
@@ -785,9 +773,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: c,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
         ),
       );
 
@@ -812,9 +798,7 @@ void main() {
       await tester.pumpWidget(
         _wrap(
           controller: c,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
         ),
       );
 
@@ -843,9 +827,7 @@ void main() {
       await tester.pumpWidget(
         _wrapWithParentDrag(
           controller: c,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
         ),
       );
 
@@ -878,9 +860,7 @@ void main() {
       await tester.pumpWidget(
         _wrapWithParentDrag(
           controller: c,
-          definition: const KeyDefinition(
-            action: KeyboardAction.character('a'),
-          ),
+          definition: const KeyBinding(action: KeyboardAction.character('a')),
         ),
       );
 
@@ -926,11 +906,11 @@ void main() {
     testWidgets('same-packet flush releases the old key exactly once', (
       tester,
     ) async {
-      const oldDefinition = KeyDefinition(
+      const oldDefinition = KeyBinding(
         action: KeyboardAction.character('a'),
         label: 'a',
       );
-      const newDefinition = KeyDefinition(
+      const newDefinition = KeyBinding(
         action: KeyboardAction.character('b'),
         label: 'b',
       );
@@ -946,9 +926,7 @@ void main() {
       );
       addTearDown(oldController.dispose);
       addTearDown(newController.dispose);
-      final pressedKeys = ValueNotifier<Set<KeyDefinition>>(
-        const <KeyDefinition>{},
-      );
+      final pressedKeys = ValueNotifier<Set<KeyBinding>>(const <KeyBinding>{});
       addTearDown(pressedKeys.dispose);
       final feedback = RecordingFeedback();
 
@@ -1023,13 +1001,13 @@ void main() {
 
   group('feedback fires once per press', () {
     late LayeredKeyboardController c;
-    late ValueNotifier<Set<KeyDefinition>> pressedKeys;
+    late ValueNotifier<Set<KeyBinding>> pressedKeys;
     late List<KeyboardFeedbackType> sounds;
 
     setUp(() {
       sounds = <KeyboardFeedbackType>[];
       c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
-      pressedKeys = ValueNotifier<Set<KeyDefinition>>(<KeyDefinition>{});
+      pressedKeys = ValueNotifier<Set<KeyBinding>>(<KeyBinding>{});
     });
 
     tearDown(() {
@@ -1037,7 +1015,7 @@ void main() {
       c.dispose();
     });
 
-    Future<void> pumpKey(WidgetTester tester, KeyDefinition definition) {
+    Future<void> pumpKey(WidgetTester tester, KeyBinding definition) {
       return tester.pumpWidget(
         _wrapWithSound(
           controller: c,
@@ -1051,7 +1029,7 @@ void main() {
     testWidgets('a tap gives one press and one release', (tester) async {
       await pumpKey(
         tester,
-        const KeyDefinition(action: KeyboardAction.character('a')),
+        const KeyBinding(action: KeyboardAction.character('a')),
       );
       await tester.tap(find.byKey(const Key('sound-key')));
       await tester.pumpAndSettle();
@@ -1065,7 +1043,7 @@ void main() {
     testWidgets('a long press gives one of each', (tester) async {
       await pumpKey(
         tester,
-        const KeyDefinition(action: KeyboardAction.custom('custom')),
+        const KeyBinding(action: KeyboardAction.custom('custom')),
       );
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('sound-key'))),
@@ -1084,7 +1062,7 @@ void main() {
     testWidgets('a cancelled press is released once', (tester) async {
       await pumpKey(
         tester,
-        const KeyDefinition(action: KeyboardAction.character('a')),
+        const KeyBinding(action: KeyboardAction.character('a')),
       );
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('sound-key'))),
@@ -1102,7 +1080,7 @@ void main() {
     testWidgets('a drag-off is released once', (tester) async {
       await pumpKey(
         tester,
-        const KeyDefinition(action: KeyboardAction.character('a')),
+        const KeyBinding(action: KeyboardAction.character('a')),
       );
       final gesture = await tester.startGesture(
         tester.getCenter(find.byKey(const Key('sound-key'))),

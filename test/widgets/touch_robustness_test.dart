@@ -4,31 +4,25 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
 
-const _a = KeyDefinition(action: KeyboardAction.character('a'), label: 'a');
-const _q = KeyDefinition(action: KeyboardAction.character('q'), label: 'q');
-const _fn = KeyDefinition(
+const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+const _q = KeyBinding(action: KeyboardAction.character('q'), label: 'q');
+const _fn = KeyBinding(
   action: KeyboardAction.layerMomentary('short'),
   label: 'fn',
 );
 
 /// A two-row layer, and a one-row layer that drops the row holding `a`.
-const _shrinkingKeymap = KeyboardKeymap(
+final _shrinkingKeymap = KeyboardKeymap(
   name: 'shrinking',
   defaultLayerName: 'tall',
   layers: {
-    'tall': KeyboardLayer(
-      name: 'tall',
-      rows: [
-        [_fn],
-        [_a],
-      ],
-    ),
-    'short': KeyboardLayer(
-      name: 'short',
-      rows: [
-        [_fn],
-      ],
-    ),
+    'tall': KeyboardLayer.rows('tall', [
+      [_fn],
+      [_a],
+    ]),
+    'short': KeyboardLayer.rows('short', [
+      [_fn],
+    ]),
   },
 );
 
@@ -45,7 +39,11 @@ void main() {
       (event) =>
           event.type == LayeredKeyboardEventType.keyUp && event.key == _a,
     );
-    expect(releases, hasLength(1));
+    expect(
+      releases,
+      isEmpty,
+      reason: 'a removed key keeps its press until the pointer lifts',
+    );
 
     await held.up();
     await tester.pumpAndSettle();
@@ -55,7 +53,7 @@ void main() {
   testWidgets('a held hold-tap modifier is released with its key', (
     tester,
   ) async {
-    final holdCtrl = KeyDefinition.holdTap(
+    final holdCtrl = KeyBinding.holdTap(
       label: 'tab',
       tap: const KeyboardAction.tab(),
       hold: const KeyboardAction.modifier(ModifierType.ctrl),
@@ -66,19 +64,13 @@ void main() {
         name: 'shrinking',
         defaultLayerName: 'tall',
         layers: {
-          'tall': KeyboardLayer(
-            name: 'tall',
-            rows: [
-              [_q],
-              [holdCtrl],
-            ],
-          ),
-          'short': const KeyboardLayer(
-            name: 'short',
-            rows: [
-              [_q],
-            ],
-          ),
+          'tall': KeyboardLayer.rows('tall', [
+            [_q],
+            [holdCtrl],
+          ]),
+          'short': KeyboardLayer.rows('short', [
+            [_q],
+          ]),
         },
       ),
     );
@@ -89,8 +81,14 @@ void main() {
     harness.controller.switchLayer('short');
     await tester.pumpAndSettle();
 
-    expect(harness.controller.isModifierActive(ModifierType.ctrl), isFalse);
+    expect(
+      harness.controller.isModifierActive(ModifierType.ctrl),
+      isTrue,
+      reason: 'the held modifier belongs to the pointer, not the key widget',
+    );
     await held.up();
+    await tester.pumpAndSettle();
+    expect(harness.controller.isModifierActive(ModifierType.ctrl), isFalse);
   });
 
   testWidgets('a press preview does not block the key above it', (

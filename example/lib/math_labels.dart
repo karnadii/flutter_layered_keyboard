@@ -56,17 +56,11 @@ KeyboardKeymap withMathLabels(KeyboardKeymap keymap) => KeyboardKeymap(
   conditionalLayers: keymap.conditionalLayers,
   layers: {
     for (final MapEntry(key: name, value: layer) in keymap.layers.entries)
-      name: KeyboardLayer(
-        name: layer.name,
-        rows: [
-          for (final row in layer.rows)
-            [for (final key in row) _decorate(key, name)],
-        ],
-      ),
+      name: layer.mapBindings((id, key) => _decorate(key, name)),
   },
 );
 
-KeyDefinition _decorate(KeyDefinition key, String layer) {
+KeyBinding _decorate(KeyBinding key, String layer) {
   final isNamedLetter =
       layer == MathLayerIds.greek && key.action is CharacterAction;
   return key.copyWith(

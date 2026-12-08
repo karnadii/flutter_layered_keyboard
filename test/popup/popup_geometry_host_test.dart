@@ -9,14 +9,12 @@ void main() {
   /// Three rows of three keys. `e` (middle of the middle row) carries three
   /// alternates, so its popup has room above it inside a 300px-tall host.
   KeyboardKeymap testKeymap() {
-    KeyDefinition key(
-      String label, {
-      List<KeyAlternate> alternates = const [],
-    }) => KeyDefinition(
-      action: KeyboardAction.character(label),
-      label: label,
-      alternates: alternates,
-    );
+    KeyBinding key(String label, {List<KeyAlternate> alternates = const []}) =>
+        KeyBinding(
+          action: KeyboardAction.character(label),
+          label: label,
+          alternates: alternates,
+        );
     const alternates = [
       KeyAlternate(action: KeyboardAction.character('1'), label: '1'),
       KeyAlternate(action: KeyboardAction.character('2'), label: '2'),
@@ -26,14 +24,11 @@ void main() {
       name: 'host-test',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            [key('a', alternates: alternates), key('b'), key('c')],
-            [key('d'), key('e', alternates: alternates), key('f')],
-            [key('g'), key('h'), key('i')],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          [key('a', alternates: alternates), key('b'), key('c')],
+          [key('d'), key('e', alternates: alternates), key('f')],
+          [key('g'), key('h'), key('i')],
+        ]),
       },
     );
   }
@@ -174,7 +169,10 @@ void main() {
       expect(taps, hasLength(1));
       expect(
         taps.single.alternate,
-        keymap.layers['default']!.rows[1][1].alternates[1],
+        keymap
+            .layers['default']!
+            .bindings[const KeyId('auto:1:1')]!
+            .alternates[1],
         reason:
             'dragging onto the visible cell must select that cell even '
             'when the keyboard is hosted in an offset overlay',

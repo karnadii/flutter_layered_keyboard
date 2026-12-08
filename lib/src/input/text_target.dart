@@ -1,0 +1,153 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// A writable text field that a keyboard or an input method can edit.
+///
+/// A [TextTarget] is the text side of an editor: it reads the current value and
+/// hints, applies edits and reports changes that came from somewhere else. The
+/// keyboard never edits text directly, so a host can plug in a plain
+/// `TextEditingController`, the field focused under `LayeredKeyboardInput`, or
+/// an editor of its own.
+///
+/// ## Offsets and units
+///
+/// Text and ranges use UTF-16 code unit offsets, like [TextEditingValue] and
+/// [TextRange]. Operations that count text, [deleteSurrounding], count
+/// **grapheme clusters** instead, so a combining sequence or an emoji with its
+/// modifiers is never split.
+///
+/// ## Selections and composing
+///
+/// An invalid selection, with a negative offset, is treated as a collapsed
+/// cursor at the end of the text. A valid selection is clamped to the text.
+/// A composing range is active when it [TextRange.isValid] and is not
+/// collapsed; edits that overlap it adjust or clear it as documented on each
+/// method.
+abstract interface class TextTarget {
+  /// The text, selection and composing range right now.
+  TextEditingValue get value;
+
+  /// What the field accepts and whether its text may be learned from.
+  TextTargetHints get hints;
+
+  /// Values that changed outside this target, such as when the app sets the
+  /// text or the user moves the cursor.
+  ///
+  /// Edits made through this target are not emitted. The stream is a broadcast
+  /// stream and closes when the target is disposed.
+  Stream<TextEditingValue> get externalChanges;
+
+  /// Inserts [text] in place of the composing range, or of the selection when
+  /// nothing is being composed.
+  ///
+  /// The composing range is cleared and the cursor moves to the end of the
+  /// inserted text.
+  void commitText(String text);
+
+  /// Replaces the composing range, or the selection when nothing is being
+  /// composed, with [text] and marks the result as composing.
+  ///
+  /// The cursor moves to the end of the new composing text. With an empty
+  /// [text] the existing composing text is removed and composing is cleared;
+  /// with no composing text nothing but the composing range changes.
+  void setComposing(String text);
+
+  /// Clears the composing range without changing the text or the selection.
+  void finishComposing();
+
+  /// Deletes up to [before] grapheme clusters before the selection and up to
+  /// [after] after it.
+  ///
+  /// The selection itself is deleted too, as Backspace does with selected text.
+  /// The cursor collapses where the deleted range started. Counts are grapheme
+  /// clusters and are clamped to the text. Composing is cleared when the
+  /// deleted range overlaps it, and shifted otherwise.
+  void deleteSurrounding(int before, int after);
+
+  /// Replaces [range] with [text].
+  ///
+  /// The range is clamped to the text; an invalid range is treated as
+  /// collapsed at its clamped start. The cursor collapses to the end of the
+  /// inserted text. Composing is cleared when the range overlaps it, and
+  /// shifted otherwise.
+  void replaceRange(TextRange range, String text);
+
+  /// Performs the field's action, such as moving to the next field or
+  /// searching.
+  ///
+  /// Inside a [batch], the edits made so far reach the field first.
+  void performAction(TextInputAction action);
+
+  /// Runs [edits] and tells the field once at the end.
+  ///
+  /// Calls nest: only the outermost [batch] updates the field or notifies its
+  /// listeners. If [edits] throws, the edits made before the throw are kept and
+  /// the error is rethrown.
+  void batch(void Function() edits);
+}
+
+/// What a [TextTarget] accepts, for choosing a layout, suggestions or
+/// corrections.
+@immutable
+class TextTargetHints {
+  /// Creates hints for a field.
+  const TextTargetHints({
+    this.inputType = TextInputType.text,
+    this.isObscured = false,
+    this.isLearningAllowed = true,
+    this.isAutocorrectEnabled = true,
+  });
+
+  /// The kind of content the field expects, such as a number or a password.
+  final TextInputType inputType;
+
+  /// Whether the field hides its text.
+  final bool isObscured;
+
+  /// Whether suggestions may learn from what is typed.
+  ///
+  /// False for obscured fields. A host should also set it to false for other
+  /// sensitive content.
+  final bool isLearningAllowed;
+
+  /// Whether the field wants its words corrected.
+  ///
+  /// False turns off the double-space period in the input composer, as do
+  /// [isObscured] and a non-prose [inputType].
+  final bool isAutocorrectEnabled;
+
+  /// A copy with the given fields replaced.
+  TextTargetHints copyWith({
+    TextInputType? inputType,
+    bool? isObscured,
+    bool? isLearningAllowed,
+    bool? isAutocorrectEnabled,
+  }) => TextTargetHints(
+    inputType: inputType ?? this.inputType,
+    isObscured: isObscured ?? this.isObscured,
+    isLearningAllowed: isLearningAllowed ?? this.isLearningAllowed,
+    isAutocorrectEnabled: isAutocorrectEnabled ?? this.isAutocorrectEnabled,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is TextTargetHints &&
+      other.inputType == inputType &&
+      other.isObscured == isObscured &&
+      other.isLearningAllowed == isLearningAllowed &&
+      other.isAutocorrectEnabled == isAutocorrectEnabled;
+
+  @override
+  int get hashCode => Object.hash(
+    inputType,
+    isObscured,
+    isLearningAllowed,
+    isAutocorrectEnabled,
+  );
+
+  @override
+  String toString() =>
+      'TextTargetHints(inputType: $inputType, '
+      'isObscured: $isObscured, isLearningAllowed: $isLearningAllowed, '
+      'isAutocorrectEnabled: $isAutocorrectEnabled)';
+}

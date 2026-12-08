@@ -1,33 +1,173 @@
-## Unreleased
+## 0.2.0
 
+This release moves keys onto a layout tree and adds a text pipeline between the
+keyboard and the field. Upgrading from 0.1.0-dev.1? Start with the breaking
+changes.
+
+### Breaking changes
+
+**`LayeredKeyboardKey.theme` is scaled by the keyboard.** A per-key theme now has its spacing and elevation scaled by the scope's scale factor, exactly like `KeyBinding.themeOverride`, instead of being used as given. A host that pre-scaled it would scale it twice: pass the theme as written at scale 1. The scope's own theme is left as is, since it already carries the scale. `KeyBinding.themeOverride` still wins when both are set.
+
+**`KeyDefinition` is now `KeyBinding`, and key size moved to the layout.**
+`KeyBinding` has no `flex`, no `spacer` constructor, and there is no
+`SpacerAction` or `KeyRole.spacer`. A plain `KeyBinding` is one unit wide;
+`RowSpan(binding, units)` sets another width and `RowGap(flex: units)` leaves
+space.
+
+Before:
+
+```dart
+KeyboardLayer(
+  name: 'letters',
+  rows: [
+    [
+      KeyDefinition(action: KeyboardAction.character('q'), label: 'q'),
+      KeyDefinition.spacer(flex: 0.5),
+      KeyDefinition.space(flex: 3),
+    ],
+  ],
+)
+```
+
+After:
+
+```dart
+KeyboardLayer.rows('letters', [
+  [
+    KeyBinding.char('q'),
+    const RowGap(flex: 0.5),
+    RowSpan(const KeyBinding.space(), 3),
+  ],
+])
+```
+
+The named function keys no longer carry a default width: give `shift`,
+`backspace` and `enter` 1.5 units and `space` 5 where the old rows assumed it.
+
+**`KeyboardLayer` holds `bindings` on a `layoutId`, and `KeyboardKeymap` holds
+the layouts.** `KeyboardLayer.rows` builds both from rows. A keymap written by
+hand passes its layouts:
+
+```dart
+final keymap = KeyboardKeymap(
+  name: 'grid',
+  defaultLayerName: 'default',
+  layouts: {'grid': gridLayout},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'grid',
+      bindings: {KeyId('a'): KeyBinding.char('a')},
+    ),
+  },
+);
+```
+
+Rows are built at run time, so `KeyboardLayer.rows` cannot be `const`, and
+built-in keymaps such as `UsEnKeymap.defaultKeymap` are `final`, not `const`.
+Remove `const` from expressions that use them. The layout a rows layer builds
+stays internal: `KeyboardLayer` takes only `layoutId` and `bindings`, and
+`KeyboardKeymap` collects the built layout.
+
+**Transparent keys fall through by id.** A transparent key finds the key at
+the same slot id in the layer below, or the key named by its `KeyBinding.id`
+when it has one. Rows name their slots by position (`auto:<row>:<column>`), so
+a rows-built keymap behaves as before. In a hand-written layout the slots are
+the layout's key ids, so the same slot id is found wherever the layers put it,
+and shared ids carry across layers with different layouts. A transparent key
+that finds nothing becomes a no-op.
+
+**`LayeredKeyboard.rowCount` is now `bodyUnits`, a `double`.** `KeyboardKeymap`
+has `bodyUnits` too: the height of its tallest layout. `LayeredKeyboardInput`
+sizes its keyboard to it, so switching layers never resizes. `LayeredKeyboard`
+still pins the height only when you pass it.
+
+**`KeyboardKeymap.mapKeys` and `KeyboardLayer.mapKeys` are now `mapBindings`.**
+`KeyboardKeymap.mapBindings` gets the layer name, slot id and binding;
+`KeyboardLayer.mapBindings` gets the slot id and binding.
+`KeyboardLayer.withRow` is gone.
+
+**Number and phone layouts changed.** Number and phone fields get the new
+built-in layouts instead of the old numeric keymap. Use `resolveKeymap` or
+`LayeredKeyboardInputOptions` to keep the old one.
+
+**`TextInputType.none` fields show no keyboard.** To drive `LayeredKeyboard`
+directly, use a field with that type as before; to show the app keyboard on such
+a field, supply a keymap in `LayeredKeyboardInputOptions`.
+
+### Features
+
+- `TextTarget`, the text side of an editor, with `TextTargetHints` for its
+  input type, obscurity, learning and autocorrect flags. `TextEditingControllerTarget`
+  edits a plain `TextEditingController`; `TextInputClientTarget` edits the
+  focused field of `LayeredKeyboardInput` through its `TextInputClient`, so the
+  field's formatters and callbacks run. The input's handle exposes the focused
+  target with `textTarget`, a `ValueListenable<TextTarget?>` that follows
+  focus; `LayeredKeyboardInput.maybeOf(context)?.textTarget` reads it, and
+  `maybeOf` is null when there is no input above the context. The package owns
+  the focused-field target, so hosts get it from there instead of constructing
+  it. Learning is reported as allowed only when the field is not obscured and
+  the platform may personalize the IME.
+- Text edits adjust the composing range instead of always clearing it: they
+  shift it, or clear it only when the edit overlaps it. Ranges are UTF-16
+  offsets, and text-counting operations such as `deleteSurrounding` count
+  grapheme clusters.
+- `InputComposer`, the pipeline between a keyboard and a `TextTarget`. It
+  expands macros, keeps composing words together, turns a double space into a
+  period and hints when Shift should be on. `TextInputHandler` and
+  `LayeredKeyboardInput` run the same pipeline, and text edits from one key
+  reach the field as one batched update, so formatters and callbacks run once.
+  `dispose()` stops its listener on the target; switching target does that on
+  its own.
+- `WordComposer`, a pluggable word stage for `InputComposer` and
+  `TextInputHandler` (`wordComposer:`). The pipeline only calls it for fields
+  that allow word work and resets it when a word ends, so a host can add a
+  dictionary, an input method or an autocorrect policy.
+- The double-space period is suppressed in obscured fields, fields with
+  autocorrect off and non-prose input types such as email or number.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
   password, phone, numeric, date/time and a compact digit pad.
   `DefaultKeymapResolver` exposes one replaceable slot per layout.
-- `TextInputType.none` fields no longer show the keyboard, so custom editors can
-  share a controller with an inline keyboard.
-- Showing a password no longer changes the keymap, layer or keyboard height.
+- `KeyId` names a logical key across layers. Rows may repeat an id, such as
+  Shift on each side; the first real key in reading order wins.
+- The layout tree is public: `LayoutNode`, `RowNode`, `ColumnNode`, `GridNode`,
+  `GridCell`, `LayoutChild`, `KeySlot`, `Gap`, `KeyboardLayout` and
+  `KeyGeometry` are exported. The key area is laid out from it with
+  `CustomMultiChildLayout`, placing each key by its resolved geometry.
+- Touch ownership moved to the keyboard: a pointer stays bound to the key it
+  pressed, across layer, keymap and layout changes, and gets exactly one
+  release. A relayout under a held finger no longer cancels the press, and a
+  key that disappears while held is released when the finger lifts, so a held
+  modifier stays held until then. A drag that takes over the pointer as a
+  scroll releases its press at once instead, so the key and a held layer do not
+  wait for the lift.
+- `LayeredKeyboardController.pressedKeys` is a read-only
+  `ValueListenable<Set<KeyBinding>>` of the keys that are down. It follows
+  touches, focus activation, semantics and direct calls, and standalone
+  `LayeredKeyboardKey`s under `LayeredKeyboardHost` share it with the keyboard.
+- Pinned rows: `KeyboardLayer.rows(..., pinnedRowCount: n)`, or
+  `pinnedRoot` on a `KeyboardLayout`, keeps rows fixed below a key grid that
+  scrolls when the keyboard is too short. Pinned rows share the controller,
+  theme scaling, feedback, focus navigation, press previews and alternates
+  popups with the grid; a drag that scrolls types nothing, while taps, long
+  presses, key repeat and the spacebar trackpad still work. A held key in the
+  grid keeps working when the layer gains or loses pinned rows, or the grid
+  starts or stops scrolling. A key that moves between the grid and the pinned
+  rows stops repeating and does not tap, and is released when the finger lifts.
 - Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
   shown as text.
-- Double-space period is suppressed in obscured and non-prose fields.
-- `KeyId` names a logical key across layers. A transparent key with an id
-  falls through to the same id wherever it sits in the layer below; keys
-  without one still fall through by position. `space`, `enter`, `backspace` and
-  `shift` carry ids already.
+
+### Fixes
+
+- A select key (Enter, Space or Select) pressed with focus navigation taps and releases the key it was pressed on. Moving focus or unfocusing before the key is lifted no longer types the newly focused key or leaves the old one pressed; a key whose widget is removed or replaced is released without a tap.
+- Scrolling inside the keyboard no longer reaches a host scroll view, so it cannot dismiss the text field or trigger other host scroll behaviour.
+- Showing a password no longer changes the keymap, layer or keyboard height.
 - Switching back from the device keyboard waits for its viewport inset to
   clear, so the app keyboard is laid out against the restored viewport instead
   of the shrunken one.
 - On web, the browser's visual viewport is reset when the app keyboard takes
   over, so a mobile browser's focus scroll cannot leave the keyboard near the
   top of the screen.
-
-Breaking changes:
-
-- Number and phone fields get new built-in layouts instead of the old numeric
-  keymap. Use `resolveKeymap` or `LayeredKeyboardInputOptions` to keep the old
-  one.
-- `TextInputType.none` fields now show no keyboard. To drive `LayeredKeyboard`
-  directly, use a field with that type as before; to show the app keyboard on
-  such a field, supply a keymap in `LayeredKeyboardInputOptions`.
 
 ## 0.1.0-dev.1
 

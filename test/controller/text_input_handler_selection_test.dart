@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/controller/text_input_handler.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
-import 'package:flutter_layered_keyboard/src/models/key_definition.dart';
+import 'package:flutter_layered_keyboard/src/models/key_binding.dart';
 import 'package:flutter_layered_keyboard/src/models/layered_keyboard_event.dart';
 
 void main() {
@@ -15,7 +15,7 @@ void main() {
     }) {
       return LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: action),
+        key: KeyBinding(action: action),
         layerName: 'default',
         character: character,
         isShifted: false,

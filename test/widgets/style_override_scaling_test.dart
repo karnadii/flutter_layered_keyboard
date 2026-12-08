@@ -16,7 +16,7 @@ const _overrideTheme = KeyboardTheme(
   keyPadding: EdgeInsets.all(4),
 );
 
-const _styledKey = KeyDefinition(
+const _styledKey = KeyBinding(
   action: KeyboardAction.character('a'),
   label: 'a',
   themeOverride: _overrideTheme,
@@ -27,16 +27,13 @@ void main() {
     tester,
   ) async {
     final controller = LayeredKeyboardController(
-      keymap: const KeyboardKeymap(
+      keymap: KeyboardKeymap(
         name: 'single-key',
         defaultLayerName: 'default',
         layers: {
-          'default': KeyboardLayer(
-            name: 'default',
-            rows: [
-              [_styledKey],
-            ],
-          ),
+          'default': KeyboardLayer.rows('default', [
+            [_styledKey],
+          ]),
         },
       ),
     );
@@ -96,6 +93,114 @@ void main() {
     // key at 4 * 1.5 = 6, not 4 * 1.5 * 1.5.
     expect(keyBox.child, isA<Padding>());
     expect((keyBox.child! as Padding).padding, const EdgeInsets.all(6.0));
+  });
+
+  group('LayeredKeyboardKey.theme', () {
+    /// Pumps one key of [_styledKey]'s row, with [keyBuilder] replacing the key
+    /// so a test can pass the widget theme it wants.
+    Future<LayeredKeyboardScope> pumpKey(
+      WidgetTester tester, {
+      required Widget Function(BuildContext context, KeyBinding definition)
+      buildKey,
+      KeyboardTheme? theme,
+    }) async {
+      final controller = LayeredKeyboardController(
+        keymap: KeyboardKeymap(
+          name: 'single-key',
+          defaultLayerName: 'default',
+          layers: {
+            'default': KeyboardLayer.rows('default', [
+              [_styledKey],
+            ]),
+          },
+        ),
+      );
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SizedBox(
+            width: 800,
+            child: LayeredKeyboard(
+              controller: controller,
+              theme: theme,
+              width: 600,
+              baseWidth: 400,
+              minWidth: 0,
+              maxWidth: 2000,
+              minScale: 0.5,
+              maxScale: 2.0,
+              showPressPopups: false,
+              feedback: KeyboardFeedback.none,
+              keyBuilder: (context, definition, _) =>
+                  buildKey(context, definition),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+    }
+
+    /// The keycap margin of the key: the first padding in the gesture
+    /// handler, which wraps the painted key.
+    EdgeInsetsGeometry keycapPadding(WidgetTester tester) => tester
+        .widgetList<Padding>(
+          find.descendant(
+            of: find.byType(KeyGestureHandler),
+            matching: find.byType(Padding),
+          ),
+        )
+        .first
+        .padding;
+
+    testWidgets('scales like a KeyBinding.themeOverride', (tester) async {
+      // _styledKey has a themeOverride, so drop it to exercise the widget
+      // theme alone.
+      final plain = KeyBinding.char('a');
+      await pumpKey(
+        tester,
+        buildKey: (context, definition) =>
+            LayeredKeyboardKey(definition: plain, theme: _overrideTheme),
+      );
+
+      // keySpacing 20 * 1.5 / 2 = 15, as for a themeOverride.
+      expect(keycapPadding(tester), const EdgeInsets.all(15.0));
+    });
+
+    testWidgets('a themeOverride still wins over the widget theme', (
+      tester,
+    ) async {
+      await pumpKey(
+        tester,
+        buildKey: (context, definition) => LayeredKeyboardKey(
+          definition: definition,
+          theme: _overrideTheme.copyWith(keySpacing: 40),
+        ),
+      );
+
+      // The override's 20, not the widget theme's 40, at 1.5.
+      expect(keycapPadding(tester), const EdgeInsets.all(15.0));
+    });
+
+    testWidgets('the scope theme is not scaled twice', (tester) async {
+      final scope = await pumpKey(
+        tester,
+        theme: _overrideTheme,
+        buildKey: (context, definition) => LayeredKeyboardKey(
+          definition: KeyBinding.char('a'),
+          // Already scaled by the scope.
+          theme: LayeredKeyboardScope.of(context).theme,
+        ),
+      );
+
+      expect(scope.scaleFactor, 1.5);
+      expect(scope.theme.keySpacing, 30.0);
+      // 30 / 2, not 30 * 1.5 / 2.
+      expect(keycapPadding(tester), const EdgeInsets.all(15.0));
+    });
   });
 
   test('KeyboardTheme.scaled scales only key metrics', () {

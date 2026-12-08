@@ -3,10 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 void main() {
   group('LayeredKeyboardEvent', () {
-    const key = KeyDefinition(
-      action: KeyboardAction.character('a'),
-      label: 'a',
-    );
+    const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
     LayeredKeyboardEvent event({
       Set<ModifierType> modifiers = const {},

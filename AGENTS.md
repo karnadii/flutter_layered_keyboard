@@ -39,18 +39,27 @@ and look at the new images before committing them.
 - `lib/flutter_layered_keyboard.dart`: the only public library. Anything it does
   not export is private to the package.
 - `lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
-  `KeyDefinition`, `KeyAlternate`, `KeyboardAction`, `ConditionalLayer`) and
-  `LayeredKeyboardEvent`.
+  `KeyBinding`, `KeyId`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
+  `ConditionalLayer`) and `LayeredKeyboardEvent`.
 - `lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events) and `TextInputHandler` (events to text).
-- `lib/src/widgets/`: `LayeredKeyboard`, rows, `LayeredKeyboardKey`, the key
-  gesture handler, key face layout, scope, toolbar and modifier bar.
-- `lib/src/input/`: `LayeredKeyboardInput`, which installs a `TextInputControl`,
-  turns key events into edits on the focused client, and handles back.
+- `lib/src/composer/`: `InputComposer`, the pipeline from key events to a
+  `TextTarget`: macro expansion, the word stage (`WordComposer`), the
+  double-space period and the auto-capitalization hint.
+- `lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
+  (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
+  layout, scope, toolbar and modifier bar.
+- `lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
+  `KeyGeometry`), its resolver, rows-to-layout conversion and the geometry
+  cache.
+- `lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
+  which installs a `TextInputControl`, publishes the focused target, turns key
+  events into edits on the focused client, and handles back.
 - `lib/src/popup/`: the press preview, the alternates popup, their geometry, the
   overlay manager and `LayeredKeyboardHost`.
-- `lib/src/gestures/`: key repeat, spacebar trackpad and Backspace swipe state,
-  free of widgets and side effects.
+- `lib/src/gestures/`: the key press owner and session, which bind pointers to
+  keys across layer and layout changes, key repeat, spacebar trackpad and
+  Backspace swipe state, free of widgets and side effects.
 - `lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
 - `lib/src/feedback/`: `KeyboardFeedback` and the haptic default.
 - `lib/src/keymaps/`: built-in keymaps.
@@ -66,8 +75,8 @@ and look at the new images before committing them.
   removed mid-press by a layer or keymap change.
 - Keys resolve on pointer events so that fast, overlapping touches are not lost.
   A press preview never takes touches.
-- Rows and the alternates grid are physical positions and stay left to right in
-  right-to-left apps.
+- Layouts and the alternates grid are physical positions and stay left to right
+  in right-to-left apps.
 - A hint or caption never moves or resizes the label.
 - The keyboard never takes focus from the text field while typing.
 - `LayeredKeyboardInput` edits text only through the focused `TextInputClient`,

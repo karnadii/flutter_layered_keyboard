@@ -1,0 +1,91 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+
+import '../controller/layered_keyboard_controller.dart';
+import 'key_press_session.dart';
+
+/// The keyboard-level owner of pointer bindings.
+///
+/// It owns one [KeyPressSession] per pointer, so a press still has an owner
+/// when its key widget is removed by a layer change, a keymap swap or a
+/// relayout. `LayeredKeyboard` creates one and shares it through
+/// `LayeredKeyboardScope`; a key outside a keyboard creates its own.
+@internal
+class KeyPressOwner {
+  final Map<int, KeyPressSession> _sessions = {};
+
+  /// The session bound to [pointer], if any.
+  KeyPressSession? sessionFor(int pointer) => _sessions[pointer];
+
+  /// Every held session, once per press.
+  Iterable<KeyPressSession> get sessions => _sessions.values.toSet();
+
+  /// Binds the first pointer of [session].
+  KeyPressSession bind(KeyPressSession session) {
+    final existing = _sessions[session.pointer];
+    if (existing != null && !existing.isReleased) return existing;
+    _sessions[session.pointer] = session;
+    session.onRemove = _remove;
+    return session;
+  }
+
+  /// Binds another pointer that holds [session].
+  void addPointer(int pointer, KeyPressSession session) {
+    if (_sessions.containsKey(pointer)) return;
+    _sessions[pointer] = session;
+    session.addPointer(pointer);
+  }
+
+  /// Feeds a pointer move to its session.
+  void handlePointerMove(PointerEvent event) {
+    _sessions[event.pointer]?.handlePointerMove(event);
+  }
+
+  /// Feeds a pointer lift to its session.
+  void handlePointerUp(PointerEvent event) {
+    _sessions[event.pointer]?.handlePointerUp(event);
+  }
+
+  /// Feeds a pointer cancel to its session.
+  void handlePointerCancel(PointerEvent event) {
+    _sessions[event.pointer]?.handlePointerCancel(event);
+  }
+
+  /// Stops what the press of [pointer] would type because it started a scroll.
+  ///
+  /// Only the pointer that scrolls gives up its press. A key held by another
+  /// pointer, in a pinned row or under a second finger, keeps repeating,
+  /// tracking and tapping; its session is not touched. The scrolling pointer's
+  /// press is released once, now, so its key and layer do not wait for the lift.
+  void cancelForScroll(int pointer) {
+    _sessions[pointer]?.cancelForScroll();
+  }
+
+  void _remove(KeyPressSession session) {
+    _sessions.removeWhere((_, held) => identical(held, session));
+  }
+
+  /// Releases the presses that were bound to [controller].
+  ///
+  /// A keyboard that swaps controllers no longer owns them; the old
+  /// controller gets its releases after the frame.
+  void releaseForController(LayeredKeyboardController controller) {
+    final matching = sessions
+        .where((session) => identical(session.controller, controller))
+        .toList();
+    for (final session in matching) {
+      _remove(session);
+      session.releaseForOwnerDispose();
+    }
+  }
+
+  /// Releases everything still held, after the current frame.
+  void dispose() {
+    final outstanding = sessions.toList();
+    _sessions.clear();
+    for (final session in outstanding) {
+      session.onRemove = null;
+      session.releaseForOwnerDispose();
+    }
+  }
+}

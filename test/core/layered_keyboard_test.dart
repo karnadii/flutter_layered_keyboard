@@ -26,31 +26,28 @@ void main() {
 
   group('KeyboardKeymap', () {
     test('default layer is returned', () {
-      final keymap = const KeyboardKeymap(
+      final keymap = KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'base',
         layers: {
-          'base': KeyboardLayer(
-            name: 'base',
-            rows: [
-              [
-                KeyDefinition(
-                  action: KeyboardAction.character('a'),
-                  label: 'a',
-                ),
-              ],
+          'base': KeyboardLayer.rows('base', [
+            [
+              const KeyBinding(
+                action: KeyboardAction.character('a'),
+                label: 'a',
+              ),
             ],
-          ),
+          ]),
         },
       );
       expect(keymap.defaultLayer.name, 'base');
     });
 
     test('layerFor falls back to default', () {
-      final keymap = const KeyboardKeymap(
+      final keymap = KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'base',
-        layers: {'base': KeyboardLayer(name: 'base', rows: [])},
+        layers: {'base': KeyboardLayer.rows('base', [])},
       );
       expect(keymap.layerFor('missing').name, 'base');
     });
@@ -70,19 +67,19 @@ void main() {
     test('shift toggles on tap', () {
       expect(controller.isShifted, isFalse);
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+        const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(controller.isShifted, isTrue);
     });
 
     test('shift toggles off and enables caps lock on double tap', () {
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+        const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(controller.isShifted, isTrue);
 
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+        const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(controller.isShifted, isFalse);
       expect(controller.isCapsLocked, isTrue);
@@ -90,14 +87,14 @@ void main() {
 
     test('caps lock toggles', () {
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.capsLock(), label: '⇪'),
+        const KeyBinding(action: KeyboardAction.capsLock(), label: '⇪'),
       );
       expect(controller.isCapsLocked, isTrue);
       // Caps lock and shift are mutually exclusive states.
       expect(controller.isShifted, isFalse);
 
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.capsLock(), label: '⇪'),
+        const KeyBinding(action: KeyboardAction.capsLock(), label: '⇪'),
       );
       expect(controller.isCapsLocked, isFalse);
       expect(controller.isShifted, isFalse);
@@ -105,7 +102,7 @@ void main() {
 
     test('layer switching works', () {
       controller.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
         ),
@@ -114,7 +111,7 @@ void main() {
     });
 
     test('momentary layer switches while held', () {
-      const key = KeyDefinition(
+      const key = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
@@ -131,13 +128,13 @@ void main() {
       // A plain character tap with no modifiers to release changes no tracked
       // state, so listeners are intentionally not notified.
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.character('x'), label: 'x'),
+        const KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
       );
       expect(called, isFalse);
 
       // Shift toggles state and must notify.
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+        const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(called, isTrue);
     });
@@ -155,10 +152,7 @@ void main() {
         onKeyEvent: (event) => captured = event,
       );
 
-      const key = KeyDefinition(
-        action: KeyboardAction.character('u'),
-        label: 'u',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('u'), label: 'u');
       const alternate = KeyAlternate(
         action: KeyboardAction.character('ü'),
         label: 'ü',
@@ -182,10 +176,7 @@ void main() {
         onKeyEvent: (event) => captured = event,
       );
 
-      const key = KeyDefinition(
-        action: KeyboardAction.character('x'),
-        label: 'x',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
       controller.tapKey(key);
 
       expect(captured, isNotNull);
@@ -204,10 +195,7 @@ void main() {
         onKeyEvent: events.add,
       );
 
-      const key = KeyDefinition(
-        action: KeyboardAction.character('a'),
-        label: 'a',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
       controller.pressKey(key);
       controller.releaseKey(key);
 
@@ -226,10 +214,10 @@ void main() {
       );
 
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.capsLock(), label: '⇪'),
+        const KeyBinding(action: KeyboardAction.capsLock(), label: '⇪'),
       );
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        const KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
       );
 
       expect(captured!.isCapsLocked, isTrue);
@@ -246,10 +234,10 @@ void main() {
       );
 
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+        const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        const KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
       );
 
       // The event reports the modifier state at tap time, before the
@@ -270,10 +258,10 @@ void main() {
       );
 
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.arrowLeft(), label: '←'),
+        const KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
       );
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.home(), label: 'Home'),
+        const KeyBinding(action: KeyboardAction.home(), label: 'Home'),
       );
 
       expect(events.length, 2);
@@ -290,7 +278,7 @@ void main() {
     test('inserts character at end when no cursor position', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
         character: 'a',
       );
@@ -300,7 +288,7 @@ void main() {
     test('inserts character at cursor position', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.character('x'), label: 'x'),
+        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -313,7 +301,7 @@ void main() {
     test('backspace at end removes last character', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.backspace(), label: '⌫'),
+        key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
       expect(
@@ -325,7 +313,7 @@ void main() {
     test('backspace at cursor position removes character before cursor', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.backspace(), label: '⌫'),
+        key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
       expect(
@@ -337,7 +325,7 @@ void main() {
     test('backspace at position 0 does nothing', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.backspace(), label: '⌫'),
+        key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
       expect(
@@ -349,7 +337,7 @@ void main() {
     test('inserts newline at cursor position', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.enter(), label: '↵'),
+        key: KeyBinding(action: KeyboardAction.enter(), label: '↵'),
         layerName: 'default',
       );
       expect(
@@ -361,7 +349,7 @@ void main() {
     test('inserts space at cursor position', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.space(), label: ''),
+        key: KeyBinding(action: KeyboardAction.space(), label: ''),
         layerName: 'default',
       );
       expect(
@@ -373,7 +361,7 @@ void main() {
     test('navigation keys do not modify text', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.arrowLeft(), label: '←'),
+        key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
       expect(handler.applyEvent('hello', event).text, 'hello');
@@ -382,12 +370,12 @@ void main() {
     test('keyDown and keyUp events are ignored', () {
       const keyDownEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyDown,
-        key: KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
       );
       const keyUpEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyUp,
-        key: KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
       );
       expect(handler.applyEvent('hello', keyDownEvent).text, 'hello');
@@ -397,7 +385,7 @@ void main() {
     test('DeleteWordAction respects punctuation boundaries', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.deleteWord()),
+        key: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -418,7 +406,7 @@ void main() {
     test('DeleteWordAction removes preceding word', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.deleteWord()),
+        key: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -430,7 +418,7 @@ void main() {
     test('double-tap space inserts period', () async {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.space()),
+        key: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
       final handler = TextInputHandler(enableDoubleSpacePeriod: true);
@@ -447,7 +435,7 @@ void main() {
     test('double-tap space respects the 300 ms window', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.space()),
+        key: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
       var now = DateTime(2024, 1, 1, 12);
@@ -475,7 +463,7 @@ void main() {
     test('applyEventToValue inserts character and advances cursor', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.character('x'), label: 'x'),
+        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -495,7 +483,7 @@ void main() {
       final handler = TextInputHandler();
       final event = const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.arrowLeft(), label: '←'),
+        key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
       final value = handler.applyEventToValue(
@@ -516,7 +504,7 @@ void main() {
 
       final event = const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.arrowLeft(), label: '←'),
+        key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
       handler.applyEventToController(controller, event);
@@ -539,16 +527,16 @@ void main() {
     });
   });
 
-  group('KeyDefinition with alternates', () {
+  group('KeyBinding with alternates', () {
     test('keys with alternates are equal when identical', () {
-      const a = KeyDefinition(
+      const a = KeyBinding(
         action: KeyboardAction.character('u'),
         label: 'u',
         alternates: [
           KeyAlternate(action: KeyboardAction.character('ü'), label: 'ü'),
         ],
       );
-      const b = KeyDefinition(
+      const b = KeyBinding(
         action: KeyboardAction.character('u'),
         label: 'u',
         alternates: [
@@ -559,14 +547,14 @@ void main() {
     });
 
     test('keys with different alternates are not equal', () {
-      const a = KeyDefinition(
+      const a = KeyBinding(
         action: KeyboardAction.character('u'),
         label: 'u',
         alternates: [
           KeyAlternate(action: KeyboardAction.character('ü'), label: 'ü'),
         ],
       );
-      const b = KeyDefinition(
+      const b = KeyBinding(
         action: KeyboardAction.character('u'),
         label: 'u',
         alternates: [
@@ -579,10 +567,7 @@ void main() {
 
   group('LayeredKeyboardEvent', () {
     test('holds event data', () {
-      const key = KeyDefinition(
-        action: KeyboardAction.character('a'),
-        label: 'a',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
         key: key,
@@ -601,10 +586,7 @@ void main() {
     });
 
     test('carries alternate when provided', () {
-      const key = KeyDefinition(
-        action: KeyboardAction.character('u'),
-        label: 'u',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('u'), label: 'u');
       const alternate = KeyAlternate(
         action: KeyboardAction.character('ü'),
         label: 'ü',
@@ -650,17 +632,17 @@ void main() {
 
     test('NumericKeymap has default layer', () {
       final keymap = NumericKeymap.defaultKeymap;
-      expect(keymap.defaultLayer.rows.isNotEmpty, isTrue);
+      expect(keymap.defaultLayer.bindings.isNotEmpty, isTrue);
     });
 
     test('CalculatorKeymap has default layer', () {
       final keymap = CalculatorKeymap.defaultKeymap;
-      expect(keymap.defaultLayer.rows.isNotEmpty, isTrue);
+      expect(keymap.defaultLayer.bindings.isNotEmpty, isTrue);
     });
 
     test('NavigationKeymap has default layer', () {
       final keymap = NavigationKeymap.defaultKeymap;
-      expect(keymap.defaultLayer.rows.isNotEmpty, isTrue);
+      expect(keymap.defaultLayer.bindings.isNotEmpty, isTrue);
     });
   });
 
@@ -670,10 +652,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const shiftKey = KeyDefinition(
-        action: KeyboardAction.shift(),
-        label: '⇧',
-      );
+      const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
       // Simulate long-press (pressKey starts the timer)
       controller.pressKey(shiftKey);
@@ -692,10 +671,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const shiftKey = KeyDefinition(
-        action: KeyboardAction.shift(),
-        label: '⇧',
-      );
+      const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
       // First tap: shift on
       controller.tapKey(shiftKey);
@@ -720,11 +696,8 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const shiftKey = KeyDefinition(
-        action: KeyboardAction.shift(),
-        label: '⇧',
-      );
-      const charKey = KeyDefinition(
+      const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
+      const charKey = KeyBinding(
         action: KeyboardAction.character('a'),
         label: 'a',
       );
@@ -746,7 +719,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const symKey = KeyDefinition(
+      const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
@@ -768,7 +741,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const symKey = KeyDefinition(
+      const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
@@ -789,10 +762,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const key = KeyDefinition(
-        action: KeyboardAction.character('a'),
-        label: 'a',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
       expect(controller.focusedKey, isNull);
 
@@ -810,10 +780,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const key = KeyDefinition(
-        action: KeyboardAction.character('a'),
-        label: 'a',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
       var notifyCount = 0;
       controller.addListener(() => notifyCount++);
 
@@ -896,7 +863,7 @@ void main() {
     test('double-space at start of text inserts normal spaces', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.space()),
+        key: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
       final handler = TextInputHandler(enableDoubleSpacePeriod: true);
@@ -917,7 +884,7 @@ void main() {
     test('delete-word removes trailing space before word', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.deleteWord()),
+        key: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -934,7 +901,7 @@ void main() {
     test('delete-word at start of text returns empty', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.deleteWord()),
+        key: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -946,7 +913,7 @@ void main() {
     test('select-all sets selection range', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.selectAll()),
+        key: KeyBinding(action: KeyboardAction.selectAll()),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -965,7 +932,7 @@ void main() {
     test('macro action inserts full string', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.macro('hello'), label: 'hi'),
+        key: KeyBinding(action: KeyboardAction.macro('hello'), label: 'hi'),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -977,7 +944,7 @@ void main() {
     test('tab with spaces inserts correct number', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.tab(), label: '⇥'),
+        key: KeyBinding(action: KeyboardAction.tab(), label: '⇥'),
         layerName: 'default',
       );
       final handler = TextInputHandler(useSpacesForTab: true, tabSize: 2);
@@ -989,7 +956,7 @@ void main() {
     test('character replaces selection', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.character('x'), label: 'x'),
+        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -1006,7 +973,7 @@ void main() {
     test('backspace deletes selection', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.backspace(), label: '⌫'),
+        key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -1022,7 +989,7 @@ void main() {
     test('arrow left moves cursor within selection to start', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.arrowLeft(), label: '←'),
+        key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -1038,7 +1005,7 @@ void main() {
     test('arrow right moves cursor to end of selection', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.arrowRight(), label: '→'),
+        key: KeyBinding(action: KeyboardAction.arrowRight(), label: '→'),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -1054,7 +1021,7 @@ void main() {
     test('keyRepeat inserts characters like keyTap', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyRepeat,
-        key: KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
         character: 'a',
       );
@@ -1066,12 +1033,12 @@ void main() {
     test('keyRepeat space does not trigger double-tap-to-period', () {
       const tapEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.space(), label: ''),
+        key: KeyBinding(action: KeyboardAction.space(), label: ''),
         layerName: 'default',
       );
       const repeatEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyRepeat,
-        key: KeyDefinition(action: KeyboardAction.space(), label: ''),
+        key: KeyBinding(action: KeyboardAction.space(), label: ''),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -1092,7 +1059,7 @@ void main() {
     test('keyDown and keyUp are still ignored', () {
       const keyDownEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyDown,
-        key: KeyDefinition(action: KeyboardAction.character('a'), label: 'a'),
+        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
       );
       final handler = TextInputHandler();
@@ -1111,15 +1078,12 @@ void main() {
 
       // Shift on
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+        const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(controller.isShifted, isTrue);
 
       // Repeat a character while shifted
-      const key = KeyDefinition(
-        action: KeyboardAction.character('a'),
-        label: 'a',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
       controller.repeatKey(key);
 
       final repeatEvent = events.last;
@@ -1139,7 +1103,7 @@ void main() {
         onKeyEvent: events.add,
       );
 
-      const key = KeyDefinition(action: KeyboardAction.backspace(), label: '⌫');
+      const key = KeyBinding(action: KeyboardAction.backspace(), label: '⌫');
       controller.repeatKey(key);
 
       final repeatEvent = events.last;
@@ -1157,11 +1121,11 @@ void main() {
         latchModifiers: true,
       );
 
-      const ctrlKey = KeyDefinition(
+      const ctrlKey = KeyBinding(
         action: KeyboardAction.modifier(ModifierType.ctrl),
         label: 'Ctrl',
       );
-      const charKey = KeyDefinition(
+      const charKey = KeyBinding(
         action: KeyboardAction.character('a'),
         label: 'a',
       );
@@ -1182,11 +1146,11 @@ void main() {
         latchModifiers: false,
       );
 
-      const ctrlKey = KeyDefinition(
+      const ctrlKey = KeyBinding(
         action: KeyboardAction.modifier(ModifierType.ctrl),
         label: 'Ctrl',
       );
-      const charKey = KeyDefinition(
+      const charKey = KeyBinding(
         action: KeyboardAction.character('a'),
         label: 'a',
       );

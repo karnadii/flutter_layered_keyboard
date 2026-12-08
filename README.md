@@ -13,7 +13,7 @@ Put it around your app and every text field uses it instead of the device
 keyboard. It works inside your app only: it is not a system keyboard that other
 apps can use.
 
-> **Pre-release.** The API may still change in breaking ways.
+> **Pre-1.0.** The API may still change in breaking ways.
 
 ## Screenshots
 
@@ -33,10 +33,13 @@ A dark Material-style theme is also included:
 - Replaces the device keyboard for your app's text fields, with an option to
   switch back.
 - Layers: switch, hold, toggle, one-shot, transparent and conditional.
+- Layouts as a tree of rows, columns and grids with spanning cells, or written
+  as plain rows of keys.
 - Hold-tap keys, macros and separate shifted symbols.
 - Press previews, long-press alternates, key repeat, swipe on Backspace to
   delete words, slide on the spacebar to move the cursor.
-- Typing into a `TextEditingController`, with auto-capitalization.
+- Typing into a `TextEditingController` or any `TextTarget`, with
+  auto-capitalization and a pluggable word stage.
 - Themes modelled on Gboard, iOS, Windows and Material 3.
 - Toolbar with layout tabs and buttons.
 - Any widget as a key label.
@@ -47,10 +50,10 @@ A dark Material-style theme is also included:
 
 ## Install
 
-Add the pre-release:
+Add the package:
 
 ```sh
-flutter pub add flutter_layered_keyboard:^0.1.0-dev.1
+flutter pub add flutter_layered_keyboard:^0.2.0
 ```
 
 Requires Flutter 3.47 or later. The built-in icons use the Material icon font,
@@ -77,8 +80,8 @@ That is all. Ordinary `TextField`s now open this keyboard:
 - Typed text goes through the field's `inputFormatters`, `onChanged` and
   `onSubmitted`.
 - The layout follows the field: email and URL fields get the keys they need,
-  number and phone fields get a digit pad, and obscured fields get a number row.
-  Enter shows the field's action, passwords have no press previews, and
+  number and phone fields get a numeric pad, and obscured fields get a number
+  row. Enter shows the field's action, passwords have no press previews, and
   capitalization follows the field.
 - The system back button and Escape close the keyboard first.
 - A field with `keyboardType: TextInputType.none` shows no keyboard, so a custom
@@ -103,9 +106,9 @@ keymap on a subtree with `LayeredKeyboardInputOptions`.
 
 **Autofill:** the keyboard cannot read saved passwords, SMS codes or the device's
 suggestion bar. If a field needs platform autofill, wrap it in
-`LayeredKeyboardInputOptions.system(child: field)`. A one-time code field gets
-the digit pad when it uses `keyboardType: TextInputType.number` and
-`AutofillHints.oneTimeCode`; a text code field keeps the letters layout.
+`LayeredKeyboardInputOptions.system(child: field)`. A one-time code field with
+`keyboardType: TextInputType.number` gets the digit pad; a text code field
+keeps the letters layout.
 
 Mount only one `LayeredKeyboardInput`, because Flutter has one text input
 control for the whole app.
@@ -181,8 +184,8 @@ LayeredKeyboardInput(
 );
 ```
 
-`LayeredKeyboardInput.of(context)` gives `show`, `hide`, `isVisible` and
-`height`.
+`LayeredKeyboardInput.of(context)` gives `show`, `hide`, `isVisible`, `height`
+and `textTarget`.
 
 ## Driving a keyboard yourself
 
@@ -202,6 +205,87 @@ LayeredKeyboard(controller: keyboard);
 formatters and `onChanged` do not run. If the controller belongs to a
 `TextField`, give the field `keyboardType: TextInputType.none` so that the
 device keyboard stays closed.
+
+## Text targets
+
+`TextTarget` is the text side of an editor. A keyboard, a composer or a
+suggestion engine reads and edits it without knowing what is behind it. Two
+adapters ship:
+
+- `TextEditingControllerTarget` edits a plain `TextEditingController`.
+- `TextInputClientTarget` edits the focused field of `LayeredKeyboardInput`
+  through its `TextInputClient`, so the field's `inputFormatters`, `onChanged`
+  and other callbacks run and its controller is never written directly. The
+  package owns it; get it from the input's handle instead of constructing it.
+
+```dart
+final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
+target?.setComposing('hello');
+target?.commitText('hello ');
+```
+
+The handle's `textTarget` is a `ValueListenable<TextTarget?>` that follows
+focus changes. `maybeOf` returns null when there is no `LayeredKeyboardInput`
+above the context.
+
+`TextTargetHints` describes the field: its input type, whether it is obscured,
+whether suggestions may learn from it and whether it wants autocorrect. An
+editor that is not a text field implements `TextTarget` itself.
+
+Ranges use UTF-16 code unit offsets, like `TextEditingValue`. Text-counting
+operations such as `deleteSurrounding` count grapheme clusters, so emoji and
+combining marks are never split. An invalid selection edits at the end of the
+text; composing text is replaced by `commitText` and adjusted or cleared by
+other edits.
+
+## Input composer
+
+`InputComposer` is the pipeline between a keyboard and a `TextTarget`. It
+expands macros, keeps a composing word together, turns a double space into a
+period and asks for Shift when the next character starts a sentence.
+
+```dart
+final composer = InputComposer(
+  enableDoubleSpacePeriod: true,
+  wordComposer: MyWordComposer(),
+);
+composer.handle(event, target);
+final shift = composer.shiftFor(
+  event,
+  before: before,
+  after: target.value,
+  textCapitalization: TextCapitalization.sentences,
+);
+if (shift != null) keyboardController.setShift(shift);
+```
+
+Call `composer.dispose()` when you are done with it: it stops listening to the
+target, and a new target ends the old listener on its own.
+
+`TextInputHandler` and `LayeredKeyboardInput` run the same composer: pass the
+handler a `wordComposer:` and it applies to both a plain controller and the
+focused field. Text edits from one key reach the field as one update, so its
+formatters and callbacks run once. `TextTargetHints` tells the composer what
+the field accepts: obscured fields, fields with autocorrect off and non-prose
+input types such as email or number get no word work and no double-space
+period.
+
+A `WordComposer` replaces the word stage:
+
+```dart
+abstract interface class WordComposer {
+  bool handle(LayeredKeyboardEvent event, TextTarget target);
+  void reset();
+}
+```
+
+`handle` runs inside the pipeline's batch and returns true when it consumed the
+event. The pipeline calls `reset()` when the word ends: another field or an
+outside edit, a moved cursor, select all, undo, redo or another action that
+leaves the word. Shift, Caps Lock and layer changes keep it, so the user can
+still reach an apostrophe on the symbols layer. A dictionary word composer
+that corrects on space and reverts on an immediate backspace needs nothing
+beyond `TextTarget.setComposing`, `commitText` and `replaceRange`.
 
 ## Handling events
 
@@ -232,23 +316,24 @@ void onKeyEvent(LayeredKeyboardEvent event) {
 A base layer is always active. Other layers stack on top of it, and the keyboard
 shows the top one.
 
-| ZMK         | Key                            | Effect                               |
-| ----------- | ------------------------------ | ------------------------------------ |
-| `&to`       | `KeyDefinition.layerTo`        | Change the base layer                |
-| `&mo`       | `KeyDefinition.layerMomentary` | Layer on while held                  |
-| `&tog`      | `KeyDefinition.layerToggle`    | Layer on or off                      |
-| `&sl`       | `KeyDefinition.layerSticky`    | Layer on for the next key            |
-| `&trans`    | `KeyDefinition.transparent`    | Show the key of the layer below      |
-| `&none`     | `KeyDefinition.noop`           | Blank key                            |
-| `&lt` `&mt` | `KeyDefinition.holdTap`        | One action on tap, another on hold   |
-| macro       | `KeyDefinition.macroSequence`  | Several actions from one tap         |
-| tri-layer   | `ConditionalLayer`             | A layer on while other layers are on |
+| ZMK         | Key                         | Effect                               |
+| ----------- | --------------------------- | ------------------------------------ |
+| `&to`       | `KeyBinding.layerTo`        | Change the base layer                |
+| `&mo`       | `KeyBinding.layerMomentary` | Layer on while held                  |
+| `&tog`      | `KeyBinding.layerToggle`    | Layer on or off                      |
+| `&sl`       | `KeyBinding.layerSticky`    | Layer on for the next key            |
+| `&trans`    | `KeyBinding.transparent`    | Show the key of the layer below      |
+| `&none`     | `KeyBinding.noop`           | Blank key                            |
+| `&lt` `&mt` | `KeyBinding.holdTap`        | One action on tap, another on hold   |
+| macro       | `KeyBinding.macroSequence`  | Several actions from one tap         |
+| tri-layer   | `ConditionalLayer`          | A layer on while other layers are on |
 
-A transparent key falls through to the same position in the layer below. Give
-it an id, `KeyDefinition.transparent(id: KeyId('space'), flex: 5)`, to find the
-key with that id instead, so layers can arrange their rows differently; the
-slot's `flex` then sets the width. `space`, `enter`, `backspace` and `shift`
-have ids already, and any key can get one with `copyWith(id: ...)`.
+A transparent key falls through to the same slot id in the layer below, or to
+the key named by its `KeyBinding.id` when it has one. `space`, `enter`,
+`backspace` and `shift` carry an id already, and `copyWith(id: ...)` gives any
+key one. A rows-built layer names its slots by position, so a transparent key
+without an id falls through to the same position. A transparent key that finds
+nothing becomes a no-op.
 
 ## Writing a keymap
 
@@ -260,69 +345,166 @@ final keymap = KeyboardKeymap(
     ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
   ],
   layers: {
-    'base': KeyboardLayer(
-      name: 'base',
-      rows: [
-        [
-          KeyDefinition.char('q', hintLabel: '1'),
-          KeyDefinition.char(
-            'e',
-            alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
-          ),
-          KeyDefinition.char(',', shifted: ';'),
-        ],
-        [
-          const KeyDefinition.shift(),
-          KeyDefinition.holdTap(
+    'base': KeyboardLayer.rows('base', [
+      [
+        KeyBinding.char('q', hintLabel: '1'),
+        KeyBinding.char(
+          'e',
+          alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
+        ),
+        KeyBinding.char(',', shifted: ';'),
+      ],
+      [
+        RowSpan(KeyBinding.shift(), 1.5),
+        RowSpan(
+          KeyBinding.holdTap(
             label: 'space',
             tap: const KeyboardAction.space(),
             hold: const KeyboardAction.layerMomentary('lower'),
             role: KeyRole.space,
-            flex: 4,
           ),
-          KeyDefinition.layerSticky('raise', label: 'SYM'),
-          const KeyDefinition.backspace(),
-        ],
+          4,
+        ),
+        RowSpan(KeyBinding.layerSticky('raise', label: 'SYM'), 1.5),
+        RowSpan(KeyBinding.backspace(), 1.5),
       ],
+    ]),
+    'lower': KeyboardLayer.rows('lower', [
+      [
+        KeyBinding.char('1'),
+        KeyBinding.char('2'),
+        KeyBinding.macroSequence(const [
+          KeyboardAction.character('()'),
+          KeyboardAction.arrowLeft(),
+        ], label: '()'),
+      ],
+      [
+        RowSpan(KeyBinding.transparent(), 1.5),
+        RowSpan(KeyBinding.transparent(), 4),
+        RowSpan(KeyBinding.transparent(), 1.5),
+      ],
+    ]),
+    'raise': KeyboardLayer.rows('raise', [
+      [KeyBinding.char('!'), KeyBinding.char('@')],
+      [KeyBinding.enter()],
+    ]),
+    'adjust': KeyboardLayer.rows('adjust', [
+      [KeyBinding.noop(), KeyBinding.backspace()],
+    ]),
+  },
+);
+```
+
+Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
+`RowSpan(binding, units)` gives a key another width and `RowGap(flex: units)`
+leaves empty space. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
+`mapBindings` to derive one keymap from another.
+
+## Layouts
+
+A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`
+and `GridNode` containers with `KeySlot` and `Gap` leaves. `LayoutChild` sizes
+each child by `flex` or fixed `units`. `KeyboardKeymap` holds the layouts, and a
+layer shows one by `layoutId`; a layer without one uses the keymap's default
+layout. `KeyboardLayer.rows` builds a layout for you. For anything rows cannot
+express, write the tree:
+
+```dart
+const grid = KeyboardLayout(
+  'grid',
+  ColumnNode([
+    LayoutChild.flex(
+      RowNode([
+        LayoutChild.flex(KeySlot(KeyId('a')), 1),
+        LayoutChild.flex(KeySlot(KeyId('b')), 1),
+      ]),
+      1,
     ),
-    'lower': KeyboardLayer(
-      name: 'lower',
-      rows: [
-        [
-          KeyDefinition.char('1'),
-          KeyDefinition.char('2'),
-          KeyDefinition.macroSequence(const [
-            KeyboardAction.character('()'),
-            KeyboardAction.arrowLeft(),
-          ], label: '()'),
+    LayoutChild.flex(
+      GridNode(
+        columns: 3,
+        rows: 2,
+        cells: [
+          // One wide cell over two columns.
+          GridCell(node: KeySlot(KeyId('0')), column: 0, row: 0, columnSpan: 2),
+          // A nested column down the last column.
+          GridCell(
+            node: ColumnNode([
+              LayoutChild.flex(KeySlot(KeyId('up')), 1),
+              LayoutChild.flex(KeySlot(KeyId('down')), 1),
+            ]),
+            column: 2,
+            row: 0,
+            rowSpan: 2,
+          ),
+          GridCell(node: KeySlot(KeyId('1')), column: 0, row: 1),
+          GridCell(node: KeySlot(KeyId('.')), column: 1, row: 1),
         ],
-        const [
-          KeyDefinition.transparent(flex: 1.5),
-          KeyDefinition.transparent(flex: 4),
-          KeyDefinition.transparent(flex: 1.5),
-          KeyDefinition.transparent(flex: 1.5),
-        ],
-      ],
+      ),
+      2,
     ),
-    'raise': KeyboardLayer(
-      name: 'raise',
-      rows: [
-        [KeyDefinition.char('!'), KeyDefinition.char('@')],
-        const [KeyDefinition.enter()],
-      ],
-    ),
-    'adjust': const KeyboardLayer(
-      name: 'adjust',
-      rows: [
-        [KeyDefinition.noop(), KeyDefinition.backspace()],
-      ],
+  ]),
+);
+
+final keymap = KeyboardKeymap(
+  name: 'grid',
+  defaultLayerName: 'default',
+  layouts: {'grid': grid},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'grid',
+      bindings: {
+        KeyId('a'): KeyBinding.char('a'),
+        KeyId('b'): KeyBinding.char('b'),
+        KeyId('0'): KeyBinding.char('0'),
+        KeyId('1'): KeyBinding.char('1'),
+        KeyId('.'): KeyBinding.char('.'),
+        KeyId('up'): KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+        KeyId('down'): KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
+      },
     ),
   },
 );
 ```
 
-Keys take their width from `flex`. `KeyboardLayer` and `KeyboardKeymap` have
-`copyWith` and `mapKeys` to derive one layout from another.
+A slot without a binding is empty space. `KeyboardKeymap.bodyUnits` is the
+height of the tallest layout, in row units, pinned rows included.
+`LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
+resizes; `LayeredKeyboard.bodyUnits` overrides it.
+
+### Pinned rows
+
+Action rows can stay at the bottom while the key grid above them scrolls.
+Pass `pinnedRowCount` to `KeyboardLayer.rows`, or `pinnedRoot` to a
+`KeyboardLayout` you write yourself:
+
+```dart
+final mathLayers = KeyboardKeymap(
+  name: 'math',
+  defaultLayerName: 'symbols',
+  layers: {
+    'symbols': KeyboardLayer.rows('symbols', [
+      [KeyBinding.char('1'), KeyBinding.char('2')],
+      [KeyBinding.char('+'), KeyBinding.char('-')],
+      // Stays at the bottom while the rows above scroll.
+      [KeyBinding.backspace(), KeyBinding.enter()],
+    ], pinnedRowCount: 1),
+  },
+);
+```
+
+Give `LayeredKeyboard` a height smaller than the rows and the grid scrolls in
+the space that is left, keeping its natural key height instead of shrinking.
+The pinned rows share the layer's bindings, scaled theme, feedback, focus
+order, press previews and alternates popups with the grid. A drag that scrolls
+types nothing, and only the finger that scrolls gives up its press, at once:
+its key stops looking pressed and a held layer pops without waiting for the
+lift. A key held by another finger, in a pinned row or elsewhere in the grid,
+keeps working. A tap, long press, key repeat and the spacebar trackpad still
+work. A held key in the grid keeps working when the layer gains or loses pinned
+rows, or the grid starts or stops scrolling. A key that moves between the grid
+and the pinned rows stops repeating and does not tap, and is released when the finger lifts.
 
 ## Toolbar
 
@@ -332,12 +514,12 @@ buttons on the other.
 ```dart
 LayeredKeyboard(
   controller: keyboard,
-  // Keeps one height for keymaps with different row counts.
-  rowCount: 4,
+  // Keeps one height for keymaps with different layouts.
+  bodyUnits: 4,
   toolbar: ValueListenableBuilder<UndoHistoryValue>(
     valueListenable: undoController,
     builder: (context, history, _) => KeyboardToolbar(
-      tabs: const [
+      tabs: [
         KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
         KeyboardToolbarTab.keymap(
           CalculatorKeymap.defaultKeymap,
@@ -384,7 +566,9 @@ final adjusted = KeyboardThemes.gboardLight.copyWith(
 `KeyboardThemes` has `gboardLight`, `gboardDark`, `iosLight`, `iosDark`,
 `materialLight`, `materialDark`, `windowsLight`, `windowsDark` and
 `forPlatform`. `KeyboardTheme.fromPalette` takes your own surface and accent
-colors. One key can differ from the rest with `KeyDefinition.themeOverride`.
+colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
+with `LayeredKeyboardKey.theme` when you build the key yourself; both are
+scaled to the keyboard width the way the keyboard theme is.
 
 ## Haptics and sound
 
@@ -397,7 +581,7 @@ class ClickFeedback implements KeyboardFeedback {
   const ClickFeedback();
 
   @override
-  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+  void perform(KeyboardFeedbackType type, KeyBinding key) {
     const KeyboardHapticFeedback().perform(type, key);
     if (type == KeyboardFeedbackType.press) {
       SystemSound.play(SystemSoundType.click);
@@ -417,7 +601,7 @@ A key or alternate can draw any widget, such as a formula typeset with
 [`katex`](https://pub.dev/packages/katex) from your app:
 
 ```dart
-KeyDefinition(
+KeyBinding(
   action: const KeyboardAction.custom('fraction'),
   semanticLabel: 'Fraction',
   labelBuilder: (context, info) => FittedBox(
@@ -467,7 +651,7 @@ LayeredKeyboardHost(
       children: [
         for (final letter in ['x', 'y', 'z'])
           Expanded(
-            child: LayeredKeyboardKey(definition: KeyDefinition.char(letter)),
+            child: LayeredKeyboardKey(definition: KeyBinding.char(letter)),
           ),
       ],
     ),
@@ -475,10 +659,22 @@ LayeredKeyboardHost(
 );
 ```
 
+Hosted keys share the controller's pressed state. `pressedKeys` is a read-only
+`ValueListenable<Set<KeyBinding>>` of the keys that are down, so a custom
+header or a row of your own can mirror the grid:
+
+```dart
+ValueListenableBuilder<Set<KeyBinding>>(
+  valueListenable: keyboard.pressedKeys,
+  builder: (context, pressed, _) => Text('${pressed.length} down'),
+);
+```
+
 ## Other options
 
 | Option                  | Use                                              |
 | ----------------------- | ------------------------------------------------ |
+| `bodyUnits`             | Pin the key area to a height in layout units     |
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
 | `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers |
@@ -489,7 +685,8 @@ LayeredKeyboardHost(
 
 ## Limitations
 
-- No word suggestions, autocorrect, glide typing or autofill.
+- No built-in word suggestions or autocorrect, no glide typing and no autofill.
+  A `WordComposer` can add its own suggestions or corrections.
 - `LayeredKeyboardInput` works with Flutter text fields and other
   `TextInputClient`s. Its keys cannot be focused with a remote or D-pad.
 - On Android, the keyboard behaviour of `LayeredKeyboardInput` is covered by
@@ -502,7 +699,7 @@ LayeredKeyboardHost(
 ## Roadmap
 
 Planned work, including suggestions, emoji and irregular layouts, is in
-[ROADMAP.md](ROADMAP.md). None of it is implemented yet.
+[ROADMAP.md](ROADMAP.md). It lists what shipped and what is still planned.
 
 ## Example
 

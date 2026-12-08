@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/controller/layered_keyboard_controller.dart';
-import 'package:flutter_layered_keyboard/src/models/key_definition.dart';
+import 'package:flutter_layered_keyboard/src/models/key_binding.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_keymap.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_layer.dart';
@@ -24,7 +24,7 @@ void main() {
     int cursorPosition = 5;
 
     setUp(() {
-      final layer = const KeyboardLayer(name: 'default', rows: []);
+      final layer = KeyboardLayer.rows('default', []);
       final keymap = KeyboardKeymap(
         name: 'test',
         layers: {'default': layer},
@@ -73,7 +73,7 @@ void main() {
             child: PopupOverlayManager(
               controller: controller,
               child: KeyGestureHandler(
-                definition: const KeyDefinition(action: KeyboardAction.space()),
+                definition: const KeyBinding(action: KeyboardAction.space()),
                 controller: controller,
                 theme: theme,
                 scaleFactor: 1.0,
@@ -283,10 +283,10 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'space-drag-off',
           defaultLayerName: 'default',
-          layers: {'default': KeyboardLayer(name: 'default', rows: [])},
+          layers: {'default': KeyboardLayer.rows('default', [])},
         ),
         onKeyEvent: events.add,
       );
@@ -299,9 +299,7 @@ void main() {
               child: PopupOverlayManager(
                 controller: c,
                 child: KeyGestureHandler(
-                  definition: const KeyDefinition(
-                    action: KeyboardAction.space(),
-                  ),
+                  definition: const KeyBinding(action: KeyboardAction.space()),
                   controller: c,
                   theme: theme,
                   scaleFactor: 1.0,
@@ -385,10 +383,10 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'backspace',
           defaultLayerName: 'default',
-          layers: {'default': KeyboardLayer(name: 'default', rows: [])},
+          layers: {'default': KeyboardLayer.rows('default', [])},
         ),
         onKeyEvent: events.add,
       );
@@ -400,7 +398,7 @@ void main() {
               child: PopupOverlayManager(
                 controller: c,
                 child: KeyGestureHandler(
-                  definition: const KeyDefinition(
+                  definition: const KeyBinding(
                     action: KeyboardAction.backspace(),
                   ),
                   controller: c,

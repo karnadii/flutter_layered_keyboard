@@ -12,34 +12,33 @@ void main() {
           name: 'lt-test',
           defaultLayerName: 'base',
           layers: {
-            'base': KeyboardLayer(
-              name: 'base',
-              rows: [
-                [
-                  KeyDefinition(
+            'base': KeyboardLayer.rows('base', [
+              [
+                RowSpan(
+                  KeyBinding(
                     action: KeyboardAction.layerTap(
                       'nav',
                       const KeyboardAction.space(),
                     ),
                     label: 'SPC/NAV',
                     role: KeyRole.space,
-                    flex: 2.0,
                   ),
-                ],
+                  2.0,
+                ),
               ],
-            ),
-            'nav': const KeyboardLayer(
-              name: 'nav',
-              rows: [
-                [
-                  KeyDefinition(action: KeyboardAction.arrowLeft(), label: '←'),
-                  KeyDefinition(
-                    action: KeyboardAction.arrowRight(),
-                    label: '→',
-                  ),
-                ],
+            ]),
+            'nav': KeyboardLayer.rows('nav', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.arrowLeft(),
+                  label: '←',
+                ),
+                const KeyBinding(
+                  action: KeyboardAction.arrowRight(),
+                  label: '→',
+                ),
               ],
-            ),
+            ]),
           },
         );
         final controller = LayeredKeyboardController(
@@ -101,22 +100,19 @@ void main() {
             name: 'mt-test',
             defaultLayerName: 'base',
             layers: {
-              'base': KeyboardLayer(
-                name: 'base',
-                rows: [
-                  [
-                    KeyDefinition(
-                      action: KeyboardAction.modTap(
-                        ModifierType.ctrl,
-                        const KeyboardAction.tab(),
-                        tappingTerm: const Duration(milliseconds: 120),
-                      ),
-                      label: 'TAB',
-                      hintLabel: 'Ctrl',
+              'base': KeyboardLayer.rows('base', [
+                [
+                  KeyBinding(
+                    action: KeyboardAction.modTap(
+                      ModifierType.ctrl,
+                      const KeyboardAction.tab(),
+                      tappingTerm: const Duration(milliseconds: 120),
                     ),
-                  ],
+                    label: 'TAB',
+                    hintLabel: 'Ctrl',
+                  ),
                 ],
-              ),
+              ]),
             },
           ),
           onKeyEvent: events.add,
@@ -156,20 +152,17 @@ void main() {
           name: 'cancel-test',
           defaultLayerName: 'base',
           layers: {
-            'base': KeyboardLayer(
-              name: 'base',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.modTap(
-                      ModifierType.alt,
-                      const KeyboardAction.character('z'),
-                    ),
-                    label: 'z',
+            'base': KeyboardLayer.rows('base', [
+              [
+                KeyBinding(
+                  action: KeyboardAction.modTap(
+                    ModifierType.alt,
+                    const KeyboardAction.character('z'),
                   ),
-                ],
+                  label: 'z',
+                ),
               ],
-            ),
+            ]),
           },
         ),
       );
@@ -199,18 +192,15 @@ void main() {
     });
 
     test('shifted symbol pairs apply on Shift but not Caps Lock alone', () {
-      final keyOne = KeyDefinition.char('1', shifted: '!');
+      final keyOne = KeyBinding.char('1', shifted: '!');
       final controller = LayeredKeyboardController(
         keymap: KeyboardKeymap(
           name: 'shift-pair',
           defaultLayerName: 'base',
           layers: {
-            'base': KeyboardLayer(
-              name: 'base',
-              rows: [
-                [keyOne],
-              ],
-            ),
+            'base': KeyboardLayer.rows('base', [
+              [keyOne],
+            ]),
           },
         ),
       );
@@ -238,7 +228,7 @@ void main() {
     });
 
     test('MacroSequenceAction executes multi-step editing sequence', () {
-      final pairMacro = KeyDefinition.macroSequence([
+      final pairMacro = KeyBinding.macroSequence([
         const KeyboardAction.character('('),
         const KeyboardAction.character(')'),
         const KeyboardAction.arrowLeft(),
@@ -249,12 +239,9 @@ void main() {
           name: 'macro-seq',
           defaultLayerName: 'base',
           layers: {
-            'base': KeyboardLayer(
-              name: 'base',
-              rows: [
-                [pairMacro],
-              ],
-            ),
+            'base': KeyboardLayer.rows('base', [
+              [pairMacro],
+            ]),
           },
         ),
       );

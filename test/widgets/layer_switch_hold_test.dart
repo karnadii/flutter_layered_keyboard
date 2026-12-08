@@ -8,37 +8,31 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// (`@`). No phantom `keyTap` may be emitted for either definition, and `a`
 /// must be unpressed when the base layer is restored.
 void main() {
-  const a = KeyDefinition(action: KeyboardAction.character('a'), label: 'a');
-  const at = KeyDefinition(action: KeyboardAction.character('@'), label: '@');
-  const momentary = KeyDefinition(
+  const a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+  const at = KeyBinding(action: KeyboardAction.character('@'), label: '@');
+  const momentary = KeyBinding(
     action: KeyboardAction.layerMomentary('symbols'),
     label: '?123',
   );
-  const z = KeyDefinition(action: KeyboardAction.character('z'), label: 'z');
+  const z = KeyBinding(action: KeyboardAction.character('z'), label: 'z');
 
-  bool isChar(KeyDefinition key, String value) =>
+  bool isChar(KeyBinding key, String value) =>
       key.action is CharacterAction &&
       (key.action as CharacterAction).value == value;
 
   int count(List<LayeredKeyboardEvent> events, LayeredKeyboardEventType type) =>
       events.where((e) => e.type == type).length;
 
-  KeyboardKeymap keymap() => const KeyboardKeymap(
+  KeyboardKeymap keymap() => KeyboardKeymap(
     name: 'switch-hold',
     defaultLayerName: 'default',
     layers: {
-      'default': KeyboardLayer(
-        name: 'default',
-        rows: [
-          [a, momentary],
-        ],
-      ),
-      'symbols': KeyboardLayer(
-        name: 'symbols',
-        rows: [
-          [at, z],
-        ],
-      ),
+      'default': KeyboardLayer.rows('default', [
+        [a, momentary],
+      ]),
+      'symbols': KeyboardLayer.rows('symbols', [
+        [at, z],
+      ]),
     },
   );
 

@@ -55,7 +55,7 @@ abstract final class LayeredKeyboardWidgetKeys {
     'layered_keyboard.source_key_highlight',
   );
 
-  /// The cell of the alternate at [index] in `KeyDefinition.alternates`.
+  /// The cell of the alternate at [index] in `KeyBinding.alternates`.
   static ValueKey<String> alternateCell(int index) =>
       ValueKey<String>('layered_keyboard.alternates_popup.cell.$index');
 }

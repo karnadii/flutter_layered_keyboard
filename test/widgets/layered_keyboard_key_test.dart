@@ -5,18 +5,18 @@ import 'package:flutter_layered_keyboard/src/popup/key_popup.dart';
 import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 
 void main() {
-  const keyA = KeyDefinition(action: KeyboardAction.character('a'), label: 'a');
-  const keyB = KeyDefinition(action: KeyboardAction.character('b'), label: 'b');
+  const keyA = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+  const keyB = KeyBinding(action: KeyboardAction.character('b'), label: 'b');
 
   Future<void> pumpWithDefinition(
     WidgetTester tester, {
     required LayeredKeyboardController controller,
-    required ValueNotifier<KeyDefinition> definition,
+    required ValueNotifier<KeyBinding> definition,
     bool showPressPopups = false,
   }) {
     return tester.pumpWidget(
       MaterialApp(
-        home: ValueListenableBuilder<KeyDefinition>(
+        home: ValueListenableBuilder<KeyBinding>(
           valueListenable: definition,
           builder: (context, current, _) {
             return LayeredKeyboard(
@@ -24,9 +24,10 @@ void main() {
               showPressPopups: showPressPopups,
               feedback: KeyboardFeedback.none,
               keyBuilder: (context, def, child) {
-                // No Key: KeyboardRow must reuse the same LayeredKeyboardKey State
-                // when the definition changes during a layer switch. Only the
-                // 'a' key is swapped so the other keys remain a stable backdrop.
+                // No Key: the layout body must reuse the same LayeredKeyboardKey
+                // State when the definition changes during a layer switch. Only
+                // the 'a' key is swapped so the other keys remain a stable
+                // backdrop.
                 final chosen = def.action == const KeyboardAction.character('a')
                     ? current
                     : def;
@@ -46,7 +47,7 @@ void main() {
       keymap: UsEnKeymap.defaultKeymap,
     );
     addTearDown(controller.dispose);
-    final definition = ValueNotifier<KeyDefinition>(keyA);
+    final definition = ValueNotifier<KeyBinding>(keyA);
     addTearDown(definition.dispose);
 
     await pumpWithDefinition(
@@ -82,7 +83,7 @@ void main() {
       keymap: UsEnKeymap.defaultKeymap,
     );
     addTearDown(controller.dispose);
-    final definition = ValueNotifier<KeyDefinition>(keyA);
+    final definition = ValueNotifier<KeyBinding>(keyA);
     addTearDown(definition.dispose);
 
     await pumpWithDefinition(
@@ -132,21 +133,18 @@ void main() {
       handle.dispose();
 
       final customController = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'custom',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.custom('inspect'),
-                    label: 'Inspect',
-                  ),
-                ],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.custom('inspect'),
+                  label: 'Inspect',
+                ),
               ],
-            ),
+            ]),
           },
         ),
         onKeyEvent: events.add,

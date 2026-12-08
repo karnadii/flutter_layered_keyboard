@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/widgets/keyboard_row.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -37,7 +36,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     Widget? toolbar,
-    int? rowCount,
+    double? bodyUnits,
     double width = 800,
     KeyboardTheme? theme,
   }) async {
@@ -65,7 +64,7 @@ void main() {
                   controller: keyboard,
                   theme: theme ?? KeyboardThemes.gboardLight,
                   toolbar: toolbar,
-                  rowCount: rowCount,
+                  bodyUnits: bodyUnits,
                 ),
               ],
             ),
@@ -126,8 +125,8 @@ void main() {
   ) async {
     await pump(
       tester,
-      rowCount: 4,
-      toolbar: const KeyboardToolbar(
+      bodyUnits: 4,
+      toolbar: KeyboardToolbar(
         tabs: [
           KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
           KeyboardToolbarTab.keymap(
@@ -205,9 +204,9 @@ void main() {
     );
     // The field records history in 500 ms groups.
     await tester.pump(const Duration(seconds: 1));
-    keyboard.tapKey(KeyDefinition.char('a'));
+    keyboard.tapKey(KeyBinding.char('a'));
     await tester.pump(const Duration(seconds: 1));
-    keyboard.tapKey(KeyDefinition.char('b'));
+    keyboard.tapKey(KeyBinding.char('b'));
     await tester.pump(const Duration(seconds: 1));
     expect(text.text, 'ab');
 
@@ -268,14 +267,11 @@ void main() {
           ),
         );
         final strip = tester.getRect(find.byType(KeyboardToolbar));
-        final row = tester.getRect(find.byType(KeyboardRow).first);
-        final scaled = tester.widget<KeyboardRow>(
-          find.byType(KeyboardRow).first,
-        );
-        final scope = LayeredKeyboardScope.of(
-          tester.element(find.byWidget(scaled)),
-        );
-        final keycapTop = row.top + scope.theme.effectiveVerticalKeySpacing / 2;
+        final key = find.byType(LayeredKeyboardKey).first;
+        final keyRect = tester.getRect(key);
+        final scope = LayeredKeyboardScope.of(tester.element(key));
+        final keycapTop =
+            keyRect.top + scope.theme.effectiveVerticalKeySpacing / 2;
 
         expect(
           pill.top - strip.top,

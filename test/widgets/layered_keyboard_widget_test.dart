@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_layered_keyboard/src/widgets/keyboard_row.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/widgets/keyboard_body.dart';
 
 class _ConstantHalfCurve extends Curve {
   const _ConstantHalfCurve();
@@ -43,8 +43,8 @@ void main() {
         find.byKey(const ValueKey('layered-keyboard-body')),
       );
       expect(body.width, closeTo(expectedBody, 1.0));
-      final scope = LayeredKeyboardScope.of(
-        tester.element(find.byType(KeyboardRow).first),
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope).first,
       );
       expect(scope.scaleFactor, closeTo(expectedScale, 0.001));
     }
@@ -152,11 +152,11 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const symKey = KeyDefinition(
+      const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
-      const navKey = KeyDefinition(
+      const navKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbolsAlt'),
         label: 'Nav',
       );
@@ -181,7 +181,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const symKey = KeyDefinition(
+      const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
@@ -205,7 +205,7 @@ void main() {
         onKeyEvent: events.add,
       );
 
-      const key = KeyDefinition(
+      const key = KeyBinding(
         action: KeyboardAction.custom('my_action'),
         label: 'Custom',
       );
@@ -416,28 +416,19 @@ void main() {
     });
   });
 
-  group('KeyDefinition.copyWith', () {
+  group('KeyBinding.copyWith', () {
     test('copies all fields', () {
-      const key = KeyDefinition(
-        action: KeyboardAction.character('a'),
-        label: 'a',
-        flex: 1.5,
-      );
-      final copy = key.copyWith(flex: 2.0);
-      expect(copy.flex, 2.0);
-      expect(copy.label, 'a');
+      const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+      final copy = key.copyWith(label: 'A');
+      expect(copy.label, 'A');
       expect((copy.action as CharacterAction).value, 'a');
     });
 
     test('preserves original when no changes', () {
-      const key = KeyDefinition(
-        action: KeyboardAction.character('b'),
-        label: 'b',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('b'), label: 'b');
       final copy = key.copyWith();
       expect(copy.action, key.action);
       expect(copy.label, key.label);
-      expect(copy.flex, key.flex);
     });
   });
 
@@ -471,8 +462,8 @@ void main() {
       addTearDown(second.dispose);
       final qKey = UsEnKeymap.defaultKeymap
           .layerFor('default')
-          .rows
-          .expand((row) => row)
+          .bindings
+          .values
           .firstWhere(
             (key) => key.action == const KeyboardAction.character('q'),
           );
@@ -541,18 +532,15 @@ void main() {
       name: 'FourRows',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            for (var r = 0; r < 4; r++)
-              [
-                KeyDefinition(
-                  action: KeyboardAction.character('${r + 1}'),
-                  label: '${r + 1}',
-                ),
-              ],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          for (var r = 0; r < 4; r++)
+            [
+              KeyBinding(
+                action: KeyboardAction.character('${r + 1}'),
+                label: '${r + 1}',
+              ),
+            ],
+        ]),
       },
     );
 
@@ -595,13 +583,16 @@ void main() {
       return controller;
     }
 
-    double sumRowHeights(WidgetTester tester) {
-      final rows = find.byType(KeyboardRow);
-      var sum = 0.0;
-      for (var i = 0; i < rows.evaluate().length; i++) {
-        sum += tester.getSize(rows.at(i)).height;
+    double keyAreaHeight(WidgetTester tester) =>
+        tester.getSize(find.byType(KeyboardBody)).height;
+
+    int rowCount(WidgetTester tester) {
+      final tops = <double>{};
+      for (final element in find.byType(LayeredKeyboardKey).evaluate()) {
+        final box = element.renderObject! as RenderBox;
+        tops.add(box.localToGlobal(Offset.zero).dy);
       }
-      return sum;
+      return tops.length;
     }
 
     testWidgets('height: 150 lays out four rows without overflow', (
@@ -609,7 +600,7 @@ void main() {
     ) async {
       await pumpKeyboard(tester, height: 150);
       expect(tester.takeException(), isNull);
-      expect(find.byType(KeyboardRow), findsNWidgets(4));
+      expect(rowCount(tester), 4);
     });
 
     testWidgets('rows share the available body height when height is set', (
@@ -621,13 +612,13 @@ void main() {
           .getSize(find.byKey(const ValueKey('layered-keyboard-body')))
           .height;
       expect(bodyHeight, closeTo(150, 1.0));
-      expect(sumRowHeights(tester), closeTo(bodyHeight, 1.0));
+      expect(keyAreaHeight(tester), closeTo(bodyHeight, 1.0));
     });
 
     testWidgets('height: null keeps intrinsic row heights', (tester) async {
       await pumpKeyboard(tester);
       expect(tester.takeException(), isNull);
-      final rowSize = tester.getSize(find.byType(KeyboardRow).first);
+      final rowSize = tester.getSize(find.byType(LayeredKeyboardKey).first);
       expect(
         rowSize.height,
         closeTo(KeyboardThemes.gboardLight.keyHeight, 1.0),
@@ -646,7 +637,7 @@ void main() {
     ) async {
       await pumpKeyboard(tester, height: 60);
       expect(tester.takeException(), isNull);
-      expect(sumRowHeights(tester), closeTo(60, 1.0));
+      expect(keyAreaHeight(tester), closeTo(60, 1.0));
     });
 
     testWidgets('modifier bar keeps its slot with an explicit height', (
@@ -655,7 +646,7 @@ void main() {
       await pumpKeyboard(tester, height: 200, showModifierBar: true);
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      final rowsSum = sumRowHeights(tester);
+      final rowsSum = keyAreaHeight(tester);
       expect(rowsSum, closeTo(200 - 24, 1.0));
     });
 
@@ -668,7 +659,7 @@ void main() {
         await pumpKeyboard(tester, height: height, showModifierBar: true);
         expect(tester.takeException(), isNull, reason: 'height $height');
         expect(find.byType(ModifierIndicatorBar), findsNothing);
-        expect(sumRowHeights(tester), closeTo(height, 1.0));
+        expect(keyAreaHeight(tester), closeTo(height, 1.0));
       }
     });
 
@@ -685,7 +676,7 @@ void main() {
           textScale: 2.0,
         );
         controller.tapKey(
-          const KeyDefinition(action: KeyboardAction.shift(), label: 'Shift'),
+          const KeyBinding(action: KeyboardAction.shift(), label: 'Shift'),
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'height $height');
@@ -702,7 +693,7 @@ void main() {
         modifierBar: const SizedBox(height: 400),
       );
       expect(tester.takeException(), isNull);
-      expect(sumRowHeights(tester), closeTo(60 - 24, 1.0));
+      expect(keyAreaHeight(tester), closeTo(60 - 24, 1.0));
     });
 
     testWidgets('negative height is rejected with a clear assertion', (
@@ -733,7 +724,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsNothing);
       // 40 - 34 = 6 px of body left for the rows.
-      expect(sumRowHeights(tester), closeTo(6, 1.0));
+      expect(keyAreaHeight(tester), closeTo(6, 1.0));
     });
 
     testWidgets('a scaled bar is omitted against the post-SafeArea height', (
@@ -749,7 +740,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsNothing);
       // 50 - 34 = 16 px left, below the 48 px (2x) reserved slot.
-      expect(sumRowHeights(tester), closeTo(16, 1.0));
+      expect(keyAreaHeight(tester), closeTo(16, 1.0));
     });
 
     testWidgets('the reserved slot is clamped to 24..96 logical pixels', (
@@ -764,7 +755,7 @@ void main() {
         );
         expect(tester.takeException(), isNull, reason: 'text scale $scale');
         expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-        expect(sumRowHeights(tester), closeTo(400 - slot, 1.0));
+        expect(keyAreaHeight(tester), closeTo(400 - slot, 1.0));
       }
     });
 
@@ -774,7 +765,7 @@ void main() {
       await pumpKeyboard(tester, height: 24, showModifierBar: true);
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      expect(sumRowHeights(tester), closeTo(0, 1.0));
+      expect(keyAreaHeight(tester), closeTo(0, 1.0));
     });
 
     testWidgets('multiple active chips do not overflow a capped bar', (
@@ -786,16 +777,16 @@ void main() {
         showModifierBar: true,
       );
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: 'Shift'),
+        const KeyBinding(action: KeyboardAction.shift(), label: 'Shift'),
       );
       controller.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.modifier(ModifierType.ctrl),
           label: 'Ctrl',
         ),
       );
       controller.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.modifier(ModifierType.alt),
           label: 'Alt',
         ),
@@ -803,7 +794,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      expect(sumRowHeights(tester), closeTo(60 - 24, 1.0));
+      expect(keyAreaHeight(tester), closeTo(60 - 24, 1.0));
     });
   });
 }

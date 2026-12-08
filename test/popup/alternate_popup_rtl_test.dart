@@ -11,7 +11,7 @@ void main() {
     tester,
   ) async {
     final events = <LayeredKeyboardEvent>[];
-    const owner = KeyDefinition(
+    const owner = KeyBinding(
       action: KeyboardAction.character('e'),
       label: 'e',
       alternates: [
@@ -19,16 +19,13 @@ void main() {
         KeyAlternate(action: KeyboardAction.character('è'), label: 'è'),
       ],
     );
-    const keymap = KeyboardKeymap(
+    final keymap = KeyboardKeymap(
       name: 'rtl',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            [owner],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          [owner],
+        ]),
       },
     );
     final controller = LayeredKeyboardController(
@@ -95,7 +92,7 @@ void main() {
         label: '${i + 1}',
       ),
     );
-    final owner = KeyDefinition(
+    final owner = KeyBinding(
       action: const KeyboardAction.character('e'),
       label: 'e',
       alternates: alternates,
@@ -104,12 +101,9 @@ void main() {
       name: 'rtl-multirow',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            [owner],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          [owner],
+        ]),
       },
     );
     final events = <LayeredKeyboardEvent>[];

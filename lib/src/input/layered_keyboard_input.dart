@@ -22,6 +22,8 @@ import 'input_types.dart';
 import 'keyboard_back_handler.dart';
 import 'keyboard_switch_bar.dart';
 import 'size_observer.dart';
+import 'text_input_client_target.dart';
+import 'text_target.dart';
 import 'web_scroll.dart';
 
 /// Replaces the device keyboard with a [LayeredKeyboard] for every text field
@@ -142,17 +144,14 @@ class LayeredKeyboardInput extends StatefulWidget {
   ) {
     final configuration = details.configuration;
     final switchToSystem = details.switchToSystemKeyboard;
-    var rows = 0;
-    for (final layer in details.controller.keymap.layers.values) {
-      rows = math.max(rows, layer.rows.length);
-    }
+    final bodyUnits = details.controller.keymap.bodyUnits;
     return LayeredKeyboard(
       controller: details.controller,
       theme: KeyboardThemes.forPlatform(
         defaultTargetPlatform,
         configuration.keyboardAppearance,
       ),
-      rowCount: rows == 0 ? null : rows,
+      bodyUnits: bodyUnits > 0 ? bodyUnits : null,
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
@@ -206,14 +205,19 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   final ValueNotifier<bool> _visible = ValueNotifier<bool>(false);
   final ValueNotifier<double> _height = ValueNotifier<double>(0);
   late final InputClientEditor _editor = InputClientEditor(
-    widget.textInputHandler ?? TextInputHandler(),
+    _handlerFor(widget.textInputHandler),
   );
+  TextInputHandler? _ownedHandler;
   LayeredKeyboardController? _ownController;
 
   bool _installed = false;
   TextInputClient? _client;
   // Kept after the field detaches, to draw the keyboard while it leaves.
   TextInputConfiguration? _configuration;
+  TextInputClientTarget? _clientTarget;
+  final ValueNotifier<TextTarget?> _textTarget = ValueNotifier<TextTarget?>(
+    null,
+  );
   LayeredKeyboardInputOptions? _options;
   KeyboardKeymap? _fieldKeymap;
   TextEditingValue? _lastValue;
@@ -240,6 +244,12 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   @override
   ValueListenable<double> get height => _height;
+
+  @override
+  ValueListenable<TextTarget?> get textTarget => _textTarget;
+
+  TextInputHandler _handlerFor(TextInputHandler? handler) =>
+      handler ?? (_ownedHandler = TextInputHandler());
 
   @override
   void initState() {
@@ -288,7 +298,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _fieldKeymap = null;
     }
     if (oldWidget.textInputHandler != widget.textInputHandler) {
-      _editor.handler = widget.textInputHandler ?? TextInputHandler();
+      _ownedHandler?.dispose();
+      _ownedHandler = null;
+      _editor.handler = _handlerFor(widget.textInputHandler);
     }
     if (oldWidget.enabled != widget.enabled) {
       _afterFrame(_switchKeyboards);
@@ -309,6 +321,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _slide.dispose();
     _visible.dispose();
     _height.dispose();
+    _setClientTarget(null);
+    _ownedHandler?.dispose();
+    _textTarget.dispose();
     _ownController?.dispose();
     super.dispose();
   }
@@ -361,6 +376,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _installed = false;
     // A removed control hears nothing more, so let go of the field here.
     _client = null;
+    _setClientTarget(null);
     _wanted = false;
     TextInput.restorePlatformInputControl();
     _whenIdle(_refreshVisibility);
@@ -419,10 +435,13 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _client = client;
     _configuration = configuration;
     _lastValue = null;
+    _setClientTarget(
+      TextInputClientTarget(client: client, configuration: configuration),
+    );
     _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
       configuration,
     );
-    _editor.handler.resetDoubleSpace();
+    _editor.handler.resetComposer();
     _whenIdle(() {
       if (!identical(_client, client)) return;
       setState(() {
@@ -436,12 +455,15 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   void _detach(TextInputClient client) {
     // Detach also arrives for fields that used the device keyboard.
-    if (identical(_client, client)) _client = null;
+    if (!identical(_client, client)) return;
+    _client = null;
+    _setClientTarget(null);
   }
 
   void _updateConfiguration(TextInputConfiguration configuration) {
     if (_client == null) return;
     _configuration = configuration;
+    _clientTarget?.updateConfiguration(configuration);
     _whenIdle(() {
       setState(() => _applyKeymap(newField: false));
       _syncCapitalization();
@@ -449,6 +471,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   }
 
   void _setEditingState(TextEditingValue value) {
+    // Feed the target even while a key is applied: intent-driven changes such
+    // as a moved cursor, undo or select all never go through it. Its own write
+    // echoes are filtered there.
+    _clientTarget?.updateExternalValue(value);
     // While a key is applied, capitalization is the editor's job.
     if (_applying || value == _lastValue) return;
     _lastValue = value;
@@ -521,6 +547,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         configuration: configuration,
         controller: controller,
         event: event,
+        target: _clientTarget,
       );
     } finally {
       _applying = false;
@@ -619,6 +646,23 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         if (mounted) task();
       })
       ..ensureVisualUpdate();
+  }
+
+  // Keeps the published target in step with the attached field.
+  void _setClientTarget(TextInputClientTarget? target) {
+    final previous = _clientTarget;
+    if (identical(previous, target)) return;
+    _clientTarget = target;
+    previous?.dispose();
+    _publishTextTarget();
+  }
+
+  // Listeners must not run while the tree is being built.
+  void _publishTextTarget() {
+    _whenIdle(() {
+      if (!mounted) return;
+      _textTarget.value = _clientTarget;
+    });
   }
 
   // Layout.

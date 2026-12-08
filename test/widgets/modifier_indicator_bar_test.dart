@@ -4,8 +4,9 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 void main() {
   LayeredKeyboardController createController() {
-    const layer = KeyboardLayer(name: 'default', rows: []);
-    const keymap = KeyboardKeymap(
+    // ignore: prefer_const_constructors
+    final layer = KeyboardLayer.rows('default', []);
+    final keymap = KeyboardKeymap(
       name: 'test',
       layers: {'default': layer},
       defaultLayerName: 'default',
@@ -26,7 +27,7 @@ void main() {
     child: bar,
   );
 
-  const shiftKey = KeyDefinition(action: KeyboardAction.shift(), label: '⇧');
+  const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
   testWidgets('renders a SHIFT chip when shift is active', (tester) async {
     final controller = createController();
