@@ -7,8 +7,6 @@ build/
 coverage/
 doc/
 pubspec.lock
-reports/
-research_notes/
 example/.dart_tool/
 example/.flutter-plugins
 example/.flutter-plugins-dependencies
