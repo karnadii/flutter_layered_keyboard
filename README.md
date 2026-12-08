@@ -473,6 +473,45 @@ height of the tallest layout, in row units, pinned rows included.
 `LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
 resizes; `LayeredKeyboard.bodyUnits` overrides it.
 
+### Shaped keys
+
+A `KeySlot` can carry an outline other than a rectangle. The shape is geometry,
+so every layer that uses the layout shares it, and it decides how the key is
+painted, where it is touched and where its popups anchor.
+
+```dart
+const faceButtons = KeyboardLayout(
+  'gamepad',
+  GridNode(
+    columns: 3,
+    rows: 3,
+    cells: [
+      GridCell(
+        node: KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        column: 1,
+        row: 0,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        column: 0,
+        row: 1,
+      ),
+    ],
+  ),
+);
+```
+
+`KeyShape.roundedRectangle(radius: ...)` takes a fraction of the shorter side,
+`KeyShape.ellipse()` fits the keycap, `KeyShape.stadium()` rounds the ends and
+`KeyShape.custom(builder)` draws any path inside the keycap. Without a shape a
+key is a plain rectangle.
+
+A plain rectangle keeps its whole cell tappable. For a shaped key,
+`LayeredKeyboard.shapeHitPolicy` decides what a touch in the cell but outside
+the outline does: `KeyShapeHitPolicy.nearest` (the default) gives it to the
+nearest key, and `KeyShapeHitPolicy.none` drops it. `KeyboardLayer.rows` builds
+rectangles only; use a layout tree for shapes.
+
 ### Pinned rows
 
 Action rows can stay at the bottom while the key grid above them scrolls.
@@ -676,6 +715,7 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | ----------------------- | ------------------------------------------------ |
 | `bodyUnits`             | Pin the key area to a height in layout units     |
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
+| `shapeHitPolicy`       | Where a touch outside a shaped key goes          |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
 | `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers |
 | `semanticLabelBuilder`  | Your own spoken key names                        |

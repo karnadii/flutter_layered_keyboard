@@ -1,3 +1,13 @@
+## Unreleased
+
+### Shaped keys
+
+`KeySlot` takes an optional `shape`, so a key can be a circle, a stadium, a rounded rectangle or any custom path instead of a rectangle. The shape is geometry: it is painted, hit tested and anchors the press and alternates popups. A plain rectangle keeps the whole key cell tappable; for other shapes `LayeredKeyboard.shapeHitPolicy` decides whether a touch outside the outline does nothing (`KeyShapeHitPolicy.none`) or goes to the nearest key (`KeyShapeHitPolicy.nearest`, the default).
+
+`KeyGeometry.shape` is now a `KeyShape?` instead of an unused `Path?`.
+
+Shapes are set through the layout tree; `KeyboardLayer.rows` keeps building rectangles.
+
 ## 0.2.0-dev.1
 
 This release moves keys onto a layout tree and adds a text pipeline between the
