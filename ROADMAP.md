@@ -26,6 +26,9 @@ For the next release:
 - Built-in layouts chosen from the field type, with a replaceable resolver slot
   for each one. The number row is a layout variant, not an overlay; the layout
   tree work below is where it becomes a decoration any layer can opt into.
+- Touch ownership at the keyboard level: a pointer stays bound to the key it
+  pressed, across layer, keymap and layout changes, and produces exactly one
+  release.
 
 ## Wanted
 
@@ -59,8 +62,7 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.2**         | Touch ownership at keyboard level                  | M      | Hold-tap, repeat, trackpad             | ids                        |
-|                 | Layout tree, resolver, unit-based height           | L      | Popups, focus, keymap porting          | ownership, rectangle tests |
+| **0.2**         | Layout tree, resolver, unit-based height           | L      | Popups, focus, keymap porting          | ownership, rectangle tests |
 |                 | Input composer pipeline                            | M      | Getting the contract right             | text target                |
 | **0.3**         | Background image                                   | S      | Contrast, blur cost                    |                            |
 |                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
