@@ -2,6 +2,8 @@ import 'dart:math' show max, min;
 
 import 'package:flutter/widgets.dart';
 
+import '../models/key_alternate.dart';
+
 /// Utility to calculate geometry for keyboard popups.
 ///
 /// Handles calculating sizes, row/column layout, and screen-relative
@@ -23,6 +25,7 @@ class PopupGeometry {
     this.pivotIndex = 0,
     this.topInset = 0.0,
     this.gapAboveKey = defaultGap,
+    this.orientation = AlternatePopupOrientation.horizontal,
   });
 
   /// Gap between the key and the popup, before scaling.
@@ -52,6 +55,12 @@ class PopupGeometry {
   /// The top safe-area inset of the popup's coordinate space.
   final double topInset;
 
+  /// Whether items form a row grid or a single column.
+  final AlternatePopupOrientation orientation;
+
+  /// Whether items are arranged in one column.
+  bool get isVertical => orientation == AlternatePopupOrientation.vertical;
+
   static const double _screenMargin = 8.0;
 
   /// Gap between a key and its popup when the theme sets none.
@@ -70,8 +79,16 @@ class PopupGeometry {
 
   double get _availableWidth => screenWidth - 2 * _screenMargin;
 
-  double get _availableHeight =>
+  double get _spaceAboveKey =>
       keyGlobalOffset.dy - gapAboveKey * scaleFactor - _screenMargin - topInset;
+
+  double get _spaceBelowKey =>
+      screenHeight -
+      (keyGlobalOffset.dy + keySize.height) -
+      gapAboveKey * scaleFactor -
+      _screenMargin;
+
+  double get _availableHeight => _spaceAboveKey;
 
   _Layout get _layout => _cachedLayout ??= _computeLayout();
 
@@ -83,6 +100,8 @@ class PopupGeometry {
     if (itemCount == 1) {
       return _Layout(rows: 1, cols: 1, itemSize: _preferredItemSize);
     }
+
+    if (isVertical) return _computeVerticalLayout();
 
     final preferredSize = _preferredItemSize;
 
@@ -127,6 +146,20 @@ class PopupGeometry {
     final cols = maxCols.clamp(1, itemCount);
     final rows = (itemCount / cols).ceil().clamp(1, itemCount);
     return _Layout(rows: rows, cols: cols, itemSize: minSize);
+  }
+
+  _Layout _computeVerticalLayout() {
+    final preferred = _preferredItemSize;
+    final widest = _availableWidth - 2 * popupPadding;
+    final tallest = max(_spaceAboveKey, _spaceBelowKey) - 2 * popupPadding;
+    final fit = min(widest, tallest / itemCount);
+    final comfortable = min(preferred, fit);
+    final itemSize = comfortable >= _minItemSize * scaleFactor
+        ? comfortable
+        // A column cannot wrap, so staying on screen wins over the touch
+        // target floor.
+        : max(1.0, fit);
+    return _Layout(rows: itemCount, cols: 1, itemSize: itemSize);
   }
 
   /// The size of an individual item in the popup.
@@ -181,6 +214,7 @@ class PopupGeometry {
   List<int> _computeItemOrder() {
     if (itemCount <= 0) return const [];
     if (itemCount == 1) return const [0];
+    if (isVertical) return _computeVerticalItemOrder();
 
     final rows = rowCount;
     final cols = itemsPerRow;
@@ -229,10 +263,42 @@ class PopupGeometry {
     return grid;
   }
 
+  List<int> _computeVerticalItemOrder() {
+    final pivot = pivotIndex.clamp(0, itemCount - 1);
+    final nearestFirst = <int>[
+      pivot,
+      for (var i = 0; i < itemCount; i++)
+        if (i != pivot) i,
+    ];
+    // Rows run top to bottom. Opening below puts the nearest choice in the
+    // first row; opening above puts it in the last one.
+    return _opensBelow ? nearestFirst : nearestFirst.reversed.toList();
+  }
+
+  /// Whether a vertical popup does not fit above its key and opens below it.
+  bool get _opensBelow => isVertical && popupHeight > _spaceAboveKey;
+
   /// Top position of the popup above the key, clamped to stay below [topInset].
+  ///
+  /// A vertical popup opens above the key and grows upward. When it does not
+  /// fit there, it opens below instead, and when neither side has room it takes
+  /// the roomier one, clamped inside the host.
   double get topPosition {
-    final top = keyGlobalOffset.dy - popupHeight - gapAboveKey * scaleFactor;
+    final gap = gapAboveKey * scaleFactor;
     final minTop = max(_screenMargin, topInset + _screenMargin);
+    if (isVertical) {
+      final maxTop = max(minTop, screenHeight - popupHeight - _screenMargin);
+      final above = keyGlobalOffset.dy - popupHeight - gap;
+      final below = keyGlobalOffset.dy + keySize.height + gap;
+      if (popupHeight <= _spaceAboveKey) {
+        return above.clamp(minTop, maxTop);
+      }
+      if (popupHeight <= _spaceBelowKey || _spaceBelowKey > _spaceAboveKey) {
+        return below.clamp(minTop, maxTop);
+      }
+      return above.clamp(minTop, maxTop);
+    }
+    final top = keyGlobalOffset.dy - popupHeight - gap;
     return top < minTop ? minTop : top;
   }
 

@@ -14,7 +14,7 @@ Widget _wrap({
   required KeyBinding definition,
   KeyboardTheme? theme,
   double scaleFactor = 1.0,
-  VoidCallback? onPressPopupShow,
+  ValueChanged<KeyAlternate?>? onPressPopupShow,
   VoidCallback? onPressPopupRemove,
   bool? isPressedOverride,
 }) {
@@ -402,7 +402,7 @@ void main() {
         _wrap(
           controller: controller,
           definition: const KeyBinding(action: KeyboardAction.character('a')),
-          onPressPopupShow: () {
+          onPressPopupShow: (_) {
             popupShown = true;
           },
         ),

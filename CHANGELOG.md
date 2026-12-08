@@ -1,12 +1,23 @@
 ## Unreleased
 
-### Shaped keys
+### Added
 
-`KeySlot` takes an optional `shape`, so a key can be a circle, a stadium, a rounded rectangle or any custom path instead of a rectangle. The shape is geometry: it is painted, hit tested and anchors the press and alternates popups. A plain rectangle keeps the whole key cell tappable; for other shapes `LayeredKeyboard.shapeHitPolicy` decides whether a touch outside the outline does nothing (`KeyShapeHitPolicy.none`) or goes to the nearest key (`KeyShapeHitPolicy.nearest`, the default).
-
-`KeyGeometry.shape` is now a `KeyShape?` instead of an unused `Path?`.
-
-Shapes are set through the layout tree; `KeyboardLayer.rows` keeps building rectangles.
+- Vertical alternates popups. `AlternatePopupOrientation.vertical` stacks the
+  long-press choices in one column that opens above the key, or below it at the
+  top edge. Set it with `LayeredKeyboard.alternatePopupOrientation` or per key
+  with `KeyBinding.alternatePopupOrientation`.
+- Slide down for the first alternate. On a key with alternates, sliding down
+  previews the first alternate on the key and in the press preview; lifting
+  types it and sliding back up cancels. It is on by default, so keys with
+  alternates in existing keymaps gain it; `LayeredKeyboard.enableAlternateSlide`
+  turns it off.
+- Shaped keys. `KeySlot` takes an optional `shape` (`KeyShape.ellipse`,
+  `stadium`, `roundedRectangle` or `custom`), which is painted, hit tested and
+  anchors the popups. A plain rectangle keeps its whole cell tappable; for other
+  shapes `LayeredKeyboard.shapeHitPolicy` decides whether a touch outside the
+  outline goes to the nearest key (the default) or does nothing. Shapes are set
+  through the layout tree. `KeyGeometry.shape` is now a `KeyShape?` instead of
+  an unused `Path?`.
 
 ## 0.2.0-dev.1
 

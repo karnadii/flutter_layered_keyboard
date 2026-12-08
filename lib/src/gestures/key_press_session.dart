@@ -43,6 +43,9 @@ abstract interface class KeyPressHost {
   /// Whether sliding along the spacebar moves the cursor.
   bool get enableSpacebarTrackpad;
 
+  /// Whether sliding down on a key with alternates types its first alternate.
+  bool get enableAlternateSlide;
+
   /// What responds to touches.
   KeyboardFeedback get feedback;
 
@@ -52,8 +55,11 @@ abstract interface class KeyPressHost {
   /// Whether keys can take focus, for remotes and D-pads.
   bool get enableFocusNavigation;
 
-  /// Shows the preview above the key.
-  void showPressPopup();
+  /// How alternates popups arrange their options by default.
+  AlternatePopupOrientation get alternatePopupOrientation;
+
+  /// Shows the preview above the key, for [alternate] when given.
+  void showPressPopup({KeyAlternate? alternate});
 
   /// Removes the preview.
   void removePressPopup();
@@ -69,6 +75,7 @@ abstract interface class KeyPressHost {
     required double scaleFactor,
     required bool isUpperCase,
     required bool enableFocusNavigation,
+    required AlternatePopupOrientation orientation,
   });
 
   /// Whether the alternates popup is still owned by [owner].
@@ -102,9 +109,17 @@ class KeyPressSession {
   }) : _host = host,
        _boundsAtDown = bounds,
        _feedback = host.feedback,
-       _enableSpacebarTrackpad = host.enableSpacebarTrackpad {
+       _enableSpacebarTrackpad = host.enableSpacebarTrackpad,
+       _enableAlternateSlide = host.enableAlternateSlide {
     _pointers.add(pointer);
   }
+
+  /// How far a finger must slide down before the default alternate is shown.
+  ///
+  /// The distance is multiplied by the keyboard's scale factor. It stays
+  /// below Flutter's touch slop, so a slide is decided before the tap
+  /// recognizer gives up on the press.
+  static const double alternateSlideThreshold = 16.0;
 
   /// The pointer that started the press.
   final int pointer;
@@ -125,6 +140,7 @@ class KeyPressSession {
   final Rect? _boundsAtDown;
   final KeyboardFeedback _feedback;
   final bool _enableSpacebarTrackpad;
+  final bool _enableAlternateSlide;
 
   final Set<int> _pointers = {};
   bool _releaseRequested = false;
@@ -132,6 +148,9 @@ class KeyPressSession {
   bool _isPressed = false;
   bool _isLongPressing = false;
   bool _isSpacebarTrackpad = false;
+  bool _defaultAlternateActive = false;
+  bool _slideAlternateEngaged = false;
+  bool _pressPopupShown = false;
   int _highlightedAlternateIndex = -1;
 
   bool _suppressNextTap = false;
@@ -181,6 +200,13 @@ class KeyPressSession {
   /// The alternate under the finger, or -1.
   int get highlightedAlternateIndex => _highlightedAlternateIndex;
 
+  /// Whether a downward slide selected the default alternate.
+  bool get isDefaultAlternateActive => _defaultAlternateActive;
+
+  /// The alternate a downward slide types, or null when there is none.
+  KeyAlternate? get defaultAlternate =>
+      definition.alternates.isEmpty ? null : definition.alternates.first;
+
   /// The geometry cached when the alternate popup was shown.
   PopupGeometry? get activePopupGeometry => _activePopupGeometry;
 
@@ -223,6 +249,9 @@ class KeyPressSession {
     _pressStartPosition = position;
     _movedBeyondSlop = false;
     _lastMoveTimestamp = null;
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
+    _pressPopupShown = false;
     _isPressed = true;
     _host?.updateVisuals();
 
@@ -243,7 +272,8 @@ class KeyPressSession {
     final typesCharacter =
         action is CharacterAction ||
         (action is HoldTapAction && action.tap is CharacterAction);
-    if (definition.showPressPopup ?? typesCharacter) {
+    _pressPopupShown = definition.showPressPopup ?? typesCharacter;
+    if (_pressPopupShown) {
       _host?.showPressPopup();
     }
 
@@ -328,7 +358,10 @@ class KeyPressSession {
     }
 
     if (_isLongPressing || _isSpacebarTrackpad || _holdTapActivated) return;
-    if (_isPointerOutsideKey(event)) _cancelPressFromDragOff();
+    _updateDefaultAlternate(event);
+    if (!_defaultAlternateActive && _isPointerOutsideKey(event)) {
+      _cancelPressFromDragOff();
+    }
   }
 
   /// Feeds a lift of one of this press's pointers.
@@ -363,6 +396,25 @@ class KeyPressSession {
       return;
     }
     if (_isLongPressing) return;
+    if (_isPressed && (_defaultAlternateActive || _slideAlternateEngaged)) {
+      // A slide far enough to pick an alternate also leaves the tap
+      // recognizer's slop, so the lift may never reach handleTap. Sliding back
+      // up first still types the key, as the gesture started on it.
+      _suppressNextTap = true;
+      _cancelHoldTapTimer();
+      _stopRepeat();
+      _host?.removePressPopup();
+      _isPressed = false;
+      _host?.updateVisuals();
+      final alternate = _defaultAlternateActive ? defaultAlternate : null;
+      if (alternate != null) {
+        controller.tapKey(definition, alternate: alternate);
+      } else {
+        controller.tapKey(definition);
+      }
+      _releaseOnce();
+      return;
+    }
     if (_isPressed) _deferKeyUpFromPointerUp();
   }
 
@@ -429,6 +481,8 @@ class KeyPressSession {
     _cancelHoldTapTimer();
     _stopRepeat();
     _isLongPressing = false;
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
     _highlightedAlternateIndex = -1;
     final host = _host;
     final owner = definition;
@@ -455,6 +509,8 @@ class KeyPressSession {
     _removeAlternatePopup();
     _host?.removePressPopup();
     _isLongPressing = false;
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
     _highlightedAlternateIndex = -1;
     if (_isSpacebarTrackpad) {
       _isSpacebarTrackpad = false;
@@ -548,6 +604,9 @@ class KeyPressSession {
 
   void _finishSession() {
     _activePopupGeometry = null;
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
+    _pressPopupShown = false;
     onRemove?.call(this);
     onFinished?.call(this);
   }
@@ -588,6 +647,8 @@ class KeyPressSession {
     _cancelHoldTapTimer();
     _isPressed = false;
     _isLongPressing = false;
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
     _highlightedAlternateIndex = -1;
     _host?.updateVisuals();
     _cleanup();
@@ -601,6 +662,49 @@ class KeyPressSession {
     _releaseOnce();
   }
 
+  /// Whether a downward slide may pick [defaultAlternate] on this press.
+  ///
+  /// Keys that already own the downward drag keep it: Backspace word swipe,
+  /// the spacebar trackpad, hold-taps, momentary layers and repeating keys.
+  bool get _canSlideToDefaultAlternate {
+    if (!_enableAlternateSlide || _pressInvalidated) return false;
+    if (definition.alternates.isEmpty) return false;
+    final action = definition.action;
+    if (action is SpaceAction ||
+        action is BackspaceAction ||
+        action is HoldTapAction ||
+        action is LayerMomentaryAction) {
+      return false;
+    }
+    return !_supportsRepeat;
+  }
+
+  /// Shows or hides the default alternate as the finger crosses the
+  /// threshold.
+  void _updateDefaultAlternate(PointerEvent event) {
+    if (!_canSlideToDefaultAlternate) {
+      if (_defaultAlternateActive) _setDefaultAlternateActive(false);
+      return;
+    }
+    final start = _pressStartPosition;
+    if (start == null) return;
+    final threshold = alternateSlideThreshold * (_host?.scaleFactor ?? 1);
+    final active = event.position.dy - start.dy > threshold;
+    if (active == _defaultAlternateActive) return;
+    _setDefaultAlternateActive(active);
+  }
+
+  void _setDefaultAlternateActive(bool active) {
+    _defaultAlternateActive = active;
+    if (active) _slideAlternateEngaged = true;
+    _highlightedAlternateIndex = active ? 0 : -1;
+    _host?.updateVisuals();
+    if (_pressPopupShown) {
+      _host?.showPressPopup(alternate: active ? defaultAlternate : null);
+    }
+    if (active) _perform(KeyboardFeedbackType.alternateHover);
+  }
+
   /// The tap recognizer resolved this press.
   void handleTap() {
     if (_isSpacebarTrackpad) return;
@@ -609,7 +713,12 @@ class KeyPressSession {
     if (_suppressNextTap) return;
     if (_pressInvalidated) return;
     _cancelHoldTapTimer();
-    controller.tapKey(definition);
+    final alternate = _defaultAlternateActive ? defaultAlternate : null;
+    if (alternate != null) {
+      controller.tapKey(definition, alternate: alternate);
+    } else {
+      controller.tapKey(definition);
+    }
     _releaseOnce();
   }
 
@@ -618,6 +727,8 @@ class KeyPressSession {
     final action = definition.action;
     if (_suppressNextTap || _pressInvalidated || _keyUpEmitted) return;
     if (action is SpaceAction || action is HoldTapAction) return;
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
 
     _perform(KeyboardFeedbackType.longPress);
 
@@ -672,6 +783,8 @@ class KeyPressSession {
 
   /// The long-press recognizer ended.
   void handleLongPressEnd() {
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
     if (_suppressNextTap || _keyUpEmitted) {
       _isPressed = false;
       _isLongPressing = false;
@@ -751,6 +864,8 @@ class KeyPressSession {
     if (keycap == null) return;
     final popupHost = host.popupHostSpace;
     final theme = definition.themeOverride ?? host.theme;
+    final orientation =
+        definition.alternatePopupOrientation ?? host.alternatePopupOrientation;
 
     _activePopupGeometry = PopupGeometry(
       keySize: keycap.size,
@@ -761,6 +876,7 @@ class KeyPressSession {
       scaleFactor: host.scaleFactor,
       topInset: popupHost.topInset,
       gapAboveKey: theme.popup?.gapAboveKey ?? PopupGeometry.defaultGap,
+      orientation: orientation,
     );
 
     host.showAlternatePopup(
@@ -773,6 +889,7 @@ class KeyPressSession {
       scaleFactor: host.scaleFactor,
       isUpperCase: host.isUpperCase,
       enableFocusNavigation: host.enableFocusNavigation,
+      orientation: orientation,
     );
   }
 
@@ -855,6 +972,9 @@ class KeyPressSession {
     _stopRepeat();
     _removeAlternatePopup();
     _activePopupGeometry = null;
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
+    _pressPopupShown = false;
     _host?.removePressPopup();
   }
 
@@ -882,6 +1002,7 @@ bool _isSamePress(KeyBinding first, KeyBinding second) {
       first.releaseWithoutMovingTypesKey !=
           second.releaseWithoutMovingTypesKey ||
       first.enableBackspaceWordSwipe != second.enableBackspaceWordSwipe ||
+      first.alternatePopupOrientation != second.alternatePopupOrientation ||
       first.alternates.length != second.alternates.length) {
     return false;
   }

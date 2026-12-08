@@ -400,6 +400,43 @@ Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
 leaves empty space. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
 `mapBindings` to derive one keymap from another.
 
+## Alternates
+
+A key offers alternates with `alternates`. A long press opens them in a popup,
+and the finger slides to one and lifts to choose it:
+
+```dart
+KeyBinding.char(
+  'e',
+  alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
+)
+```
+
+An alternate can run any `KeyboardAction`, not only a character, so a host can
+build a layout-switch key from the same popup.
+
+The popup is a row grid above the key by default.
+`LayeredKeyboard.alternatePopupOrientation` turns it into a single column, and
+`KeyBinding.alternatePopupOrientation` overrides that for one key:
+
+```dart
+LayeredKeyboard(
+  controller: keyboard,
+  alternatePopupOrientation: AlternatePopupOrientation.vertical,
+);
+```
+
+A vertical popup opens above the key with the first alternate nearest it, and
+flips below when there is no room above. It stays inside the screen and keeps
+selecting by physical position in right-to-left apps, like the horizontal one.
+
+On a key with alternates, sliding down past the touch threshold previews the
+first alternate on the key and in the press preview. Lifting types it, and
+sliding back up cancels to the key. `LayeredKeyboard.enableAlternateSlide` is on
+by default and turns it off. Backspace, spacebar, hold-tap and momentary layer
+keys keep their own gestures. With Shift on, a single-character alternate is
+uppercased, as in the popup.
+
 ## Layouts
 
 A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`
@@ -722,6 +759,8 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | `revealCursor`          | Whether typing scrolls the field to the cursor   |
 | `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion` |
 | `dimOnAlternatePopup`   | Whether alternates dim the keyboard              |
+| `alternatePopupOrientation` | Row grid or column for alternates popups    |
+| `enableAlternateSlide`  | Slide down on a key to type its first alternate   |
 
 ## Limitations
 
