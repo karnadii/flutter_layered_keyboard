@@ -21,12 +21,12 @@ void main() {
   Future<void> pumpKey(
     WidgetTester tester, {
     required LayeredKeyboardController controller,
-    required KeyDefinition definition,
+    required KeyBinding definition,
     KeyboardTheme theme = baseTheme,
     double scaleFactor = 1.0,
     bool disableAnimations = false,
   }) async {
-    final pressed = ValueNotifier<Set<KeyDefinition>>(const <KeyDefinition>{});
+    final pressed = ValueNotifier<Set<KeyBinding>>(const <KeyBinding>{});
     addTearDown(pressed.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -63,11 +63,8 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  const charKey = KeyDefinition(
-    action: KeyboardAction.character('a'),
-    label: 'a',
-  );
-  const spaceKey = KeyDefinition(action: KeyboardAction.space(), label: '');
+  const charKey = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+  const spaceKey = KeyBinding(action: KeyboardAction.space(), label: '');
 
   group('keyPadding', () {
     testWidgets('theme keyPadding is applied inside the key and scaled', (
@@ -187,16 +184,13 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'space',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [spaceKey],
-              ],
-            ),
+            'default': KeyboardLayer.rows('default', [
+              [spaceKey],
+            ]),
           },
         ),
       );

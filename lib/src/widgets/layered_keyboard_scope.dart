@@ -5,13 +5,13 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../popup/popup_types.dart';
 import '../theme/keyboard_theme.dart';
 
 /// Builds the spoken label of a key, for example in another language.
 typedef KeySemanticLabelBuilder = String Function(
-  KeyDefinition key, {
+  KeyBinding key, {
   required bool isShifted,
   required bool isCapsLocked,
 });
@@ -71,7 +71,7 @@ class LayeredKeyboardScope extends InheritedWidget {
   ///
   /// Null leaves every key to track its own presses.
   @internal
-  final ValueListenable<Set<KeyDefinition>>? pressedKeys;
+  final ValueListenable<Set<KeyBinding>>? pressedKeys;
 
   /// Replaces the spoken label of each key.
   final KeySemanticLabelBuilder? semanticLabelBuilder;
@@ -104,7 +104,7 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// Whether keys show their corner hints.
   final bool showKeyHints;
 
-  /// Whether keys show [KeyDefinition.caption].
+  /// Whether keys show [KeyBinding.caption].
   final bool showKeyCaptions;
 
   /// The scope above [context]. There must be one.

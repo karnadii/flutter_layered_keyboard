@@ -59,12 +59,12 @@ void main() {
   Widget pumpSingleKey(
     WidgetTester tester, {
     required LayeredKeyboardController controller,
-    required KeyDefinition definition,
+    required KeyBinding definition,
     KeySemanticLabelBuilder? semanticLabelBuilder,
     bool enableHapticFeedback = false,
     bool enableSpacebarTrackpad = true,
   }) {
-    final pressed = ValueNotifier<Set<KeyDefinition>>(const <KeyDefinition>{});
+    final pressed = ValueNotifier<Set<KeyBinding>>(const <KeyBinding>{});
     addTearDown(pressed.dispose);
     return MaterialApp(
       home: Scaffold(
@@ -115,7 +115,7 @@ void main() {
       final handle = tester.ensureSemantics();
 
       expect(find.semantics.byLabel('a'), findsOneWidget);
-      controller.tapKey(const KeyDefinition(action: KeyboardAction.shift()));
+      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       expect(controller.isShifted, isTrue, reason: 'shift state in controller');
       expect(find.text('A'), findsWidgets, reason: 'visual label updated');
@@ -131,7 +131,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
       addTearDown(controller.dispose);
-      const definition = KeyDefinition(
+      const definition = KeyBinding(
         action: KeyboardAction.character('a'),
         label: 'a',
       );
@@ -151,7 +151,7 @@ void main() {
       final handle = tester.ensureSemantics();
 
       expect(find.semantics.byLabel('LOCALIZED:a:false'), findsOneWidget);
-      controller.tapKey(const KeyDefinition(action: KeyboardAction.shift()));
+      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       expect(find.semantics.byLabel('LOCALIZED:a:true'), findsOneWidget);
 
@@ -176,7 +176,7 @@ void main() {
       );
       expect(isToggled(shiftNode), isFalse);
 
-      controller.tapKey(const KeyDefinition(action: KeyboardAction.shift()));
+      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       shiftNode = findShiftNode();
       expect(hasToggledState(shiftNode), isTrue);
@@ -224,13 +224,13 @@ void main() {
       final offPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyColor);
 
-      controller.tapKey(const KeyDefinition(action: KeyboardAction.shift()));
+      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       final shiftedPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyActiveColor);
       expect(shiftedPainter.shouldRepaint(offPainter), isTrue);
 
-      controller.tapKey(const KeyDefinition(action: KeyboardAction.capsLock()));
+      controller.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pumpAndSettle();
       final capsPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyActiveColor);
@@ -238,21 +238,18 @@ void main() {
     });
   });
 
-  KeyboardKeymap oneKeyKeymap(KeyDefinition definition) => KeyboardKeymap(
+  KeyboardKeymap oneKeyKeymap(KeyBinding definition) => KeyboardKeymap(
     name: 'single',
     defaultLayerName: 'default',
     layers: {
-      'default': KeyboardLayer(
-        name: 'default',
-        rows: [
-          [definition],
-        ],
-      ),
+      'default': KeyboardLayer.rows('default', [
+        [definition],
+      ]),
     },
   );
 
   group('Semantic tap lifecycle', () {
-    const charKey = KeyDefinition(
+    const charKey = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
     );
@@ -301,32 +298,26 @@ void main() {
       tester,
     ) async {
       final events = <LayeredKeyboardEvent>[];
-      const momentaryKey = KeyDefinition(
+      const momentaryKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '⇄',
       );
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'momentary',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [momentaryKey],
+            'default': KeyboardLayer.rows('default', [
+              [momentaryKey],
+            ]),
+            'symbols': KeyboardLayer.rows('symbols', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.character('1'),
+                  label: '1',
+                ),
               ],
-            ),
-            'symbols': KeyboardLayer(
-              name: 'symbols',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.character('1'),
-                    label: '1',
-                  ),
-                ],
-              ],
-            ),
+            ]),
           },
         ),
         onKeyEvent: events.add,
@@ -362,22 +353,16 @@ void main() {
   });
 
   group('Focused key lifecycle', () {
-    KeyboardKeymap twoLayerKeymap() => const KeyboardKeymap(
+    KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
       name: 'focus',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            [KeyDefinition(action: KeyboardAction.character('a'), label: 'a')],
-          ],
-        ),
-        'symbols': KeyboardLayer(
-          name: 'symbols',
-          rows: [
-            [KeyDefinition(action: KeyboardAction.character('1'), label: '1')],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          [const KeyBinding(action: KeyboardAction.character('a'), label: 'a')],
+        ]),
+        'symbols': KeyboardLayer.rows('symbols', [
+          [const KeyBinding(action: KeyboardAction.character('1'), label: '1')],
+        ]),
       },
     );
 
@@ -407,8 +392,8 @@ void main() {
       await tester.pumpAndSettle();
       final oldDefinition = controller.keymap
           .layerFor('default')
-          .rows
-          .first
+          .bindings
+          .values
           .first;
 
       Focus.of(tester.element(find.text('a').first)).requestFocus();
@@ -419,8 +404,8 @@ void main() {
       await tester.pumpAndSettle();
       final newDefinition = controller.keymap
           .layerFor('symbols')
-          .rows
-          .first
+          .bindings
+          .values
           .first;
 
       expect(
@@ -514,16 +499,13 @@ void main() {
       return calls;
     }
 
-    KeyboardKeymap singleKeyKeymap(KeyDefinition definition) => KeyboardKeymap(
+    KeyboardKeymap singleKeyKeymap(KeyBinding definition) => KeyboardKeymap(
       name: 'single',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            [definition],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          [definition],
+        ]),
       },
     );
 
@@ -549,7 +531,7 @@ void main() {
     testWidgets('holding space emits no long-press haptic', (tester) async {
       final controller = LayeredKeyboardController(
         keymap: singleKeyKeymap(
-          const KeyDefinition(action: KeyboardAction.space()),
+          const KeyBinding(action: KeyboardAction.space()),
         ),
       );
       addTearDown(controller.dispose);
@@ -578,7 +560,7 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
         keymap: singleKeyKeymap(
-          const KeyDefinition(
+          const KeyBinding(
             action: KeyboardAction.character('a'),
             label: 'a',
             alternates: [
@@ -633,8 +615,8 @@ void main() {
 
       final target = UsEnKeymap.defaultKeymap
           .layerFor('default')
-          .rows
-          .expand((row) => row)
+          .bindings
+          .values
           .firstWhere(
             (key) => key.action == const KeyboardAction.character('e'),
           )

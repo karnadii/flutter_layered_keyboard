@@ -152,11 +152,11 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const symKey = KeyDefinition(
+      const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
-      const navKey = KeyDefinition(
+      const navKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbolsAlt'),
         label: 'Nav',
       );
@@ -181,7 +181,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      const symKey = KeyDefinition(
+      const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
@@ -205,7 +205,7 @@ void main() {
         onKeyEvent: events.add,
       );
 
-      const key = KeyDefinition(
+      const key = KeyBinding(
         action: KeyboardAction.custom('my_action'),
         label: 'Custom',
       );
@@ -416,28 +416,19 @@ void main() {
     });
   });
 
-  group('KeyDefinition.copyWith', () {
+  group('KeyBinding.copyWith', () {
     test('copies all fields', () {
-      const key = KeyDefinition(
-        action: KeyboardAction.character('a'),
-        label: 'a',
-        flex: 1.5,
-      );
-      final copy = key.copyWith(flex: 2.0);
-      expect(copy.flex, 2.0);
-      expect(copy.label, 'a');
+      const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
+      final copy = key.copyWith(label: 'A');
+      expect(copy.label, 'A');
       expect((copy.action as CharacterAction).value, 'a');
     });
 
     test('preserves original when no changes', () {
-      const key = KeyDefinition(
-        action: KeyboardAction.character('b'),
-        label: 'b',
-      );
+      const key = KeyBinding(action: KeyboardAction.character('b'), label: 'b');
       final copy = key.copyWith();
       expect(copy.action, key.action);
       expect(copy.label, key.label);
-      expect(copy.flex, key.flex);
     });
   });
 
@@ -471,8 +462,8 @@ void main() {
       addTearDown(second.dispose);
       final qKey = UsEnKeymap.defaultKeymap
           .layerFor('default')
-          .rows
-          .expand((row) => row)
+          .bindings
+          .values
           .firstWhere(
             (key) => key.action == const KeyboardAction.character('q'),
           );
@@ -541,18 +532,15 @@ void main() {
       name: 'FourRows',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            for (var r = 0; r < 4; r++)
-              [
-                KeyDefinition(
-                  action: KeyboardAction.character('${r + 1}'),
-                  label: '${r + 1}',
-                ),
-              ],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          for (var r = 0; r < 4; r++)
+            [
+              KeyBinding(
+                action: KeyboardAction.character('${r + 1}'),
+                label: '${r + 1}',
+              ),
+            ],
+        ]),
       },
     );
 
@@ -688,7 +676,7 @@ void main() {
           textScale: 2.0,
         );
         controller.tapKey(
-          const KeyDefinition(action: KeyboardAction.shift(), label: 'Shift'),
+          const KeyBinding(action: KeyboardAction.shift(), label: 'Shift'),
         );
         await tester.pumpAndSettle();
         expect(tester.takeException(), isNull, reason: 'height $height');
@@ -789,16 +777,16 @@ void main() {
         showModifierBar: true,
       );
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: 'Shift'),
+        const KeyBinding(action: KeyboardAction.shift(), label: 'Shift'),
       );
       controller.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.modifier(ModifierType.ctrl),
           label: 'Ctrl',
         ),
       );
       controller.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.modifier(ModifierType.alt),
           label: 'Alt',
         ),

@@ -47,7 +47,7 @@ void main() {
       find.byType(LayeredKeyboard),
     );
     for (var i = 0; i < 12; i++) {
-      keyboard.controller.tapKey(const KeyDefinition.enter());
+      keyboard.controller.tapKey(const KeyBinding.enter());
       await tester.pump();
     }
     await tester.pumpAndSettle();

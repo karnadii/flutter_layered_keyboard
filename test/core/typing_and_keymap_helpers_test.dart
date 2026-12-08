@@ -30,26 +30,26 @@ void main() {
         );
         expect(kc.isShifted, isTrue);
 
-        kc.tapKey(KeyDefinition.char('h'));
+        kc.tapKey(KeyBinding.char('h'));
         expect(tc.text, 'H');
         expect(kc.isShifted, isFalse);
 
-        kc.tapKey(KeyDefinition.char('i'));
-        kc.tapKey(KeyDefinition.char('.'));
+        kc.tapKey(KeyBinding.char('i'));
+        kc.tapKey(KeyBinding.char('.'));
         // Period without trailing space does NOT capitalize (domains/emails).
         expect(tc.text, 'Hi.');
         expect(kc.isShifted, isFalse);
 
-        kc.tapKey(const KeyDefinition.space());
+        kc.tapKey(const KeyBinding.space());
         // Period followed by space re-arms Shift for the next sentence.
         expect(tc.text, 'Hi. ');
         expect(kc.isShifted, isTrue);
 
         // Manual Shift override is respected and not cleared by sync.
-        kc.tapKey(const KeyDefinition.shift());
+        kc.tapKey(const KeyBinding.shift());
         expect(kc.isShifted, isFalse);
-        kc.tapKey(KeyDefinition.char('a'));
-        kc.tapKey(const KeyDefinition.enter());
+        kc.tapKey(KeyBinding.char('a'));
+        kc.tapKey(const KeyBinding.enter());
         expect(tc.text, 'Hi. a\n');
         expect(kc.isShifted, isTrue);
       },
@@ -95,48 +95,44 @@ void main() {
       );
       addTearDown(kc.dispose);
 
-      kc.tapKey(KeyDefinition.layerTo('symbols'));
+      kc.tapKey(KeyBinding.layerTo('symbols'));
       expect(kc.currentLayerName, 'symbols');
 
-      kc.tapKey(const KeyDefinition.space());
+      kc.tapKey(const KeyBinding.space());
       expect(kc.currentLayerName, 'default');
     });
   });
 
   group('DSL helpers, Keymap builders, and dynamic themes', () {
-    test('KeyDefinition convenience constructors set roles and defaults', () {
-      expect(KeyDefinition.char('a').effectiveRole, KeyRole.character);
-      expect(const KeyDefinition.space().effectiveRole, KeyRole.space);
-      expect(const KeyDefinition.shift().effectiveRole, KeyRole.modifier);
-      expect(KeyDefinition.layerSticky('sym').effectiveRole, KeyRole.layer);
-      expect(const KeyDefinition.enter().effectiveRole, KeyRole.primary);
-      expect(const KeyDefinition.backspace().effectiveRole, KeyRole.action);
-      expect(const KeyDefinition.spacer().effectiveRole, KeyRole.spacer);
-      expect(
-        const KeyDefinition.transparent().action,
-        isA<TransparentAction>(),
-      );
+    test('KeyBinding convenience constructors set roles and defaults', () {
+      expect(KeyBinding.char('a').effectiveRole, KeyRole.character);
+      expect(const KeyBinding.space().effectiveRole, KeyRole.space);
+      expect(const KeyBinding.shift().effectiveRole, KeyRole.modifier);
+      expect(KeyBinding.layerSticky('sym').effectiveRole, KeyRole.layer);
+      expect(const KeyBinding.enter().effectiveRole, KeyRole.primary);
+      expect(const KeyBinding.backspace().effectiveRole, KeyRole.action);
+      expect(const KeyBinding.transparent().action, isA<TransparentAction>());
     });
 
     test('KeyboardLayer & KeyboardKeymap immutable transforms preserve other entries', () {
       final updated = UsEnKeymap.defaultKeymap
           .withLayer(
-            KeyboardLayer(
-              name: 'custom',
-              rows: [
-                [KeyDefinition.char('z')],
-              ],
-            ),
+            KeyboardLayer.rows('custom', [
+              [KeyBinding.char('z')],
+            ]),
           )
-          .mapKeys((layerName, r, c, key) {
-            if (layerName == 'custom' && r == 0 && c == 0) {
+          .mapBindings((layerName, id, key) {
+            if (layerName == 'custom' && id == const KeyId('auto:0:0')) {
               return key.copyWith(label: 'ZED');
             }
             return key;
           });
 
       expect(updated.layers.containsKey('custom'), isTrue);
-      expect(updated.layers['custom']!.rows[0][0].label, 'ZED');
+      expect(
+        updated.layers['custom']!.bindings[const KeyId('auto:0:0')]!.label,
+        'ZED',
+      );
       expect(
         updated.withoutLayer('custom').layers.containsKey('custom'),
         isFalse,
@@ -161,18 +157,15 @@ void main() {
     });
 
     test('ProgrammerKeymap rows balance flex across every layer', () {
-      final c = LayeredKeyboardController(
-        keymap: ProgrammerKeymap.defaultKeymap,
-      );
-      addTearDown(c.dispose);
-
-      for (final layerEntry in ProgrammerKeymap.defaultKeymap.layers.entries) {
-        c.switchLayer(layerEntry.key);
-        final resolved = c.currentLayer;
-        for (var i = 0; i < resolved.rows.length; i++) {
-          final sum = resolved.rows[i].fold<double>(
+      final keymap = ProgrammerKeymap.defaultKeymap;
+      for (final layerEntry in keymap.layers.entries) {
+        final root =
+            keymap.layoutFor(layerEntry.value.layoutId)!.root as ColumnNode;
+        for (var i = 0; i < root.children.length; i++) {
+          final row = (root.children[i].node as RowNode).children;
+          final sum = row.fold<double>(
             0.0,
-            (total, k) => total + k.flex,
+            (total, child) => total + (child.flex ?? 0),
           );
           expect(
             sum,

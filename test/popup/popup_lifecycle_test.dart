@@ -7,7 +7,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// An alternate popup must not outlive the state that opened
 /// it, and its dim count must be released against the correct controller.
 void main() {
-  const owner = KeyDefinition(
+  const owner = KeyBinding(
     action: KeyboardAction.character('e'),
     label: 'e',
     alternates: [
@@ -19,22 +19,16 @@ void main() {
     ],
   );
 
-  KeyboardKeymap keymap() => const KeyboardKeymap(
+  KeyboardKeymap keymap() => KeyboardKeymap(
     name: 'lifecycle',
     defaultLayerName: 'default',
     layers: {
-      'default': KeyboardLayer(
-        name: 'default',
-        rows: [
-          [owner],
-        ],
-      ),
-      'other': KeyboardLayer(
-        name: 'other',
-        rows: [
-          [KeyDefinition(action: KeyboardAction.character('z'), label: 'z')],
-        ],
-      ),
+      'default': KeyboardLayer.rows('default', [
+        [owner],
+      ]),
+      'other': KeyboardLayer.rows('other', [
+        [const KeyBinding(action: KeyboardAction.character('z'), label: 'z')],
+      ]),
     },
   );
 
@@ -107,16 +101,13 @@ void main() {
     await tester.pumpAndSettle();
     final gesture = await openPopup(tester);
 
-    controller.keymap = const KeyboardKeymap(
+    controller.keymap = KeyboardKeymap(
       name: 'replacement',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            [KeyDefinition(action: KeyboardAction.character('q'), label: 'q')],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          [const KeyBinding(action: KeyboardAction.character('q'), label: 'q')],
+        ]),
       },
     );
     await tester.pumpAndSettle();
@@ -346,7 +337,7 @@ void main() {
       find.byType(PopupOverlayManager),
     );
     manager.showAlternatePopup(
-      owner: const KeyDefinition(action: KeyboardAction.character('e')),
+      owner: const KeyBinding(action: KeyboardAction.character('e')),
       alternates: List.generate(
         5,
         (i) =>

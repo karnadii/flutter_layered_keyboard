@@ -10,7 +10,6 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/painting.dart' show EdgeInsets;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
-import 'package:flutter_layered_keyboard/src/layout/rows_layout_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The key area widths the layout is recorded at.
@@ -73,7 +72,7 @@ void main() {
 
         for (final layerName in keymap.layers.keys) {
           final layer = keymap.layers[layerName]!;
-          final layout = layoutFromRows('${entry.key}:$layerName', layer.rows);
+          final layout = keymap.layoutFor(layer.layoutId)!;
           final metrics = LayoutMetrics(
             width: width,
             unitHeight: unitHeight,
@@ -96,14 +95,18 @@ void main() {
             );
           }
 
-          final ids = layout.keyIds.toList();
           var next = 0;
-          for (var row = 0; row < layer.rows.length; row++) {
-            for (var column = 0; column < layer.rows[row].length; column++) {
+          final rows = layout.root as ColumnNode;
+          for (var row = 0; row < rows.children.length; row++) {
+            final cells = (rows.children[row].node as RowNode).children;
+            for (var column = 0; column < cells.length; column++) {
               final slot = '${row + 1},${column + 1}';
               final recordedSlot = expected[slot] as String;
               if (recordedSlot == 'spacer') continue;
-              final keyId = ids[next++];
+              final cell = cells[column].node;
+              if (cell is Gap) continue;
+              next++;
+              final keyId = (cell as KeySlot).id;
               final hitBounds = geometry[keyId]!.hitBounds;
               final actual =
                   '${_round(hitBounds.left)},${_round(hitBounds.top)},'
@@ -117,9 +120,9 @@ void main() {
               }
             }
           }
-          if (next != ids.length) {
+          if (next != geometry.length) {
             differences.add(
-              '$path: ${ids.length - next} key(s) not in the layer data',
+              '$path: ${geometry.length - next} key(s) not in the layer data',
             );
           }
         }

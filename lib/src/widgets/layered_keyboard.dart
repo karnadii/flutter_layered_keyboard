@@ -7,10 +7,8 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../layout/layout_geometry_cache.dart';
-import '../layout/rows_layout_builder.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
-import '../models/keyboard_layer.dart';
 import '../models/layered_keyboard_event.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../popup/popup_types.dart';
@@ -49,7 +47,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.animationCurve = Curves.easeOutCubic,
     this.width,
     this.height,
-    this.rowCount,
+    this.bodyUnits,
     this.minWidth = 320,
     this.maxWidth = 960,
     this.baseWidth = 400,
@@ -74,7 +72,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.keyBuilder,
     this.pressPopupBuilder,
     this.semanticLabelBuilder,
-  }) : assert(rowCount == null || rowCount > 0, 'rowCount must be positive'),
+  }) : assert(bodyUnits == null || bodyUnits > 0, 'bodyUnits must be positive'),
        assert(height == null || height >= 0, 'height must not be negative');
 
   /// The layers, Shift state and key events of the keyboard.
@@ -98,11 +96,12 @@ class LayeredKeyboard extends StatefulWidget {
   /// The exact total height. Null sizes the keyboard from its rows.
   final double? height;
 
-  /// Fixes the height of the key area to this many standard rows.
+  /// Fixes the height of the key area to this many layout units.
   ///
-  /// Layers with more or fewer rows share that height equally, so switching
-  /// between them does not resize the keyboard. Ignored when [height] is set.
-  final int? rowCount;
+  /// Layers with more or fewer units share that height, so switching between
+  /// them does not resize the keyboard. Null gives each layout its own height.
+  /// Ignored when [height] is set.
+  final double? bodyUnits;
 
   /// Keys are never scaled for a width below this.
   ///
@@ -131,7 +130,7 @@ class LayeredKeyboard extends StatefulWidget {
   /// Whether keys show their corner hints.
   final bool showKeyHints;
 
-  /// Whether [KeyDefinition.caption] is drawn under key labels, where a key
+  /// Whether [KeyBinding.caption] is drawn under key labels, where a key
   /// has room for it.
   final bool showKeyCaptions;
 
@@ -195,8 +194,8 @@ class LayeredKeyboard extends StatefulWidget {
 
 class _LayeredKeyboardState extends State<LayeredKeyboard>
     with SingleTickerProviderStateMixin {
-  final ValueNotifier<Set<KeyDefinition>> _pressedKeysNotifier =
-      ValueNotifier<Set<KeyDefinition>>(Set<KeyDefinition>.identity());
+  final ValueNotifier<Set<KeyBinding>> _pressedKeysNotifier =
+      ValueNotifier<Set<KeyBinding>>(Set<KeyBinding>.identity());
 
   final GlobalKey<PopupOverlayManagerState> _popupManagerKey =
       GlobalKey<PopupOverlayManagerState>();
@@ -215,8 +214,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
 
-  KeyboardLayer? _cachedRowsLayer;
-  RowsLayout? _cachedRowsLayout;
   final LayoutGeometryCache _geometryCache = LayoutGeometryCache();
 
   /// The keyboard-level owner of pointer bindings, shared by every key below.
@@ -305,7 +302,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
       widget.controller.addListener(_onControllerChanged);
       widget.controller.addKeyEventListener(_handleKeyEvent);
-      _pressedKeysNotifier.value = Set<KeyDefinition>.identity();
+      _pressedKeysNotifier.value = Set<KeyBinding>.identity();
       _syncControllerSnapshot();
     }
     if (oldWidget.animationCurve != widget.animationCurve) {
@@ -404,14 +401,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     return scaled;
   }
 
-  /// The layout and bindings of [layer], rebuilt only when the layer changes.
-  RowsLayout _rowsLayoutFor(KeyboardLayer layer) {
-    final cached = _cachedRowsLayout;
-    if (cached != null && identical(layer, _cachedRowsLayer)) return cached;
-    _cachedRowsLayer = layer;
-    return _cachedRowsLayout = buildRowsLayout(layer.name, layer.rows);
-  }
-
   EditableTextState? _focusedField() => FocusManager
       .instance
       .primaryFocus
@@ -441,13 +430,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final pressed = _pressedKeysNotifier.value;
     if (event.type == LayeredKeyboardEventType.keyDown) {
       if (!pressed.contains(event.key)) {
-        _pressedKeysNotifier.value = Set<KeyDefinition>.identity()
+        _pressedKeysNotifier.value = Set<KeyBinding>.identity()
           ..addAll(pressed)
           ..add(event.key);
       }
     } else if (event.type == LayeredKeyboardEventType.keyUp) {
       if (pressed.contains(event.key)) {
-        _pressedKeysNotifier.value = Set<KeyDefinition>.identity()
+        _pressedKeysNotifier.value = Set<KeyBinding>.identity()
           ..addAll(pressed)
           ..remove(event.key);
       }
@@ -473,6 +462,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   @override
   Widget build(BuildContext context) {
     final layer = widget.controller.currentLayer;
+    final layout = widget.controller.keymap.layoutFor(layer.layoutId);
+    assert(layout != null, 'A validated keymap has a layout for every layer');
     final theme = _effectiveTheme;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
 
@@ -569,10 +560,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           ? widget.modifierBar
                           : null;
 
-                      final rowCount = hasExplicitHeight
+                      final bodyUnits = hasExplicitHeight
                           ? null
-                          : widget.rowCount;
-                      final rowsLayout = _rowsLayoutFor(layer);
+                          : widget.bodyUnits;
 
                       // The key area resolves its geometry from the room it
                       // finally gets, after the toolbar and modifier bar.
@@ -585,16 +575,16 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                             height: hasExplicitHeight
                                 ? constraints.maxHeight
                                 : null,
-                            bodyUnits: rowCount?.toDouble(),
+                            bodyUnits: bodyUnits,
                           );
                           final resolution = _geometryCache.resolve(
-                            rowsLayout.layout,
+                            layout!,
                             metrics,
                           );
                           return KeyboardBody(
                             size: resolution.size,
                             geometry: resolution.geometry,
-                            definitions: rowsLayout.keys,
+                            definitions: layer.bindings,
                             keyBuilder: widget.keyBuilder,
                           );
                         },

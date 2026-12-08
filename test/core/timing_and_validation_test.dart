@@ -36,7 +36,7 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
         clock: () => now,
       );
-      const shift = KeyDefinition(action: KeyboardAction.shift(), label: '⇧');
+      const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
       c.tapKey(shift);
       expect(c.isShifted, isTrue);
       now = now.add(const Duration(milliseconds: 200));
@@ -52,7 +52,7 @@ void main() {
         clock: () => now,
         shiftDoubleTapTimeout: const Duration(milliseconds: 100),
       );
-      const shift = KeyDefinition(action: KeyboardAction.shift(), label: '⇧');
+      const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
       c.tapKey(shift);
       now = now.add(const Duration(milliseconds: 200));
       c.tapKey(shift);
@@ -69,7 +69,7 @@ void main() {
           shiftLongPressDuration: const Duration(milliseconds: 50),
           clock: () => now,
         );
-        const shift = KeyDefinition(action: KeyboardAction.shift(), label: '⇧');
+        const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
         c.pressKey(shift);
         now = now.add(const Duration(milliseconds: 120));
         async.elapse(const Duration(milliseconds: 120));
@@ -85,7 +85,7 @@ void main() {
       final h = TextInputHandler();
       const ev = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.character('x'), label: 'x'),
+        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -100,7 +100,7 @@ void main() {
       final h = TextInputHandler();
       const ev = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.backspace()),
+        key: KeyBinding(action: KeyboardAction.backspace()),
         layerName: 'default',
       );
       final r1 = h.applyEvent('a👨‍👩‍👧‍👦', ev);
@@ -113,13 +113,13 @@ void main() {
       final h = TextInputHandler();
       const charEv = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.character('x'), label: 'x'),
+        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
       const leftEv = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.arrowLeft()),
+        key: KeyBinding(action: KeyboardAction.arrowLeft()),
         layerName: 'default',
       );
       const value = TextEditingValue(
@@ -162,7 +162,7 @@ void main() {
 
     test('unknown LayerTo ignored', () {
       final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
-      const bad = KeyDefinition(
+      const bad = KeyBinding(
         action: KeyboardAction.layerTo('nope'),
         label: 'bad',
       );
@@ -171,15 +171,13 @@ void main() {
       c.dispose();
     });
 
-    test('flex asserts > 0', () {
-      final zeroFlex = double.parse('0');
+    test('row spans and gaps assert a positive width', () {
+      final zero = double.parse('0');
       expect(
-        () => KeyDefinition(
-          action: const KeyboardAction.character('a'),
-          flex: zeroFlex,
-        ),
+        () => RowSpan(const KeyBinding.noop(), zero),
         throwsA(isA<AssertionError>()),
       );
+      expect(() => RowGap(flex: zero), throwsA(isA<AssertionError>()));
     });
   });
 
@@ -238,7 +236,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('a'), findsWidgets);
       controller.tapKey(
-        const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'),
+        const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       await tester.pump();
       expect(find.text('A'), findsWidgets);

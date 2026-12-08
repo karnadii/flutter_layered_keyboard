@@ -10,7 +10,7 @@ void main() {
     KeyAlternate? alternate,
     String? character,
   }) {
-    final key = KeyDefinition(action: action, label: '');
+    final key = KeyBinding(action: action, label: '');
     return LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
       key: key,
@@ -92,7 +92,6 @@ void main() {
       const KeyboardAction.layerTo('symbols'),
       const KeyboardAction.layerMomentary('symbols'),
       const KeyboardAction.noop(),
-      const KeyboardAction.spacer(),
       const KeyboardAction.custom('copy'),
       const KeyboardAction.dismiss(),
     ];
@@ -218,7 +217,7 @@ void main() {
 
     LayeredKeyboardEvent repeatSpace() => const LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyRepeat,
-      key: KeyDefinition(action: KeyboardAction.space()),
+      key: KeyBinding(action: KeyboardAction.space()),
       layerName: 'default',
     );
 

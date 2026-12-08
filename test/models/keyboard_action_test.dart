@@ -37,7 +37,6 @@ void main() {
       'SelectAllAction': () => KeyboardAction.selectAll(),
       'ClearAction': () => KeyboardAction.clear(),
       'DismissKeyboardAction': () => KeyboardAction.dismiss(),
-      'SpacerAction': () => KeyboardAction.spacer(),
     };
 
     group('stateless singleton equality', () {

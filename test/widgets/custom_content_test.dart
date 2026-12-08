@@ -24,7 +24,7 @@ void main() {
     );
     await pumpRows(tester, [
       [
-        KeyDefinition(
+        KeyBinding(
           action: const KeyboardAction.character('r'),
           labelBuilder: tagged('root', seen),
           alternates: [
@@ -65,7 +65,7 @@ void main() {
       tester,
       [
         [
-          KeyDefinition(
+          KeyBinding(
             action: const KeyboardAction.character('a'),
             label: 'a',
             alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
@@ -95,7 +95,7 @@ void main() {
   testWidgets('a builder-only alternate gives no corner hint', (tester) async {
     await pumpRows(tester, [
       [
-        KeyDefinition(
+        KeyBinding(
           action: const KeyboardAction.character('a'),
           label: 'a',
           alternates: [
@@ -105,7 +105,7 @@ void main() {
             ),
           ],
         ),
-        KeyDefinition(
+        KeyBinding(
           action: const KeyboardAction.character('b'),
           label: 'b',
           hintBuilder: tagged('badge'),
@@ -122,7 +122,7 @@ void main() {
       tester,
       const [
         [
-          KeyDefinition(
+          KeyBinding(
             action: KeyboardAction.character('a'),
             label: 'a',
             hintLabel: '1',
@@ -142,7 +142,7 @@ void main() {
 
   testWidgets('a scaling hint follows the key width', (tester) async {
     final theme = KeyboardThemes.gboardLight.copyWith(hintScalesWithKey: true);
-    const key = KeyDefinition(
+    const key = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
       hintLabel: '1',
@@ -155,14 +155,14 @@ void main() {
     expect(hintSize(), 12);
 
     await pumpRows(tester, [
-      [key, for (var i = 0; i < 9; i++) KeyDefinition.char('x')],
+      [key, for (var i = 0; i < 9; i++) KeyBinding.char('x')],
     ], theme: theme);
     expect(hintSize(), lessThan(12));
     expect(hintSize(), greaterThanOrEqualTo(8));
   });
 
   testWidgets('the hint moves inwards on a rounder key', (tester) async {
-    const key = KeyDefinition(
+    const key = KeyBinding(
       action: KeyboardAction.character('q'),
       label: 'q',
       hintLabel: '1',
@@ -194,7 +194,7 @@ void main() {
       tester,
       const [
         [
-          KeyDefinition(
+          KeyBinding(
             action: KeyboardAction.modifier(ModifierType.ctrl),
             label: 'ctrl',
             role: KeyRole.character,
@@ -233,7 +233,7 @@ void main() {
         tester,
         [
           [
-            KeyDefinition(
+            KeyBinding(
               action: const KeyboardAction.character('a'),
               label: 'a',
               alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
@@ -269,13 +269,13 @@ void main() {
     final semantics = tester.ensureSemantics();
     await pumpRows(tester, const [
       [
-        KeyDefinition(
+        KeyBinding(
           action: KeyboardAction.character('a'),
           label: 'a',
           semanticLabel: 'offered',
           showLongPressSemantics: true,
         ),
-        KeyDefinition(
+        KeyBinding(
           action: KeyboardAction.custom('pi'),
           label: 'pi',
           semanticLabel: 'hidden',

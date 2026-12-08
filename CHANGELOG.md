@@ -28,10 +28,10 @@
 - Enter keys follow all `TextInputAction` values, and a custom `actionLabel` is
   shown as text.
 - Double-space period is suppressed in obscured and non-prose fields.
-- `KeyId` names a logical key across layers. A transparent key with an id
-  falls through to the same id wherever it sits in the layer below; keys
-  without one still fall through by position. `space`, `enter`, `backspace` and
-  `shift` carry ids already.
+- `KeyId` names a logical key across layers. A transparent key falls through to
+  the same id lower in the stack; keys without an explicit id still fall through
+  by position because rows-built layers name their slots by position. `space`,
+  `enter`, `backspace` and `shift` carry ids already.
 - Switching back from the device keyboard waits for its viewport inset to
   clear, so the app keyboard is laid out against the restored viewport instead
   of the shrunken one.
@@ -44,9 +44,85 @@
 - A key that disappears while held is released when the finger lifts, not when
   it disappears, so a held modifier stays held until then.
 - The key area is laid out from the layout tree with `CustomMultiChildLayout`,
-  placing each key by its resolved geometry. The rows API is unchanged.
+  placing each key by its resolved geometry. The layout tree is now the public
+  model; `KeyboardLayer.rows` still writes rows.
+- The layout tree is public: `LayoutNode`, `RowNode`, `ColumnNode`, `GridNode`,
+  `GridCell`, `LayoutChild`, `KeySlot`, `Gap`, `KeyboardLayout` and
+  `KeyGeometry` are exported.
 
 Breaking changes:
+
+- `KeyDefinition` is now `KeyBinding`, and key size moved from the binding to
+  the layout. `KeyBinding` has no `flex`, no `spacer` constructor, and there is
+  no `SpacerAction` or `KeyRole.spacer`.
+
+  Before:
+
+  ```dart
+  KeyboardLayer(
+    name: 'letters',
+    rows: [
+      [
+        KeyDefinition(action: KeyboardAction.character('q'), label: 'q'),
+        KeyDefinition.spacer(flex: 0.5),
+        KeyDefinition.space(flex: 3),
+      ],
+    ],
+  )
+  ```
+
+  After:
+
+  ```dart
+  KeyboardLayer.rows('letters', [
+    [
+      KeyBinding.char('q'),
+      const RowGap(flex: 0.5),
+      RowSpan(const KeyBinding.space(), 3),
+    ],
+  ])
+  ```
+
+  A plain `KeyBinding` is one unit wide; `RowSpan` and `RowGap` set other
+  widths. The named function keys no longer carry a default width, so give
+  `shift`, `backspace` and `enter` 1.5 units and `space` 5 where the rows used
+  to assume it.
+
+- Rows are built at run time, so `KeyboardLayer.rows` and the built-in keymaps
+  such as `UsEnKeymap.defaultKeymap` are `final`, not `const`. Remove `const`
+  from expressions that use them.
+
+- `KeyboardLayer` holds `bindings` and a `layoutId` instead of `rows`, and
+  `KeyboardKeymap` holds the layouts. `KeyboardLayer.rows` builds both from
+  rows. A keymap written by hand passes its layouts:
+
+  ```dart
+  final keymap = KeyboardKeymap(
+    name: 'grid',
+    defaultLayerName: 'default',
+    layouts: {'grid': gridLayout},
+    layers: {
+      'default': KeyboardLayer(
+        name: 'default',
+        layoutId: 'grid',
+        bindings: {KeyId('a'): KeyBinding.char('a')},
+      ),
+    },
+  );
+  ```
+
+- Transparent keys fall through only by id. A rows-built layer names its slots
+  by position (`auto:<row>:<column>`), so a transparent key without an id still
+  falls through to the same position. A missing id does nothing. Shared ids
+  carry across layers with different layouts.
+
+- `LayeredKeyboard.rowCount` is now `bodyUnits`, a `double`. `KeyboardKeymap`
+  has `bodyUnits`, the tallest layout, and `LayeredKeyboardInput` sizes its
+  keyboard to it. `LayeredKeyboard` still pins the height only when you pass it.
+
+- `KeyboardKeymap.mapKeys` is now `mapBindings`, and `KeyboardLayer.mapKeys` is
+  `mapBindings` too. The callback gets the layer name, slot id and binding.
+  `KeyboardLayer.withRow` is gone.
 
 - Number and phone fields get new built-in layouts instead of the old numeric
   keymap. Use `resolveKeymap` or `LayeredKeyboardInputOptions` to keep the old

@@ -10,50 +10,38 @@ void main() {
         ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
       ],
       layers: {
-        'base': KeyboardLayer(
-          name: 'base',
-          rows: [
-            [KeyDefinition.char('q'), KeyDefinition.char('w')],
-            [
-              KeyDefinition.layerToggle('lower', label: 'LWR'),
-              const KeyDefinition.space(flex: 3.0),
-              const KeyDefinition.enter(),
-            ],
+        'base': KeyboardLayer.rows('base', [
+          [KeyBinding.char('q'), KeyBinding.char('w')],
+          [
+            RowSpan(KeyBinding.layerToggle('lower', label: 'LWR'), 1.5),
+            const RowSpan(KeyBinding.space(), 3.0),
+            const RowSpan(KeyBinding.enter(), 1.5),
           ],
-        ),
-        'lower': KeyboardLayer(
-          name: 'lower',
-          rows: [
-            [KeyDefinition.char('1'), const KeyDefinition.transparent()],
-            const [
-              KeyDefinition.transparent(),
-              KeyDefinition.transparent(),
-              KeyDefinition.transparent(),
-            ],
+        ]),
+        'lower': KeyboardLayer.rows('lower', [
+          [KeyBinding.char('1'), const KeyBinding.transparent()],
+          const [
+            KeyBinding.transparent(),
+            KeyBinding.transparent(),
+            KeyBinding.transparent(),
           ],
-        ),
-        'raise': KeyboardLayer(
-          name: 'raise',
-          rows: [
-            [const KeyDefinition.transparent(), KeyDefinition.char('!')],
-            [
-              const KeyDefinition.transparent(),
-              const KeyDefinition.transparent(),
-              KeyDefinition.char('?'),
-            ],
+        ]),
+        'raise': KeyboardLayer.rows('raise', [
+          [const KeyBinding.transparent(), KeyBinding.char('!')],
+          [
+            const KeyBinding.transparent(),
+            const KeyBinding.transparent(),
+            KeyBinding.char('?'),
           ],
-        ),
-        'adjust': KeyboardLayer(
-          name: 'adjust',
-          rows: [
-            [KeyDefinition.macro('ADJ'), const KeyDefinition.transparent()],
-            const [
-              KeyDefinition.transparent(),
-              KeyDefinition.transparent(),
-              KeyDefinition.transparent(),
-            ],
+        ]),
+        'adjust': KeyboardLayer.rows('adjust', [
+          [KeyBinding.macro('ADJ'), const KeyBinding.transparent()],
+          const [
+            KeyBinding.transparent(),
+            KeyBinding.transparent(),
+            KeyBinding.transparent(),
           ],
-        ),
+        ]),
       },
     );
 
@@ -81,27 +69,31 @@ void main() {
       final lowerResolved = c.currentLayer;
       // Row 0: col 0 is '1', col 1 falls through via &trans to base ('w').
       expect(
-        lowerResolved.rows[0][0].action,
+        _bindingAt(lowerResolved, 0, 0).action,
         const KeyboardAction.character('1'),
       );
       expect(
-        lowerResolved.rows[0][1].action,
+        _bindingAt(lowerResolved, 0, 1).action,
         const KeyboardAction.character('w'),
       );
-      // Row 1: col 1 falls through via &trans to Space and preserves flex 3.0.
-      expect(lowerResolved.rows[1][1].action, const KeyboardAction.space());
-      expect(lowerResolved.rows[1][1].flex, 3.0);
+      // Row 1: col 1 falls through via &trans to Space. The slot keeps its
+      // own width: size belongs to the layer's layout, not the borrowed key.
+      expect(
+        _bindingAt(lowerResolved, 1, 1).action,
+        const KeyboardAction.space(),
+      );
+      expect(_widthAt(keymap, lowerResolved, 1, 1), 1.0);
     });
 
     test('&tog toggles overlay layers on and off without losing base', () {
       final c = LayeredKeyboardController(keymap: keymap);
       addTearDown(c.dispose);
 
-      c.tapKey(KeyDefinition.layerToggle('lower'));
+      c.tapKey(KeyBinding.layerToggle('lower'));
       expect(c.activeLayerNames, ['base', 'lower']);
       expect(c.toggledLayerNames, {'lower'});
 
-      c.tapKey(KeyDefinition.layerToggle('lower'));
+      c.tapKey(KeyBinding.layerToggle('lower'));
       expect(c.activeLayerNames, ['base']);
       expect(c.toggledLayerNames, isEmpty);
     });
@@ -110,13 +102,13 @@ void main() {
       final c = LayeredKeyboardController(keymap: keymap);
       addTearDown(c.dispose);
 
-      final stickyKey = KeyDefinition.layerSticky('raise');
+      final stickyKey = KeyBinding.layerSticky('raise');
       c.tapKey(stickyKey);
       expect(c.stickyLayerName, 'raise');
       expect(c.activeLayerNames, ['base', 'raise']);
 
       // Modifiers keep the sticky layer armed for modified keystrokes.
-      c.tapKey(const KeyDefinition.shift());
+      c.tapKey(const KeyBinding.shift());
       expect(c.stickyLayerName, 'raise');
       expect(c.isShifted, isTrue);
 
@@ -128,7 +120,7 @@ void main() {
       // Re-arm and consume with a character tap.
       c.tapKey(stickyKey);
       expect(c.currentLayerName, 'raise');
-      c.tapKey(KeyDefinition.char('!'));
+      c.tapKey(KeyBinding.char('!'));
       expect(c.stickyLayerName, isNull);
       expect(c.activeLayerNames, ['base']);
     });
@@ -137,7 +129,7 @@ void main() {
       final c = LayeredKeyboardController(keymap: keymap);
       addTearDown(c.dispose);
 
-      final moRaise = KeyDefinition.layerMomentary('raise');
+      final moRaise = KeyBinding.layerMomentary('raise');
       c.toggleLayer('lower');
       expect(c.activeLayerNames, ['base', 'lower']);
 
@@ -149,15 +141,18 @@ void main() {
       final adjustResolved = c.currentLayer;
       // Row 0: col 0 is ADJ, col 1 falls through adjust -> raise ('!').
       expect(
-        adjustResolved.rows[0][0].action,
+        _bindingAt(adjustResolved, 0, 0).action,
         const KeyboardAction.macro('ADJ'),
       );
       expect(
-        adjustResolved.rows[0][1].action,
+        _bindingAt(adjustResolved, 0, 1).action,
         const KeyboardAction.character('!'),
       );
       // Row 1: col 1 falls through adjust -> raise -> lower -> base (Space).
-      expect(adjustResolved.rows[1][1].action, const KeyboardAction.space());
+      expect(
+        _bindingAt(adjustResolved, 1, 1).action,
+        const KeyboardAction.space(),
+      );
 
       // Releasing momentary raise removes adjust cleanly, keeping lower active.
       c.releaseKey(moRaise);
@@ -177,9 +172,25 @@ void main() {
       expect(c.toggledLayerNames, isEmpty);
       expect(c.stickyLayerName, isNull);
 
-      c.tapKey(KeyDefinition.layerTo('lower'));
+      c.tapKey(KeyBinding.layerTo('lower'));
       expect(c.baseLayerName, 'lower');
       expect(c.activeLayerNames, ['lower']);
     });
   });
+}
+
+/// The resolved binding of the slot at [row], [column].
+KeyBinding _bindingAt(KeyboardLayer layer, int row, int column) =>
+    layer.bindings[KeyId('auto:$row:$column')]!;
+
+/// The width in units of the slot at [row], [column].
+double _widthAt(
+  KeyboardKeymap keymap,
+  KeyboardLayer layer,
+  int row,
+  int column,
+) {
+  final root = keymap.layoutFor(layer.layoutId)!.root as ColumnNode;
+  final cells = (root.children[row].node as RowNode).children;
+  return cells[column].flex!;
 }

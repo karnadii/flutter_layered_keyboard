@@ -3,7 +3,7 @@ import 'dart:math' show min;
 import 'package:flutter/widgets.dart';
 
 import '../feedback/keyboard_feedback.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../theme/keyboard_theme.dart';
@@ -27,9 +27,9 @@ class KeyboardToolbarTab {
 
   /// A tab that switches to another [keymap].
   ///
-  /// Pressing the selected tab returns to the keymap's default layer. Set
-  /// `LayeredKeyboard.rowCount` if your keymaps differ in row count and the
-  /// keyboard should keep one height.
+  /// Pressing the selected tab returns to the keymap's default layer. Pass
+  /// `KeyboardKeymap.bodyUnits` to `LayeredKeyboard.bodyUnits` if your keymaps
+  /// differ in height and the keyboard should keep one.
   const KeyboardToolbarTab.keymap(
     KeyboardKeymap this.keymap, {
     this.label,
@@ -224,7 +224,7 @@ class KeyboardToolbar extends StatelessWidget {
       label: tab.label,
       selected: selected,
       enabled: enabled,
-      feedbackKey: const KeyDefinition(action: KeyboardAction.noop()),
+      feedbackKey: const KeyBinding(action: KeyboardAction.noop()),
       onPressed: () {
         if (keymap == null) {
           controller.switchLayer(layerName!);
@@ -238,7 +238,7 @@ class KeyboardToolbar extends StatelessWidget {
   }
 
   Widget _item(LayeredKeyboardScope scope, KeyboardToolbarItem item) {
-    final key = KeyDefinition(
+    final key = KeyBinding(
       action: item.action ?? const KeyboardAction.noop(),
       semanticLabel: item.semanticLabel,
     );
@@ -276,7 +276,7 @@ class _ToolbarButton extends StatefulWidget {
   final String? label;
   final bool selected;
   final bool enabled;
-  final KeyDefinition feedbackKey;
+  final KeyBinding feedbackKey;
   final VoidCallback onPressed;
 
   @override

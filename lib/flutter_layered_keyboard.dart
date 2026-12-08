@@ -35,13 +35,16 @@ export 'src/keymaps/phone_keymap.dart';
 export 'src/keymaps/programmer_keymap.dart';
 export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
+export 'src/layout/key_geometry.dart';
+export 'src/layout/keyboard_layout.dart';
+export 'src/layout/layout_node.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'
     hide
         isUppercaseableAlternate,
         resolveAlternateDisplayLabel,
         resolveAlternateSemanticLabel;
-export 'src/models/key_definition.dart';
+export 'src/models/key_binding.dart';
 export 'src/models/key_id.dart';
 export 'src/models/key_label_builder.dart';
 export 'src/models/key_role.dart';

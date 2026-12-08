@@ -37,7 +37,7 @@ void main() {
     }
 
     void tap(KeyboardAction action) =>
-        keyboard.tapKey(KeyDefinition(action: action));
+        keyboard.tapKey(KeyBinding(action: action));
 
     testWidgets('sliding the spacebar to the start leaves Shift off', (
       tester,
@@ -103,7 +103,7 @@ void main() {
 
     test('a manual Shift in the middle of a word survives cursor moves', () {
       placeCursor('hello', 3);
-      keyboard.tapKey(const KeyDefinition.shift());
+      keyboard.tapKey(const KeyBinding.shift());
 
       tap(const KeyboardAction.arrowLeft());
 

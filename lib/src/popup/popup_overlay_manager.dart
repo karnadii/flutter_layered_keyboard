@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
 import '../theme/keyboard_theme.dart';
 import '../widgets/custom_key_label.dart';
@@ -140,7 +140,7 @@ class PopupOverlayController extends InheritedWidget {
 
   /// Shows a press popup owned by [owner].
   void showPressPopup({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required String label,
     required KeyboardTheme theme,
     required Offset offset,
@@ -162,12 +162,12 @@ class PopupOverlayController extends InheritedWidget {
   );
 
   /// Hides the press popup only if [owner] currently owns it.
-  void hidePressPopup({required KeyDefinition owner}) =>
+  void hidePressPopup({required KeyBinding owner}) =>
       managerState.hidePressPopup(owner: owner);
 
   /// Shows an alternate popup owned by [owner].
   void showAlternatePopup({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required List<KeyAlternate> alternates,
     required int highlightedIndex,
     required KeyboardTheme theme,
@@ -195,12 +195,12 @@ class PopupOverlayController extends InheritedWidget {
   );
 
   /// Whether this manager currently owns an alternate popup for [owner].
-  bool hasAlternatePopup({required KeyDefinition owner}) =>
+  bool hasAlternatePopup({required KeyBinding owner}) =>
       managerState.hasAlternatePopup(owner: owner);
 
   /// Updates the highlighted alternate index for [owner].
   void updateAlternateHighlight({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required int highlightedIndex,
   }) => managerState.updateAlternateHighlight(
     owner: owner,
@@ -208,7 +208,7 @@ class PopupOverlayController extends InheritedWidget {
   );
 
   /// Hides the alternate popup only if [owner] currently owns it.
-  void hideAlternatePopup({required KeyDefinition owner}) =>
+  void hideAlternatePopup({required KeyBinding owner}) =>
       managerState.hideAlternatePopup(owner: owner);
 
   /// Returns the nearest controller without subscribing, or null.
@@ -266,9 +266,9 @@ class PopupOverlayManager extends StatefulWidget {
 class PopupOverlayManagerState extends State<PopupOverlayManager> {
   OverlayEntry? _entry;
   PopupOverlayData? _pressData;
-  KeyDefinition? _pressOwner;
+  KeyBinding? _pressOwner;
   PopupOverlayData? _alternateData;
-  KeyDefinition? _alternateOwner;
+  KeyBinding? _alternateOwner;
   bool _isDimActive = false;
 
   @override
@@ -283,7 +283,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 
   /// Shows a press popup owned by [owner], replacing any previous press.
   void showPressPopup({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required String label,
     required KeyboardTheme theme,
     required Offset offset,
@@ -309,7 +309,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
   }
 
   /// Hides the press popup only if [owner] currently owns it.
-  void hidePressPopup({required KeyDefinition owner}) {
+  void hidePressPopup({required KeyBinding owner}) {
     if (!identical(_pressOwner, owner)) return;
     _pressData = null;
     _pressOwner = null;
@@ -318,7 +318,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 
   /// Shows an alternate popup owned by [owner].
   void showAlternatePopup({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required List<KeyAlternate> alternates,
     required int highlightedIndex,
     required KeyboardTheme theme,
@@ -385,7 +385,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
   }
 
   /// Whether an alternate popup owned by [owner] is currently shown.
-  bool hasAlternatePopup({required KeyDefinition owner}) =>
+  bool hasAlternatePopup({required KeyBinding owner}) =>
       _alternateData != null && identical(_alternateOwner, owner);
 
   @override
@@ -406,7 +406,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 
   /// Updates the highlighted index only if [owner] currently owns it.
   void updateAlternateHighlight({
-    required KeyDefinition owner,
+    required KeyBinding owner,
     required int highlightedIndex,
   }) {
     if (!identical(_alternateOwner, owner) || _alternateData == null) return;
@@ -416,7 +416,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
   }
 
   /// Hides the alternate popup only if [owner] currently owns it.
-  void hideAlternatePopup({required KeyDefinition owner}) {
+  void hideAlternatePopup({required KeyBinding owner}) {
     if (!identical(_alternateOwner, owner)) return;
     _alternateData = null;
     _alternateOwner = null;
@@ -566,7 +566,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
   /// it.
   Widget _buildSourceHighlight(
     BuildContext context,
-    KeyDefinition owner,
+    KeyBinding owner,
     PopupOverlayData data,
   ) {
     final theme = data.theme;
@@ -666,7 +666,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 ///     child: Row(
 ///       children: [
 ///         Expanded(
-///           child: LayeredKeyboardKey(definition: KeyDefinition.char('x')),
+///           child: LayeredKeyboardKey(definition: KeyBinding.char('x')),
 ///         ),
 ///       ],
 ///     ),
@@ -713,7 +713,7 @@ class LayeredKeyboardHost extends StatelessWidget {
   /// Whether keys show their corner hints.
   final bool showKeyHints;
 
-  /// Whether keys show [KeyDefinition.caption].
+  /// Whether keys show [KeyBinding.caption].
   final bool showKeyCaptions;
 
   /// Whether keys can take focus, for remotes and D-pads.

@@ -56,10 +56,9 @@ Widget inputApp({
 
 Finder get keyboard => find.byType(LayeredKeyboard);
 
-Finder keyWhere(bool Function(KeyDefinition key) test) =>
-    find.byWidgetPredicate(
-      (widget) => widget is LayeredKeyboardKey && test(widget.definition),
-    );
+Finder keyWhere(bool Function(KeyBinding key) test) => find.byWidgetPredicate(
+  (widget) => widget is LayeredKeyboardKey && test(widget.definition),
+);
 
 Finder charKey(String value) => keyWhere(
   (key) => switch (key.action) {

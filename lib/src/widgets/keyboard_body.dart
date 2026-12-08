@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../layout/key_geometry.dart';
 import '../layout/layout_resolver.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/key_id.dart';
 import '../theme/keyboard_theme.dart';
 import 'layered_keyboard_key.dart';
@@ -16,7 +16,7 @@ import 'layered_keyboard_key.dart';
 /// theme.
 typedef KeyBuilder = Widget Function(
   BuildContext context,
-  KeyDefinition definition,
+  KeyBinding definition,
   Widget child,
 );
 
@@ -79,20 +79,17 @@ class KeyboardBody extends StatelessWidget {
   final Map<KeyId, KeyGeometry> geometry;
 
   /// The key at each slot, by id.
-  final Map<KeyId, KeyDefinition> definitions;
+  final Map<KeyId, KeyBinding> definitions;
 
   /// Wraps or replaces each key.
   final KeyBuilder? keyBuilder;
 
   @override
   Widget build(BuildContext context) {
-    assert(
-      geometry.keys.every(definitions.containsKey),
-      'Every laid-out key needs a definition',
-    );
-    // Reading order, so D-pad focus and semantics follow the physical grid even
-    // when the tree lists cells in another order.
-    final ids = geometry.keys.toList()
+    // A slot without a binding is empty space, so it gets no widget.
+    final ids = geometry.keys.where(definitions.containsKey).toList()
+      // Reading order, so D-pad focus and semantics follow the physical grid
+      // even when the tree lists cells in another order.
       ..sort(
         (a, b) => geometry[a]!.focusOrder.compareTo(geometry[b]!.focusOrder),
       );

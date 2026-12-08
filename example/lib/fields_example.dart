@@ -133,7 +133,7 @@ class _FieldsExampleViewState extends State<FieldsExampleView> {
             textCapitalization: TextCapitalization.sentences,
           ),
         ),
-        const _Field(
+        _Field(
           label: 'Code, with its own keymap',
           child: LayeredKeyboardInputOptions(
             keymap: ProgrammerKeymap.defaultKeymap,

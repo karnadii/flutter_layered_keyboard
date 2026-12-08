@@ -8,7 +8,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/key_alternate.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
@@ -43,11 +43,11 @@ class LayeredKeyboardKey extends StatefulWidget {
   const LayeredKeyboardKey({super.key, required this.definition, this.theme});
 
   /// What the key does and shows.
-  final KeyDefinition definition;
+  final KeyBinding definition;
 
   /// Overrides the scope's theme for this key.
   ///
-  /// Unlike [KeyDefinition.themeOverride] it is used as given, without scaling
+  /// Unlike [KeyBinding.themeOverride] it is used as given, without scaling
   /// its spacing.
   final KeyboardTheme? theme;
 
@@ -65,7 +65,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   KeyboardTheme? _cachedScaledOverride;
   double _cachedOverrideScale = -1;
 
-  ValueListenable<Set<KeyDefinition>>? _pressedKeysListenable;
+  ValueListenable<Set<KeyBinding>>? _pressedKeysListenable;
   bool _isPressedGlobally = false;
 
   @override
@@ -111,7 +111,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     _syncPressedState(listenable.value);
   }
 
-  void _syncPressedState(Set<KeyDefinition> pressedKeys) {
+  void _syncPressedState(Set<KeyBinding> pressedKeys) {
     final isPressed = pressedKeys.contains(widget.definition);
     if (isPressed == _isPressedGlobally) return;
     setState(() => _isPressedGlobally = isPressed);

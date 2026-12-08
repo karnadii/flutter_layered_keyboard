@@ -16,7 +16,7 @@ const _overrideTheme = KeyboardTheme(
   keyPadding: EdgeInsets.all(4),
 );
 
-const _styledKey = KeyDefinition(
+const _styledKey = KeyBinding(
   action: KeyboardAction.character('a'),
   label: 'a',
   themeOverride: _overrideTheme,
@@ -27,16 +27,13 @@ void main() {
     tester,
   ) async {
     final controller = LayeredKeyboardController(
-      keymap: const KeyboardKeymap(
+      keymap: KeyboardKeymap(
         name: 'single-key',
         defaultLayerName: 'default',
         layers: {
-          'default': KeyboardLayer(
-            name: 'default',
-            rows: [
-              [_styledKey],
-            ],
-          ),
+          'default': KeyboardLayer.rows('default', [
+            [_styledKey],
+          ]),
         },
       ),
     );

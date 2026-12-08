@@ -15,12 +15,12 @@ void main() {
         // Non-const so the two instances are distinct objects (!identical)
         // while still being == (same action + label).
         // ignore: prefer_const_constructors
-        final keyA = KeyDefinition(
+        final keyA = KeyBinding(
           action: const KeyboardAction.layerMomentary('symbols'),
           label: '?123',
         );
         // ignore: prefer_const_constructors
-        final keyB = KeyDefinition(
+        final keyB = KeyBinding(
           action: const KeyboardAction.layerMomentary('symbols'),
           label: '?123',
         );
@@ -53,11 +53,11 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      const symKey = KeyDefinition(
+      const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
-      const altKey = KeyDefinition(
+      const altKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbolsAlt'),
         label: '=\\<',
       );
@@ -89,11 +89,8 @@ void main() {
         );
         addTearDown(controller.dispose);
 
-        const shiftKey = KeyDefinition(
-          action: KeyboardAction.shift(),
-          label: '⇧',
-        );
-        const charKey = KeyDefinition(
+        const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
+        const charKey = KeyBinding(
           action: KeyboardAction.character('a'),
           label: 'a',
         );
@@ -124,10 +121,7 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      const shiftKey = KeyDefinition(
-        action: KeyboardAction.shift(),
-        label: '⇧',
-      );
+      const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
       controller.tapKey(shiftKey);
       expect(controller.isShifted, isTrue);
@@ -151,11 +145,8 @@ void main() {
         );
         addTearDown(controller.dispose);
 
-        const shiftKey = KeyDefinition(
-          action: KeyboardAction.shift(),
-          label: '⇧',
-        );
-        const charKey = KeyDefinition(
+        const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
+        const charKey = KeyBinding(
           action: KeyboardAction.character('b'),
           label: 'b',
         );
@@ -261,21 +252,18 @@ void main() {
         'finger tap', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'plain-key',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [
-                  KeyDefinition(
-                    action: KeyboardAction.character('a'),
-                    label: 'a',
-                  ),
-                ],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.character('a'),
+                  label: 'a',
+                ),
               ],
-            ),
+            ]),
           },
         ),
         onKeyEvent: events.add,
@@ -327,16 +315,18 @@ void main() {
         'first finger tap', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'space-no-trackpad',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [KeyDefinition(action: KeyboardAction.space(), label: 'Space')],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.space(),
+                  label: 'Space',
+                ),
               ],
-            ),
+            ]),
           },
         ),
         onKeyEvent: events.add,
@@ -392,16 +382,18 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
+        keymap: KeyboardKeymap(
           name: 'space-multi',
           defaultLayerName: 'default',
           layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              rows: [
-                [KeyDefinition(action: KeyboardAction.space(), label: 'Space')],
+            'default': KeyboardLayer.rows('default', [
+              [
+                const KeyBinding(
+                  action: KeyboardAction.space(),
+                  label: 'Space',
+                ),
               ],
-            ),
+            ]),
           },
         ),
         onKeyEvent: events.add,
@@ -473,21 +465,18 @@ void main() {
       (tester) async {
         final events = <LayeredKeyboardEvent>[];
         final controller = LayeredKeyboardController(
-          keymap: const KeyboardKeymap(
+          keymap: KeyboardKeymap(
             name: 'shared',
             defaultLayerName: 'default',
             layers: {
-              'default': KeyboardLayer(
-                name: 'default',
-                rows: [
-                  [
-                    KeyDefinition(
-                      action: KeyboardAction.character('a'),
-                      label: 'a',
-                    ),
-                  ],
+              'default': KeyboardLayer.rows('default', [
+                [
+                  const KeyBinding(
+                    action: KeyboardAction.character('a'),
+                    label: 'a',
+                  ),
                 ],
-              ),
+              ]),
             },
           ),
           onKeyEvent: events.add,
@@ -542,31 +531,22 @@ void main() {
   });
 
   group('shared controller teardown while a layer is held', () {
-    const momentary = KeyDefinition(
+    const momentary = KeyBinding(
       action: KeyboardAction.layerMomentary('symbols'),
       label: '?123',
     );
-    const one = KeyDefinition(
-      action: KeyboardAction.character('1'),
-      label: '1',
-    );
+    const one = KeyBinding(action: KeyboardAction.character('1'), label: '1');
 
-    KeyboardKeymap keymap() => const KeyboardKeymap(
+    KeyboardKeymap keymap() => KeyboardKeymap(
       name: 'shared-hold',
       defaultLayerName: 'default',
       layers: {
-        'default': KeyboardLayer(
-          name: 'default',
-          rows: [
-            [momentary],
-          ],
-        ),
-        'symbols': KeyboardLayer(
-          name: 'symbols',
-          rows: [
-            [one],
-          ],
-        ),
+        'default': KeyboardLayer.rows('default', [
+          [momentary],
+        ]),
+        'symbols': KeyboardLayer.rows('symbols', [
+          [one],
+        ]),
       },
     );
 

@@ -5,11 +5,11 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// The layout body owns the slot size so a custom `keyBuilder`
 /// may wrap [LayeredKeyboardKey] in other widgets.
 void main() {
-  const firstKey = KeyDefinition(
+  const firstKey = KeyBinding(
     action: KeyboardAction.character('a'),
     label: 'a',
   );
-  const secondKey = KeyDefinition(
+  const secondKey = KeyBinding(
     action: KeyboardAction.character('b'),
     label: 'b',
   );
@@ -18,12 +18,9 @@ void main() {
     name: 'key-builder-test',
     defaultLayerName: 'default',
     layers: {
-      'default': KeyboardLayer(
-        name: 'default',
-        rows: [
-          [firstKey.copyWith(flex: 1), secondKey.copyWith(flex: secondFlex)],
-        ],
-      ),
+      'default': KeyboardLayer.rows('default', [
+        [firstKey, RowSpan(secondKey, secondFlex)],
+      ]),
     },
   );
 
@@ -107,12 +104,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a plain builder widget honors KeyDefinition.flex', (
-    tester,
-  ) async {
+  testWidgets('a plain builder widget honors KeyBinding.flex', (tester) async {
     Widget plainBuilder(
       BuildContext context,
-      KeyDefinition definition,
+      KeyBinding definition,
       Widget child,
     ) {
       return ColoredBox(
@@ -136,7 +131,7 @@ void main() {
     expect(widerWidth, greaterThan(wideWidth));
   });
 
-  testWidgets('default keys still honor KeyDefinition.flex', (tester) async {
+  testWidgets('default keys still honor KeyBinding.flex', (tester) async {
     await pumpKeyboard(tester, secondFlex: 2);
 
     final keys = find.byType(LayeredKeyboardKey);
@@ -149,7 +144,7 @@ void main() {
 
   Widget plainBuilder(
     BuildContext context,
-    KeyDefinition definition,
+    KeyBinding definition,
     Widget child,
   ) {
     return ColoredBox(
@@ -187,7 +182,7 @@ void main() {
       keymap: keymapWithSecondFlex(1),
     );
     addTearDown(controller.dispose);
-    final pressed = ValueNotifier<Set<KeyDefinition>>(const <KeyDefinition>{});
+    final pressed = ValueNotifier<Set<KeyBinding>>(const <KeyBinding>{});
     addTearDown(pressed.dispose);
 
     await tester.pumpWidget(

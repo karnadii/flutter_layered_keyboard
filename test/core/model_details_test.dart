@@ -55,7 +55,6 @@ void main() {
       expect(const KeyboardAction.pageUp().defaultLabel, 'PgUp');
       expect(const KeyboardAction.pageDown().defaultLabel, 'PgDn');
       expect(const KeyboardAction.noop().defaultLabel, '');
-      expect(const KeyboardAction.spacer().defaultLabel, '');
       expect(const KeyboardAction.custom('copy').defaultLabel, 'copy');
       expect(const KeyboardAction.tab().defaultLabel, '⇥');
       expect(const KeyboardAction.selectAll().defaultLabel, 'Sel All');
@@ -169,17 +168,13 @@ void main() {
       // ignore: prefer_const_constructors
       final noop = KeyboardAction.noop();
       expect(dismiss, isNot(noop));
-      // ignore: prefer_const_constructors
-      final spacer = KeyboardAction.spacer();
-      expect(noop, isNot(spacer));
     });
   });
 
   group('KeyboardKeymap', () {
     // Built via helper so instances are distinct at runtime: const
     // instances would be canonicalized (identical) and short-circuit ==.
-    KeyboardLayer makeLayer(String name) =>
-        KeyboardLayer(name: name, rows: const []);
+    KeyboardLayer makeLayer(String name) => KeyboardLayer.rows(name, const []);
     KeyboardKeymap buildMap() => KeyboardKeymap(
       name: 'test',
       defaultLayerName: 'base',
@@ -187,10 +182,10 @@ void main() {
     );
 
     test('defaultLayer falls back to first layer', () {
-      const map = KeyboardKeymap(
+      final map = KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'missing',
-        layers: {'base': KeyboardLayer(name: 'base', rows: [])},
+        layers: {'base': KeyboardLayer.rows('base', [])},
       );
       expect(map.defaultLayer.name, 'base');
     });
@@ -210,32 +205,32 @@ void main() {
       expect(
         buildMap(),
         isNot(
-          const KeyboardKeymap(
+          KeyboardKeymap(
             name: 'other',
             defaultLayerName: 'base',
-            layers: {'base': KeyboardLayer(name: 'base', rows: [])},
+            layers: {'base': KeyboardLayer.rows('base', [])},
           ),
         ),
       );
       expect(
         buildMap(),
         isNot(
-          const KeyboardKeymap(
+          KeyboardKeymap(
             name: 'test',
             defaultLayerName: 'other',
-            layers: {'base': KeyboardLayer(name: 'base', rows: [])},
+            layers: {'base': KeyboardLayer.rows('base', [])},
           ),
         ),
       );
       expect(
         buildMap(),
         isNot(
-          const KeyboardKeymap(
+          KeyboardKeymap(
             name: 'test',
             defaultLayerName: 'base',
             layers: {
-              'base': KeyboardLayer(name: 'base', rows: []),
-              'extra': KeyboardLayer(name: 'extra', rows: []),
+              'base': KeyboardLayer.rows('base', []),
+              'extra': KeyboardLayer.rows('extra', []),
             },
           ),
         ),
@@ -245,23 +240,19 @@ void main() {
   });
 
   group('KeyboardLayer', () {
-    KeyboardLayer makeLayer(String name) =>
-        KeyboardLayer(name: name, rows: const []);
+    KeyboardLayer makeLayer(String name) => KeyboardLayer.rows(name, const []);
 
     test('equality and hashCode', () {
       final a = makeLayer('a');
       final b = makeLayer('a');
       expect(a, b);
       expect(a.hashCode, b.hashCode);
-      expect(a, isNot(const KeyboardLayer(name: 'b', rows: [])));
+      expect(a, isNot(KeyboardLayer.rows('b', [])));
       expect(
-        const KeyboardLayer(
-          name: 'a',
-          rows: [
-            [KeyDefinition(action: KeyboardAction.character('x'))],
-          ],
-        ),
-        isNot(const KeyboardLayer(name: 'a', rows: [])),
+        KeyboardLayer.rows('a', [
+          [const KeyBinding(action: KeyboardAction.character('x'))],
+        ]),
+        isNot(KeyboardLayer.rows('a', [])),
       );
       expect(a, isNot('not a layer'));
     });
@@ -270,7 +261,7 @@ void main() {
   group('LayeredKeyboardEvent', () {
     const base = LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: KeyDefinition(action: KeyboardAction.character('a')),
+      key: KeyBinding(action: KeyboardAction.character('a')),
       layerName: 'default',
       character: 'a',
       isShifted: true,
@@ -281,7 +272,7 @@ void main() {
     test('equality per field and hashCode', () {
       LayeredKeyboardEvent copyWith({
         LayeredKeyboardEventType? type,
-        KeyDefinition? key,
+        KeyBinding? key,
         String? layerName,
         String? character,
         bool? isShifted,
@@ -308,7 +299,7 @@ void main() {
         base,
         isNot(
           copyWith(
-            key: const KeyDefinition(action: KeyboardAction.character('b')),
+            key: const KeyBinding(action: KeyboardAction.character('b')),
           ),
         ),
       );
@@ -489,16 +480,16 @@ void main() {
       return LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
     }
 
-    const shiftKey = KeyDefinition(action: KeyboardAction.shift());
-    const capsKey = KeyDefinition(action: KeyboardAction.capsLock());
-    const charKey = KeyDefinition(action: KeyboardAction.character('a'));
+    const shiftKey = KeyBinding(action: KeyboardAction.shift());
+    const capsKey = KeyBinding(action: KeyboardAction.capsLock());
+    const charKey = KeyBinding(action: KeyboardAction.character('a'));
 
     test('macro consumes shift like a character', () {
       final c = createController();
       addTearDown(c.dispose);
       c.tapKey(shiftKey);
       expect(c.isShifted, isTrue);
-      const macro = KeyDefinition(action: KeyboardAction.macro('hi'));
+      const macro = KeyBinding(action: KeyboardAction.macro('hi'));
       c.tapKey(macro);
       expect(c.isShifted, isFalse);
       expect(c.isCapsLocked, isFalse);
@@ -509,7 +500,7 @@ void main() {
       addTearDown(c.dispose);
       c.tapKey(capsKey);
       expect(c.isCapsLocked, isTrue);
-      const macro = KeyDefinition(action: KeyboardAction.macro('hi'));
+      const macro = KeyBinding(action: KeyboardAction.macro('hi'));
       c.tapKey(macro);
       expect(c.isCapsLocked, isTrue);
     });
@@ -517,7 +508,7 @@ void main() {
     test('modifier toggles off and syncs shift off', () {
       final c = createController();
       addTearDown(c.dispose);
-      const ctrl = KeyDefinition(
+      const ctrl = KeyBinding(
         action: KeyboardAction.modifier(ModifierType.ctrl),
       );
       c.tapKey(ctrl);
@@ -529,7 +520,7 @@ void main() {
     test('shift modifier toggle syncs ShiftAction state', () {
       final c = createController();
       addTearDown(c.dispose);
-      const modShift = KeyDefinition(
+      const modShift = KeyBinding(
         action: KeyboardAction.modifier(ModifierType.shift),
       );
       c.tapKey(modShift);
@@ -552,7 +543,6 @@ void main() {
         KeyboardAction.pageUp(),
         KeyboardAction.pageDown(),
         KeyboardAction.noop(),
-        KeyboardAction.spacer(),
         KeyboardAction.custom('x'),
         KeyboardAction.tab(),
         KeyboardAction.selectAll(),
@@ -562,7 +552,7 @@ void main() {
         KeyboardAction.layerTo('nope'),
       ];
       for (final action in actions) {
-        c.tapKey(KeyDefinition(action: action));
+        c.tapKey(KeyBinding(action: action));
       }
       // Unknown layers are ignored, momentary tap is a no-op.
       expect(c.currentLayerName, 'default');
@@ -575,7 +565,7 @@ void main() {
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
-      const key = KeyDefinition(action: KeyboardAction.character('a'));
+      const key = KeyBinding(action: KeyboardAction.character('a'));
       c.repeatKey(key);
       expect(events.last.type, LayeredKeyboardEventType.keyRepeat);
       expect(events.last.character, 'a');
@@ -615,7 +605,7 @@ void main() {
       addTearDown(c.dispose);
       var count = 0;
       c.addListener(() => count++);
-      const key = KeyDefinition(action: KeyboardAction.character('a'));
+      const key = KeyBinding(action: KeyboardAction.character('a'));
       c.focusedKey = key;
       expect(count, 1);
       c.focusedKey = key;
@@ -626,8 +616,8 @@ void main() {
       final c = createController();
       var count = 0;
       c.addListener(() => count++);
-      const a = KeyDefinition(action: KeyboardAction.character('a'));
-      const b = KeyDefinition(action: KeyboardAction.character('b'));
+      const a = KeyBinding(action: KeyboardAction.character('a'));
+      const b = KeyBinding(action: KeyboardAction.character('b'));
       c.focusedKey = a;
       count = 0;
 
@@ -651,14 +641,14 @@ void main() {
   group('TextInputHandler', () {
     LayeredKeyboardEvent spaceEvent() => const LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: KeyDefinition(action: KeyboardAction.space()),
+      key: KeyBinding(action: KeyboardAction.space()),
       layerName: 'default',
     );
 
     LayeredKeyboardEvent keyEvent(KeyboardAction action, [String? character]) {
       return LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: action),
+        key: KeyBinding(action: action),
         layerName: 'default',
         character: character,
       );
@@ -825,7 +815,6 @@ void main() {
         KeyboardAction.layerTo('symbols'),
         KeyboardAction.layerMomentary('symbols'),
         KeyboardAction.noop(),
-        KeyboardAction.spacer(),
         KeyboardAction.custom('x'),
         KeyboardAction.dismiss(),
       ];
@@ -848,7 +837,7 @@ void main() {
       );
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyDefinition(action: KeyboardAction.character('x')),
+        key: KeyBinding(action: KeyboardAction.character('x')),
         layerName: 'default',
         character: 'x',
       );
@@ -864,7 +853,7 @@ void main() {
       );
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyRepeat,
-        key: KeyDefinition(action: KeyboardAction.space()),
+        key: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
       final updated = handler.applyEventToValue(value, event);
@@ -873,10 +862,10 @@ void main() {
     });
 
     test('keymap defaultLayer and equality edge cases', () {
-      const fallback = KeyboardKeymap(
+      final fallback = KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'missing',
-        layers: {'base': KeyboardLayer(name: 'base', rows: [])},
+        layers: {'base': KeyboardLayer.rows('base', [])},
       );
       expect(fallback.defaultLayer.name, 'base');
       expect(fallback.layerFor('nope').name, 'base');

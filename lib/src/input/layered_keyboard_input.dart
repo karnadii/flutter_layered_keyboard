@@ -154,17 +154,14 @@ class LayeredKeyboardInput extends StatefulWidget {
   ) {
     final configuration = details.configuration;
     final switchToSystem = details.switchToSystemKeyboard;
-    var rows = 0;
-    for (final layer in details.controller.keymap.layers.values) {
-      rows = math.max(rows, layer.rows.length);
-    }
+    final bodyUnits = details.controller.keymap.bodyUnits;
     return LayeredKeyboard(
       controller: details.controller,
       theme: KeyboardThemes.forPlatform(
         defaultTargetPlatform,
         configuration.keyboardAppearance,
       ),
-      rowCount: rows == 0 ? null : rows,
+      bodyUnits: bodyUnits > 0 ? bodyUnits : null,
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,

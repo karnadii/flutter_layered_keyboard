@@ -51,7 +51,7 @@ String resolveAlternateSemanticLabel(
 /// One choice offered by a long press on a key.
 ///
 /// ```dart
-/// KeyDefinition.char(
+/// KeyBinding.char(
 ///   'u',
 ///   alternates: [
 ///     KeyAlternate.char('7'),

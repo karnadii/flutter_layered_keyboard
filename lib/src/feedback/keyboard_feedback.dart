@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 
 /// A moment in a key interaction that can be felt or heard.
@@ -38,7 +38,7 @@ enum KeyboardFeedbackType {
 ///   const ClickFeedback();
 ///
 ///   @override
-///   void perform(KeyboardFeedbackType type, KeyDefinition key) {
+///   void perform(KeyboardFeedbackType type, KeyBinding key) {
 ///     const KeyboardHapticFeedback().perform(type, key);
 ///     if (type == KeyboardFeedbackType.press) {
 ///       SystemSound.play(SystemSoundType.click);
@@ -51,14 +51,14 @@ abstract interface class KeyboardFeedback {
   static const KeyboardFeedback none = _NoFeedback();
 
   /// Responds to [type] happening on [key].
-  void perform(KeyboardFeedbackType type, KeyDefinition key);
+  void perform(KeyboardFeedbackType type, KeyBinding key);
 }
 
 class _NoFeedback implements KeyboardFeedback {
   const _NoFeedback();
 
   @override
-  void perform(KeyboardFeedbackType type, KeyDefinition key) {}
+  void perform(KeyboardFeedbackType type, KeyBinding key) {}
 }
 
 /// The strength of a haptic pulse, matching [HapticFeedback].
@@ -120,7 +120,7 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
   final KeyboardHapticType backspaceRepeat;
 
   /// The pulse used for [type] on [key].
-  KeyboardHapticType hapticFor(KeyboardFeedbackType type, KeyDefinition key) {
+  KeyboardHapticType hapticFor(KeyboardFeedbackType type, KeyBinding key) {
     return switch (type) {
       KeyboardFeedbackType.press => _isModifier(key) ? modifierPress : press,
       KeyboardFeedbackType.release => KeyboardHapticType.none,
@@ -133,7 +133,7 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
     };
   }
 
-  static bool _isModifier(KeyDefinition key) => switch (key.action) {
+  static bool _isModifier(KeyBinding key) => switch (key.action) {
     ShiftAction() ||
     CapsLockAction() ||
     ModifierAction() ||
@@ -145,7 +145,7 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
   };
 
   @override
-  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+  void perform(KeyboardFeedbackType type, KeyBinding key) {
     final pulse = switch (hapticFor(type, key)) {
       KeyboardHapticType.none => null,
       KeyboardHapticType.light => HapticFeedback.lightImpact,

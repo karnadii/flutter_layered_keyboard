@@ -151,7 +151,7 @@ void main() {
     testWidgets('builder reaches LayeredKeyboardScope', (tester) async {
       final c = createController();
       String builder(
-        KeyDefinition key, {
+        KeyBinding key, {
         required bool isShifted,
         required bool isCapsLocked,
       }) => 'local:${key.label}:$isShifted:$isCapsLocked';
@@ -165,10 +165,7 @@ void main() {
       expect(scope.semanticLabelBuilder, isNotNull);
       expect(
         scope.semanticLabelBuilder!(
-          const KeyDefinition(
-            action: KeyboardAction.character('a'),
-            label: 'a',
-          ),
+          const KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
           isShifted: true,
           isCapsLocked: false,
         ),
@@ -200,7 +197,7 @@ void main() {
       await tester.pumpAndSettle();
 
       c.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
         ),
@@ -209,12 +206,12 @@ void main() {
       expect(announcements, contains('symbols layer'));
 
       announcements.clear();
-      c.tapKey(const KeyDefinition(action: KeyboardAction.capsLock()));
+      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(announcements, contains('Caps Lock on'));
 
       announcements.clear();
-      c.tapKey(const KeyDefinition(action: KeyboardAction.capsLock()));
+      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(announcements, contains('Caps Lock off'));
     });
@@ -228,12 +225,12 @@ void main() {
       announcements.clear();
 
       c.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
         ),
       );
-      c.tapKey(const KeyDefinition(action: KeyboardAction.capsLock()));
+      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
 
       expect(c.currentLayerName, 'symbols', reason: 'layer still changes');
@@ -250,7 +247,7 @@ void main() {
       expect(find.text('a'), findsWidgets);
 
       c.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
         ),
@@ -269,12 +266,12 @@ void main() {
       await pumpKeyboard(tester, controller: c, showModifierBar: true);
       await tester.pumpAndSettle();
 
-      c.tapKey(const KeyDefinition(action: KeyboardAction.capsLock()));
+      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(c.isCapsLocked, isTrue);
       expect(find.text('CAPS'), findsOneWidget);
 
-      c.tapKey(const KeyDefinition(action: KeyboardAction.capsLock()));
+      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(c.isCapsLocked, isFalse);
       expect(find.text('CAPS'), findsNothing);
@@ -343,7 +340,7 @@ void main() {
           .getTopLeft(find.byType(LayeredKeyboardKey).first)
           .dy;
 
-      c.tapKey(const KeyDefinition(action: KeyboardAction.shift(), label: '⇧'));
+      c.tapKey(const KeyBinding(action: KeyboardAction.shift(), label: '⇧'));
       await tester.pumpAndSettle();
 
       final activeBarHeight = tester.getSize(barFinder).height;
@@ -380,7 +377,7 @@ void main() {
           .focusNode!;
 
       c.tapKey(
-        const KeyDefinition(
+        const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
         ),

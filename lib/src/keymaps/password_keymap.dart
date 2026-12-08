@@ -1,5 +1,5 @@
 import '../models/key_alternate.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
@@ -16,15 +16,15 @@ abstract final class PasswordKeymap {
     defaultLayerName: 'default',
     layers: {
       ...UsEnKeymap.defaultKeymap.layers,
-      'default': KeyboardLayer(
-        name: 'default',
-        rows: [_numberRow, ...UsEnKeymap.defaultKeymap.layers['default']!.rows],
-      ),
+      'default': KeyboardLayer.rows('default', [
+        _numberRow,
+        ...UsEnKeymap.defaultRows,
+      ]),
     },
   );
 
-  static const List<KeyDefinition> _numberRow = [
-    KeyDefinition(
+  static const List<KeyBinding> _numberRow = [
+    KeyBinding(
       action: KeyboardAction.character('1'),
       label: '1',
       hintLabel: '!',
@@ -32,7 +32,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('2'),
       label: '2',
       hintLabel: '@',
@@ -40,7 +40,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('@'), label: '@'),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('3'),
       label: '3',
       hintLabel: '#',
@@ -48,7 +48,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('#'), label: '#'),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('4'),
       label: '4',
       hintLabel: '\$',
@@ -56,7 +56,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('\$'), label: '\$'),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('5'),
       label: '5',
       hintLabel: '%',
@@ -64,7 +64,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('%'), label: '%'),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('6'),
       label: '6',
       hintLabel: '^',
@@ -72,7 +72,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('^'), label: '^'),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('7'),
       label: '7',
       hintLabel: '&',
@@ -80,7 +80,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('&'), label: '&'),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('8'),
       label: '8',
       hintLabel: '*',
@@ -88,7 +88,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('*'), label: '*'),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('9'),
       label: '9',
       hintLabel: '(',
@@ -96,7 +96,7 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('('), label: '('),
       ],
     ),
-    KeyDefinition(
+    KeyBinding(
       action: KeyboardAction.character('0'),
       label: '0',
       hintLabel: ')',

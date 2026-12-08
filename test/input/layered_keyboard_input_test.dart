@@ -299,9 +299,9 @@ void main() {
     testWidgets('options choose the keymap', (tester) async {
       await tester.pumpWidget(
         inputApp(
-          body: const LayeredKeyboardInputOptions(
+          body: LayeredKeyboardInputOptions(
             keymap: CalculatorKeymap.defaultKeymap,
-            child: TextField(),
+            child: const TextField(),
           ),
         ),
       );
@@ -621,7 +621,7 @@ class _RecordingFeedback implements KeyboardFeedback {
   int pressed = 0;
 
   @override
-  void perform(KeyboardFeedbackType type, KeyDefinition key) {
+  void perform(KeyboardFeedbackType type, KeyBinding key) {
     if (type == KeyboardFeedbackType.press) pressed++;
   }
 }

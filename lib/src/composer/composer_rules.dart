@@ -32,7 +32,6 @@ bool isNonEditingAction(KeyboardAction action) =>
     action is TransparentAction ||
     action is HoldTapAction ||
     action is NoopAction ||
-    action is SpacerAction ||
     action is CustomAction ||
     action is UndoAction ||
     action is RedoAction ||
@@ -52,8 +51,7 @@ bool keepsWord(KeyboardAction action) =>
     action is LayerStickyAction ||
     action is TransparentAction ||
     action is HoldTapAction ||
-    action is NoopAction ||
-    action is SpacerAction;
+    action is NoopAction;
 
 /// Whether [hints] allow word work: composing, suggestions and corrections.
 ///

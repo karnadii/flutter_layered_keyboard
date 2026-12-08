@@ -7,16 +7,13 @@ import 'keyboard_harness.dart';
 
 /// Names drawn under key labels.
 void main() {
-  const gamma = KeyDefinition(
+  const gamma = KeyBinding(
     action: KeyboardAction.character('γ'),
     label: 'γ',
     semanticLabel: 'gamma',
     caption: 'gam',
   );
-  const plain = KeyDefinition(
-    action: KeyboardAction.character('x'),
-    label: 'x',
-  );
+  const plain = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
 
   bool captionShown(WidgetTester tester) =>
       tester.renderObject<RenderKeyFace>(find.byType(KeyFace)).captionRect !=
@@ -66,7 +63,7 @@ void main() {
   });
 
   testWidgets('a caption never changes the key size', (tester) async {
-    Future<Size> keyboardSize(KeyDefinition key) async {
+    Future<Size> keyboardSize(KeyBinding key) async {
       await pumpRows(tester, [
         [key],
       ]);

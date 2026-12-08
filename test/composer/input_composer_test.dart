@@ -10,7 +10,7 @@ LayeredKeyboardEvent keyEvent(
   LayeredKeyboardEventType type = LayeredKeyboardEventType.keyTap,
 }) => LayeredKeyboardEvent(
   type: type,
-  key: KeyDefinition(action: action),
+  key: KeyBinding(action: action),
   layerName: 'default',
   character: character,
   isCapsLocked: isCapsLocked,
@@ -107,7 +107,7 @@ void main() {
       composer.handle(
         const LayeredKeyboardEvent(
           type: LayeredKeyboardEventType.keyTap,
-          key: KeyDefinition(
+          key: KeyBinding(
             action: KeyboardAction.macroSequence([
               KeyboardAction.character('x'),
             ]),

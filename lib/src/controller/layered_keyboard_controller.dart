@@ -4,7 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../models/key_alternate.dart';
-import '../models/key_definition.dart';
+import '../models/key_binding.dart';
 import '../models/key_id.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
@@ -39,6 +39,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   }) : _keymap = keymap,
        _baseLayerName = keymap.defaultLayerName,
        _clock = clock ?? DateTime.now {
+    keymap.validate();
     if (onKeyEvent != null) {
       addKeyEventListener(onKeyEvent);
     }
@@ -49,8 +50,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   String _baseLayerName;
   final Set<String> _toggledLayers = {};
   String? _stickyLayer;
-  final List<KeyDefinition> _momentaryStack = [];
-  final Map<KeyDefinition, ModifierType> _heldModifiers = {};
+  final List<KeyBinding> _momentaryStack = [];
+  final Map<KeyBinding, ModifierType> _heldModifiers = {};
 
   bool _isShifted = false;
   bool _isCapsLocked = false;
@@ -130,13 +131,11 @@ class LayeredKeyboardController extends ChangeNotifier {
     _keyEventListeners.remove(listener);
   }
 
-  static String? _momentaryLayerNameFor(KeyDefinition key) =>
-      switch (key.action) {
-        LayerMomentaryAction(:final layerName) => layerName,
-        HoldTapAction(hold: LayerMomentaryAction(:final layerName)) =>
-          layerName,
-        _ => null,
-      };
+  static String? _momentaryLayerNameFor(KeyBinding key) => switch (key.action) {
+    LayerMomentaryAction(:final layerName) => layerName,
+    HoldTapAction(hold: LayerMomentaryAction(:final layerName)) => layerName,
+    _ => null,
+  };
 
   /// The names of the active layers, from the bottom of the stack to the top.
   ///
@@ -252,7 +251,7 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   void _emitEvent(
     LayeredKeyboardEventType type,
-    KeyDefinition key, {
+    KeyBinding key, {
     String? character,
     KeyAlternate? alternate,
     KeyboardAction? actionOverride,
@@ -363,8 +362,7 @@ class LayeredKeyboardController extends ChangeNotifier {
       action is LayerToggleAction ||
       action is LayerStickyAction ||
       action is TransparentAction ||
-      action is NoopAction ||
-      action is SpacerAction;
+      action is NoopAction;
 
   /// Taps [key]: applies its effect on layers, Shift and modifiers, and sends
   /// a [LayeredKeyboardEventType.keyTap] event.
@@ -372,7 +370,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// [alternate] is the long-press choice that was made, if any.
   /// [actionOverride] runs that action instead of the key's own.
   void tapKey(
-    KeyDefinition key, {
+    KeyBinding key, {
     KeyAlternate? alternate,
     KeyboardAction? actionOverride,
   }) {
@@ -475,7 +473,6 @@ class LayeredKeyboardController extends ChangeNotifier {
       case PageUpAction():
       case PageDownAction():
       case NoopAction():
-      case SpacerAction():
       case CustomAction():
       case TabAction():
       case SelectAllAction():
@@ -584,12 +581,11 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// The keys holding a layer right now, the most recent last.
   @internal
-  List<KeyDefinition> get heldMomentaryKeys =>
-      List.unmodifiable(_momentaryStack);
+  List<KeyBinding> get heldMomentaryKeys => List.unmodifiable(_momentaryStack);
 
   Timer? _shiftLongPressTimer;
 
-  void _pushMomentary(KeyDefinition key, String layerName) {
+  void _pushMomentary(KeyBinding key, String layerName) {
     if (!_keymap.layers.containsKey(layerName)) return;
     final alreadyHeld = _momentaryStack.any((k) => identical(k, key));
     if (!alreadyHeld) {
@@ -599,7 +595,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
   }
 
-  void _popMomentary(KeyDefinition key) {
+  void _popMomentary(KeyBinding key) {
     final idx = _momentaryStack.indexWhere((k) => identical(k, key));
     if (idx != -1) {
       _momentaryStack.removeAt(idx);
@@ -610,7 +606,7 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Starts [holdAction], the hold part of a [HoldTapAction] key held past its
   /// tapping term.
-  void activateHold(KeyDefinition key, KeyboardAction holdAction) {
+  void activateHold(KeyBinding key, KeyboardAction holdAction) {
     switch (holdAction) {
       case LayerMomentaryAction(:final layerName):
         _pushMomentary(key, layerName);
@@ -629,7 +625,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   }
 
   /// Ends what [activateHold] started.
-  void releaseHold(KeyDefinition key, KeyboardAction holdAction) {
+  void releaseHold(KeyBinding key, KeyboardAction holdAction) {
     if (_disposed) return;
     switch (holdAction) {
       case LayerMomentaryAction():
@@ -650,7 +646,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
   }
 
-  bool _removeHeldModifierEntry(KeyDefinition key) {
+  bool _removeHeldModifierEntry(KeyBinding key) {
     for (final k in _heldModifiers.keys) {
       if (identical(k, key)) {
         _heldModifiers.remove(k);
@@ -664,7 +660,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   ///
   /// Starts a `&mo` layer and the timer that turns a held Shift into Caps Lock.
   /// A [HoldTapAction] key waits for [activateHold].
-  void pressKey(KeyDefinition key) {
+  void pressKey(KeyBinding key) {
     final action = key.action;
     if (action is LayerMomentaryAction) {
       _pushMomentary(key, action.layerName);
@@ -687,7 +683,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   }
 
   /// Reports that [key] came up, ending a held layer.
-  void releaseKey(KeyDefinition key) {
+  void releaseKey(KeyBinding key) {
     if (_disposed) return;
     final action = key.action;
     if (action is LayerMomentaryAction ||
@@ -707,12 +703,12 @@ class LayeredKeyboardController extends ChangeNotifier {
   }
 
   /// Reports a long press on a [key] that has no alternates.
-  void longPressKey(KeyDefinition key) {
+  void longPressKey(KeyBinding key) {
     _emitEvent(LayeredKeyboardEventType.keyLongPress, key);
   }
 
   /// Reports that the held [key] repeated.
-  void repeatKey(KeyDefinition key) {
+  void repeatKey(KeyBinding key) {
     final resolvedAction = key.resolveTapAction(isShifted: _isShifted);
     String? character;
     if (resolvedAction is CharacterAction) {
@@ -736,6 +732,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   KeyboardKeymap get keymap => _keymap;
 
   set keymap(KeyboardKeymap value) {
+    value.validate();
     _keymap = value;
     _baseLayerName = value.defaultLayerName;
     _toggledLayers.clear();
@@ -757,6 +754,10 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// The top layer, with its transparent keys (`&trans`) filled in from the
   /// layers below.
+  ///
+  /// A transparent key falls through to the same id lower in the stack: its
+  /// own [KeyBinding.id], or its slot id when it has none. A slot with no
+  /// binding is left out, so it is empty space.
   KeyboardLayer get currentLayer {
     final cached = _cachedResolvedLayer;
     if (cached != null) return cached;
@@ -764,86 +765,69 @@ class LayeredKeyboardController extends ChangeNotifier {
     final layers = activeLayerNames;
     final topName = layers.last;
     final topLayer = _keymap.layerFor(topName);
+    final layout = _keymap.layoutFor(topLayer.layoutId);
 
-    final hasTransparent = topLayer.rows.any(
-      (row) => row.any((k) => k.action is TransparentAction),
+    final hasTransparent = topLayer.bindings.values.any(
+      (k) => k.action is TransparentAction,
     );
-    if (!hasTransparent) {
+    if (!hasTransparent || layout == null) {
       _cachedResolvedLayer = topLayer;
       return topLayer;
     }
 
-    final resolvedRows = <List<KeyDefinition>>[];
-    for (var r = 0; r < topLayer.rows.length; r++) {
-      final topRow = topLayer.rows[r];
-      final resolvedRow = <KeyDefinition>[];
-      for (var c = 0; c < topRow.length; c++) {
-        final cell = topRow[c];
-        if (cell.action is! TransparentAction) {
-          resolvedRow.add(cell);
-          continue;
-        }
-        resolvedRow.add(_resolveTransparentSlot(layers, r, c, cell));
-      }
-      resolvedRows.add(List<KeyDefinition>.unmodifiable(resolvedRow));
+    final resolved = <KeyId, KeyBinding>{};
+    for (final slotId in layout.keyIds) {
+      final binding = topLayer.bindings[slotId];
+      if (binding == null) continue;
+      resolved[slotId] = binding.action is TransparentAction
+          ? _resolveTransparentSlot(layers, slotId, binding)
+          : binding;
     }
 
-    final resolved = KeyboardLayer(
+    final layer = KeyboardLayer(
       name: topLayer.name,
-      rows: List<List<KeyDefinition>>.unmodifiable(resolvedRows),
+      layoutId: topLayer.layoutId,
+      bindings: Map<KeyId, KeyBinding>.unmodifiable(resolved),
     );
-    _cachedResolvedLayer = resolved;
-    return resolved;
+    _cachedResolvedLayer = layer;
+    return layer;
   }
 
-  KeyDefinition _resolveTransparentSlot(
+  KeyBinding _resolveTransparentSlot(
     List<String> layers,
-    int rowIdx,
-    int colIdx,
-    KeyDefinition topCell,
+    KeyId slotId,
+    KeyBinding topBinding,
   ) {
-    // A key with an id is found by id, so layers may arrange rows differently.
-    var id = topCell.id;
-    // The width to apply once an id decides the key. An explicit id keeps the
-    // slot's width; a redirect keeps the width of the key that redirected.
-    double? slotFlex = id == null ? null : topCell.flex;
+    // A key with an id is found by id, so layers may arrange their keys
+    // differently.
+    var id = topBinding.id;
     for (var i = layers.length - 2; i >= 0; i--) {
       final lower = _keymap.layers[layers[i]];
       if (lower == null) continue;
       final candidate = id == null
-          ? _keyAt(lower, rowIdx, colIdx)
+          ? lower.bindings[slotId]
           : _keyWithId(lower, id);
       if (candidate == null) continue;
       if (candidate.action is TransparentAction) {
         // A lower layer may redirect this slot to another id.
-        if (id == null && candidate.id != null) {
-          id = candidate.id;
-          slotFlex = topCell.flex != 1.0 ? topCell.flex : candidate.flex;
-        }
+        if (id == null && candidate.id != null) id = candidate.id;
         continue;
-      }
-      if (slotFlex != null) return candidate.copyWith(flex: slotFlex);
-      if (topCell.flex != 1.0 && candidate.flex != topCell.flex) {
-        return candidate.copyWith(flex: topCell.flex);
       }
       return candidate;
     }
-    return KeyDefinition.noop(flex: topCell.flex);
+    return const KeyBinding.noop();
   }
 
-  static KeyDefinition? _keyAt(KeyboardLayer layer, int row, int col) {
-    if (row >= layer.rows.length) return null;
-    final keys = layer.rows[row];
-    if (col >= keys.length) return null;
-    return keys[col];
-  }
-
-  /// The first key of [layer] with [id], in reading order. Transparent keys are
-  /// skipped, so a match never hides a real key further along the layer.
-  static KeyDefinition? _keyWithId(KeyboardLayer layer, KeyId id) {
-    for (final row in layer.rows) {
-      for (final key in row) {
-        if (key.id == id && key.action is! TransparentAction) return key;
+  /// The first real key of [layer] with [id], in reading order. Transparent
+  /// keys are skipped, so a match never hides a real key further along the
+  /// layer.
+  KeyBinding? _keyWithId(KeyboardLayer layer, KeyId id) {
+    final layout = _keymap.layoutFor(layer.layoutId);
+    if (layout == null) return null;
+    for (final slotId in layout.keyIds) {
+      final key = layer.bindings[slotId];
+      if (key != null && key.id == id && key.action is! TransparentAction) {
+        return key;
       }
     }
     return null;
@@ -865,12 +849,12 @@ class LayeredKeyboardController extends ChangeNotifier {
     notifyListeners();
   }
 
-  KeyDefinition? _focusedKey;
+  KeyBinding? _focusedKey;
 
   /// The key that has focus under remote or D-pad navigation.
-  KeyDefinition? get focusedKey => _focusedKey;
+  KeyBinding? get focusedKey => _focusedKey;
 
-  set focusedKey(KeyDefinition? value) {
+  set focusedKey(KeyBinding? value) {
     if (identical(_focusedKey, value)) return;
     _focusedKey = value;
     notifyListeners();
@@ -878,7 +862,7 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Moves focus from [previous] to [next] during a build, without notifying.
   @internal
-  void replaceFocusedKey(KeyDefinition previous, KeyDefinition? next) {
+  void replaceFocusedKey(KeyBinding previous, KeyBinding? next) {
     if (!identical(_focusedKey, previous)) return;
     _focusedKey = next;
   }
