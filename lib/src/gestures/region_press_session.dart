@@ -9,8 +9,11 @@ import 'package:flutter/scheduler.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_binding.dart';
+import '../models/keyboard_action.dart';
 import '../models/keyboard_region.dart';
 import '../models/keyboard_region_event.dart';
+import '../models/radial_menu_item.dart';
+import '../popup/radial_menu_geometry.dart';
 import 'key_repeat_scheduler.dart';
 import 'region_direction.dart';
 
@@ -39,6 +42,8 @@ class RegionPressVisuals {
     this.direction,
     this.downPosition,
     this.isCenterPressed = false,
+    this.isRadialMenuOpen = false,
+    this.highlightedRadialItem = -1,
   });
 
   /// The joystick vector, normalised to the inscribed circle and clamped.
@@ -53,6 +58,12 @@ class RegionPressVisuals {
   /// Whether the centre button of a D-pad is pressed.
   final bool isCenterPressed;
 
+  /// Whether a radial menu is open for this sequence.
+  final bool isRadialMenuOpen;
+
+  /// The radial menu item under the finger, or -1.
+  final int highlightedRadialItem;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -60,11 +71,19 @@ class RegionPressVisuals {
           other.vector == vector &&
           other.direction == direction &&
           other.downPosition == downPosition &&
-          other.isCenterPressed == isCenterPressed;
+          other.isCenterPressed == isCenterPressed &&
+          other.isRadialMenuOpen == isRadialMenuOpen &&
+          other.highlightedRadialItem == highlightedRadialItem;
 
   @override
-  int get hashCode =>
-      Object.hash(vector, direction, downPosition, isCenterPressed);
+  int get hashCode => Object.hash(
+    vector,
+    direction,
+    downPosition,
+    isCenterPressed,
+    isRadialMenuOpen,
+    highlightedRadialItem,
+  );
 }
 
 /// The behaviour of one region kind during a touch sequence.
@@ -82,6 +101,7 @@ abstract class _RegionPressBehaviour {
         JoystickRegion() => _JoystickBehaviour(),
         PointingStickRegion() => _PointingStickBehaviour(),
         DPadRegion() => _DPadBehaviour(),
+        RadialMenuRegion() => _RadialMenuBehaviour(),
       };
 
   void start(RegionPressSession session, Offset position) {}
@@ -504,6 +524,173 @@ class _DPadBehaviour extends _RegionPressBehaviour {
   );
 }
 
+/// An arc of actions that a flick, drag or hold opens.
+class _RadialMenuBehaviour extends _RegionPressBehaviour {
+  _RadialMenuBehaviour();
+
+  RadialMenuRegion? _menu;
+  Offset? _downPosition;
+  Offset? _pointerPosition;
+  Timer? _holdTimer;
+  bool _isOpen = false;
+  int _highlightedIndex = -1;
+  bool _isDimmed = false;
+
+  @override
+  void start(RegionPressSession session, Offset position) {
+    final region = session.region;
+    if (region is! RadialMenuRegion) return;
+    _menu = region;
+    _downPosition = position;
+    _pointerPosition = position;
+    _holdTimer = Timer(session.longPressDuration, () {
+      _holdTimer = null;
+      if (session.isEnded || _isOpen) return;
+      _open(session);
+      session.requestVisuals();
+    });
+  }
+
+  @override
+  void move(RegionPressSession session, PointerEvent event) {
+    if (event.pointer != session.pointer) return;
+    final down = _downPosition;
+    final menu = _menu;
+    if (down == null || menu == null) return;
+    _pointerPosition = event.position;
+    if (!_isOpen) {
+      final threshold = menu.openThreshold * session.scaleFactor;
+      if ((event.position - down).distance < threshold) return;
+      _open(session);
+      // The first item under the finger belongs to opening, not to a move.
+      _updateHighlight(session, giveFeedback: false);
+    } else {
+      _updateHighlight(session);
+    }
+    session.requestVisuals();
+  }
+
+  void _open(RegionPressSession session) {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    if (_isOpen) return;
+    final menu = _menu;
+    // An unvalidated empty menu has nothing to choose, so it stays closed.
+    if (menu == null || menu.items.isEmpty) return;
+    _isOpen = true;
+    if (!_isDimmed) {
+      _isDimmed = true;
+      session.controller.incrementDimmedPopupCount();
+    }
+    _performFeedback(session, KeyboardFeedbackType.longPress, _menuBinding());
+  }
+
+  KeyBinding _menuBinding() {
+    final menu = _menu;
+    return KeyBinding(
+      action: const KeyboardAction.noop(),
+      label: menu?.semanticLabel ?? menu?.defaultSemanticLabel,
+    );
+  }
+
+  KeyBinding _bindingFor(RadialMenuItem item) => KeyBinding(
+    action: item.action,
+    label: item.label,
+    icon: item.icon,
+    semanticLabel: item.semanticLabel,
+  );
+
+  void _updateHighlight(
+    RegionPressSession session, {
+    bool giveFeedback = true,
+  }) {
+    final menu = _menu;
+    final position = _pointerPosition;
+    final down = _downPosition;
+    if (!_isOpen || menu == null || position == null || down == null) return;
+    final geometry = RadialMenuGeometry(
+      downPosition: down,
+      hostRect: session.hostRect,
+      topInset: session.hostTopInset,
+      itemCount: menu.items.length,
+      sweepAngle: menu.sweepAngle,
+      radius: menu.radius * session.scaleFactor,
+      itemSize: RadialMenuGeometry.itemSizeFor(session.scaleFactor),
+    );
+    final index = geometry.highlightedIndex(
+      position,
+      deadZone: menu.deadZone * session.scaleFactor,
+    );
+    if (index == _highlightedIndex) return;
+    _highlightedIndex = index;
+    if (giveFeedback && index >= 0) {
+      _performFeedback(
+        session,
+        KeyboardFeedbackType.alternateHover,
+        _bindingFor(menu.items[index]),
+      );
+    }
+  }
+
+  @override
+  void lift(
+    RegionPressSession session, {
+    required bool isTap,
+    required int maxPointers,
+  }) {
+    final menu = _menu;
+    if (_isOpen &&
+        menu != null &&
+        _highlightedIndex >= 0 &&
+        _highlightedIndex < menu.items.length) {
+      final binding = _bindingFor(menu.items[_highlightedIndex]);
+      session.controller.tapKey(binding);
+      _performFeedback(session, KeyboardFeedbackType.press, binding);
+    }
+    _close(session);
+  }
+
+  @override
+  void cancel(RegionPressSession session) => _close(session);
+
+  @override
+  void detach(RegionPressSession session) => _close(session);
+
+  @override
+  void finish(RegionPressSession session) {
+    _close(session);
+    _menu = null;
+    _downPosition = null;
+    _pointerPosition = null;
+  }
+
+  void _close(RegionPressSession session) {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _isOpen = false;
+    _highlightedIndex = -1;
+    _releaseDim(session);
+  }
+
+  void _releaseDim(RegionPressSession session) {
+    if (!_isDimmed) return;
+    _isDimmed = false;
+    final controller = session.controller;
+    // A region can be removed while the tree is locked, so the count is
+    // released after the frame, as an alternates popup does.
+    SchedulerBinding.instance.addPostFrameCallback(
+      (_) => controller.decrementDimmedPopupCount(),
+    );
+  }
+
+  @override
+  RegionPressVisuals get visuals => RegionPressVisuals(
+    downPosition: _downPosition,
+    isRadialMenuOpen: _isOpen,
+    highlightedRadialItem: _highlightedIndex,
+  );
+}
+
 /// Everything about one touch sequence on a region, owned by the keyboard.
 ///
 /// It is plain Dart: it holds the region id and controller captured at
@@ -527,7 +714,10 @@ class RegionPressSession {
     required this.controller,
     required RegionPressHost host,
     this.regionRect = Rect.zero,
+    this.hostRect = Rect.zero,
+    this.hostTopInset = 0,
     this.scaleFactor = 1,
+    this.longPressDuration = const Duration(milliseconds: 300),
     this.feedback = KeyboardFeedback.none,
   }) : // The named parameter is `host`, the private field is `_host`; an
        // initializing formal would make the parameter private.
@@ -554,8 +744,19 @@ class RegionPressSession {
   /// The region's bounds in global coordinates at pointer-down.
   final Rect regionRect;
 
+  /// The popup host's bounds in global coordinates at pointer-down.
+  ///
+  /// Radial menus keep their items inside it.
+  final Rect hostRect;
+
+  /// The top safe-area boundary of [hostRect], in global coordinates.
+  final double hostTopInset;
+
   /// The keyboard's scale factor at pointer-down.
   final double scaleFactor;
+
+  /// How long a region must be held to count as a long press.
+  final Duration longPressDuration;
 
   /// What responds to the region's touches.
   final KeyboardFeedback feedback;

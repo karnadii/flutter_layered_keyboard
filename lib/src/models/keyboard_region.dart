@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 
 import 'keyboard_action.dart';
+import 'radial_menu_item.dart';
 
 /// Behaviour bound to a region slot of a layer.
 ///
@@ -20,6 +23,12 @@ sealed class KeyboardRegion {
 
   /// The spoken label used when [semanticLabel] is null.
   String get defaultSemanticLabel;
+
+  /// Checks the region's own options, as a keymap does when it validates.
+  ///
+  /// Throws an [ArgumentError] when an option is out of range. The default
+  /// checks nothing, since most kinds have no options.
+  void validate() {}
 }
 
 /// A region that reports pointer movement, taps and two-finger scrolling.
@@ -219,5 +228,117 @@ final class DPadRegion extends KeyboardRegion {
   @override
   String toString() =>
       'DPadRegion(centerAction: $centerAction, centerRadius: $centerRadius'
+      '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
+}
+
+/// A region whose flick, drag or hold opens an arc of actions.
+///
+/// A finger that moves past [openThreshold] from its down position, or that
+/// stays for the keyboard's long-press duration, opens the menu. Its items are
+/// placed on an arc around the down position, spanning [sweepAngle] and
+/// [radius] away. The arc opens upward by default, so it fits above a
+/// bottom-edge keyboard, and flips down when there is more room below.
+///
+/// Sliding toward an item highlights it by angle, once the finger is farther
+/// than [deadZone] from the centre. Lifting on a highlighted item runs its
+/// action through the controller exactly like a key tap; lifting in the centre
+/// or with nothing highlighted cancels. While the menu is open the keyboard
+/// dims, and the menu draws above the keys without taking touches.
+///
+/// Distances are in logical pixels and are multiplied by the keyboard's scale
+/// factor. A screen reader can trigger every item through custom actions, and
+/// the region takes no focus.
+final class RadialMenuRegion extends KeyboardRegion {
+  /// Creates a radial menu region with [items].
+  ///
+  /// [items] holds from one to [maxItems] choices; a keymap rejects anything
+  /// else when it validates. [sweepAngle] is the angle of the arc in radians, a
+  /// half circle by default. [radius] is the distance of the item centres from
+  /// the finger's down position, [deadZone] the distance within which nothing
+  /// is highlighted, and [openThreshold] the movement that opens the menu.
+  /// [semanticLabel] overrides the default spoken label, "Radial menu".
+  const RadialMenuRegion({
+    required this.items,
+    this.sweepAngle = math.pi,
+    this.radius = 96,
+    this.deadZone = 16,
+    this.openThreshold = 12,
+    super.semanticLabel,
+  }) : assert(
+         sweepAngle > 0 && sweepAngle <= 2 * math.pi,
+         'sweepAngle must be in (0, 2 * pi].',
+       ),
+       assert(
+         radius > 0 && radius < double.infinity,
+         'radius must be finite and greater than zero.',
+       ),
+       assert(
+         deadZone >= 0 && deadZone < double.infinity,
+         'deadZone must be finite and not negative.',
+       ),
+       assert(
+         openThreshold >= 0 && openThreshold < double.infinity,
+         'openThreshold must be finite and not negative.',
+       );
+
+  /// The most items one radial menu holds.
+  static const int maxItems = 8;
+
+  /// The choices of the menu, in arc order.
+  final List<RadialMenuItem> items;
+
+  /// The angle of the arc in radians.
+  final double sweepAngle;
+
+  /// The distance of the item centres from the down position, before scaling.
+  final double radius;
+
+  /// The distance from the centre within which nothing is highlighted, before
+  /// scaling.
+  final double deadZone;
+
+  /// How far the finger must move to open the menu, before scaling.
+  final double openThreshold;
+
+  @override
+  String get defaultSemanticLabel => 'Radial menu';
+
+  @override
+  void validate() {
+    if (items.isEmpty || items.length > maxItems) {
+      throw ArgumentError.value(
+        items.length,
+        'RadialMenuRegion.items',
+        'A radial menu needs 1 to $maxItems items',
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RadialMenuRegion &&
+          listEquals(other.items, items) &&
+          other.sweepAngle == sweepAngle &&
+          other.radius == radius &&
+          other.deadZone == deadZone &&
+          other.openThreshold == openThreshold &&
+          other.semanticLabel == semanticLabel;
+
+  @override
+  int get hashCode => Object.hash(
+    RadialMenuRegion,
+    Object.hashAll(items),
+    sweepAngle,
+    radius,
+    deadZone,
+    openThreshold,
+    semanticLabel,
+  );
+
+  @override
+  String toString() =>
+      'RadialMenuRegion(items: $items, sweepAngle: $sweepAngle, '
+      'radius: $radius, deadZone: $deadZone, openThreshold: $openThreshold'
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
