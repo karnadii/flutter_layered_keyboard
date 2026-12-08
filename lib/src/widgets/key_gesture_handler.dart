@@ -228,6 +228,10 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   bool get enableFocusNavigation => _scope?.enableFocusNavigation ?? false;
 
   @override
+  AlternatePopupOrientation get alternatePopupOrientation =>
+      _scope?.alternatePopupOrientation ?? AlternatePopupOrientation.horizontal;
+
+  @override
   void showPressPopup() => widget.onPressPopupShow?.call();
 
   @override
@@ -244,6 +248,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
     required double scaleFactor,
     required bool isUpperCase,
     required bool enableFocusNavigation,
+    required AlternatePopupOrientation orientation,
   }) {
     PopupOverlayController.maybeOf(context)?.showAlternatePopup(
       owner: owner,
@@ -255,6 +260,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       scaleFactor: scaleFactor,
       isUpperCase: isUpperCase,
       enableFocusNavigation: enableFocusNavigation,
+      orientation: orientation,
     );
   }
 

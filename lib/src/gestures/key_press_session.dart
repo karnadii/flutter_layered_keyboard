@@ -52,6 +52,9 @@ abstract interface class KeyPressHost {
   /// Whether keys can take focus, for remotes and D-pads.
   bool get enableFocusNavigation;
 
+  /// How alternates popups arrange their options by default.
+  AlternatePopupOrientation get alternatePopupOrientation;
+
   /// Shows the preview above the key.
   void showPressPopup();
 
@@ -69,6 +72,7 @@ abstract interface class KeyPressHost {
     required double scaleFactor,
     required bool isUpperCase,
     required bool enableFocusNavigation,
+    required AlternatePopupOrientation orientation,
   });
 
   /// Whether the alternates popup is still owned by [owner].
@@ -751,6 +755,8 @@ class KeyPressSession {
     if (keycap == null) return;
     final popupHost = host.popupHostSpace;
     final theme = definition.themeOverride ?? host.theme;
+    final orientation =
+        definition.alternatePopupOrientation ?? host.alternatePopupOrientation;
 
     _activePopupGeometry = PopupGeometry(
       keySize: keycap.size,
@@ -761,6 +767,7 @@ class KeyPressSession {
       scaleFactor: host.scaleFactor,
       topInset: popupHost.topInset,
       gapAboveKey: theme.popup?.gapAboveKey ?? PopupGeometry.defaultGap,
+      orientation: orientation,
     );
 
     host.showAlternatePopup(
@@ -773,6 +780,7 @@ class KeyPressSession {
       scaleFactor: host.scaleFactor,
       isUpperCase: host.isUpperCase,
       enableFocusNavigation: host.enableFocusNavigation,
+      orientation: orientation,
     );
   }
 

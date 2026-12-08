@@ -426,6 +426,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       isUpperCase: _controller.isUpperCase,
       enableFocusNavigation: _scope.enableFocusNavigation,
       showDismissBarrier: true,
+      orientation:
+          widget.definition.alternatePopupOrientation ??
+          _scope.alternatePopupOrientation,
     );
   }
 

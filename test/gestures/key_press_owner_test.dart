@@ -37,6 +37,10 @@ class _FakeHost implements KeyPressHost {
   bool get enableFocusNavigation => false;
 
   @override
+  AlternatePopupOrientation get alternatePopupOrientation =>
+      AlternatePopupOrientation.horizontal;
+
+  @override
   void showPressPopup() {}
 
   @override
@@ -53,6 +57,7 @@ class _FakeHost implements KeyPressHost {
     required double scaleFactor,
     required bool isUpperCase,
     required bool enableFocusNavigation,
+    required AlternatePopupOrientation orientation,
   }) {}
 
   @override

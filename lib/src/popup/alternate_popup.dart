@@ -9,9 +9,10 @@ import 'popup_geometry.dart';
 import 'popup_host_space.dart';
 import 'popup_types.dart';
 
-/// Displays a horizontal row of alternate key options above a pressed key.
+/// Displays alternate key options above a pressed key.
 ///
-/// Shown when a key with [KeyAlternate]s is long-pressed. The user can
+/// Shown when a key with [KeyAlternate]s is long-pressed. The options form a
+/// row grid by default, or a single column with [orientation]. The user can
 /// slide their finger to highlight and select an alternate. When an
 /// [onAlternateSelected] callback is supplied, each option is also exposed as
 /// a tappable button for pointer and assistive-technology users.
@@ -29,6 +30,7 @@ class AlternatePopup extends StatelessWidget {
     this.isUpperCase = false,
     this.enableFocusNavigation = false,
     this.onAlternateSelected,
+    this.orientation = AlternatePopupOrientation.horizontal,
   });
 
   /// The list of alternate key options to display.
@@ -78,6 +80,9 @@ class AlternatePopup extends StatelessWidget {
   /// be driven exclusively by the existing drag gesture on the pressed key.
   final ValueChanged<int>? onAlternateSelected;
 
+  /// Whether the options form a row grid or a single column.
+  final AlternatePopupOrientation orientation;
+
   @override
   Widget build(BuildContext context) {
     final host = resolvePopupHost(context);
@@ -92,6 +97,7 @@ class AlternatePopup extends StatelessWidget {
       pivotIndex: pivotIndex,
       topInset: host.topInset,
       gapAboveKey: theme.popup?.gapAboveKey ?? PopupGeometry.defaultGap,
+      orientation: orientation,
     );
 
     final popupTheme = theme.effectivePopup;

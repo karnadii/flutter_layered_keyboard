@@ -42,7 +42,8 @@ class PopupOverlayData {
        pivotIndex = 0,
        onAlternateSelected = null,
        showDismissBarrier = false,
-       enableFocusNavigation = false;
+       enableFocusNavigation = false,
+       orientation = AlternatePopupOrientation.horizontal;
 
   /// Creates alternate popup data.
   const PopupOverlayData.alternate({
@@ -57,6 +58,7 @@ class PopupOverlayData {
     this.onAlternateSelected,
     this.showDismissBarrier = false,
     this.enableFocusNavigation = false,
+    this.orientation = AlternatePopupOrientation.horizontal,
   }) : kind = PopupOverlayKind.alternate,
        label = '',
        builder = null,
@@ -107,6 +109,9 @@ class PopupOverlayData {
   /// Whether this popup was opened on a keyboard with focus navigation.
   final bool enableFocusNavigation;
 
+  /// Whether alternate options form a row grid or a single column.
+  final AlternatePopupOrientation orientation;
+
   /// Creates a copy with an updated highlight index (alternate only).
   PopupOverlayData copyWithHighlightedIndex(int index) {
     if (kind != PopupOverlayKind.alternate) return this;
@@ -122,6 +127,7 @@ class PopupOverlayData {
       onAlternateSelected: onAlternateSelected,
       showDismissBarrier: showDismissBarrier,
       enableFocusNavigation: enableFocusNavigation,
+      orientation: orientation,
     );
   }
 }
@@ -179,6 +185,8 @@ class PopupOverlayController extends InheritedWidget {
     ValueChanged<int>? onAlternateSelected,
     bool showDismissBarrier = false,
     bool enableFocusNavigation = false,
+    AlternatePopupOrientation orientation =
+        AlternatePopupOrientation.horizontal,
   }) => managerState.showAlternatePopup(
     owner: owner,
     alternates: alternates,
@@ -192,6 +200,7 @@ class PopupOverlayController extends InheritedWidget {
     onAlternateSelected: onAlternateSelected,
     showDismissBarrier: showDismissBarrier,
     enableFocusNavigation: enableFocusNavigation,
+    orientation: orientation,
   );
 
   /// Whether this manager currently owns an alternate popup for [owner].
@@ -330,6 +339,8 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
     ValueChanged<int>? onAlternateSelected,
     bool showDismissBarrier = false,
     bool enableFocusNavigation = false,
+    AlternatePopupOrientation orientation =
+        AlternatePopupOrientation.horizontal,
   }) {
     if (!mounted) return;
     final needsDim = alternates.length >= 2;
@@ -358,6 +369,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       onAlternateSelected: onAlternateSelected,
       showDismissBarrier: showDismissBarrier,
       enableFocusNavigation: enableFocusNavigation,
+      orientation: orientation,
     );
     _alternateOwner = owner;
     _syncEntry();
@@ -483,6 +495,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         isUpperCase: alternate.isUpperCase,
         enableFocusNavigation: alternate.enableFocusNavigation,
         onAlternateSelected: alternate.onAlternateSelected ?? selectDefault,
+        orientation: alternate.orientation,
       );
       final highlight =
           owner != null && alternate.theme.popup?.highlightSourceKey == true
@@ -685,6 +698,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     this.showPressPopups = true,
     this.showKeyHints = true,
     this.showKeyCaptions = true,
+    this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     this.enableFocusNavigation = false,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.pressPopupBuilder,
@@ -716,6 +730,9 @@ class LayeredKeyboardHost extends StatelessWidget {
   /// Whether keys show [KeyBinding.caption].
   final bool showKeyCaptions;
 
+  /// How alternates popups arrange their options by default.
+  final AlternatePopupOrientation alternatePopupOrientation;
+
   /// Whether keys can take focus, for remotes and D-pads.
   final bool enableFocusNavigation;
 
@@ -741,6 +758,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     showPressPopups: showPressPopups,
     showKeyHints: showKeyHints,
     showKeyCaptions: showKeyCaptions,
+    alternatePopupOrientation: alternatePopupOrientation,
     enableFocusNavigation: enableFocusNavigation,
     longPressDuration: longPressDuration,
     pressPopupBuilder: pressPopupBuilder,

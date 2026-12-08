@@ -8,6 +8,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../layout/layout_geometry_cache.dart';
+import '../models/key_alternate.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
 import '../popup/popup_overlay_manager.dart';
@@ -57,6 +58,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.showPressPopups = true,
     this.showKeyHints = true,
     this.showKeyCaptions = true,
+    this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     this.dimOnAlternatePopup = true,
     this.enableSpacebarTrackpad = true,
     this.enableKeyPressAnimation = false,
@@ -133,6 +135,14 @@ class LayeredKeyboard extends StatefulWidget {
   /// Whether `KeyBinding.caption` is drawn under key labels, where a key
   /// has room for it.
   final bool showKeyCaptions;
+
+  /// How alternates popups arrange their options.
+  ///
+  /// [AlternatePopupOrientation.horizontal] is the default row grid.
+  /// [AlternatePopupOrientation.vertical] stacks them in a column that opens
+  /// above the key, or below when there is no room. A key's own
+  /// `alternatePopupOrientation` overrides it.
+  final AlternatePopupOrientation alternatePopupOrientation;
 
   /// Whether the keyboard darkens while an alternates popup is open.
   ///
@@ -737,6 +747,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         spacebarLabel: widget.spacebarLabel,
                         showKeyHints: widget.showKeyHints,
                         showKeyCaptions: widget.showKeyCaptions,
+                        alternatePopupOrientation:
+                            widget.alternatePopupOrientation,
                         child: PopupOverlayManager(
                           key: _popupManagerKey,
                           controller: widget.controller,
