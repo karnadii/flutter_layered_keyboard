@@ -400,6 +400,43 @@ Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
 leaves empty space. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
 `mapBindings` to derive one keymap from another.
 
+## Alternates
+
+A key offers alternates with `alternates`. A long press opens them in a popup,
+and the finger slides to one and lifts to choose it:
+
+```dart
+KeyBinding.char(
+  'e',
+  alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
+)
+```
+
+An alternate can run any `KeyboardAction`, not only a character, so a host can
+build a layout-switch key from the same popup.
+
+The popup is a row grid above the key by default.
+`LayeredKeyboard.alternatePopupOrientation` turns it into a single column, and
+`KeyBinding.alternatePopupOrientation` overrides that for one key:
+
+```dart
+LayeredKeyboard(
+  controller: keyboard,
+  alternatePopupOrientation: AlternatePopupOrientation.vertical,
+);
+```
+
+A vertical popup opens above the key with the first alternate nearest it, and
+flips below when there is no room above. It stays inside the screen and keeps
+selecting by physical position in right-to-left apps, like the horizontal one.
+
+On a key with alternates, sliding down past the touch threshold previews the
+first alternate on the key and in the press preview. Lifting types it, and
+sliding back up cancels to the key. `LayeredKeyboard.enableAlternateSlide` is on
+by default and turns it off. Backspace, spacebar, hold-tap and momentary layer
+keys keep their own gestures. With Shift on, a single-character alternate is
+uppercased, as in the popup.
+
 ## Layouts
 
 A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`,
@@ -472,6 +509,45 @@ A slot without a binding is empty space. `KeyboardKeymap.bodyUnits` is the
 height of the tallest layout, in row units, pinned rows included.
 `LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
 resizes; `LayeredKeyboard.bodyUnits` overrides it.
+
+### Shaped keys
+
+A `KeySlot` can carry an outline other than a rectangle. The shape is geometry,
+so every layer that uses the layout shares it, and it decides how the key is
+painted, where it is touched and where its popups anchor.
+
+```dart
+const faceButtons = KeyboardLayout(
+  'gamepad',
+  GridNode(
+    columns: 3,
+    rows: 3,
+    cells: [
+      GridCell(
+        node: KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        column: 1,
+        row: 0,
+      ),
+      GridCell(
+        node: KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        column: 0,
+        row: 1,
+      ),
+    ],
+  ),
+);
+```
+
+`KeyShape.roundedRectangle(radius: ...)` takes a fraction of the shorter side,
+`KeyShape.ellipse()` fits the keycap, `KeyShape.stadium()` rounds the ends and
+`KeyShape.custom(builder)` draws any path inside the keycap. Without a shape a
+key is a plain rectangle.
+
+A plain rectangle keeps its whole cell tappable. For a shaped key,
+`LayeredKeyboard.shapeHitPolicy` decides what a touch in the cell but outside
+the outline does: `KeyShapeHitPolicy.nearest` (the default) gives it to the
+nearest key, and `KeyShapeHitPolicy.none` drops it. `KeyboardLayer.rows` builds
+rectangles only; use a layout tree for shapes.
 
 ### Pinned rows
 
@@ -724,12 +800,15 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | ----------------------- | ------------------------------------------------ |
 | `bodyUnits`             | Pin the key area to a height in layout units     |
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
+| `shapeHitPolicy`       | Where a touch outside a shaped key goes          |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
 | `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers |
 | `semanticLabelBuilder`  | Your own spoken key names                        |
 | `revealCursor`          | Whether typing scrolls the field to the cursor   |
 | `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion` |
 | `dimOnAlternatePopup`   | Whether alternates dim the keyboard              |
+| `alternatePopupOrientation` | Row grid or column for alternates popups    |
+| `enableAlternateSlide`  | Slide down on a key to type its first alternate   |
 
 ## Limitations
 

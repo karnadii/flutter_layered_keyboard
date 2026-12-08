@@ -1,6 +1,8 @@
-import 'dart:ui' show Path, Rect;
+import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
+
+import 'key_shape.dart';
 
 /// Where one key is, once a keyboard layout is resolved.
 ///
@@ -24,13 +26,16 @@ class KeyGeometry {
   /// The painted key, inside [hitBounds] by half a gap on each side.
   final Rect keycap;
 
-  /// The outline to draw, for a key that is not a plain rectangle.
+  /// The outline to draw and touch, for a key that is not a plain rectangle.
   ///
-  /// Null means [keycap] is enough. L-shaped keys such as an ISO Enter will set
-  /// it; today nothing does.
-  final Path? shape;
+  /// Null means [keycap] is enough. A plain rectangle keeps the whole
+  /// [hitBounds] tappable; any other shape is touched through its outline.
+  final KeyShape? shape;
 
-  /// Where press and alternates popups attach. Defaults to [keycap].
+  /// Where press and alternates popups attach.
+  ///
+  /// Defaults to [keycap]. A shaped key is anchored to the bounds of its
+  /// outline instead, so a popup does not float over empty space.
   final Rect anchor;
 
   /// The position of the key in reading order, starting at zero.

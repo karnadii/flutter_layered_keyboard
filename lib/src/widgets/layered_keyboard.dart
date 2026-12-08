@@ -7,7 +7,9 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
+import '../layout/key_shape.dart';
 import '../layout/layout_geometry_cache.dart';
+import '../models/key_alternate.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/layered_keyboard_event.dart';
 import '../popup/popup_overlay_manager.dart';
@@ -57,10 +59,13 @@ class LayeredKeyboard extends StatefulWidget {
     this.showPressPopups = true,
     this.showKeyHints = true,
     this.showKeyCaptions = true,
+    this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     this.dimOnAlternatePopup = true,
+    this.enableAlternateSlide = true,
     this.enableSpacebarTrackpad = true,
     this.enableKeyPressAnimation = false,
     this.enableFocusNavigation = false,
+    this.shapeHitPolicy = KeyShapeHitPolicy.nearest,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.textInputAction,
     this.textInputActionLabel,
@@ -134,10 +139,27 @@ class LayeredKeyboard extends StatefulWidget {
   /// has room for it.
   final bool showKeyCaptions;
 
+  /// How alternates popups arrange their options.
+  ///
+  /// [AlternatePopupOrientation.horizontal] is the default row grid.
+  /// [AlternatePopupOrientation.vertical] stacks them in a column that opens
+  /// above the key, or below when there is no room. A key's own
+  /// `alternatePopupOrientation` overrides it.
+  final AlternatePopupOrientation alternatePopupOrientation;
+
   /// Whether the keyboard darkens while an alternates popup is open.
   ///
   /// With false, watch [LayeredKeyboardController.shouldDim] to draw your own.
   final bool dimOnAlternatePopup;
+
+  /// Whether sliding down on a key with alternates previews and types its
+  /// first alternate.
+  ///
+  /// It is on by default: it needs a deliberate downward slide and only
+  /// applies to keys that already offer alternates, so ordinary taps and keys
+  /// without alternates are unchanged. Backspace, spacebar, hold-tap and
+  /// momentary layer keys keep their own gestures either way.
+  final bool enableAlternateSlide;
 
   /// Whether sliding along the spacebar moves the cursor.
   final bool enableSpacebarTrackpad;
@@ -147,6 +169,15 @@ class LayeredKeyboard extends StatefulWidget {
 
   /// Whether keys can take focus, for remotes and D-pads.
   final bool enableFocusNavigation;
+
+  /// What a touch does when it is in a key's cell but outside its shape.
+  ///
+  /// A key without a shape is a plain rectangle that keeps its whole cell
+  /// tappable. This applies to keys with a shape such as a circle or an
+  /// L-shaped path. The default goes to the nearest key, which keeps the gaps
+  /// between keys responsive; [KeyShapeHitPolicy.none] makes the touch do
+  /// nothing instead.
+  final KeyShapeHitPolicy shapeHitPolicy;
 
   /// How long a key must be held to count as a long press.
   final Duration longPressDuration;
@@ -684,6 +715,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                       stripControllerFor: _stripController,
                                       definitions: definitions,
                                       keyBuilder: widget.keyBuilder,
+                                      hitPolicy: widget.shapeHitPolicy,
                                     ),
                                   ),
                                 ),
@@ -712,6 +744,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                     stripControllerFor: _stripController,
                                     definitions: definitions,
                                     keyBuilder: widget.keyBuilder,
+                                    hitPolicy: widget.shapeHitPolicy,
                                   ),
                               ],
                             ),
@@ -770,6 +803,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         pressedKeys: widget.controller.pressedKeys,
                         semanticLabelBuilder: widget.semanticLabelBuilder,
                         enableSpacebarTrackpad: widget.enableSpacebarTrackpad,
+                        enableAlternateSlide: widget.enableAlternateSlide,
                         enableKeyPressAnimation: widget.enableKeyPressAnimation,
                         longPressDuration: widget.longPressDuration,
                         keyPressOwner: _keyPressOwner,
@@ -778,6 +812,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         spacebarLabel: widget.spacebarLabel,
                         showKeyHints: widget.showKeyHints,
                         showKeyCaptions: widget.showKeyCaptions,
+                        alternatePopupOrientation:
+                            widget.alternatePopupOrientation,
                         child: PopupOverlayManager(
                           key: _popupManagerKey,
                           controller: widget.controller,

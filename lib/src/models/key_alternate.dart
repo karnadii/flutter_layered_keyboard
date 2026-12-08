@@ -48,6 +48,19 @@ String resolveAlternateSemanticLabel(
   return raw;
 }
 
+/// How a long-press alternates popup arranges its choices.
+enum AlternatePopupOrientation {
+  /// One row above the key, wrapping into more rows when the screen is
+  /// narrow.
+  horizontal,
+
+  /// One column above the key, or below it when there is no room above.
+  ///
+  /// The choice nearest the key is the first alternate unless the popup is
+  /// given another pivot.
+  vertical,
+}
+
 /// One choice offered by a long press on a key.
 ///
 /// ```dart

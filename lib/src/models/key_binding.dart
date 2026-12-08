@@ -100,6 +100,7 @@ class KeyBinding implements RowItem {
     this.showLongPressSemantics,
     this.releaseWithoutMovingTypesKey = false,
     this.enableBackspaceWordSwipe = true,
+    this.alternatePopupOrientation,
     this.id,
   });
 
@@ -125,7 +126,8 @@ class KeyBinding implements RowItem {
       showPressPopup = null,
       showLongPressSemantics = null,
       releaseWithoutMovingTypesKey = false,
-      enableBackspaceWordSwipe = true;
+      enableBackspaceWordSwipe = true,
+      alternatePopupOrientation = null;
 
   /// Creates a blank key that does nothing (`&none`).
   const KeyBinding.noop()
@@ -147,6 +149,7 @@ class KeyBinding implements RowItem {
       showLongPressSemantics = null,
       releaseWithoutMovingTypesKey = false,
       enableBackspaceWordSwipe = true,
+      alternatePopupOrientation = null,
       id = null;
 
   /// Creates a Shift key.
@@ -169,6 +172,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = const KeyId('shift');
 
   /// Creates a Backspace key.
@@ -191,6 +195,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = const KeyId('backspace');
 
   /// Creates an Enter key.
@@ -213,6 +218,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = const KeyId('enter');
 
   /// Creates a spacebar.
@@ -235,6 +241,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = const KeyId('space');
 
   /// Creates a key that types [value].
@@ -249,6 +256,7 @@ class KeyBinding implements RowItem {
     String? shifted,
     String? hintLabel,
     this.alternates = const [],
+    this.alternatePopupOrientation,
     this.role,
     this.themeOverride,
     this.semanticLabel,
@@ -289,6 +297,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = null;
 
   /// Creates a key that shows [layerName] while held (`&mo`).
@@ -313,6 +322,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = null;
 
   /// Creates a key that turns [layerName] on and off (`&tog`).
@@ -337,6 +347,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = null;
 
   /// Creates a key that shows [layerName] for one key press (`&sl`).
@@ -361,6 +372,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = null;
 
   /// Creates a key that runs [tap] when tapped and [hold] when held, like
@@ -391,6 +403,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = null;
 
   /// Creates a Ctrl, Alt, Meta or Shift key.
@@ -414,6 +427,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = null;
 
   /// Creates a key that types all of [value].
@@ -438,6 +452,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = null;
 
   /// Creates a key that runs [actions] in order.
@@ -461,6 +476,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
+       alternatePopupOrientation = null,
        id = null;
 
   /// What the key does.
@@ -483,6 +499,13 @@ class KeyBinding implements RowItem {
   ///
   /// The finger slides to one of them and lifts to choose it.
   final List<KeyAlternate> alternates;
+
+  /// Arranges this key's alternates popup as a row or a column.
+  ///
+  /// Null uses the keyboard's `LayeredKeyboard.alternatePopupOrientation`,
+  /// which is horizontal by default. A key's own theme override is not
+  /// involved: this is a field of the binding.
+  final AlternatePopupOrientation? alternatePopupOrientation;
 
   /// What screen readers say, in place of the label derived from [action].
   final String? semanticLabel;
@@ -644,6 +667,7 @@ class KeyBinding implements RowItem {
     IconData? activeIcon,
     KeyboardTheme? themeOverride,
     List<KeyAlternate>? alternates,
+    AlternatePopupOrientation? alternatePopupOrientation,
     String? semanticLabel,
     KeyRole? role,
     String? shiftedLabel,
@@ -665,6 +689,8 @@ class KeyBinding implements RowItem {
       activeIcon: activeIcon ?? this.activeIcon,
       themeOverride: themeOverride ?? this.themeOverride,
       alternates: alternates ?? this.alternates,
+      alternatePopupOrientation:
+          alternatePopupOrientation ?? this.alternatePopupOrientation,
       semanticLabel: semanticLabel ?? this.semanticLabel,
       role: role ?? this.role,
       shiftedLabel: shiftedLabel ?? this.shiftedLabel,
@@ -705,6 +731,7 @@ class KeyBinding implements RowItem {
           other.showLongPressSemantics == showLongPressSemantics &&
           other.releaseWithoutMovingTypesKey == releaseWithoutMovingTypesKey &&
           other.enableBackspaceWordSwipe == enableBackspaceWordSwipe &&
+          other.alternatePopupOrientation == alternatePopupOrientation &&
           other.id == id &&
           _alternatesEqual(other.alternates);
 
@@ -735,6 +762,7 @@ class KeyBinding implements RowItem {
     showLongPressSemantics,
     releaseWithoutMovingTypesKey,
     enableBackspaceWordSwipe,
+    alternatePopupOrientation,
     id,
     Object.hashAll(alternates),
   );

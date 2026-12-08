@@ -56,6 +56,7 @@ class KeyGestureHandler extends StatefulWidget {
     required this.builder,
     this.isPressedOverride,
     this.keycapMargin = EdgeInsets.zero,
+    this.anchorRect,
   });
 
   /// The key definition describing action, label, and alternates.
@@ -70,8 +71,9 @@ class KeyGestureHandler extends StatefulWidget {
   /// Scale factor from the keyboard for responsive sizing.
   final double scaleFactor;
 
-  /// Called when the press popup should be shown.
-  final VoidCallback? onPressPopupShow;
+  /// Called when the press popup should be shown, with the alternate to
+  /// preview or null for the key itself.
+  final ValueChanged<KeyAlternate?>? onPressPopupShow;
 
   /// Called when the press popup should be removed.
   final VoidCallback? onPressPopupRemove;
@@ -86,6 +88,12 @@ class KeyGestureHandler extends StatefulWidget {
   /// bounds so popups anchor to the visible keycap while keeping edge-to-edge
   /// hit-testing across the whole cell.
   final EdgeInsets keycapMargin;
+
+  /// The part of the cell that popups anchor to, in this handler's coordinates.
+  ///
+  /// Null anchors to the keycap inset by [keycapMargin]. A shaped key passes
+  /// the bounds of its outline, so a popup does not float over empty space.
+  final Rect? anchorRect;
 
   @override
   State<KeyGestureHandler> createState() => _KeyGestureHandlerState();
@@ -193,6 +201,10 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   Rect? get keycapGlobalRect {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    final anchor = widget.anchorRect;
+    if (anchor != null) {
+      return renderObject.localToGlobal(anchor.topLeft) & anchor.size;
+    }
     final margin = widget.keycapMargin;
     final topLeft = renderObject.localToGlobal(Offset(margin.left, margin.top));
     return topLeft &
@@ -206,6 +218,10 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   Offset? keycapLocalPosition(Offset globalPosition) {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox) return null;
+    final anchor = widget.anchorRect;
+    if (anchor != null) {
+      return renderObject.globalToLocal(globalPosition) - anchor.topLeft;
+    }
     final margin = widget.keycapMargin;
     return renderObject.globalToLocal(globalPosition) -
         Offset(margin.left, margin.top);
@@ -219,6 +235,9 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   bool get enableSpacebarTrackpad => _scope?.enableSpacebarTrackpad ?? true;
 
   @override
+  bool get enableAlternateSlide => _scope?.enableAlternateSlide ?? true;
+
+  @override
   KeyboardFeedback get feedback => _scope?.feedback ?? KeyboardFeedback.none;
 
   @override
@@ -228,7 +247,12 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   bool get enableFocusNavigation => _scope?.enableFocusNavigation ?? false;
 
   @override
-  void showPressPopup() => widget.onPressPopupShow?.call();
+  AlternatePopupOrientation get alternatePopupOrientation =>
+      _scope?.alternatePopupOrientation ?? AlternatePopupOrientation.horizontal;
+
+  @override
+  void showPressPopup({KeyAlternate? alternate}) =>
+      widget.onPressPopupShow?.call(alternate);
 
   @override
   void removePressPopup() => widget.onPressPopupRemove?.call();
@@ -244,6 +268,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
     required double scaleFactor,
     required bool isUpperCase,
     required bool enableFocusNavigation,
+    required AlternatePopupOrientation orientation,
   }) {
     PopupOverlayController.maybeOf(context)?.showAlternatePopup(
       owner: owner,
@@ -255,6 +280,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       scaleFactor: scaleFactor,
       isUpperCase: isUpperCase,
       enableFocusNavigation: enableFocusNavigation,
+      orientation: orientation,
     );
   }
 

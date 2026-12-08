@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 
 import '../models/key_id.dart';
+import 'key_shape.dart';
 
 /// One node of a keyboard layout tree.
 ///
@@ -23,23 +24,32 @@ sealed class LayoutNode {
 
 /// A key of the layout, identified by [id].
 final class KeySlot extends LayoutNode {
-  /// Creates a slot for the key [id].
-  const KeySlot(this.id);
+  /// Creates a slot for the key [id], with an optional [shape].
+  const KeySlot(this.id, {this.shape});
 
   /// The key this slot shows.
   final KeyId id;
+
+  /// The outline of the key, or null for a plain rectangle.
+  ///
+  /// The shape is geometry, so it follows the slot through every layer that
+  /// uses this layout. It decides how the key is painted and where it is
+  /// touched.
+  final KeyShape? shape;
 
   @override
   double get intrinsicUnits => 1;
 
   @override
-  bool operator ==(Object other) => other is KeySlot && other.id == id;
+  bool operator ==(Object other) =>
+      other is KeySlot && other.id == id && other.shape == shape;
 
   @override
-  int get hashCode => id.hashCode;
+  int get hashCode => Object.hash(id, shape);
 
   @override
-  String toString() => 'KeySlot(${id.value})';
+  String toString() =>
+      shape == null ? 'KeySlot(${id.value})' : 'KeySlot(${id.value}, $shape)';
 }
 
 /// Empty space in a layout.

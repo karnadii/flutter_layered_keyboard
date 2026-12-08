@@ -36,6 +36,7 @@ export 'src/keymaps/programmer_keymap.dart';
 export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
 export 'src/layout/key_geometry.dart';
+export 'src/layout/key_shape.dart';
 export 'src/layout/keyboard_layout.dart';
 export 'src/layout/layout_node.dart';
 export 'src/models/conditional_layer.dart';
