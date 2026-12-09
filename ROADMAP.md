@@ -48,8 +48,11 @@ In 0.3.0-dev.1:
 
 ## Wanted
 
-- Touch regions: trackpad, joystick, pointing stick and D-pad, for remote
-  controls, mouse input, arrow navigation and gamepad-style keyboards.
+- Device emulation: keys and regions that behave like a real keyboard,
+  mouse, touchpad, pointing stick and gamepad, so a phone can stand in for
+  them. See [doc/design/device_emulation.md](doc/design/device_emulation.md).
+- A pure Dart HID package and transports (Bluetooth, USB gadget, network
+  bridge) that send that output to a real computer as HID reports.
 - Suggestions and autocorrect, from the host app or built in.
 - Voice to text.
 - Key press sounds and background images.
@@ -75,18 +78,23 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.4**         | Touch regions and the region event channel         | L      | API shape, event rates                 | free-position node         |
-|                 | Trackpad, joystick, pointing stick, D-pad regions  | M      | Feel on real devices                   | regions                    |
-|                 | Radial action menu                                 | S–M    | Discoverability                        | regions                    |
-|                 | Gamepad-style demo layouts in the example          | M      |                                        | regions, shaped keys       |
-|                 | Suggestion strip with provider interface           | M      | Async races                            | composer                   |
-|                 | Panel stack (host for emoji and others)            | M      | Focus and text hand-off                | layout tree                |
+| **0.4**         | Device emulation core and device keys              | M+M    | Press semantics across layers          | regions, layers            |
+|                 | Region rework and gamepad regions                  | M–L+M  | Engine state outliving touches         | emulation core             |
+|                 | Touchpad emulation (mouse, scroll, multi-touch)    | M–L    | Feel of taps and scrolling             | region rework              |
+|                 | Pointing stick emulation                           | M      | Transfer curve on a touchscreen        | region rework              |
 | **0.5+**        | Background image                                   | S      | Contrast, blur cost                    |                            |
 |                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
 |                 | Emoji panel and data package                       | L      | Data size, search, rendering           | panels                     |
 |                 | Voice input companion package                      | M      | Permissions, platform gaps             | text target, composing     |
 |                 | Autocorrect policy with undo                       | M      | Bad corrections are worse than none    | composer, strip            |
-| **Later**       | A correction engine and dictionaries               | XL     | Quality, size, licences, each language | autocorrect                |
+| **Later**       | HID package (pure Dart, sibling package)           | L      | Descriptors on real OS HID stacks      | device emulation           |
+|                 | Android Bluetooth HID transport                    | M–L    | OEM stacks, macOS pairing              | HID package                |
+|                 | Linux USB gadget transport                         | M      | `f_hid` Get_Report limits              | HID package                |
+|                 | Network bridge and reference receiver              | L      | Security, virtual gamepads per OS      | HID package                |
+|                 | BLE-to-USB-HID dongle firmware (for iOS)           | M      | Hardware support burden                | HID package                |
+|                 | Precision Touchpad descriptors, rumble (PID)       | M each | OS acceptance                          | HID package, a transport   |
+|                 | US-layout character bridge for device output       | S      | Host layout mismatch                   | device emulation           |
+|                 | A correction engine and dictionaries               | XL     | Quality, size, licences, each language | autocorrect                |
 |                 | GIF and sticker panels (host supplies the service) | M      | Third-party terms                      | panels                     |
 |                 | Kaomoji and clipboard panels                       | S each |                                        | panels                     |
 | **Deferred**    | Glide typing                                       | XL     | Needs a decoder                        | engine                     |
@@ -110,27 +118,18 @@ come:
 - One-handed, floating and split modes are transforms of the resolved geometry,
   not extra models.
 
-### Touch regions
+### Device emulation
 
-A region slot is a non-key area placed by the layout, which may sit over keys
-(a pointing stick between G, H and B). It reports through the controller:
+The touch regions merged for 0.4 (trackpad, joystick, pointing stick, D-pad,
+radial menu) are being reworked so that keys and regions emulate real
+devices: a keyboard, a mouse, a touchpad, a pointing stick and a gamepad.
+Apps read the state of these devices instead of region events. A later HID
+package and its transports turn that state into HID reports, so a phone can
+stand in for a gamepad, or for a broken keyboard or touchpad, over
+Bluetooth, USB or the local network.
 
-- **Trackpad:** relative movement, taps and clicks, two-finger scrolling. For
-  remote control and mouse input.
-- **Joystick:** a vector from the centre, with a dead zone and spring back. A
-  small one between keys is a pointing stick, like a ThinkPad's: holding it
-  dims the keys and shows a round arrow pad around the finger, and holding a
-  direction repeats its arrow, faster the further the finger moves.
-- **Radial menu:** a flick from a region or key opens an arc of actions (for
-  example reload, files, settings) chosen by sliding to one.
-- **Arrow navigation and D-pad:** sends the existing arrow actions, repeating by
-  distance, so text fields and focus traversal work without host code.
-- **Custom:** a builder for anything else.
-
-Trackpad and joystick output goes to the host as typed region events, since a
-text field cannot use it. A gamepad-style demo with four layouts (offset
-sticks, symmetric sticks, a handheld and twin trackpads) shows shaped keys,
-free positions and regions together.
+The agreed design, its phases and the HID and transport notes for later are
+in [doc/design/device_emulation.md](doc/design/device_emulation.md).
 
 ### Alternates
 
