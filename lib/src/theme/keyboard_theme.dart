@@ -235,7 +235,7 @@ class KeyboardFocusTheme {
       Object.hash(keyColor, highlightColor, border, scale, textStyle);
 }
 
-/// Theme for region surfaces such as a trackpad.
+/// Theme for region surfaces such as a touchpad.
 ///
 /// A region is a non-key touch area of the layout. Unset fields take their
 /// value from the key theme: see [KeyboardTheme.effectiveRegion].
@@ -855,7 +855,7 @@ class KeyboardTheme {
   /// Focus styling (remote/D-pad navigation).
   final KeyboardFocusTheme? focus;
 
-  /// Region surface styling, such as a trackpad.
+  /// Region surface styling, such as a touchpad.
   final KeyboardRegionTheme? region;
 
   /// Suggestion strip styling, shown in the toolbar slot while a word is

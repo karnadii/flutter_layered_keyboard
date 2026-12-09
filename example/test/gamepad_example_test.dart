@@ -125,7 +125,10 @@ void main() {
   });
 
   test('every style drives the emulated gamepad', () {
-    final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+    final devices = EmulatedDevices(
+      mouse: const EmulatedMouseConfig(),
+      gamepad: const EmulatedGamepadConfig(),
+    );
     addTearDown(devices.dispose);
     for (final style in GamepadStyle.values) {
       final controller = LayeredKeyboardController(

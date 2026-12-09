@@ -14,8 +14,8 @@ enum GamepadStyle {
   /// A wide pad with a screen gap between the two control sides.
   handheld('Handheld'),
 
-  /// Two trackpads under small sticks, with a radial edit menu.
-  twinTrackpads('Twin trackpads');
+  /// Two touchpads under small sticks, with a radial edit menu.
+  twinTouchpads('Twin touchpads');
 
   const GamepadStyle(this.label);
 
@@ -27,7 +27,7 @@ enum GamepadStyle {
     offsetSticks => _offsetKeymap,
     symmetricSticks => _symmetricKeymap,
     handheld => _handheldKeymap,
-    twinTrackpads => _twinTrackpadKeymap,
+    twinTouchpads => _twinTouchpadKeymap,
   };
 
   /// The layout of this style.
@@ -35,7 +35,7 @@ enum GamepadStyle {
     offsetSticks => _offsetLayout,
     symmetricSticks => _symmetricLayout,
     handheld => _handheldLayout,
-    twinTrackpads => _twinTrackpadLayout,
+    twinTouchpads => _twinTouchpadLayout,
   };
 
   /// The width to height ratio of this style's canvas.
@@ -133,7 +133,7 @@ final _offsetLayout = KeyboardLayout(
 );
 
 /// A symmetric pad: D-pad and numbered buttons above, two sticks below and a
-/// wide trackpad in the top middle.
+/// wide touchpad in the top middle.
 final _symmetricLayout = KeyboardLayout(
   'symmetricSticks',
   CanvasNode(
@@ -144,9 +144,9 @@ final _symmetricLayout = KeyboardLayout(
       _pill('r1', 8.4, 0.2, width: 3.2, height: 0.7),
       // D-pad upper left.
       _region('dpad', x: 0.6, y: 1.1, width: 2.8, height: 2.8),
-      // Trackpad across the top middle.
+      // Touchpad across the top middle.
       _region(
-        'trackpad',
+        'touchpad',
         x: 3.9,
         y: 1.1,
         width: 4.0,
@@ -208,10 +208,10 @@ final _handheldLayout = KeyboardLayout(
   ),
 );
 
-/// Twin trackpads: small sticks above two trackpads, a D-pad and face buttons
+/// Twin touchpads: small sticks above two touchpads, a D-pad and face buttons
 /// at the top, and a radial edit menu between the sticks.
-final _twinTrackpadLayout = KeyboardLayout(
-  'twinTrackpads',
+final _twinTouchpadLayout = KeyboardLayout(
+  'twinTouchpads',
   CanvasNode(
     width: 12,
     height: 8,
@@ -222,7 +222,7 @@ final _twinTrackpadLayout = KeyboardLayout(
       _button('x', 7.9, 1.5, size: 1.1),
       _button('b', 10.0, 1.5, size: 1.1),
       _button('a', 8.9, 2.6, size: 1.1),
-      // Small sticks above the trackpads.
+      // Small sticks above the touchpads.
       _stick('leftStick', 1.8, 3.4, size: 1.8),
       _stick('rightStick', 7.8, 3.9, size: 1.8),
       // Edit menu between the sticks.
@@ -234,9 +234,9 @@ final _twinTrackpadLayout = KeyboardLayout(
         height: 1.8,
         shape: const KeyShape.roundedRectangle(radius: 0.2),
       ),
-      // Twin trackpads in the lower half.
+      // Twin touchpads in the lower half.
       _region(
-        'leftTrackpad',
+        'leftTouchpad',
         x: 0.6,
         y: 5.6,
         width: 4.8,
@@ -244,7 +244,7 @@ final _twinTrackpadLayout = KeyboardLayout(
         shape: const KeyShape.roundedRectangle(radius: 0.12),
       ),
       _region(
-        'rightTrackpad',
+        'rightTouchpad',
         x: 6.6,
         y: 5.8,
         width: 4.8,
@@ -344,7 +344,7 @@ final _symmetricKeymap = _keymap(
   },
   regions: {
     'dpad': _hatDPad,
-    'trackpad': const TrackpadRegion(semanticLabel: 'Touch pad'),
+    'touchpad': const TouchpadRegion(semanticLabel: 'Touch pad'),
     'leftStick': const JoystickRegion(
       output: StickOutput.leftStick(),
       semanticLabel: 'Left stick',
@@ -377,9 +377,9 @@ final _handheldKeymap = _keymap(
   },
 );
 
-final _twinTrackpadKeymap = _keymap(
-  GamepadStyle.twinTrackpads,
-  _twinTrackpadLayout,
+final _twinTouchpadKeymap = _keymap(
+  GamepadStyle.twinTouchpads,
+  _twinTouchpadLayout,
   keys: _padKeys,
   regions: {
     'dpad': _hatDPad,
@@ -391,8 +391,8 @@ final _twinTrackpadKeymap = _keymap(
       output: StickOutput.rightStick(),
       semanticLabel: 'Right stick',
     ),
-    'leftTrackpad': const TrackpadRegion(semanticLabel: 'Left trackpad'),
-    'rightTrackpad': const TrackpadRegion(semanticLabel: 'Right trackpad'),
+    'leftTouchpad': const TouchpadRegion(semanticLabel: 'Left touchpad'),
+    'rightTouchpad': const TouchpadRegion(semanticLabel: 'Right touchpad'),
     'radial': const RadialMenuRegion(
       semanticLabel: 'Edit actions',
       items: [

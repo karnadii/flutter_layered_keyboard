@@ -212,15 +212,15 @@ KeyboardKeymap _canvasGamepadKeymap() => KeyboardKeymap(
   },
 );
 
-const _trackpadRegionLayout = KeyboardLayout(
-  'trackpad-region',
+const _touchpadRegionLayout = KeyboardLayout(
+  'touchpad-region',
   CanvasNode(
     width: 8,
     height: 4,
     children: [
-      // A large trackpad on the left.
+      // A large touchpad on the left.
       PlacedChild(
-        RegionSlot('trackpad', shape: KeyShape.roundedRectangle(radius: 0.08)),
+        RegionSlot('touchpad', shape: KeyShape.roundedRectangle(radius: 0.08)),
         x: 0.4,
         y: 0.4,
         width: 4.4,
@@ -259,14 +259,14 @@ const _trackpadRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _trackpadRegionKeymap() => const KeyboardKeymap(
-  name: 'trackpad-region',
+KeyboardKeymap _touchpadRegionKeymap() => const KeyboardKeymap(
+  name: 'touchpad-region',
   defaultLayerName: 'default',
-  layouts: {'trackpad-region': _trackpadRegionLayout},
+  layouts: {'touchpad-region': _touchpadRegionLayout},
   layers: {
     'default': KeyboardLayer(
       name: 'default',
-      layoutId: 'trackpad-region',
+      layoutId: 'touchpad-region',
       bindings: {
         KeyId('up'): KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
         KeyId('left'): KeyBinding(
@@ -282,7 +282,7 @@ KeyboardKeymap _trackpadRegionKeymap() => const KeyboardKeymap(
           label: '↓',
         ),
       },
-      regions: {'trackpad': TrackpadRegion()},
+      regions: {'touchpad': TouchpadRegion()},
     ),
   },
 );
@@ -743,9 +743,12 @@ void main() {
     );
   });
 
-  testWidgets('trackpad region golden', (tester) async {
+  testWidgets('touchpad region golden', (tester) async {
+    final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+    addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
-      keymap: _trackpadRegionKeymap(),
+      keymap: _touchpadRegionKeymap(),
+      devices: devices,
     );
     await pumpKeyboard(
       tester,
@@ -755,7 +758,7 @@ void main() {
     );
     await expectLater(
       find.byType(LayeredKeyboard),
-      matchesGoldenFile('../goldens/layered_keyboard_trackpad_region.png'),
+      matchesGoldenFile('../goldens/layered_keyboard_touchpad_region.png'),
     );
   });
 

@@ -56,7 +56,7 @@ final class KeySlot extends LayoutNode {
 /// A non-key touch area of the layout, identified by [id].
 ///
 /// A region takes its share of the row or column like a key, but it has no
-/// label and types nothing: it is a surface for touches, such as a trackpad.
+/// label and types nothing: it is a surface for touches, such as a touchpad.
 /// The layer binds behaviour to [id] with `KeyboardLayer.regions`; a region
 /// slot without a binding is inert.
 ///
@@ -65,7 +65,7 @@ final class KeySlot extends LayoutNode {
 /// whose scrolling would compete with the region's drag.
 ///
 /// A region is not focusable: it is skipped by D-pad traversal, since a
-/// trackpad or joystick cannot be operated by a D-pad. It never takes focus
+/// touchpad or joystick cannot be operated by a D-pad. It never takes focus
 /// from the text field.
 final class RegionSlot extends LayoutNode {
   /// Creates a region slot for [id], with an optional [shape].

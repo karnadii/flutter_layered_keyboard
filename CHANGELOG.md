@@ -2,6 +2,12 @@
 
 ### Breaking
 
+- `TrackpadRegion` is replaced by `TouchpadRegion`, and the region event
+  channel is gone: `KeyboardRegionEvent` with its subclasses
+  (`RegionTouchStartEvent`, `RegionTouchEndEvent`, the `Trackpad*Event`s and
+  `JoystickMoveEvent`), and `LayeredKeyboardController.addRegionEventListener`,
+  `removeRegionEventListener` and `emitRegionEvent`. Regions act through the
+  emulated devices; listen to those instead.
 - `JoystickRegion` and `DPadRegion` options. `JoystickRegion(deadZone:)` is
   now `JoystickRegion(response: StickResponse(deadZone: ...))`, with
   `output`, `origin` and `isSelfCentering` besides. `DPadRegion` takes
@@ -13,6 +19,16 @@
 
 ### Added
 
+- Touchpad regions. `TouchpadRegion` drives the emulated mouse or touchpad
+  through `TouchpadMode.mouse`, `.scroll` or `.multiTouch`. Mouse mode moves
+  the pointer, taps left, right and middle with one, two and three fingers,
+  scrolls with two fingers with an axis lock, natural scrolling and optional
+  coasting, supports edge scrolling, tap-and-drag with drag lock, a clickpad
+  soft zone for right clicks, and three and four finger swipes with
+  `SwipeShortcuts.windows`, `.macos` and `.gnome` presets. Scroll mode scrolls
+  with any finger count, and multi-touch mode feeds the emulated touchpad's
+  digitizer contacts. `EmulatedMouseConfig.countsPerPixel` now applies to
+  mouse motion.
 - Gamepad and wheel regions. `JoystickRegion` shapes its vector with
   `StickResponse` and drives a gamepad stick, auxiliary axes, the hat or the
   arrows through `StickOutput`, with a floating origin and a non-centering

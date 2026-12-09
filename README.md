@@ -698,7 +698,7 @@ along with non-finite sizes and a canvas without a positive size.
 
 ### Touch regions
 
-A `RegionSlot` is a non-key touch area placed by the layout, such as a trackpad
+A `RegionSlot` is a non-key touch area placed by the layout, such as a touchpad
 on a remote control. It takes a cell like a key, may carry a `KeyShape`, and is
 bound by id in the layer with `KeyboardLayer.regions`:
 
@@ -707,7 +707,7 @@ const remoteLayout = KeyboardLayout(
   'remote',
   RowNode([
     LayoutChild.flex(KeySlot(KeyId('back')), 1),
-    LayoutChild.flex(RegionSlot('trackpad'), 3),
+    LayoutChild.flex(RegionSlot('pad'), 3),
   ]),
 );
 
@@ -715,35 +715,40 @@ final remote = KeyboardLayer(
   name: 'remote',
   layoutId: 'remote',
   bindings: {const KeyId('back'): KeyBinding.backspace()},
-  regions: const {'trackpad': TrackpadRegion(semanticLabel: 'Touch pad')},
+  regions: const {'pad': TouchpadRegion(semanticLabel: 'Touch pad')},
 );
 ```
 
 A pointer that lands on a region belongs to it: it never types a key, even when
 it slides over one, and a second finger on the same region joins the same
-sequence. The region reports through the controller, separately from key
-events:
+sequence. Regions act through the controller's emulated devices instead of
+reporting their own events.
+
+`TouchpadRegion` drives the mouse or the touchpad:
 
 ```dart
-controller.addRegionEventListener((event) {
-  switch (event) {
-    case RegionTouchStartEvent():
-      // A finger landed.
-    case RegionTouchEndEvent():
-      // The last finger left.
-    case TrackpadMoveEvent(:final delta):
-      // Move a cursor by delta.
-    case TrackpadScrollEvent(:final delta):
-      // Two fingers scrolled by delta.
-    case TrackpadTapEvent():
-    case TrackpadTwoFingerTapEvent():
-      // A click.
-  }
-});
+const pad = TouchpadRegion(
+  mode: TouchpadMode.mouse(
+    tapButtons: TouchpadTapButtons.standard,
+    scrolling: TouchpadScrolling(isNaturalScrolling: true),
+    swipes: SwipeShortcuts.macos,
+    clickpadZone: ClickpadZone(),
+  ),
+);
 ```
 
-`TrackpadMoveEvent` reports each pointer move in logical pixels, and
-`TrackpadScrollEvent` the movement of two fingers' centroid.
+Mouse mode moves the pointer with one finger, taps left, right and middle with
+one, two and three fingers, scrolls with two, and recognises three and four
+finger swipes. `sensitivity`, `acceleration`, `tapTimeout`, `tapSlop`,
+`landingGrace`, `enableTapAndDrag` and `enableDragLock` tune it, and
+`edgeScrolling` adds one-finger edge scrolling. `TouchpadMode.scroll()` scrolls
+with any finger count and never moves the pointer; `TouchpadMode.multiTouch()`
+feeds an emulated touchpad's contacts instead. Mouse and scroll mode need an
+`EmulatedMouseConfig`, multi-touch mode an `EmulatedTouchpadConfig`, and a
+keymap validates that.
+
+`SwipeShortcuts.none`, `.windows`, `.macos` and `.gnome` preset the three and
+four finger actions; "left" means the fingers moved left.
 
 A region can be a joystick instead, which shapes a vector from its centre and
 can drive a gamepad:
@@ -757,14 +762,11 @@ regions: const {
 },
 ```
 
-`JoystickMoveEvent.vector` points from the centre to the finger, with the edge
-of the region's inscribed circle at length 1 and a length clamped to 1.
 `StickResponse` removes the dead zone before rescaling, so the vector rises
-from zero at its edge, and clamps the result to the unit circle. The vector is
-reported only when it changes, and a release sends a final zero vector before
-the end event, as the stick springs back. `origin: StickOrigin.floating` puts
-the centre at the finger's down point, and `isSelfCentering: false` keeps the
-value where the finger left it, as a throttle does.
+from zero at its edge, and clamps the result to the unit circle.
+`origin: StickOrigin.floating` puts the centre at the finger's down point, and
+`isSelfCentering: false` keeps the value where the finger left it, as a
+throttle does.
 
 `StickOutput` decides what the vector drives: `.leftStick()` and
 `.rightStick()` the gamepad sticks, `.axes(x:, y:)` auxiliary axes, `.hat()`

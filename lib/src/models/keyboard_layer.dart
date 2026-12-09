@@ -93,7 +93,7 @@ class KeyboardLayer {
   /// A region id without a binding is inert: it draws nothing and takes no
   /// touches. `KeyboardRegion.transparent()` falls through to the same region
   /// id of the next lower active layer, like a transparent key. A momentary
-  /// layer that should keep a trackpad underneath binds its region id to a
+  /// layer that should keep a touchpad underneath binds its region id to a
   /// transparent region.
   final Map<String, KeyboardRegion> regions;
 

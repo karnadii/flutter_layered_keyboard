@@ -14,8 +14,8 @@ signatures may still change while it is implemented.
   onto HID later.
 - **Later, as sibling packages in the same pub workspace:** a pure Dart HID
   package and the transport packages. These appear in ROADMAP.md only (§8).
-- **No backward compatibility.** The 0.4 region API and `KeyboardRegionEvent`
-  are replaced. 0.4.0-dev.1 is held until this lands.
+- **No backward compatibility.** The 0.4 region API is replaced.
+  0.4.0-dev.1 is held until this lands.
 
 **Target use cases:**
 - A phone app that acts as a gamepad, keyboard, mouse or touchpad for a PC,
@@ -372,7 +372,7 @@ press-token path as keys.
 - **Feedback:** a `wheelDetent` feedback fires on every whole-detent
   crossing in both modes.
 
-### TouchpadRegion (replaces TrackpadRegion)
+### TouchpadRegion
 
 **Mouse mode:**
 - **Pointer:** `countsPerPixel`. Acceleration is off by default.
@@ -430,8 +430,8 @@ PointingStickRegion(output: PointingStickOutput.arrows(
 ### Unchanged and removed
 
 - **`RadialMenuRegion`** stays an app-level control that runs actions.
-- **`KeyboardRegionEvent` is removed in phase 4,** together with the old
-  trackpad.
+- **The old region event channel is removed in phase 4,** together with the
+  old trackpad.
 
 ## 5. Layout of the code
 
@@ -467,7 +467,7 @@ PointingStickRegion(output: PointingStickOutput.arrows(
 | 2 | Controller and device keys: `devices` and `output`, lifecycle wiring to `releaseAll`, the new actions, `KeyPressSession` device semantics and press tokens, hold-tap, macros and chords, structural table including Shift, host LED indicators, feedback API change | M |
 | 3A | Region infrastructure: persistent engines keyed by (source, region), eager registration, per-finger forwarding with full contact data, non-destructive detach and hold preservation, surface rendering from engine state, example device inspector. Existing regions are ported onto it, with their events still in place | M–L |
 | 3B | Gamepad and wheel regions: Joystick (`StickOutput`), DPad, Trigger, ScrollWheel, semantics, gamepad demos switched to device state | M |
-| 4 | Touchpad: mouse, scroll and multi-touch modes, clickpad, swipe presets; `TrackpadRegion` and `KeyboardRegionEvent` removed; demo | M–L |
+| 4 | Touchpad: mouse, scroll and multi-touch modes, clickpad, swipe presets; the old trackpad and region events removed; demo | M–L |
 | 5 | TrackPoint: mouse output, curve, negative inertia, press-to-select, middle-button modes, arrow outputs; ThinkPad-style demo | M |
 | 6 | Docs, ROADMAP, CHANGELOG, release prep for 0.4.0-dev.1 | S |
 

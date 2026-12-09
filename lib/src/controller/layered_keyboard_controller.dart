@@ -12,6 +12,7 @@ import '../devices/emulated_mouse.dart';
 import '../devices/emulation_time.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import '../gestures/region_engines/region_engine_host.dart';
+import '../gestures/region_engines/touchpad_engine.dart';
 import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
@@ -21,7 +22,6 @@ import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_output.dart';
 import '../models/keyboard_region.dart';
-import '../models/keyboard_region_event.dart';
 import '../models/keyboard_repeat_config.dart';
 import '../models/layered_keyboard_event.dart';
 
@@ -177,9 +177,6 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Listeners fired on key interactions.
   final List<ValueChanged<LayeredKeyboardEvent>> _keyEventListeners = [];
 
-  /// Listeners fired on region interactions.
-  final List<ValueChanged<KeyboardRegionEvent>> _regionEventListeners = [];
-
   List<String>? _cachedActiveLayers;
   KeyboardLayer? _cachedResolvedLayer;
 
@@ -201,40 +198,22 @@ class LayeredKeyboardController extends ChangeNotifier {
     _keyEventListeners.remove(listener);
   }
 
-  /// Calls [listener] for every region event until it is removed.
-  ///
-  /// Region events are touches on a region of the layout, such as a trackpad's
-  /// movement, taps and two-finger scrolling. They are separate from key
-  /// events: a region types nothing.
-  ///
-  /// Does nothing after [dispose].
-  void addRegionEventListener(ValueChanged<KeyboardRegionEvent> listener) {
-    if (_disposed) return;
-    _regionEventListeners.add(listener);
-  }
-
-  /// Stops calling [listener].
-  void removeRegionEventListener(ValueChanged<KeyboardRegionEvent> listener) {
-    _regionEventListeners.remove(listener);
-  }
-
-  /// Reports [event] to the region event listeners.
-  ///
-  /// The keyboard's region widgets call this; a host listens instead.
-  @internal
-  void emitRegionEvent(KeyboardRegionEvent event) {
-    if (_disposed) return;
-    for (final listener in List.of(_regionEventListeners)) {
-      listener(event);
-    }
-  }
-
   /// The long-lived engines of the regions, keyed by region id.
   ///
   /// The keyboard's region widgets route their pointers here, and this
   /// controller owns their lifetime.
   @internal
   RegionEngineHost get regionEngines => _regionEngines;
+
+  /// Releases every device output held by the keyboard, keys and regions.
+  ///
+  /// The keyboard calls it when the app is paused or hidden, so nothing stays
+  /// down on the other side of the emulated connection.
+  @internal
+  void releaseAllDevices() {
+    _regionEngines.releaseAll();
+    _devices?.releaseAll();
+  }
 
   static String? _momentaryLayerNameFor(KeyBinding key) => switch (key.action) {
     LayerMomentaryAction(:final layerName) => layerName,
@@ -435,7 +414,6 @@ class LayeredKeyboardController extends ChangeNotifier {
     _keyEventListeners.clear();
     _panelStack.clear();
     _clearPanelRedirect();
-    _regionEventListeners.clear();
     super.dispose();
   }
 
@@ -1261,15 +1239,23 @@ class LayeredKeyboardController extends ChangeNotifier {
       }
       return;
     }
-    final inputs = _explicitDeviceInputs(action);
+    final inputs = _explicitDeviceInputsFor(action);
     if (inputs != null && inputs.isNotEmpty) _tapDeviceInputs(inputs);
   }
 
   List<_DeviceInput>? _deviceInputsFor(KeyboardAction action) {
-    final explicit = _explicitDeviceInputs(action);
+    final explicit = _explicitDeviceInputsFor(action);
     if (explicit != null) return explicit;
     if (_output == KeyboardOutput.textInput) return null;
     return _structuralInputsFor(action);
+  }
+
+  /// The device inputs of [action] that need this controller's regions.
+  List<_DeviceInput>? _explicitDeviceInputsFor(KeyboardAction action) {
+    if (action is TouchpadClickAction) {
+      return [_TouchpadClickInput(_regionEngines)];
+    }
+    return _explicitDeviceInputs(action);
   }
 
   static List<_DeviceInput>? _explicitDeviceInputs(KeyboardAction action) =>
@@ -1279,7 +1265,6 @@ class LayeredKeyboardController extends ChangeNotifier {
         MouseButtonAction(:final button) => [_MouseButtonInput(button)],
         GamepadButtonAction(:final button) => [_GamepadButtonInput(button)],
         GamepadDPadAction(:final direction) => [_DPadInput(direction)],
-        TouchpadClickAction() => [const _TouchpadClickInput()],
         _ => null,
       };
 
@@ -1340,6 +1325,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   }
 
   bool _isDeviceCapable(KeyboardAction action) {
+    if (action is TouchpadClickAction) return true;
     if (_explicitDeviceInputs(action) != null) return true;
     switch (action) {
       case HoldTapAction(:final tap, :final hold):
@@ -1456,6 +1442,10 @@ class LayeredKeyboardController extends ChangeNotifier {
             for (final item in items) {
               validate(item.action);
             }
+          case TouchpadRegion(mode: MouseTouchpadMode(:final swipes)):
+            for (final action in swipes.actions) {
+              validate(action);
+            }
           default:
             break;
         }
@@ -1491,10 +1481,10 @@ class LayeredKeyboardController extends ChangeNotifier {
       }
     }
 
-    void requireMouse(KeyboardRegion region) {
+    void requireMouse(KeyboardRegion region, [String what = '']) {
       if (devices?.mouse == null) {
         throw StateError(
-          '${region.runtimeType} with WheelOutput.scroll needs a mouse. '
+          '${region.runtimeType}$what needs a mouse. '
           'Pass an EmulatedMouseConfig to EmulatedDevices.',
         );
       }
@@ -1526,7 +1516,7 @@ class LayeredKeyboardController extends ChangeNotifier {
             if (digitalButton != null) requireGamepad(region);
           case WheelRegion(:final axis, :final output):
             if (output is ScrollWheelOutput) {
-              requireMouse(region);
+              requireMouse(region, ' with WheelOutput.scroll');
               if (axis == Axis.horizontal &&
                   !devices!.mouse!.config.hasHorizontalWheel) {
                 throw StateError(
@@ -1536,8 +1526,20 @@ class LayeredKeyboardController extends ChangeNotifier {
                 );
               }
             }
-          case TrackpadRegion() ||
-              PointingStickRegion() ||
+          case TouchpadRegion(:final mode):
+            switch (mode) {
+              case MouseTouchpadMode() || ScrollTouchpadMode():
+                requireMouse(region);
+              case MultiTouchTouchpadMode():
+                if (devices?.touchpad == null) {
+                  throw StateError(
+                    '${region.runtimeType} in multi-touch mode needs a '
+                    'touchpad. Pass an EmulatedTouchpadConfig to '
+                    'EmulatedDevices.',
+                  );
+                }
+            }
+          case PointingStickRegion() ||
               RadialMenuRegion() ||
               TransparentRegion():
             break;
@@ -1880,26 +1882,55 @@ final class _DPadInput implements _DeviceInput {
       source.releaseDPad(direction);
 }
 
-/// The touchpad button, or the left mouse button when there is no touchpad.
+/// The touchpad button, or the button of the bound touchpad region.
+///
+/// With a [TouchpadRegion] on the current layer the region's engine decides:
+/// a left mouse click in mouse mode (right in the clickpad zone), the touchpad
+/// button in multi-touch mode, and the old fallback in scroll mode. It records
+/// exactly what it pressed, so the release is the same even if the finger or
+/// the layer changed meanwhile.
 final class _TouchpadClickInput implements _DeviceInput {
-  const _TouchpadClickInput();
+  _TouchpadClickInput(this._engines);
+
+  final RegionEngineHost _engines;
+
+  TouchpadEngine? _engine;
+  MouseButton? _fallbackButton;
+  bool _fallbackTouchpad = false;
 
   @override
   void press(EmulatedDevices devices, EmulatedInputSource source) {
+    final engine = _engines.touchpadEngine;
+    if (engine != null && engine.pressClick()) {
+      _engine = engine;
+      return;
+    }
     if (devices.touchpad != null) {
       source.setTouchpadButton(true);
+      _fallbackTouchpad = true;
     } else {
       source.pressMouseButton(MouseButton.left);
+      _fallbackButton = MouseButton.left;
     }
   }
 
   @override
   void release(EmulatedDevices devices, EmulatedInputSource source) {
-    if (devices.touchpad != null) {
-      source.setTouchpadButton(false);
-    } else {
-      source.releaseMouseButton(MouseButton.left);
+    final engine = _engine;
+    if (engine != null) {
+      _engine = null;
+      engine.releaseClick();
+      return;
     }
+    if (_fallbackTouchpad) {
+      _fallbackTouchpad = false;
+      source.setTouchpadButton(false);
+      return;
+    }
+    final button = _fallbackButton;
+    if (button == null) return;
+    _fallbackButton = null;
+    source.releaseMouseButton(button);
   }
 }
 

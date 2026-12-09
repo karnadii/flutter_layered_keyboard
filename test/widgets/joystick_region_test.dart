@@ -19,20 +19,40 @@ Future<RegionHarness> _pump(
   WidgetTester tester, {
   JoystickRegion region = const JoystickRegion(),
   KeyboardOutput? output,
-}) {
+}) async {
   final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
   addTearDown(devices.dispose);
-  return pumpRegionKeyboard(
+  final harness = await pumpRegionKeyboard(
     tester,
     layout: _layout,
     regions: {_pad: region},
     devices: devices,
     output: output,
   );
+  // Attach the vector recorder before any gesture.
+  _moves(harness);
+  return harness;
 }
 
-List<JoystickMoveEvent> _moves(RegionHarness harness) =>
-    harness.regionEvents.whereType<JoystickMoveEvent>().toList();
+/// The joystick's shaped vectors, recorded from its notifications.
+///
+/// The engine notifies only when its visuals change, so the list is exactly
+/// the reported changes.
+final Map<RegionHarness, List<Offset>> _recordedVectors = {};
+
+List<Offset> _moves(RegionHarness harness) =>
+    _recordedVectors.putIfAbsent(harness, () {
+      final engine = harness.engineFor(_pad)!;
+      final vectors = <Offset>[];
+      var last = engine.visuals.vector;
+      engine.addListener(() {
+        final next = engine.visuals.vector;
+        if (next == last) return;
+        last = next;
+        vectors.add(next);
+      });
+      return vectors;
+    });
 
 void main() {
   group('joystick region', () {
@@ -49,8 +69,8 @@ void main() {
       await gesture.moveBy(Offset(radius * 0.5, 0));
       await tester.pump();
       expect(_moves(harness), hasLength(1));
-      expect(_moves(harness).single.vector.dx, closeTo(0.5, 1e-9));
-      expect(_moves(harness).single.vector.dy, closeTo(0, 1e-9));
+      expect(_moves(harness).single.dx, closeTo(0.5, 1e-9));
+      expect(_moves(harness).single.dy, closeTo(0, 1e-9));
 
       await gesture.up();
       await tester.pump();
@@ -66,7 +86,7 @@ void main() {
       await gesture.moveBy(Offset(radius * 3, radius * 2));
       await tester.pump();
 
-      final vector = _moves(harness).single.vector;
+      final vector = _moves(harness).single;
       expect(vector.distance, closeTo(1, 1e-9));
       expect(vector.dx, closeTo(3 / math.sqrt(13), 1e-9));
       expect(vector.dy, closeTo(2 / math.sqrt(13), 1e-9));
@@ -92,14 +112,14 @@ void main() {
       await gesture.moveBy(Offset(radius * 0.5, 0));
       await tester.pump();
       expect(
-        _moves(harness).last.vector.dx,
+        _moves(harness).last.dx,
         closeTo(0.5, 1e-9),
         reason: 'the dead zone is removed before rescaling',
       );
 
       await gesture.moveBy(Offset(-radius * 0.5, 0));
       await tester.pump();
-      expect(_moves(harness).last.vector, Offset.zero);
+      expect(_moves(harness).last, Offset.zero);
 
       final count = _moves(harness).length;
       await gesture.moveBy(Offset(-radius * 0.1, 0));
@@ -126,13 +146,13 @@ void main() {
       await tester.pump();
       await gesture.moveBy(Offset(radius, 0));
       await tester.pump();
-      expect(_moves(harness).last.vector.dx, closeTo(1, 1e-9));
-      expect(_moves(harness).last.vector.dy, closeTo(0, 1e-9));
+      expect(_moves(harness).last.dx, closeTo(1, 1e-9));
+      expect(_moves(harness).last.dy, closeTo(0, 1e-9));
 
       await gesture.moveBy(Offset(-radius, radius));
       await tester.pump();
-      expect(_moves(harness).last.vector.dx, closeTo(0, 1e-9));
-      expect(_moves(harness).last.vector.dy, closeTo(1, 1e-9));
+      expect(_moves(harness).last.dx, closeTo(0, 1e-9));
+      expect(_moves(harness).last.dy, closeTo(1, 1e-9));
 
       await gesture.up();
       await tester.pump();
@@ -158,19 +178,16 @@ void main() {
 
       await gesture.moveBy(-offset);
       await tester.pump();
-      expect(_moves(harness).last.vector, Offset.zero);
+      expect(_moves(harness).last, Offset.zero);
 
       await gesture.moveBy(offset);
       await tester.pump();
-      expect(_moves(harness).last.vector.distance, greaterThan(0));
+      expect(_moves(harness).last.distance, greaterThan(0));
 
       await gesture.up();
       await tester.pump();
-      expect(_moves(harness).last.vector, Offset.zero);
-      expect(
-        harness.regionEvents.last,
-        const RegionTouchEndEvent(regionId: _pad),
-      );
+      expect(_moves(harness).last, Offset.zero);
+      expect(harness.engineFor(_pad)!.isSequenceActive, isFalse);
     });
 
     testWidgets('a press away from the centre reports its vector at once', (
@@ -185,7 +202,7 @@ void main() {
       );
       await tester.pump();
       expect(_moves(harness), hasLength(1));
-      expect(_moves(harness).single.vector.dx, closeTo(0.5, 1e-9));
+      expect(_moves(harness).single.dx, closeTo(0.5, 1e-9));
 
       await gesture.up();
       await tester.pump();
@@ -205,23 +222,19 @@ void main() {
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
+      final engine = harness.engineFor(_pad)!;
       expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        isEmpty,
+        engine.isSequenceActive,
+        isTrue,
         reason: 'the touch is not over while the finger is down',
       );
+      expect(engine.hasContacts, isTrue);
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(
-        harness.regionEvents.whereType<RegionTouchStartEvent>(),
-        hasLength(1),
-      );
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
-      expect(_moves(harness).last.vector, Offset.zero);
+      expect(engine.isSequenceActive, isFalse);
+      expect(engine.hasContacts, isFalse);
+      expect(_moves(harness).last, Offset.zero);
     });
 
     testWidgets('has a label but no actions and no focus', (tester) async {

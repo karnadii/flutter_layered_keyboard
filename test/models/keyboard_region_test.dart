@@ -8,29 +8,76 @@ const _items = [
 
 void main() {
   group('KeyboardRegion', () {
-    test('a trackpad has a default spoken label', () {
-      const region = TrackpadRegion();
-      expect(region.defaultSemanticLabel, 'Trackpad');
+    test('a touchpad has a default spoken label', () {
+      const region = TouchpadRegion();
+      expect(region.defaultSemanticLabel, 'Touchpad');
       expect(region.semanticLabel, isNull);
     });
 
-    test('trackpads compare by value', () {
-      expect(const TrackpadRegion(), const TrackpadRegion());
+    test('touchpads compare by value', () {
+      expect(const TouchpadRegion(), const TouchpadRegion());
       expect(
-        const TrackpadRegion(semanticLabel: 'Touch area'),
-        isNot(const TrackpadRegion()),
+        const TouchpadRegion(semanticLabel: 'Touch area'),
+        isNot(const TouchpadRegion()),
       );
       expect(
-        const TrackpadRegion(semanticLabel: 'Touch area').hashCode,
-        const TrackpadRegion(semanticLabel: 'Touch area').hashCode,
+        const TouchpadRegion(semanticLabel: 'Touch area').hashCode,
+        const TouchpadRegion(semanticLabel: 'Touch area').hashCode,
+      );
+      expect(
+        const TouchpadRegion(mode: TouchpadMode.scroll()),
+        isNot(const TouchpadRegion()),
+      );
+      expect(
+        const TouchpadRegion(mode: TouchpadMode.multiTouch()),
+        isNot(const TouchpadRegion()),
+      );
+    });
+
+    test('touchpad options compare by value', () {
+      expect(
+        const TouchpadMode.mouse(sensitivity: 2),
+        isNot(const TouchpadMode.mouse()),
+      );
+      expect(
+        const TouchpadMode.mouse(tapButtons: TouchpadTapButtons.none),
+        isNot(const TouchpadMode.mouse()),
+      );
+      expect(
+        const TouchpadMode.mouse(acceleration: PointerAcceleration()),
+        isNot(const TouchpadMode.mouse()),
+      );
+      expect(
+        const TouchpadMode.mouse(scrolling: TouchpadScrolling(detentPixels: 8)),
+        isNot(const TouchpadMode.mouse()),
+      );
+      expect(
+        const TouchpadMode.mouse(edgeScrolling: EdgeScrolling()),
+        isNot(const TouchpadMode.mouse()),
+      );
+      expect(
+        const TouchpadMode.mouse(swipes: SwipeShortcuts.macos),
+        isNot(const TouchpadMode.mouse()),
+      );
+      expect(
+        const TouchpadMode.mouse(clickpadZone: ClickpadZone()),
+        isNot(const TouchpadMode.mouse()),
+      );
+      expect(
+        const TouchpadMode.scroll(tapButtons: TouchpadTapButtons.standard),
+        isNot(const TouchpadMode.scroll()),
+      );
+      expect(
+        const TouchpadMode.mouse().hashCode,
+        const TouchpadMode.mouse().hashCode,
       );
     });
 
     test('layerChange is part of every region value', () {
       const handOver = RegionLayerChange.handOver;
       expect(
-        const TrackpadRegion(layerChange: handOver),
-        isNot(const TrackpadRegion()),
+        const TouchpadRegion(layerChange: handOver),
+        isNot(const TouchpadRegion()),
       );
       expect(
         const JoystickRegion(layerChange: handOver),
@@ -49,8 +96,8 @@ void main() {
         isNot(const RadialMenuRegion(items: _items)),
       );
       expect(
-        const TrackpadRegion(layerChange: handOver).hashCode,
-        const TrackpadRegion(layerChange: handOver).hashCode,
+        const TouchpadRegion(layerChange: handOver).hashCode,
+        const TouchpadRegion(layerChange: handOver).hashCode,
       );
     });
 
@@ -125,31 +172,6 @@ void main() {
     });
   });
 
-  group('KeyboardRegionEvent', () {
-    test('events compare by kind, region and delta', () {
-      expect(
-        const TrackpadMoveEvent(regionId: 'pad', delta: Offset(2, 3)),
-        const TrackpadMoveEvent(regionId: 'pad', delta: Offset(2, 3)),
-      );
-      expect(
-        const TrackpadMoveEvent(regionId: 'pad', delta: Offset(2, 3)),
-        isNot(const TrackpadMoveEvent(regionId: 'pad', delta: Offset(3, 2))),
-      );
-      expect(
-        const TrackpadScrollEvent(regionId: 'pad', delta: Offset(1, 1)),
-        isNot(const TrackpadMoveEvent(regionId: 'pad', delta: Offset(1, 1))),
-      );
-      expect(
-        const RegionTouchStartEvent(regionId: 'pad'),
-        isNot(const RegionTouchEndEvent(regionId: 'pad')),
-      );
-      expect(
-        const TrackpadTapEvent(regionId: 'pad'),
-        isNot(const TrackpadTwoFingerTapEvent(regionId: 'pad')),
-      );
-    });
-  });
-
   group('region bindings', () {
     const layout = KeyboardLayout(
       'regions',
@@ -169,10 +191,10 @@ void main() {
             label: 'a',
           ),
         },
-        regions: {'pad': TrackpadRegion()},
+        regions: {'pad': TouchpadRegion()},
       );
 
-      expect(layer.regions['pad'], const TrackpadRegion());
+      expect(layer.regions['pad'], const TouchpadRegion());
       expect(layer.copyWith().regions, layer.regions);
       expect(layer.copyWith(regions: const {}).regions, isEmpty);
       expect(layer, isNot(layer.copyWith(regions: const {})));
@@ -193,7 +215,7 @@ void main() {
                 label: 'a',
               ),
             },
-            regions: {'pad': TrackpadRegion()},
+            regions: {'pad': TouchpadRegion()},
           ),
         },
       );
@@ -216,7 +238,7 @@ void main() {
                 label: 'a',
               ),
             },
-            regions: {'a': TrackpadRegion()},
+            regions: {'a': TouchpadRegion()},
           ),
         },
       );
@@ -231,43 +253,6 @@ void main() {
           ),
         ),
       );
-    });
-  });
-
-  group('region event channel', () {
-    test('delivers to listeners until removed', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
-      addTearDown(controller.dispose);
-      final first = <KeyboardRegionEvent>[];
-      final second = <KeyboardRegionEvent>[];
-      controller
-        ..addRegionEventListener(first.add)
-        ..addRegionEventListener(second.add);
-
-      controller.emitRegionEvent(const RegionTouchStartEvent(regionId: 'pad'));
-      controller.removeRegionEventListener(second.add);
-      controller.emitRegionEvent(const RegionTouchEndEvent(regionId: 'pad'));
-
-      expect(first, const [
-        RegionTouchStartEvent(regionId: 'pad'),
-        RegionTouchEndEvent(regionId: 'pad'),
-      ]);
-      expect(second, const [RegionTouchStartEvent(regionId: 'pad')]);
-    });
-
-    test('key listeners do not see region events', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
-      addTearDown(controller.dispose);
-      final keys = <LayeredKeyboardEvent>[];
-      controller.addKeyEventListener(keys.add);
-
-      controller.emitRegionEvent(const RegionTouchStartEvent(regionId: 'pad'));
-
-      expect(keys, isEmpty);
     });
   });
 }

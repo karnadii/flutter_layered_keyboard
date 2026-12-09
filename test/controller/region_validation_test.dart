@@ -163,8 +163,11 @@ void main() {
     });
 
     test('a new keymap is validated like the first', () {
+      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+      addTearDown(devices.dispose);
       final controller = LayeredKeyboardController(
-        keymap: _keymap(const TrackpadRegion()),
+        keymap: _keymap(const TouchpadRegion()),
+        devices: devices,
       );
       addTearDown(controller.dispose);
       expect(
@@ -173,13 +176,16 @@ void main() {
       );
       expect(
         controller.keymap.defaultLayer.regions['pad'],
-        isA<TrackpadRegion>(),
+        isA<TouchpadRegion>(),
       );
     });
 
     test('a region checks its own options', () {
+      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+      addTearDown(devices.dispose);
       final controller = LayeredKeyboardController(
-        keymap: _keymap(const TrackpadRegion()),
+        keymap: _keymap(const TouchpadRegion()),
+        devices: devices,
       );
       addTearDown(controller.dispose);
       expect(
@@ -207,6 +213,84 @@ void main() {
           const TriggerRegion(digitalButton: GamepadButton.misc1),
         ),
         throwsArgumentError,
+      );
+      expect(
+        () => controller.keymap = _keymap(
+          const TouchpadRegion(mode: TouchpadMode.mouse(sensitivity: 0)),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => controller.keymap = _keymap(
+          const TouchpadRegion(
+            mode: TouchpadMode.mouse(clickpadZone: ClickpadZone(width: 2)),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => controller.keymap = _keymap(
+          const TouchpadRegion(
+            mode: TouchpadMode.mouse(tapTimeout: Duration(milliseconds: -1)),
+          ),
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('a touchpad mouse mode needs a mouse', () {
+      expect(
+        () =>
+            LayeredKeyboardController(keymap: _keymap(const TouchpadRegion())),
+        _stateError('mouse'),
+      );
+      expect(
+        () => LayeredKeyboardController(
+          keymap: _keymap(const TouchpadRegion(mode: TouchpadMode.scroll())),
+        ),
+        _stateError('mouse'),
+      );
+    });
+
+    test('a multi-touch touchpad needs a touchpad', () {
+      expect(
+        () => LayeredKeyboardController(
+          keymap: _keymap(
+            const TouchpadRegion(mode: TouchpadMode.multiTouch()),
+          ),
+        ),
+        _stateError('touchpad'),
+      );
+      final devices = EmulatedDevices(
+        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
+      );
+      addTearDown(devices.dispose);
+      final controller = LayeredKeyboardController(
+        keymap: _keymap(const TouchpadRegion(mode: TouchpadMode.multiTouch())),
+        devices: devices,
+      );
+      addTearDown(controller.dispose);
+    });
+
+    test('a swipe action is validated like a key action', () {
+      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+      addTearDown(devices.dispose);
+      expect(
+        () => LayeredKeyboardController(
+          keymap: _keymap(
+            const TouchpadRegion(
+              mode: TouchpadMode.mouse(
+                swipes: SwipeShortcuts(
+                  threeFingerUp: KeyboardAction.gamepadButton(
+                    GamepadButton.south,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          devices: devices,
+        ),
+        _stateError('gamepad'),
       );
     });
   });

@@ -4,7 +4,6 @@ import 'dart:ui' show Offset;
 import '../../devices/emulated_gamepad.dart';
 import '../../devices/engines/hat_switch_composer.dart';
 import '../../models/keyboard_region.dart';
-import '../../models/keyboard_region_event.dart';
 import '../region_direction.dart';
 import 'arrow_output.dart';
 import 'region_contact.dart';
@@ -76,9 +75,6 @@ final class JoystickEngine extends RegionEngine {
     if (vector == _vector) return;
     _vector = vector;
     _applyOutput();
-    controller.emitRegionEvent(
-      JoystickMoveEvent(regionId: regionId, vector: vector),
-    );
   }
 
   void _applyOutput({bool releaseTransient = false}) {

@@ -91,6 +91,9 @@ class EmulatedDevices {
   /// The scheduler that runs time-based emulation, such as rumble timeouts.
   EmulationScheduler get scheduler => _scheduler;
 
+  /// The monotonic clock the emulation timestamps with.
+  EmulationClock get clock => _clock;
+
   /// The keyboard. It is always present.
   EmulatedKeyboard get keyboard => _keyboard;
 
@@ -229,9 +232,12 @@ class EmulatedDevices {
   }
 
   void _moveMouse(double dx, double dy) {
-    _requireMouse();
-    if (dx == 0 && dy == 0) return;
-    _emit(MouseMotionEvent(dx, dy));
+    final mouse = _requireMouse();
+    final counts = mouse.config.countsPerPixel;
+    final countsX = dx * counts;
+    final countsY = dy * counts;
+    if (countsX == 0 && countsY == 0) return;
+    _emit(MouseMotionEvent(countsX, countsY));
   }
 
   void _scrollMouse(double vertical, double horizontal) {
