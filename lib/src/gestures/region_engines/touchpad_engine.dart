@@ -23,11 +23,19 @@ class _Finger {
     required this.downPosition,
     required this.position,
     required this.isInZone,
-  });
+  }) : hasLandedInZone = isInZone;
 
   final Offset downPosition;
   Offset position;
   bool isInZone;
+
+  /// Whether the finger went down in the clickpad zone.
+  final bool hasLandedInZone;
+
+  /// A thumb resting on the button area: it went down in the zone and is
+  /// still there. It neither moves nor counts as a finger of a gesture, as on
+  /// a real clickpad. A finger that slides into the zone keeps working.
+  bool get isResting => hasLandedInZone && isInZone;
 
   Offset get travel => position - downPosition;
 }
@@ -123,6 +131,9 @@ final class TouchpadEngine extends RegionEngine {
   bool get _hasFingerInClickpadZone =>
       _fingers.values.any((finger) => finger.isInZone);
 
+  int get _gestureFingerCount =>
+      _fingers.values.where((finger) => !finger.isResting).length;
+
   EmulationTimer? _schedule(Duration delay, void Function() callback) =>
       controller.devices?.scheduler.schedule(delay, callback);
 
@@ -178,7 +189,7 @@ final class TouchpadEngine extends RegionEngine {
   @override
   void onPointerDown(RegionContact contact) {
     _addFinger(contact);
-    if (_fingers.length >= 2) {
+    if (_gestureFingerCount >= 2) {
       _isLiftLocked = true;
       _edgeAxis = null;
     }
@@ -246,17 +257,14 @@ final class TouchpadEngine extends RegionEngine {
   ) {
     final mouseMode = _mouseMode;
     if (mouseMode == null) return;
-    // A finger in the clickpad zone never moves anything.
-    if (finger.isInZone) return;
-    final count = _fingers.length;
+    if (finger.isResting) return;
+    final count = _gestureFingerCount;
     if (count >= 3) {
       _trackSwipe(contact);
       return;
     }
     if (count == 2) {
-      final divisor = _fingers.values.where((other) => !other.isInZone).length;
-      if (divisor == 0) return;
-      _scrollBy(contact.delta / divisor.toDouble(), contact.timeStamp);
+      _scrollBy(contact.delta / 2, contact.timeStamp);
       return;
     }
     if (_isLiftLocked) return;
@@ -408,7 +416,17 @@ final class TouchpadEngine extends RegionEngine {
     _tapTimer = null;
     _isLandingGraceOpen = false;
 
-    if (!isCancelled &&
+    if (!isCancelled && _isDragPending && !_isDragging && _isTapCandidate) {
+      // The second tap of a double tap: the press held since this touch went
+      // down was the first click, and this lift adds the second.
+      final button = _heldButton;
+      _isDragPending = false;
+      _releaseHeldButton();
+      if (button != null) {
+        _pressHeldButton(button);
+        _scheduleHeldRelease();
+      }
+    } else if (!isCancelled &&
         _isTapCandidate &&
         _maxFingers <= 3 &&
         !_isDragPending &&
@@ -700,8 +718,10 @@ final class TouchpadEngine extends RegionEngine {
   void _releaseEverything() {
     _stopCoasting();
     if (_isMultiTouch) {
+      // A forced end is no lift: the contacts are not confident, so the host
+      // aborts a pending tap.
       for (final pointer in _fingers.keys.toList()) {
-        controller.deviceSource?.touchUp(pointer);
+        controller.deviceSource?.touchCancel(pointer);
       }
     }
     _releaseHeldButton();
@@ -709,6 +729,7 @@ final class TouchpadEngine extends RegionEngine {
     _pendingTapButton = null;
     _isDragPending = false;
     _isDragging = false;
+    _isDragLocked = false;
   }
 
   @override

@@ -255,6 +255,37 @@ void main() {
     });
   });
 
+  group('resting thumb', () {
+    testWidgets('a thumb resting in the clickpad zone does not turn motion '
+        'into scrolling', (tester) async {
+      final harness = await _pump(
+        tester,
+        region: const TouchpadRegion(
+          mode: TouchpadMode.mouse(clickpadZone: ClickpadZone()),
+        ),
+      );
+      final rect = tester.getRect(regionBox(_pad));
+      final thumb = await _down(
+        tester,
+        Offset(rect.right - 10, rect.bottom - 5),
+      );
+      final finger = await _down(
+        tester,
+        rect.topLeft + const Offset(40, 20),
+        pointer: 2,
+      );
+      await harness.advance(tester, const Duration(milliseconds: 200));
+
+      await _move(tester, finger, const Offset(30, 0));
+      expect(harness.wheels, isEmpty);
+      expect(harness.motions, isNotEmpty);
+
+      await finger.up();
+      await thumb.up();
+      await tester.pump();
+    });
+  });
+
   group('taps', () {
     testWidgets('one, two and three fingers tap left, right and middle', (
       tester,
@@ -431,6 +462,26 @@ void main() {
         harness.buttons.last,
         const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
       );
+    });
+
+    testWidgets('a double tap clicks twice', (tester) async {
+      final harness = await _pump(
+        tester,
+        region: const TouchpadRegion(
+          mode: TouchpadMode.mouse(enableTapAndDrag: true),
+        ),
+      );
+      await _tap(tester, regionCenter(tester, _pad));
+      await harness.advance(tester, const Duration(milliseconds: 40));
+      await _tap(tester, regionCenter(tester, _pad));
+      await harness.advance(tester, const Duration(milliseconds: 200));
+
+      expect(harness.buttons, [
+        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
+        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
+        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
+        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
+      ]);
     });
 
     testWidgets('drag lock keeps the button until the next tap', (
@@ -1046,6 +1097,48 @@ void main() {
         isEmpty,
         reason: 'the old engine releases its click on hand-over',
       );
+
+      await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets('handOver cancels multi-touch contacts', (tester) async {
+      final harness = await _pump(
+        tester,
+        mouse: const EmulatedMouseConfig(),
+        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
+        keymap: const KeyboardKeymap(
+          name: 'layers',
+          defaultLayerName: 'default',
+          layouts: {'regions': _layout},
+          layers: {
+            'default': KeyboardLayer(
+              name: 'default',
+              layoutId: 'regions',
+              bindings: {},
+              regions: {
+                _pad: TouchpadRegion(
+                  mode: TouchpadMode.multiTouch(),
+                  layerChange: RegionLayerChange.handOver,
+                ),
+              },
+            ),
+            'overlay': KeyboardLayer(
+              name: 'overlay',
+              layoutId: 'regions',
+              bindings: {},
+              regions: {_pad: TouchpadRegion(mode: TouchpadMode.scroll())},
+            ),
+          },
+        ),
+      );
+      final gesture = await _down(tester, regionCenter(tester, _pad));
+      expect(harness.touchpad.contacts, hasLength(1));
+
+      harness.controller.toggleLayer('overlay');
+      await tester.pump();
+      expect(harness.touchpad.contacts, isEmpty);
+      expect(harness.contacts.last.isConfident, isFalse);
 
       await gesture.up();
       await tester.pump();
