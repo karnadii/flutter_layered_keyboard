@@ -425,6 +425,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
             theme: regionTheme,
             labelStyle: _labelStyle(scope),
             scaleFactor: scope.scaleFactor,
+            isFloating: widget.geometry.isFloating,
           ),
         ),
       ),

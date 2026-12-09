@@ -738,6 +738,28 @@ compete with its drag; `KeyboardLayout.validate` rejects it.
 The regions, the devices they drive and their options are described in
 [Emulated devices and regions](#emulated-devices-and-regions).
 
+### Regions between keys
+
+A `FloatingRegion` sits on the edge or corner its keys share. The keys keep
+their places and their touch areas around it; only the keycaps lose a bite:
+
+```dart
+const stick = FloatingRegion(
+  'stick',
+  between: [KeyId('g'), KeyId('h'), KeyId('v'), KeyId('b')],
+);
+```
+
+Pass it in `KeyboardLayout.floatingRegions` or to `KeyboardLayer.rows`, and bind
+its id in `KeyboardLayer.regions` like a region slot's. `size` is its diameter
+as a fraction of the smallest of those keys. A hint whose corner is cut moves to
+the other top corner.
+
+`UsEnKeymap.withPointingStick()` is the US English keymap with a
+[pointing stick](#pointing-stick) placed this way between G, H, V and B, as on a
+ThinkPad. `between: {'f', 'g', 'c', 'v'}` or `{'g', 'v'}` puts it elsewhere. A
+touch that starts on the stick never types a letter.
+
 ## Toolbar
 
 `KeyboardToolbar` is one strip above the keys, with layout tabs on one side and

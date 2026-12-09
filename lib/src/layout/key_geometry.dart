@@ -2,6 +2,7 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 
+import 'key_cutout.dart';
 import 'key_shape.dart';
 
 /// Where one key is, once a keyboard layout is resolved.
@@ -17,6 +18,7 @@ class KeyGeometry {
     int? paintOrder,
     Rect? anchor,
     this.shape,
+    this.cutouts = const [],
   }) : paintOrder = paintOrder ?? focusOrder,
        anchor = anchor ?? keycap;
 
@@ -33,6 +35,12 @@ class KeyGeometry {
   /// Null means [keycap] is enough. A plain rectangle keeps the whole
   /// [hitBounds] tappable; any other shape is touched through its outline.
   final KeyShape? shape;
+
+  /// The bites floating regions take out of the keycap, in body coordinates.
+  ///
+  /// They only change the drawing. A touch in the gap around a region still
+  /// goes to this key.
+  final List<KeyCutout> cutouts;
 
   /// Where press and alternates popups attach.
   ///
@@ -55,6 +63,17 @@ class KeyGeometry {
   /// a key with a larger paint order covers one with a smaller value.
   final int paintOrder;
 
+  /// A copy with other [cutouts].
+  KeyGeometry withCutouts(List<KeyCutout> cutouts) => KeyGeometry(
+    hitBounds: hitBounds,
+    keycap: keycap,
+    focusOrder: focusOrder,
+    paintOrder: paintOrder,
+    anchor: anchor,
+    shape: shape,
+    cutouts: cutouts,
+  );
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -62,13 +81,21 @@ class KeyGeometry {
           other.hitBounds == hitBounds &&
           other.keycap == keycap &&
           other.shape == shape &&
+          listEquals(other.cutouts, cutouts) &&
           other.anchor == anchor &&
           other.focusOrder == focusOrder &&
           other.paintOrder == paintOrder;
 
   @override
-  int get hashCode =>
-      Object.hash(hitBounds, keycap, shape, anchor, focusOrder, paintOrder);
+  int get hashCode => Object.hash(
+    hitBounds,
+    keycap,
+    shape,
+    Object.hashAll(cutouts),
+    anchor,
+    focusOrder,
+    paintOrder,
+  );
 
   @override
   String toString() =>

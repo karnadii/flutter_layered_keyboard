@@ -1215,6 +1215,7 @@ class PointingStickPainter extends CustomPainter {
     required this.palette,
     required this.lean,
     required this.press,
+    this.isFloating = false,
   });
 
   /// The region's colours.
@@ -1226,18 +1227,23 @@ class PointingStickPainter extends CustomPainter {
   /// How far the nub is pressed, from 0 to 1.
   final double press;
 
+  /// Whether the nub stands alone between cut keys, without a socket.
+  final bool isFloating;
+
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero);
     final radius = math.min(size.width, size.height) / 2;
     if (radius <= 0) return;
-    _paintRecess(
-      canvas,
-      Path()..addOval(Rect.fromCircle(center: centre, radius: radius * 0.78)),
-      palette.track,
-      radius * 0.12,
-    );
-    final nub = radius * 0.52;
+    if (!isFloating) {
+      _paintRecess(
+        canvas,
+        Path()..addOval(Rect.fromCircle(center: centre, radius: radius * 0.78)),
+        palette.track,
+        radius * 0.12,
+      );
+    }
+    final nub = radius * (isFloating ? 0.9 : 0.52);
     canvas
       ..save()
       ..translate(
@@ -1269,6 +1275,7 @@ class PointingStickPainter extends CustomPainter {
   bool shouldRepaint(PointingStickPainter oldDelegate) =>
       oldDelegate.lean != lean ||
       oldDelegate.press != press ||
+      oldDelegate.isFloating != isFloating ||
       oldDelegate.palette != palette;
 }
 

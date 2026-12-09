@@ -1,11 +1,14 @@
 import 'dart:math' as math;
-import 'dart:ui' show Rect, Size;
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis, EdgeInsets;
 
 import '../models/key_id.dart';
+import 'floating_region.dart';
+import 'key_cutout.dart';
 import 'key_geometry.dart';
+import 'key_shape.dart';
 import 'keyboard_layout.dart';
 import 'layout_node.dart';
 import 'region_geometry.dart';
@@ -284,6 +287,15 @@ LayoutSplitResolution resolveLayoutSplit(
     );
   }
 
+  List<FloatingRegion> floatingIn(LayoutNode tree) {
+    if (layout.floatingRegions.isEmpty) return const [];
+    final keys = fixedKeyIds(tree).toSet();
+    return [
+      for (final region in layout.floatingRegions)
+        if (keys.containsAll(region.between)) region,
+    ];
+  }
+
   final padding = metrics.padding;
   final unit = metrics.unitHeight;
   final scrollUnits = layout.intrinsicUnits;
@@ -305,7 +317,11 @@ LayoutSplitResolution resolveLayoutSplit(
   );
   return LayoutSplitResolution(
     scrolling: resolveLayoutFully(
-      KeyboardLayout(layout.id, layout.root),
+      KeyboardLayout(
+        layout.id,
+        layout.root,
+        floatingRegions: floatingIn(layout.root),
+      ),
       LayoutMetrics(
         width: metrics.width,
         unitHeight: unit,
@@ -316,7 +332,11 @@ LayoutSplitResolution resolveLayoutSplit(
       ),
     ),
     pinned: resolveLayoutFully(
-      KeyboardLayout(layout.id, pinnedRoot),
+      KeyboardLayout(
+        layout.id,
+        pinnedRoot,
+        floatingRegions: floatingIn(pinnedRoot),
+      ),
       LayoutMetrics(
         width: metrics.width,
         unitHeight: unit,
@@ -378,7 +398,45 @@ class _LayoutResolver {
 
   Map<KeyId, KeyGeometry> resolveKeys() {
     _place(_layout.root, _content);
+    final fixedKeys = _layout.floatingRegions.isEmpty
+        ? const <KeyId>[]
+        : fixedKeyIds(_layout.root).toList();
+    for (final region in _layout.floatingRegions) {
+      _placeFloating(region, fixedKeys);
+    }
     return _geometry;
+  }
+
+  /// Places [region] between its keys and cuts every keycap it reaches.
+  void _placeFloating(FloatingRegion region, List<KeyId> fixedKeys) {
+    var center = Offset.zero;
+    var shortest = double.infinity;
+    for (final id in region.between) {
+      final cell = _geometry[id]!.hitBounds;
+      center += cell.center / region.between.length.toDouble();
+      shortest = math.min(shortest, cell.shortestSide);
+    }
+    final radius = shortest * region.size / 2;
+    _regions[region.id] = RegionGeometry(
+      bounds: Rect.fromCircle(center: center, radius: radius),
+      shape: const KeyShape.ellipse(),
+      paintOrder: _paintOrder++,
+      isFloating: true,
+    );
+
+    final cutout = KeyCutout(
+      center: center,
+      radius: radius + _metrics.keyGap.shortestSide,
+    );
+    for (final id in fixedKeys) {
+      final key = _geometry[id]!;
+      final nearest = Offset(
+        center.dx.clamp(key.keycap.left, key.keycap.right),
+        center.dy.clamp(key.keycap.top, key.keycap.bottom),
+      );
+      if ((nearest - center).distance >= cutout.radius) continue;
+      _geometry[id] = key.withCutouts([...key.cutouts, cutout]);
+    }
   }
 
   /// The flex weight in thousandths.

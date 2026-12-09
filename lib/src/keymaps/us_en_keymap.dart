@@ -2,6 +2,7 @@ import 'package:flutter/painting.dart' show Axis;
 
 import '../emoji/emoji_panel.dart';
 import '../icons/keyboard_icons.dart';
+import '../layout/floating_region.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
 import '../models/key_alternate.dart';
@@ -11,6 +12,7 @@ import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
+import '../models/keyboard_region.dart';
 
 /// A US English phone layout with `default`, `symbols`, `symbolsAlt` and
 /// `numbers` layers.
@@ -32,18 +34,72 @@ abstract final class UsEnKeymap {
     rowsWithoutEmojiKey,
   );
 
-  static KeyboardKeymap _keymap(String name, List<List<RowItem>> rows) =>
-      KeyboardKeymap(
-        name: name,
-        defaultLayerName: 'default',
-        layouts: {'numbers': numbersLayout},
-        layers: {
-          'default': KeyboardLayer.rows('default', rows),
-          'symbols': _symbolsLayer,
-          'symbolsAlt': _symbolsAltLayer,
-          'numbers': _numbersLayer,
-        },
-      );
+  /// The region id of the stick in [withPointingStick].
+  static const String pointingStickId = 'pointingStick';
+
+  /// [defaultKeymap] with a pointing stick in the middle of the letters, like a
+  /// ThinkPad's.
+  ///
+  /// [between] names the letters it sits between, whose keycaps are cut around
+  /// it. The default is the corner that G, H, V and B share; `{'f', 'g', 'c',
+  /// 'v'}` is the corner one key to the left, and `{'g', 'v'}` the edge between
+  /// those two. No key moves.
+  ///
+  /// [output] defaults to arrows, which move the cursor in any text field.
+  /// [PointingStickOutput.mouse] needs a controller with an emulated mouse.
+  ///
+  /// Each call builds a new keymap, so keep the result instead of calling it in
+  /// a build method. Throws an [ArgumentError] when [between] is empty or names
+  /// a key the letters layer does not have.
+  static KeyboardKeymap withPointingStick({
+    Set<String> between = const {'g', 'h', 'v', 'b'},
+    PointingStickOutput output = const PointingStickOutput.arrows(),
+  }) => _keymap(
+    'English (US), pointing stick',
+    defaultRows,
+    floatingRegions: [
+      FloatingRegion(
+        pointingStickId,
+        between: [for (final letter in between) _slotOf(letter)],
+      ),
+    ],
+    regions: {pointingStickId: PointingStickRegion(output: output)},
+  );
+
+  /// The slot id of [letter] in [defaultRows].
+  static KeyId _slotOf(String letter) {
+    for (final (row, items) in defaultRows.indexed) {
+      for (final (column, item) in items.indexed) {
+        if (item case KeyBinding(action: CharacterAction(:final value))
+            when value == letter) {
+          return KeyId('auto:$row:$column');
+        }
+      }
+    }
+    throw ArgumentError.value(letter, 'between', 'No such letter key');
+  }
+
+  static KeyboardKeymap _keymap(
+    String name,
+    List<List<RowItem>> rows, {
+    List<FloatingRegion> floatingRegions = const [],
+    Map<String, KeyboardRegion> regions = const {},
+  }) => KeyboardKeymap(
+    name: name,
+    defaultLayerName: 'default',
+    layouts: {'numbers': numbersLayout},
+    layers: {
+      'default': KeyboardLayer.rows(
+        'default',
+        rows,
+        floatingRegions: floatingRegions,
+        regions: regions,
+      ),
+      'symbols': _symbolsLayer,
+      'symbolsAlt': _symbolsAltLayer,
+      'numbers': _numbersLayer,
+    },
+  );
 
   /// The rows of the default letters layer.
   static const List<List<RowItem>> defaultRows = [

@@ -18,6 +18,7 @@ class RegionGeometry {
     required this.bounds,
     required this.paintOrder,
     this.shape,
+    this.isFloating = false,
   });
 
   /// The area the region covers.
@@ -28,6 +29,9 @@ class RegionGeometry {
   ///
   /// Null means [bounds] is enough.
   final KeyShape? shape;
+
+  /// Whether the region floats between keys that are cut around it.
+  final bool isFloating;
 
   /// The stacking position of the region, from back to front.
   ///
@@ -51,10 +55,11 @@ class RegionGeometry {
       other is RegionGeometry &&
           other.bounds == bounds &&
           other.shape == shape &&
+          other.isFloating == isFloating &&
           other.paintOrder == paintOrder;
 
   @override
-  int get hashCode => Object.hash(bounds, shape, paintOrder);
+  int get hashCode => Object.hash(bounds, shape, isFloating, paintOrder);
 
   @override
   String toString() =>

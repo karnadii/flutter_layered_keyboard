@@ -279,6 +279,16 @@ class _TypingTabState extends State<_TypingTab> {
   late TextInputHandler _handler;
   late final LayeredKeyboardController _keyboardController;
 
+  /// The letters keymap for every place the pointing stick can be.
+  static final _lettersKeymaps = {
+    'Off': UsEnKeymap.defaultKeymap,
+    'G H V B': UsEnKeymap.withPointingStick(),
+    'F G C V': UsEnKeymap.withPointingStick(between: {'f', 'g', 'c', 'v'}),
+    'G V': UsEnKeymap.withPointingStick(between: {'g', 'v'}),
+  };
+
+  KeyboardKeymap get _lettersKeymap => _lettersKeymaps[_pointingStick]!;
+
   bool _listening = false;
   String _themeKey = 'Gboard Auto';
   Color _seedColor = const Color(0xFF00695C);
@@ -293,6 +303,7 @@ class _TypingTabState extends State<_TypingTab> {
   bool _alternateSlide = true;
   bool _feedback = true;
   bool _pressAnimation = false;
+  String _pointingStick = 'Off';
   String _lastEventLabel = 'Tap a key or slide on the spacebar';
 
   @override
@@ -300,7 +311,7 @@ class _TypingTabState extends State<_TypingTab> {
     super.initState();
     _handler = TextInputHandler(enableDoubleSpacePeriod: _doubleSpacePeriod);
     _keyboardController = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: _lettersKeymap,
       returnToDefaultLayerOnSpace: _autoReturnOnSpace,
       onKeyEvent: _handleKeyEvent,
     );
@@ -369,7 +380,7 @@ class _TypingTabState extends State<_TypingTab> {
       valueListenable: _undoController,
       builder: (context, history, _) => KeyboardToolbar(
         tabs: [
-          KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
+          KeyboardToolbarTab.keymap(_lettersKeymap, label: 'ABC'),
           KeyboardToolbarTab.keymap(
             ProgrammerKeymap.defaultKeymap,
             label: 'Code',
@@ -520,6 +531,27 @@ class _TypingTabState extends State<_TypingTab> {
                     ],
                   ),
                 ],
+                const SizedBox(height: 14),
+                Text(
+                  'Pointing stick between the letters',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final name in _lettersKeymaps.keys)
+                      ChoiceChip(
+                        label: Text(name),
+                        selected: _pointingStick == name,
+                        onSelected: (_) => setState(() {
+                          _pointingStick = name;
+                          _keyboardController.keymap = _lettersKeymap;
+                        }),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 14),
                 Text(
                   'Enter key',

@@ -3,6 +3,7 @@ import 'package:flutter/painting.dart' show Axis;
 
 import '../models/key_binding.dart';
 import '../models/key_id.dart';
+import 'floating_region.dart';
 import 'keyboard_layout.dart';
 import 'layout_node.dart';
 
@@ -50,10 +51,13 @@ class RowsLayout {
 /// [pinnedRowCount] moves the last rows into [KeyboardLayout.pinnedRoot], where
 /// they keep their natural height below the scrolling area. Their slot ids keep
 /// the row numbers of the whole layer.
+///
+/// [floatingRegions] name the keys they sit between by those slot ids.
 RowsLayout buildRowsLayout(
   String id,
   List<List<RowItem>> rows, {
   int pinnedRowCount = 0,
+  List<FloatingRegion> floatingRegions = const [],
 }) {
   RangeError.checkValueInInterval(
     pinnedRowCount,
@@ -112,6 +116,7 @@ RowsLayout buildRowsLayout(
       id,
       ColumnNode(rowNodes),
       pinnedRoot: pinnedRowCount == 0 ? null : ColumnNode(pinnedNodes),
+      floatingRegions: floatingRegions,
     ),
     bindings: Map<KeyId, KeyBinding>.unmodifiable(bindings),
   );

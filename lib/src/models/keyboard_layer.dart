@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../layout/floating_region.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/rows_layout_builder.dart';
 import 'key_binding.dart';
@@ -54,16 +55,27 @@ class KeyboardLayer {
   /// that scrolls when the keyboard is too short for it. They share the
   /// layer's bindings, theme, popups and touch ownership with the rest. Zero
   /// pins nothing and builds the same layout as before.
+  ///
+  /// [floatingRegions] sit between the keys, which they name by slot id, and
+  /// [regions] binds them.
   factory KeyboardLayer.rows(
     String name,
     List<List<RowItem>> rows, {
     int pinnedRowCount = 0,
+    List<FloatingRegion> floatingRegions = const [],
+    Map<String, KeyboardRegion> regions = const {},
   }) {
-    final built = buildRowsLayout(name, rows, pinnedRowCount: pinnedRowCount);
+    final built = buildRowsLayout(
+      name,
+      rows,
+      pinnedRowCount: pinnedRowCount,
+      floatingRegions: floatingRegions,
+    );
     return KeyboardLayer._(
       name: name,
       layoutId: name,
       bindings: built.bindings,
+      regions: regions,
       layout: built.layout,
     );
   }

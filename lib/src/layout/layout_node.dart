@@ -563,3 +563,26 @@ Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
     case Gap():
   }
 }
+
+/// The keys below [node] that no scroll strip moves, in tree order.
+@internal
+Iterable<KeyId> fixedKeyIds(LayoutNode node) sync* {
+  switch (node) {
+    case KeySlot(:final id):
+      yield id;
+    case RegionSlot() || Gap() || ScrollNode():
+      return;
+    case RowNode(:final children) || ColumnNode(:final children):
+      for (final child in children) {
+        yield* fixedKeyIds(child.node);
+      }
+    case GridNode(:final cells):
+      for (final cell in cells) {
+        yield* fixedKeyIds(cell.node);
+      }
+    case CanvasNode(:final children):
+      for (final child in children) {
+        yield* fixedKeyIds(child.node);
+      }
+  }
+}
