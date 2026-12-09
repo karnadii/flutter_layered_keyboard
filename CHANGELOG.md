@@ -43,6 +43,15 @@
   region kinds keep one start and one end per touch sequence, survive widget
   removal mid-touch, and take no focus; screen readers operate the directional
   ones with custom actions.
+- Radial menu region. `RadialMenuRegion` opens an arc of `RadialMenuItem`s on a
+  flick, drag or hold, and lifting on the highlighted item runs its action
+  through the controller like a key tap, so character, layer, panel and custom
+  actions need no host code. The arc spans a configurable angle, flips and
+  clamps to stay on screen, and highlights by angle once the finger is past a
+  dead zone. The keys dim while it is open and the dim is released when the
+  region is removed or the keyboard is disposed. It respects reduced motion and
+  text scaling, and every item is a screen-reader custom action; the region
+  takes no focus.
 
 ## 0.3.0-dev.1
 

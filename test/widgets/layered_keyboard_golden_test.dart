@@ -342,6 +342,59 @@ KeyboardKeymap _stickRegionKeymap() => const KeyboardKeymap(
   },
 );
 
+const _radialRegionLayout = KeyboardLayout(
+  'radial-region',
+  CanvasNode(
+    width: 8,
+    height: 4,
+    children: [
+      PlacedChild(
+        RegionSlot('radial', shape: KeyShape.roundedRectangle(radius: 0.08)),
+        x: 0.4,
+        y: 0.4,
+        width: 7.2,
+        height: 3.2,
+      ),
+    ],
+  ),
+);
+
+KeyboardKeymap _radialRegionKeymap() => const KeyboardKeymap(
+  name: 'radial-region',
+  defaultLayerName: 'default',
+  layouts: {'radial-region': _radialRegionLayout},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'radial-region',
+      bindings: {},
+      regions: {
+        'radial': RadialMenuRegion(
+          semanticLabel: 'Edit actions',
+          items: [
+            RadialMenuItem(
+              action: KeyboardAction.custom('copy'),
+              label: 'Copy',
+            ),
+            RadialMenuItem(
+              action: KeyboardAction.custom('paste'),
+              label: 'Paste',
+            ),
+            RadialMenuItem(
+              action: KeyboardAction.custom('undo'),
+              label: 'Undo',
+            ),
+            RadialMenuItem(
+              action: KeyboardAction.custom('selectAll'),
+              label: 'Select all',
+            ),
+          ],
+        ),
+      },
+    ),
+  },
+);
+
 KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(
   name: 'arrows',
   defaultLayerName: 'default',
@@ -613,6 +666,35 @@ void main() {
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_stick_regions.png'),
     );
+  });
+
+  testWidgets('open radial menu golden', (tester) async {
+    tester.view.physicalSize = const Size(400, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final controller = LayeredKeyboardController(keymap: _radialRegionKeymap());
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+    );
+    final centre = tester.getCenter(
+      find.byKey(const ValueKey('region:radial')),
+    );
+    final gesture = await tester.startGesture(centre);
+    await tester.pump();
+    await gesture.moveBy(const Offset(-40, -70));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(LayeredKeyboardWidgetKeys.radialMenu), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('../goldens/layered_keyboard_radial_menu.png'),
+    );
+
+    await gesture.up();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('suggestion strip golden', (tester) async {

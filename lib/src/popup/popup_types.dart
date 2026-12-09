@@ -55,6 +55,13 @@ abstract final class LayeredKeyboardWidgetKeys {
     'layered_keyboard.source_key_highlight',
   );
 
+  /// The arc of actions of an open radial menu.
+  static const radialMenu = ValueKey<String>('layered_keyboard.radial_menu');
+
+  /// The cell of item [index] in an open radial menu.
+  static ValueKey<String> radialMenuItem(int index) =>
+      ValueKey<String>('layered_keyboard.radial_menu.item.$index');
+
   /// The cell of the alternate at [index] in `KeyBinding.alternates`.
   static ValueKey<String> alternateCell(int index) =>
       ValueKey<String>('layered_keyboard.alternates_popup.cell.$index');

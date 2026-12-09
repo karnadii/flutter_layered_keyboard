@@ -71,13 +71,16 @@ Future<void> pumpHosted(
   Widget child, {
   double textScale = 1,
   double width = 400,
+  bool disableAnimations = false,
 }) async {
   await tester.pumpWidget(
     WidgetsApp(
       color: const Color(0xFF000000),
       builder: (context, _) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(textScaler: TextScaler.linear(textScale)),
+        data: MediaQuery.of(context).copyWith(
+          textScaler: TextScaler.linear(textScale),
+          disableAnimations: disableAnimations,
+        ),
         child: Overlay.wrap(
           child: Align(
             alignment: Alignment.bottomCenter,

@@ -757,6 +757,14 @@ const _gamepadLayout = KeyboardLayout(
         width: 0.9,
         height: 0.6,
       ),
+      // A radial edit menu under the Start and Select pills.
+      PlacedChild(
+        RegionSlot('radial', shape: KeyShape.roundedRectangle(radius: 0.2)),
+        x: 3.3,
+        y: 4.9,
+        width: 1.4,
+        height: 0.7,
+      ),
       // Face buttons in a diamond on the right.
       PlacedChild(
         KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
@@ -822,6 +830,27 @@ final _gamepadKeymap = KeyboardKeymap(
         'dpad': DPadRegion(
           centerAction: KeyboardAction.enter(),
           semanticLabel: 'Direction pad',
+        ),
+        'radial': RadialMenuRegion(
+          semanticLabel: 'Edit actions',
+          items: [
+            RadialMenuItem(
+              action: KeyboardAction.custom('copy'),
+              label: 'Copy',
+            ),
+            RadialMenuItem(
+              action: KeyboardAction.custom('paste'),
+              label: 'Paste',
+            ),
+            RadialMenuItem(
+              action: KeyboardAction.custom('selectAll'),
+              label: 'Select all',
+            ),
+            RadialMenuItem(
+              action: KeyboardAction.custom('undo'),
+              label: 'Undo',
+            ),
+          ],
         ),
       },
     ),

@@ -116,8 +116,8 @@ class KeyboardKeymap {
   /// Throws an [ArgumentError] for a layer that names a layout the keymap does
   /// not have, two layouts with one id that differ, a key binding whose slot is
   /// not in its layer's layout, a region binding whose id is not a region slot
-  /// of it, and an invalid layout tree. A slot without a binding is not an
-  /// error: it is empty space.
+  /// of it, a region with invalid options, and an invalid layout tree. A slot
+  /// without a binding is not an error: it is empty space.
   void validate() {
     if (layers.isEmpty) {
       throw StateError('KeyboardKeymap "$name" has no layers');
@@ -170,6 +170,9 @@ class KeyboardKeymap {
             'Region binding "$id" has no region slot in layout "${layout.id}"',
           );
         }
+      }
+      for (final region in layer.regions.values) {
+        region.validate();
       }
     }
 

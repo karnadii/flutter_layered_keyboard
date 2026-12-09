@@ -787,11 +787,35 @@ A sector types its arrow and repeats with the keyboard's `repeatConfig`
 timing. Sliding into another sector switches at once, and sliding into the
 centre stops repeating. The centre button fires once, on release inside it.
 
+`RadialMenuRegion` opens an arc of actions on a flick, drag or hold:
+
+```dart
+const editMenu = RadialMenuRegion(
+  semanticLabel: 'Edit actions',
+  items: [
+    RadialMenuItem(action: KeyboardAction.custom('copy'), label: 'Copy'),
+    RadialMenuItem(action: KeyboardAction.custom('paste'), label: 'Paste'),
+    RadialMenuItem(action: KeyboardAction.undo(), label: 'Undo'),
+  ],
+);
+```
+
+Moving past `openThreshold` from the down position, or holding for the
+keyboard's long-press duration, opens it. Items sit on an arc of `sweepAngle`
+(a half circle opening upward by default) at `radius`; the arc flips down and
+its items clamp to stay on screen. Sliding toward an item highlights it by
+angle once the finger is past `deadZone`, and lifting on it runs its action
+through the controller like a key tap, so character, layer, panel and custom
+actions need no host code. Lifting in the centre cancels. The keys dim while it
+is open, it respects reduced motion and text scaling, and each item is a
+screen-reader custom action.
+
 A region slot without a binding is inert: it draws nothing and takes no touches.
 Regions are pointer-only: they take no focus, are skipped by D-pad traversal and
 never take focus from the text field. A joystick offers its label to screen
 readers; a pointing stick and a D-pad also offer up, down, left and right custom
-actions, and the D-pad its centre action, so they work without touch. A region
+actions, and the D-pad its centre action, so they work without touch, and a
+radial menu offers each of its items. A region
 cannot sit inside a scroll strip, whose scrolling would compete with its drag;
 `KeyboardLayout.validate` rejects it. Region ids must be unique and must not
 equal a key id.

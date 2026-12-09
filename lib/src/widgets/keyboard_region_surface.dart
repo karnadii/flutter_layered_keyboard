@@ -12,6 +12,10 @@ import '../layout/key_shape.dart';
 import '../layout/region_geometry.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_region.dart';
+import '../popup/popup_host_space.dart';
+import '../popup/popup_types.dart';
+import '../popup/radial_menu.dart';
+import '../popup/radial_menu_geometry.dart';
 import '../theme/keyboard_theme.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -55,8 +59,9 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
   final RegionPressOwner _localOwner = RegionPressOwner();
   RegionPressOwner? _sharedOwner;
   RegionPressSession? _session;
-  OverlayEntry? _stickPadOverlay;
+  OverlayEntry? _gestureOverlay;
   KeyboardRegionTheme _overlayRegionTheme = const KeyboardRegionTheme();
+  KeyboardPopupTheme _overlayPopupTheme = const KeyboardPopupTheme();
   Color _overlayTextColor = const Color(0xFF000000);
 
   RegionPressOwner get _owner => _sharedOwner ?? _localOwner;
@@ -72,7 +77,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
 
   @override
   void dispose() {
-    _removeStickPadOverlay();
+    _removeGestureOverlay();
     final session = _session;
     _session = null;
     session?.detach();
@@ -83,7 +88,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
   void _onSessionFinished(RegionPressSession session) {
     if (!identical(_session, session)) return;
     _session = null;
-    _removeStickPadOverlay();
+    _removeGestureOverlay();
     if (mounted) setState(() {});
   }
 
@@ -91,7 +96,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     final current = _session;
     if (current != null && current.isHeld) {
       _owner.addPointer(event.pointer, current, event.position);
-      _syncStickPadOverlay();
+      _syncGestureOverlay();
       return;
     }
 
@@ -102,7 +107,9 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     final rect = box is RenderBox && box.hasSize
         ? box.localToGlobal(Offset.zero) & box.size
         : Rect.zero;
+    final host = resolvePopupHost(context);
     _overlayRegionTheme = scope!.theme.effectiveRegion;
+    _overlayPopupTheme = scope.theme.effectivePopup;
     _overlayTextColor = scope.theme.textColor;
     final session = RegionPressSession(
       pointer: event.pointer,
@@ -111,7 +118,10 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
       controller: controller,
       host: this,
       regionRect: rect,
+      hostRect: host.origin & host.size,
+      hostTopInset: host.origin.dy + host.topInset,
       scaleFactor: scope.scaleFactor,
+      longPressDuration: scope.longPressDuration,
       feedback: scope.feedback,
     );
     final bound = _owner.bind(session);
@@ -120,7 +130,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     bound.onFinished = _onSessionFinished;
     bound.start(event.position);
     if (mounted) setState(() {});
-    _syncStickPadOverlay();
+    _syncGestureOverlay();
   }
 
   void _handlePointerMove(PointerMoveEvent event) {
@@ -139,37 +149,40 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
   void updateVisuals() {
     if (!mounted) return;
     setState(() {});
-    _syncStickPadOverlay();
+    _syncGestureOverlay();
   }
 
-  /// Shows the round arrow pad of a held pointing stick above the keys.
+  /// Shows what the held region draws above the keys: the round arrow pad of
+  /// a pointing stick, or the arc of an open radial menu.
   ///
-  /// The pad lives in the app's overlay so it can reach past the region's own
-  /// box, and it ignores pointers: the finger keeps driving the stick through
-  /// the region below.
-  void _syncStickPadOverlay() {
+  /// It lives in the app's overlay so it can reach past the region's own box,
+  /// and it ignores pointers: the finger keeps driving the region below.
+  void _syncGestureOverlay() {
     final session = _session;
-    if (widget.region is! PointingStickRegion ||
-        session == null ||
-        !session.isHeld ||
-        !mounted) {
-      _removeStickPadOverlay();
+    final showsMenu =
+        session != null && session.isHeld && session.visuals.isRadialMenuOpen;
+    final showsStickPad =
+        session != null &&
+        session.isHeld &&
+        session.region is PointingStickRegion;
+    if ((!showsMenu && !showsStickPad) || !mounted) {
+      _removeGestureOverlay();
       return;
     }
     final overlay = Overlay.maybeOf(context);
     if (overlay == null) return;
-    final entry = _stickPadOverlay;
+    final entry = _gestureOverlay;
     if (entry == null) {
-      _stickPadOverlay = OverlayEntry(builder: _buildStickPad);
-      overlay.insert(_stickPadOverlay!);
+      _gestureOverlay = OverlayEntry(builder: _buildGestureOverlay);
+      overlay.insert(_gestureOverlay!);
     } else {
       entry.markNeedsBuild();
     }
   }
 
-  void _removeStickPadOverlay() {
-    final entry = _stickPadOverlay;
-    _stickPadOverlay = null;
+  void _removeGestureOverlay() {
+    final entry = _gestureOverlay;
+    _gestureOverlay = null;
     if (entry == null) return;
     try {
       entry.remove();
@@ -178,9 +191,16 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     }
   }
 
-  Widget _buildStickPad(BuildContext context) {
+  Widget _buildGestureOverlay(BuildContext context) {
     final session = _session;
     if (session == null) return const SizedBox.shrink();
+    if (session.region is RadialMenuRegion) {
+      return _buildRadialMenu(context, session);
+    }
+    return _buildStickPad(session);
+  }
+
+  Widget _buildStickPad(RegionPressSession session) {
     final visuals = session.visuals;
     final down = visuals.downPosition;
     if (down == null) return const SizedBox.shrink();
@@ -211,6 +231,43 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     );
   }
 
+  Widget _buildRadialMenu(BuildContext context, RegionPressSession session) {
+    final visuals = session.visuals;
+    final down = visuals.downPosition;
+    final region = session.region;
+    if (!visuals.isRadialMenuOpen ||
+        down == null ||
+        region is! RadialMenuRegion) {
+      return const SizedBox.shrink();
+    }
+    final host = resolvePopupHost(context);
+    final scale = session.scaleFactor;
+    final geometry = RadialMenuGeometry(
+      downPosition: down,
+      hostRect: host.origin & host.size,
+      topInset: host.origin.dy + host.topInset,
+      itemCount: region.items.length,
+      sweepAngle: region.sweepAngle,
+      radius: region.radius * scale,
+      itemSize: RadialMenuGeometry.itemSizeFor(scale),
+    );
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: RadialMenuPopup(
+          key: LayeredKeyboardWidgetKeys.radialMenu,
+          geometry: geometry,
+          items: region.items,
+          highlightedIndex: visuals.highlightedRadialItem,
+          regionTheme: _overlayRegionTheme,
+          popupTheme: _overlayPopupTheme,
+          textColor: _overlayTextColor,
+          scaleFactor: scale,
+          origin: host.origin,
+        ),
+      ),
+    );
+  }
+
   /// The custom actions that let a screen reader operate the region.
   Map<CustomSemanticsAction, VoidCallback> _customActions() {
     final controller = LayeredKeyboardScope.maybeOf(context)?.controller;
@@ -230,6 +287,17 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
         if (centerAction != null)
           CustomSemanticsAction(label: centerAction.defaultSemanticLabel): () =>
               tap(KeyBinding(action: centerAction)),
+      },
+      RadialMenuRegion(:final items) => {
+        for (final item in items)
+          CustomSemanticsAction(label: item.effectiveSemanticLabel): () => tap(
+            KeyBinding(
+              action: item.action,
+              label: item.label,
+              icon: item.icon,
+              semanticLabel: item.semanticLabel,
+            ),
+          ),
       },
     };
   }
@@ -346,6 +414,9 @@ class _RegionContent extends StatelessWidget {
           activeColor: active,
           idleColor: idle,
         ),
+      ),
+      RadialMenuRegion() => CustomPaint(
+        painter: _RadialMenuHintPainter(color: isPressed ? active : idle),
       ),
     };
   }
@@ -558,6 +629,43 @@ class _DPadPainter extends CustomPainter {
       oldDelegate.centerRadius != centerRadius ||
       oldDelegate.activeColor != activeColor ||
       oldDelegate.idleColor != idleColor;
+}
+
+/// Paints the resting hint of a radial menu: an arc with three dots.
+class _RadialMenuHintPainter extends CustomPainter {
+  const _RadialMenuHintPainter({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height * 0.62);
+    final radius = math.min(size.width, size.height) * 0.22;
+    if (radius <= 0) return;
+    canvas.drawArc(
+      Rect.fromCircle(center: centre, radius: radius),
+      math.pi,
+      math.pi,
+      false,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1, radius * 0.08),
+    );
+    final dot = Paint()..color = color;
+    for (var i = 0; i < 3; i++) {
+      final angle = math.pi + (i + 1) * math.pi / 4;
+      canvas.drawCircle(
+        centre + Offset(math.cos(angle), math.sin(angle)) * radius,
+        math.max(1, radius * 0.12),
+        dot,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RadialMenuHintPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
 
 /// Paints the arrow pad shown around a held pointing stick.
