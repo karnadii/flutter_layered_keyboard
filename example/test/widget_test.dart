@@ -1,6 +1,7 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_example/devices_example.dart';
 import 'package:flutter_layered_keyboard_example/main.dart';
+import 'package:flutter_layered_keyboard_example/pointing_stick_example.dart';
 import 'package:flutter_layered_keyboard_example/scroll_strip_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -55,5 +56,24 @@ void main() {
     await tester.tap(find.text('Devices'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(DevicesExample), findsOneWidget);
+  });
+
+  testWidgets('a narrow screen reaches every page through the drawer', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Examples'), findsNothing);
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Pointing stick'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(PointingStickExample), findsOneWidget);
   });
 }

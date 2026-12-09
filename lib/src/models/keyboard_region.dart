@@ -9,6 +9,7 @@ import '../devices/emulated_gamepad.dart';
 import '../devices/emulated_mouse.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import '../devices/engines/pointer_acceleration.dart';
+import '../devices/engines/pointing_stick_transfer.dart';
 import '../devices/engines/stick_response.dart';
 import '../devices/engines/trigger_threshold.dart';
 import '../devices/engines/wheel_detents.dart';
@@ -1057,41 +1058,219 @@ final class JoystickRegion extends KeyboardRegion {
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 
-/// A small stick that types arrows while held, like a ThinkPad's pointing
-/// stick.
+/// A small stick that drives the mouse or types arrows while held, like a
+/// ThinkPad's pointing stick.
 ///
-/// It is meant to sit between keys on a `CanvasNode`. While a finger holds it,
-/// the keyboard dims and a round arrow pad is drawn around the finger's down
-/// position. The pad never takes touches.
+/// It is meant to sit between keys on a `CanvasNode`. What it does is decided
+/// by [output]: it moves the pointer with a TrackPoint-like transfer curve, or
+/// it repeats the arrow keys. In arrows output the keyboard dims while a finger
+/// holds it and a round arrow pad is drawn around the finger's down position;
+/// the pad never takes touches. Mouse output draws neither.
 ///
-/// The direction is the 4-way sector of the finger's offset from its down
-/// position: up, down, left or right. Outside [deadZone] the arrow repeats, and
-/// the repeat gets faster with the distance from [slowDistance] to
-/// [fastDistance], from [slowInterval] down to [fastInterval]. Distances are in
-/// logical pixels and are multiplied by the keyboard's scale factor.
-///
-/// It types the arrow keys through the controller, so a focused text field
-/// moves its cursor and focus traversal works without host code.
+/// The force is the finger's displacement from its down position, in unscaled
+/// logical pixels, so the same finger travel behaves the same at any keyboard
+/// width. Pressure is never used.
 final class PointingStickRegion extends KeyboardRegion {
   /// Creates a pointing stick region.
   ///
-  /// [semanticLabel] overrides the default spoken label, "Pointing stick".
+  /// [output] defaults to the arrow output, so a keymap without devices keeps
+  /// working. [semanticLabel] overrides the default spoken label, "Pointing
+  /// stick".
   const PointingStickRegion({
+    this.output = const PointingStickOutput.arrows(),
+    super.semanticLabel,
+    super.layerChange,
+  });
+
+  /// What the stick drives.
+  final PointingStickOutput output;
+
+  @override
+  String get defaultSemanticLabel => 'Pointing stick';
+
+  @override
+  void validate() => output.validate();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PointingStickRegion &&
+          other.output == output &&
+          other.semanticLabel == semanticLabel &&
+          other.layerChange == layerChange;
+
+  @override
+  int get hashCode =>
+      Object.hash(PointingStickRegion, output, semanticLabel, layerChange);
+
+  @override
+  String toString() =>
+      'PointingStickRegion(output: $output, layerChange: $layerChange'
+      '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
+}
+
+/// What a [PointingStickRegion] drives.
+///
+/// It is sealed, so a region engine covers every kind, and new kinds add a
+/// subtype.
+@immutable
+sealed class PointingStickOutput {
+  /// Creates a pointing stick output.
+  const PointingStickOutput();
+
+  /// Moves the mouse pointer, scrolling while the middle button is held.
+  ///
+  /// [curve] maps the force to pointer speed. [negativeInertia] sharpens starts
+  /// and stops, 0 disables it. [enablePressToSelect] turns a short tap without
+  /// motion into a left click. [middleButton] decides whether the middle button
+  /// scrolls on the device or is left to the host, and [scrollPixelsPerDetent]
+  /// is the pointer travel of one wheel detent in that on-device mode.
+  ///
+  /// Mouse output needs an `EmulatedMouseConfig` in the controller's
+  /// `EmulatedDevices`.
+  const factory PointingStickOutput.mouse({
+    PointingStickCurve curve,
+    double negativeInertia,
+    bool enablePressToSelect,
+    MiddleButtonScrolling middleButton,
+    double scrollPixelsPerDetent,
+  }) = MousePointingStickOutput;
+
+  /// Holds or types the arrow keys.
+  ///
+  /// [directions] is 4 or 8; an 8-way diagonal sends two arrows.
+  /// [repeat] holds the arrow keys in device output or taps and repeats them;
+  /// [deadZone] is the displacement where a direction starts, and the repeat
+  /// speeds up from [slowInterval] at [slowDistance] to [fastInterval] at
+  /// [fastDistance].
+  const factory PointingStickOutput.arrows({
+    int directions,
+    ArrowRepeat repeat,
+    double deadZone,
+    Duration slowInterval,
+    Duration fastInterval,
+    double slowDistance,
+    double fastDistance,
+  }) = ArrowsPointingStickOutput;
+
+  /// Checks the output's own options.
+  ///
+  /// Throws an [ArgumentError] when an option is out of range. A keymap
+  /// validates every region it binds.
+  void validate() {}
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PointingStickOutput && other.runtimeType == runtimeType);
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+}
+
+/// What a middle-button press does on a pointing stick in mouse output.
+enum MiddleButtonScrolling {
+  /// The stick scrolls while the middle button is held, and a middle click
+  /// without stick motion is sent on release.
+  ///
+  /// The button reaches the host only on release, so a click waits for the
+  /// release, and a middle-button drag is not possible. The stick's motion
+  /// becomes wheel and pan detents instead of pointer motion.
+  onDevice,
+
+  /// The middle button goes straight to the host, which may do its own
+  /// on-button scrolling, as libinput and TPMiddle do.
+  byHost,
+}
+
+/// A [PointingStickOutput] that moves the mouse pointer.
+final class MousePointingStickOutput extends PointingStickOutput {
+  /// Creates a mouse pointing stick output.
+  const MousePointingStickOutput({
+    this.curve = PointingStickCurve.standard,
+    this.negativeInertia = 0,
+    this.enablePressToSelect = false,
+    this.middleButton = MiddleButtonScrolling.onDevice,
+    this.scrollPixelsPerDetent = 40,
+  });
+
+  /// The force-to-speed curve.
+  final PointingStickCurve curve;
+
+  /// The strength of the negative-inertia effect, 0 for none.
+  final double negativeInertia;
+
+  /// Whether a short tap without motion clicks the left button.
+  final bool enablePressToSelect;
+
+  /// Whether the middle button scrolls on the device or on the host.
+  final MiddleButtonScrolling middleButton;
+
+  /// The pointer travel of one wheel detent, in logical pixels.
+  final double scrollPixelsPerDetent;
+
+  @override
+  void validate() {
+    curve.validate();
+    NegativeInertiaFilter(factor: negativeInertia).validate();
+    if (!(scrollPixelsPerDetent > 0) || !scrollPixelsPerDetent.isFinite) {
+      throw ArgumentError.value(
+        scrollPixelsPerDetent,
+        'MousePointingStickOutput.scrollPixelsPerDetent',
+        'must be finite and greater than 0',
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MousePointingStickOutput &&
+          other.curve == curve &&
+          other.negativeInertia == negativeInertia &&
+          other.enablePressToSelect == enablePressToSelect &&
+          other.middleButton == middleButton &&
+          other.scrollPixelsPerDetent == scrollPixelsPerDetent;
+
+  @override
+  int get hashCode => Object.hash(
+    MousePointingStickOutput,
+    curve,
+    negativeInertia,
+    enablePressToSelect,
+    middleButton,
+    scrollPixelsPerDetent,
+  );
+
+  @override
+  String toString() =>
+      'PointingStickOutput.mouse(curve: $curve, '
+      'negativeInertia: $negativeInertia, '
+      'enablePressToSelect: $enablePressToSelect, '
+      'middleButton: $middleButton, '
+      'scrollPixelsPerDetent: $scrollPixelsPerDetent)';
+}
+
+/// A [PointingStickOutput] that holds or types the arrow keys.
+final class ArrowsPointingStickOutput extends PointingStickOutput {
+  /// Creates an arrows pointing stick output.
+  const ArrowsPointingStickOutput({
+    this.directions = 4,
+    this.repeat = ArrowRepeat.pulsed,
     this.deadZone = 4,
     this.slowInterval = const Duration(milliseconds: 350),
     this.fastInterval = const Duration(milliseconds: 40),
     this.slowDistance = 8,
     this.fastDistance = 60,
-    super.semanticLabel,
-    super.layerChange,
-  }) : assert(deadZone >= 0, 'deadZone must not be negative.'),
-       assert(slowDistance >= 0, 'slowDistance must not be negative.'),
-       assert(
-         fastDistance > slowDistance,
-         'fastDistance must be greater than slowDistance.',
-       );
+  });
 
-  /// The distance in logical pixels where a direction still does nothing.
+  /// The number of sectors: 4 or 8.
+  final int directions;
+
+  /// How the arrows repeat while held.
+  final ArrowRepeat repeat;
+
+  /// The displacement where a direction starts, in logical pixels.
   final double deadZone;
 
   /// The gap between repeats just past the dead zone.
@@ -1100,45 +1279,82 @@ final class PointingStickRegion extends KeyboardRegion {
   /// The shortest gap between repeats, at [fastDistance] and beyond.
   final Duration fastInterval;
 
-  /// The distance where repeats start, before scaling.
+  /// The distance where repeats start speeding up.
   final double slowDistance;
 
-  /// The distance where repeats reach [fastInterval], before scaling.
+  /// The distance where repeats reach [fastInterval].
   final double fastDistance;
 
   @override
-  String get defaultSemanticLabel => 'Pointing stick';
+  void validate() {
+    DPadSectors(directions: directions).validate();
+    if (!(deadZone >= 0) || !deadZone.isFinite) {
+      throw ArgumentError.value(
+        deadZone,
+        'ArrowsPointingStickOutput.deadZone',
+        'must be finite and not negative',
+      );
+    }
+    if (slowInterval < Duration.zero) {
+      throw ArgumentError.value(
+        slowInterval,
+        'ArrowsPointingStickOutput.slowInterval',
+        'must not be negative',
+      );
+    }
+    if (fastInterval < Duration.zero) {
+      throw ArgumentError.value(
+        fastInterval,
+        'ArrowsPointingStickOutput.fastInterval',
+        'must not be negative',
+      );
+    }
+    if (!(slowDistance >= 0) || !slowDistance.isFinite) {
+      throw ArgumentError.value(
+        slowDistance,
+        'ArrowsPointingStickOutput.slowDistance',
+        'must be finite and not negative',
+      );
+    }
+    if (!(fastDistance > slowDistance) || !fastDistance.isFinite) {
+      throw ArgumentError.value(
+        fastDistance,
+        'ArrowsPointingStickOutput.fastDistance',
+        'must be finite and greater than slowDistance',
+      );
+    }
+  }
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is PointingStickRegion &&
+      other is ArrowsPointingStickOutput &&
+          other.directions == directions &&
+          other.repeat == repeat &&
           other.deadZone == deadZone &&
           other.slowInterval == slowInterval &&
           other.fastInterval == fastInterval &&
           other.slowDistance == slowDistance &&
-          other.fastDistance == fastDistance &&
-          other.semanticLabel == semanticLabel &&
-          other.layerChange == layerChange;
+          other.fastDistance == fastDistance;
 
   @override
   int get hashCode => Object.hash(
-    PointingStickRegion,
+    ArrowsPointingStickOutput,
+    directions,
+    repeat,
     deadZone,
     slowInterval,
     fastInterval,
     slowDistance,
     fastDistance,
-    semanticLabel,
-    layerChange,
   );
 
   @override
   String toString() =>
-      'PointingStickRegion(deadZone: $deadZone, slowInterval: $slowInterval, '
+      'PointingStickOutput.arrows(directions: $directions, repeat: $repeat, '
+      'deadZone: $deadZone, slowInterval: $slowInterval, '
       'fastInterval: $fastInterval, slowDistance: $slowDistance, '
-      'fastDistance: $fastDistance, layerChange: $layerChange'
-      '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
+      'fastDistance: $fastDistance)';
 }
 
 /// What a D-pad output moves.

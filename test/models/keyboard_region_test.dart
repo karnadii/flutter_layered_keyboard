@@ -123,6 +123,40 @@ void main() {
       );
       expect(const WheelRegion(), const WheelRegion());
       expect(const WheelRegion(isNotched: true), isNot(const WheelRegion()));
+      expect(const PointingStickRegion(), const PointingStickRegion());
+      expect(
+        const PointingStickRegion(output: PointingStickOutput.mouse()),
+        isNot(const PointingStickRegion()),
+      );
+    });
+
+    test('pointing stick outputs compare by value', () {
+      expect(
+        const PointingStickOutput.mouse(),
+        const PointingStickOutput.mouse(),
+      );
+      expect(
+        const PointingStickOutput.mouse(curve: PointingStickCurve.fast),
+        isNot(const PointingStickOutput.mouse()),
+      );
+      expect(
+        const PointingStickOutput.mouse(
+          middleButton: MiddleButtonScrolling.byHost,
+        ),
+        isNot(const PointingStickOutput.mouse()),
+      );
+      expect(
+        const PointingStickOutput.arrows(directions: 8),
+        isNot(const PointingStickOutput.arrows()),
+      );
+      expect(
+        const PointingStickOutput.arrows(repeat: ArrowRepeat.hold),
+        isNot(const PointingStickOutput.arrows()),
+      );
+      expect(
+        const PointingStickOutput.mouse().hashCode,
+        const PointingStickOutput.mouse().hashCode,
+      );
     });
 
     test('region outputs compare by value', () {
