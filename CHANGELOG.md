@@ -37,7 +37,10 @@
   paused.
 - **Regions.** `RegionSlot` places a non-key touch area in a layout, with an
   optional shape, and `KeyboardLayer.regions` binds behaviour to it by id.
-  Regions act through the emulated devices.
+  Regions act through the emulated devices. A pointer that lands on a region
+  never types a key, a region takes no focus, and a region slot without a
+  binding is inert. Region ids are unique, must not equal a key id, and a
+  region cannot sit inside a scroll strip.
   Region behaviour lives in long-lived engines owned by the controller
   (`RegionEngineHost`), keyed by region id and created as soon as a layer binds
   the region, so it survives touch sequences and widget rebuilds; a surface
