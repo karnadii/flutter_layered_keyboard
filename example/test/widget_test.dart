@@ -55,7 +55,7 @@ void main() {
       const ValueKey('region:${UsEnKeymap.pointingStickId}'),
     );
     expect(stick, findsNothing);
-    for (final place in ['G H V B', 'F G C V', 'G V']) {
+    for (final place in ['G H V B', 'F G C V']) {
       final chip = find.widgetWithText(ChoiceChip, place);
       await tester.ensureVisible(chip);
       await tester.pumpAndSettle();
@@ -63,6 +63,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(stick, findsOneWidget, reason: place);
     }
+
+    final before = tester.getSize(stick).width;
+    final slider = find.byType(Slider);
+    await tester.ensureVisible(slider);
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getRect(slider).centerRight - const Offset(30, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(stick).width, greaterThan(before));
   });
 
   testWidgets('each tab shows the page its label names', (tester) async {

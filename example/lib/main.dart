@@ -279,15 +279,23 @@ class _TypingTabState extends State<_TypingTab> {
   late TextInputHandler _handler;
   late final LayeredKeyboardController _keyboardController;
 
-  /// The letters keymap for every place the pointing stick can be.
-  static final _lettersKeymaps = {
-    'Off': UsEnKeymap.defaultKeymap,
-    'G H V B': UsEnKeymap.withPointingStick(),
-    'F G C V': UsEnKeymap.withPointingStick(between: {'f', 'g', 'c', 'v'}),
-    'G V': UsEnKeymap.withPointingStick(between: {'g', 'v'}),
-  };
+  /// The letters keymap, with a stick when [_stickPlacement] has one.
+  ///
+  /// It is kept because the toolbar compares keymaps to find its selected tab.
+  KeyboardKeymap _lettersKeymap = UsEnKeymap.defaultKeymap;
+  PointingStickPlacement? _stickPlacement;
+  double _stickSize = UsEnKeymap.defaultPointingStickSize;
 
-  KeyboardKeymap get _lettersKeymap => _lettersKeymaps[_pointingStick]!;
+  void _setPointingStick(PointingStickPlacement? placement, double size) {
+    setState(() {
+      _stickPlacement = placement;
+      _stickSize = size;
+      _lettersKeymap = placement == null
+          ? UsEnKeymap.defaultKeymap
+          : UsEnKeymap.withPointingStick(placement: placement, size: size);
+      _keyboardController.keymap = _lettersKeymap;
+    });
+  }
 
   bool _listening = false;
   String _themeKey = 'Gboard Auto';
@@ -303,7 +311,6 @@ class _TypingTabState extends State<_TypingTab> {
   bool _alternateSlide = true;
   bool _feedback = true;
   bool _pressAnimation = false;
-  String _pointingStick = 'Off';
   String _lastEventLabel = 'Tap a key or slide on the spacebar';
 
   @override
@@ -541,17 +548,31 @@ class _TypingTabState extends State<_TypingTab> {
                   spacing: 8,
                   runSpacing: 6,
                   children: [
-                    for (final name in _lettersKeymaps.keys)
+                    for (final (label, placement) in const [
+                      ('Off', null),
+                      ('G H V B', PointingStickPlacement.ghvb),
+                      ('F G C V', PointingStickPlacement.fgcv),
+                    ])
                       ChoiceChip(
-                        label: Text(name),
-                        selected: _pointingStick == name,
-                        onSelected: (_) => setState(() {
-                          _pointingStick = name;
-                          _keyboardController.keymap = _lettersKeymap;
-                        }),
+                        label: Text(label),
+                        selected: _stickPlacement == placement,
+                        onSelected: (_) =>
+                            _setPointingStick(placement, _stickSize),
                       ),
                   ],
                 ),
+                if (_stickPlacement != null)
+                  Slider(
+                    min: UsEnKeymap.minPointingStickSize,
+                    max: UsEnKeymap.maxPointingStickSize,
+                    divisions: 8,
+                    value: _stickSize,
+                    label: 'Size ${_stickSize.toStringAsFixed(2)}',
+                    semanticFormatterCallback: (size) =>
+                        'Pointing stick size ${size.toStringAsFixed(2)}',
+                    onChanged: (size) =>
+                        _setPointingStick(_stickPlacement, size),
+                  ),
                 const SizedBox(height: 14),
                 Text(
                   'Enter key',

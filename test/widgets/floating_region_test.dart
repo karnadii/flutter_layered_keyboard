@@ -101,14 +101,49 @@ void main() {
       }
     });
 
-    test('names the letters it sits between', () {
-      KeyboardKeymap between(Set<String> letters) =>
-          UsEnKeymap.withPointingStick(between: letters);
+    testWidgets('can sit between F, G, C and V', (tester) async {
+      await pumpKeymap(
+        tester,
+        UsEnKeymap.withPointingStick(placement: PointingStickPlacement.fgcv),
+      );
 
-      expect(between({'f', 'g', 'c', 'v'}).validate, returnsNormally);
-      expect(between({'g', 'v'}).validate, returnsNormally);
-      expect(() => between({'G'}), throwsArgumentError);
-      expect(() => between({}), throwsArgumentError);
+      final stick = tester.getCenter(_stick).dx;
+      expect(stick, greaterThan(tester.getCenter(find.text('f')).dx));
+      expect(stick, lessThan(tester.getCenter(find.text('g')).dx));
+    });
+
+    testWidgets('keeps every hint at its largest size', (tester) async {
+      for (final placement in PointingStickPlacement.values) {
+        await pumpKeymap(
+          tester,
+          UsEnKeymap.withPointingStick(
+            placement: placement,
+            size: UsEnKeymap.maxPointingStickSize,
+          ),
+        );
+        for (final letter in placement.name.split('')) {
+          expect(_face(tester, letter).hintRect, isNotNull, reason: letter);
+        }
+      }
+    });
+
+    testWidgets('size scales the stick', (tester) async {
+      Future<double> widthAt(double size) async {
+        await pumpKeymap(tester, UsEnKeymap.withPointingStick(size: size));
+        return tester.getSize(_stick).width;
+      }
+
+      final small = await widthAt(0.5);
+      expect(await widthAt(0.75), closeTo(small * 1.5, 0.01));
+    });
+
+    test('rejects a size out of range', () {
+      for (final size in [0.0, 0.49, 0.91, double.nan]) {
+        expect(
+          () => UsEnKeymap.withPointingStick(size: size),
+          throwsRangeError,
+        );
+      }
     });
   });
 }

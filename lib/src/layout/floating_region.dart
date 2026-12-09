@@ -7,7 +7,8 @@ import '../models/key_id.dart';
 /// It suits a pointing stick in the middle of a letters layout: the keys keep
 /// their cells, so nothing moves, and only the keycaps around the region lose
 /// a bite. The region sits at the middle of the keys named in [between]: the
-/// edge two keys share, or the corner four keys share.
+/// corner four keys share, or the edge two keys share. A corner suits it best,
+/// as an edge puts the whole cut on two keys, close to their labels.
 ///
 /// ```dart
 /// KeyboardLayout(
@@ -28,7 +29,7 @@ import '../models/key_id.dart';
 @immutable
 class FloatingRegion {
   /// Creates a region named [id] in the middle of the keys [between].
-  const FloatingRegion(this.id, {required this.between, this.size = 0.72});
+  const FloatingRegion(this.id, {required this.between, this.size = 0.7});
 
   /// The region id a layer binds.
   final String id;

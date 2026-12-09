@@ -740,7 +740,7 @@ The regions, the devices they drive and their options are described in
 
 ### Regions between keys
 
-A `FloatingRegion` sits on the edge or corner its keys share. The keys keep
+A `FloatingRegion` sits on the corner or edge its keys share. The keys keep
 their places and their touch areas around it; only the keycaps lose a bite:
 
 ```dart
@@ -757,8 +757,9 @@ the other top corner.
 
 `UsEnKeymap.withPointingStick()` is the US English keymap with a
 [pointing stick](#pointing-stick) placed this way between G, H, V and B, as on a
-ThinkPad. `between: {'f', 'g', 'c', 'v'}` or `{'g', 'v'}` puts it elsewhere. A
-touch that starts on the stick never types a letter.
+ThinkPad. `placement: PointingStickPlacement.fgcv` puts it one key further left,
+and `size` goes from 0.5 to 0.9 of a key. A touch that starts on the stick never
+types a letter.
 
 ## Toolbar
 

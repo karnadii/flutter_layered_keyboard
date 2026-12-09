@@ -14,6 +14,18 @@ import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_region.dart';
 
+/// Where [UsEnKeymap.withPointingStick] puts the stick.
+///
+/// Each is a corner that four letter keys share, so every keycap loses only a
+/// corner.
+enum PointingStickPlacement {
+  /// Between G, H, V and B, as on a ThinkPad.
+  ghvb,
+
+  /// Between F, G, C and V, one key further left.
+  fgcv,
+}
+
 /// A US English phone layout with `default`, `symbols`, `symbolsAlt` and
 /// `numbers` layers.
 abstract final class UsEnKeymap {
@@ -37,34 +49,59 @@ abstract final class UsEnKeymap {
   /// The region id of the stick in [withPointingStick].
   static const String pointingStickId = 'pointingStick';
 
+  /// The stick size [withPointingStick] uses when none is given.
+  static const double defaultPointingStickSize = 0.7;
+
+  /// The smallest stick [withPointingStick] takes.
+  ///
+  /// A finger hardly finds a smaller one.
+  static const double minPointingStickSize = 0.5;
+
+  /// The largest stick [withPointingStick] takes.
+  ///
+  /// A larger one would cut into the letters and their hints.
+  static const double maxPointingStickSize = 0.9;
+
   /// [defaultKeymap] with a pointing stick in the middle of the letters, like a
   /// ThinkPad's.
   ///
-  /// [between] names the letters it sits between, whose keycaps are cut around
-  /// it. The default is the corner that G, H, V and B share; `{'f', 'g', 'c',
-  /// 'v'}` is the corner one key to the left, and `{'g', 'v'}` the edge between
-  /// those two. No key moves.
+  /// [placement] is the corner of four keys it sits on, whose keycaps are cut
+  /// around it. No key moves. [size] is its diameter as a fraction of a letter
+  /// key's shorter side, from [minPointingStickSize] to [maxPointingStickSize].
+  /// A larger stick is easier to hit, and takes more of the keys' touch area.
   ///
   /// [output] defaults to arrows, which move the cursor in any text field.
   /// [PointingStickOutput.mouse] needs a controller with an emulated mouse.
   ///
   /// Each call builds a new keymap, so keep the result instead of calling it in
-  /// a build method. Throws an [ArgumentError] when [between] is empty or names
-  /// a key the letters layer does not have.
+  /// a build method. Throws a [RangeError] when [size] is out of range.
   static KeyboardKeymap withPointingStick({
-    Set<String> between = const {'g', 'h', 'v', 'b'},
+    PointingStickPlacement placement = PointingStickPlacement.ghvb,
+    double size = defaultPointingStickSize,
     PointingStickOutput output = const PointingStickOutput.arrows(),
-  }) => _keymap(
-    'English (US), pointing stick',
-    defaultRows,
-    floatingRegions: [
-      FloatingRegion(
-        pointingStickId,
-        between: [for (final letter in between) _slotOf(letter)],
-      ),
-    ],
-    regions: {pointingStickId: PointingStickRegion(output: output)},
-  );
+  }) {
+    if (!(size >= minPointingStickSize && size <= maxPointingStickSize)) {
+      throw RangeError.value(
+        size,
+        'size',
+        'Must be from $minPointingStickSize to $maxPointingStickSize',
+      );
+    }
+    return _keymap(
+      'English (US), pointing stick',
+      defaultRows,
+      floatingRegions: [
+        FloatingRegion(
+          pointingStickId,
+          between: [
+            for (final letter in placement.name.split('')) _slotOf(letter),
+          ],
+          size: size,
+        ),
+      ],
+      regions: {pointingStickId: PointingStickRegion(output: output)},
+    );
+  }
 
   /// The slot id of [letter] in [defaultRows].
   static KeyId _slotOf(String letter) {
@@ -76,7 +113,7 @@ abstract final class UsEnKeymap {
         }
       }
     }
-    throw ArgumentError.value(letter, 'between', 'No such letter key');
+    throw StateError('The letters layer has no "$letter" key');
   }
 
   static KeyboardKeymap _keymap(

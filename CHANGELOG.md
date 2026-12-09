@@ -101,7 +101,8 @@
   `KeyboardLayer.rows`. No key moves: the keycaps around it are cut, and
   `KeyGeometry.cutouts` tells custom key surfaces where. A hint whose corner is
   cut moves to the other one. `UsEnKeymap.withPointingStick` uses it for a
-  ThinkPad-style stick between G, H, V and B, or between other letters.
+  ThinkPad-style stick between G, H, V and B, or between F, G, C and V with
+  `PointingStickPlacement.fgcv`, in a configurable size.
 - **Radial menu region.** `RadialMenuRegion` opens an arc of `RadialMenuItem`s
   on a flick, drag or hold, and lifting on the highlighted item runs its action
   through the controller like a key tap, so character, layer, panel and custom
