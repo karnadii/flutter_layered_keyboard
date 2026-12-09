@@ -2,6 +2,16 @@
 
 ### Added
 
+- Emulated devices (core). `EmulatedDevices` models a keyboard, mouse, gamepad
+  and multi-touch touchpad as real hardware, fed by attached
+  `EmulatedInputSource`s with per-source press reference counting and analog
+  axis ownership, so detaching one source leaves the others untouched.
+  Snapshots are `ValueListenable`s and edges arrive synchronously and in order
+  through `addEventListener`. `releaseAll` never leaves anything held.
+  `ConsumerKeys` and `SystemKeys` carry the real HID usages, and
+  `emulatedKeyLabel` labels them without `debugName`. A monotonic
+  `EmulationClock` and an injectable `EmulationScheduler` keep time
+  deterministic, with `FakeEmulationScheduler` for tests.
 - Suggestion strip with a provider interface. `SuggestionProvider` supplies
   candidates for the word being typed, as a `SuggestionQuery` with the word,
   the text before the cursor and the locale, and learns the words the user
