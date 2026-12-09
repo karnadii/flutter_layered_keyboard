@@ -778,19 +778,38 @@ ThinkPad's:
 
 ```dart
 const stick = PointingStickRegion(
-  slowInterval: Duration(milliseconds: 350),
-  fastInterval: Duration(milliseconds: 40),
-  slowDistance: 8,
-  fastDistance: 60,
+  output: PointingStickOutput.mouse(
+    curve: PointingStickCurve.standard,
+    enablePressToSelect: true,
+    middleButton: MiddleButtonScrolling.onDevice,
+  ),
 );
 ```
 
-While it is held, the keyboard dims and a round arrow pad is drawn around the
-finger's down position. The 4-way sector of the finger's offset from there
-picks the arrow, which repeats outside a small dead zone, faster the further
-the finger is from `slowDistance` to `fastDistance`; distances are logical
-pixels times the keyboard scale. It types plain arrow keys through the
-controller, so a focused text field moves its cursor without host code.
+`PointingStickOutput.mouse()` moves the pointer with a TrackPoint-like
+transfer curve: the finger's displacement from its down point is the force,
+`PointingStickCurve` maps it to a speed in logical pixels per second, and the
+motion is integrated over the emulation clock. The curve has a dead zone, a
+constant plateau for precise aiming, then a ramp to a cap;
+`PointingStickCurve.standard`, `.precise` and `.fast` are presets.
+`negativeInertia` sharpens starts and stops, `enablePressToSelect` turns a
+short tap without motion into a left click, and `scrollPixelsPerDetent` sets
+the travel of one wheel detent.
+
+With `MiddleButtonScrolling.onDevice` (the default) the middle button is
+intercepted: holding it turns stick motion into wheel and pan detents, and
+releasing it without motion sends a middle click. The click waits for the
+release, and a middle drag is not possible. `MiddleButtonScrolling.byHost`
+leaves the middle button to the host, which may scroll on it itself (libinput,
+TPMiddle).
+
+`PointingStickOutput.arrows()` keeps the arrow-key behaviour: the keyboard
+dims, a round arrow pad appears around the finger, and the 4-way or 8-way
+direction repeats, faster the further the finger is. `ArrowRepeat.hold` holds
+the arrow keys in device output and lets the host repeat them, while
+`ArrowRepeat.pulsed` taps and repeats them itself. Distances are unscaled
+logical pixels, so the same finger travel behaves the same at any keyboard
+width.
 
 `DPadRegion` splits into 4 or 8 sectors by angle, with an optional centre
 button:
@@ -1127,10 +1146,10 @@ regions: const {
 ```
 
 A region's device output must have its device: a stick, trigger or hat needs a
-gamepad, an auxiliary axis must be declared in `EmulatedGamepadConfig`, and a
+gamepad, an auxiliary axis must be declared in `EmulatedGamepadConfig`, a
 scrolling wheel needs a mouse, with a horizontal wheel for the horizontal
-axis. The controller checks this when it is created and when its keymap
-changes.
+axis, and a pointing stick in mouse output needs a mouse. The controller
+checks this when it is created and when its keymap changes.
 
 ## Haptics and sound
 

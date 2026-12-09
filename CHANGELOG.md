@@ -16,8 +16,24 @@
   `perform(type, {KeyBinding? key})`. The key is null for an interaction with
   no key, such as the new `KeyboardFeedbackType.wheelDetent`. Implementations
   and callers must update.
+- `PointingStickRegion` options moved into its `output`. The old `deadZone`,
+  `slowInterval`, `fastInterval`, `slowDistance` and `fastDistance` fields are
+  now `PointingStickOutput.arrows(...)`, which stays the default, and
+  `PointingStickOutput.mouse(...)` is new. Its distances are unscaled logical
+  pixels now, no longer multiplied by the keyboard's scale factor.
 
 ### Added
+
+- Pointing stick mouse output. `PointingStickRegion(output:
+  PointingStickOutput.mouse())` moves the emulated mouse with a TrackPoint-like
+  `PointingStickCurve` (with `.standard`, `.precise` and `.fast` presets),
+  optional negative inertia, press-to-select and middle-button scrolling. With
+  `MiddleButtonScrolling.onDevice` the middle button is intercepted: stick
+  motion becomes wheel and pan detents while it is held, and a release without
+  motion sends a middle click. `.byHost` leaves the button to the host. The
+  arrows output gains 4- and 8-way directions, `ArrowRepeat.hold` or `.pulsed`
+  through the shared arrow output, and an unscaled dead zone and repeat
+  distances.
 
 - Touchpad regions. `TouchpadRegion` drives the emulated mouse or touchpad
   through `TouchpadMode.mouse`, `.scroll` or `.multiTouch`. Mouse mode moves
