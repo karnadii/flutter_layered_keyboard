@@ -79,7 +79,7 @@ void main() {
       expect(harness.controller.regionEngines.engineFor(_pad), isNotNull);
 
       harness.controller.keymap = _keymap(
-        baseRegions: const {_pad: JoystickRegion()},
+        baseRegions: const {_pad: JoystickRegion(output: StickOutput.arrows())},
       );
       await tester.pump();
       expect(
@@ -100,7 +100,7 @@ void main() {
               name: 'default',
               layoutId: 'scrolling',
               bindings: {},
-              regions: {_pad: JoystickRegion()},
+              regions: {_pad: JoystickRegion(output: StickOutput.arrows())},
             ),
             'moved': KeyboardLayer(
               name: 'moved',
@@ -443,7 +443,9 @@ void main() {
             _pad: TrackpadRegion(layerChange: RegionLayerChange.handOver),
           },
           overlayName: 'fn',
-          overlayRegions: const {_pad: JoystickRegion()},
+          overlayRegions: const {
+            _pad: JoystickRegion(output: StickOutput.arrows()),
+          },
         ),
       );
       const fn = KeyBinding(

@@ -23,10 +23,13 @@ class RegionPressVisuals {
   const RegionPressVisuals({
     this.vector = Offset.zero,
     this.direction,
+    this.directions = const {},
     this.downPosition,
     this.isCenterPressed = false,
     this.isRadialMenuOpen = false,
     this.highlightedRadialItem = -1,
+    this.value = 0,
+    this.detentFraction = 0,
   });
 
   /// The joystick vector, normalised to the inscribed circle and clamped.
@@ -34,6 +37,9 @@ class RegionPressVisuals {
 
   /// The active direction of a directional region.
   final RegionDirection? direction;
+
+  /// Every held direction of a directional region, for diagonals.
+  final Set<RegionDirection> directions;
 
   /// Where the finger went down, in global coordinates.
   final Offset? downPosition;
@@ -47,25 +53,37 @@ class RegionPressVisuals {
   /// The radial menu item under the finger, or -1.
   final int highlightedRadialItem;
 
+  /// The value of a trigger or other one-dimensional region, from 0 to 1.
+  final double value;
+
+  /// Where a wheel sits between detents, from -1 to 1.
+  final double detentFraction;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is RegionPressVisuals &&
           other.vector == vector &&
           other.direction == direction &&
+          setEquals(other.directions, directions) &&
           other.downPosition == downPosition &&
           other.isCenterPressed == isCenterPressed &&
           other.isRadialMenuOpen == isRadialMenuOpen &&
-          other.highlightedRadialItem == highlightedRadialItem;
+          other.highlightedRadialItem == highlightedRadialItem &&
+          other.value == value &&
+          other.detentFraction == detentFraction;
 
   @override
   int get hashCode => Object.hash(
     vector,
     direction,
+    Object.hashAllUnordered(directions),
     downPosition,
     isCenterPressed,
     isRadialMenuOpen,
     highlightedRadialItem,
+    value,
+    detentFraction,
   );
 }
 
@@ -167,6 +185,12 @@ abstract class RegionEngine extends ChangeNotifier {
 
   /// What the region widget draws.
   RegionPressVisuals get visuals => const RegionPressVisuals();
+
+  /// Steps the region's value up for a screen reader, if it has one.
+  void increase() {}
+
+  /// Steps the region's value down for a screen reader, if it has one.
+  void decrease() {}
 
   /// Routes a contact that landed on the region.
   void down(RegionContact contact, RegionEnvironment environment) {

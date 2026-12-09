@@ -54,6 +54,8 @@ Future<RegionHarness> pumpRegionKeyboard(
   Map<KeyId, KeyBinding> bindings = const {},
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   KeyboardFeedback feedback = KeyboardFeedback.none,
+  EmulatedDevices? devices,
+  KeyboardOutput? output,
   double width = 400,
   double? height,
   bool enableFocusNavigation = false,
@@ -83,6 +85,8 @@ Future<RegionHarness> pumpRegionKeyboard(
     keymap,
     repeatConfig: repeatConfig,
     feedback: feedback,
+    devices: devices,
+    output: output,
     width: width,
     height: height,
     enableFocusNavigation: enableFocusNavigation,
@@ -97,6 +101,8 @@ Future<RegionHarness> pumpRegionKeymap(
   KeyboardKeymap keymap, {
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   KeyboardFeedback feedback = KeyboardFeedback.none,
+  EmulatedDevices? devices,
+  KeyboardOutput? output,
   double width = 400,
   double? height,
   bool enableFocusNavigation = false,
@@ -106,6 +112,8 @@ Future<RegionHarness> pumpRegionKeymap(
   final controller = LayeredKeyboardController(
     keymap: keymap,
     repeatConfig: repeatConfig,
+    devices: devices,
+    output: output,
   );
   addTearDown(controller.dispose);
   final harness = RegionHarness(controller);

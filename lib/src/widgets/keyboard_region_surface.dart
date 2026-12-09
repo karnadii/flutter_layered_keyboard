@@ -298,9 +298,17 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
   Map<CustomSemanticsAction, VoidCallback> _customActions() {
     final controller = LayeredKeyboardScope.maybeOf(context)?.controller;
     if (controller == null) return const {};
+    final engine = _slot?.engine;
     void tap(KeyBinding binding) => controller.tapKey(binding);
+    Map<CustomSemanticsAction, VoidCallback> steps() => {
+      const CustomSemanticsAction(label: 'Increase'): () => engine?.increase(),
+      const CustomSemanticsAction(label: 'Decrease'): () => engine?.decrease(),
+    };
     return switch (_activeRegion) {
-      TrackpadRegion() || JoystickRegion() || TransparentRegion() => const {},
+      TrackpadRegion() || TransparentRegion() => const {},
+      JoystickRegion(:final isSelfCentering) when isSelfCentering => const {},
+      JoystickRegion() => steps(),
+      TriggerRegion() || WheelRegion() => steps(),
       PointingStickRegion() => {
         for (final direction in RegionDirection.values)
           CustomSemanticsAction(label: direction.semanticLabel): () =>
@@ -328,6 +336,17 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     };
   }
 
+  /// What a screen reader announces for a region that has a value.
+  String? _semanticsValue(KeyboardRegion region, RegionPressVisuals visuals) =>
+      switch (region) {
+        TriggerRegion() => '${(visuals.value * 100).round()}%',
+        WheelRegion() => '${visuals.detentFraction.toStringAsFixed(2)} detents',
+        JoystickRegion(:final isSelfCentering) when !isSelfCentering =>
+          '${visuals.vector.dx.toStringAsFixed(2)}, '
+              '${visuals.vector.dy.toStringAsFixed(2)}',
+        _ => null,
+      };
+
   @override
   Widget build(BuildContext context) {
     final scope = LayeredKeyboardScope.of(context);
@@ -338,10 +357,12 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     final visuals = engine?.visuals ?? const RegionPressVisuals();
     final label = region.semanticLabel ?? region.defaultSemanticLabel;
     final actions = _customActions();
+    final value = _semanticsValue(region, visuals);
 
     return Semantics(
       container: true,
       label: label,
+      value: value,
       customSemanticsActions: actions.isEmpty ? null : actions,
       child: Listener(
         behavior: HitTestBehavior.opaque,
@@ -408,16 +429,18 @@ class _RegionContent extends StatelessWidget {
   Widget build(BuildContext context) {
     final active = regionTheme.pressedColor ?? textColor;
     final idle = regionTheme.border?.color ?? textColor.withValues(alpha: 0.55);
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return switch (region) {
       TrackpadRegion() => const SizedBox.expand(),
-      JoystickRegion() => TweenAnimationBuilder<Offset>(
+      JoystickRegion(:final isSelfCentering) => TweenAnimationBuilder<Offset>(
         tween: Tween<Offset>(
           begin: Offset.zero,
-          end: isPressed ? visuals.vector : Offset.zero,
+          end: isPressed || !isSelfCentering ? visuals.vector : Offset.zero,
         ),
         // The knob follows the finger directly and springs back after release.
-        // A reduced-motion setting gets the spring without animation.
-        duration: isPressed || MediaQuery.disableAnimationsOf(context)
+        // A reduced-motion setting gets the spring without animation, and a
+        // stick that does not self-centre keeps its held value.
+        duration: isPressed || !isSelfCentering || reducedMotion
             ? Duration.zero
             : const Duration(milliseconds: 160),
         curve: Curves.easeOutCubic,
@@ -434,12 +457,37 @@ class _RegionContent extends StatelessWidget {
       ),
       DPadRegion(:final centerAction, :final centerRadius) => CustomPaint(
         painter: _DPadPainter(
-          direction: isPressed ? visuals.direction : null,
+          directions: isPressed ? visuals.directions : const {},
           isCenterPressed: isPressed && visuals.isCenterPressed,
           hasCenter: centerAction != null,
           centerRadius: centerRadius,
           activeColor: active,
           idleColor: idle,
+        ),
+      ),
+      TriggerRegion(:final axis, :final isSelfCentering) =>
+        TweenAnimationBuilder<double>(
+          tween: Tween<double>(
+            begin: 0,
+            end: isPressed || !isSelfCentering ? visuals.value : 0,
+          ),
+          duration: isPressed || !isSelfCentering || reducedMotion
+              ? Duration.zero
+              : const Duration(milliseconds: 120),
+          builder: (context, value, _) => CustomPaint(
+            painter: _TriggerPainter(
+              value: value,
+              axis: axis,
+              trackColor: idle,
+              fillColor: active,
+            ),
+          ),
+        ),
+      WheelRegion(:final axis) => CustomPaint(
+        painter: _WheelPainter(
+          fraction: reducedMotion ? 0 : visuals.detentFraction,
+          axis: axis,
+          color: isPressed ? active : idle,
         ),
       ),
       RadialMenuRegion() => CustomPaint(
@@ -576,7 +624,7 @@ class _StickNubPainter extends CustomPainter {
 /// Paints the four arrows and the centre button of a D-pad.
 class _DPadPainter extends CustomPainter {
   const _DPadPainter({
-    required this.direction,
+    required this.directions,
     required this.isCenterPressed,
     required this.hasCenter,
     required this.centerRadius,
@@ -584,7 +632,7 @@ class _DPadPainter extends CustomPainter {
     required this.idleColor,
   });
 
-  final RegionDirection? direction;
+  final Set<RegionDirection> directions;
   final bool isCenterPressed;
   final bool hasCenter;
   final double centerRadius;
@@ -610,7 +658,7 @@ class _DPadPainter extends CustomPainter {
     }
 
     for (final arrow in RegionDirection.values) {
-      final isActive = arrow == direction;
+      final isActive = directions.contains(arrow);
       _paintArrow(
         canvas,
         centre,
@@ -653,12 +701,118 @@ class _DPadPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DPadPainter oldDelegate) =>
-      oldDelegate.direction != direction ||
+      !setEquals(oldDelegate.directions, directions) ||
       oldDelegate.isCenterPressed != isCenterPressed ||
       oldDelegate.hasCenter != hasCenter ||
       oldDelegate.centerRadius != centerRadius ||
       oldDelegate.activeColor != activeColor ||
       oldDelegate.idleColor != idleColor;
+}
+
+/// Paints a trigger's track and its fill level.
+class _TriggerPainter extends CustomPainter {
+  const _TriggerPainter({
+    required this.value,
+    required this.axis,
+    required this.trackColor,
+    required this.fillColor,
+  });
+
+  final double value;
+  final Axis axis;
+  final Color trackColor;
+  final Color fillColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(
+      math.max(1, math.min(size.width, size.height) * 0.12),
+    );
+    if (rect.isEmpty) return;
+    final radius = Radius.circular(math.min(rect.width, rect.height) * 0.25);
+    final track = RRect.fromRectAndRadius(rect, radius);
+    canvas.drawRRect(
+      track,
+      Paint()
+        ..color = trackColor
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1, math.min(rect.width, rect.height) * 0.08),
+    );
+    final fraction = value.clamp(0.0, 1.0);
+    final fill = switch (axis) {
+      Axis.vertical => Rect.fromLTRB(
+        rect.left,
+        rect.bottom - rect.height * fraction,
+        rect.right,
+        rect.bottom,
+      ),
+      Axis.horizontal => Rect.fromLTRB(
+        rect.left,
+        rect.top,
+        rect.left + rect.width * fraction,
+        rect.bottom,
+      ),
+    };
+    if (fill.isEmpty) return;
+    canvas
+      ..save()
+      ..clipRRect(track)
+      ..drawRect(fill, Paint()..color = fillColor)
+      ..restore();
+  }
+
+  @override
+  bool shouldRepaint(_TriggerPainter oldDelegate) =>
+      oldDelegate.value != value ||
+      oldDelegate.axis != axis ||
+      oldDelegate.trackColor != trackColor ||
+      oldDelegate.fillColor != fillColor;
+}
+
+/// Paints a wheel's ridges, moved by the fraction of a detent.
+class _WheelPainter extends CustomPainter {
+  const _WheelPainter({
+    required this.fraction,
+    required this.axis,
+    required this.color,
+  });
+
+  final double fraction;
+  final Axis axis;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const ridgeCount = 5;
+    final spacing = switch (axis) {
+      Axis.vertical => size.height / ridgeCount,
+      Axis.horizontal => size.width / ridgeCount,
+    };
+    if (spacing <= 0) return;
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = math.max(1, spacing * 0.12)
+      ..strokeCap = StrokeCap.round;
+    final shift = fraction * spacing;
+    for (var i = -1; i <= ridgeCount; i++) {
+      final at = i * spacing + shift;
+      final start = switch (axis) {
+        Axis.vertical => Offset(size.width * 0.2, at),
+        Axis.horizontal => Offset(at, size.height * 0.2),
+      };
+      final end = switch (axis) {
+        Axis.vertical => Offset(size.width * 0.8, at),
+        Axis.horizontal => Offset(at, size.height * 0.8),
+      };
+      canvas.drawLine(start, end, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_WheelPainter oldDelegate) =>
+      oldDelegate.fraction != fraction ||
+      oldDelegate.axis != axis ||
+      oldDelegate.color != color;
 }
 
 /// Paints the resting hint of a radial menu: an arc with three dots.

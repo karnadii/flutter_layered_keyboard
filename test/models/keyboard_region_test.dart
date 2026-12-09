@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,6 +51,58 @@ void main() {
       expect(
         const TrackpadRegion(layerChange: handOver).hashCode,
         const TrackpadRegion(layerChange: handOver).hashCode,
+      );
+    });
+
+    test('the gamepad and wheel regions compare by value', () {
+      expect(const JoystickRegion(), const JoystickRegion());
+      expect(
+        const JoystickRegion(output: StickOutput.rightStick()),
+        isNot(const JoystickRegion()),
+      );
+      expect(
+        const JoystickRegion(response: StickResponse(deadZone: 0.2)),
+        isNot(const JoystickRegion()),
+      );
+      expect(const DPadRegion(directions: 8), isNot(const DPadRegion()));
+      expect(
+        const DPadRegion(output: DPadOutput.hat()),
+        isNot(const DPadRegion()),
+      );
+      expect(const TriggerRegion(), const TriggerRegion());
+      expect(
+        const TriggerRegion(axis: Axis.horizontal),
+        isNot(const TriggerRegion()),
+      );
+      expect(const WheelRegion(), const WheelRegion());
+      expect(const WheelRegion(isNotched: true), isNot(const WheelRegion()));
+    });
+
+    test('region outputs compare by value', () {
+      expect(const StickOutput.hat(), const StickOutput.hat(directions: 8));
+      expect(
+        const StickOutput.arrows(repeat: ArrowRepeat.pulsed),
+        isNot(const StickOutput.arrows()),
+      );
+      expect(
+        const StickOutput.axes(x: AuxiliaryAxis.twist),
+        isNot(const StickOutput.axes(y: AuxiliaryAxis.twist)),
+      );
+      expect(
+        const DPadOutput.arrows(),
+        const DPadOutput.arrows(repeat: ArrowRepeat.hold),
+      );
+      expect(
+        const TriggerTarget.axis(AuxiliaryAxis.dial),
+        const TriggerTarget.axis(AuxiliaryAxis.dial),
+      );
+      expect(const TriggerTarget.left(), isNot(const TriggerTarget.right()));
+      expect(
+        const WheelOutput.actions(
+          increase: KeyboardAction.arrowUp(),
+          decrease: KeyboardAction.arrowDown(),
+        ),
+        isNot(const WheelOutput.scroll()),
       );
     });
 

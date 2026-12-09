@@ -5,12 +5,11 @@ import 'package:material_ui/material_ui.dart';
 
 import 'gamepad_layouts.dart';
 
-/// Four gamepad-style demos: offset sticks, symmetric sticks, a handheld and
-/// twin trackpads.
+/// Four gamepad-style demos that drive an emulated gamepad.
 ///
 /// Each style is a freely placed [CanvasNode] with shaped keys and touch
-/// regions. The readout shows the last key or region event and the live
-/// vectors of the sticks.
+/// regions. The readout shows the live gamepad snapshot, buttons, both sticks,
+/// triggers and hat, and the last device event.
 class GamepadExample extends StatefulWidget {
   const GamepadExample({super.key});
 
@@ -21,10 +20,16 @@ class GamepadExample extends StatefulWidget {
 class _GamepadExampleState extends State<GamepadExample> {
   GamepadStyle _style = GamepadStyle.offsetSticks;
   final ValueNotifier<String> _lastEvent = ValueNotifier('Press a face button');
-  final ValueNotifier<Map<String, Offset>> _stickVectors = ValueNotifier(
-    const {},
+  final EmulatedDevices _devices = EmulatedDevices(
+    gamepad: const EmulatedGamepadConfig(),
   );
   final Map<GamepadStyle, LayeredKeyboardController> _controllers = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _devices.addEventListener(_onDeviceEvent);
+  }
 
   /// The controller of [style], made on first use and kept until disposal.
   ///
@@ -32,44 +37,14 @@ class _GamepadExampleState extends State<GamepadExample> {
   /// that the mounted keyboard still uses.
   LayeredKeyboardController _controllerFor(GamepadStyle style) =>
       _controllers.putIfAbsent(style, () {
-        final controller = LayeredKeyboardController(
+        return LayeredKeyboardController(
           keymap: style.keymap,
-          onKeyEvent: _onKeyEvent,
+          devices: _devices,
         );
-        controller.addRegionEventListener(_onRegionEvent);
-        return controller;
       });
 
-  void _onKeyEvent(LayeredKeyboardEvent event) {
-    if (event.type != LayeredKeyboardEventType.keyTap &&
-        event.type != LayeredKeyboardEventType.keyRepeat) {
-      return;
-    }
-    _lastEvent.value = switch (event.effectiveAction) {
-      ArrowLeftAction() => 'Arrow left',
-      ArrowRightAction() => 'Arrow right',
-      ArrowUpAction() => 'Arrow up',
-      ArrowDownAction() => 'Arrow down',
-      CustomAction(:final id) => 'Action $id',
-      _ => event.key.label ?? 'Button',
-    };
-  }
-
-  /// Shows what the regions report, so their events are visible.
-  void _onRegionEvent(KeyboardRegionEvent event) {
-    if (event case JoystickMoveEvent(:final regionId, :final vector)) {
-      _stickVectors.value = {..._stickVectors.value, regionId: vector};
-    }
-    _lastEvent.value = switch (event) {
-      RegionTouchStartEvent(:final regionId) => 'Touch $regionId',
-      RegionTouchEndEvent(:final regionId) => 'Release $regionId',
-      TrackpadMoveEvent(:final delta) => 'Move ${_offsetText(delta)}',
-      TrackpadScrollEvent(:final delta) => 'Scroll ${_offsetText(delta)}',
-      TrackpadTapEvent() => 'Tap',
-      TrackpadTwoFingerTapEvent() => 'Two-finger tap',
-      JoystickMoveEvent(:final regionId, :final vector) =>
-        '$regionId ${_vectorText(vector)}',
-    };
+  void _onDeviceEvent(EmulatedDeviceEvent event) {
+    _lastEvent.value = _eventText(event);
   }
 
   void _selectStyle(GamepadStyle style) {
@@ -77,18 +52,16 @@ class _GamepadExampleState extends State<GamepadExample> {
     setState(() {
       _style = style;
       _lastEvent.value = 'Press a face button';
-      _stickVectors.value = const {};
     });
   }
 
   @override
   void dispose() {
     for (final controller in _controllers.values) {
-      controller.removeRegionEventListener(_onRegionEvent);
       controller.dispose();
     }
+    _devices.dispose();
     _lastEvent.dispose();
-    _stickVectors.dispose();
     super.dispose();
   }
 
@@ -130,11 +103,11 @@ class _GamepadExampleState extends State<GamepadExample> {
                 ),
               ),
               const SizedBox(height: 6),
-              ValueListenableBuilder<Map<String, Offset>>(
-                valueListenable: _stickVectors,
-                builder: (context, vectors, _) => Text(
-                  _stickText(vectors),
-                  key: const Key('gamepad-stick-vectors'),
+              ValueListenableBuilder<EmulatedGamepadState>(
+                valueListenable: _devices.gamepad!.state,
+                builder: (context, state, _) => Text(
+                  _snapshotText(state),
+                  key: const Key('gamepad-snapshot'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
@@ -173,20 +146,43 @@ class _GamepadExampleState extends State<GamepadExample> {
       ],
     );
   }
-
-  /// The vectors of the current style's sticks, by region id.
-  String _stickText(Map<String, Offset> vectors) {
-    final ids = _style.keymap.defaultLayer.regions.entries
-        .where((entry) => entry.value is JoystickRegion)
-        .map((entry) => entry.key);
-    return [
-      for (final id in ids) '$id ${_vectorText(vectors[id] ?? Offset.zero)}',
-    ].join('   ');
-  }
 }
 
-String _vectorText(Offset vector) =>
-    '${vector.dx.toStringAsFixed(2)}, ${vector.dy.toStringAsFixed(2)}';
+/// The live gamepad state as two short lines.
+String _snapshotText(EmulatedGamepadState state) {
+  final buttons = state.buttons.isEmpty
+      ? 'none'
+      : state.buttons.map((button) => button.name).join(', ');
+  return 'buttons: $buttons\n'
+      'left: ${_pairText(state.leftStick)}   '
+      'right: ${_pairText(state.rightStick)}\n'
+      'triggers: ${state.leftTrigger.toStringAsFixed(2)} / '
+      '${state.rightTrigger.toStringAsFixed(2)}   '
+      'hat: ${state.hat.name}';
+}
 
-String _offsetText(Offset delta) =>
-    '${delta.dx.toStringAsFixed(0)}, ${delta.dy.toStringAsFixed(0)}';
+String _pairText(({double x, double y}) pair) =>
+    '${pair.x.toStringAsFixed(2)}, ${pair.y.toStringAsFixed(2)}';
+
+/// A readable line for one device event.
+String _eventText(EmulatedDeviceEvent event) => switch (event) {
+  EmulatedGamepadButtonEvent(:final button, :final isPressed) =>
+    '${button.name} ${isPressed ? "down" : "up"}',
+  GamepadAxisEvent(:final axis, :final value) =>
+    '${axis.name} ${value.toStringAsFixed(2)}',
+  GamepadAuxiliaryAxisEvent(:final axis, :final value) =>
+    '${axis.name} ${value.toStringAsFixed(2)}',
+  HatSwitchEvent(:final position) => 'hat ${position.name}',
+  EmulatedKeyEvent(:final key, :final isPressed) =>
+    '${isPressed ? "down" : "up"} '
+        '${emulatedKeyLabel(key)?.label ?? key.usbHidUsage.toRadixString(16)}',
+  EmulatedMouseButtonEvent(:final button, :final isPressed) =>
+    'mouse ${button.name} ${isPressed ? "down" : "up"}',
+  MouseMotionEvent(:final dx, :final dy) =>
+    'move ${dx.toStringAsFixed(1)}, ${dy.toStringAsFixed(1)}',
+  MouseWheelEvent(:final vertical, :final horizontal) =>
+    'wheel ${vertical.toStringAsFixed(1)}, ${horizontal.toStringAsFixed(1)}',
+  TouchpadFrameEvent(:final contacts, :final isButtonPressed) =>
+    'touchpad ${contacts.length} contact(s)'
+        '${isButtonPressed ? ", click" : ""}',
+};

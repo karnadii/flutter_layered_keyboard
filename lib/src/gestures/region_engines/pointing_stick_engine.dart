@@ -62,7 +62,7 @@ final class PointingStickEngine extends RegionEngine {
     _stopRepeat();
     _repeatCount = 0;
     if (direction == null) return;
-    controller.tapKey(direction.binding);
+    controller.tapKeyForOutput(direction.binding);
     _performFeedback(KeyboardFeedbackType.press, direction.binding);
     _scheduleRepeat(distance);
   }

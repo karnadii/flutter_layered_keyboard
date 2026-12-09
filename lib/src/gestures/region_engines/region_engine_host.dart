@@ -8,6 +8,8 @@ import 'pointing_stick_engine.dart';
 import 'radial_menu_engine.dart';
 import 'region_engine.dart';
 import 'trackpad_engine.dart';
+import 'trigger_engine.dart';
+import 'wheel_engine.dart';
 
 /// The engine of one region id, as a listenable that survives replacement.
 ///
@@ -226,6 +228,16 @@ class RegionEngineHost {
       regionId: id,
       controller: _controller,
       region: menu,
+    ),
+    TriggerRegion trigger => TriggerEngine(
+      regionId: id,
+      controller: _controller,
+      region: trigger,
+    ),
+    WheelRegion wheel => WheelEngine(
+      regionId: id,
+      controller: _controller,
+      region: wheel,
     ),
     TransparentRegion() => null,
   };

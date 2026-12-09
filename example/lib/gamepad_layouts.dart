@@ -115,8 +115,16 @@ final _offsetLayout = KeyboardLayout(
       // Left stick above the D-pad.
       _stick('leftStick', 0.6, 1.4),
       _region('dpad', x: 0.5, y: 4.8, width: 3.0, height: 2.8),
-      // Right stick below the face buttons.
+      // Right stick below the face buttons, a trigger between them.
       _stick('rightStick', 8.8, 5.0),
+      _region(
+        'rightTrigger',
+        x: 4.4,
+        y: 5.4,
+        width: 3.2,
+        height: 1.6,
+        shape: const KeyShape.roundedRectangle(radius: 0.4),
+      ),
       // Select and Start between the clusters.
       _pill('select', 4.9, 3.4),
       _pill('start', 6.6, 3.4),
@@ -185,7 +193,15 @@ final _handheldLayout = KeyboardLayout(
         height: 1.8,
         shape: const KeyShape.roundedRectangle(radius: 0.3),
       ),
-      // The screen gap between the sides stays empty.
+      // The screen gap holds the volume wheel.
+      _region(
+        'volume',
+        x: 5.4,
+        y: 1.4,
+        width: 1.8,
+        height: 4.2,
+        shape: const KeyShape.roundedRectangle(radius: 0.5),
+      ),
       _pill('select', 7.0, 6.4, width: 1.2, height: 0.7),
       _pill('start', 8.6, 6.4, width: 1.2, height: 0.7),
     ],
@@ -239,21 +255,36 @@ final _twinTrackpadLayout = KeyboardLayout(
   ),
 );
 
+/// A gamepad button key with a short label.
+KeyBinding _buttonKey(GamepadButton button, String label) =>
+    KeyBinding(action: KeyboardAction.gamepadButton(button), label: label);
+
 /// The A/B/X/Y face buttons, by id.
 Map<String, KeyBinding> get _padKeys => {
-  'a': KeyBinding.char('a', label: 'A'),
-  'b': KeyBinding.char('b', label: 'B'),
-  'x': KeyBinding.char('x', label: 'X'),
-  'y': KeyBinding.char('y', label: 'Y'),
+  'a': _buttonKey(GamepadButton.south, 'A'),
+  'b': _buttonKey(GamepadButton.east, 'B'),
+  'x': _buttonKey(GamepadButton.west, 'X'),
+  'y': _buttonKey(GamepadButton.north, 'Y'),
 };
 
 /// A Select pill.
 KeyBinding get _select =>
-    KeyBinding.char(' ', label: 'SELECT', role: KeyRole.primary);
+    _buttonKey(GamepadButton.select, 'SELECT').copyWith(role: KeyRole.primary);
 
 /// A Start pill.
 KeyBinding get _start =>
-    KeyBinding.char(' ', label: 'START', role: KeyRole.primary);
+    _buttonKey(GamepadButton.start, 'START').copyWith(role: KeyRole.primary);
+
+/// A shoulder pill.
+KeyBinding get _l1 => _buttonKey(GamepadButton.leftShoulder, 'L1');
+KeyBinding get _r1 => _buttonKey(GamepadButton.rightShoulder, 'R1');
+
+/// A hat D-pad with a south-button centre.
+const _hatDPad = DPadRegion(
+  output: DPadOutput.hat(),
+  centerAction: KeyboardAction.gamepadButton(GamepadButton.south),
+  semanticLabel: 'Direction pad',
+);
 
 /// Builds a one-layer keymap for [style] and [layout].
 KeyboardKeymap _keymap(
@@ -280,19 +311,20 @@ KeyboardKeymap _keymap(
 final _offsetKeymap = _keymap(
   GamepadStyle.offsetSticks,
   _offsetLayout,
-  keys: {
-    'l1': KeyBinding.char('q', label: 'L1'),
-    'r1': KeyBinding.char('e', label: 'R1'),
-    ..._padKeys,
-    'select': _select,
-    'start': _start,
-  },
+  keys: {'l1': _l1, 'r1': _r1, ..._padKeys, 'select': _select, 'start': _start},
   regions: {
-    'leftStick': const JoystickRegion(semanticLabel: 'Left stick'),
-    'rightStick': const JoystickRegion(semanticLabel: 'Right stick'),
-    'dpad': const DPadRegion(
-      centerAction: KeyboardAction.enter(),
-      semanticLabel: 'Direction pad',
+    'leftStick': const JoystickRegion(
+      output: StickOutput.leftStick(),
+      semanticLabel: 'Left stick',
+    ),
+    'rightStick': const JoystickRegion(
+      output: StickOutput.rightStick(),
+      semanticLabel: 'Right stick',
+    ),
+    'dpad': _hatDPad,
+    'rightTrigger': const TriggerRegion(
+      target: TriggerTarget.right(),
+      semanticLabel: 'Right trigger',
     ),
   },
 );
@@ -301,43 +333,47 @@ final _symmetricKeymap = _keymap(
   GamepadStyle.symmetricSticks,
   _symmetricLayout,
   keys: {
-    'l1': KeyBinding.char('q', label: 'L1'),
-    'r1': KeyBinding.char('e', label: 'R1'),
-    'one': KeyBinding.char('1', label: '1'),
-    'two': KeyBinding.char('2', label: '2'),
-    'three': KeyBinding.char('3', label: '3'),
-    'four': KeyBinding.char('4', label: '4'),
+    'l1': _l1,
+    'r1': _r1,
+    'one': _buttonKey(GamepadButton.west, '1'),
+    'two': _buttonKey(GamepadButton.south, '2'),
+    'three': _buttonKey(GamepadButton.east, '3'),
+    'four': _buttonKey(GamepadButton.north, '4'),
     'select': _select,
     'start': _start,
   },
   regions: {
-    'dpad': const DPadRegion(
-      centerAction: KeyboardAction.enter(),
-      semanticLabel: 'Direction pad',
-    ),
+    'dpad': _hatDPad,
     'trackpad': const TrackpadRegion(semanticLabel: 'Touch pad'),
-    'leftStick': const JoystickRegion(semanticLabel: 'Left stick'),
-    'rightStick': const JoystickRegion(semanticLabel: 'Right stick'),
+    'leftStick': const JoystickRegion(
+      output: StickOutput.leftStick(),
+      semanticLabel: 'Left stick',
+    ),
+    'rightStick': const JoystickRegion(
+      output: StickOutput.rightStick(),
+      semanticLabel: 'Right stick',
+    ),
   },
 );
 
 final _handheldKeymap = _keymap(
   GamepadStyle.handheld,
   _handheldLayout,
-  keys: {
-    'l1': KeyBinding.char('q', label: 'L1'),
-    'r1': KeyBinding.char('e', label: 'R1'),
-    ..._padKeys,
-    'select': _select,
-    'start': _start,
-  },
+  keys: {'l1': _l1, 'r1': _r1, ..._padKeys, 'select': _select, 'start': _start},
   regions: {
-    'leftStick': const JoystickRegion(semanticLabel: 'Left stick'),
-    'dpad': const DPadRegion(
-      centerAction: KeyboardAction.enter(),
-      semanticLabel: 'Direction pad',
+    'leftStick': const JoystickRegion(
+      output: StickOutput.leftStick(),
+      semanticLabel: 'Left stick',
     ),
+    'dpad': _hatDPad,
     'pointingStick': const PointingStickRegion(semanticLabel: 'Pointing stick'),
+    'volume': const WheelRegion(
+      output: WheelOutput.actions(
+        increase: KeyboardAction.key(ConsumerKeys.volumeUp),
+        decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+      ),
+      semanticLabel: 'Volume',
+    ),
   },
 );
 
@@ -346,12 +382,15 @@ final _twinTrackpadKeymap = _keymap(
   _twinTrackpadLayout,
   keys: _padKeys,
   regions: {
-    'dpad': const DPadRegion(
-      centerAction: KeyboardAction.enter(),
-      semanticLabel: 'Direction pad',
+    'dpad': _hatDPad,
+    'leftStick': const JoystickRegion(
+      output: StickOutput.leftStick(),
+      semanticLabel: 'Left stick',
     ),
-    'leftStick': const JoystickRegion(semanticLabel: 'Left stick'),
-    'rightStick': const JoystickRegion(semanticLabel: 'Right stick'),
+    'rightStick': const JoystickRegion(
+      output: StickOutput.rightStick(),
+      semanticLabel: 'Right stick',
+    ),
     'leftTrackpad': const TrackpadRegion(semanticLabel: 'Left trackpad'),
     'rightTrackpad': const TrackpadRegion(semanticLabel: 'Right trackpad'),
     'radial': const RadialMenuRegion(
