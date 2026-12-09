@@ -745,17 +745,31 @@ controller.addRegionEventListener((event) {
 `TrackpadMoveEvent` reports each pointer move in logical pixels, and
 `TrackpadScrollEvent` the movement of two fingers' centroid.
 
-A region can be a joystick instead, which reports a vector from its centre:
+A region can be a joystick instead, which shapes a vector from its centre and
+can drive a gamepad:
 
 ```dart
-regions: const {'stick': JoystickRegion(deadZone: 0.2)},
+regions: const {
+  'stick': JoystickRegion(
+    output: StickOutput.leftStick(),
+    response: StickResponse(deadZone: 0.2, outerDeadZone: 0.95),
+  ),
+},
 ```
 
 `JoystickMoveEvent.vector` points from the centre to the finger, with the edge
-of the region's inscribed circle at length 1 and a length clamped to 1. Inside
-`deadZone`, a fraction of that radius, it is zero. The vector is reported only
-when it changes, and a release sends a final zero vector before the end event,
-as the stick springs back.
+of the region's inscribed circle at length 1 and a length clamped to 1.
+`StickResponse` removes the dead zone before rescaling, so the vector rises
+from zero at its edge, and clamps the result to the unit circle. The vector is
+reported only when it changes, and a release sends a final zero vector before
+the end event, as the stick springs back. `origin: StickOrigin.floating` puts
+the centre at the finger's down point, and `isSelfCentering: false` keeps the
+value where the finger left it, as a throttle does.
+
+`StickOutput` decides what the vector drives: `.leftStick()` and
+`.rightStick()` the gamepad sticks, `.axes(x:, y:)` auxiliary axes, `.hat()`
+the hat, and `.arrows()` the arrow keys, which are held in device output and
+repeated in text output.
 
 `PointingStickRegion` is a small stick meant to sit between keys, like a
 ThinkPad's:
@@ -776,16 +790,30 @@ the finger is from `slowDistance` to `fastDistance`; distances are logical
 pixels times the keyboard scale. It types plain arrow keys through the
 controller, so a focused text field moves its cursor without host code.
 
-`DPadRegion` splits into up, down, left and right sectors by angle, with an
-optional centre button:
+`DPadRegion` splits into 4 or 8 sectors by angle, with an optional centre
+button:
 
 ```dart
-const pad = DPadRegion(centerAction: KeyboardAction.enter());
+const pad = DPadRegion(
+  directions: 8,
+  output: DPadOutput.arrows(),
+  centerAction: KeyboardAction.enter(),
+);
 ```
 
-A sector types its arrow and repeats with the keyboard's `repeatConfig`
-timing. Sliding into another sector switches at once, and sliding into the
-centre stops repeating. The centre button fires once, on release inside it.
+A sector holds or types its arrow, or feeds the gamepad hat with
+`DPadOutput.hat()`. A diagonal in 8-way mode holds two cardinals. In text
+output the arrows repeat with the keyboard's `repeatConfig` timing; in device
+output they stay held so the host repeats them. Sliding into another sector
+switches at once, and sliding into the centre stops. The centre button fires
+once, on release inside it.
+
+`TriggerRegion` turns finger travel along an axis into a value from 0 to 1 for
+a gamepad trigger or an auxiliary axis, with an optional digital button at a
+threshold with hysteresis. `WheelRegion` turns travel into wheel detents: it
+scrolls the mouse wheel or pans, or taps one action per detent, such as volume
+up and down. Their distances are unscaled logical pixels, so the same finger
+travel gives the same output at any keyboard width.
 
 `RadialMenuRegion` opens an arc of actions on a flick, drag or hold:
 
@@ -1087,6 +1115,20 @@ KeyBinding(
 - Host Caps Lock LEDs drive the indicators: read `controller.isCapsLockShown`
   instead of `isCapsLocked` for display. Pausing the app releases everything
   held.
+
+Regions drive the same devices. A stick region moves the left gamepad stick:
+
+```dart
+regions: const {
+  'leftStick': JoystickRegion(output: StickOutput.leftStick()),
+},
+```
+
+A region's device output must have its device: a stick, trigger or hat needs a
+gamepad, an auxiliary axis must be declared in `EmulatedGamepadConfig`, and a
+scrolling wheel needs a mouse, with a horizontal wheel for the horizontal
+axis. The controller checks this when it is created and when its keymap
+changes.
 
 ## Haptics and sound
 

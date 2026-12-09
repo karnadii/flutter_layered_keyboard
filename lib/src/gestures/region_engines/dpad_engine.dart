@@ -1,14 +1,15 @@
 import 'dart:math' as math;
 
+import '../../devices/engines/hat_switch_composer.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
 import '../../models/keyboard_region.dart';
-import '../key_repeat_scheduler.dart';
 import '../region_direction.dart';
+import 'arrow_output.dart';
 import 'region_contact.dart';
 import 'region_engine.dart';
 
-/// Four sectors and an optional centre button, typing repeated arrows.
+/// Sectors with an optional centre button, driving the hat or the arrows.
 final class DPadEngine extends RegionEngine {
   /// Creates a D-pad engine for [region].
   DPadEngine({
@@ -17,9 +18,10 @@ final class DPadEngine extends RegionEngine {
     required DPadRegion super.region,
   });
 
-  RegionDirection? _direction;
+  Set<RegionDirection> _directions = const {};
   bool _isCenterPressed = false;
-  KeyRepeatScheduler? _scheduler;
+  ArrowOutput? _arrows;
+  Set<DPadDirection> _hatHeld = const {};
   int? _primaryPointer;
 
   DPadRegion get _region => switch (region) {
@@ -30,8 +32,12 @@ final class DPadEngine extends RegionEngine {
   @override
   void onSequenceStart(RegionContact contact) {
     _primaryPointer = contact.pointer;
-    _direction = null;
+    _directions = const {};
     _isCenterPressed = false;
+    final output = _region.output;
+    if (output is ArrowsDPadOutput) {
+      _arrows = ArrowOutput(controller: controller, repeat: output.repeat);
+    }
     _update(contact);
   }
 
@@ -50,91 +56,115 @@ final class DPadEngine extends RegionEngine {
         region.centerAction != null &&
         radius > 0 &&
         offset.distance <= region.centerRadius * radius;
-    final direction = inCenter ? null : RegionDirection.sectorOf(offset);
+    final directions = inCenter
+        ? const <RegionDirection>{}
+        : DPadSectors(
+            directions: region.directions,
+            diagonalAngle: region.diagonalAngle,
+          ).resolve(offset.dx, offset.dy).map(_regionDirection).toSet();
 
-    if (direction == _direction && inCenter == _isCenterPressed) return;
-    _direction = direction;
+    if (inCenter == _isCenterPressed &&
+        directions.length == _directions.length &&
+        directions.containsAll(_directions)) {
+      return;
+    }
     _isCenterPressed = inCenter;
-    _stopRepeat();
-
-    if (direction == null) return;
-    controller.tapKey(direction.binding);
-    _performFeedback(KeyboardFeedbackType.press, direction.binding);
-    _startRepeat(direction);
+    _directions = directions;
+    _applyOutput();
   }
 
-  void _startRepeat(RegionDirection direction) {
-    late final KeyRepeatScheduler scheduler;
-    scheduler = KeyRepeatScheduler(controller.repeatConfig, () {
-      if (!isSequenceActive || _direction != direction) return;
-      controller.repeatKey(direction.binding);
-      if (scheduler.tickCount % 3 == 0) {
-        _performFeedback(KeyboardFeedbackType.repeat, direction.binding);
-      }
-    });
-    _scheduler = scheduler;
-    scheduler.start();
+  void _applyOutput() {
+    switch (_region.output) {
+      case HatDPadOutput():
+        final source = controller.deviceSource;
+        final wanted = _directions.map(_dPadDirection).toSet();
+        if (source != null) {
+          for (final direction in _hatHeld.difference(wanted)) {
+            source.releaseDPad(direction);
+          }
+          for (final direction in wanted.difference(_hatHeld)) {
+            source.pressDPad(direction);
+          }
+        }
+        _hatHeld = wanted;
+      case ArrowsDPadOutput():
+        _arrows?.update(_directions, environment.feedback);
+    }
   }
 
-  void _stopRepeat() {
-    _scheduler?.stop();
-    _scheduler = null;
-  }
+  static RegionDirection _regionDirection(DPadDirection direction) =>
+      switch (direction) {
+        DPadDirection.up => RegionDirection.up,
+        DPadDirection.down => RegionDirection.down,
+        DPadDirection.left => RegionDirection.left,
+        DPadDirection.right => RegionDirection.right,
+      };
 
-  void _performFeedback(KeyboardFeedbackType type, KeyBinding key) {
-    environment.feedback.perform(type, key: key);
-  }
+  static DPadDirection _dPadDirection(RegionDirection direction) =>
+      switch (direction) {
+        RegionDirection.up => DPadDirection.up,
+        RegionDirection.down => DPadDirection.down,
+        RegionDirection.left => DPadDirection.left,
+        RegionDirection.right => DPadDirection.right,
+      };
 
   @override
   void onPointerUp(RegionContact contact, {required bool isLast}) {
     if (!isLast) return;
-    _stopRepeat();
     final action = _region.centerAction;
     if (_isCenterPressed && action != null) {
       final key = KeyBinding(action: action, label: action.defaultLabel);
       controller.tapKey(key);
-      _performFeedback(KeyboardFeedbackType.press, key);
+      environment.feedback.perform(KeyboardFeedbackType.press, key: key);
     }
-    _direction = null;
+    _directions = const {};
     _isCenterPressed = false;
+    _applyOutput();
   }
 
   @override
   void onPointerCancel(RegionContact contact, {required bool isLast}) {
     if (!isLast) return;
-    _stopRepeat();
-    _direction = null;
+    _directions = const {};
     _isCenterPressed = false;
+    _applyOutput();
   }
 
   @override
   void onSequenceEnd() {
-    _stopRepeat();
-    _direction = null;
-    _isCenterPressed = false;
+    _arrows?.stop();
+    _arrows = null;
     _primaryPointer = null;
+    // Contacts are still held when the host ends the sequence itself, on a
+    // layer hand-over or when the keyboard goes away.
+    if (!hasContacts) return;
+    _directions = const {};
+    _isCenterPressed = false;
+    _applyOutput();
   }
 
   @override
   void onDetach() {
-    _stopRepeat();
+    _arrows?.pause();
   }
 
   @override
   void onAttach() {
-    final direction = _direction;
-    if (direction == null || _scheduler != null) return;
-    _startRepeat(direction);
+    _arrows?.resume(environment.feedback);
   }
 
   @override
   void onDispose() {
-    _stopRepeat();
+    _arrows?.stop();
+    _arrows = null;
+    _directions = const {};
+    _applyOutput();
   }
 
   @override
   RegionPressVisuals get visuals => RegionPressVisuals(
-    direction: _isCenterPressed ? null : _direction,
+    direction: _directions.length == 1 ? _directions.single : null,
+    directions: _directions,
     isCenterPressed: _isCenterPressed,
   );
 }

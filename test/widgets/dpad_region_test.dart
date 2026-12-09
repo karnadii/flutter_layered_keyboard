@@ -1,6 +1,8 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/gestures/region_direction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'region_harness.dart';
@@ -25,12 +27,14 @@ Future<RegionHarness> _pump(
   DPadRegion region = const DPadRegion(),
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   bool enableFocusNavigation = false,
+  EmulatedDevices? devices,
 }) => pumpRegionKeyboard(
   tester,
   layout: _layout,
   regions: {_pad: region},
   repeatConfig: repeatConfig,
   enableFocusNavigation: enableFocusNavigation,
+  devices: devices,
 );
 
 void main() {
@@ -229,6 +233,139 @@ void main() {
       expect(harness.tappedActionsAfter(0), [const KeyboardAction.arrowUp()]);
 
       handle.dispose();
+    });
+  });
+
+  group('D-pad diagonals and device output', () {
+    testWidgets('an 8-way diagonal types two arrows', (tester) async {
+      final harness = await _pump(
+        tester,
+        region: const DPadRegion(directions: 8),
+      );
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre + const Offset(20, -20));
+      await tester.pump();
+
+      expect(harness.tappedActionsAfter(0), [
+        const KeyboardAction.arrowUp(),
+        const KeyboardAction.arrowRight(),
+      ]);
+
+      await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets('an 8-way diagonal highlights two arrows', (tester) async {
+      final harness = await _pump(
+        tester,
+        region: const DPadRegion(directions: 8),
+      );
+      final centre = regionCenter(tester, _pad);
+      final gesture = await tester.startGesture(centre + const Offset(20, -20));
+      await tester.pump();
+
+      final engine = harness.controller.regionEngines.engineFor(_pad)!;
+      expect(engine.visuals.directions, {
+        RegionDirection.up,
+        RegionDirection.right,
+      });
+
+      await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets('the hat output presses two cardinals on a diagonal', (
+      tester,
+    ) async {
+      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      addTearDown(devices.dispose);
+      await _pump(
+        tester,
+        region: const DPadRegion(directions: 8, output: DPadOutput.hat()),
+        devices: devices,
+      );
+      final centre = regionCenter(tester, _pad);
+      final gesture = await tester.startGesture(centre + const Offset(20, -20));
+      await tester.pump();
+      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.upRight);
+
+      await gesture.moveTo(centre + const Offset(20, 0));
+      await tester.pump();
+      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.right);
+
+      await gesture.up();
+      await tester.pump();
+      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.neutral);
+    });
+
+    testWidgets('the arrows are held on the keyboard in device output', (
+      tester,
+    ) async {
+      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      addTearDown(devices.dispose);
+      await _pump(tester, devices: devices);
+      final centre = regionCenter(tester, _pad);
+      List<PhysicalKeyboardKey> held() => devices.keyboard.state.value.heldKeys;
+
+      final gesture = await tester.startGesture(centre + const Offset(20, 0));
+      await tester.pump();
+      expect(held(), [PhysicalKeyboardKey.arrowRight]);
+
+      await gesture.moveTo(centre + const Offset(0, -20));
+      await tester.pump();
+      expect(held(), [PhysicalKeyboardKey.arrowUp]);
+
+      await gesture.up();
+      await tester.pump();
+      expect(held(), isEmpty);
+    });
+
+    testWidgets('handOver releases the hat and gives the finger to arrows', (
+      tester,
+    ) async {
+      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      addTearDown(devices.dispose);
+      const keymap = KeyboardKeymap(
+        name: 'layers',
+        defaultLayerName: 'default',
+        layouts: {'regions': _layout},
+        layers: {
+          'default': KeyboardLayer(
+            name: 'default',
+            layoutId: 'regions',
+            bindings: {},
+            regions: {
+              _pad: DPadRegion(
+                output: DPadOutput.hat(),
+                layerChange: RegionLayerChange.handOver,
+              ),
+            },
+          ),
+          'overlay': KeyboardLayer(
+            name: 'overlay',
+            layoutId: 'regions',
+            bindings: {},
+            regions: {_pad: DPadRegion()},
+          ),
+        },
+      );
+      final harness = await pumpRegionKeymap(tester, keymap, devices: devices);
+      final centre = regionCenter(tester, _pad);
+      final gesture = await tester.startGesture(centre + const Offset(20, 0));
+      await tester.pump();
+      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.right);
+
+      harness.controller.toggleLayer('overlay');
+      await tester.pumpAndSettle();
+      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.neutral);
+      expect(devices.keyboard.state.value.heldKeys, [
+        PhysicalKeyboardKey.arrowRight,
+      ]);
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(devices.keyboard.state.value.heldKeys, isEmpty);
     });
   });
 }

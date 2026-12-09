@@ -2,6 +2,10 @@
 
 ### Breaking
 
+- `JoystickRegion` and `DPadRegion` options. `JoystickRegion(deadZone:)` is
+  now `JoystickRegion(response: StickResponse(deadZone: ...))`, with
+  `output`, `origin` and `isSelfCentering` besides. `DPadRegion` takes
+  `directions`, `diagonalAngle` and `output` for its hat or arrow behaviour.
 - `KeyboardFeedback.perform` takes its key as a named argument:
   `perform(type, {KeyBinding? key})`. The key is null for an interaction with
   no key, such as the new `KeyboardFeedbackType.wheelDetent`. Implementations
@@ -9,6 +13,16 @@
 
 ### Added
 
+- Gamepad and wheel regions. `JoystickRegion` shapes its vector with
+  `StickResponse` and drives a gamepad stick, auxiliary axes, the hat or the
+  arrows through `StickOutput`, with a floating origin and a non-centering
+  mode. `DPadRegion` resolves 4 or 8 sectors and drives the hat or arrows
+  through `DPadOutput`. The new `TriggerRegion` turns travel or pressure into
+  a trigger or axis value with an optional digital button and hysteresis, and
+  `WheelRegion` turns travel into wheel detents that scroll, pan or tap an
+  action. Regions are validated against the controller's devices, expose
+  their value to screen readers, and draw fills, ridges and diagonal
+  highlights.
 - Device keys. `LayeredKeyboardController` drives `EmulatedDevices` directly:
   pass `devices` and optionally `output` (`KeyboardOutput.textInput`,
   `.emulatedDevices` or `.both`). New `KeyboardAction`s press real inputs:

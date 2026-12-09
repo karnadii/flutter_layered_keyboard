@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/services.dart';
 
 import '../devices/emulated_devices.dart';
@@ -68,6 +69,7 @@ class LayeredKeyboardController extends ChangeNotifier {
                : KeyboardOutput.emulatedDevices) {
     keymap.validate();
     _validateDeviceActions(keymap, devices);
+    _validateDeviceRegions(keymap, devices);
     _deviceSource = devices?.attach();
     devices?.keyboard.state.addListener(_onHostLedsChanged);
     _regionEngines = RegionEngineHost(this);
@@ -322,6 +324,11 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// The emulated devices this controller drives, or null when it has none.
   EmulatedDevices? get devices => _devices;
+
+  /// The input source this controller's regions and keys drive the devices
+  /// with, or null without devices.
+  @internal
+  EmulatedInputSource? get deviceSource => _deviceSource;
 
   /// Where text-capable actions go.
   ///
@@ -1422,6 +1429,89 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
   }
 
+  /// Validates that every region's device output has its device.
+  ///
+  /// Regions name devices like keys do, so a stick that moves a gamepad axis,
+  /// a hat output or a trigger needs a gamepad, an auxiliary axis must be
+  /// declared, and a scrolling wheel needs a mouse with the wheel it turns.
+  static void _validateDeviceRegions(
+    KeyboardKeymap keymap,
+    EmulatedDevices? devices,
+  ) {
+    void requireGamepad(KeyboardRegion region) {
+      if (devices?.gamepad == null) {
+        throw StateError(
+          '${region.runtimeType} needs a gamepad. '
+          'Pass an EmulatedGamepadConfig to EmulatedDevices.',
+        );
+      }
+    }
+
+    void requireAxis(AuxiliaryAxis axis, KeyboardRegion region) {
+      requireGamepad(region);
+      if (!devices!.gamepad!.config.auxiliaryAxes.containsKey(axis)) {
+        throw StateError(
+          '${region.runtimeType} needs the ${axis.name} auxiliary axis. '
+          'Declare it in EmulatedGamepadConfig.auxiliaryAxes.',
+        );
+      }
+    }
+
+    void requireMouse(KeyboardRegion region) {
+      if (devices?.mouse == null) {
+        throw StateError(
+          '${region.runtimeType} with WheelOutput.scroll needs a mouse. '
+          'Pass an EmulatedMouseConfig to EmulatedDevices.',
+        );
+      }
+    }
+
+    for (final layer in keymap.layers.values) {
+      for (final region in layer.regions.values) {
+        switch (region) {
+          case JoystickRegion(:final output):
+            switch (output) {
+              case LeftStickOutput() || RightStickOutput() || HatStickOutput():
+                requireGamepad(region);
+              case AxesStickOutput(:final x, :final y):
+                requireGamepad(region);
+                if (x != null) requireAxis(x, region);
+                if (y != null) requireAxis(y, region);
+              case ArrowsStickOutput():
+                break;
+            }
+          case DPadRegion(:final output):
+            if (output is HatDPadOutput) requireGamepad(region);
+          case TriggerRegion(:final target, :final digitalButton):
+            switch (target) {
+              case LeftTriggerTarget() || RightTriggerTarget():
+                requireGamepad(region);
+              case AxisTriggerTarget(:final axis):
+                requireAxis(axis, region);
+            }
+            if (digitalButton != null) requireGamepad(region);
+          case WheelRegion(:final axis, :final output):
+            if (output is ScrollWheelOutput) {
+              requireMouse(region);
+              if (axis == Axis.horizontal &&
+                  !devices!.mouse!.config.hasHorizontalWheel) {
+                throw StateError(
+                  '${region.runtimeType} with WheelOutput.scroll on the '
+                  'horizontal axis needs a mouse with a horizontal wheel. '
+                  'Pass EmulatedMouseConfig(hasHorizontalWheel: true).',
+                );
+              }
+            }
+          case TrackpadRegion() ||
+              PointingStickRegion() ||
+              RadialMenuRegion() ||
+              TransparentRegion():
+            break;
+        }
+      }
+    }
+  }
+
   /// The layers being shown. Assigning another keymap resets layers, panels,
   /// Shift, modifiers and focus.
   KeyboardKeymap get keymap => _keymap;
@@ -1429,6 +1519,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   set keymap(KeyboardKeymap value) {
     value.validate();
     _validateDeviceActions(value, _devices);
+    _validateDeviceRegions(value, _devices);
     _keymap = value;
     _baseLayerName = value.defaultLayerName;
     _toggledLayers.clear();

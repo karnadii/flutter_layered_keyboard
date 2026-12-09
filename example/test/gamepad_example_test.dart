@@ -42,26 +42,68 @@ void main() {
     });
   }
 
-  testWidgets('a face button tap updates the readout', (tester) async {
+  testWidgets('a face button tap shows its gamepad event', (tester) async {
     await _pumpGamepad(tester);
     await tester.tap(find.text('A'));
     await tester.pumpAndSettle();
-    expect(_readout(tester, 'gamepad-last-event'), 'A');
+    expect(_readout(tester, 'gamepad-last-event'), 'south up');
   });
 
-  testWidgets('dragging a stick shows its vector', (tester) async {
+  testWidgets('dragging a stick moves it in the gamepad snapshot', (
+    tester,
+  ) async {
     await _pumpGamepad(tester);
     final stick = _regionFinder('Left stick');
     expect(stick, findsOneWidget);
+    expect(_readout(tester, 'gamepad-snapshot'), contains('left: 0.00, 0.00'));
     final gesture = await tester.startGesture(tester.getCenter(stick));
     await tester.pump();
     await gesture.moveBy(const Offset(40, 20));
     await tester.pump();
-    final vectors = _readout(tester, 'gamepad-stick-vectors');
-    expect(vectors, contains('leftStick'));
-    expect(vectors, isNot(contains('leftStick 0.00, 0.00')));
+    expect(
+      _readout(tester, 'gamepad-snapshot'),
+      isNot(contains('left: 0.00, 0.00')),
+    );
     await gesture.up();
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('dragging the trigger raises it in the snapshot', (tester) async {
+    await _pumpGamepad(tester);
+    final trigger = _regionFinder('Right trigger');
+    expect(trigger, findsOneWidget);
+    final rect = tester.getRect(trigger);
+    expect(
+      _readout(tester, 'gamepad-snapshot'),
+      contains('triggers: 0.00 / 0.00'),
+    );
+    final gesture = await tester.startGesture(
+      rect.bottomCenter - const Offset(0, 4),
+    );
+    await tester.pump();
+    await gesture.moveTo(rect.topCenter + const Offset(0, 4));
+    await tester.pump();
+    expect(
+      _readout(tester, 'gamepad-snapshot'),
+      isNot(contains('triggers: 0.00 / 0.00')),
+    );
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('the volume wheel sends consumer keys', (tester) async {
+    await _pumpGamepad(tester);
+    await _selectStyle(tester, GamepadStyle.handheld);
+    final wheel = _regionFinder('Volume');
+    expect(wheel, findsOneWidget);
+    final rect = tester.getRect(wheel);
+    final gesture = await tester.startGesture(rect.center);
+    await tester.pump();
+    await gesture.moveBy(Offset(0, -rect.height * 0.4));
+    await tester.pump();
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(_readout(tester, 'gamepad-last-event'), contains('Vol +'));
   });
 
   testWidgets('fits a 360 by 740 surface in every style', (tester) async {
@@ -79,6 +121,18 @@ void main() {
         returnsNormally,
         reason: style.name,
       );
+    }
+  });
+
+  test('every style drives the emulated gamepad', () {
+    final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+    addTearDown(devices.dispose);
+    for (final style in GamepadStyle.values) {
+      final controller = LayeredKeyboardController(
+        keymap: style.keymap,
+        devices: devices,
+      );
+      addTearDown(controller.dispose);
     }
   });
 

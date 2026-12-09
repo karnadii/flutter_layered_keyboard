@@ -342,6 +342,113 @@ KeyboardKeymap _stickRegionKeymap() => const KeyboardKeymap(
   },
 );
 
+const _controlRegionLayout = KeyboardLayout(
+  'control-regions',
+  CanvasNode(
+    width: 8,
+    height: 4,
+    children: [
+      PlacedChild(
+        RegionSlot(
+          'triggerLeft',
+          shape: KeyShape.roundedRectangle(radius: 0.3),
+        ),
+        x: 0.3,
+        y: 0.3,
+        width: 1.1,
+        height: 3.4,
+      ),
+      PlacedChild(
+        RegionSlot(
+          'triggerRight',
+          shape: KeyShape.roundedRectangle(radius: 0.3),
+        ),
+        x: 1.5,
+        y: 0.3,
+        width: 1.1,
+        height: 3.4,
+      ),
+      PlacedChild(
+        RegionSlot(
+          'wheelVertical',
+          shape: KeyShape.roundedRectangle(radius: 0.3),
+        ),
+        x: 2.7,
+        y: 0.3,
+        width: 1.1,
+        height: 3.4,
+      ),
+      PlacedChild(
+        RegionSlot(
+          'wheelHorizontal',
+          shape: KeyShape.roundedRectangle(radius: 0.3),
+        ),
+        x: 3.9,
+        y: 0.3,
+        width: 1.6,
+        height: 1.4,
+      ),
+      PlacedChild(
+        RegionSlot('hatEight', shape: KeyShape.ellipse()),
+        x: 5.8,
+        y: 0.3,
+        width: 1.8,
+        height: 1.8,
+      ),
+      PlacedChild(
+        RegionSlot('throttle', shape: KeyShape.ellipse()),
+        x: 5.8,
+        y: 2.1,
+        width: 1.8,
+        height: 1.6,
+      ),
+    ],
+  ),
+);
+
+KeyboardKeymap _controlRegionKeymap() => const KeyboardKeymap(
+  name: 'control-regions',
+  defaultLayerName: 'default',
+  layouts: {'control-regions': _controlRegionLayout},
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'control-regions',
+      bindings: {},
+      regions: {
+        'triggerLeft': TriggerRegion(
+          target: TriggerTarget.left(),
+          semanticLabel: 'Left trigger',
+        ),
+        'triggerRight': TriggerRegion(
+          target: TriggerTarget.right(),
+          axis: Axis.horizontal,
+          semanticLabel: 'Right trigger',
+        ),
+        'wheelVertical': WheelRegion(semanticLabel: 'Vertical wheel'),
+        'wheelHorizontal': WheelRegion(
+          axis: Axis.horizontal,
+          output: WheelOutput.actions(
+            increase: KeyboardAction.key(ConsumerKeys.volumeUp),
+            decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+          ),
+          semanticLabel: 'Volume wheel',
+        ),
+        'hatEight': DPadRegion(
+          directions: 8,
+          output: DPadOutput.hat(),
+          semanticLabel: 'Eight-way pad',
+        ),
+        'throttle': JoystickRegion(
+          output: StickOutput.axes(y: AuxiliaryAxis.throttle),
+          isSelfCentering: false,
+          semanticLabel: 'Throttle',
+        ),
+      },
+    ),
+  },
+);
+
 const _radialRegionLayout = KeyboardLayout(
   'radial-region',
   CanvasNode(
@@ -655,7 +762,12 @@ void main() {
   testWidgets('joystick, D-pad and pointing stick regions golden', (
     tester,
   ) async {
-    final controller = LayeredKeyboardController(keymap: _stickRegionKeymap());
+    final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+    addTearDown(devices.dispose);
+    final controller = LayeredKeyboardController(
+      keymap: _stickRegionKeymap(),
+      devices: devices,
+    );
     await pumpKeyboard(
       tester,
       controller: controller,
@@ -666,6 +778,84 @@ void main() {
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_stick_regions.png'),
     );
+  });
+
+  testWidgets('trigger, wheel, 8-way D-pad and throttle regions golden', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final devices = EmulatedDevices(
+      gamepad: const EmulatedGamepadConfig(
+        auxiliaryAxes: {
+          AuxiliaryAxis.throttle: AuxiliaryAxisConfig(isBipolar: false),
+        },
+      ),
+      mouse: const EmulatedMouseConfig(hasHorizontalWheel: true),
+    );
+    addTearDown(devices.dispose);
+    final controller = LayeredKeyboardController(
+      keymap: _controlRegionKeymap(),
+      devices: devices,
+    );
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardThemes.gboardLight,
+      height: surfaceSize.height,
+    );
+
+    Rect regionRect(String id) =>
+        tester.getRect(find.byKey(ValueKey('region:$id')));
+    final triggerLeft = regionRect('triggerLeft');
+    final triggerRight = regionRect('triggerRight');
+    final wheelVertical = regionRect('wheelVertical');
+    final wheelHorizontal = regionRect('wheelHorizontal');
+    final hat = regionRect('hatEight');
+    final throttle = regionRect('throttle');
+
+    final gestures = <TestGesture>[];
+    Future<void> hold(int pointer, Offset from, Offset to) async {
+      final gesture = await tester.startGesture(from, pointer: pointer);
+      await tester.pump();
+      await gesture.moveTo(to);
+      await tester.pump();
+      gestures.add(gesture);
+    }
+
+    await hold(
+      1,
+      triggerLeft.bottomCenter - const Offset(0, 6),
+      triggerLeft.center - Offset(0, triggerLeft.height * 0.2),
+    );
+    await hold(
+      2,
+      triggerRight.centerLeft + const Offset(6, 0),
+      triggerRight.center + Offset(triggerRight.width * 0.15, 0),
+    );
+    await hold(
+      3,
+      wheelVertical.center,
+      wheelVertical.center - const Offset(0, 30),
+    );
+    await hold(
+      4,
+      wheelHorizontal.center,
+      wheelHorizontal.center + const Offset(14, 0),
+    );
+    await hold(5, hat.center, hat.center + const Offset(20, -20));
+    await hold(6, throttle.center, throttle.center + const Offset(0, 20));
+
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_control_regions.png'),
+    );
+
+    for (final gesture in gestures) {
+      await gesture.up();
+    }
+    await tester.pumpAndSettle();
   });
 
   testWidgets('open radial menu golden', (tester) async {
