@@ -1,29 +1,25 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/gestures/region_engines/region_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
 
-/// A pumped keyboard with its region and key events recorded.
+/// A pumped keyboard with its key events recorded.
 class RegionHarness {
   /// Records the events of [controller].
   RegionHarness(this.controller) {
-    controller.addRegionEventListener(regionEvents.add);
     controller.addKeyEventListener(keyEvents.add);
   }
 
   /// The controller driving the pumped keyboard.
   final LayeredKeyboardController controller;
 
-  /// Every region event so far, oldest first.
-  final List<KeyboardRegionEvent> regionEvents = [];
+  /// The engine of region [id], or null when nothing binds it.
+  RegionEngine? engineFor(String id) => controller.regionEngines.engineFor(id);
 
   /// Every key event so far, oldest first.
   final List<LayeredKeyboardEvent> keyEvents = [];
-
-  /// The region events since [mark].
-  List<KeyboardRegionEvent> regionEventsAfter(int mark) =>
-      regionEvents.sublist(mark);
 
   /// The key events since [mark].
   List<LayeredKeyboardEvent> keyEventsAfter(int mark) =>

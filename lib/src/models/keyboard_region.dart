@@ -1,10 +1,14 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/painting.dart' show Axis;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
 import '../devices/emulated_gamepad.dart';
+import '../devices/emulated_mouse.dart';
 import '../devices/engines/hat_switch_composer.dart';
+import '../devices/engines/pointer_acceleration.dart';
 import '../devices/engines/stick_response.dart';
 import '../devices/engines/trigger_threshold.dart';
 import '../devices/engines/wheel_detents.dart';
@@ -96,34 +100,730 @@ final class TransparentRegion extends KeyboardRegion {
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 
-/// A region that reports pointer movement, taps and two-finger scrolling.
+/// A touchpad that drives the emulated mouse or touchpad.
 ///
-/// Its events are trackpad region events, so a host can map it to a mouse, a
-/// remote control or a cursor.
-final class TrackpadRegion extends KeyboardRegion {
-  /// Creates a trackpad region.
+/// It is the HID "Touch Pad" usage: [mode] decides what a touch does. Mouse
+/// mode moves the pointer, taps buttons and scrolls; scroll mode only scrolls;
+/// multi-touch mode feeds the emulated touchpad's digitizer contacts.
+///
+/// Mouse and scroll mode need a mouse in the controller's `EmulatedDevices`,
+/// and multi-touch mode needs a touchpad; a keymap validates that.
+final class TouchpadRegion extends KeyboardRegion {
+  /// Creates a touchpad region.
   ///
-  /// [semanticLabel] overrides the default spoken label, "Trackpad".
+  /// [semanticLabel] overrides the default spoken label, "Touchpad".
   /// [layerChange] decides what a held touch does when its layer changes.
-  const TrackpadRegion({super.semanticLabel, super.layerChange});
+  const TouchpadRegion({
+    this.mode = const TouchpadMode.mouse(),
+    super.semanticLabel,
+    super.layerChange,
+  });
+
+  /// What a touch does.
+  final TouchpadMode mode;
 
   @override
-  String get defaultSemanticLabel => 'Trackpad';
+  String get defaultSemanticLabel => 'Touchpad';
+
+  @override
+  void validate() => mode.validate();
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is TrackpadRegion &&
+      other is TouchpadRegion &&
+          other.mode == mode &&
           other.semanticLabel == semanticLabel &&
           other.layerChange == layerChange;
 
   @override
-  int get hashCode => Object.hash(TrackpadRegion, semanticLabel, layerChange);
+  int get hashCode =>
+      Object.hash(TouchpadRegion, mode, semanticLabel, layerChange);
 
   @override
   String toString() =>
-      'TrackpadRegion(layerChange: $layerChange'
+      'TouchpadRegion(mode: $mode, layerChange: $layerChange'
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
+}
+
+/// What a touch on a [TouchpadRegion] does.
+///
+/// It is sealed, so an engine covers every kind, and new kinds add a subtype.
+@immutable
+sealed class TouchpadMode {
+  /// Creates a touchpad mode.
+  const TouchpadMode();
+
+  /// Acts as a pointer: moves the mouse, taps buttons and scrolls.
+  ///
+  /// [sensitivity] multiplies finger travel before the mouse moves.
+  /// [acceleration] adds a speed-dependent gain on top, off by default
+  /// because the host accelerates a real pointer already. [tapButtons] picks
+  /// the button of a one, two or three finger tap, [tapTimeout] and [tapSlop]
+  /// decide what still counts as a tap, and [landingGrace] is how long fingers
+  /// may land apart and still count as one touch. [enableTapAndDrag] turns a
+  /// quick second touch into a drag and [enableDragLock] keeps its button
+  /// held after the finger lifts. [scrolling] configures two-finger
+  /// scrolling, [edgeScrolling] optional one-finger edge scrolling, [swipes]
+  /// the three and four finger shortcuts, and [clickpadZone] the soft zone
+  /// where a click is a right click.
+  const factory TouchpadMode.mouse({
+    double sensitivity,
+    PointerAcceleration? acceleration,
+    TouchpadTapButtons tapButtons,
+    Duration tapTimeout,
+    double tapSlop,
+    Duration landingGrace,
+    bool enableTapAndDrag,
+    bool enableDragLock,
+    TouchpadScrolling scrolling,
+    EdgeScrolling? edgeScrolling,
+    SwipeShortcuts swipes,
+    ClickpadZone? clickpadZone,
+  }) = MouseTouchpadMode;
+
+  /// Scrolls with any finger count and never moves the pointer.
+  ///
+  /// [scrolling] configures the scroll and [tapButtons] the optional taps.
+  const factory TouchpadMode.scroll({
+    TouchpadScrolling scrolling,
+    TouchpadTapButtons tapButtons,
+  }) = ScrollTouchpadMode;
+
+  /// Feeds every finger to the emulated touchpad as digitizer contacts.
+  const factory TouchpadMode.multiTouch() = MultiTouchTouchpadMode;
+
+  /// Checks the mode's own options.
+  ///
+  /// Throws an [ArgumentError] when an option is out of range. A keymap
+  /// validates every region it binds.
+  void validate() {}
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TouchpadMode && other.runtimeType == runtimeType);
+
+  @override
+  int get hashCode => runtimeType.hashCode;
+}
+
+/// A [TouchpadMode] that acts as a pointer, with taps and scrolling.
+final class MouseTouchpadMode extends TouchpadMode {
+  /// Creates a mouse touchpad mode.
+  const MouseTouchpadMode({
+    this.sensitivity = 1,
+    this.acceleration,
+    this.tapButtons = TouchpadTapButtons.standard,
+    this.tapTimeout = const Duration(milliseconds: 180),
+    this.tapSlop = kTouchSlop,
+    this.landingGrace = const Duration(milliseconds: 35),
+    this.enableTapAndDrag = false,
+    this.enableDragLock = false,
+    this.scrolling = const TouchpadScrolling(),
+    this.edgeScrolling,
+    this.swipes = SwipeShortcuts.none,
+    this.clickpadZone,
+  });
+
+  /// The multiplier of finger travel before the mouse moves.
+  final double sensitivity;
+
+  /// The optional speed-dependent gain, or null for none.
+  final PointerAcceleration? acceleration;
+
+  /// The buttons of one, two and three finger taps.
+  final TouchpadTapButtons tapButtons;
+
+  /// The longest touch that counts as a tap.
+  final Duration tapTimeout;
+
+  /// How far a finger may move and still count as a tap, in logical pixels.
+  final double tapSlop;
+
+  /// How long fingers may land apart and still count as one touch.
+  final Duration landingGrace;
+
+  /// Whether a quick second touch turns into a drag.
+  ///
+  /// It delays every one-finger tap by [tapTimeout], because the tap waits
+  /// that long to see whether a drag follows.
+  final bool enableTapAndDrag;
+
+  /// Whether a drag keeps its button held after the finger lifts.
+  ///
+  /// Only used with [enableTapAndDrag]. The next tap releases it.
+  final bool enableDragLock;
+
+  /// The two-finger scroll settings.
+  final TouchpadScrolling scrolling;
+
+  /// The optional one-finger edge scrolling, or null for none.
+  final EdgeScrolling? edgeScrolling;
+
+  /// The three and four finger shortcuts.
+  final SwipeShortcuts swipes;
+
+  /// The optional soft zone where a click is a right click.
+  final ClickpadZone? clickpadZone;
+
+  @override
+  void validate() {
+    if (!(sensitivity > 0) || !sensitivity.isFinite) {
+      throw ArgumentError.value(
+        sensitivity,
+        'MouseTouchpadMode.sensitivity',
+        'must be finite and greater than 0',
+      );
+    }
+    acceleration?.validate();
+    if (tapTimeout < Duration.zero) {
+      throw ArgumentError.value(
+        tapTimeout,
+        'MouseTouchpadMode.tapTimeout',
+        'must not be negative',
+      );
+    }
+    if (tapSlop < 0 || !tapSlop.isFinite) {
+      throw ArgumentError.value(
+        tapSlop,
+        'MouseTouchpadMode.tapSlop',
+        'must be finite and not negative',
+      );
+    }
+    if (landingGrace < Duration.zero) {
+      throw ArgumentError.value(
+        landingGrace,
+        'MouseTouchpadMode.landingGrace',
+        'must not be negative',
+      );
+    }
+    scrolling.validate();
+    edgeScrolling?.validate();
+    clickpadZone?.validate();
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MouseTouchpadMode &&
+          other.sensitivity == sensitivity &&
+          other.acceleration == acceleration &&
+          other.tapButtons == tapButtons &&
+          other.tapTimeout == tapTimeout &&
+          other.tapSlop == tapSlop &&
+          other.landingGrace == landingGrace &&
+          other.enableTapAndDrag == enableTapAndDrag &&
+          other.enableDragLock == enableDragLock &&
+          other.scrolling == scrolling &&
+          other.edgeScrolling == edgeScrolling &&
+          other.swipes == swipes &&
+          other.clickpadZone == clickpadZone;
+
+  @override
+  int get hashCode => Object.hash(
+    sensitivity,
+    acceleration,
+    tapButtons,
+    tapTimeout,
+    tapSlop,
+    landingGrace,
+    enableTapAndDrag,
+    enableDragLock,
+    scrolling,
+    edgeScrolling,
+    swipes,
+    clickpadZone,
+  );
+
+  @override
+  String toString() =>
+      'TouchpadMode.mouse(sensitivity: $sensitivity, '
+      'acceleration: $acceleration, tapButtons: $tapButtons, '
+      'tapTimeout: $tapTimeout, tapSlop: $tapSlop, '
+      'landingGrace: $landingGrace, '
+      'enableTapAndDrag: $enableTapAndDrag, '
+      'enableDragLock: $enableDragLock, scrolling: $scrolling, '
+      'edgeScrolling: $edgeScrolling, swipes: $swipes, '
+      'clickpadZone: $clickpadZone)';
+}
+
+/// A [TouchpadMode] that scrolls with any finger count.
+final class ScrollTouchpadMode extends TouchpadMode {
+  /// Creates a scroll touchpad mode.
+  const ScrollTouchpadMode({
+    this.scrolling = const TouchpadScrolling(),
+    this.tapButtons = TouchpadTapButtons.none,
+  });
+
+  /// The scroll settings.
+  final TouchpadScrolling scrolling;
+
+  /// The buttons of one, two and three finger taps.
+  final TouchpadTapButtons tapButtons;
+
+  @override
+  void validate() => scrolling.validate();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ScrollTouchpadMode &&
+          other.scrolling == scrolling &&
+          other.tapButtons == tapButtons;
+
+  @override
+  int get hashCode => Object.hash(scrolling, tapButtons);
+
+  @override
+  String toString() =>
+      'TouchpadMode.scroll(scrolling: $scrolling, tapButtons: $tapButtons)';
+}
+
+/// A [TouchpadMode] that feeds the emulated touchpad's contacts.
+final class MultiTouchTouchpadMode extends TouchpadMode {
+  /// Creates a multi-touch touchpad mode.
+  const MultiTouchTouchpadMode();
+
+  @override
+  String toString() => 'TouchpadMode.multiTouch()';
+}
+
+/// A speed-dependent pointer gain.
+///
+/// It is off by default: a host already accelerates a real pointer. When it is
+/// on, the gain stays 1 up to [threshold] and then rises linearly to [maxGain]
+/// at twice the threshold.
+@immutable
+class PointerAcceleration {
+  /// Creates a pointer acceleration.
+  ///
+  /// [threshold] is the speed in logical pixels per second where the gain
+  /// starts, and [maxGain] the gain it reaches.
+  const PointerAcceleration({this.threshold = 600, this.maxGain = 2});
+
+  /// The speed, in logical pixels per second, below which the gain is 1.
+  final double threshold;
+
+  /// The gain at twice [threshold] and beyond.
+  final double maxGain;
+
+  /// The multiplier for a pointer moving at [speed] logical pixels per second.
+  double gainFor(double speed) => PointerAccelerationCurve(
+    threshold: threshold,
+    maxGain: maxGain,
+  ).gainFor(speed);
+
+  /// Throws an [ArgumentError] when an option is out of range.
+  void validate() => PointerAccelerationCurve(
+    threshold: threshold,
+    maxGain: maxGain,
+  ).validate();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PointerAcceleration &&
+          other.threshold == threshold &&
+          other.maxGain == maxGain;
+
+  @override
+  int get hashCode => Object.hash(threshold, maxGain);
+
+  @override
+  String toString() =>
+      'PointerAcceleration(threshold: $threshold, maxGain: $maxGain)';
+}
+
+/// The mouse buttons of one, two and three finger taps.
+///
+/// A null button disables that tap.
+@immutable
+class TouchpadTapButtons {
+  /// Creates tap buttons.
+  const TouchpadTapButtons({
+    this.oneFinger,
+    this.twoFingers,
+    this.threeFingers,
+  });
+
+  /// Left for one finger, right for two, middle for three.
+  static const TouchpadTapButtons standard = TouchpadTapButtons(
+    oneFinger: MouseButton.left,
+    twoFingers: MouseButton.right,
+    threeFingers: MouseButton.middle,
+  );
+
+  /// No tapping at all.
+  static const TouchpadTapButtons none = TouchpadTapButtons();
+
+  /// The button of a one-finger tap, or null for none.
+  final MouseButton? oneFinger;
+
+  /// The button of a two-finger tap, or null for none.
+  final MouseButton? twoFingers;
+
+  /// The button of a three-finger tap, or null for none.
+  final MouseButton? threeFingers;
+
+  /// The button of a tap with [fingers] fingers, or null for none.
+  MouseButton? buttonFor(int fingers) => switch (fingers) {
+    1 => oneFinger,
+    2 => twoFingers,
+    3 => threeFingers,
+    _ => null,
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TouchpadTapButtons &&
+          other.oneFinger == oneFinger &&
+          other.twoFingers == twoFingers &&
+          other.threeFingers == threeFingers;
+
+  @override
+  int get hashCode => Object.hash(oneFinger, twoFingers, threeFingers);
+
+  @override
+  String toString() =>
+      'TouchpadTapButtons(oneFinger: $oneFinger, twoFingers: $twoFingers, '
+      'threeFingers: $threeFingers)';
+}
+
+/// How a touchpad turns finger travel into scroll detents.
+///
+/// It is shared by mouse mode's two-finger scroll and scroll mode.
+@immutable
+class TouchpadScrolling {
+  /// Creates scroll settings.
+  ///
+  /// [detentPixels] is the finger travel of one detent in unscaled logical
+  /// pixels. [isNaturalScrolling] makes the content follow the fingers, as a
+  /// touch screen does; without it the fingers move the scrollbar. Coasting
+  /// keeps the scroll going after the fingers lift, slowing down each tick.
+  const TouchpadScrolling({
+    this.detentPixels = 12,
+    this.isNaturalScrolling = false,
+    this.enableCoasting = false,
+  });
+
+  /// The logical pixels of finger travel per detent.
+  final double detentPixels;
+
+  /// Whether the content follows the fingers.
+  final bool isNaturalScrolling;
+
+  /// Whether the scroll coasts after the fingers lift.
+  final bool enableCoasting;
+
+  /// Throws an [ArgumentError] when an option is out of range.
+  void validate() => WheelDetents(detentPixels: detentPixels).validate();
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TouchpadScrolling &&
+          other.detentPixels == detentPixels &&
+          other.isNaturalScrolling == isNaturalScrolling &&
+          other.enableCoasting == enableCoasting;
+
+  @override
+  int get hashCode =>
+      Object.hash(detentPixels, isNaturalScrolling, enableCoasting);
+
+  @override
+  String toString() =>
+      'TouchpadScrolling(detentPixels: $detentPixels, '
+      'isNaturalScrolling: $isNaturalScrolling, '
+      'enableCoasting: $enableCoasting)';
+}
+
+/// One-finger scrolling along the edges of a touchpad.
+@immutable
+class EdgeScrolling {
+  /// Creates edge scrolling with strips of [width] of the region.
+  ///
+  /// A finger that lands in the right strip scrolls vertically and one in the
+  /// bottom strip horizontally, when the mouse has a horizontal wheel.
+  /// [width] is a fraction of the region, greater than 0 and at most 1.
+  const EdgeScrolling({this.width = 0.1});
+
+  /// The width of the strips as a fraction of the region.
+  final double width;
+
+  /// Throws an [ArgumentError] when [width] is out of range.
+  void validate() {
+    if (!(width > 0 && width <= 1)) {
+      throw ArgumentError.value(
+        width,
+        'EdgeScrolling.width',
+        'must be greater than 0 and at most 1',
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is EdgeScrolling && other.width == width;
+
+  @override
+  int get hashCode => width.hashCode;
+
+  @override
+  String toString() => 'EdgeScrolling(width: $width)';
+}
+
+/// The bottom-right soft zone of a clickpad.
+///
+/// A finger resting in it turns a [KeyboardAction.touchpadClick] into a right
+/// click, and its motion is suppressed.
+@immutable
+class ClickpadZone {
+  /// Creates a zone of [width] and [height] fractions of the region.
+  ///
+  /// Both are greater than 0 and at most 1, anchored to the bottom-right
+  /// corner.
+  const ClickpadZone({this.width = 0.5, this.height = 0.2});
+
+  /// The width of the zone as a fraction of the region.
+  final double width;
+
+  /// The height of the zone as a fraction of the region.
+  final double height;
+
+  /// Throws an [ArgumentError] when a fraction is out of range.
+  void validate() {
+    if (!(width > 0 && width <= 1)) {
+      throw ArgumentError.value(
+        width,
+        'ClickpadZone.width',
+        'must be greater than 0 and at most 1',
+      );
+    }
+    if (!(height > 0 && height <= 1)) {
+      throw ArgumentError.value(
+        height,
+        'ClickpadZone.height',
+        'must be greater than 0 and at most 1',
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClickpadZone && other.width == width && other.height == height;
+
+  @override
+  int get hashCode => Object.hash(width, height);
+
+  @override
+  String toString() => 'ClickpadZone(width: $width, height: $height)';
+}
+
+/// The actions of three and four finger swipes.
+///
+/// A swipe fires once per gesture when the mean travel of the fingers passes a
+/// threshold along a dominant axis. "Left" means the fingers moved left.
+/// Unbound directions do nothing.
+@immutable
+class SwipeShortcuts {
+  /// Creates swipe shortcuts, all unbound by default.
+  const SwipeShortcuts({
+    this.threeFingerUp,
+    this.threeFingerDown,
+    this.threeFingerLeft,
+    this.threeFingerRight,
+    this.fourFingerUp,
+    this.fourFingerDown,
+    this.fourFingerLeft,
+    this.fourFingerRight,
+  });
+
+  /// No swipe does anything.
+  static const SwipeShortcuts none = SwipeShortcuts();
+
+  /// Windows shortcuts.
+  ///
+  /// Three fingers up opens Task View (Meta+Tab), down shows the desktop
+  /// (Meta+D), and left and right switch apps (Alt+Shift+Tab and Alt+Tab).
+  /// Four fingers do the same up and down, and switch virtual desktops left
+  /// and right (Ctrl+Meta+Right and Ctrl+Meta+Left), so the desktop follows the
+  /// fingers.
+  static const SwipeShortcuts windows = SwipeShortcuts(
+    threeFingerUp: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.tab,
+    ]),
+    threeFingerDown: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.keyD,
+    ]),
+    threeFingerLeft: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.altLeft,
+      PhysicalKeyboardKey.shiftLeft,
+      PhysicalKeyboardKey.tab,
+    ]),
+    threeFingerRight: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.altLeft,
+      PhysicalKeyboardKey.tab,
+    ]),
+    fourFingerUp: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.tab,
+    ]),
+    fourFingerDown: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.keyD,
+    ]),
+    fourFingerLeft: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.arrowRight,
+    ]),
+    fourFingerRight: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.arrowLeft,
+    ]),
+  );
+
+  /// macOS shortcuts, with Mission Control on Control.
+  ///
+  /// Up and down are Mission Control and App Exposé (Ctrl+Up and Ctrl+Down),
+  /// and left and right move between spaces (Ctrl+Right and Ctrl+Left), so the
+  /// content follows the fingers.
+  static const SwipeShortcuts macos = SwipeShortcuts(
+    threeFingerUp: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.arrowUp,
+    ]),
+    threeFingerDown: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.arrowDown,
+    ]),
+    threeFingerLeft: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.arrowRight,
+    ]),
+    threeFingerRight: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.arrowLeft,
+    ]),
+    fourFingerUp: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.arrowUp,
+    ]),
+    fourFingerDown: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.arrowDown,
+    ]),
+    fourFingerLeft: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.arrowRight,
+    ]),
+    fourFingerRight: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.controlLeft,
+      PhysicalKeyboardKey.arrowLeft,
+    ]),
+  );
+
+  /// GNOME shortcuts.
+  ///
+  /// Up opens the overview (Meta), left and right switch workspaces
+  /// (Meta+PageDown and Meta+PageUp, so the workspace follows the fingers),
+  /// and down is unbound.
+  static const SwipeShortcuts gnome = SwipeShortcuts(
+    threeFingerUp: KeyboardAction.keyChord([PhysicalKeyboardKey.metaLeft]),
+    threeFingerLeft: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.pageDown,
+    ]),
+    threeFingerRight: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.pageUp,
+    ]),
+    fourFingerUp: KeyboardAction.keyChord([PhysicalKeyboardKey.metaLeft]),
+    fourFingerLeft: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.pageDown,
+    ]),
+    fourFingerRight: KeyboardAction.keyChord([
+      PhysicalKeyboardKey.metaLeft,
+      PhysicalKeyboardKey.pageUp,
+    ]),
+  );
+
+  /// The action of a three-finger swipe up, or null.
+  final KeyboardAction? threeFingerUp;
+
+  /// The action of a three-finger swipe down, or null.
+  final KeyboardAction? threeFingerDown;
+
+  /// The action of a three-finger swipe left, or null.
+  final KeyboardAction? threeFingerLeft;
+
+  /// The action of a three-finger swipe right, or null.
+  final KeyboardAction? threeFingerRight;
+
+  /// The action of a four-finger swipe up, or null.
+  final KeyboardAction? fourFingerUp;
+
+  /// The action of a four-finger swipe down, or null.
+  final KeyboardAction? fourFingerDown;
+
+  /// The action of a four-finger swipe left, or null.
+  final KeyboardAction? fourFingerLeft;
+
+  /// The action of a four-finger swipe right, or null.
+  final KeyboardAction? fourFingerRight;
+
+  /// Every bound action, for validation.
+  List<KeyboardAction> get actions => [
+    ?threeFingerUp,
+    ?threeFingerDown,
+    ?threeFingerLeft,
+    ?threeFingerRight,
+    ?fourFingerUp,
+    ?fourFingerDown,
+    ?fourFingerLeft,
+    ?fourFingerRight,
+  ];
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SwipeShortcuts &&
+          other.threeFingerUp == threeFingerUp &&
+          other.threeFingerDown == threeFingerDown &&
+          other.threeFingerLeft == threeFingerLeft &&
+          other.threeFingerRight == threeFingerRight &&
+          other.fourFingerUp == fourFingerUp &&
+          other.fourFingerDown == fourFingerDown &&
+          other.fourFingerLeft == fourFingerLeft &&
+          other.fourFingerRight == fourFingerRight;
+
+  @override
+  int get hashCode => Object.hash(
+    threeFingerUp,
+    threeFingerDown,
+    threeFingerLeft,
+    threeFingerRight,
+    fourFingerUp,
+    fourFingerDown,
+    fourFingerLeft,
+    fourFingerRight,
+  );
+
+  @override
+  String toString() =>
+      'SwipeShortcuts(threeFingerUp: $threeFingerUp, '
+      'threeFingerDown: $threeFingerDown, '
+      'threeFingerLeft: $threeFingerLeft, '
+      'threeFingerRight: $threeFingerRight, '
+      'fourFingerUp: $fourFingerUp, fourFingerDown: $fourFingerDown, '
+      'fourFingerLeft: $fourFingerLeft, fourFingerRight: $fourFingerRight)';
 }
 
 /// Where a stick takes its centre.
@@ -291,8 +991,7 @@ final class ArrowsStickOutput extends StickOutput {
 /// clamped to that length. [response] shapes it, including its dead zone.
 ///
 /// [output] decides what the vector drives: a gamepad stick or auxiliary
-/// axis, the hat, or the arrow keys. It keeps reporting joystick region events
-/// with the shaped vector.
+/// axis, the hat, or the arrow keys.
 final class JoystickRegion extends KeyboardRegion {
   /// Creates a joystick region.
   ///

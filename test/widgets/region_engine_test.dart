@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../devices/device_harness.dart';
 import 'region_harness.dart';
 
 const _pad = 'pad';
@@ -14,7 +15,7 @@ const _padLayout = KeyboardLayout(
   RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
 );
 
-const _trackpad = TrackpadRegion();
+const _touchpad = TouchpadRegion();
 
 /// The region is in the scrolling key area of this layout.
 const _regionInScrolling = KeyboardLayout(
@@ -33,7 +34,7 @@ const _regionInPinned = KeyboardLayout(
 );
 
 KeyboardKeymap _keymap({
-  Map<String, KeyboardRegion> baseRegions = const {_pad: _trackpad},
+  Map<String, KeyboardRegion> baseRegions = const {_pad: _touchpad},
   Map<String, KeyboardRegion>? overlayRegions,
   String overlayName = 'overlay',
   String overlayLayoutId = 'regions',
@@ -57,16 +58,51 @@ KeyboardKeymap _keymap({
   },
 );
 
+/// A pumped keyboard with a mouse and its device events.
+class _Harness {
+  _Harness(this.region, this.devices, this.events);
+
+  final RegionHarness region;
+  final EmulatedDevices devices;
+  final List<EmulatedDeviceEvent> events;
+
+  LayeredKeyboardController get controller => region.controller;
+
+  List<MouseMotionEvent> get motions =>
+      events.whereType<MouseMotionEvent>().toList();
+
+  List<EmulatedMouseButtonEvent> get buttons =>
+      events.whereType<EmulatedMouseButtonEvent>().toList();
+}
+
+Future<_Harness> _pump(
+  WidgetTester tester, {
+  KeyboardKeymap? keymap,
+  KeyboardLayout? layout,
+  Map<String, KeyboardRegion> regions = const {_pad: _touchpad},
+  double? height,
+}) async {
+  final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+  addTearDown(devices.dispose);
+  final events = recordEvents(devices);
+  final harness = keymap != null
+      ? await pumpRegionKeymap(tester, keymap, devices: devices)
+      : await pumpRegionKeyboard(
+          tester,
+          layout: layout ?? _padLayout,
+          regions: regions,
+          devices: devices,
+          height: height,
+        );
+  return _Harness(harness, devices, events);
+}
+
 void main() {
   group('region engine lifecycle', () {
     testWidgets('an engine exists as soon as a layer binds its region', (
       tester,
     ) async {
-      final harness = await pumpRegionKeyboard(
-        tester,
-        layout: _padLayout,
-        regions: const {_pad: _trackpad},
-      );
+      final harness = await _pump(tester);
 
       expect(harness.controller.regionEngines.engineFor(_pad), isNotNull);
 
@@ -89,9 +125,9 @@ void main() {
     });
 
     testWidgets('engine state survives a surface re-mount', (tester) async {
-      final harness = await pumpRegionKeymap(
+      final harness = await _pump(
         tester,
-        const KeyboardKeymap(
+        keymap: const KeyboardKeymap(
           name: 'remount',
           defaultLayerName: 'default',
           layouts: {'scrolling': _regionInScrolling, 'pinned': _regionInPinned},
@@ -121,7 +157,6 @@ void main() {
       await gesture.moveBy(Offset(radius * 0.5, 0));
       await tester.pump();
       expect(engine!.visuals.vector.dx, greaterThan(0));
-      final moves = harness.regionEvents.whereType<JoystickMoveEvent>().length;
 
       // The region moves from the scrolling body to the pinned rows, so its
       // widget is disposed and a new one is mounted while the finger stays.
@@ -133,10 +168,7 @@ void main() {
       expect(engine.visuals.vector.dx, greaterThan(0));
       await gesture.moveBy(Offset(0, radius * 0.5));
       await tester.pump();
-      expect(
-        harness.regionEvents.whereType<JoystickMoveEvent>().length,
-        greaterThan(moves),
-      );
+      expect(engine.visuals.vector.dy, greaterThan(0));
 
       await gesture.up();
       await tester.pumpAndSettle();
@@ -147,11 +179,7 @@ void main() {
     testWidgets('a lift is forwarded while another finger stays down', (
       tester,
     ) async {
-      final harness = await pumpRegionKeyboard(
-        tester,
-        layout: _padLayout,
-        regions: const {_pad: _trackpad},
-      );
+      final harness = await _pump(tester);
       final centre = regionCenter(tester, _pad);
       final first = await tester.startGesture(
         centre - const Offset(20, 0),
@@ -162,36 +190,24 @@ void main() {
         pointer: 2,
       );
       await tester.pump();
-      final mark = harness.regionEvents.length;
+      final engine = harness.controller.regionEngines.engineFor(_pad)!;
+      expect(engine.pointerCount, 2);
 
       await first.up();
       await tester.pump();
-      expect(harness.regionEvents, hasLength(mark));
-
-      // One finger is left, so this is pointer motion, not a two-finger
-      // scroll. It only happens if the engine saw the first lift.
-      await second.moveBy(const Offset(30, 0));
-      await tester.pump();
-      expect(harness.regionEventsAfter(mark), [
-        const TrackpadMoveEvent(regionId: _pad, delta: Offset(30, 0)),
-      ]);
+      // The lift is forwarded even though the other finger stays down.
+      expect(engine.pointerCount, 1);
+      expect(engine.hasContacts, isTrue);
 
       await second.up();
       await tester.pump();
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
+      expect(engine.isSequenceActive, isFalse);
     });
 
     testWidgets('a cancel is forwarded while another finger stays down', (
       tester,
     ) async {
-      final harness = await pumpRegionKeyboard(
-        tester,
-        layout: _padLayout,
-        regions: const {_pad: _trackpad},
-      );
+      final harness = await _pump(tester);
       final centre = regionCenter(tester, _pad);
       final first = await tester.startGesture(
         centre - const Offset(20, 0),
@@ -202,33 +218,21 @@ void main() {
         pointer: 2,
       );
       await tester.pump();
-      final mark = harness.regionEvents.length;
+      final engine = harness.controller.regionEngines.engineFor(_pad)!;
 
       await first.cancel();
       await tester.pump();
-      expect(harness.regionEvents, hasLength(mark));
-
-      await second.moveBy(const Offset(30, 0));
-      await tester.pump();
-      expect(harness.regionEventsAfter(mark), [
-        const TrackpadMoveEvent(regionId: _pad, delta: Offset(30, 0)),
-      ]);
+      // The cancel is forwarded even though the other finger stays down.
+      expect(engine.pointerCount, 1);
+      expect(engine.hasContacts, isTrue);
 
       await second.cancel();
       await tester.pump();
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
-      expect(harness.regionEvents.whereType<TrackpadTapEvent>(), isEmpty);
+      expect(harness.buttons, isEmpty);
     });
 
     testWidgets('contacts carry pressure, radius and time', (tester) async {
-      final harness = await pumpRegionKeyboard(
-        tester,
-        layout: _padLayout,
-        regions: const {_pad: _trackpad},
-      );
+      final harness = await _pump(tester);
       final rect = tester.getRect(regionBox(_pad));
       final centre = rect.center;
       const pointer = 7;
@@ -297,9 +301,11 @@ void main() {
     testWidgets('a transparent region falls through to a lower layer', (
       tester,
     ) async {
-      final harness = await pumpRegionKeymap(
+      final harness = await _pump(
         tester,
-        _keymap(overlayRegions: const {_pad: KeyboardRegion.transparent()}),
+        keymap: _keymap(
+          overlayRegions: const {_pad: KeyboardRegion.transparent()},
+        ),
       );
       harness.controller.toggleLayer('overlay');
       await tester.pump();
@@ -307,18 +313,21 @@ void main() {
       await tester.tapAt(regionCenter(tester, _pad));
       await tester.pump();
 
-      expect(harness.regionEvents, [
-        const RegionTouchStartEvent(regionId: _pad),
-        const TrackpadTapEvent(regionId: _pad),
-        const RegionTouchEndEvent(regionId: _pad),
+      expect(harness.buttons, [
+        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
+      ]);
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(harness.buttons, [
+        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
+        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
       ]);
     });
 
     testWidgets('a transparent region on a momentary layer keeps the '
-        'trackpad underneath', (tester) async {
-      final harness = await pumpRegionKeymap(
+        'touchpad underneath', (tester) async {
+      final harness = await _pump(
         tester,
-        _keymap(
+        keymap: _keymap(
           overlayName: 'fn',
           overlayRegions: const {_pad: KeyboardRegion.transparent()},
         ),
@@ -334,37 +343,40 @@ void main() {
         regionCenter(tester, _pad),
         pointer: 1,
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
-      expect(harness.regionEvents.whereType<TrackpadMoveEvent>(), hasLength(1));
+      expect(harness.motions, hasLength(1));
 
       harness.controller.releaseKey(fn);
       await tester.pump();
       expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        isEmpty,
+        harness.controller.regionEngines.engineFor(_pad)!.hasContacts,
+        isTrue,
         reason: 'the layer change does not end the touch',
       );
 
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
-      expect(harness.regionEvents.whereType<TrackpadMoveEvent>(), hasLength(2));
+      expect(harness.motions, hasLength(2));
 
       await gesture.up();
       await tester.pump();
       expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
+        harness.controller.regionEngines.engineFor(_pad)!.isSequenceActive,
+        isFalse,
       );
     });
 
     testWidgets('keepUntilLift keeps the engine across a momentary layer', (
       tester,
     ) async {
-      final harness = await pumpRegionKeymap(
+      final harness = await _pump(
         tester,
-        _keymap(overlayName: 'fn', overlayRegions: const {_pad: DPadRegion()}),
+        keymap: _keymap(
+          overlayName: 'fn',
+          overlayRegions: const {_pad: DPadRegion()},
+        ),
       );
       const fn = KeyBinding(
         action: KeyboardAction.layerMomentary('fn'),
@@ -374,7 +386,7 @@ void main() {
         regionCenter(tester, _pad),
         pointer: 1,
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
       final engine = harness.controller.regionEngines.engineFor(_pad);
@@ -382,35 +394,27 @@ void main() {
       harness.controller.pressKey(fn);
       await tester.pump();
       expect(harness.controller.regionEngines.engineFor(_pad), same(engine));
-      expect(harness.regionEvents.whereType<RegionTouchEndEvent>(), isEmpty);
 
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
-      expect(harness.regionEvents.whereType<TrackpadMoveEvent>(), hasLength(2));
+      expect(harness.motions, hasLength(2));
 
       harness.controller.releaseKey(fn);
       await tester.pump();
       await gesture.up();
       await tester.pump();
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
+      expect(engine!.isSequenceActive, isFalse);
     });
 
     testWidgets('keepUntilLift keeps the engine when the slot disappears', (
       tester,
     ) async {
-      final harness = await pumpRegionKeyboard(
-        tester,
-        layout: _padLayout,
-        regions: const {_pad: _trackpad},
-      );
+      final harness = await _pump(tester);
       final gesture = await tester.startGesture(
         regionCenter(tester, _pad),
         pointer: 1,
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
       final engine = harness.controller.regionEngines.engineFor(_pad);
@@ -422,25 +426,21 @@ void main() {
 
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
-      expect(harness.regionEvents.whereType<TrackpadMoveEvent>(), hasLength(2));
-      expect(harness.regionEvents.whereType<RegionTouchEndEvent>(), isEmpty);
+      expect(harness.motions, hasLength(2));
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
+      expect(harness.controller.regionEngines.engineFor(_pad), isNull);
     });
 
     testWidgets('handOver ends the old engine and starts the new binding', (
       tester,
     ) async {
-      final harness = await pumpRegionKeymap(
+      final harness = await _pump(
         tester,
-        _keymap(
+        keymap: _keymap(
           baseRegions: const {
-            _pad: TrackpadRegion(layerChange: RegionLayerChange.handOver),
+            _pad: TouchpadRegion(layerChange: RegionLayerChange.handOver),
           },
           overlayName: 'fn',
           overlayRegions: const {
@@ -456,11 +456,10 @@ void main() {
         regionCenter(tester, _pad),
         pointer: 1,
       );
-      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
       final oldEngine = harness.controller.regionEngines.engineFor(_pad);
-      final mark = harness.regionEvents.length;
 
       harness.controller.pressKey(fn);
       await tester.pump();
@@ -468,38 +467,29 @@ void main() {
       final newEngine = harness.controller.regionEngines.engineFor(_pad);
       expect(newEngine, isNot(same(oldEngine)));
       expect(oldEngine!.isDisposed, isTrue);
-      final after = harness.regionEventsAfter(mark);
-      expect(after.take(2).toList(), [
-        const RegionTouchEndEvent(regionId: _pad),
-        const RegionTouchStartEvent(regionId: _pad),
-      ]);
+      expect(newEngine!.region, isA<JoystickRegion>());
       expect(
-        after.whereType<JoystickMoveEvent>(),
-        isNotEmpty,
+        newEngine.hasContacts,
+        isTrue,
         reason: 'the held finger is replayed as a fresh contact',
       );
 
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
-      expect(harness.regionEvents.whereType<JoystickMoveEvent>(), isNotEmpty);
+      expect(newEngine.visuals.vector.dx, greaterThan(0));
 
       await gesture.up();
       await tester.pump();
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(2),
-        reason: 'the old and the new sequence each end once',
-      );
     });
 
     testWidgets('handOver to a layer without a binding ends the touch', (
       tester,
     ) async {
-      final harness = await pumpRegionKeymap(
+      final harness = await _pump(
         tester,
-        _keymap(
+        keymap: _keymap(
           baseRegions: const {
-            _pad: TrackpadRegion(layerChange: RegionLayerChange.handOver),
+            _pad: TouchpadRegion(layerChange: RegionLayerChange.handOver),
           },
           overlayName: 'plain',
         ),
@@ -509,45 +499,35 @@ void main() {
         pointer: 1,
       );
       await tester.pump();
-      final mark = harness.regionEvents.length;
+      final engine = harness.controller.regionEngines.engineFor(_pad);
 
       harness.controller.switchLayer('plain');
       await tester.pump();
 
       expect(harness.controller.regionEngines.engineFor(_pad), isNull);
-      expect(harness.regionEventsAfter(mark), [
-        const RegionTouchEndEvent(regionId: _pad),
-      ]);
+      expect(engine!.isDisposed, isTrue);
 
       await gesture.up();
       await tester.pump();
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
     });
   });
 
-  testWidgets('no region events after the controller is disposed', (
+  testWidgets('no device events after the controller is disposed', (
     tester,
   ) async {
-    final harness = await pumpRegionKeyboard(
-      tester,
-      layout: _padLayout,
-      regions: const {_pad: _trackpad},
-    );
+    final harness = await _pump(tester);
     final gesture = await tester.startGesture(
       regionCenter(tester, _pad),
       pointer: 1,
     );
     await tester.pump();
-    final mark = harness.regionEvents.length;
+    final mark = harness.events.length;
 
     harness.controller.dispose();
     await gesture.moveBy(const Offset(30, 0));
     await gesture.up();
     await tester.pump();
 
-    expect(harness.regionEvents, hasLength(mark));
+    expect(harness.events, hasLength(mark));
   });
 }

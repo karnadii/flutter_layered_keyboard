@@ -26,7 +26,8 @@ class EmulatedMouseConfig {
   ///
   /// [buttons] is the number of buttons the device has, from 3 to 5, in HID
   /// order: left, right and middle, then back and forward. [countsPerPixel] is
-  /// the pointer resolution and is only stored for now.
+  /// the pointer resolution: motion in logical pixels is multiplied by it
+  /// before it reaches the device.
   const EmulatedMouseConfig({
     this.buttons = 3,
     this.hasHorizontalWheel = false,
@@ -42,7 +43,8 @@ class EmulatedMouseConfig {
 
   /// Pointer counts per logical pixel.
   ///
-  /// Stored for later use: motion is reported in counts already.
+  /// Motion from an input source is in logical pixels; the device reports
+  /// counts, so it multiplies by this.
   final double countsPerPixel;
 
   /// Whether this mouse has [button].

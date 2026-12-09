@@ -7,6 +7,7 @@ import 'gamepad_example.dart';
 import 'in_memory_suggestion_provider.dart';
 import 'math_example.dart';
 import 'scroll_strip_example.dart';
+import 'touchpad_example.dart';
 import 'tv_example.dart';
 import 'devices_example.dart';
 
@@ -109,6 +110,7 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
         4 => const GamepadExample(),
         5 => const TVExampleView(),
         6 => const ScrollStripExampleView(),
+        8 => const TouchpadExample(),
         _ => const DevicesExample(),
       },
       bottomNavigationBar: NavigationBar(
@@ -148,6 +150,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
             icon: Icon(Icons.usb_outlined),
             selectedIcon: Icon(Icons.usb),
             label: 'Devices',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.touch_app_outlined),
+            selectedIcon: Icon(Icons.touch_app),
+            label: 'Touchpad',
           ),
         ],
       ),

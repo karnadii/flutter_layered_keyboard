@@ -196,17 +196,11 @@ void main() {
       expect(harness.controller.shouldDim, isFalse);
       expect(find.byKey(_menuKey), findsNothing);
 
+      expect(harness.engineFor(_pad)?.hasContacts, isTrue);
       await gesture.up();
       await tester.pumpAndSettle();
       expect(harness.tappedActionsAfter(0), isEmpty);
-      expect(
-        harness.regionEvents.whereType<RegionTouchStartEvent>(),
-        hasLength(1),
-      );
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
+      expect(harness.engineFor(_pad), isNull);
     });
 
     testWidgets('the dim is released when the keyboard is disposed', (
@@ -228,8 +222,6 @@ void main() {
         ),
       );
       addTearDown(controller.dispose);
-      final events = <KeyboardRegionEvent>[];
-      controller.addRegionEventListener(events.add);
       await pumpHosted(
         tester,
         LayeredKeyboard(
@@ -249,11 +241,17 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       expect(controller.shouldDim, isFalse);
-      expect(events.whereType<RegionTouchEndEvent>(), hasLength(1));
+      expect(
+        controller.regionEngines.engineFor(_pad)?.hasContacts ?? false,
+        isFalse,
+      );
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(events.whereType<RegionTouchEndEvent>(), hasLength(1));
+      expect(
+        controller.regionEngines.engineFor(_pad)?.hasContacts ?? false,
+        isFalse,
+      );
     });
 
     testWidgets('screen readers trigger items without focus', (tester) async {

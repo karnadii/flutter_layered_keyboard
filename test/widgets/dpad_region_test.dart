@@ -151,10 +151,7 @@ void main() {
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
+      expect(harness.engineFor(_pad), isNull);
     });
 
     testWidgets('the centre action fires on release inside it', (tester) async {

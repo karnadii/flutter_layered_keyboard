@@ -21,6 +21,7 @@ class _GamepadExampleState extends State<GamepadExample> {
   GamepadStyle _style = GamepadStyle.offsetSticks;
   final ValueNotifier<String> _lastEvent = ValueNotifier('Press a face button');
   final EmulatedDevices _devices = EmulatedDevices(
+    mouse: const EmulatedMouseConfig(),
     gamepad: const EmulatedGamepadConfig(),
   );
   final Map<GamepadStyle, LayeredKeyboardController> _controllers = {};

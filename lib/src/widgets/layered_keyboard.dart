@@ -478,7 +478,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
-        widget.controller.devices?.releaseAll();
+        widget.controller.releaseAllDevices();
       case AppLifecycleState.resumed:
       case AppLifecycleState.detached:
         break;

@@ -7,7 +7,7 @@ import 'joystick_engine.dart';
 import 'pointing_stick_engine.dart';
 import 'radial_menu_engine.dart';
 import 'region_engine.dart';
-import 'trackpad_engine.dart';
+import 'touchpad_engine.dart';
 import 'trigger_engine.dart';
 import 'wheel_engine.dart';
 
@@ -203,11 +203,30 @@ class RegionEngineHost {
     slot.dispose();
   }
 
+  /// The engine of the first touchpad region bound on the current layer.
+  ///
+  /// A touchpad click asks it which button to press, so the click follows the
+  /// active region even before it is touched.
+  TouchpadEngine? get touchpadEngine {
+    for (final id in _controller.currentLayer.regions.keys) {
+      final engine = _slots[id]?.engine;
+      if (engine is TouchpadEngine) return engine;
+    }
+    return null;
+  }
+
+  /// Releases every device output the engines hold, as an app pause does.
+  void releaseAll() {
+    for (final slot in _slots.values) {
+      slot.engine?.releaseAll();
+    }
+  }
+
   RegionEngine? _create(String id, KeyboardRegion region) => switch (region) {
-    TrackpadRegion trackpad => TrackpadEngine(
+    TouchpadRegion touchpad => TouchpadEngine(
       regionId: id,
       controller: _controller,
-      region: trackpad,
+      region: touchpad,
     ),
     JoystickRegion joystick => JoystickEngine(
       regionId: id,

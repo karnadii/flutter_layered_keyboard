@@ -8,7 +8,6 @@ import 'package:flutter/gestures.dart';
 import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_region.dart';
-import '../../models/keyboard_region_event.dart';
 import '../region_direction.dart';
 import 'region_contact.dart';
 
@@ -135,7 +134,7 @@ abstract class RegionEngine extends ChangeNotifier {
   /// The region id this engine is bound to.
   final String regionId;
 
-  /// The controller region events and key taps go through.
+  /// The controller key taps and device outputs go through.
   final LayeredKeyboardController controller;
 
   /// The binding this engine runs.
@@ -204,7 +203,6 @@ abstract class RegionEngine extends ChangeNotifier {
       _isSequenceActive = true;
       _contacts[contact.pointer] = contact;
       _downPositions[contact.pointer] = contact.globalPosition;
-      controller.emitRegionEvent(RegionTouchStartEvent(regionId: regionId));
       onSequenceStart(contact);
       notifyListeners();
       return;
@@ -270,7 +268,6 @@ abstract class RegionEngine extends ChangeNotifier {
     _contacts.clear();
     _downPositions.clear();
     _isSequenceActive = false;
-    controller.emitRegionEvent(RegionTouchEndEvent(regionId: regionId));
     notifyListeners();
     onSequenceEnded?.call();
   }
@@ -278,7 +275,6 @@ abstract class RegionEngine extends ChangeNotifier {
   void _endSequence() {
     onSequenceEnd();
     _isSequenceActive = false;
-    controller.emitRegionEvent(RegionTouchEndEvent(regionId: regionId));
     notifyListeners();
     onSequenceEnded?.call();
   }
@@ -343,6 +339,13 @@ abstract class RegionEngine extends ChangeNotifier {
   /// Called when a surface shows the engine again.
   @protected
   void onAttach() {}
+
+  /// Releases every device output held outside a normal sequence end.
+  ///
+  /// The keyboard calls it when the app is paused or hidden, so no button or
+  /// axis stays down on the other side of an emulated connection. It is safe
+  /// to call at any time.
+  void releaseAll() {}
 
   /// Called once from [dispose], for timers and other resources.
   @protected

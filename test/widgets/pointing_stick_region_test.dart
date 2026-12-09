@@ -145,16 +145,10 @@ void main() {
         reason: 'the repeat timer stops with the region',
       );
 
+      expect(harness.engineFor(_pad)?.hasContacts, isTrue);
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(
-        harness.regionEvents.whereType<RegionTouchStartEvent>(),
-        hasLength(1),
-      );
-      expect(
-        harness.regionEvents.whereType<RegionTouchEndEvent>(),
-        hasLength(1),
-      );
+      expect(harness.engineFor(_pad), isNull);
       expect(harness.controller.shouldDim, isFalse);
     });
 
@@ -177,8 +171,6 @@ void main() {
         ),
       );
       addTearDown(controller.dispose);
-      final events = <KeyboardRegionEvent>[];
-      controller.addRegionEventListener(events.add);
       await pumpHosted(
         tester,
         LayeredKeyboard(
@@ -195,11 +187,17 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
       expect(controller.shouldDim, isFalse);
-      expect(events.whereType<RegionTouchEndEvent>(), hasLength(1));
+      expect(
+        controller.regionEngines.engineFor(_pad)?.hasContacts ?? false,
+        isFalse,
+      );
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(events.whereType<RegionTouchEndEvent>(), hasLength(1));
+      expect(
+        controller.regionEngines.engineFor(_pad)?.hasContacts ?? false,
+        isFalse,
+      );
     });
 
     testWidgets('shows its arrow pad while held and removes it after', (

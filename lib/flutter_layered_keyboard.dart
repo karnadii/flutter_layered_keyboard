@@ -68,7 +68,6 @@ export 'src/models/keyboard_layer.dart';
 export 'src/models/keyboard_output.dart';
 export 'src/models/keyboard_panel.dart';
 export 'src/models/keyboard_region.dart';
-export 'src/models/keyboard_region_event.dart';
 export 'src/models/keyboard_repeat_config.dart';
 export 'src/models/layered_keyboard_event.dart';
 export 'src/models/radial_menu_item.dart';

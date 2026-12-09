@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../gestures/region_direction.dart';
 import '../gestures/region_engines/region_engine.dart';
 import '../gestures/region_engines/region_engine_host.dart';
+import '../gestures/region_engines/touchpad_engine.dart';
 import '../gestures/region_press_owner.dart';
 import '../gestures/region_press_session.dart';
 import '../layout/key_shape.dart';
@@ -300,12 +301,22 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     if (controller == null) return const {};
     final engine = _slot?.engine;
     void tap(KeyBinding binding) => controller.tapKey(binding);
+    void clickTouchpad({bool isRight = false}) {
+      final touchpad = engine;
+      if (touchpad is TouchpadEngine) touchpad.click(isRight: isRight);
+    }
+
     Map<CustomSemanticsAction, VoidCallback> steps() => {
       const CustomSemanticsAction(label: 'Increase'): () => engine?.increase(),
       const CustomSemanticsAction(label: 'Decrease'): () => engine?.decrease(),
     };
     return switch (_activeRegion) {
-      TrackpadRegion() || TransparentRegion() => const {},
+      TouchpadRegion(mode: MouseTouchpadMode()) => {
+        const CustomSemanticsAction(label: 'Click'): () => clickTouchpad(),
+        const CustomSemanticsAction(label: 'Right click'): () =>
+            clickTouchpad(isRight: true),
+      },
+      TouchpadRegion() || TransparentRegion() => const {},
       JoystickRegion(:final isSelfCentering) when isSelfCentering => const {},
       JoystickRegion() => steps(),
       TriggerRegion() || WheelRegion() => steps(),
@@ -431,7 +442,12 @@ class _RegionContent extends StatelessWidget {
     final idle = regionTheme.border?.color ?? textColor.withValues(alpha: 0.55);
     final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return switch (region) {
-      TrackpadRegion() => const SizedBox.expand(),
+      TouchpadRegion() => CustomPaint(
+        painter: _TouchpadPainter(
+          color: isPressed ? active : idle,
+          fraction: reducedMotion ? 0 : visuals.detentFraction,
+        ),
+      ),
       JoystickRegion(:final isSelfCentering) => TweenAnimationBuilder<Offset>(
         tween: Tween<Offset>(
           begin: Offset.zero,
@@ -498,6 +514,57 @@ class _RegionContent extends StatelessWidget {
       TransparentRegion() => const SizedBox.shrink(),
     };
   }
+}
+
+/// Paints a touchpad's outline, its click line and a scroll ridge.
+class _TouchpadPainter extends CustomPainter {
+  const _TouchpadPainter({required this.color, required this.fraction});
+
+  final Color color;
+  final double fraction;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(
+      math.max(1, math.min(size.width, size.height) * 0.1),
+    );
+    if (rect.isEmpty) return;
+    final outline = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = math.max(1, math.min(rect.width, rect.height) * 0.04);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        rect,
+        Radius.circular(math.min(rect.width, rect.height) * 0.12),
+      ),
+      outline,
+    );
+    // The click line, where a clickpad presses.
+    final clickY = rect.bottom - rect.height * 0.08;
+    canvas.drawLine(
+      Offset(rect.left + rect.width * 0.3, clickY),
+      Offset(rect.right - rect.width * 0.3, clickY),
+      Paint()
+        ..color = color
+        ..strokeWidth = math.max(1, rect.height * 0.02)
+        ..strokeCap = StrokeCap.round,
+    );
+    // A ridge that follows the scroll fraction, as the wheel's ridges do.
+    final ridgeY = rect.center.dy + fraction * rect.height * 0.2;
+    canvas.drawLine(
+      Offset(rect.left + rect.width * 0.38, ridgeY),
+      Offset(rect.right - rect.width * 0.38, ridgeY),
+      Paint()
+        ..color = color.withValues(alpha: 0.5)
+        ..strokeWidth = math.max(1, rect.height * 0.015)
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TouchpadPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.fraction != fraction;
 }
 
 /// Paints a region's surface and outline through its shape.
