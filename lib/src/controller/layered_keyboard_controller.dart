@@ -25,6 +25,7 @@ import '../models/keyboard_output.dart';
 import '../models/keyboard_region.dart';
 import '../models/keyboard_repeat_config.dart';
 import '../models/layered_keyboard_event.dart';
+import '../models/region_event.dart';
 
 /// The state of a `LayeredKeyboard`: its layers, Shift, modifiers and key
 /// events.
@@ -179,6 +180,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Listeners fired on key interactions.
   final List<ValueChanged<LayeredKeyboardEvent>> _keyEventListeners = [];
 
+  final List<ValueChanged<RegionEvent>> _regionEventListeners = [];
+
   List<String>? _cachedActiveLayers;
   KeyboardLayer? _cachedResolvedLayer;
 
@@ -198,6 +201,29 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Stops calling [listener].
   void removeKeyEventListener(ValueChanged<LayeredKeyboardEvent> listener) {
     _keyEventListeners.remove(listener);
+  }
+
+  /// Calls [listener] for what the regions do, such as a pinch on a touchpad.
+  ///
+  /// The regions act on the emulated devices with or without a listener. It is
+  /// for an app that wants the exact values. Does nothing after [dispose].
+  void addRegionEventListener(ValueChanged<RegionEvent> listener) {
+    if (_disposed) return;
+    _regionEventListeners.add(listener);
+  }
+
+  /// Stops calling [listener].
+  void removeRegionEventListener(ValueChanged<RegionEvent> listener) {
+    _regionEventListeners.remove(listener);
+  }
+
+  /// Reports [event] to the region event listeners.
+  @internal
+  void emitRegionEvent(RegionEvent event) {
+    if (_disposed) return;
+    for (final listener in List.of(_regionEventListeners)) {
+      listener(event);
+    }
   }
 
   /// The long-lived engines of the regions, keyed by region id.
@@ -421,6 +447,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
     _keyEventListeners.clear();
+    _regionEventListeners.clear();
     _panelStack.clear();
     _clearPanelRedirect();
     super.dispose();
@@ -1472,10 +1499,11 @@ class LayeredKeyboardController extends ChangeNotifier {
             for (final item in items) {
               validate(item.action);
             }
-          case TouchpadRegion(mode: MouseTouchpadMode(:final swipes)):
-            for (final action in swipes.actions) {
-              validate(action);
-            }
+          case TouchpadRegion(
+            mode: MouseTouchpadMode(:final swipes, :final gestures),
+          ):
+            swipes.actions.forEach(validate);
+            gestures.actions.forEach(validate);
           default:
             break;
         }

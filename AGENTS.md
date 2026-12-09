@@ -40,7 +40,7 @@ and look at the new images before committing them.
   not export is private to the package.
 - `lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
   `KeyBinding`, `KeyId`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
-  `ConditionalLayer`) and `LayeredKeyboardEvent`.
+  `ConditionalLayer`), `LayeredKeyboardEvent` and `RegionEvent`.
 - `lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events) and `TextInputHandler` (events to text).
 - `lib/src/composer/`: `InputComposer`, the pipeline from key events to a

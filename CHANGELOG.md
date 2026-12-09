@@ -87,6 +87,14 @@
   with any finger count, and multi-touch mode feeds the emulated touchpad's
   digitizer contacts. `EmulatedMouseConfig.countsPerPixel` applies to mouse
   motion.
+- **Touchpad gestures.** Mouse mode recognises a pinch, a turn and a double
+  tap of two fingers, a swipe in from the right edge, and a pinch, spread and
+  tap of four fingers. `TouchpadGestures` sets what they do, with `.windows`,
+  `.macos` and `.gnome` presets, and a pinch zooms with Ctrl and the wheel by
+  default. `SwipeShortcuts.twoFingerLeft` and `.twoFingerRight` swipe instead
+  of scrolling sideways, and `enableThreeFingerDrag` drags with three fingers.
+  `LayeredKeyboardController.addRegionEventListener` reports each gesture with
+  its scale, rotation and travel as a `TouchpadGestureEvent`.
 - **Pointing stick region.** `PointingStickRegion(output:
   PointingStickOutput.mouse())` moves the emulated mouse with a TrackPoint-like
   `PointingStickCurve` (with `.standard`, `.precise` and `.fast` presets),
