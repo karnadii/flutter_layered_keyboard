@@ -1,41 +1,67 @@
-## Unreleased
+## 0.4.0-dev.1
 
 ### Breaking
 
-- `TrackpadRegion` is replaced by `TouchpadRegion`, and the region event
-  channel is gone: `KeyboardRegionEvent` with its subclasses
-  (`RegionTouchStartEvent`, `RegionTouchEndEvent`, the `Trackpad*Event`s and
-  `JoystickMoveEvent`), and `LayeredKeyboardController.addRegionEventListener`,
-  `removeRegionEventListener` and `emitRegionEvent`. Regions act through the
-  emulated devices; listen to those instead.
-- `JoystickRegion` and `DPadRegion` options. `JoystickRegion(deadZone:)` is
-  now `JoystickRegion(response: StickResponse(deadZone: ...))`, with
-  `output`, `origin` and `isSelfCentering` besides. `DPadRegion` takes
-  `directions`, `diagonalAngle` and `output` for its hat or arrow behaviour.
-- `KeyboardFeedback.perform` takes its key as a named argument:
-  `perform(type, {KeyBinding? key})`. The key is null for an interaction with
+- `KeyboardFeedback.perform` and `KeyboardHapticFeedback.hapticFor` take the
+  key as a named argument: `perform(type, {KeyBinding? key})` and
+  `hapticFor(type, {KeyBinding? key})`. The key is null for an interaction with
   no key, such as the new `KeyboardFeedbackType.wheelDetent`. Implementations
   and callers must update.
-- `PointingStickRegion` options moved into its `output`. The old `deadZone`,
-  `slowInterval`, `fastInterval`, `slowDistance` and `fastDistance` fields are
-  now `PointingStickOutput.arrows(...)`, which stays the default, and
-  `PointingStickOutput.mouse(...)` is new. Its distances are unscaled logical
-  pixels now, no longer multiplied by the keyboard's scale factor.
 
 ### Added
 
-- Pointing stick mouse output. `PointingStickRegion(output:
-  PointingStickOutput.mouse())` moves the emulated mouse with a TrackPoint-like
-  `PointingStickCurve` (with `.standard`, `.precise` and `.fast` presets),
-  optional negative inertia, press-to-select and middle-button scrolling. With
-  `MiddleButtonScrolling.onDevice` the middle button is intercepted: stick
-  motion becomes wheel and pan detents while it is held, and a release without
-  motion sends a middle click. `.byHost` leaves the button to the host. The
-  arrows output gains 4- and 8-way directions, `ArrowRepeat.hold` or `.pulsed`
-  through the shared arrow output, and an unscaled dead zone and repeat
-  distances.
-
-- Touchpad regions. `TouchpadRegion` drives the emulated mouse or touchpad
+- **Emulated devices.** `EmulatedDevices` models a keyboard, mouse, gamepad and
+  multi-touch touchpad as real hardware, fed by attached
+  `EmulatedInputSource`s with per-source press reference counting and analog
+  axis ownership, so detaching one source leaves the others untouched.
+  Snapshots are `ValueListenable`s and edges arrive synchronously and in order
+  through `addEventListener`. `releaseAll` never leaves anything held, and runs
+  when the app pauses. `ConsumerKeys` and `SystemKeys` carry the real HID
+  usages, and `emulatedKeyLabel` labels them without `debugName`. A
+  monotonic `EmulationClock` and an injectable `EmulationScheduler` keep time
+  deterministic, with `FakeEmulationScheduler` for tests, and `RumbleFeedback`
+  takes gamepad rumble.
+- **Device keys.** `LayeredKeyboardController` drives `EmulatedDevices`
+  directly: pass `devices` and optionally `output` (`KeyboardOutput.textInput`,
+  `.emulatedDevices` or `.both`). New `KeyboardAction`s press real inputs:
+  `key`, `keyChord`, `mouseButton`, `gamepadButton`, `gamepadDPad` and
+  `touchpadClick`. A fixed table maps enter, backspace, tab, space, the arrows,
+  home, end, page up and down, Caps Lock, Shift and modifiers to device keys,
+  and select all, undo and redo to Ctrl chords (assuming a Windows or Linux
+  host). Device keys press on pointer down and release on pointer up, with no
+  drag-off cancel, repeat, long press or press preview; each press records what
+  it sent so the release is exact across layer, Shift and output changes.
+  Hold-tap, macros, chords and semantics taps hold for `minimumTapDuration`.
+  Host Caps Lock LEDs drive the indicators through `isCapsLockShown`, and the
+  keyboard releases everything held when the app goes inactive, hidden or
+  paused.
+- **Regions.** `RegionSlot` places a non-key touch area in a layout, with an
+  optional shape, and `KeyboardLayer.regions` binds behaviour to it by id.
+  Regions act through the emulated devices.
+  Region behaviour lives in long-lived engines owned by the controller
+  (`RegionEngineHost`), keyed by region id and created as soon as a layer binds
+  the region, so it survives touch sequences and widget rebuilds; a surface
+  paints its engine state and shows it again when re-mounted.
+  `KeyboardRegion.transparent()` falls through to the same region id of the
+  next lower active layer. Every region kind takes `layerChange`:
+  `RegionLayerChange.keepUntilLift` (the default) keeps a held touch's engine
+  and binding until the last finger lifts, even across a layer change or a
+  layout without the slot, while `RegionLayerChange.handOver` ends the old
+  engine cleanly and gives the held fingers to the new binding, or ends the
+  touch when the new layer binds none. A touch forwards every finger, with its
+  position local to the region, the region bounds, its timestamp, pressure
+  with its minimum and maximum, and the contact radius. Regions are validated
+  against the controller's devices, styled by `KeyboardRegionTheme`, and
+  exposed to screen readers.
+- **Gamepad and wheel regions.** `JoystickRegion` shapes its vector with
+  `StickResponse` and drives a gamepad stick, auxiliary axes, the hat or the
+  arrows through `StickOutput`, with a floating origin and a non-centering
+  mode. `DPadRegion` resolves 4 or 8 sectors and drives the hat or arrows
+  through `DPadOutput`. `TriggerRegion` turns travel or pressure into a trigger
+  or axis value with an optional digital button and hysteresis, and
+  `WheelRegion` turns travel into wheel detents that scroll, pan or tap an
+  action.
+- **Touchpad region.** `TouchpadRegion` drives the emulated mouse or touchpad
   through `TouchpadMode.mouse`, `.scroll` or `.multiTouch`. Mouse mode moves
   the pointer, taps left, right and middle with one, two and three fingers,
   scrolls with two fingers with an axis lock, natural scrolling and optional
@@ -43,54 +69,38 @@
   soft zone for right clicks, and three and four finger swipes with
   `SwipeShortcuts.windows`, `.macos` and `.gnome` presets. Scroll mode scrolls
   with any finger count, and multi-touch mode feeds the emulated touchpad's
-  digitizer contacts. `EmulatedMouseConfig.countsPerPixel` now applies to
-  mouse motion.
-- Gamepad and wheel regions. `JoystickRegion` shapes its vector with
-  `StickResponse` and drives a gamepad stick, auxiliary axes, the hat or the
-  arrows through `StickOutput`, with a floating origin and a non-centering
-  mode. `DPadRegion` resolves 4 or 8 sectors and drives the hat or arrows
-  through `DPadOutput`. The new `TriggerRegion` turns travel or pressure into
-  a trigger or axis value with an optional digital button and hysteresis, and
-  `WheelRegion` turns travel into wheel detents that scroll, pan or tap an
-  action. Regions are validated against the controller's devices, expose
-  their value to screen readers, and draw fills, ridges and diagonal
-  highlights.
-- Device keys. `LayeredKeyboardController` drives `EmulatedDevices` directly:
-  pass `devices` and optionally `output` (`KeyboardOutput.textInput`,
-  `.emulatedDevices` or `.both`). New `KeyboardAction`s press real inputs:
-  `key`, `keyChord`, `mouseButton`, `gamepadButton`, `gamepadDPad` and
-  `touchpadClick`. A fixed table maps enter, backspace, tab, space, the
-  arrows, home, end, page up and down, Caps Lock, Shift and modifiers to
-  device keys, and select all, undo and redo to Ctrl chords (assuming a
-  Windows or Linux host). Device keys press on pointer down and release on
-  pointer up, with no drag-off cancel, repeat, long press or press preview;
-  each press records what it sent so the release is exact across layer,
-  Shift and output changes. Hold-tap, macros, chords and semantics taps hold
-  for `minimumTapDuration`. Host Caps Lock LEDs drive the indicators through
-  `isCapsLockShown`, and the keyboard releases everything held when the app
-  goes inactive, hidden or paused.
-- Emulated devices (core). `EmulatedDevices` models a keyboard, mouse, gamepad
-  and multi-touch touchpad as real hardware, fed by attached
-  `EmulatedInputSource`s with per-source press reference counting and analog
-  axis ownership, so detaching one source leaves the others untouched.
-  Snapshots are `ValueListenable`s and edges arrive synchronously and in order
-  through `addEventListener`. `releaseAll` never leaves anything held.
-  `ConsumerKeys` and `SystemKeys` carry the real HID usages, and
-  `emulatedKeyLabel` labels them without `debugName`. A monotonic
-  `EmulationClock` and an injectable `EmulationScheduler` keep time
-  deterministic, with `FakeEmulationScheduler` for tests.
-- Suggestion strip with a provider interface. `SuggestionProvider` supplies
+  digitizer contacts. `EmulatedMouseConfig.countsPerPixel` applies to mouse
+  motion.
+- **Pointing stick region.** `PointingStickRegion(output:
+  PointingStickOutput.mouse())` moves the emulated mouse with a TrackPoint-like
+  `PointingStickCurve` (with `.standard`, `.precise` and `.fast` presets),
+  optional negative inertia, press-to-select and middle-button scrolling. With
+  `MiddleButtonScrolling.onDevice` the middle button is intercepted: stick
+  motion becomes wheel and pan detents while it is held, and a release without
+  motion sends a middle click. `.byHost` leaves the button to the host. The
+  arrows output has 4- and 8-way directions, `ArrowRepeat.hold` or `.pulsed`
+  through the shared arrow output, and unscaled dead-zone and repeat distances.
+- **Radial menu region.** `RadialMenuRegion` opens an arc of `RadialMenuItem`s
+  on a flick, drag or hold, and lifting on the highlighted item runs its action
+  through the controller like a key tap, so character, layer, panel and custom
+  actions need no host code. The arc spans a configurable angle, flips and
+  clamps to stay on screen, and highlights by angle once the finger is past a
+  dead zone. The keys dim while it is open and the dim is released when the
+  region is removed or the keyboard is disposed. It respects reduced motion and
+  text scaling, and every item is a screen-reader custom action.
+- **Suggestion strip.** A provider interface, `SuggestionProvider`, supplies
   candidates for the word being typed, as a `SuggestionQuery` with the word,
   the text before the cursor and the locale, and learns the words the user
-  picks. `LayeredKeyboard.suggestionProvider` and `LayeredKeyboard.suggestionTarget`,
-  or `LayeredKeyboardInput.suggestionProvider` for the app-wide keyboard, show a
+  picks. `LayeredKeyboard.suggestionProvider` and
+  `LayeredKeyboard.suggestionTarget`, or
+  `LayeredKeyboardInput.suggestionProvider` for the app-wide keyboard, show a
   `SuggestionStrip` in the toolbar slot while suggestions exist; picking one
   replaces the word through the `TextTarget` and adds a space. Superseded
   queries are cancelled and stale results dropped, and provider errors never
   break typing. Nothing is queried, shown or learned for obscured fields, when
   the field forbids learning, or for email, URL, number, phone, date and
   password input. `KeyboardSuggestionTheme` styles the strip.
-- Panels, the host for emoji, GIF, symbol and other non-layer widgets.
+- **Panels.** The host for emoji, GIF, symbol and other non-layer widgets.
   `LayeredKeyboard.panels` declares them by id and the controller keeps the
   open stack: `openPanel`, `closePanel` pops one and `closeAllPanels` clears it,
   with `panelStack` and `topPanelId` to read it. Keys and toolbar items use
@@ -101,51 +111,6 @@
   key events to a panel's own `TextTarget`, such as a search box, while the
   focused field keeps focus, and back closes the top panel before the keyboard.
   Assigning another keymap closes every panel.
-- Touch regions. `RegionSlot` places a non-key touch area in a layout, with an
-  optional shape, and `KeyboardLayer.regions` binds behaviour to it by id.
-  `TrackpadRegion` reports movement, taps, two-finger taps and two-finger
-  scrolling through `LayeredKeyboardController.addRegionEventListener`, as a
-  sealed `KeyboardRegionEvent` hierarchy. A pointer that lands on a region never
-  types a key; a region takes no focus and a region slot without a binding is
-  inert. Region ids are unique, must not equal a key id, and a region cannot sit
-  inside a scroll strip. Region surfaces are styled by the new
-  `KeyboardRegionTheme`.
-- More region kinds. `JoystickRegion` reports a vector from its centre,
-  normalised to the inscribed circle, clamped to length 1 and zeroed inside a
-  dead zone, as `JoystickMoveEvent`; it springs back to zero on release.
-  `PointingStickRegion` dims the keys and shows a round arrow pad while held,
-  typing repeating arrows that get faster the further the finger moves.
-  `DPadRegion` has four arrow sectors and an optional centre action, repeating
-  with the keyboard's key repeat timing and switching direction at once. All
-  region kinds keep one start and one end per touch sequence, survive widget
-  removal mid-touch, and take no focus; screen readers operate the directional
-  ones with custom actions.
-- Radial menu region. `RadialMenuRegion` opens an arc of `RadialMenuItem`s on a
-  flick, drag or hold, and lifting on the highlighted item runs its action
-  through the controller like a key tap, so character, layer, panel and custom
-  actions need no host code. The arc spans a configurable angle, flips and
-  clamps to stay on screen, and highlights by angle once the finger is past a
-  dead zone. The keys dim while it is open and the dim is released when the
-  region is removed or the keyboard is disposed. It respects reduced motion and
-  text scaling, and every item is a screen-reader custom action; the region
-  takes no focus.
-- Regions: transparency and layer-change behaviour. `KeyboardRegion.transparent()`
-  falls through to the same region id of the next lower active layer, so a
-  momentary layer that only changes keys keeps a touch area underneath. Every
-  region kind takes `layerChange`: `RegionLayerChange.keepUntilLift` (the
-  default) keeps a held touch's engine and binding until the last finger lifts,
-  even across a layer change or a layout without the slot, while
-  `RegionLayerChange.handOver` ends the old engine cleanly and gives the held
-  fingers to the new binding, or ends the touch when the new layer binds none.
-  Region behaviour lives in long-lived engines owned by the controller and
-  created as soon as a layer binds the region, so it survives touch sequences
-  and widget rebuilds; a surface paints its region's engine state and shows it
-  again when re-mounted.
-- Region touches forward every finger. Individual lifts and cancels of a
-  multi-finger region touch are no longer dropped while another finger stays
-  down, so the engine always knows which contacts remain. Each forwarded event
-  carries the position local to the region, the region bounds, its timestamp,
-  pressure with its minimum and maximum, and the contact radius.
 
 ## 0.3.0-dev.1
 

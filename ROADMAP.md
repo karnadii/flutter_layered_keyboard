@@ -46,13 +46,24 @@ In 0.3.0-dev.1:
 - Vertical alternates popups and sliding down on a key to type its first
   alternate.
 
+In 0.4.0-dev.1:
+
+- Emulated keyboard, mouse, gamepad and touchpad devices, with `KeyboardOutput`
+  routing and the device key actions.
+- Regions on device engines: region slots with per-layer bindings,
+  transparency, keep-until-lift and hand-over, per-finger forwarding, and the
+  joystick, D-pad, trigger and wheel regions.
+- The touchpad region: mouse, scroll and multi-touch modes, clickpad and swipe
+  presets.
+- The pointing stick region: mouse and arrow outputs, with middle-button
+  scrolling.
+- The radial menu region.
+- Panels and a suggestion strip with a host-provided provider.
+
 ## Wanted
 
-- Device emulation: keys and regions that behave like a real keyboard,
-  mouse, touchpad, pointing stick and gamepad, so a phone can stand in for
-  them. See [doc/design/device_emulation.md](doc/design/device_emulation.md).
 - A pure Dart HID package and transports (Bluetooth, USB gadget, network
-  bridge) that send that output to a real computer as HID reports.
+  bridge) that send device output to a real computer as HID reports.
 - Suggestions and autocorrect, from the host app or built in.
 - Voice to text.
 - Key press sounds and background images.
@@ -78,10 +89,6 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.4**         | Device emulation core and device keys              | M+M    | Press semantics across layers          | regions, layers            |
-|                 | Region rework and gamepad regions                  | M–L+M  | Engine state outliving touches         | emulation core             |
-|                 | Touchpad emulation (mouse, scroll, multi-touch)    | M–L    | Feel of taps and scrolling             | region rework              |
-|                 | Pointing stick emulation                           | M      | Transfer curve on a touchscreen        | region rework              |
 | **0.5+**        | Background image                                   | S      | Contrast, blur cost                    |                            |
 |                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
 |                 | Emoji panel and data package                       | L      | Data size, search, rendering           | panels                     |
@@ -120,16 +127,20 @@ come:
 
 ### Device emulation
 
-The touch regions merged for 0.4 (trackpad, joystick, pointing stick, D-pad,
-radial menu) are being reworked so that keys and regions emulate real
-devices: a keyboard, a mouse, a touchpad, a pointing stick and a gamepad.
-Apps read the state of these devices instead of region events. A later HID
-package and its transports turn that state into HID reports, so a phone can
-stand in for a gamepad, or for a broken keyboard or touchpad, over
-Bluetooth, USB or the local network.
+Keys and regions drive emulated devices: a keyboard, a mouse, a gamepad and a
+multi-touch touchpad, modelled as real hardware with snapshots and synchronous
+events. `EmulatedDevices` is in the core, `KeyboardOutput` routes structural
+actions to text, devices or both, and regions are bound per layer to drive the
+devices. The README's "Emulated devices and regions" section has the API.
 
-The agreed design, its phases and the HID and transport notes for later are
-in [doc/design/device_emulation.md](doc/design/device_emulation.md).
+What comes next is the wire: a pure Dart HID package and the transports that
+carry its reports to another computer over Bluetooth, USB or the network, plus
+Precision Touchpad descriptors and rumble, and an opt-in US-layout character
+bridge for device output. Until those exist, device output stays inside the
+app.
+
+The agreed design, its phases and the HID and transport notes are in
+[doc/design/device_emulation.md](doc/design/device_emulation.md).
 
 ### Alternates
 
