@@ -1,5 +1,7 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_example/devices_example.dart';
 import 'package:flutter_layered_keyboard_example/main.dart';
+import 'package:flutter_layered_keyboard_example/scroll_strip_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -40,5 +42,18 @@ void main() {
     await tester.tap(find.text('D-pad'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Remote and D-pad'), findsOneWidget);
+  });
+
+  testWidgets('each tab shows the page its label names', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Numpad'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(ScrollStripExampleView), findsOneWidget);
+
+    await tester.tap(find.text('Devices'));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.byType(DevicesExample), findsOneWidget);
   });
 }

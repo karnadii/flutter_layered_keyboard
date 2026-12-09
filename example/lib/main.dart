@@ -108,8 +108,8 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
         3 => const MathExampleView(),
         4 => const GamepadExample(),
         5 => const TVExampleView(),
-        6 => const DevicesExample(),
-        _ => const ScrollStripExampleView(),
+        6 => const ScrollStripExampleView(),
+        _ => const DevicesExample(),
       },
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tabIndex,
