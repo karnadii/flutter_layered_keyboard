@@ -99,4 +99,10 @@ abstract final class KeyboardIcons {
 
   /// Upward arrow glyph matching Material's `Icons.arrow_upward`.
   static const IconData arrowUp = IconData(0xe0a0, fontFamily: 'MaterialIcons');
+
+  /// Space bar glyph matching Material's `Icons.space_bar`.
+  static const IconData spaceBar = IconData(
+    0xe5d9,
+    fontFamily: 'MaterialIcons',
+  );
 }

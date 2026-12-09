@@ -14,6 +14,7 @@ abstract final class PasswordKeymap {
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
     name: 'Password (US)',
     defaultLayerName: 'default',
+    layouts: {'numbers': UsEnKeymap.numbersLayout},
     layers: {
       ...UsEnKeymap.defaultKeymap.layers,
       'default': KeyboardLayer.rows('default', [

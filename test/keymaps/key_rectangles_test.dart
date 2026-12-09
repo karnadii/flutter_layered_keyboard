@@ -50,7 +50,7 @@ void main() {
         final byLayer = <String, Map<String, String>>{};
         for (final layerName in keymap.layers.keys) {
           controller.switchLayer(layerName);
-          await tester.pump();
+          await tester.pumpAndSettle();
           expect(
             controller.currentLayerName,
             layerName,
@@ -117,6 +117,10 @@ Widget _app(double width, LayeredKeyboardController controller) {
 
 /// Records the body size and each slot of [layer] as
 /// `left,top,width,height action`, or `spacer` for a slot that draws nothing.
+///
+/// A layer built from plain rows keeps its positional slot names. Any other
+/// layout, such as the US English numbers pad with its scroll strip, records
+/// each key by id instead.
 Map<String, String> _recordLayer(
   WidgetTester tester,
   KeyboardKeymap keymap,
@@ -133,28 +137,45 @@ Map<String, String> _recordLayer(
   };
 
   final layout = keymap.layoutFor(layer.layoutId)!;
-  final rows = layout.root as ColumnNode;
-  for (var row = 0; row < rows.children.length; row++) {
-    final cells = (rows.children[row].node as RowNode).children;
-    for (var col = 0; col < cells.length; col++) {
-      final slot = '${row + 1},${col + 1}';
-      if (cells[col].node is Gap) {
-        recorded[slot] = 'spacer';
-        continue;
+  final ids = layout.keyIds.toList();
+  expect(
+    ids.length,
+    keys.length,
+    reason: '$reason: ${ids.length} slot(s) but ${keys.length} key(s)',
+  );
+
+  String record() {
+    final element = keys[next++];
+    final box = element.renderObject! as RenderBox;
+    final rect = (box.localToGlobal(Offset.zero) - origin) & box.size;
+    final widget = element.widget as LayeredKeyboardKey;
+    return '${_round(rect.left)},${_round(rect.top)},'
+        '${_round(rect.width)},${_round(rect.height)} '
+        '${_describe(widget.definition.action)}';
+  }
+
+  final root = layout.root;
+  final rows = _plainRows(root);
+  if (rows != null) {
+    for (var row = 0; row < rows.length; row++) {
+      final cells = (rows[row].node as RowNode).children;
+      for (var col = 0; col < cells.length; col++) {
+        final slot = '${row + 1},${col + 1}';
+        if (cells[col].node is Gap) {
+          recorded[slot] = 'spacer';
+          continue;
+        }
+        expect(
+          next,
+          lessThan(keys.length),
+          reason: '$reason: no key for slot $slot',
+        );
+        recorded[slot] = record();
       }
-      expect(
-        next,
-        lessThan(keys.length),
-        reason: '$reason: no key for slot $slot',
-      );
-      final element = keys[next++];
-      final box = element.renderObject! as RenderBox;
-      final rect = (box.localToGlobal(Offset.zero) - origin) & box.size;
-      final widget = element.widget as LayeredKeyboardKey;
-      recorded[slot] =
-          '${_round(rect.left)},${_round(rect.top)},'
-          '${_round(rect.width)},${_round(rect.height)} '
-          '${_describe(widget.definition.action)}';
+    }
+  } else {
+    for (final id in ids) {
+      recorded['key:${id.value}'] = record();
     }
   }
   expect(
@@ -172,6 +193,19 @@ String _describe(KeyboardAction action) => switch (action) {
     'lt:${_describe(tap)}/${_describe(hold)}',
   _ => action.defaultSemanticLabel,
 };
+
+/// The rows of [root] when it is a column of rows of plain slots and gaps.
+List<LayoutChild>? _plainRows(LayoutNode root) {
+  if (root is! ColumnNode) return null;
+  for (final row in root.children) {
+    final node = row.node;
+    if (node is! RowNode) return null;
+    for (final cell in node.children) {
+      if (cell.node is! KeySlot && cell.node is! Gap) return null;
+    }
+  }
+  return root.children;
+}
 
 /// Rounds to a tenth of a pixel, far below any visible difference, so that
 /// floating-point noise cannot fail the test. A value exactly on a rounding
