@@ -1078,7 +1078,40 @@ label and a spoken name in release builds, where `debugName` is null.
 default without devices) to the text path, `emulatedDevices` (the default with
 devices) to the devices as physical keys, and `both` to both: text on taps and
 repeats, devices on presses and releases. Explicit device actions always go to
-the devices.
+the devices. A `LayeredKeyboardInput` in `emulatedDevices` output leaves its
+text field alone, because the keys belong to another computer; `both` types in
+the field too.
+
+### Typing on the host: characters and text
+
+A keyboard reports key positions, not characters, so the controllers turn a
+character into the keys that type it only when they know the host's layout:
+
+```dart
+final devices = EmulatedDevices(
+  keyboard: const EmulatedKeyboardConfig(
+    hostLayout: HostKeyboardLayout.us, // the one layout built in
+  ),
+);
+```
+
+With a layout, `character` keys and `MacroAction` text type on the host, one
+character at a time, with Shift around a character that needs it. A `.` is the
+period key, `!` is Shift and `1`, `A` is Shift and `A`, and `hi!` types three
+characters in turn. Implement `HostKeyboardLayout` for another layout; anything
+that needs more than Shift, such as AltGr for `€`, is a character the layout
+cannot type yet.
+
+- A character the layout cannot type drops that key, with a debug warning. A
+  macro with one such character sends nothing at all, so the host never sees
+  half of it.
+- Case is the host's: hold Shift for capitals. A Shift tap latches on the
+  on-screen keyboard too, since it holds no host key by the time the next
+  character goes out. Caps Lock never adds Shift, because the host already
+  flips the letter.
+- A character key types when it is lifted, like the text key it is, so it keeps
+  its press preview, alternates and slide. Nothing goes to the host while the
+  finger is down, so a press cannot type twice or make the host repeat.
 
 ### Device keys
 
@@ -1102,8 +1135,10 @@ KeyBinding(
   space, the arrows, home, end, page up and down, Caps Lock, Shift and the
   modifiers. Select all, undo and redo become Ctrl chords, which assumes a
   Windows or Linux host.
-- In device output, character keys have no meaning yet and are dropped with a
-  debug warning. Layers and panels still work, since they act on the keyboard.
+- In device output, character keys have no meaning until
+  `EmulatedKeyboardConfig.hostLayout` says what layout the host is set to; see
+  [Typing on the host](#typing-on-the-host-characters-and-text). Layers and
+  panels still work, since they act on the keyboard.
 - A device key stays pressed while the finger is down, even when it slides off
   the key, and releases once on lift. There is no repeat, long press or press
   preview. Each press records what it sent, so the release is exact across
@@ -1638,8 +1673,9 @@ ValueListenableBuilder<Set<KeyBinding>>(
   on".
 - Device emulation has no HID transport yet, so the emulated devices cannot
   drive another computer. That needs the planned sibling packages.
-- In device output, character keys are dropped until a US-layout character
-  bridge exists. Use `KeyboardOutput.both` when you still need text.
+- The only host keyboard layout is US QWERTY. A character it cannot type, such
+  as an accented letter behind the alternates, is dropped from device output.
+  Use `KeyboardOutput.both` when you still need text.
 - Pointer acceleration and wheel handling are the host's, so the feel differs
   between apps and systems. The touchpad's own acceleration is off by default.
 

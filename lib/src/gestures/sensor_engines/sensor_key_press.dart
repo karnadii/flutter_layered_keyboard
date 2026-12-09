@@ -86,10 +86,12 @@ class SensorKeyPress {
       return;
     }
     final isDevice = controller.isDeviceKey(key);
+    // Text waits for the lift, so its tap has not happened yet.
+    final isText = controller.typesOnHost(action);
     final typesToo =
         controller.output == KeyboardOutput.both &&
         !controller.isExplicitDeviceAction(action);
-    if (!isDevice || typesToo) controller.tapKey(key);
+    if (!isDevice || typesToo || isText) controller.tapKey(key);
   }
 
   void _release(KeyBinding key) {

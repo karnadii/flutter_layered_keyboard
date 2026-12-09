@@ -100,7 +100,6 @@ relative estimates.
 |                 | Network bridge and reference receiver              | L      | Security, virtual gamepads per OS      | HID package                |
 |                 | BLE-to-USB-HID dongle firmware (for iOS)           | M      | Hardware support burden                | HID package                |
 |                 | Precision Touchpad descriptors, rumble (PID)       | M each | OS acceptance                          | HID package, a transport   |
-|                 | US-layout character bridge for device output       | S      | Host layout mismatch                   | device emulation           |
 |                 | A correction engine and dictionaries               | XL     | Quality, size, licences, each language | autocorrect                |
 |                 | GIF and sticker panels (host supplies the service) | M      | Third-party terms                      | panels                     |
 |                 | Kaomoji and clipboard panels                       | S each |                                        | panels                     |
@@ -135,9 +134,9 @@ devices. The README's "Emulated devices and regions" section has the API.
 
 What comes next is the wire: a pure Dart HID package and the transports that
 carry its reports to another computer over Bluetooth, USB or the network, plus
-Precision Touchpad descriptors and rumble, and an opt-in US-layout character
-bridge for device output. Until those exist, device output stays inside the
-app.
+Precision Touchpad descriptors and rumble. Character keys already reach the
+devices through `HostKeyboardLayout.us`, since a PC cannot type what its layout
+has no key for. Until a transport exists, device output stays inside the app.
 
 The agreed design, its phases and the HID and transport notes are in
 [doc/design/device_emulation.md](doc/design/device_emulation.md).

@@ -160,11 +160,24 @@
   keys. The Gboard and Material themes draw `?123` and `ABC` as pills.
 - **Automatic Shift.** `setShift(value, isAutomatic: true)` and
   `isShiftAutomatic` tell auto-capitalization from a Shift the user pressed.
+- **Characters on the host.** `EmulatedKeyboardConfig.hostLayout` takes a
+  `HostKeyboardLayout`, with `HostKeyboardLayout.us` built in, and lets
+  `character` keys and text macros type on the emulated keyboard as the key
+  strokes that make each character, with Shift where one needs it. Text without
+  a layout, or with a character the layout cannot type, is dropped with a debug
+  warning; a macro goes whole or not at all. A character key keeps the press
+  preview, alternates and slide of a text key and types on its lift, and a
+  Shift tap latches so the next character is a capital. Caps Lock stays the
+  host's. Implement `HostKeyboardLayout` for another layout.
 
 ### Changed
 
 - Device taps that come in the same moment, such as the detents of a fast wheel,
   are sent one after the other. They used to merge into a single key press.
+- **Device-only output no longer types in the field.** A `LayeredKeyboardInput`
+  whose controller is in `KeyboardOutput.emulatedDevices` leaves its text field
+  alone, since the keys are another computer's. `both` still types in the
+  field, and a panel still types into its own search box.
 - **Default theme on Android.** `KeyboardThemes.forPlatform`, which an unset
   `LayeredKeyboard.theme` uses, returns the Gboard themes on Android instead of
   the Material ones. Set `KeyboardThemes.materialLight` or `materialDark` to

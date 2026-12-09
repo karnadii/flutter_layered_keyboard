@@ -93,9 +93,10 @@ final controller = LayeredKeyboardController(keymap: k, devices: devices);
 - **The controller detaches its source synchronously in `dispose()`.** A
   controller never disposes `EmulatedDevices`.
 - **One device per kind in 0.4:**
-  - `deviceId` is reserved on actions and regions.
-  - A non-null `deviceId` fails validation in 0.4, so several devices of a
-    kind can come later without breaking the API.
+  - Devices are addressed by kind, not by id.
+  - Several devices of a kind, and choosing one per action or region, come
+    with the multi-device work, as a breaking change before 1.0. A reserved
+    `deviceId` that always fails would only be dead weight for users.
   - A missing device fails loudly in debug mode. Input is never silently
     dropped.
 - **Reading state:**
@@ -228,12 +229,28 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
     - `ShiftAction` to `shiftLeft`. It has no 600 ms or double-tap Caps Lock
       behaviour in emulated-device output; the host's Caps Lock key does that.
     - `ModifierType` to the left-side modifier keys
-  - **Dropped with a debug-mode warning:** `character` and
-    `MacroAction(String)`. An opt-in US-layout bridge comes later.
+  - **Text goes through the host layout bridge:**
+    - `EmulatedKeyboardConfig.hostLayout` gives the layout the host is set to;
+      `HostKeyboardLayout.us` is the one built in.
+    - `character` and `MacroAction` become the key strokes that type them, one
+      character at a time, with Shift around a character that needs it.
+    - Text without a layout, or with a character the layout cannot type, is
+      dropped with a debug-mode warning. A macro goes whole or not at all.
+    - Case is the host's to decide: hold Shift to type capitals, and the local
+      one-shot Shift is added for a character key because a Shift tap holds no
+      key. Caps Lock never adds Shift, since the host already flips the letter.
+    - A character key keeps the gestures of a text key (press preview,
+      alternates, slide) rather than the raw device ones, because it types.
+  - **Dropped with a debug-mode warning:** panels, dismiss and clear.
   - `macroSequence` of device actions is allowed.
 - **Both:**
   - The text handler acts on keyTap and keyRepeat.
   - The device acts only on keyDown and keyUp, never on repeat.
+  - A text action types on the devices in its tap, once.
+- **The text path ignores device-only output.** A `LayeredKeyboardInput` whose
+  controller is in `KeyboardOutput.emulatedDevices` does not edit the field:
+  the keys belong to another computer. `both` edits the field as well. Panels
+  keep typing into their own search box.
 
 ### Press semantics for device keys
 
@@ -243,6 +260,10 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
   - No drag-off cancel, no repeat and no long-press haptics. A moved finger
     still releases normally.
   - No press preview by default.
+  - **A character key is the exception:** with a host layout it types text, so
+    it keeps the tap, preview, alternates and slide of a text key and types
+    when it is lifted. Nothing goes to the host on down, so a press neither
+    types twice nor makes the host repeat.
 - **Press tokens:**
   - Each press records a token holding the device action resolved at down.
   - Release uses the token, so Shift, layer, output mode or clickpad-zone
@@ -465,7 +486,7 @@ DirectionBinding.arrows(repeat: DirectionRepeat.pulsed)     // or .hold
 | 3B | Gamepad and wheel regions: Joystick, DPad, Trigger, ScrollWheel, semantics, gamepad demos switched to device state | Done (#35) | M |
 | 4 | Touchpad: mouse, scroll and multi-touch modes, clickpad, swipe presets; the old trackpad and region events removed; demo | Done (#37) | M–L |
 | 5 | TrackPoint: mouse output, curve, negative inertia, press-to-select, middle-button modes, arrow outputs; ThinkPad-style demo | Done (#38) | M |
-| 6 | Docs, ROADMAP, CHANGELOG, release prep for 0.4.0-dev.1 | This PR | S |
+| 6 | Docs, ROADMAP, CHANGELOG, release prep for 0.4.0-dev.1 | Done | S |
 
 ## 8. ROADMAP additions (later, sibling packages)
 
@@ -512,8 +533,6 @@ DirectionBinding.arrows(repeat: DirectionRepeat.pulsed)     // or .hold
 - **Rumble:** a PID (0x0F) subset. Documented: Windows XInput games ignore
   generic HID gamepads unless Steam Input or a virtual Xbox driver sits in
   between.
-- **An opt-in US-layout character bridge** for `character` actions in device
-  mode.
 
 ## 9. Naming
 
