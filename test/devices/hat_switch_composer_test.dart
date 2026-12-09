@@ -1,4 +1,4 @@
-import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/devices/engines/hat_switch_composer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

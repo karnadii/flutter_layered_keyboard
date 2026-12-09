@@ -224,4 +224,22 @@ void main() {
       expect(devices.dispose, returnsNormally);
     });
   });
+
+  test('release edges see the released snapshot', () {
+    final devices = EmulatedDevices();
+    addTearDown(devices.dispose);
+    final source = devices.attach();
+    final heldDuringRelease = <List<PhysicalKeyboardKey>>[];
+    devices.addEventListener((event) {
+      if (event case EmulatedKeyEvent(isPressed: false)) {
+        heldDuringRelease.add(devices.keyboard.state.value.heldKeys);
+      }
+    });
+    source.pressKey(PhysicalKeyboardKey.keyA);
+    source.detach();
+    final other = devices.attach();
+    other.pressKey(PhysicalKeyboardKey.keyB);
+    devices.releaseAll();
+    expect(heldDuringRelease, [isEmpty, isEmpty]);
+  });
 }

@@ -158,4 +158,27 @@ void main() {
       ],
     );
   });
+
+  test('the button stays pressed while any source holds it', () {
+    final other = devices.attach();
+    source.setTouchpadButton(true);
+    other.setTouchpadButton(true);
+    source.setTouchpadButton(false);
+    expect(devices.touchpad!.state.value.isButtonPressed, isTrue);
+    other.setTouchpadButton(false);
+    expect(devices.touchpad!.state.value.isButtonPressed, isFalse);
+  });
+
+  test('detach and releaseAll release the button', () {
+    final other = devices.attach();
+    other.setTouchpadButton(true);
+    other.detach();
+    expect(devices.touchpad!.state.value.isButtonPressed, isFalse);
+    expect(frames().last.isButtonPressed, isFalse);
+
+    source.setTouchpadButton(true);
+    devices.releaseAll();
+    expect(devices.touchpad!.state.value.isButtonPressed, isFalse);
+    expect(frames().last.isButtonPressed, isFalse);
+  });
 }

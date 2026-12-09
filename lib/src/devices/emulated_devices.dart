@@ -84,6 +84,7 @@ class EmulatedDevices {
   final _PressRegistry<DPadDirection> _dPadPresses = _PressRegistry();
   final Map<_FixedAxis, EmulatedInputSource> _fixedAxisOwners = {};
   final Map<AuxiliaryAxis, EmulatedInputSource> _auxiliaryAxisOwners = {};
+  final Set<EmulatedInputSource> _touchpadButtonHolders = {};
   bool _isDelivering = false;
   bool _isDisposed = false;
 
@@ -137,18 +138,23 @@ class EmulatedDevices {
   /// suspended.
   void releaseAll() {
     if (_isDisposed) return;
-    for (final key in _keyPresses.releaseAll()) {
+    // Each snapshot is updated before its release edges go out, so a listener
+    // that reads the state while handling an edge sees the released state.
+    final keys = _keyPresses.releaseAll();
+    _keyboard.updateHeldKeys(const []);
+    for (final key in keys) {
       _emit(EmulatedKeyEvent(key, isPressed: false));
     }
-    _keyboard.updateHeldKeys(const []);
-    for (final button in _mousePresses.releaseAll()) {
+    final mouseButtons = _mousePresses.releaseAll();
+    _mouse?.updateButtons(const []);
+    for (final button in mouseButtons) {
       _emit(EmulatedMouseButtonEvent(button, isPressed: false));
     }
-    _mouse?.updateButtons(const []);
-    for (final button in _gamepadPresses.releaseAll()) {
+    final gamepadButtons = _gamepadPresses.releaseAll();
+    _gamepad?.updateButtons(const []);
+    for (final button in gamepadButtons) {
       _emit(EmulatedGamepadButtonEvent(button, isPressed: false));
     }
-    _gamepad?.updateButtons(const []);
     if (_dPadPresses.releaseAll().isNotEmpty) {
       _updateHat();
     }
@@ -156,6 +162,10 @@ class EmulatedDevices {
     _touchpad?.liftAll();
     for (final source in _sources) {
       source._touchSlots.clear();
+    }
+    if (_touchpadButtonHolders.isNotEmpty) {
+      _touchpadButtonHolders.clear();
+      _touchpad?.setButton(false);
     }
     _gamepad?.stopRumble();
     _fixedAxisOwners.clear();
@@ -399,25 +409,34 @@ class EmulatedDevices {
     touchpad.endContact(slot, isCancelled: isCancelled);
   }
 
-  void _setTouchpadButton(bool isPressed) {
-    _requireTouchpad().setButton(isPressed);
+  void _setTouchpadButton(EmulatedInputSource source, bool isPressed) {
+    final touchpad = _requireTouchpad();
+    if (isPressed) {
+      _touchpadButtonHolders.add(source);
+    } else {
+      _touchpadButtonHolders.remove(source);
+    }
+    touchpad.setButton(_touchpadButtonHolders.isNotEmpty);
   }
 
   void _detachSource(EmulatedInputSource source) {
     _sources.remove(source);
     if (_isDisposed) return;
-    for (final key in _keyPresses.releaseSource(source)) {
+    final keys = _keyPresses.releaseSource(source);
+    _keyboard.updateHeldKeys(_keyPresses.held);
+    for (final key in keys) {
       _emit(EmulatedKeyEvent(key, isPressed: false));
     }
-    _keyboard.updateHeldKeys(_keyPresses.held);
-    for (final button in _mousePresses.releaseSource(source)) {
+    final mouseButtons = _mousePresses.releaseSource(source);
+    _mouse?.updateButtons(_mousePresses.held);
+    for (final button in mouseButtons) {
       _emit(EmulatedMouseButtonEvent(button, isPressed: false));
     }
-    _mouse?.updateButtons(_mousePresses.held);
-    for (final button in _gamepadPresses.releaseSource(source)) {
+    final gamepadButtons = _gamepadPresses.releaseSource(source);
+    _gamepad?.updateButtons(_gamepadPresses.held);
+    for (final button in gamepadButtons) {
       _emit(EmulatedGamepadButtonEvent(button, isPressed: false));
     }
-    _gamepad?.updateButtons(_gamepadPresses.held);
     if (_dPadPresses.releaseSource(source).isNotEmpty) {
       _updateHat();
     }
@@ -428,6 +447,9 @@ class EmulatedDevices {
       source._touchSlots.clear();
       for (final slot in slots) {
         touchpad.endContact(slot, isCancelled: false);
+      }
+      if (_touchpadButtonHolders.remove(source)) {
+        touchpad.setButton(_touchpadButtonHolders.isNotEmpty);
       }
     }
   }
@@ -812,10 +834,13 @@ class EmulatedInputSource {
     _devices._touchEnd(this, pointerId, isCancelled: true);
   }
 
-  /// Presses or releases the touchpad button.
+  /// Presses or releases the touchpad button for this source.
+  ///
+  /// The button stays pressed while any source holds it, and [detach]
+  /// releases this source's hold.
   void setTouchpadButton(bool isPressed) {
     if (!_isActive) return;
-    _devices._setTouchpadButton(isPressed);
+    _devices._setTouchpadButton(this, isPressed);
   }
 }
 
