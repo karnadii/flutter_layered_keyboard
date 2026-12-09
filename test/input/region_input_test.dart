@@ -20,9 +20,10 @@ const _keymap = KeyboardKeymap(
       name: 'default',
       layoutId: 'regions',
       bindings: {},
-      regions: {_pad: PointingStickRegion()},
+      sensorBindings: {_pad: DirectionBinding.arrows()},
     ),
   },
+  sensors: {_pad: PointingStickSensor()},
 );
 
 void main() {

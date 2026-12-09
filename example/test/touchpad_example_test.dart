@@ -21,26 +21,39 @@ void main() {
     expect(_layers(tester), 'base');
   });
 
-  testWidgets('holding Fn hands the pad over to scroll mode', (tester) async {
+  testWidgets('Fn turns swipes with three fingers into music keys', (
+    tester,
+  ) async {
     await _pump(tester);
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Fn')),
-    );
+    Future<void> swipe() async {
+      final pad = tester.getCenter(find.byKey(const ValueKey('region:pad')));
+      final fingers = [
+        for (var i = 0; i < 3; i++)
+          await tester.startGesture(pad + Offset(i * 40 - 40, 0)),
+      ];
+      for (var step = 0; step < 10; step++) {
+        for (final finger in fingers) {
+          await finger.moveBy(const Offset(8, 0));
+        }
+      }
+      for (final finger in fingers) {
+        await finger.up();
+      }
+      await tester.pumpAndSettle(const Duration(milliseconds: 20));
+    }
+
+    final next = emulatedKeyLabel(ConsumerKeys.scanNext)!.label;
+    await swipe();
+    expect(find.text('down $next'), findsNothing);
+
+    final fn = await tester.startGesture(tester.getCenter(find.text('Fn')));
     await tester.pump();
     expect(_layers(tester), contains('fn'));
+    expect(find.text('L'), findsOneWidget, reason: 'the keys stay');
+    await swipe();
+    expect(find.text('down $next'), findsOneWidget);
 
-    await gesture.up();
-    await tester.pump();
-    expect(_layers(tester), 'base');
-  });
-
-  testWidgets('Vol toggles the volume wheel layer', (tester) async {
-    await _pump(tester);
-    await tester.tap(find.text('Vol'));
-    await tester.pump();
-    expect(_layers(tester), contains('volume'));
-
-    await tester.tap(find.text('Vol'));
+    await fn.up();
     await tester.pump();
     expect(_layers(tester), 'base');
   });

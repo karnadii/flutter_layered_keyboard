@@ -4,8 +4,9 @@ import 'package:material_ui/material_ui.dart';
 /// A ThinkPad-style pointing stick: a small stick in the middle of a
 /// QWERTY-ish block, three mouse buttons, and a live device inspector.
 ///
-/// Switch the stick between mouse and arrows output, and switch the middle
-/// button between scrolling on the device and letting the host do it.
+/// The stick moves the pointer or types arrows, and does the other one while
+/// Fn is held. Its middle button scrolls on the device or leaves that to the
+/// host.
 class PointingStickExample extends StatefulWidget {
   /// Creates the pointing stick page.
   const PointingStickExample({super.key});
@@ -18,7 +19,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
   late final EmulatedDevices _devices;
   late final LayeredKeyboardController _controller;
 
-  PointingStickOutput _output = const PointingStickOutput.mouse();
+  bool _isMouse = true;
   MiddleButtonScrolling _middleButton = MiddleButtonScrolling.onDevice;
   final List<EmulatedDeviceEvent> _events = [];
 
@@ -29,7 +30,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
       mouse: const EmulatedMouseConfig(buttons: 5, hasHorizontalWheel: true),
     );
     _controller = LayeredKeyboardController(
-      keymap: _buildKeymap(_output),
+      keymap: _buildKeymap(isMouse: _isMouse, middleButton: _middleButton),
       devices: _devices,
     );
     _devices.addEventListener(_onDeviceEvent);
@@ -43,16 +44,15 @@ class _PointingStickExampleState extends State<PointingStickExample> {
     });
   }
 
-  void _setOutput(PointingStickOutput output) {
+  void _configure({bool? isMouse, MiddleButtonScrolling? middleButton}) {
     setState(() {
-      _output = output;
-      _controller.keymap = _buildKeymap(output);
+      _isMouse = isMouse ?? _isMouse;
+      _middleButton = middleButton ?? _middleButton;
     });
-  }
-
-  void _setMiddleButton(MiddleButtonScrolling value) {
-    _middleButton = value;
-    _setOutput(PointingStickOutput.mouse(middleButton: value));
+    _controller.keymap = _buildKeymap(
+      isMouse: _isMouse,
+      middleButton: _middleButton,
+    );
   }
 
   @override
@@ -69,6 +69,8 @@ class _PointingStickExampleState extends State<PointingStickExample> {
       'move ${dx.toStringAsFixed(1)}, ${dy.toStringAsFixed(1)}',
     MouseWheelEvent(:final vertical, :final horizontal) =>
       'wheel ${vertical.toStringAsFixed(2)}, ${horizontal.toStringAsFixed(2)}',
+    EmulatedKeyEvent(:final key, :final isPressed) =>
+      '${emulatedKeyLabel(key)?.label ?? "key"} ${isPressed ? "down" : "up"}',
     _ => event.toString(),
   };
 
@@ -80,7 +82,6 @@ class _PointingStickExampleState extends State<PointingStickExample> {
       brightness: colorScheme.brightness,
     );
     final mouse = _devices.mouse!.state.value;
-    final isMouse = _output is MousePointingStickOutput;
 
     return Column(
       children: [
@@ -104,27 +105,27 @@ class _PointingStickExampleState extends State<PointingStickExample> {
                         : mouse.buttons.map((button) => button.name).join(', '),
                   ),
                 ),
-                _InspectorLine(
-                  label: 'Output',
-                  valueKey: const Key('pointing-stick-output'),
-                  value: isMouse ? 'mouse' : 'arrows',
+                ListenableBuilder(
+                  listenable: _controller,
+                  builder: (context, _) => _InspectorLine(
+                    label: 'Output',
+                    valueKey: const Key('pointing-stick-output'),
+                    value: switch (_controller.sensorBinding('stick')) {
+                      DirectionBinding() => 'arrows',
+                      _ => 'mouse',
+                    },
+                  ),
                 ),
-                _InspectorLine(
-                  label: 'Middle',
-                  value: isMouse ? _middleButton.name : 'not used',
-                ),
+                _InspectorLine(label: 'Middle', value: _middleButton.name),
                 const SizedBox(height: 8),
                 SegmentedButton<String>(
                   segments: const [
                     ButtonSegment(value: 'mouse', label: Text('Mouse')),
                     ButtonSegment(value: 'arrows', label: Text('Arrows')),
                   ],
-                  selected: {isMouse ? 'mouse' : 'arrows'},
-                  onSelectionChanged: (selection) => _setOutput(
-                    selection.first == 'mouse'
-                        ? PointingStickOutput.mouse(middleButton: _middleButton)
-                        : const PointingStickOutput.arrows(),
-                  ),
+                  selected: {_isMouse ? 'mouse' : 'arrows'},
+                  onSelectionChanged: (selection) =>
+                      _configure(isMouse: selection.single == 'mouse'),
                 ),
                 SwitchListTile(
                   dense: true,
@@ -135,20 +136,20 @@ class _PointingStickExampleState extends State<PointingStickExample> {
                     'the click until release and rules out a middle drag.',
                   ),
                   value: _middleButton == MiddleButtonScrolling.onDevice,
-                  onChanged: isMouse
-                      ? (value) => _setMiddleButton(
-                          value
-                              ? MiddleButtonScrolling.onDevice
-                              : MiddleButtonScrolling.byHost,
-                        )
-                      : null,
+                  onChanged: (value) => _configure(
+                    middleButton: value
+                        ? MiddleButtonScrolling.onDevice
+                        : MiddleButtonScrolling.byHost,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  isMouse
-                      ? 'Push the stick between G, H and B to move the pointer. '
-                            'Hold the middle button to scroll with it.'
-                      : 'Push the stick between G, H and B to send arrows.',
+                  _isMouse
+                      ? 'Push the stick between G, H and B to move the '
+                            'pointer, and hold Fn to type arrows with it. '
+                            'Hold the middle button to scroll.'
+                      : 'Push the stick between G, H and B to type arrows, '
+                            'and hold Fn to move the pointer with it.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
@@ -228,7 +229,7 @@ final _layout = KeyboardLayout(
       RowNode([for (final id in 'zxcvbnm'.split('')) _key(id)]),
       1,
     ),
-    LayoutChild.flex(RowNode([_key('space', 6)]), 1),
+    LayoutChild.flex(RowNode([_key('fn', 1.5), _key('space', 6)]), 1),
     LayoutChild.flex(RowNode([_key('left'), _key('middle'), _key('right')]), 1),
   ]),
 );
@@ -239,6 +240,10 @@ final _bindings = <KeyId, KeyBinding>{
       action: KeyboardAction.character(id),
       label: id.toUpperCase(),
     ),
+  KeyId('fn'): const KeyBinding(
+    action: KeyboardAction.layerMomentary('fn'),
+    label: 'Fn',
+  ),
   KeyId('space'): const KeyBinding(
     action: KeyboardAction.space(),
     label: 'Space',
@@ -257,16 +262,30 @@ final _bindings = <KeyId, KeyBinding>{
   ),
 };
 
-KeyboardKeymap _buildKeymap(PointingStickOutput output) => KeyboardKeymap(
-  name: 'pointing-stick',
-  defaultLayerName: 'base',
-  layouts: {'pointing-stick': _layout},
-  layers: {
-    'base': KeyboardLayer(
-      name: 'base',
-      layoutId: 'pointing-stick',
-      bindings: _bindings,
-      regions: {'stick': PointingStickRegion(output: output)},
-    ),
-  },
-);
+KeyboardKeymap _buildKeymap({
+  required bool isMouse,
+  required MiddleButtonScrolling middleButton,
+}) {
+  const mouse = MotionBinding.mouse();
+  const arrows = DirectionBinding.arrows();
+  return KeyboardKeymap(
+    name: 'pointing-stick',
+    defaultLayerName: 'base',
+    layouts: {'pointing-stick': _layout},
+    sensors: {'stick': PointingStickSensor(middleButton: middleButton)},
+    layers: {
+      'base': KeyboardLayer(
+        name: 'base',
+        layoutId: 'pointing-stick',
+        bindings: _bindings,
+        sensorBindings: {'stick': isMouse ? mouse : arrows},
+      ),
+      'fn': KeyboardLayer(
+        name: 'fn',
+        layoutId: 'pointing-stick',
+        bindings: _bindings,
+        sensorBindings: {'stick': isMouse ? arrows : mouse},
+      ),
+    },
+  );
+}

@@ -34,7 +34,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester, {
-  WheelRegion region = const WheelRegion(),
+  Control region = const Control(WheelSensor(), MotionBinding.scroll()),
   EmulatedMouseConfig? mouse = const EmulatedMouseConfig(
     hasHorizontalWheel: true,
   ),
@@ -47,7 +47,7 @@ Future<_Harness> _pump(
   final harness = await pumpRegionKeyboard(
     tester,
     layout: _layout,
-    regions: {_pad: region},
+    controls: {_pad: region},
     devices: devices,
     feedback: feedback,
     width: width,
@@ -99,7 +99,10 @@ void main() {
     testWidgets('notched sends whole detents only', (tester) async {
       final harness = await _pump(
         tester,
-        region: const WheelRegion(isNotched: true),
+        region: const Control(
+          WheelSensor(isNotched: true),
+          MotionBinding.scroll(),
+        ),
       );
       final rect = tester.getRect(regionBox(_pad));
       final gesture = await tester.startGesture(rect.center);
@@ -124,8 +127,9 @@ void main() {
     testWidgets('actions tap once per whole detent', (tester) async {
       final harness = await _pump(
         tester,
-        region: const WheelRegion(
-          output: WheelOutput.actions(
+        region: const Control(
+          WheelSensor(),
+          StepBinding(
             increase: KeyboardAction.character('+'),
             decrease: KeyboardAction.character('-'),
           ),
@@ -156,8 +160,9 @@ void main() {
     testWidgets('device actions reach the emulated keyboard', (tester) async {
       final harness = await _pump(
         tester,
-        region: const WheelRegion(
-          output: WheelOutput.actions(
+        region: const Control(
+          WheelSensor(),
+          StepBinding(
             increase: KeyboardAction.arrowUp(),
             decrease: KeyboardAction.arrowDown(),
           ),
@@ -205,7 +210,10 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const WheelRegion(axis: Axis.horizontal),
+        region: const Control(
+          WheelSensor(axis: Axis.horizontal),
+          MotionBinding.scroll(),
+        ),
       );
       final rect = tester.getRect(regionBox(_pad));
       final gesture = await tester.startGesture(rect.center);
@@ -246,8 +254,9 @@ void main() {
     testWidgets('a screen reader can emit one detent each way', (tester) async {
       final harness = await _pump(
         tester,
-        region: const WheelRegion(
-          output: WheelOutput.actions(
+        region: const Control(
+          WheelSensor(),
+          StepBinding(
             increase: KeyboardAction.character('+'),
             decrease: KeyboardAction.character('-'),
           ),

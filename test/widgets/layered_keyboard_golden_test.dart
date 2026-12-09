@@ -282,9 +282,10 @@ KeyboardKeymap _touchpadRegionKeymap() => const KeyboardKeymap(
           label: '↓',
         ),
       },
-      regions: {'touchpad': TouchpadRegion()},
+      sensorBindings: {'touchpad': TouchpadBinding()},
     ),
   },
+  sensors: {'touchpad': TouchpadSensor()},
 );
 
 const _stickRegionLayout = KeyboardLayout(
@@ -332,13 +333,19 @@ KeyboardKeymap _stickRegionKeymap() => const KeyboardKeymap(
           action: KeyboardAction.character('a'),
           label: 'A',
         ),
+        KeyId('press'): KeyBinding(action: KeyboardAction.enter()),
       },
-      regions: {
-        'joystick': JoystickRegion(),
-        'dpad': DPadRegion(centerAction: KeyboardAction.enter()),
-        'stick': PointingStickRegion(),
+      sensorBindings: {
+        'joystick': MotionBinding.leftStick(),
+        'dpad': DirectionBinding.arrows(),
+        'stick': DirectionBinding.arrows(),
       },
     ),
+  },
+  sensors: {
+    'joystick': JoystickSensor(),
+    'dpad': DPadSensor(pressKey: KeyId('press')),
+    'stick': PointingStickSensor(),
   },
 );
 
@@ -415,36 +422,34 @@ KeyboardKeymap _controlRegionKeymap() => const KeyboardKeymap(
       name: 'default',
       layoutId: 'control-regions',
       bindings: {},
-      regions: {
-        'triggerLeft': TriggerRegion(
-          target: TriggerTarget.left(),
-          semanticLabel: 'Left trigger',
+      sensorBindings: {
+        'triggerLeft': MotionBinding.leftTrigger(),
+        'triggerRight': MotionBinding.rightTrigger(),
+        'wheelVertical': MotionBinding.scroll(),
+        'wheelHorizontal': StepBinding(
+          increase: KeyboardAction.key(ConsumerKeys.volumeUp),
+          decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
         ),
-        'triggerRight': TriggerRegion(
-          target: TriggerTarget.right(),
-          axis: Axis.horizontal,
-          semanticLabel: 'Right trigger',
-        ),
-        'wheelVertical': WheelRegion(semanticLabel: 'Vertical wheel'),
-        'wheelHorizontal': WheelRegion(
-          axis: Axis.horizontal,
-          output: WheelOutput.actions(
-            increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-            decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
-          ),
-          semanticLabel: 'Volume wheel',
-        ),
-        'hatEight': DPadRegion(
-          directions: 8,
-          output: DPadOutput.hat(),
-          semanticLabel: 'Eight-way pad',
-        ),
-        'throttle': JoystickRegion(
-          output: StickOutput.axes(y: AuxiliaryAxis.throttle),
-          isSelfCentering: false,
-          semanticLabel: 'Throttle',
-        ),
+        'hatEight': DirectionBinding.hat(),
+        'throttle': MotionBinding.axes(y: AuxiliaryAxis.throttle),
       },
+    ),
+  },
+  sensors: {
+    'triggerLeft': TriggerSensor(semanticLabel: 'Left trigger'),
+    'triggerRight': TriggerSensor(
+      axis: Axis.horizontal,
+      semanticLabel: 'Right trigger',
+    ),
+    'wheelVertical': WheelSensor(semanticLabel: 'Vertical wheel'),
+    'wheelHorizontal': WheelSensor(
+      axis: Axis.horizontal,
+      semanticLabel: 'Volume wheel',
+    ),
+    'hatEight': DPadSensor(directions: 8, semanticLabel: 'Eight-way pad'),
+    'throttle': JoystickSensor(
+      isSelfCentering: false,
+      semanticLabel: 'Throttle',
     ),
   },
 );
@@ -494,22 +499,22 @@ KeyboardKeymap _valueRegionKeymap() => KeyboardKeymap(
         for (final letter in ['a', 'b', 'c'])
           KeyId(letter): KeyBinding.char(letter),
       },
-      regions: const {
-        'encoder': RotaryEncoderRegion(label: 'JOG'),
-        'knob': KnobRegion(steps: 11, initialValue: 7 / 11, label: 'VOL'),
-        'fader': SliderRegion(initialValue: 0.7, label: 'A'),
-        'steps': SliderRegion(steps: 5, initialValue: 0.4, label: 'B'),
-        'balance': SliderRegion(
-          axis: Axis.horizontal,
-          initialValue: 0.75,
-          originValue: 0.5,
-        ),
-        'pan': KnobRegion(initialValue: 0.3, originValue: 0.5),
-        'keyEncoder': RotaryEncoderRegion(),
-        'keyKnob': KnobRegion(initialValue: 0.6),
-        'keySlider': SliderRegion(axis: Axis.horizontal, initialValue: 0.4),
-      },
     ),
+  },
+  sensors: const {
+    'encoder': RotaryEncoderSensor(label: 'JOG'),
+    'knob': KnobSensor(steps: 11, initialValue: 7 / 11, label: 'VOL'),
+    'fader': SliderSensor(initialValue: 0.7, label: 'A'),
+    'steps': SliderSensor(steps: 5, initialValue: 0.4, label: 'B'),
+    'balance': SliderSensor(
+      axis: Axis.horizontal,
+      initialValue: 0.75,
+      originValue: 0.5,
+    ),
+    'pan': KnobSensor(initialValue: 0.3, originValue: 0.5),
+    'keyEncoder': RotaryEncoderSensor(),
+    'keyKnob': KnobSensor(initialValue: 0.6),
+    'keySlider': SliderSensor(axis: Axis.horizontal, initialValue: 0.4),
   },
 );
 
@@ -539,31 +544,23 @@ KeyboardKeymap _radialRegionKeymap() => const KeyboardKeymap(
       name: 'default',
       layoutId: 'radial-region',
       bindings: {},
-      regions: {
-        'radial': RadialMenuRegion(
-          semanticLabel: 'Edit actions',
-          items: [
-            RadialMenuItem(
-              action: KeyboardAction.custom('copy'),
-              label: 'Copy',
-            ),
-            RadialMenuItem(
-              action: KeyboardAction.custom('paste'),
-              label: 'Paste',
-            ),
-            RadialMenuItem(
-              action: KeyboardAction.custom('undo'),
-              label: 'Undo',
-            ),
-            RadialMenuItem(
-              action: KeyboardAction.custom('selectAll'),
-              label: 'Select all',
-            ),
-          ],
-        ),
+      sensorBindings: {
+        'radial': RadialMenuBinding([
+          RadialMenuItem(action: KeyboardAction.custom('copy'), label: 'Copy'),
+          RadialMenuItem(
+            action: KeyboardAction.custom('paste'),
+            label: 'Paste',
+          ),
+          RadialMenuItem(action: KeyboardAction.custom('undo'), label: 'Undo'),
+          RadialMenuItem(
+            action: KeyboardAction.custom('selectAll'),
+            label: 'Select all',
+          ),
+        ]),
       },
     ),
   },
+  sensors: {'radial': RadialMenuSensor(semanticLabel: 'Edit actions')},
 );
 
 KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(

@@ -292,41 +292,71 @@ KeyBinding get _start => _buttonKey(GamepadButton.start, 'START');
 KeyBinding get _l1 => _buttonKey(GamepadButton.leftShoulder, 'L1');
 KeyBinding get _r1 => _buttonKey(GamepadButton.rightShoulder, 'R1');
 
+/// The buttons under the sticks, which have no keycap of their own.
+KeyBinding get _l3 => _buttonKey(GamepadButton.leftStickPress, 'L3');
+KeyBinding get _r3 => _buttonKey(GamepadButton.rightStickPress, 'R3');
+
 /// A four-way hat D-pad, drawn as a cross.
-const _hatCross = DPadRegion(
-  output: DPadOutput.hat(),
-  semanticLabel: 'Direction pad',
+const _Control _hatCross = (
+  DPadSensor(semanticLabel: 'Direction pad'),
+  DirectionBinding.hat(),
 );
 
 /// An eight-way hat D-pad, drawn as a disc.
-const _hatDisc = DPadRegion(
-  directions: 8,
-  output: DPadOutput.hat(),
-  semanticLabel: 'Direction pad',
+const _Control _hatDisc = (
+  DPadSensor(directions: 8, semanticLabel: 'Direction pad'),
+  DirectionBinding.hat(),
 );
 
 /// The two analog triggers, which slide sideways along the top edge.
-const _triggers = <String, KeyboardRegion>{
-  'leftTrigger': TriggerRegion(
-    target: TriggerTarget.left(),
-    axis: Axis.horizontal,
-    label: 'LT',
-    semanticLabel: 'Left trigger',
+const _triggers = <String, _Control>{
+  'leftTrigger': (
+    TriggerSensor(
+      axis: Axis.horizontal,
+      label: 'LT',
+      semanticLabel: 'Left trigger',
+    ),
+    MotionBinding.leftTrigger(),
   ),
-  'rightTrigger': TriggerRegion(
-    target: TriggerTarget.right(),
-    axis: Axis.horizontal,
-    label: 'RT',
-    semanticLabel: 'Right trigger',
+  'rightTrigger': (
+    TriggerSensor(
+      axis: Axis.horizontal,
+      label: 'RT',
+      semanticLabel: 'Right trigger',
+    ),
+    MotionBinding.rightTrigger(),
   ),
 };
+
+/// A sensor with what it does.
+typedef _Control = (KeyboardSensor, SensorBinding);
+
+/// The left stick, which clicks on a tap.
+const _Control _leftStick = (
+  JoystickSensor(
+    pressKey: KeyId('l3'),
+    label: 'L',
+    semanticLabel: 'Left stick',
+  ),
+  MotionBinding.leftStick(),
+);
+
+/// The right stick, which clicks on a tap.
+const _Control _rightStick = (
+  JoystickSensor(
+    pressKey: KeyId('r3'),
+    label: 'R',
+    semanticLabel: 'Right stick',
+  ),
+  MotionBinding.rightStick(),
+);
 
 /// Builds a one-layer keymap for [style] and [layout].
 KeyboardKeymap _keymap(
   GamepadStyle style,
   KeyboardLayout layout, {
   required Map<String, KeyBinding> keys,
-  required Map<String, KeyboardRegion> regions,
+  required Map<String, _Control> controls,
 }) => KeyboardKeymap(
   name: style.name,
   defaultLayerName: 'default',
@@ -338,26 +368,33 @@ KeyboardKeymap _keymap(
       bindings: {
         for (final entry in keys.entries) KeyId(entry.key): entry.value,
       },
-      regions: regions,
+      sensorBindings: {
+        for (final MapEntry(:key, value: (_, binding)) in controls.entries)
+          key: binding,
+      },
     ),
+  },
+  sensors: {
+    for (final MapEntry(:key, value: (sensor, _)) in controls.entries)
+      key: sensor,
   },
 );
 
 final _offsetKeymap = _keymap(
   GamepadStyle.offsetSticks,
   _offsetLayout,
-  keys: {'l1': _l1, 'r1': _r1, ..._padKeys, 'select': _select, 'start': _start},
-  regions: {
-    'leftStick': const JoystickRegion(
-      output: StickOutput.leftStick(),
-      label: 'L',
-      semanticLabel: 'Left stick',
-    ),
-    'rightStick': const JoystickRegion(
-      output: StickOutput.rightStick(),
-      label: 'R',
-      semanticLabel: 'Right stick',
-    ),
+  keys: {
+    'l3': _l3,
+    'r3': _r3,
+    'l1': _l1,
+    'r1': _r1,
+    ..._padKeys,
+    'select': _select,
+    'start': _start,
+  },
+  controls: {
+    'leftStick': _leftStick,
+    'rightStick': _rightStick,
     'dpad': _hatCross,
     ..._triggers,
   },
@@ -367,6 +404,8 @@ final _symmetricKeymap = _keymap(
   GamepadStyle.symmetricSticks,
   _symmetricLayout,
   keys: {
+    'l3': _l3,
+    'r3': _r3,
     'l1': _l1,
     'r1': _r1,
     'one': _buttonKey(GamepadButton.west, '1'),
@@ -376,41 +415,42 @@ final _symmetricKeymap = _keymap(
     'select': _select,
     'start': _start,
   },
-  regions: {
+  controls: {
     'dpad': _hatDisc,
     ..._triggers,
-    'touchpad': const TouchpadRegion(semanticLabel: 'Touch pad'),
-    'leftStick': const JoystickRegion(
-      output: StickOutput.leftStick(),
-      label: 'L',
-      semanticLabel: 'Left stick',
+    'touchpad': const (
+      TouchpadSensor(semanticLabel: 'Touch pad'),
+      TouchpadBinding(),
     ),
-    'rightStick': const JoystickRegion(
-      output: StickOutput.rightStick(),
-      label: 'R',
-      semanticLabel: 'Right stick',
-    ),
+    'leftStick': _leftStick,
+    'rightStick': _rightStick,
   },
 );
 
 final _handheldKeymap = _keymap(
   GamepadStyle.handheld,
   _handheldLayout,
-  keys: {'l1': _l1, 'r1': _r1, ..._padKeys, 'select': _select, 'start': _start},
-  regions: {
-    'leftStick': const JoystickRegion(
-      output: StickOutput.leftStick(),
-      label: 'L',
-      semanticLabel: 'Left stick',
-    ),
+  keys: {
+    'l3': _l3,
+    'l1': _l1,
+    'r1': _r1,
+    ..._padKeys,
+    'select': _select,
+    'start': _start,
+  },
+  controls: {
+    'leftStick': _leftStick,
     'dpad': _hatCross,
-    'pointingStick': const PointingStickRegion(semanticLabel: 'Pointing stick'),
-    'volume': const WheelRegion(
-      output: WheelOutput.actions(
+    'pointingStick': const (
+      PointingStickSensor(semanticLabel: 'Pointing stick'),
+      DirectionBinding.arrows(),
+    ),
+    'volume': const (
+      WheelSensor(semanticLabel: 'Volume'),
+      StepBinding(
         increase: KeyboardAction.key(ConsumerKeys.volumeUp),
         decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
       ),
-      semanticLabel: 'Volume',
     ),
   },
 );
@@ -418,24 +458,22 @@ final _handheldKeymap = _keymap(
 final _twinTouchpadKeymap = _keymap(
   GamepadStyle.twinTouchpads,
   _twinTouchpadLayout,
-  keys: _padKeys,
-  regions: {
+  keys: {..._padKeys, 'l3': _l3, 'r3': _r3},
+  controls: {
     'dpad': _hatDisc,
-    'leftStick': const JoystickRegion(
-      output: StickOutput.leftStick(),
-      label: 'L',
-      semanticLabel: 'Left stick',
+    'leftStick': _leftStick,
+    'rightStick': _rightStick,
+    'leftTouchpad': const (
+      TouchpadSensor(semanticLabel: 'Left touchpad'),
+      TouchpadBinding(),
     ),
-    'rightStick': const JoystickRegion(
-      output: StickOutput.rightStick(),
-      label: 'R',
-      semanticLabel: 'Right stick',
+    'rightTouchpad': const (
+      TouchpadSensor(semanticLabel: 'Right touchpad'),
+      TouchpadBinding(),
     ),
-    'leftTouchpad': const TouchpadRegion(semanticLabel: 'Left touchpad'),
-    'rightTouchpad': const TouchpadRegion(semanticLabel: 'Right touchpad'),
-    'radial': const RadialMenuRegion(
-      semanticLabel: 'Edit actions',
-      items: [
+    'radial': const (
+      RadialMenuSensor(semanticLabel: 'Edit actions'),
+      RadialMenuBinding([
         RadialMenuItem(action: KeyboardAction.custom('copy'), label: 'Copy'),
         RadialMenuItem(action: KeyboardAction.custom('paste'), label: 'Paste'),
         RadialMenuItem(
@@ -443,7 +481,7 @@ final _twinTouchpadKeymap = _keymap(
           label: 'Select all',
         ),
         RadialMenuItem(action: KeyboardAction.custom('undo'), label: 'Undo'),
-      ],
+      ]),
     ),
   },
 );

@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 /// keys and on their own.
 ///
 /// The lamp follows the hue knob, the light fader and the size encoder through
-/// region events. The encoder among the keys sends volume keys instead.
+/// sensor events. The encoder among the keys sends volume keys instead. A tap
+/// mutes, and turning it while it is held down changes the track: its press is a
+/// key that switches to another layer.
 class KnobsExample extends StatefulWidget {
   /// Creates the knobs page.
   const KnobsExample({super.key});
@@ -32,14 +34,14 @@ class _KnobsExampleState extends State<KnobsExample> {
   @override
   void initState() {
     super.initState();
-    _controller.addRegionEventListener(_onRegionEvent);
+    _controller.addSensorEventListener(_onSensorEvent);
     _devices.addEventListener(_onDeviceEvent);
   }
 
-  void _onRegionEvent(RegionEvent event) {
+  void _onSensorEvent(SensorEvent event) {
     if (!mounted) return;
     setState(() {
-      if (event case RegionStepEvent(regionId: 'size', :final steps)) {
+      if (event case SensorStepEvent(sensorId: 'size', :final steps)) {
         _size = (_size + steps).clamp(4, 20);
       }
     });
@@ -56,9 +58,9 @@ class _KnobsExampleState extends State<KnobsExample> {
   void _reset() {
     setState(() => _size = 12);
     _controller
-      ..setRegionValue('hue', 0.6)
-      ..setRegionValue('light', 0.6)
-      ..setRegionValue('balance', 0.5);
+      ..setSensorValue('hue', 0.6)
+      ..setSensorValue('light', 0.6)
+      ..setSensorValue('balance', 0.5);
   }
 
   @override
@@ -68,7 +70,7 @@ class _KnobsExampleState extends State<KnobsExample> {
     super.dispose();
   }
 
-  double _value(String regionId) => _controller.regionValue(regionId) ?? 0;
+  double _value(String sensorId) => _controller.sensorValue(sensorId) ?? 0;
 
   @override
   Widget build(BuildContext context) {
@@ -113,6 +115,14 @@ class _KnobsExampleState extends State<KnobsExample> {
                     _Readout('Keys', _keys.isEmpty ? '–' : _keys.join(' ')),
                     TextButton(onPressed: _reset, child: const Text('Reset')),
                   ],
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Turn the small encoder for the volume and tap it to mute. '
+                  'Rest a finger on it until it goes down, then turn it to '
+                  'change the track.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],
             ),
@@ -174,6 +184,30 @@ class _Readout extends StatelessWidget {
   );
 }
 
+const _keys = {
+  KeyId('previous'): KeyBinding(
+    action: KeyboardAction.key(ConsumerKeys.scanPrevious),
+    icon: Icons.skip_previous,
+    semanticLabel: 'Previous track',
+  ),
+  KeyId('play'): KeyBinding(
+    action: KeyboardAction.key(ConsumerKeys.playPause),
+    icon: Icons.play_arrow,
+    semanticLabel: 'Play or pause',
+  ),
+  KeyId('next'): KeyBinding(
+    action: KeyboardAction.key(ConsumerKeys.scanNext),
+    icon: Icons.skip_next,
+    semanticLabel: 'Next track',
+  ),
+  KeyId('volumePress'): KeyBinding(
+    action: KeyboardAction.holdTap(
+      tap: KeyboardAction.key(ConsumerKeys.mute),
+      hold: KeyboardAction.layerMomentary('tracks'),
+    ),
+  ),
+};
+
 final _keymap = KeyboardKeymap(
   name: 'knobs',
   defaultLayerName: 'base',
@@ -206,52 +240,45 @@ final _keymap = KeyboardKeymap(
     'base': KeyboardLayer(
       name: 'base',
       layoutId: 'knobs',
-      bindings: {
-        KeyId('previous'): KeyBinding(
-          action: KeyboardAction.key(ConsumerKeys.scanPrevious),
-          icon: Icons.skip_previous,
-          semanticLabel: 'Previous track',
-        ),
-        KeyId('play'): KeyBinding(
-          action: KeyboardAction.key(ConsumerKeys.playPause),
-          icon: Icons.play_arrow,
-          semanticLabel: 'Play or pause',
-        ),
-        KeyId('next'): KeyBinding(
-          action: KeyboardAction.key(ConsumerKeys.scanNext),
-          icon: Icons.skip_next,
-          semanticLabel: 'Next track',
+      bindings: _keys,
+      sensorBindings: {
+        'balance': MotionBinding.axis(AuxiliaryAxis.dial),
+        'volume': StepBinding(
+          increase: KeyboardAction.key(ConsumerKeys.volumeUp),
+          decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
         ),
       },
-      regions: {
-        'size': RotaryEncoderRegion(label: 'SIZE', semanticLabel: 'Size'),
-        'hue': KnobRegion(
-          initialValue: 0.6,
-          label: 'HUE',
-          semanticLabel: 'Hue',
-        ),
-        'light': SliderRegion(
-          steps: 10,
-          initialValue: 0.6,
-          label: 'LIGHT',
-          semanticLabel: 'Light',
-        ),
-        'balance': SliderRegion(
-          axis: Axis.horizontal,
-          initialValue: 0.5,
-          originValue: 0.5,
-          output: ValueOutput.axis(AuxiliaryAxis.dial),
-          semanticLabel: 'Balance',
-        ),
-        'volume': RotaryEncoderRegion(
-          output: WheelOutput.actions(
-            increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-            decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
-          ),
-          pressAction: KeyboardAction.key(ConsumerKeys.mute),
-          semanticLabel: 'Volume',
+    ),
+    'tracks': KeyboardLayer(
+      name: 'tracks',
+      layoutId: 'knobs',
+      bindings: _keys,
+      sensorBindings: {
+        'volume': StepBinding(
+          increase: KeyboardAction.key(ConsumerKeys.scanNext),
+          decrease: KeyboardAction.key(ConsumerKeys.scanPrevious),
         ),
       },
+    ),
+  },
+  sensors: const {
+    'size': RotaryEncoderSensor(label: 'SIZE', semanticLabel: 'Size'),
+    'hue': KnobSensor(initialValue: 0.6, label: 'HUE', semanticLabel: 'Hue'),
+    'light': SliderSensor(
+      steps: 10,
+      initialValue: 0.6,
+      label: 'LIGHT',
+      semanticLabel: 'Light',
+    ),
+    'balance': SliderSensor(
+      axis: Axis.horizontal,
+      initialValue: 0.5,
+      originValue: 0.5,
+      semanticLabel: 'Balance',
+    ),
+    'volume': RotaryEncoderSensor(
+      pressKey: KeyId('volumePress'),
+      semanticLabel: 'Volume',
     ),
   },
 );

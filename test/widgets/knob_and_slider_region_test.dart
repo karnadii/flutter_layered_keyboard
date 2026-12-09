@@ -28,17 +28,17 @@ class _RecordingFeedback implements KeyboardFeedback {
 
 class _Harness {
   _Harness(this.region, this.devices, this.deviceEvents) {
-    region.controller.addRegionEventListener(events.add);
+    region.controller.addSensorEventListener(events.add);
   }
 
   final RegionHarness region;
   final EmulatedDevices devices;
   final List<EmulatedDeviceEvent> deviceEvents;
-  final List<RegionEvent> events = [];
+  final List<SensorEvent> events = [];
 
   LayeredKeyboardController get controller => region.controller;
 
-  double get value => controller.regionValue(_id)!;
+  double get value => controller.sensorValue(_id)!;
 
   /// The presses that reached the emulated keyboard.
   List<KeyboardAction> get taps => [
@@ -52,7 +52,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester,
-  KeyboardRegion region, {
+  Control region, {
   KeyboardFeedback feedback = KeyboardFeedback.none,
 }) async {
   final devices = EmulatedDevices(
@@ -69,7 +69,7 @@ Future<_Harness> _pump(
   final harness = await pumpRegionKeyboard(
     tester,
     layout: _layout,
-    regions: {_id: region},
+    controls: {_id: region},
     devices: devices,
     feedback: feedback,
     width: 240,
@@ -120,9 +120,10 @@ void _perform(WidgetTester tester, String label) {
 
 void main() {
   group('rotary encoder', () {
-    const encoder = RotaryEncoderRegion(
-      output: WheelOutput.actions(increase: _up, decrease: _down),
-      pressAction: _mute,
+    const encoder = Control(
+      RotaryEncoderSensor(pressKey: pressId),
+      StepBinding(increase: _up, decrease: _down),
+      _mute,
     );
 
     testWidgets('taps an action for every detent', (tester) async {
@@ -133,7 +134,7 @@ void main() {
       expect(feedback.types, List.filled(3, KeyboardFeedbackType.wheelDetent));
       expect(
         harness.events,
-        List.filled(3, const RegionStepEvent(_id, steps: 1)),
+        List.filled(3, const SensorStepEvent(_id, steps: 1)),
       );
       await _turn(tester, -50, held: gesture, from: 50);
       await _finish(tester, gesture);
@@ -150,7 +151,7 @@ void main() {
     testWidgets('scrolls down when turned clockwise', (tester) async {
       final harness = await _pump(
         tester,
-        const RotaryEncoderRegion(output: WheelOutput.scroll()),
+        const Control(RotaryEncoderSensor(), MotionBinding.scroll()),
       );
       await _finish(tester, await _turn(tester, 35));
       final wheels = harness.deviceEvents.whereType<MouseWheelEvent>();
@@ -176,9 +177,9 @@ void main() {
     testWidgets('drags in a line when asked to', (tester) async {
       final harness = await _pump(
         tester,
-        const RotaryEncoderRegion(
-          output: WheelOutput.actions(increase: _up, decrease: _down),
-          motion: KnobMotion.drag,
+        const Control(
+          RotaryEncoderSensor(motion: KnobMotion.drag),
+          StepBinding(increase: _up, decrease: _down),
         ),
       );
       final gesture = await tester.startGesture(regionCenter(tester, _id));
@@ -204,7 +205,7 @@ void main() {
     testWidgets('moves its axis over the whole range', (tester) async {
       final harness = await _pump(
         tester,
-        const KnobRegion(output: ValueOutput.axis(AuxiliaryAxis.dial)),
+        const Control(KnobSensor(), MotionBinding.axis(AuxiliaryAxis.dial)),
       );
       var gesture = await _turn(tester, 135);
       expect(harness.value, closeTo(0.5, 1e-6));
@@ -224,7 +225,7 @@ void main() {
       final feedback = _RecordingFeedback();
       final harness = await _pump(
         tester,
-        const KnobRegion(initialValue: 0.9),
+        const Control(KnobSensor(initialValue: 0.9)),
         feedback: feedback,
       );
       final gesture = await _turn(tester, 90);
@@ -240,34 +241,50 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        const KnobRegion(
-          steps: 10,
-          output: ValueOutput.actions(increase: _up, decrease: _down),
+        const Control(
+          KnobSensor(steps: 10),
+          StepBinding(increase: _up, decrease: _down),
         ),
       );
       await _finish(tester, await _turn(tester, 60));
       expect(harness.value, 0.2);
       expect(harness.taps, [_up, _up]);
       expect(harness.events, const [
-        RegionValueEvent(_id, value: 0.1, isChanging: true),
-        RegionValueEvent(_id, value: 0.2, isChanging: true),
-        RegionValueEvent(_id, value: 0.2, isChanging: false),
+        SensorValueEvent(
+          _id,
+          value: 0.1,
+          isChanging: true,
+          layerName: 'default',
+        ),
+        SensorValueEvent(
+          _id,
+          value: 0.2,
+          isChanging: true,
+          layerName: 'default',
+        ),
+        SensorValueEvent(
+          _id,
+          value: 0.2,
+          isChanging: false,
+          layerName: 'default',
+        ),
       ]);
     });
 
     testWidgets('a touch that changes nothing reports nothing', (tester) async {
-      final harness = await _pump(tester, const KnobRegion());
+      final harness = await _pump(tester, const Control(KnobSensor()));
       await tester.tap(regionBox(_id));
       await tester.pumpAndSettle();
       expect(harness.events, isEmpty);
     });
 
     testWidgets('keeps its value while another layer is shown', (tester) async {
-      final harness = await _pump(tester, const KnobRegion());
+      final harness = await _pump(tester, const Control(KnobSensor()));
       await _finish(tester, await _turn(tester, 135));
       harness.controller.toggleLayer('plain');
       await tester.pumpAndSettle();
-      expect(harness.controller.regionValue(_id), isNull);
+      expect(regionBox(_id), findsNothing);
+      expect(harness.value, closeTo(0.5, 1e-6));
       harness.controller.toggleLayer('plain');
       await tester.pumpAndSettle();
       expect(harness.value, closeTo(0.5, 1e-6));
@@ -278,24 +295,27 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        const KnobRegion(output: ValueOutput.axis(AuxiliaryAxis.slider)),
+        const Control(KnobSensor(), MotionBinding.axis(AuxiliaryAxis.slider)),
       );
-      harness.controller.setRegionValue(_id, 0.75);
+      harness.controller.setSensorValue(_id, 0.75);
       await tester.pumpAndSettle();
       expect(harness.value, 0.75);
       expect(harness.axis(AuxiliaryAxis.slider), 0.75);
       expect(harness.events, isEmpty);
-      harness.controller.setRegionValue(_id, 3);
+      harness.controller.setSensorValue(_id, 3);
       expect(harness.value, 1);
       expect(
-        () => harness.controller.setRegionValue(_id, double.nan),
+        () => harness.controller.setSensorValue(_id, double.nan),
         throwsArgumentError,
       );
     });
 
     testWidgets('a screen reader hears and steps the value', (tester) async {
       final handle = tester.ensureSemantics();
-      final harness = await _pump(tester, const KnobRegion(initialValue: 0.5));
+      final harness = await _pump(
+        tester,
+        const Control(KnobSensor(initialValue: 0.5)),
+      );
       final node = tester.getSemantics(
         find.descendant(of: regionBox(_id), matching: find.byType(Semantics)),
       );
@@ -305,7 +325,7 @@ void main() {
       expect(harness.value, closeTo(0.6, 1e-9));
       expect(
         harness.events.single,
-        isA<RegionValueEvent>().having(
+        isA<SensorValueEvent>().having(
           (event) => event.isChanging,
           'isChanging',
           isFalse,
@@ -321,9 +341,9 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        const SliderRegion(
-          initialValue: 0.5,
-          output: ValueOutput.axis(AuxiliaryAxis.slider),
+        const Control(
+          SliderSensor(initialValue: 0.5),
+          MotionBinding.axis(AuxiliaryAxis.slider),
         ),
       );
       final box = tester.getRect(regionBox(_id));
@@ -343,7 +363,7 @@ void main() {
     testWidgets('jumps to the finger when asked to', (tester) async {
       final harness = await _pump(
         tester,
-        const SliderRegion(axis: Axis.horizontal, jumpsToTouch: true),
+        const Control(SliderSensor(axis: Axis.horizontal, jumpsToTouch: true)),
       );
       final box = tester.getRect(regionBox(_id));
       await tester.tapAt(box.center);
@@ -356,7 +376,7 @@ void main() {
     testWidgets('snaps to its steps', (tester) async {
       final harness = await _pump(
         tester,
-        const SliderRegion(steps: 4, jumpsToTouch: true),
+        const Control(SliderSensor(steps: 4, jumpsToTouch: true)),
       );
       final box = tester.getRect(regionBox(_id));
       await tester.tapAt(box.center + const Offset(0, -12));
@@ -367,37 +387,42 @@ void main() {
 
   group('validation', () {
     test('rejects options out of range', () {
-      for (final region in const <KeyboardRegion>[
-        RotaryEncoderRegion(detentsPerTurn: 0),
-        KnobRegion(sweepAngle: 400),
-        KnobRegion(initialValue: 1.5),
-        SliderRegion(originValue: -1),
-        SliderRegion(steps: 0),
-        SliderRegion(
-          output: ValueOutput.actions(increase: _up, decrease: _down),
-        ),
+      for (final sensor in const <KeyboardSensor>[
+        RotaryEncoderSensor(detentsPerTurn: 0),
+        KnobSensor(sweepAngle: 400),
+        KnobSensor(initialValue: 1.5),
+        SliderSensor(originValue: -1),
+        SliderSensor(steps: 0),
       ]) {
-        expect(region.validate, throwsArgumentError, reason: '$region');
+        expect(sensor.validate, throwsArgumentError, reason: '$sensor');
       }
     });
 
+    test('a step binding needs a slider with steps', () {
+      KeyboardKeymap keymap(SliderSensor sensor) => layeredSensorKeymap(
+        _layout,
+        {_id: sensor},
+        [
+          sensorLayer('default', const {
+            _id: StepBinding(increase: _up, decrease: _down),
+          }),
+        ],
+      );
+      expect(keymap(const SliderSensor()).validate, throwsArgumentError);
+      expect(keymap(const SliderSensor(steps: 4)).validate, returnsNormally);
+    });
+
     test('an output needs its device', () {
-      for (final region in const <KeyboardRegion>[
-        RotaryEncoderRegion(output: WheelOutput.scroll()),
-        KnobRegion(output: ValueOutput.axis(AuxiliaryAxis.dial)),
+      for (final region in const <Control>[
+        Control(RotaryEncoderSensor(), MotionBinding.scroll()),
+        Control(KnobSensor(), MotionBinding.axis(AuxiliaryAxis.dial)),
       ]) {
-        final keymap = KeyboardKeymap(
-          name: 'regions',
-          defaultLayerName: 'default',
-          layouts: const {'regions': _layout},
-          layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              layoutId: 'regions',
-              bindings: const {},
-              regions: {_id: region},
-            ),
-          },
+        final keymap = layeredSensorKeymap(
+          _layout,
+          {_id: region.sensor},
+          [
+            sensorLayer('default', {_id: region.binding!}),
+          ],
         );
         expect(
           () => LayeredKeyboardController(keymap: keymap),
@@ -406,18 +431,18 @@ void main() {
       }
     });
 
-    test('regions compare by value', () {
+    test('sensors compare by value', () {
       final steps = int.parse('8');
-      expect(KnobRegion(steps: steps), const KnobRegion(steps: 8));
+      expect(KnobSensor(steps: steps), const KnobSensor(steps: 8));
       expect(
-        KnobRegion(steps: steps).hashCode,
-        const KnobRegion(steps: 8).hashCode,
+        KnobSensor(steps: steps).hashCode,
+        const KnobSensor(steps: 8).hashCode,
       );
-      expect(SliderRegion(steps: steps), const SliderRegion(steps: 8));
-      expect(SliderRegion(steps: steps), isNot(const SliderRegion()));
+      expect(SliderSensor(steps: steps), const SliderSensor(steps: 8));
+      expect(SliderSensor(steps: steps), isNot(const SliderSensor()));
       expect(
-        RotaryEncoderRegion(detentsPerTurn: steps),
-        const RotaryEncoderRegion(detentsPerTurn: 8),
+        RotaryEncoderSensor(detentsPerTurn: steps),
+        const RotaryEncoderSensor(detentsPerTurn: 8),
       );
     });
   });

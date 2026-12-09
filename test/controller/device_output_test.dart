@@ -733,7 +733,7 @@ void main() {
       );
     });
 
-    test('a region action with an invalid device key fails', () {
+    test('a sensor action with an invalid device key fails', () {
       KeyboardKeymap wheelKeymap(KeyboardAction increase) => KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'default',
@@ -748,16 +748,15 @@ void main() {
             name: 'default',
             layoutId: 'regions',
             bindings: const {},
-            regions: {
-              'wheel': WheelRegion(
-                output: WheelOutput.actions(
-                  increase: increase,
-                  decrease: const KeyboardAction.arrowDown(),
-                ),
+            sensorBindings: {
+              'wheel': StepBinding(
+                increase: increase,
+                decrease: const KeyboardAction.arrowDown(),
               ),
             },
           ),
         },
+        sensors: const {'wheel': WheelSensor()},
       );
 
       expect(

@@ -25,15 +25,14 @@ import '../models/keyboard_action.dart';
 /// );
 /// ```
 ///
-/// Like a region slot, it does nothing until a layer binds its [id] in
-/// `KeyboardLayer.regions`. The keys are cut either way, so a layer that leaves
-/// it unbound shows a hole.
+/// Like a region slot, it shows the sensor that `KeyboardKeymap.sensors` names
+/// [id]. The keys are cut either way, so without a sensor there is a hole.
 @immutable
 class FloatingRegion {
   /// Creates a region named [id] in the middle of the keys [between].
   const FloatingRegion(this.id, {required this.between, this.size = 0.7});
 
-  /// The region id a layer binds.
+  /// The id of the region and its sensor.
   final String id;
 
   /// The keys the region sits between.

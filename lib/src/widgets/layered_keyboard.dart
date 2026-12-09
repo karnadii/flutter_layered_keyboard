@@ -1169,7 +1169,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
               child: KeyboardBody(
                 size: split.scrolling.size,
                 geometry: split.scrolling.geometry,
-                regions: layer.regions,
+                sensors: widget.controller.keymap.sensors,
                 regionGeometry: split.scrolling.regions,
                 strips: split.scrolling.strips,
                 stripControllerFor: _stripController,
@@ -1193,7 +1193,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 KeyboardBody(
                   size: split.pinned.size,
                   geometry: split.pinned.geometry,
-                  regions: layer.regions,
+                  sensors: widget.controller.keymap.sensors,
                   regionGeometry: split.pinned.regions,
                   strips: split.pinned.strips,
                   stripControllerFor: _stripController,

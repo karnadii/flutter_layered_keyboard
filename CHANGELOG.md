@@ -37,80 +37,73 @@
   Host Caps Lock LEDs drive the indicators through `isCapsLockShown`, and the
   keyboard releases everything held when the app goes inactive, hidden or
   paused.
-- **Regions.** `RegionSlot` places a non-key touch area in a layout, with an
-  optional shape, and `KeyboardLayer.regions` binds behaviour to it by id.
-  Regions act through the emulated devices. A pointer that lands on a region
-  never types a key, a region takes no focus, and a region slot without a
-  binding is inert. Region ids are unique, must not equal a key id, and a
-  region cannot sit inside a scroll strip.
-  Region behaviour lives in long-lived engines owned by the controller
-  (`RegionEngineHost`), keyed by region id and created as soon as a layer binds
-  the region, so it survives touch sequences and widget rebuilds; a surface
-  paints its engine state and shows it again when re-mounted.
-  `KeyboardRegion.transparent()` falls through to the same region id of the
-  next lower active layer. Every region kind takes `layerChange`:
-  `RegionLayerChange.keepUntilLift` (the default) keeps a held touch's engine
-  and binding until the last finger lifts, even across a layer change or a
-  layout without the slot, while `RegionLayerChange.handOver` ends the old
-  engine cleanly and gives the held fingers to the new binding, or ends the
-  touch when the new layer binds none. A touch forwards every finger, with its
-  position local to the region, the region bounds, its timestamp, pressure
-  with its minimum and maximum, and the contact radius. Regions are validated
-  against the controller's devices, styled by `KeyboardRegionTheme`, and
-  exposed to screen readers.
-- **Region controls.** Regions draw controls that follow the finger: a stick cap
+- **Sensors and their layers.** `RegionSlot` places a non-key touch area in a
+  layout, with an optional shape. As with the encoders of ZMK,
+  `KeyboardKeymap.sensors` says what is installed there, and each layer's
+  `KeyboardLayer.sensorBindings` what it does: a `StepBinding`,
+  `DirectionBinding`, `MotionBinding`, `TouchpadBinding` or
+  `RadialMenuBinding`. A layer that leaves a sensor out keeps what the layer
+  below binds, for a touchpad and for directions one gesture or direction at a
+  time, and `SensorBinding.none()` switches a sensor off. Each detent and
+  gesture follows the layers at that moment, also during a touch, while a held
+  direction, stick, trigger, value or menu ends with what it began with.
+  A sensor's press is a key of its own: `pressKey` names an id that layers bind
+  like any key, so it can tap, hold, chord or switch layers, and an encoder can
+  turn while it is held down. A keymap rejects a binding that its sensor cannot
+  do, and a controller one whose device is missing.
+  A pointer that lands on a region never types a key, a region takes no focus,
+  and a region cannot sit inside a scroll strip. `KeyboardRegionTheme` styles
+  the controls, and screen readers can use them.
+- **Drawn controls.** Sensors draw controls that follow the finger: a stick cap
   in a well, a one-piece D-pad cross (a disc with eight directions) that tips
   and lights up, triggers with a sliding grip, a ridged wheel that turns without
   jumps, a touchpad that lights around each finger and marks its edge and click
   zones, and a pointing stick that leans. The radial menu fans open and its
   highlighted item grows. All of it respects reduced motion.
   `KeyboardRegionTheme` has `accentColor`, `onAccentColor`, `controlColor`,
-  `trackColor` and `markColor`, and `JoystickRegion` and `TriggerRegion` take a
-  `label`. Hat directions, trigger buttons and touchpad taps give feedback, and
+  `trackColor` and `markColor`, and a `label` on a sensor or its binding is
+  drawn on it. Directions, presses and touchpad taps give feedback, and
   the new `KeyboardFeedbackType.limit` marks the end of a stick's or trigger's
   travel.
-- **Gamepad and wheel regions.** `JoystickRegion` shapes its vector with
-  `StickResponse` and drives a gamepad stick, auxiliary axes, the hat or the
-  arrows through `StickOutput`, with a floating origin and a non-centering
-  mode. `DPadRegion` resolves 4 or 8 sectors and drives the hat or arrows
-  through `DPadOutput`. `TriggerRegion` turns travel or pressure into a trigger
-  or axis value with an optional digital button and hysteresis, and
-  `WheelRegion` turns travel into wheel detents that scroll, pan or tap an
-  action.
-- **Touchpad region.** `TouchpadRegion` drives the emulated mouse or touchpad
-  through `TouchpadMode.mouse`, `.scroll` or `.multiTouch`. Mouse mode moves
-  the pointer, taps left, right and middle with one, two and three fingers,
-  scrolls with two fingers with an axis lock, natural scrolling and optional
-  coasting, supports edge scrolling, tap-and-drag with drag lock, a clickpad
-  soft zone for right clicks, and three and four finger swipes with
-  `SwipeShortcuts.windows`, `.macos` and `.gnome` presets. Scroll mode scrolls
-  with any finger count, and multi-touch mode feeds the emulated touchpad's
-  digitizer contacts. `EmulatedMouseConfig.countsPerPixel` applies to mouse
-  motion.
-- **Rotary encoder, knob and slider regions.** `RotaryEncoderRegion` is an
-  endless knob that clicks in detents and can be pressed. `KnobRegion` and
-  `SliderRegion` are a rotary and a linear potentiometer with a value from 0 to
-  1, smooth or in `steps`. They drive the wheel, an auxiliary axis or actions,
-  and report `RegionStepEvent`s and `RegionValueEvent`s to the app, which reads
-  and sets values with `LayeredKeyboardController.regionValue` and
-  `setRegionValue`. A `WheelRegion` reports its steps too.
-- **Touchpad gestures.** Mouse mode recognises a pinch, a turn and a double
-  tap of two fingers, a swipe in from the right edge, and a pinch, spread and
-  tap of four fingers. `TouchpadGestures` sets what they do, with `.windows`,
-  `.macos` and `.gnome` presets, and a pinch zooms with Ctrl and the wheel by
-  default. `SwipeShortcuts.twoFingerLeft` and `.twoFingerRight` swipe instead
-  of scrolling sideways, and `enableThreeFingerDrag` drags with three fingers.
-  `LayeredKeyboardController.addRegionEventListener` reports each gesture with
-  its scale, rotation and travel as a `TouchpadGestureEvent`.
-- **Pointing stick region.** `PointingStickRegion(output:
-  PointingStickOutput.mouse())` moves the emulated mouse with a TrackPoint-like
-  `PointingStickCurve` (with `.standard`, `.precise` and `.fast` presets),
-  optional negative inertia, press-to-select and middle-button scrolling. With
+- **Joystick, D-pad, trigger and wheel.** `JoystickSensor` shapes its vector
+  with `StickResponse` and drives a gamepad stick, auxiliary axes, the mouse
+  pointer, the wheel or directions, with a floating origin and a non-centering
+  mode. `DPadSensor` resolves 4 or 8 sectors. A `DirectionBinding` runs any
+  action per direction, with `.arrows()`, `.wasd()` and `.hat()`, and holds two
+  of them on a diagonal or runs the diagonal's own action. `TriggerSensor`
+  turns travel or pressure into a trigger or axis value and presses its key
+  past a threshold, with hysteresis, and `WheelSensor` turns travel into wheel
+  detents that scroll, pan or run an action.
+- **Touchpad.** `TouchpadSensor` moves the pointer, taps left, right and middle
+  with one, two and three fingers, scrolls with two fingers with an axis lock,
+  natural scrolling and optional coasting, and supports edge scrolling,
+  tap-and-drag with drag lock, dragging with three fingers and a clickpad soft
+  zone for right clicks. `TouchpadBinding` sets what each gesture does: swipes
+  with two, three and four fingers, a swipe in from the right edge, a pinch, a
+  turn and a double tap of two fingers, and a pinch, spread and tap of four. It
+  has `.windows`, `.macos` and `.gnome` presets, and a pinch zooms with Ctrl and
+  the wheel by default. With `TouchpadMotion.multiTouch` the pad feeds the
+  emulated touchpad's digitizer instead. `EmulatedMouseConfig.countsPerPixel`
+  applies to mouse motion.
+- **Rotary encoder, knob and slider.** `RotaryEncoderSensor` is an endless knob
+  that clicks in detents and can be pressed. `KnobSensor` and `SliderSensor` are
+  a rotary and a linear potentiometer with a value from 0 to 1, smooth or in
+  `steps`, and one value for each thing they do on some layer. They drive the
+  wheel, an auxiliary axis or actions.
+- **Sensor events.** `LayeredKeyboardController.addSensorEventListener` reports
+  the steps of wheels and encoders as `SensorStepEvent`s, the values of knobs
+  and sliders as `SensorValueEvent`s, and each touchpad gesture with its scale,
+  rotation and travel as a `TouchpadGestureEvent`. `sensorValue` and
+  `setSensorValue` read and set a value, and `sensorBinding` tells what a sensor
+  does now.
+- **Pointing stick.** `PointingStickSensor` moves the emulated mouse with a
+  TrackPoint-like `PointingStickCurve` (with `.standard`, `.precise` and `.fast`
+  presets), optional negative inertia and middle-button scrolling. With
   `MiddleButtonScrolling.onDevice` the middle button is intercepted: stick
   motion becomes wheel and pan detents while it is held, and a release without
-  motion sends a middle click. `.byHost` leaves the button to the host. The
-  arrows output has 4- and 8-way directions, `ArrowRepeat.hold` or `.pulsed`
-  through the shared arrow output, and unscaled dead-zone and repeat distances.
+  motion sends a middle click. `.byHost` leaves the button to the host. It can
+  also scroll all the time or run 4 or 8 directions, held or pulsed faster the
+  further it leans.
 - **Regions as keys.** `RowRegion` puts a region in a row like a key, and
   `RegionSlot.isKeySized` does so in any layout: it gets the size, corners and
   shadow of the keys around it. `UsEnKeymap.withPointingStickKey` uses it for a
@@ -118,12 +111,13 @@
 - **Regions between keys.** `FloatingRegion` puts a round region on the edge or
   corner that keys share, in any layout, through
   `KeyboardLayout.floatingRegions` or `KeyboardLayer.rows`, and
-  `KeyboardKeymap.withFloatingRegion` adds one to a finished keymap. No key moves: the keycaps around it are cut, and
-  `KeyGeometry.cutouts` tells custom key surfaces where. A hint whose corner is
+  `KeyboardKeymap.withFloatingRegion` adds one to a finished keymap. No key
+  moves: the keycaps around it are cut, and `KeyGeometry.cutouts` tells custom
+  key surfaces where. A hint whose corner is
   cut moves to the other one. `UsEnKeymap.withPointingStick` uses it for a
   ThinkPad-style stick between G, H, V and B, or between F, G, C and V with
   `PointingStickPlacement.fgcv`, in a configurable size.
-- **Radial menu region.** `RadialMenuRegion` opens an arc of `RadialMenuItem`s
+- **Radial menu.** `RadialMenuSensor` opens an arc of `RadialMenuItem`s
   on a flick, drag or hold, and lifting on the highlighted item runs its action
   through the controller like a key tap, so character, layer, panel and custom
   actions need no host code. The arc spans a configurable angle, flips and

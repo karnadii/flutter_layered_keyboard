@@ -181,7 +181,7 @@ void main() {
     }
   });
 
-  test('every style mixes key shapes and region kinds', () {
+  test('every style mixes key shapes and sensor kinds', () {
     for (final style in GamepadStyle.values) {
       final canvas = style.layout.root as CanvasNode;
       final shapes = <Type>{};
@@ -193,8 +193,8 @@ void main() {
         }
       }
       expect(shapes.length, greaterThanOrEqualTo(2), reason: style.name);
-      final kinds = style.keymap.defaultLayer.regions.values
-          .map((region) => region.runtimeType)
+      final kinds = style.keymap.sensors.values
+          .map((sensor) => sensor.runtimeType)
           .toSet();
       expect(kinds.length, greaterThanOrEqualTo(2), reason: style.name);
     }

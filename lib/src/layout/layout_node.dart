@@ -57,8 +57,8 @@ final class KeySlot extends LayoutNode {
 ///
 /// A region takes its share of the row or column like a key, but it has no
 /// label and types nothing: it is a surface for touches, such as a touchpad.
-/// The layer binds behaviour to [id] with `KeyboardLayer.regions`; a region
-/// slot without a binding is inert.
+/// The keymap puts a sensor in it with `KeyboardKeymap.sensors`, by [id]; a
+/// region slot without a sensor is inert.
 ///
 /// Region ids are their own namespace. They must be unique in a layout and
 /// must not equal any key id, and a region cannot sit inside a [ScrollNode],
@@ -71,7 +71,7 @@ final class RegionSlot extends LayoutNode {
   /// Creates a region slot for [id], with an optional [shape].
   const RegionSlot(this.id, {this.shape, this.isKeySized = false});
 
-  /// The region this slot shows, bound by id in the layer.
+  /// The id of the region, and of the sensor it shows.
   final String id;
 
   /// The outline of the region, or null for a plain rectangle.

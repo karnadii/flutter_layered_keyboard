@@ -12,10 +12,10 @@ import '../devices/emulated_keyboard.dart';
 import '../devices/emulated_mouse.dart';
 import '../devices/emulation_time.dart';
 import '../devices/engines/hat_switch_composer.dart';
-import '../gestures/region_engines/pointing_stick_engine.dart';
-import '../gestures/region_engines/region_engine_host.dart';
-import '../gestures/region_engines/value_engine.dart';
-import '../gestures/region_engines/touchpad_engine.dart';
+import '../gestures/sensor_engines/pointing_stick_engine.dart';
+import '../gestures/sensor_engines/sensor_engine_host.dart';
+import '../gestures/sensor_engines/value_engine.dart';
+import '../gestures/sensor_engines/touchpad_engine.dart';
 import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
@@ -24,10 +24,12 @@ import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_output.dart';
-import '../models/keyboard_region.dart';
+import '../models/keyboard_sensor.dart';
 import '../models/keyboard_repeat_config.dart';
 import '../models/layered_keyboard_event.dart';
-import '../models/region_event.dart';
+import '../models/sensor_binding.dart';
+import '../models/sensor_event.dart';
+import '../models/touchpad_options.dart';
 
 /// The state of a `LayeredKeyboard`: its layers, Shift, modifiers and key
 /// events.
@@ -73,20 +75,19 @@ class LayeredKeyboardController extends ChangeNotifier {
                : KeyboardOutput.emulatedDevices) {
     keymap.validate();
     _validateDeviceActions(keymap, devices);
-    _validateDeviceRegions(keymap, devices);
+    _validateDeviceSensors(keymap, devices);
     _deviceSource = devices?.attach();
     devices?.keyboard.state.addListener(_onHostLedsChanged);
-    _regionEngines = RegionEngineHost(this);
+    _sensorEngines = SensorEngineHost(this);
     if (onKeyEvent != null) {
       addKeyEventListener(onKeyEvent);
     }
   }
 
-  /// The region engines of this controller, keyed by region id.
+  /// The sensor engines of this controller, by sensor id.
   ///
-  /// They are created as soon as an active layer binds a region, so a region
-  /// works without any device attached.
-  late final RegionEngineHost _regionEngines;
+  /// They exist for every sensor of the keymap, with or without devices.
+  late final SensorEngineHost _sensorEngines;
 
   final EmulatedDevices? _devices;
 
@@ -184,8 +185,10 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Listeners fired on key interactions.
   final List<ValueChanged<LayeredKeyboardEvent>> _keyEventListeners = [];
 
-  final Map<String, double> _regionValues = {};
-  final List<ValueChanged<RegionEvent>> _regionEventListeners = [];
+  // A control has one value for each thing it does on some layer.
+  final Map<(String, SensorBinding?), double> _sensorValues = {};
+  final List<ValueChanged<SensorEvent>> _sensorEventListeners = [];
+  final Map<String, LayerSensorBinding> _cachedSensorBindings = {};
 
   List<String>? _cachedActiveLayers;
   KeyboardLayer? _cachedResolvedLayer;
@@ -193,6 +196,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   void _invalidateLayerCache() {
     _cachedActiveLayers = null;
     _cachedResolvedLayer = null;
+    _cachedSensorBindings.clear();
   }
 
   /// Calls [listener] for every key event until it is removed.
@@ -208,81 +212,151 @@ class LayeredKeyboardController extends ChangeNotifier {
     _keyEventListeners.remove(listener);
   }
 
-  /// Calls [listener] for what the regions do, such as a pinch on a touchpad.
+  /// Calls [listener] for what the sensors do, such as a pinch on a touchpad.
   ///
-  /// The regions act on the emulated devices with or without a listener. It is
+  /// The sensors act on the emulated devices with or without a listener. It is
   /// for an app that wants the exact values. Does nothing after [dispose].
-  void addRegionEventListener(ValueChanged<RegionEvent> listener) {
+  void addSensorEventListener(ValueChanged<SensorEvent> listener) {
     if (_disposed) return;
-    _regionEventListeners.add(listener);
+    _sensorEventListeners.add(listener);
   }
 
   /// Stops calling [listener].
-  void removeRegionEventListener(ValueChanged<RegionEvent> listener) {
-    _regionEventListeners.remove(listener);
+  void removeSensorEventListener(ValueChanged<SensorEvent> listener) {
+    _sensorEventListeners.remove(listener);
   }
 
-  /// Reports [event] to the region event listeners.
+  /// Reports [event] to the sensor event listeners.
   @internal
-  void emitRegionEvent(RegionEvent event) {
+  void emitSensorEvent(SensorEvent event) {
     if (_disposed) return;
-    for (final listener in List.of(_regionEventListeners)) {
+    for (final listener in List.of(_sensorEventListeners)) {
       listener(event);
     }
   }
 
-  /// The value of the knob or slider [regionId] from 0 to 1, or null when no
-  /// active layer has one by that id.
+  /// What the sensor [sensorId] does on the active layers.
   ///
-  /// The value belongs to the id: every layer that binds the id to a
-  /// `ValueRegion` shows the same one, and it is kept while another layer is
-  /// shown.
-  double? regionValue(String regionId) =>
-      switch (currentLayer.regions[regionId]) {
-        ValueRegion(:final initialValue) =>
-          _regionValues[regionId] ?? initialValue,
+  /// It is the binding of the highest active layer that has one, with the parts
+  /// it leaves open filled in from the layers below; see [SensorBinding.over].
+  /// Null when no active layer binds the sensor.
+  SensorBinding? sensorBinding(String sensorId) =>
+      layerSensorBinding(sensorId).binding;
+
+  /// What the sensor [sensorId] does, and the layer that says so.
+  @internal
+  LayerSensorBinding layerSensorBinding(String sensorId) =>
+      _cachedSensorBindings[sensorId] ??= _resolveSensorBinding(sensorId);
+
+  LayerSensorBinding _resolveSensorBinding(String sensorId) {
+    SensorBinding? result;
+    String? layerName;
+    for (final name in activeLayerNames.reversed) {
+      final binding = _keymap.layers[name]?.sensorBindings[sensorId];
+      if (binding == null) continue;
+      if (result == null) {
+        result = binding;
+        layerName = name;
+      } else if (binding.runtimeType != result.runtimeType) {
+        // Another kind of binding has nothing to fill in.
+        break;
+      } else {
+        result = result.over(binding);
+      }
+    }
+    return (binding: result, layerName: layerName);
+  }
+
+  /// The key that pressing [sensor] presses on the active layers, if any.
+  ///
+  /// The highest layer that binds its `pressKey` wins. A transparent key falls
+  /// through.
+  @internal
+  KeyBinding? keyOfSensor(KeyboardSensor sensor) {
+    final id = sensor.pressKey;
+    if (id == null) return null;
+    for (final name in activeLayerNames.reversed) {
+      final key = _keymap.layers[name]?.bindings[id];
+      if (key != null && key.action is! TransparentAction) return key;
+    }
+    return null;
+  }
+
+  /// The value of the knob or slider [sensorId] from 0 to 1, or null when the
+  /// keymap has none by that id.
+  ///
+  /// The value belongs to what the control does. A layer that gives it another
+  /// binding has another value, which is kept while the layer is off. Pass
+  /// [layerName] for the value on that layer instead of the one shown now.
+  double? sensorValue(String sensorId, {String? layerName}) =>
+      switch (_keymap.sensors[sensorId]) {
+        ValueSensor(:final initialValue) =>
+          _sensorValues[(sensorId, _valueBinding(sensorId, layerName))] ??
+              initialValue,
         _ => null,
       };
 
-  /// Moves the knob or slider [regionId] to [value], clamped from 0 to 1.
+  /// Moves the knob or slider [sensorId] to [value], clamped from 0 to 1.
   ///
-  /// It moves the region's axis, but runs no step action and reports no event,
-  /// so an app can show a value that changed elsewhere. Does nothing after
+  /// It moves the control's axis, but runs no step action and reports no event,
+  /// so an app can show a value that changed elsewhere. Pass [layerName] to set
+  /// the value on that layer instead of the one shown now. Does nothing after
   /// [dispose].
-  void setRegionValue(String regionId, double value) {
+  void setSensorValue(String sensorId, double value, {String? layerName}) {
     if (_disposed) return;
     if (value.isNaN) {
       throw ArgumentError.value(value, 'value', 'must be a number');
     }
-    _regionValues[regionId] = value.clamp(0.0, 1.0);
-    final engine = _regionEngines.engineFor(regionId);
-    if (engine is ValueEngine) engine.handleValueSet();
+    final binding = _valueBinding(sensorId, layerName);
+    final clamped = value.clamp(0.0, 1.0);
+    _sensorValues[(sensorId, binding)] = clamped;
+    if (_sensorEngines.engineFor(sensorId) case final ValueEngine engine) {
+      engine.handleValueSet(binding, clamped);
+    }
   }
 
-  /// The value that was set for [regionId], or null before the first change.
-  @internal
-  double? storedRegionValue(String regionId) => _regionValues[regionId];
+  SensorBinding? _valueBinding(String sensorId, String? layerName) {
+    if (layerName == null) return sensorBinding(sensorId);
+    final binding = _keymap.layers[layerName]?.sensorBindings[sensorId];
+    if (binding == null) {
+      throw ArgumentError.value(
+        layerName,
+        'layerName',
+        'No such layer binds the sensor "$sensorId"',
+      );
+    }
+    return binding;
+  }
 
-  /// Keeps the [value] a finger gave [regionId].
+  /// The value that [sensorId] was given for [binding], or null before the
+  /// first change.
   @internal
-  void storeRegionValue(String regionId, double value) =>
-      _regionValues[regionId] = value;
+  double? storedSensorValue(String sensorId, SensorBinding? binding) =>
+      _sensorValues[(sensorId, binding)];
 
-  /// The long-lived engines of the regions, keyed by region id.
+  /// Keeps the [value] a finger gave [sensorId] for [binding].
+  @internal
+  void storeSensorValue(
+    String sensorId,
+    SensorBinding? binding,
+    double value,
+  ) => _sensorValues[(sensorId, binding)] = value;
+
+  /// The long-lived engines of the sensors, by sensor id.
   ///
   /// The keyboard's region widgets route their pointers here, and this
   /// controller owns their lifetime.
   @internal
-  RegionEngineHost get regionEngines => _regionEngines;
+  SensorEngineHost get sensorEngines => _sensorEngines;
 
-  /// Releases every device output held by the keyboard, keys and regions.
+  /// Releases every device output held by the keyboard, keys and sensors.
   ///
   /// The keyboard calls it when the app is paused or hidden, so nothing stays
   /// down on the other side of the emulated connection.
   @internal
   void releaseAllDevices() {
     _waitingDeviceTaps.clear();
-    _regionEngines.releaseAll();
+    _sensorEngines.releaseAll();
     _devices?.releaseAll();
   }
 
@@ -473,7 +547,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
-    _regionEngines.dispose();
+    _sensorEngines.dispose();
     _devices?.keyboard.state.removeListener(_onHostLedsChanged);
     for (final timer in _deviceTimers) {
       timer.cancel();
@@ -491,7 +565,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
     _keyEventListeners.clear();
-    _regionEventListeners.clear();
+    _sensorEventListeners.clear();
     _panelStack.clear();
     _clearPanelRedirect();
     super.dispose();
@@ -1222,7 +1296,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
   }
 
-  /// Taps [key] once the way the output wants, for regions that tap actions.
+  /// Taps [key] once the way the output wants, for sensors that tap actions.
   ///
   /// A device key taps the emulated devices for [minimumTapDuration]. With
   /// [KeyboardOutput.both], a device key that also types, such as an arrow,
@@ -1361,13 +1435,13 @@ class LayeredKeyboardController extends ChangeNotifier {
     return _structuralInputsFor(action);
   }
 
-  /// The device inputs of [action] that need this controller's regions.
+  /// The device inputs of [action] that need this controller's sensors.
   List<_DeviceInput>? _explicitDeviceInputsFor(KeyboardAction action) {
     if (action is TouchpadClickAction) {
-      return [_TouchpadClickInput(_regionEngines)];
+      return [_TouchpadClickInput(_sensorEngines)];
     }
     if (action is MouseButtonAction && action.button == MouseButton.middle) {
-      return [_PointingStickMiddleInput(_regionEngines)];
+      return [_PointingStickMiddleInput(_sensorEngines)];
     }
     return _explicitDeviceInputs(action);
   }
@@ -1543,144 +1617,89 @@ class LayeredKeyboardController extends ChangeNotifier {
           validate(alternate.action);
         }
       }
-      for (final region in layer.regions.values) {
-        switch (region) {
-          case DPadRegion(:final centerAction?):
-            validate(centerAction);
-          case WheelRegion(
-            output: ActionsWheelOutput(:final increase, :final decrease),
-          ):
-            validate(increase);
-            validate(decrease);
-          case RotaryEncoderRegion(:final output, :final pressAction):
-            if (output case ActionsWheelOutput(
-              :final increase,
-              :final decrease,
-            )) {
-              validate(increase);
-              validate(decrease);
-            }
-            if (pressAction != null) validate(pressAction);
-          case ValueRegion(
-            output: ActionsValueOutput(:final increase, :final decrease),
-          ):
-            validate(increase);
-            validate(decrease);
-          case RadialMenuRegion(:final items):
-            for (final item in items) {
-              validate(item.action);
-            }
-          case TouchpadRegion(
-            mode: MouseTouchpadMode(:final swipes, :final gestures),
-          ):
-            swipes.actions.forEach(validate);
-            gestures.actions.forEach(validate);
-          default:
-            break;
-        }
+      for (final binding in layer.sensorBindings.values) {
+        binding.actions.forEach(validate);
       }
     }
   }
 
-  /// Validates that every region's device output has its device.
+  /// Validates that every sensor binding has the device it drives.
   ///
-  /// Regions name devices like keys do, so a stick that moves a gamepad axis,
-  /// a hat output or a trigger needs a gamepad, an auxiliary axis must be
-  /// declared, and a scrolling wheel needs a mouse with the wheel it turns.
-  static void _validateDeviceRegions(
+  /// Bindings name devices like keys do, so one that moves a gamepad axis needs
+  /// a gamepad with that axis, and one that scrolls needs a mouse with the
+  /// wheel it turns.
+  static void _validateDeviceSensors(
     KeyboardKeymap keymap,
     EmulatedDevices? devices,
   ) {
-    void requireGamepad(KeyboardRegion region) {
-      if (devices?.gamepad == null) {
-        throw StateError(
-          '${region.runtimeType} needs a gamepad. '
-          'Pass an EmulatedGamepadConfig to EmulatedDevices.',
-        );
-      }
+    void requireDevice(bool hasDevice, String what, String device) {
+      if (hasDevice) return;
+      throw StateError(
+        '$what needs a ${device.toLowerCase()}. '
+        'Pass an Emulated${device}Config to EmulatedDevices.',
+      );
     }
 
-    void requireAxis(AuxiliaryAxis axis, KeyboardRegion region) {
-      requireGamepad(region);
+    void requireAxis(AuxiliaryAxis? axis, String what) {
+      if (axis == null) return;
+      requireDevice(devices?.gamepad != null, what, 'Gamepad');
       if (!devices!.gamepad!.config.auxiliaryAxes.containsKey(axis)) {
         throw StateError(
-          '${region.runtimeType} needs the ${axis.name} auxiliary axis. '
+          '$what needs the ${axis.name} auxiliary axis. '
           'Declare it in EmulatedGamepadConfig.auxiliaryAxes.',
         );
       }
     }
 
-    void requireMouse(KeyboardRegion region, [String what = '']) {
-      if (devices?.mouse == null) {
-        throw StateError(
-          '${region.runtimeType}$what needs a mouse. '
-          'Pass an EmulatedMouseConfig to EmulatedDevices.',
-        );
+    void validate(String what, KeyboardSensor? sensor, SensorBinding binding) {
+      final hasMouse = devices?.mouse != null;
+      final hasTouchpad = devices?.touchpad != null;
+      switch (binding) {
+        case LeftStickMotionBinding() ||
+            RightStickMotionBinding() ||
+            LeftTriggerMotionBinding() ||
+            RightTriggerMotionBinding():
+          requireDevice(devices?.gamepad != null, what, 'Gamepad');
+        case AxesMotionBinding(:final x, :final y):
+          requireAxis(x, what);
+          requireAxis(y, what);
+        case AxisMotionBinding(:final axis):
+          requireAxis(axis, what);
+        case MouseMotionBinding():
+          requireDevice(hasMouse, what, 'Mouse');
+        case ScrollMotionBinding():
+          requireDevice(hasMouse, what, 'Mouse');
+          if (sensor is WheelSensor &&
+              sensor.axis == Axis.horizontal &&
+              !devices!.mouse!.config.hasHorizontalWheel) {
+            throw StateError(
+              '$what scrolls sideways, which needs a mouse with a horizontal '
+              'wheel. Pass EmulatedMouseConfig(hasHorizontalWheel: true).',
+            );
+          }
+        case TouchpadBinding(motion: TouchpadMotion.multiTouch):
+          requireDevice(hasTouchpad, what, 'Touchpad');
+        // Another layer may say that the fingers go to the touchpad.
+        case TouchpadBinding(motion: null):
+          requireDevice(hasMouse || hasTouchpad, what, 'Mouse');
+        case TouchpadBinding():
+          requireDevice(hasMouse, what, 'Mouse');
+        case StepBinding() ||
+            DirectionBinding() ||
+            RadialMenuBinding() ||
+            NoSensorBinding():
+          break;
       }
     }
 
     for (final layer in keymap.layers.values) {
-      for (final region in layer.regions.values) {
-        switch (region) {
-          case JoystickRegion(:final output):
-            switch (output) {
-              case LeftStickOutput() || RightStickOutput() || HatStickOutput():
-                requireGamepad(region);
-              case AxesStickOutput(:final x, :final y):
-                requireGamepad(region);
-                if (x != null) requireAxis(x, region);
-                if (y != null) requireAxis(y, region);
-              case ArrowsStickOutput():
-                break;
-            }
-          case DPadRegion(:final output):
-            if (output is HatDPadOutput) requireGamepad(region);
-          case TriggerRegion(:final target, :final digitalButton):
-            switch (target) {
-              case LeftTriggerTarget() || RightTriggerTarget():
-                requireGamepad(region);
-              case AxisTriggerTarget(:final axis):
-                requireAxis(axis, region);
-            }
-            if (digitalButton != null) requireGamepad(region);
-          case WheelRegion(:final axis, :final output):
-            if (output is ScrollWheelOutput) {
-              requireMouse(region, ' with WheelOutput.scroll');
-              if (axis == Axis.horizontal &&
-                  !devices!.mouse!.config.hasHorizontalWheel) {
-                throw StateError(
-                  '${region.runtimeType} with WheelOutput.scroll on the '
-                  'horizontal axis needs a mouse with a horizontal wheel. '
-                  'Pass EmulatedMouseConfig(hasHorizontalWheel: true).',
-                );
-              }
-            }
-          case RotaryEncoderRegion(:final output):
-            if (output is ScrollWheelOutput) {
-              requireMouse(region, ' with WheelOutput.scroll');
-            }
-          case ValueRegion(:final output):
-            if (output case AxisValueOutput(:final axis)) {
-              requireAxis(axis, region);
-            }
-          case TouchpadRegion(:final mode):
-            switch (mode) {
-              case MouseTouchpadMode() || ScrollTouchpadMode():
-                requireMouse(region);
-              case MultiTouchTouchpadMode():
-                if (devices?.touchpad == null) {
-                  throw StateError(
-                    '${region.runtimeType} in multi-touch mode needs a '
-                    'touchpad. Pass an EmulatedTouchpadConfig to '
-                    'EmulatedDevices.',
-                  );
-                }
-            }
-          case PointingStickRegion(:final output):
-            if (output is MousePointingStickOutput) requireMouse(region);
-          case RadialMenuRegion() || TransparentRegion():
-            break;
-        }
+      for (final MapEntry(key: id, value: binding)
+          in layer.sensorBindings.entries) {
+        validate(
+          'Sensor "$id" on layer "${layer.name}"',
+          keymap.sensors[id],
+          binding,
+        );
       }
     }
   }
@@ -1692,7 +1711,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   set keymap(KeyboardKeymap value) {
     value.validate();
     _validateDeviceActions(value, _devices);
-    _validateDeviceRegions(value, _devices);
+    _validateDeviceSensors(value, _devices);
     _keymap = value;
     _baseLayerName = value.defaultLayerName;
     _toggledLayers.clear();
@@ -1717,14 +1736,13 @@ class LayeredKeyboardController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The top layer, with its transparent keys (`&trans`) and regions filled
-  /// in from the layers below.
+  /// The top layer, with its transparent keys (`&trans`) filled in from the
+  /// layers below.
   ///
   /// A transparent key falls through to the same id lower in the stack: its
   /// own [KeyBinding.id], or its slot id when it has none. A slot with no
-  /// binding is left out, so it is empty space. A transparent region falls
-  /// through to the same region id lower in the stack, and is left out when
-  /// no lower layer binds it.
+  /// binding is left out, so it is empty space. What the sensors do is in
+  /// [sensorBinding].
   KeyboardLayer get currentLayer {
     final cached = _cachedResolvedLayer;
     if (cached != null) return cached;
@@ -1737,16 +1755,13 @@ class LayeredKeyboardController extends ChangeNotifier {
     final hasTransparentKey = topLayer.bindings.values.any(
       (k) => k.action is TransparentAction,
     );
-    final hasTransparentRegion = topLayer.regions.values.any(
-      (region) => region is TransparentRegion,
-    );
-    if (!hasTransparentKey && !hasTransparentRegion) {
+    if (!hasTransparentKey) {
       _cachedResolvedLayer = topLayer;
       return topLayer;
     }
 
     final resolvedBindings = <KeyId, KeyBinding>{};
-    if (hasTransparentKey && layout != null) {
+    if (layout != null) {
       for (final slotId in layout.keyIds) {
         final binding = topLayer.bindings[slotId];
         if (binding == null) continue;
@@ -1758,42 +1773,14 @@ class LayeredKeyboardController extends ChangeNotifier {
       resolvedBindings.addAll(topLayer.bindings);
     }
 
-    final resolvedRegions = <String, KeyboardRegion>{};
-    for (final entry in topLayer.regions.entries) {
-      if (entry.value is! TransparentRegion) {
-        resolvedRegions[entry.key] = entry.value;
-        continue;
-      }
-      final resolved = _resolveTransparentRegion(layers, entry.key);
-      if (resolved != null) resolvedRegions[entry.key] = resolved;
-    }
-
     final layer = KeyboardLayer(
       name: topLayer.name,
       layoutId: topLayer.layoutId,
       bindings: Map<KeyId, KeyBinding>.unmodifiable(resolvedBindings),
-      regions: Map<String, KeyboardRegion>.unmodifiable(resolvedRegions),
+      sensorBindings: topLayer.sensorBindings,
     );
     _cachedResolvedLayer = layer;
     return layer;
-  }
-
-  /// The binding a transparent region of [regionId] falls through to.
-  ///
-  /// The highest lower layer that binds the id with something other than a
-  /// transparent region wins; null when no lower layer binds it.
-  KeyboardRegion? _resolveTransparentRegion(
-    List<String> layers,
-    String regionId,
-  ) {
-    for (var i = layers.length - 2; i >= 0; i--) {
-      final lower = _keymap.layers[layers[i]];
-      if (lower == null) continue;
-      final candidate = lower.regions[regionId];
-      if (candidate == null || candidate is TransparentRegion) continue;
-      return candidate;
-    }
-    return null;
   }
 
   KeyBinding _resolveTransparentSlot(
@@ -2019,17 +2006,16 @@ final class _DPadInput implements _DeviceInput {
       source.releaseDPad(direction);
 }
 
-/// The touchpad button, or the button of the bound touchpad region.
+/// The touchpad button, or the button of the touchpad on the keyboard.
 ///
-/// With a [TouchpadRegion] on the current layer the region's engine decides:
-/// a left mouse click in mouse mode (right in the clickpad zone), the touchpad
-/// button in multi-touch mode, and the old fallback in scroll mode. It records
-/// exactly what it pressed, so the release is the same even if the finger or
-/// the layer changed meanwhile.
+/// With a [TouchpadSensor] in the current layout its engine decides: a left
+/// mouse click, a right one in the clickpad zone, or the touchpad button for
+/// multi-touch. It records exactly what it pressed, so the release is the same
+/// even if the finger or the layer changed meanwhile.
 final class _TouchpadClickInput implements _DeviceInput {
   _TouchpadClickInput(this._engines);
 
-  final RegionEngineHost _engines;
+  final SensorEngineHost _engines;
 
   TouchpadEngine? _engine;
   MouseButton? _fallbackButton;
@@ -2073,15 +2059,15 @@ final class _TouchpadClickInput implements _DeviceInput {
 
 /// The middle button, or the pointing stick's on-device scrolling.
 ///
-/// With a [PointingStickRegion] in mouse output that scrolls the middle button
-/// on the device, the region's engine takes the press: it turns stick motion
-/// into wheel detents and sends a middle click on release when nothing moved.
+/// With a [PointingStickSensor] that moves the mouse and scrolls with the middle
+/// button on the device, its engine takes the press: it turns stick motion into
+/// wheel detents and sends a middle click on release when nothing moved.
 /// Otherwise the plain middle button goes to the host, which may do its own
 /// on-button scrolling.
 final class _PointingStickMiddleInput implements _DeviceInput {
   _PointingStickMiddleInput(this._engines);
 
-  final RegionEngineHost _engines;
+  final SensorEngineHost _engines;
 
   PointingStickEngine? _engine;
   bool _isHeld = false;

@@ -6,13 +6,14 @@ import '../layout/keyboard_layout.dart';
 import '../layout/rows_layout_builder.dart';
 import 'key_binding.dart';
 import 'key_id.dart';
-import 'keyboard_region.dart';
+import 'sensor_binding.dart';
 
 /// One layer of a keymap: bindings placed on a layout.
 ///
 /// A layer refers to a [KeyboardLayout] of its keymap by [layoutId], and binds
 /// each slot id of that layout to a [KeyBinding]. A slot without a binding is
-/// left empty. Region slots are bound separately, by region id, in [regions].
+/// left empty. What the keymap's sensors do on this layer is in
+/// [sensorBindings].
 ///
 /// ```dart
 /// final letters = KeyboardLayer.rows('letters', [
@@ -24,14 +25,13 @@ import 'keyboard_region.dart';
 class KeyboardLayer {
   /// Creates a layer that shows [bindings] on the layout [layoutId].
   ///
-  /// Null [layoutId] shows the keymap's default layout. [regions] binds
-  /// behaviour to the layout's region slots by region id; a region slot
-  /// without a binding is inert.
+  /// Null [layoutId] shows the keymap's default layout. [sensorBindings] says
+  /// what the keymap's sensors do, by sensor id.
   const KeyboardLayer({
     required this.name,
     this.layoutId,
     required this.bindings,
-    this.regions = const {},
+    this.sensorBindings = const {},
   }) : layout = null;
 
   /// Creates a layer from rows of keys, with a layout built from them.
@@ -57,14 +57,18 @@ class KeyboardLayer {
   /// pins nothing and builds the same layout as before.
   ///
   /// [floatingRegions] sit between the keys, which they name by character, key
-  /// id or slot id, and
-  /// [regions] binds them and every [RowRegion].
+  /// id or slot id. The keymap's sensors with their ids and those of every
+  /// [RowRegion] are shown there, and [sensorBindings] says what they do.
+  ///
+  /// [pressBindings] binds the keys that have no place in the rows, by the id a
+  /// sensor gives its `pressKey`.
   factory KeyboardLayer.rows(
     String name,
     List<List<RowItem>> rows, {
     int pinnedRowCount = 0,
     List<FloatingRegion> floatingRegions = const [],
-    Map<String, KeyboardRegion> regions = const {},
+    Map<String, SensorBinding> sensorBindings = const {},
+    Map<KeyId, KeyBinding> pressBindings = const {},
   }) {
     final built = buildRowsLayout(
       name,
@@ -75,8 +79,8 @@ class KeyboardLayer {
     return KeyboardLayer._(
       name: name,
       layoutId: name,
-      bindings: built.bindings,
-      regions: regions,
+      bindings: {...built.bindings, ...pressBindings},
+      sensorBindings: sensorBindings,
       layout: built.layout,
     );
   }
@@ -85,7 +89,7 @@ class KeyboardLayer {
     required this.name,
     required this.layoutId,
     required this.bindings,
-    this.regions = const {},
+    this.sensorBindings = const {},
     required this.layout,
   });
 
@@ -98,17 +102,15 @@ class KeyboardLayer {
 
   /// The key at each slot of the layout, by slot id.
   ///
-  /// A slot id without a binding is empty space.
+  /// A slot id without a binding is empty space. It also holds the keys that
+  /// sensors press, whose ids have no slot.
   final Map<KeyId, KeyBinding> bindings;
 
-  /// The behaviour at each region slot, by region id.
+  /// What the keymap's sensors do on this layer, by sensor id.
   ///
-  /// A region id without a binding is inert: it draws nothing and takes no
-  /// touches. `KeyboardRegion.transparent()` falls through to the same region
-  /// id of the next lower active layer, like a transparent key. A momentary
-  /// layer that should keep a touchpad underneath binds its region id to a
-  /// transparent region.
-  final Map<String, KeyboardRegion> regions;
+  /// A sensor that is missing here does what the next lower active layer says.
+  /// [SensorBinding.none] makes it do nothing instead.
+  final Map<String, SensorBinding> sensorBindings;
 
   /// The layout a [KeyboardLayer.rows] layer built, or null.
   ///
@@ -125,13 +127,13 @@ class KeyboardLayer {
     String? name,
     String? layoutId,
     Map<KeyId, KeyBinding>? bindings,
-    Map<String, KeyboardRegion>? regions,
+    Map<String, SensorBinding>? sensorBindings,
   }) {
     return KeyboardLayer._(
       name: name ?? this.name,
       layoutId: layoutId ?? this.layoutId,
       bindings: bindings ?? this.bindings,
-      regions: regions ?? this.regions,
+      sensorBindings: sensorBindings ?? this.sensorBindings,
       // The rows layout belongs to the id it was built for.
       layout: layoutId == null || layoutId == this.layoutId ? layout : null,
     );
@@ -143,7 +145,7 @@ class KeyboardLayer {
     name: name,
     layoutId: layoutId,
     bindings: bindings,
-    regions: regions,
+    sensorBindings: sensorBindings,
     layout: layout,
   );
 
@@ -167,7 +169,10 @@ class KeyboardLayer {
           other.layoutId == layoutId &&
           other.layout == layout &&
           const DeepCollectionEquality().equals(other.bindings, bindings) &&
-          const DeepCollectionEquality().equals(other.regions, regions);
+          const DeepCollectionEquality().equals(
+            other.sensorBindings,
+            sensorBindings,
+          );
 
   @override
   int get hashCode => Object.hash(
@@ -175,6 +180,6 @@ class KeyboardLayer {
     layoutId,
     layout,
     const DeepCollectionEquality().hash(bindings),
-    const DeepCollectionEquality().hash(regions),
+    const DeepCollectionEquality().hash(sensorBindings),
   );
 }
