@@ -101,8 +101,9 @@
   shadow of the keys around it. `UsEnKeymap.withPointingStickKey` uses it for a
   pointing stick between G and H.
 - **Regions between keys.** `FloatingRegion` puts a round region on the edge or
-  corner that keys share, through `KeyboardLayout.floatingRegions` or
-  `KeyboardLayer.rows`. No key moves: the keycaps around it are cut, and
+  corner that keys share, in any layout, through
+  `KeyboardLayout.floatingRegions` or `KeyboardLayer.rows`, and
+  `KeyboardKeymap.withFloatingRegion` adds one to a finished keymap. No key moves: the keycaps around it are cut, and
   `KeyGeometry.cutouts` tells custom key surfaces where. A hint whose corner is
   cut moves to the other one. `UsEnKeymap.withPointingStick` uses it for a
   ThinkPad-style stick between G, H, V and B, or between F, G, C and V with

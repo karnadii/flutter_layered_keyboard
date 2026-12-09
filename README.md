@@ -765,8 +765,22 @@ const stick = FloatingRegion(
 );
 ```
 
-Pass it in `KeyboardLayout.floatingRegions` or to `KeyboardLayer.rows`, and bind
-its id in `KeyboardLayer.regions` like a region slot's. `size` is its diameter
+It works for any keys of any layout, also staggered rows, keys of different
+sizes and keys placed freely on a canvas. To add one to a finished keymap,
+yours or a built-in one:
+
+```dart
+final keymap = myKeymap.withFloatingRegion(
+  stick,
+  const PointingStickRegion(),
+  layerName: 'letters', // the default layer when left out
+);
+```
+
+A key is named by its slot id, its own id or the character it types. In a
+layout of your own you can also pass it in `KeyboardLayout.floatingRegions`, which knows slot ids
+only, or to `KeyboardLayer.rows`, and bind its id in `KeyboardLayer.regions` like
+a region slot's. `size` is its diameter
 as a fraction of the smallest of those keys. A hint whose corner is cut moves to
 the other top corner.
 

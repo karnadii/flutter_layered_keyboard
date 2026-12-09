@@ -56,7 +56,8 @@ class KeyboardLayer {
   /// layer's bindings, theme, popups and touch ownership with the rest. Zero
   /// pins nothing and builds the same layout as before.
   ///
-  /// [floatingRegions] sit between the keys, which they name by slot id, and
+  /// [floatingRegions] sit between the keys, which they name by character, key
+  /// id or slot id, and
   /// [regions] binds them and every [RowRegion].
   factory KeyboardLayer.rows(
     String name,
@@ -135,6 +136,16 @@ class KeyboardLayer {
       layout: layoutId == null || layoutId == this.layoutId ? layout : null,
     );
   }
+
+  /// A copy that shows [layout], which must keep the id and slots it had.
+  @internal
+  KeyboardLayer withRowsLayout(KeyboardLayout layout) => KeyboardLayer._(
+    name: name,
+    layoutId: layoutId,
+    bindings: bindings,
+    regions: regions,
+    layout: layout,
+  );
 
   /// A copy with every binding replaced by what [transform] returns.
   KeyboardLayer mapBindings(

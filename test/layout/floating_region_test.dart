@@ -57,6 +57,57 @@ void main() {
       expect(_cutKeys(_resolve(_stick('ae'))), {'a', 'b', 'd', 'e'});
     });
 
+    Offset centerOf(LayoutNode root, List<String> keys) => resolveLayoutFully(
+      KeyboardLayout.validated(
+        'test',
+        root,
+        floatingRegions: [
+          FloatingRegion('stick', between: [for (final id in keys) KeyId(id)]),
+        ],
+      ),
+      const LayoutMetrics(width: 400, unitHeight: 100),
+    ).regions['stick']!.bounds.center;
+
+    RowNode row(Map<String, double> keys) => RowNode([
+      for (final MapEntry(:key, :value) in keys.entries)
+        LayoutChild.flex(_slot(key), value),
+    ]);
+
+    test('stays on the corner of three staggered keys', () {
+      final bricks = ColumnNode([
+        LayoutChild.flex(row({'a': 1, 'b': 1}), 1),
+        LayoutChild.flex(row({'c': 1, 'd': 2, 'e': 1}), 1),
+      ]);
+
+      expect(centerOf(bricks, ['a', 'b', 'd']), const Offset(200, 100));
+    });
+
+    test('stays on the corner of keys of different sizes', () {
+      final uneven = ColumnNode([
+        LayoutChild.flex(row({'a': 3, 'b': 1}), 1),
+        LayoutChild.flex(row({'c': 3, 'd': 1}), 1),
+      ]);
+
+      expect(centerOf(uneven, ['a', 'b', 'c', 'd']), const Offset(300, 100));
+    });
+
+    test('sits in the space between keys that do not touch', () {
+      final canvas = CanvasNode(
+        width: 4,
+        height: 2,
+        children: [
+          PlacedChild(_slot('a'), x: 0, y: 0, width: 1, height: 2),
+          PlacedChild(_slot('b'), x: 2, y: 0, width: 2, height: 2),
+        ],
+      );
+
+      expect(centerOf(canvas, ['a', 'b']).dx, 150);
+    });
+
+    test('sits in the middle of a single key', () {
+      expect(centerOf(row({'a': 1, 'b': 3}), ['b']), const Offset(250, 50));
+    });
+
     test('moves and resizes no key', () {
       final plain = resolveLayoutFully(
         KeyboardLayout('test', _grid),
@@ -174,6 +225,27 @@ void main() {
       expect(path.contains(const Offset(36, 36)), isFalse);
       expect(path.contains(const Offset(20, 20)), isTrue);
       expect(path.contains(const Offset(2, 38)), isTrue);
+    });
+
+    test('only takes the bite out of a round keycap', () {
+      const cutout = KeyCutout(center: Offset(40, 40), radius: 24);
+      final oval = Path()..addOval(keycap);
+      final path = cutKeycap(oval, keycap, const [
+        cutout,
+      ], isRectangular: false);
+
+      for (var x = 0.5; x < 40; x++) {
+        for (var y = 0.5; y < 40; y++) {
+          final point = Offset(x, y);
+          final distance = (point - cutout.center).distance;
+          if ((distance - cutout.radius).abs() < 0.5) continue;
+          expect(
+            path.contains(point),
+            oval.contains(point) && distance > cutout.radius,
+            reason: '$point',
+          );
+        }
+      }
     });
 
     test('rounds the corner where the bite meets an edge', () {

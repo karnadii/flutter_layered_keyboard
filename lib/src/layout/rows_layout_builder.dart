@@ -53,7 +53,8 @@ class RowsLayout {
 /// they keep their natural height below the scrolling area. Their slot ids keep
 /// the row numbers of the whole layer.
 ///
-/// [floatingRegions] name the keys they sit between by those slot ids.
+/// [floatingRegions] name the keys they sit between by those slot ids, by the
+/// keys' own ids or by the characters they type.
 RowsLayout buildRowsLayout(
   String id,
   List<List<RowItem>> rows, {
@@ -121,7 +122,10 @@ RowsLayout buildRowsLayout(
       id,
       ColumnNode(rowNodes),
       pinnedRoot: pinnedRowCount == 0 ? null : ColumnNode(pinnedNodes),
-      floatingRegions: floatingRegions,
+      floatingRegions: [
+        for (final region in floatingRegions)
+          bindFloatingRegion(region, bindings),
+      ],
     ),
     bindings: Map<KeyId, KeyBinding>.unmodifiable(bindings),
   );

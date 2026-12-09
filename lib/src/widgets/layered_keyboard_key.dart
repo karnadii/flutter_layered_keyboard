@@ -1284,6 +1284,7 @@ class _CutKeycapBorder extends ShapeBorder {
     base.getOuterPath(rect, textDirection: textDirection),
     rect,
     cutouts.map((cutout) => cutout.shift(rect.topLeft)),
+    isRectangular: base is! _KeyShapeBorder,
   );
 
   @override

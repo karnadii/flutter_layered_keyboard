@@ -67,6 +67,7 @@ abstract final class UsEnKeymap {
   /// ThinkPad's.
   ///
   /// [withPointingStickKey] gives the stick a key's place instead.
+  /// [KeyboardKeymap.withFloatingRegion] puts one between any other keys.
   ///
   /// [placement] is the corner of four keys it sits on, whose keycaps are cut
   /// around it. No key moves. [size] is its diameter as a fraction of a letter
@@ -97,7 +98,7 @@ abstract final class UsEnKeymap {
         FloatingRegion(
           pointingStickId,
           between: [
-            for (final letter in placement.name.split('')) _slotOf(letter),
+            for (final letter in placement.name.split('')) KeyId(letter),
           ],
           size: size,
         ),
@@ -135,19 +136,6 @@ abstract final class UsEnKeymap {
     ],
     regions: {pointingStickId: PointingStickRegion(output: output)},
   );
-
-  /// The slot id of [letter] in [defaultRows].
-  static KeyId _slotOf(String letter) {
-    for (final (row, items) in defaultRows.indexed) {
-      for (final (column, item) in items.indexed) {
-        if (item case KeyBinding(action: CharacterAction(:final value))
-            when value == letter) {
-          return KeyId('auto:$row:$column');
-        }
-      }
-    }
-    throw StateError('The letters layer has no "$letter" key');
-  }
 
   static KeyboardKeymap _keymap(
     String name,

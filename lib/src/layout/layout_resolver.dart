@@ -409,13 +409,15 @@ class _LayoutResolver {
 
   /// Places [region] between its keys and cuts every keycap it reaches.
   void _placeFloating(FloatingRegion region, List<KeyId> fixedKeys) {
-    var center = Offset.zero;
-    var shortest = double.infinity;
-    for (final id in region.between) {
-      final cell = _geometry[id]!.hitBounds;
-      center += cell.center / region.between.length.toDouble();
-      shortest = math.min(shortest, cell.shortestSide);
-    }
+    final cells = [for (final id in region.between) _geometry[id]!.hitBounds];
+    final shortest = cells.map((cell) => cell.shortestSide).reduce(math.min);
+    // What all cells share, which is a corner, an edge or, for a single key,
+    // its cell. Cells apart from each other leave a negative size, whose
+    // middle is the middle of the space between them. Unlike an average of the
+    // cells, this stays on the corner when they differ in size or are staggered.
+    final center = cells
+        .reduce((shared, cell) => shared.intersect(cell))
+        .center;
     final radius = shortest * region.size / 2;
     _regions[region.id] = RegionGeometry(
       bounds: Rect.fromCircle(center: center, radius: radius),

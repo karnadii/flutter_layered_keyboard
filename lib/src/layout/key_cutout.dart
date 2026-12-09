@@ -42,15 +42,22 @@ class KeyCutout {
 
 /// Takes [cutouts] out of [outline], a keycap that fills [keycap].
 ///
-/// Where a bite meets a straight edge of the keycap the corner is rounded, so
-/// a cut key looks moulded rather than stamped.
+/// Where a bite meets an edge of a [isRectangular] keycap the corner is rounded,
+/// so a cut key looks moulded rather than stamped. Other outlines do not follow
+/// the edges of [keycap], so they keep the corner.
 @internal
-Path cutKeycap(Path outline, Rect keycap, Iterable<KeyCutout> cutouts) {
+Path cutKeycap(
+  Path outline,
+  Rect keycap,
+  Iterable<KeyCutout> cutouts, {
+  bool isRectangular = true,
+}) {
   var result = outline;
   for (final cutout in cutouts) {
     final circle = Path()
       ..addOval(Rect.fromCircle(center: cutout.center, radius: cutout.radius));
     result = Path.combine(PathOperation.difference, result, circle);
+    if (!isRectangular) continue;
     for (final tip in _tips(keycap, cutout)) {
       result = Path.combine(PathOperation.difference, result, tip);
     }
