@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -28,7 +29,19 @@ void main() {
     KeyboardOutput? output,
     KeyboardFeedback feedback = KeyboardFeedback.none,
     Widget? modifierBar,
+    HostKeyboardLayout? hostLayout,
   }) async {
+    if (hostLayout != null) {
+      devices.dispose();
+      devices = EmulatedDevices(
+        keyboard: EmulatedKeyboardConfig(hostLayout: hostLayout),
+        mouse: const EmulatedMouseConfig(buttons: 5),
+        gamepad: const EmulatedGamepadConfig(),
+        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
+        clock: scheduler,
+        scheduler: scheduler,
+      );
+    }
     final controller = LayeredKeyboardController(
       keymap: KeyboardKeymap(
         name: 'test',
@@ -290,5 +303,113 @@ void main() {
 
     await gesture.up();
     await tester.pump();
+  });
+
+  group('with a host layout', () {
+    testWidgets('a character key types on the lift', (tester) async {
+      await pumpDeviceKeyboard(tester, const [
+        KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+      ], hostLayout: HostKeyboardLayout.us);
+      final deviceEvents = <EmulatedDeviceEvent>[];
+      devices.addEventListener(deviceEvents.add);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('a')),
+      );
+      await tester.pump();
+      expect(
+        deviceEvents.whereType<EmulatedKeyEvent>(),
+        isEmpty,
+        reason: 'a character has nothing to hold',
+      );
+
+      await gesture.up();
+      await tester.pump();
+      scheduler.advance(const Duration(milliseconds: 10));
+
+      expect(
+        [
+          for (final event in deviceEvents.whereType<EmulatedKeyEvent>())
+            '${event.isPressed ? "down" : "up"} '
+                '${(event.key.usbHidUsage & 0xFFFF).toRadixString(16)}',
+        ],
+        ['down 4', 'up 4'],
+      );
+      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    });
+
+    testWidgets('a character key keeps its long-press alternates', (
+      tester,
+    ) async {
+      final feedback = RecordingFeedback();
+      await pumpDeviceKeyboard(
+        tester,
+        const [
+          KeyBinding(
+            action: KeyboardAction.character('e'),
+            label: 'e',
+            alternates: [
+              KeyAlternate(action: KeyboardAction.character('é'), label: 'é'),
+            ],
+          ),
+        ],
+        feedback: feedback,
+        hostLayout: HostKeyboardLayout.us,
+      );
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('e')),
+      );
+      await tester.pump(const Duration(milliseconds: 700));
+
+      expect(feedback.types, contains(KeyboardFeedbackType.longPress));
+      expect(find.byType(AlternatePopup), findsOneWidget);
+
+      await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets('a semantics tap types the character once', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpDeviceKeyboard(tester, const [
+        KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+      ], hostLayout: HostKeyboardLayout.us);
+      final deviceEvents = <EmulatedDeviceEvent>[];
+      devices.addEventListener(deviceEvents.add);
+
+      tester.semantics.tap(find.semantics.byLabel('a'));
+      await tester.pump();
+      scheduler.advance(const Duration(milliseconds: 10));
+
+      expect(deviceEvents.whereType<EmulatedKeyEvent>(), hasLength(2));
+      handle.dispose();
+    });
+
+    testWidgets('both output types the character once', (tester) async {
+      final controller = await pumpDeviceKeyboard(
+        tester,
+        const [KeyBinding(action: KeyboardAction.character('a'), label: 'a')],
+        output: KeyboardOutput.both,
+        hostLayout: HostKeyboardLayout.us,
+      );
+      final deviceEvents = <EmulatedDeviceEvent>[];
+      devices.addEventListener(deviceEvents.add);
+      final events = <LayeredKeyboardEvent>[];
+      controller.addKeyEventListener(events.add);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('a')),
+      );
+      await gesture.up();
+      await tester.pump();
+      scheduler.advance(const Duration(milliseconds: 10));
+
+      expect(deviceEvents.whereType<EmulatedKeyEvent>(), hasLength(2));
+      expect(find.text('é'), findsNothing);
+      expect(
+        events.where((event) => event.type == LayeredKeyboardEventType.keyTap),
+        hasLength(1),
+      );
+    });
   });
 }

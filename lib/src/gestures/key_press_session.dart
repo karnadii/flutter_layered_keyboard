@@ -179,6 +179,9 @@ class KeyPressSession {
   /// Whether the press drives the emulated devices.
   bool _isDevicePress = false;
 
+  /// Whether the press types text on a host.
+  bool _isTextDevicePress = false;
+
   /// Whether the press skips the tap and long-press recognizer behavior.
   bool _bypassesRecognizers = false;
 
@@ -272,8 +275,12 @@ class KeyPressSession {
 
     final action = definition.action;
     _isDevicePress = controller.isDeviceKey(definition);
+    // A character key types text, so it keeps the gestures of one; only the
+    // place the text goes differs.
+    _isTextDevicePress = _isDevicePress && controller.typesOnHost(action);
     _bypassesRecognizers =
         _isDevicePress &&
+        !_isTextDevicePress &&
         (controller.output == KeyboardOutput.emulatedDevices ||
             controller.isExplicitDeviceAction(action) ||
             action is HoldTapAction);
@@ -320,8 +327,9 @@ class KeyPressSession {
     if (!_isPressed || _host == null) return;
     // A scroll owns this drag now: no swiping, trackpad or drag-off.
     if (_suppressedByScroll) return;
-    // Device keys press and release raw: no drag-off, repeat or sliding.
-    if (_isDevicePress) return;
+    // Device keys press and release raw: no drag-off, repeat or sliding. A
+    // character key keeps them, since it types text.
+    if (_isDevicePress && !_isTextDevicePress) return;
 
     final start = _pressStartPosition;
     if (start != null && (event.position - start).distance > kTouchSlop) {
@@ -540,7 +548,7 @@ class KeyPressSession {
   /// finger. The session is finished, so the lift does not release it again:
   /// one `keyDown` still gets exactly one `keyUp`.
   void cancelForScroll() {
-    if (_isDevicePress) return;
+    if (_isDevicePress && !_isTextDevicePress) return;
     if (_keyUpEmitted || _suppressedByScroll) return;
     _suppressedByScroll = true;
     _suppressNextTap = true;
@@ -707,7 +715,7 @@ class KeyPressSession {
   /// Keys that already own the downward drag keep it: Backspace word swipe,
   /// the spacebar trackpad, hold-taps, momentary layers and repeating keys.
   bool get _canSlideToDefaultAlternate {
-    if (_isDevicePress) return false;
+    if (_isDevicePress && !_isTextDevicePress) return false;
     if (!_enableAlternateSlide || _pressInvalidated) return false;
     if (alternates.isEmpty) return false;
     final action = definition.action;
@@ -765,7 +773,7 @@ class KeyPressSession {
 
   /// The long-press recognizer started.
   void handleLongPressStart() {
-    if (_isDevicePress) return;
+    if (_isDevicePress && !_isTextDevicePress) return;
     final action = definition.action;
     if (_suppressNextTap || _pressInvalidated || _keyUpEmitted) return;
     if (action is SpaceAction || action is HoldTapAction) return;
@@ -828,7 +836,7 @@ class KeyPressSession {
 
   /// The long-press recognizer ended.
   void handleLongPressEnd() {
-    if (_isDevicePress) return;
+    if (_isDevicePress && !_isTextDevicePress) return;
     _defaultAlternateActive = false;
     _slideAlternateEngaged = false;
     if (_suppressNextTap || _keyUpEmitted) {

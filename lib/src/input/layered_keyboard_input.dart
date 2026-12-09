@@ -13,6 +13,7 @@ import '../keymaps/default_keymap_resolver.dart';
 import '../keymaps/us_en_keymap.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
+import '../models/keyboard_output.dart';
 import '../models/layered_keyboard_event.dart';
 import '../suggestions/suggestion.dart';
 import '../theme/keyboard_themes.dart';
@@ -566,6 +567,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _typeIntoRedirect(redirect, event);
       return;
     }
+    // In device output the keys are another computer's, so they must not edit
+    // this field as well. `both` types in the field too.
+    if (controller.output == KeyboardOutput.emulatedDevices) return;
     _applying = true;
     try {
       _editor.apply(

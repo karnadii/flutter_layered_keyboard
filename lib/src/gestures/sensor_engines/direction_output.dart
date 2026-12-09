@@ -142,7 +142,10 @@ class DirectionOutput {
   _DirectionKey _press(KeyBinding key, DirectionRepeat repeat) {
     final isDevice = controller.isDeviceKey(key);
     final isLayerKey = key.action is LayerMomentaryAction;
-    if (repeat == DirectionRepeat.hold && (isDevice || isLayerKey)) {
+    // Text waits for the lift, so it is tapped like a text key.
+    final isText = controller.typesOnHost(key.action);
+    if (repeat == DirectionRepeat.hold &&
+        ((isDevice && !isText) || isLayerKey)) {
       controller.pressKey(key);
       final types =
           !isLayerKey &&

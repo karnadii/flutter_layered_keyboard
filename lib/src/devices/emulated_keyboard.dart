@@ -2,21 +2,30 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'host_keyboard_layout.dart';
+
 /// Settings for the emulated keyboard.
-///
-/// The keyboard has no options yet. The class exists so that every device
-/// follows the same `*Config` pattern and options can be added without
-/// breaking the constructor.
 @immutable
 class EmulatedKeyboardConfig {
   /// Creates keyboard settings.
-  const EmulatedKeyboardConfig();
+  const EmulatedKeyboardConfig({this.hostLayout});
+
+  /// The layout of the host the keyboard types into, or null for none.
+  ///
+  /// With a layout, character keys and text macros go to the devices as the key
+  /// presses that type them, whenever the output includes the devices. Without
+  /// one they are dropped from device output, because the right key depends on
+  /// the host's layout. A character the layout cannot type drops the key or
+  /// macro that holds it, so text is never typed half way.
+  final HostKeyboardLayout? hostLayout;
 
   @override
-  bool operator ==(Object other) => other is EmulatedKeyboardConfig;
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EmulatedKeyboardConfig && other.hostLayout == hostLayout;
 
   @override
-  int get hashCode => (EmulatedKeyboardConfig).hashCode;
+  int get hashCode => Object.hash(EmulatedKeyboardConfig, hostLayout);
 }
 
 /// The LED state a host reports for a keyboard.

@@ -12,6 +12,7 @@ import '../devices/emulated_keyboard.dart';
 import '../devices/emulated_mouse.dart';
 import '../devices/emulation_time.dart';
 import '../devices/engines/hat_switch_composer.dart';
+import '../devices/host_keyboard_layout.dart';
 import '../gestures/sensor_engines/pointing_stick_engine.dart';
 import '../gestures/sensor_engines/sensor_engine_host.dart';
 import '../gestures/sensor_engines/value_engine.dart';
@@ -832,7 +833,16 @@ class LayeredKeyboardController extends ChangeNotifier {
         _shiftFromModifierAction = false;
         // Emulated output holds the device's Shift: Caps Lock timing and
         // double-tap belong to the host, not the on-screen key.
-        if (_output == KeyboardOutput.emulatedDevices) break;
+        if (_output == KeyboardOutput.emulatedDevices) {
+          // A host layout still needs the latch: a Shift tap holds no key by
+          // the time the next character goes out, so it is the only sign of
+          // what that character means.
+          if (_devices?.keyboard.config.hostLayout != null) {
+            _isShifted = !_isShifted;
+            _lastShiftTapTime = null;
+          }
+          break;
+        }
         if (_shiftLongPressFired) {
           _shiftLongPressFired = false;
           _shiftLongPressTimer?.cancel();
@@ -1273,28 +1283,27 @@ class LayeredKeyboardController extends ChangeNotifier {
       _playMacroSequence(action.actions);
       return;
     }
+    // Text is a tap of the keys that type it, wherever the text goes.
+    if (typesOnHost(_resolvedTapAction(key))) {
+      tapKey(key);
+      return;
+    }
     pressKey(key);
     _scheduleDevice(minimumTapDuration, () => releaseKey(key));
   }
 
+  KeyboardAction _resolvedTapAction(KeyBinding key) => key.resolveTapAction(
+    isShifted: _isShifted,
+    isShiftAutomatic: _isShiftAutomatic,
+  );
+
   /// Sends one tap of [action] through the devices.
   ///
   /// A chord holds all its keys for [minimumTapDuration]. A macro sequence
-  /// plays one step after another.
+  /// plays one step after another, and so does text, one character at a time.
   @internal
-  void tapDeviceAction(KeyboardAction action) {
-    if (_disposed) return;
-    if (action is MacroSequenceAction) {
-      _playMacroSequence(action.actions);
-      return;
-    }
-    final inputs = _deviceInputsFor(action);
-    if (inputs != null && inputs.isNotEmpty) {
-      _tapDeviceInputs(inputs);
-    } else {
-      _warnIfDropped(action);
-    }
-  }
+  void tapDeviceAction(KeyboardAction action) =>
+      _tapDeviceAction(action, includeStructural: true);
 
   /// Taps [key] once the way the output wants, for sensors that tap actions.
   ///
@@ -1307,9 +1316,11 @@ class LayeredKeyboardController extends ChangeNotifier {
     final action = key.action;
     final tap = action is HoldTapAction ? action.tap : action;
     final isDevice = _isDeviceCapable(tap);
-    if (isDevice) tapDeviceAction(tap);
     final typesText =
         _output == KeyboardOutput.both && !_isExplicitDeviceAction(tap);
+    // A key that types through the bridge types in this tap already, through
+    // the tap key below, so sending it here too would type it twice.
+    if (isDevice && !(typesText && typesOnHost(tap))) tapDeviceAction(tap);
     if (!isDevice || typesText) tapKey(key);
   }
 
@@ -1320,6 +1331,9 @@ class LayeredKeyboardController extends ChangeNotifier {
       if (_isDeviceCapable(action)) _playMacroSequence(action.actions);
       return;
     }
+    // Text goes out when the key is lifted, like the tap it is, so a press
+    // cannot send it twice or make the host repeat it.
+    if (action is CharacterAction || action is MacroAction) return;
     final inputs = _deviceInputsFor(action);
     if (inputs == null || inputs.isEmpty) return;
     _holdDevice(key, _DeviceHold(inputs));
@@ -1377,6 +1391,15 @@ class LayeredKeyboardController extends ChangeNotifier {
         steps.addAll(_deviceMacroSteps(action.actions));
         continue;
       }
+      // Text is one step per character, so each one is typed in turn.
+      final text = _hostTextActions(action);
+      if (text != null) {
+        for (final character in text) {
+          final inputs = _bridgedTextInput(character);
+          if (inputs != null) steps.add(inputs);
+        }
+        continue;
+      }
       final inputs = _deviceInputsFor(action);
       if (inputs != null && inputs.isNotEmpty) {
         steps.add(inputs);
@@ -1415,7 +1438,6 @@ class LayeredKeyboardController extends ChangeNotifier {
   }
 
   void _handleDeviceTap(KeyBinding key, KeyboardAction action) {
-    _warnIfDropped(action);
     if (action is MacroSequenceAction) {
       // A held macro already played on its press, so a tap of the same held
       // key must not play it twice.
@@ -1424,16 +1446,106 @@ class LayeredKeyboardController extends ChangeNotifier {
       }
       return;
     }
-    final inputs = _explicitDeviceInputsFor(action);
-    if (inputs != null && inputs.isNotEmpty) _tapDeviceInputs(inputs);
+    _tapDeviceAction(action, includeStructural: false);
+  }
+
+  /// Taps [action] once, typing it when it holds text.
+  ///
+  /// A tap of a device key has no press to pair with, so [includeStructural]
+  /// leaves out the fixed table: a structural action that a press already sent
+  /// would otherwise go to the host twice.
+  void _tapDeviceAction(
+    KeyboardAction action, {
+    required bool includeStructural,
+  }) {
+    if (_disposed) return;
+    if (action is MacroSequenceAction) {
+      _playMacroSequence(action.actions);
+      return;
+    }
+    final text = _hostTextActions(action);
+    if (text != null) {
+      // One character rides the tap queue, so taps in the same moment keep
+      // their order. Longer text needs its own step between keys.
+      final single = text.length == 1 ? _bridgedTextInput(text.single) : null;
+      if (single != null) {
+        _tapDeviceInputs(single);
+      } else {
+        _playMacroSequence(text);
+      }
+      return;
+    }
+    final inputs = includeStructural
+        ? _deviceInputsFor(action)
+        : _explicitDeviceInputsFor(action);
+    if (inputs != null && inputs.isNotEmpty) {
+      _tapDeviceInputs(inputs);
+      return;
+    }
+    _warnIfDropped(action);
   }
 
   List<_DeviceInput>? _deviceInputsFor(KeyboardAction action) {
     final explicit = _explicitDeviceInputsFor(action);
     if (explicit != null) return explicit;
     if (_output == KeyboardOutput.textInput) return null;
-    return _structuralInputsFor(action);
+    return _structuralInputsFor(action) ?? _bridgedTextInput(action);
   }
+
+  /// The key stroke that types [action] on a host with a keyboard layout.
+  ///
+  /// It is null unless [action] is one character that the layout can type.
+  /// Text with more characters goes through [_playMacroSequence], which taps
+  /// each character in turn.
+  List<_DeviceInput>? _bridgedTextInput(KeyboardAction action) {
+    final layout = _devices?.keyboard.config.hostLayout;
+    if (layout == null || action is! CharacterAction) return null;
+    final runes = action.value.runes;
+    if (runes.length != 1) return null;
+    final stroke = layout.strokeFor(
+      _hostCharacter(String.fromCharCode(runes.single)),
+    );
+    return stroke == null ? null : [_TextInput(stroke)];
+  }
+
+  /// The characters [action] types on a host with a keyboard layout.
+  ///
+  /// Null when [action] holds no text, no host layout is set, or the layout
+  /// cannot type one of its characters: text types whole or not at all, so a
+  /// host never sees half of it.
+  List<KeyboardAction>? _hostTextActions(KeyboardAction action) {
+    final layout = _devices?.keyboard.config.hostLayout;
+    if (layout == null) return null;
+    final text = switch (action) {
+      CharacterAction(:final value) || MacroAction(:final value) => value,
+      _ => null,
+    };
+    if (text == null || text.isEmpty) return null;
+    final characters = <KeyboardAction>[];
+    for (final rune in text.runes) {
+      final character = _hostCharacter(String.fromCharCode(rune));
+      if (layout.strokeFor(character) == null) return null;
+      characters.add(KeyboardAction.character(character));
+    }
+    return characters;
+  }
+
+  /// [character] as the host types it, which is upper case while the local
+  /// Shift is on.
+  ///
+  /// Caps Lock is the host's: with it on the host flips letters itself, and a
+  /// Shift would flip them back.
+  String _hostCharacter(String character) {
+    if (!isUpperCase || isCapsLockShown) return character;
+    final upper = character.toUpperCase();
+    return upper.length == 1 ? upper : character;
+  }
+
+  /// Whether [action] types text on the emulated keyboard's host.
+  ///
+  /// That needs a host layout that can type every character of the action.
+  @internal
+  bool typesOnHost(KeyboardAction action) => _hostTextActions(action) != null;
 
   /// The device inputs of [action] that need this controller's sensors.
   List<_DeviceInput>? _explicitDeviceInputsFor(KeyboardAction action) {
@@ -1526,7 +1638,8 @@ class LayeredKeyboardController extends ChangeNotifier {
         return actions.any(_isExplicitDeviceAction);
       default:
         return _output != KeyboardOutput.textInput &&
-            _structuralInputsFor(action) != null;
+            (_structuralInputsFor(action) != null ||
+                _hostTextActions(action) != null);
     }
   }
 
@@ -1540,10 +1653,12 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   void _warnIfDropped(KeyboardAction action) {
     if (_output != KeyboardOutput.emulatedDevices) return;
+    final hasLayout = _devices?.keyboard.config.hostLayout != null;
     final reason = switch (action) {
-      CharacterAction() =>
-        'characters need a text output until a layout bridge exists',
-      MacroAction() => 'text macros need a text output',
+      CharacterAction(:final value) || MacroAction(:final value) =>
+        hasLayout
+            ? 'the host layout cannot type "$value"'
+            : 'characters need EmulatedKeyboardConfig.hostLayout',
       DismissKeyboardAction() => 'it has no device meaning',
       ClearAction() => 'it has no device meaning',
       OpenPanelAction() => 'it has no device meaning',
@@ -1942,6 +2057,25 @@ final class _KeyInput implements _DeviceInput {
   @override
   void release(EmulatedDevices devices, EmulatedInputSource source) =>
       source.releaseKey(key);
+}
+
+/// One character of text, typed as the host key that types it.
+final class _TextInput implements _DeviceInput {
+  const _TextInput(this.stroke);
+
+  final HostKeyStroke stroke;
+
+  @override
+  void press(EmulatedDevices devices, EmulatedInputSource source) {
+    if (stroke.isShifted) source.pressKey(PhysicalKeyboardKey.shiftLeft);
+    source.pressKey(stroke.key);
+  }
+
+  @override
+  void release(EmulatedDevices devices, EmulatedInputSource source) {
+    source.releaseKey(stroke.key);
+    if (stroke.isShifted) source.releaseKey(PhysicalKeyboardKey.shiftLeft);
+  }
 }
 
 final class _ChordInput implements _DeviceInput {
