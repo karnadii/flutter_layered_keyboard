@@ -615,21 +615,14 @@ class _LayoutResolver {
     }
   }
 
+  /// Half the key gap on each side, or less in a cell too small for it.
+  EdgeInsets _keycapInset(Rect cell) => EdgeInsets.symmetric(
+    horizontal: math.min(_metrics.keyGap.width, cell.width) / 2,
+    vertical: math.min(_metrics.keyGap.height, cell.height) / 2,
+  );
+
   void _placeKey(KeySlot slot, Rect hitBounds) {
-    final double halfGapX = math.min(
-      _metrics.keyGap.width / 2,
-      hitBounds.width / 2,
-    );
-    final double halfGapY = math.min(
-      _metrics.keyGap.height / 2,
-      hitBounds.height / 2,
-    );
-    final keycap = Rect.fromLTRB(
-      hitBounds.left + halfGapX,
-      hitBounds.top + halfGapY,
-      hitBounds.right - halfGapX,
-      hitBounds.bottom - halfGapY,
-    );
+    final keycap = _keycapInset(hitBounds).deflateRect(hitBounds);
     final shape = slot.shape;
     final Rect? shapeBounds = shape?.pathFor(keycap).getBounds();
     _geometry[slot.id] = KeyGeometry(
@@ -644,12 +637,14 @@ class _LayoutResolver {
 
   /// Places a region over its whole slot.
   ///
-  /// A region has no keycap inset: its surface is the area it was given, so
-  /// the whole cell is painted and touched unless the slot has a shape.
+  /// The whole cell is touched unless the slot has a shape. It is painted too,
+  /// except for the key gap around a key-sized region.
   void _placeRegion(RegionSlot slot, Rect bounds) {
     _regions[slot.id] = RegionGeometry(
       bounds: bounds,
       shape: slot.shape,
+      isKeySized: slot.isKeySized,
+      faceInset: slot.isKeySized ? _keycapInset(bounds) : EdgeInsets.zero,
       paintOrder: _paintOrder++,
     );
   }

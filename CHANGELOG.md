@@ -96,6 +96,10 @@
   motion sends a middle click. `.byHost` leaves the button to the host. The
   arrows output has 4- and 8-way directions, `ArrowRepeat.hold` or `.pulsed`
   through the shared arrow output, and unscaled dead-zone and repeat distances.
+- **Regions as keys.** `RowRegion` puts a region in a row like a key, and
+  `RegionSlot.isKeySized` does so in any layout: it gets the size, corners and
+  shadow of the keys around it. `UsEnKeymap.withPointingStickKey` uses it for a
+  pointing stick between G and H.
 - **Regions between keys.** `FloatingRegion` puts a round region on the edge or
   corner that keys share, through `KeyboardLayout.floatingRegions` or
   `KeyboardLayer.rows`. No key moves: the keycaps around it are cut, and

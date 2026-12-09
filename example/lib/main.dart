@@ -284,10 +284,21 @@ class _TypingTabState extends State<_TypingTab> {
   /// It is kept because the toolbar compares keymaps to find its selected tab.
   KeyboardKeymap _lettersKeymap = UsEnKeymap.defaultKeymap;
   PointingStickPlacement? _stickPlacement;
+  bool _isStickAKey = false;
   double _stickSize = UsEnKeymap.defaultPointingStickSize;
+
+  void _setPointingStickKey() {
+    setState(() {
+      _isStickAKey = true;
+      _stickPlacement = null;
+      _lettersKeymap = UsEnKeymap.withPointingStickKey();
+      _keyboardController.keymap = _lettersKeymap;
+    });
+  }
 
   void _setPointingStick(PointingStickPlacement? placement, double size) {
     setState(() {
+      _isStickAKey = false;
       _stickPlacement = placement;
       _stickSize = size;
       _lettersKeymap = placement == null
@@ -555,10 +566,15 @@ class _TypingTabState extends State<_TypingTab> {
                     ])
                       ChoiceChip(
                         label: Text(label),
-                        selected: _stickPlacement == placement,
+                        selected: !_isStickAKey && _stickPlacement == placement,
                         onSelected: (_) =>
                             _setPointingStick(placement, _stickSize),
                       ),
+                    ChoiceChip(
+                      label: const Text('Own key'),
+                      selected: _isStickAKey,
+                      onSelected: (_) => _setPointingStickKey(),
+                    ),
                   ],
                 ),
                 if (_stickPlacement != null)

@@ -263,6 +263,7 @@ class RegionPlatePainter extends CustomPainter {
     required this.palette,
     required this.border,
     required this.press,
+    this.shadows = const [],
   });
 
   /// The edge of the plate.
@@ -277,9 +278,15 @@ class RegionPlatePainter extends CustomPainter {
   /// How far the region is pressed, from 0 to 1.
   final double press;
 
+  /// The shadows below the plate, if it stands among keys.
+  final List<BoxShadow> shadows;
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = outline.pathFor(size);
+    for (final shadow in shadows) {
+      canvas.drawPath(path.shift(shadow.offset), shadow.toPaint());
+    }
     canvas.drawPath(
       path,
       Paint()
@@ -305,7 +312,8 @@ class RegionPlatePainter extends CustomPainter {
       oldDelegate.outline != outline ||
       oldDelegate.palette != palette ||
       oldDelegate.border != border ||
-      oldDelegate.press != press;
+      oldDelegate.press != press ||
+      !listEquals(oldDelegate.shadows, shadows);
 }
 
 /// Paints a touchpad: a dotted surface that lights up around each finger.

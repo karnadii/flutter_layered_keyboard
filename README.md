@@ -407,7 +407,8 @@ final keymap = KeyboardKeymap(
 
 Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
 `RowSpan(binding, units)` gives a key another width and `RowGap(flex: units)`
-leaves empty space. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
+leaves empty space. `RowRegion(id)` puts a [region](#region-slots) in a key's
+place, as large as the keys around it. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
 `mapBindings` to derive one keymap from another.
 
 ### Split keys
@@ -738,6 +739,20 @@ compete with its drag; `KeyboardLayout.validate` rejects it.
 The regions, the devices they drive and their options are described in
 [Emulated devices and regions](#emulated-devices-and-regions).
 
+Set `isKeySized` on a slot among keys: the region is then drawn with the keys'
+gap and corners around it, and touches in the gap still reach it. In
+`KeyboardLayer.rows`, `RowRegion` does this:
+
+```dart
+KeyboardLayer.rows(
+  'letters',
+  [
+    [KeyBinding.char('g'), const RowRegion('stick'), KeyBinding.char('h')],
+  ],
+  regions: const {'stick': PointingStickRegion()},
+)
+```
+
 ### Regions between keys
 
 A `FloatingRegion` sits on the corner or edge its keys share. The keys keep
@@ -760,6 +775,9 @@ the other top corner.
 ThinkPad. `placement: PointingStickPlacement.fgcv` puts it one key further left,
 and `size` goes from 0.5 to 0.9 of a key. A touch that starts on the stick never
 types a letter.
+
+`UsEnKeymap.withPointingStickKey()` gives the stick a key of its own between G
+and H instead, as large as the letters.
 
 ## Toolbar
 

@@ -55,7 +55,7 @@ void main() {
       const ValueKey('region:${UsEnKeymap.pointingStickId}'),
     );
     expect(stick, findsNothing);
-    for (final place in ['G H V B', 'F G C V']) {
+    for (final place in ['Own key', 'G H V B', 'F G C V']) {
       final chip = find.widgetWithText(ChoiceChip, place);
       await tester.ensureVisible(chip);
       await tester.pumpAndSettle();

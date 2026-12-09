@@ -46,7 +46,8 @@ abstract final class UsEnKeymap {
     rowsWithoutEmojiKey,
   );
 
-  /// The region id of the stick in [withPointingStick].
+  /// The region id of the stick in [withPointingStick] and
+  /// [withPointingStickKey].
   static const String pointingStickId = 'pointingStick';
 
   /// The stick size [withPointingStick] uses when none is given.
@@ -64,6 +65,8 @@ abstract final class UsEnKeymap {
 
   /// [defaultKeymap] with a pointing stick in the middle of the letters, like a
   /// ThinkPad's.
+  ///
+  /// [withPointingStickKey] gives the stick a key's place instead.
   ///
   /// [placement] is the corner of four keys it sits on, whose keycaps are cut
   /// around it. No key moves. [size] is its diameter as a fraction of a letter
@@ -102,6 +105,36 @@ abstract final class UsEnKeymap {
       regions: {pointingStickId: PointingStickRegion(output: output)},
     );
   }
+
+  /// [defaultKeymap] with a pointing stick as a key of its own between G and H.
+  ///
+  /// The home row has room for it beside its nine letters, so every key stays
+  /// as wide as it was and the stick is as large as they are. A to G move half
+  /// a key to the left and H to L half a key to the right. For a stick that
+  /// moves no key, see [withPointingStick].
+  ///
+  /// [output] is as in [withPointingStick]. Each call builds a new keymap, so
+  /// keep the result instead of calling it in a build method.
+  static KeyboardKeymap withPointingStickKey({
+    PointingStickOutput output = const PointingStickOutput.arrows(),
+  }) => _keymap(
+    'English (US), pointing stick key',
+    [
+      for (final row in defaultRows)
+        if (identical(row, _letterRowHome))
+          [
+            for (final item in row)
+              if (item is! RowGap) ...[
+                item,
+                if (item case KeyBinding(action: CharacterAction(value: 'g')))
+                  const RowRegion(pointingStickId),
+              ],
+          ]
+        else
+          row,
+    ],
+    regions: {pointingStickId: PointingStickRegion(output: output)},
+  );
 
   /// The slot id of [letter] in [defaultRows].
   static KeyId _slotOf(String letter) {

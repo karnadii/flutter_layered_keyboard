@@ -22,6 +22,7 @@ class RegionFace extends StatelessWidget {
     required this.labelStyle,
     required this.scaleFactor,
     this.isFloating = false,
+    this.shadows = const [],
   });
 
   /// What the region does, which decides its control.
@@ -48,6 +49,9 @@ class RegionFace extends StatelessWidget {
   /// Whether the region sits between keys that are cut around it.
   final bool isFloating;
 
+  /// The shadows below the plate of a region that stands among keys.
+  final List<BoxShadow> shadows;
+
   @override
   Widget build(BuildContext context) {
     final palette = RegionPalette(theme);
@@ -65,6 +69,7 @@ class RegionFace extends StatelessWidget {
                 palette: palette,
                 border: theme.border,
                 press: press,
+                shadows: shadows,
               ),
         child: _buildControl(context, palette, press),
       ),

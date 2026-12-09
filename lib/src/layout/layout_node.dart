@@ -69,7 +69,7 @@ final class KeySlot extends LayoutNode {
 /// from the text field.
 final class RegionSlot extends LayoutNode {
   /// Creates a region slot for [id], with an optional [shape].
-  const RegionSlot(this.id, {this.shape});
+  const RegionSlot(this.id, {this.shape, this.isKeySized = false});
 
   /// The region this slot shows, bound by id in the layer.
   final String id;
@@ -81,19 +81,31 @@ final class RegionSlot extends LayoutNode {
   /// touched.
   final KeyShape? shape;
 
+  /// Whether the region is drawn as large as a key in this slot would be.
+  ///
+  /// Then the key gap stays free around it, for a region that stands among
+  /// keys. Touches in the gap still reach the region, as they reach a key.
+  /// Otherwise the region fills its slot.
+  final bool isKeySized;
+
   @override
   double get intrinsicUnits => 1;
 
   @override
   bool operator ==(Object other) =>
-      other is RegionSlot && other.id == id && other.shape == shape;
+      other is RegionSlot &&
+      other.id == id &&
+      other.shape == shape &&
+      other.isKeySized == isKeySized;
 
   @override
-  int get hashCode => Object.hash(id, shape);
+  int get hashCode => Object.hash(id, shape, isKeySized);
 
   @override
   String toString() =>
-      shape == null ? 'RegionSlot($id)' : 'RegionSlot($id, $shape)';
+      'RegionSlot($id'
+      '${shape == null ? '' : ', $shape'}'
+      '${isKeySized ? ', key-sized' : ''})';
 }
 
 /// Empty space in a layout.

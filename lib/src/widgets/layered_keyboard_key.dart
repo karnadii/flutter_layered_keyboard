@@ -20,6 +20,7 @@ import '../popup/popup_overlay_manager.dart';
 import '../theme/keyboard_theme.dart';
 import 'custom_key_label.dart';
 import 'key_face.dart';
+import 'keycap_shadows.dart';
 import 'key_gesture_handler.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -581,35 +582,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ),
       ];
     }
-    if (theme.keyShadowStyle == KeyShadowStyle.none || elevation <= 0) {
-      return const [];
-    }
-    if (isPressed) {
-      return [
-        BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: 0.06),
-          blurRadius: 1 * scaleFactor,
-          offset: Offset(0, 0.5 * scaleFactor),
-        ),
-      ];
-    }
-    return switch (theme.keyShadowStyle) {
-      KeyShadowStyle.keycapLip => [
-        BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: 0.22),
-          blurRadius: 0.5 * scaleFactor,
-          offset: Offset(0, elevation * scaleFactor),
-        ),
-      ],
-      KeyShadowStyle.soft => [
-        BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: 0.12),
-          blurRadius: elevation * 2.5 * scaleFactor,
-          offset: Offset(0, elevation * scaleFactor),
-        ),
-      ],
-      KeyShadowStyle.none => const [],
-    };
+    return keycapShadows(theme, isPressed: isPressed, scaleFactor: scaleFactor);
   }
 
   String? _resolveCornerHint(LayeredKeyboardScope scope) {
