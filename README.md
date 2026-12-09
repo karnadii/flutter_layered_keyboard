@@ -1149,7 +1149,45 @@ feeds an emulated touchpad's contacts instead. Mouse and scroll mode need an
 keymap validates that.
 
 `SwipeShortcuts.none`, `.windows`, `.macos` and `.gnome` preset the three and
-four finger actions; "left" means the fingers moved left.
+four finger actions; "left" means the fingers moved left. `twoFingerLeft` and
+`twoFingerRight` make two fingers go back and forward instead of scrolling
+sideways.
+
+`gestures` has the rest. Fingers do one thing at a time, whichever they start
+with, until one lifts:
+
+| Gesture | `TouchpadGestures` | Default |
+| --- | --- | --- |
+| Pinch with two fingers | `zoom` | Ctrl and the wheel |
+| Turn two fingers | `rotateClockwise`, `rotateCounterclockwise` | nothing |
+| Double tap with two fingers | `twoFingerDoubleTap` | two right clicks |
+| Two fingers in from the right edge | `rightEdgeSwipe` | scroll |
+| Four fingers together or apart | `fourFingerPinch`, `fourFingerSpread` | nothing |
+| Tap with four fingers | `fourFingerTap` | nothing |
+
+`TouchpadGestures.windows`, `.macos` and `.gnome` set the shortcuts each system
+has by default. `TouchpadZoom.actions` zooms with shortcuts instead of the
+wheel. `enableThreeFingerDrag` drags with the left button held, and replaces the
+three-finger swipes.
+
+A mouse and a keyboard cannot send a pinch or a turn as such, so they arrive as
+wheel detents and shortcuts. To move your own content with the fingers, listen
+to the gestures:
+
+```dart
+controller.addRegionEventListener((event) {
+  if (event case TouchpadGestureEvent(
+    kind: TouchpadGestureKind.pinch,
+    :final scale,
+  )) {
+    zoomTo(scale);
+  }
+});
+```
+
+Pinches, turns and swipes report `start`, `update` and then `end` or `cancel`,
+also when the gesture has no action. On a phone the system may take three and
+four finger gestures for itself, such as a screenshot swipe.
 
 #### Joystick
 

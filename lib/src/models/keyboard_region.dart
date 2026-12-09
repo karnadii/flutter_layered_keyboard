@@ -15,6 +15,7 @@ import '../devices/engines/trigger_threshold.dart';
 import '../devices/engines/wheel_detents.dart';
 import 'keyboard_action.dart';
 import 'radial_menu_item.dart';
+import 'touchpad_gestures.dart';
 
 /// What happens to a touch that is already on a region when its layer changes.
 ///
@@ -167,7 +168,9 @@ sealed class TouchpadMode {
   /// held after the finger lifts. [scrolling] configures two-finger
   /// scrolling, [edgeScrolling] optional one-finger edge scrolling, [swipes]
   /// the three and four finger shortcuts, and [clickpadZone] the soft zone
-  /// where a click is a right click.
+  /// where a click is a right click. [gestures] decides what a pinch, a turn
+  /// and the other gestures do, and [enableThreeFingerDrag] drags with three
+  /// fingers instead of swiping.
   const factory TouchpadMode.mouse({
     double sensitivity,
     PointerAcceleration? acceleration,
@@ -181,6 +184,8 @@ sealed class TouchpadMode {
     EdgeScrolling? edgeScrolling,
     SwipeShortcuts swipes,
     ClickpadZone? clickpadZone,
+    TouchpadGestures gestures,
+    bool enableThreeFingerDrag,
   }) = MouseTouchpadMode;
 
   /// Scrolls with any finger count and never moves the pointer.
@@ -225,6 +230,8 @@ final class MouseTouchpadMode extends TouchpadMode {
     this.edgeScrolling,
     this.swipes = SwipeShortcuts.none,
     this.clickpadZone,
+    this.gestures = const TouchpadGestures(),
+    this.enableThreeFingerDrag = false,
   });
 
   /// The multiplier of finger travel before the mouse moves.
@@ -268,6 +275,14 @@ final class MouseTouchpadMode extends TouchpadMode {
   /// The optional soft zone where a click is a right click.
   final ClickpadZone? clickpadZone;
 
+  /// What a pinch, a turn and the gestures of four fingers do.
+  final TouchpadGestures gestures;
+
+  /// Whether three fingers move the pointer with the left button held.
+  ///
+  /// It takes the place of the three-finger swipes. Four fingers still swipe.
+  final bool enableThreeFingerDrag;
+
   @override
   void validate() {
     if (!(sensitivity > 0) || !sensitivity.isFinite) {
@@ -302,6 +317,7 @@ final class MouseTouchpadMode extends TouchpadMode {
     scrolling.validate();
     edgeScrolling?.validate();
     clickpadZone?.validate();
+    gestures.validate();
   }
 
   @override
@@ -319,7 +335,9 @@ final class MouseTouchpadMode extends TouchpadMode {
           other.scrolling == scrolling &&
           other.edgeScrolling == edgeScrolling &&
           other.swipes == swipes &&
-          other.clickpadZone == clickpadZone;
+          other.clickpadZone == clickpadZone &&
+          other.gestures == gestures &&
+          other.enableThreeFingerDrag == enableThreeFingerDrag;
 
   @override
   int get hashCode => Object.hash(
@@ -335,6 +353,8 @@ final class MouseTouchpadMode extends TouchpadMode {
     edgeScrolling,
     swipes,
     clickpadZone,
+    gestures,
+    enableThreeFingerDrag,
   );
 
   @override
@@ -346,7 +366,8 @@ final class MouseTouchpadMode extends TouchpadMode {
       'enableTapAndDrag: $enableTapAndDrag, '
       'enableDragLock: $enableDragLock, scrolling: $scrolling, '
       'edgeScrolling: $edgeScrolling, swipes: $swipes, '
-      'clickpadZone: $clickpadZone)';
+      'clickpadZone: $clickpadZone, gestures: $gestures, '
+      'enableThreeFingerDrag: $enableThreeFingerDrag)';
 }
 
 /// A [TouchpadMode] that scrolls with any finger count.
@@ -623,7 +644,7 @@ class ClickpadZone {
   String toString() => 'ClickpadZone(width: $width, height: $height)';
 }
 
-/// The actions of three and four finger swipes.
+/// The actions of two, three and four finger swipes.
 ///
 /// A swipe fires once per gesture when the mean travel of the fingers passes a
 /// threshold along a dominant axis. "Left" means the fingers moved left.
@@ -632,6 +653,8 @@ class ClickpadZone {
 class SwipeShortcuts {
   /// Creates swipe shortcuts, all unbound by default.
   const SwipeShortcuts({
+    this.twoFingerLeft,
+    this.twoFingerRight,
     this.threeFingerUp,
     this.threeFingerDown,
     this.threeFingerLeft,
@@ -756,6 +779,16 @@ class SwipeShortcuts {
     ]),
   );
 
+  /// The action of a two-finger swipe left, or null to scroll sideways.
+  ///
+  /// With it or [twoFingerRight] set, two fingers no longer scroll sideways.
+  /// No preset sets them, since a page that scrolls sideways would be left by
+  /// accident.
+  final KeyboardAction? twoFingerLeft;
+
+  /// The action of a two-finger swipe right, or null to scroll sideways.
+  final KeyboardAction? twoFingerRight;
+
   /// The action of a three-finger swipe up, or null.
   final KeyboardAction? threeFingerUp;
 
@@ -782,6 +815,8 @@ class SwipeShortcuts {
 
   /// Every bound action, for validation.
   List<KeyboardAction> get actions => [
+    ?twoFingerLeft,
+    ?twoFingerRight,
     ?threeFingerUp,
     ?threeFingerDown,
     ?threeFingerLeft,
@@ -796,6 +831,8 @@ class SwipeShortcuts {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is SwipeShortcuts &&
+          other.twoFingerLeft == twoFingerLeft &&
+          other.twoFingerRight == twoFingerRight &&
           other.threeFingerUp == threeFingerUp &&
           other.threeFingerDown == threeFingerDown &&
           other.threeFingerLeft == threeFingerLeft &&
@@ -807,6 +844,8 @@ class SwipeShortcuts {
 
   @override
   int get hashCode => Object.hash(
+    twoFingerLeft,
+    twoFingerRight,
     threeFingerUp,
     threeFingerDown,
     threeFingerLeft,
@@ -819,7 +858,8 @@ class SwipeShortcuts {
 
   @override
   String toString() =>
-      'SwipeShortcuts(threeFingerUp: $threeFingerUp, '
+      'SwipeShortcuts(twoFingerLeft: $twoFingerLeft, '
+      'twoFingerRight: $twoFingerRight, threeFingerUp: $threeFingerUp, '
       'threeFingerDown: $threeFingerDown, '
       'threeFingerLeft: $threeFingerLeft, '
       'threeFingerRight: $threeFingerRight, '

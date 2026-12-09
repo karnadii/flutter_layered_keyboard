@@ -3,9 +3,11 @@ import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
 import '../../devices/emulated_mouse.dart';
 import '../../devices/emulation_time.dart';
+import '../../devices/engines/finger_transform.dart';
 import '../../devices/engines/scroll_axis_lock.dart';
 import '../../devices/engines/scroll_coasting.dart';
 import '../../devices/engines/swipe_detector.dart';
@@ -14,6 +16,8 @@ import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
 import '../../models/keyboard_action.dart';
 import '../../models/keyboard_region.dart';
+import '../../models/region_event.dart';
+import '../../models/touchpad_gestures.dart';
 import 'region_contact.dart';
 import 'region_engine.dart';
 
@@ -47,6 +51,10 @@ class _Finger {
 /// the emulated touchpad. Taps, swipes and the clickpad zone are recognised
 /// from the contacts, and every button it presses is released again on lift,
 /// cancel, a forced end, disposal or an app pause.
+///
+/// In mouse mode several fingers do one thing at a time. What they do is
+/// decided from their first motion and kept until one lifts; the rest of the
+/// touch then does nothing until another finger lands.
 final class TouchpadEngine extends RegionEngine {
   /// Creates a touchpad engine for [region].
   TouchpadEngine({
@@ -58,10 +66,47 @@ final class TouchpadEngine extends RegionEngine {
   static const Duration _coastTick = Duration(milliseconds: 16);
   static const double _coastMinSpeed = 80;
 
+  /// How soon a second two-finger tap must follow to be a double tap.
+  static const Duration _doubleTapTimeout = Duration(milliseconds: 300);
+
+  /// The motion, past the one that started it, that runs the one action of a
+  /// gesture.
+  static const double _actionTravel = 30;
+
+  /// The part of the pad at the right where an edge swipe starts.
+  static const double _edgeSwipeWidth = 0.1;
+
   final Map<int, _Finger> _fingers = {};
   final ScrollAxisLock _axisLock = ScrollAxisLock();
   final ScrollCoasting _coasting = ScrollCoasting();
   final SwipeDetector _swipe = SwipeDetector();
+  final FingerTransform _transform = FingerTransform();
+
+  /// The pointers [_transform] measures.
+  Set<int> _transformPointers = const {};
+
+  /// What two fingers do, or null while that is open.
+  TwoFingerMotion? _motion;
+
+  /// The gesture that is reported now.
+  TouchpadGestureKind? _gesture;
+  int _gestureFingers = 0;
+
+  /// Whether a gesture ended and the fingers that are left do nothing.
+  bool _isGestureSpent = false;
+
+  /// Whether the gesture already ran its one action.
+  bool _hasGestureActed = false;
+  bool _isEdgeSwipe = false;
+  bool _isThreeFingerDragging = false;
+  bool _isZoomKeyHeld = false;
+
+  /// The scale and turn up to which the output was sent.
+  double _sentScale = 1;
+  double _sentRotation = 0;
+
+  Duration? _lastTwoFingerTap;
+  EmulationTimer? _twoFingerTapTimer;
 
   int _maxFingers = 0;
   int _tapFingers = 0;
@@ -105,6 +150,9 @@ final class TouchpadEngine extends RegionEngine {
     MouseTouchpadMode mode => mode,
     _ => null,
   };
+
+  TouchpadGestures get _gestures =>
+      _mouseMode?.gestures ?? TouchpadGestures.none;
 
   TouchpadScrolling get _scrolling => switch (_mode) {
     MouseTouchpadMode(:final scrolling) => scrolling,
@@ -152,6 +200,7 @@ final class TouchpadEngine extends RegionEngine {
     _lastScrollTime = controller.devices?.clock.now ?? contact.timeStamp;
     _axisLock.reset();
     _swipe.reset();
+    _resetGesture();
     _scrollX = WheelDetents(detentPixels: _scrolling.detentPixels);
     _scrollY = WheelDetents(detentPixels: _scrolling.detentPixels);
     _stopCoasting();
@@ -189,6 +238,12 @@ final class TouchpadEngine extends RegionEngine {
   @override
   void onPointerDown(RegionContact contact) {
     _addFinger(contact);
+    if (!_isMultiTouch) {
+      _endGesture(TouchpadGesturePhase.cancel);
+      // Another finger makes it a new gesture.
+      _isGestureSpent = false;
+      _transformPointers = const {};
+    }
     if (_gestureFingerCount >= 2) {
       _isLiftLocked = true;
       _edgeAxis = null;
@@ -211,14 +266,12 @@ final class TouchpadEngine extends RegionEngine {
           entry.value.position.dy,
         );
       }
-    } else if (_fingers.length == 4) {
+    } else if (_fingers.length > 3) {
       _swipe.start(
         contact.pointer,
         contact.localPosition.dx,
         contact.localPosition.dy,
       );
-    } else if (_fingers.length > 4) {
-      _swipe.reset();
     }
   }
 
@@ -259,12 +312,16 @@ final class TouchpadEngine extends RegionEngine {
     if (mouseMode == null) return;
     if (finger.isResting) return;
     final count = _gestureFingerCount;
-    if (count >= 3) {
-      _trackSwipe(contact);
-      return;
-    }
-    if (count == 2) {
-      _scrollBy(contact.delta / 2, contact.timeStamp);
+    if (count >= 2) {
+      _measureFingers(contact);
+      if (_isGestureSpent) return;
+      if (count == 2) {
+        _handleTwoFingers(contact);
+      } else if (count == 3 && mouseMode.enableThreeFingerDrag) {
+        _dragWithThreeFingers(contact, previous, mouseMode);
+      } else {
+        _handleManyFingers(contact, count);
+      }
       return;
     }
     if (_isLiftLocked) return;
@@ -275,6 +332,18 @@ final class TouchpadEngine extends RegionEngine {
       return;
     }
     if (_isTapCandidate && finger.travel.distance <= _tapSlop) return;
+    final delta = _pointerDelta(contact, previous, mouseMode);
+    if (_isDragPending && finger.travel.distance > _tapSlop) {
+      _isDragging = true;
+    }
+    controller.deviceSource?.moveMouse(delta.dx, delta.dy);
+  }
+
+  Offset _pointerDelta(
+    RegionContact contact,
+    RegionContact previous,
+    MouseTouchpadMode mouseMode,
+  ) {
     var delta = contact.delta * mouseMode.sensitivity;
     final acceleration = mouseMode.acceleration;
     if (acceleration != null) {
@@ -285,10 +354,262 @@ final class TouchpadEngine extends RegionEngine {
       );
       delta *= acceleration.gainFor(delta.distance / seconds);
     }
-    if (_isDragPending && finger.travel.distance > _tapSlop) {
-      _isDragging = true;
+    return delta;
+  }
+
+  /// Feeds [contact] to the transform, which starts again when the fingers
+  /// that take part are not the same as before.
+  void _measureFingers(RegionContact contact) {
+    final pointers = {
+      for (final entry in _fingers.entries)
+        if (!entry.value.isResting) entry.key,
+    };
+    if (setEquals(pointers, _transformPointers)) {
+      final position = contact.localPosition;
+      _transform.move(contact.pointer, position.dx, position.dy);
+      return;
     }
+    _endGesture(TouchpadGesturePhase.cancel);
+    _transformPointers = pointers;
+    _restartTransform(moved: contact);
+    _motion = null;
+    _hasScrollStarted = false;
+    _scrollTravel = Offset.zero;
+  }
+
+  /// Measures from where the fingers are now, or from before the move of
+  /// [moved].
+  void _restartTransform({RegionContact? moved}) {
+    _transform.start({
+      for (final pointer in _transformPointers)
+        if (_fingers[pointer] case final finger?)
+          pointer: (x: finger.position.dx, y: finger.position.dy),
+    });
+    if (moved == null) return;
+    final end = moved.localPosition;
+    final start = end - moved.delta;
+    _transform
+      ..place(moved.pointer, start.dx, start.dy)
+      ..move(moved.pointer, end.dx, end.dy);
+  }
+
+  void _handleTwoFingers(RegionContact contact) {
+    if (_motion == null) {
+      _motion = classifyTwoFingers(_transform, slop: _tapSlop);
+      switch (_motion) {
+        case TwoFingerMotion.pinch:
+          _startGesture(TouchpadGestureKind.pinch, 2);
+          _startZoom();
+          return;
+        case TwoFingerMotion.rotate:
+          _startGesture(TouchpadGestureKind.rotate, 2);
+          return;
+        case TwoFingerMotion.scroll:
+          if (_isTwoFingerSwipe(contact.regionRect)) {
+            _startGesture(TouchpadGestureKind.swipe, 2);
+            return;
+          }
+        case null:
+          break;
+      }
+    }
+    switch (_gesture) {
+      case TouchpadGestureKind.pinch:
+        _reportGesture(TouchpadGesturePhase.update);
+        _zoom();
+      case TouchpadGestureKind.rotate:
+        _reportGesture(TouchpadGesturePhase.update);
+        _rotate();
+      case TouchpadGestureKind.swipe:
+        _reportGesture(TouchpadGesturePhase.update);
+        _swipeWithTwoFingers();
+      case TouchpadGestureKind.doubleTap || null:
+        _scrollBy(contact.delta / 2, contact.timeStamp);
+    }
+  }
+
+  /// Whether the motion that just started swipes instead of scrolling.
+  bool _isTwoFingerSwipe(Rect rect) {
+    final travel = _transform.travel;
+    if (travel.x.abs() <= travel.y.abs()) return false;
+    final edge = rect.width * (1 - _edgeSwipeWidth);
+    _isEdgeSwipe =
+        _gestures.rightEdgeSwipe != null &&
+        travel.x < 0 &&
+        _transformPointers.any(
+          (pointer) => (_fingers[pointer]?.downPosition.dx ?? 0) >= edge,
+        );
+    final swipes = _mouseMode?.swipes ?? SwipeShortcuts.none;
+    return _isEdgeSwipe ||
+        swipes.twoFingerLeft != null ||
+        swipes.twoFingerRight != null;
+  }
+
+  void _swipeWithTwoFingers() {
+    final travel = _transform.travel.x;
+    if (_hasGestureActed || travel.abs() < _actionTravel) return;
+    _hasGestureActed = true;
+    final swipes = _mouseMode?.swipes ?? SwipeShortcuts.none;
+    if (_isEdgeSwipe) {
+      if (travel < 0) _run(_gestures.rightEdgeSwipe);
+      return;
+    }
+    _run(travel < 0 ? swipes.twoFingerLeft : swipes.twoFingerRight);
+  }
+
+  void _handleManyFingers(RegionContact contact, int count) {
+    if (_gesture == null) {
+      final travel = _transform.travel;
+      final travelled = Offset(travel.x, travel.y).distance;
+      final spread = _transform.spread.abs();
+      final isSpreading = spread > _tapSlop && spread > 1.5 * travelled;
+      if (count >= 4 && isSpreading) {
+        // Fingers report one after the other, so a swipe looks like a spread
+        // until all of them have moved.
+        if (_transform.hasEveryFingerMoved || _transform.mostMoves >= 4) {
+          _startGesture(TouchpadGestureKind.pinch, count);
+          return;
+        }
+      } else if (travelled > _tapSlop) {
+        _startGesture(TouchpadGestureKind.swipe, count);
+      }
+    } else {
+      _reportGesture(TouchpadGesturePhase.update);
+    }
+    if (_gesture != TouchpadGestureKind.pinch) {
+      _trackSwipe(contact);
+      return;
+    }
+    final spread = _transform.spread;
+    if (_hasGestureActed || spread.abs() < _actionTravel) return;
+    _hasGestureActed = true;
+    _run(spread < 0 ? _gestures.fourFingerPinch : _gestures.fourFingerSpread);
+  }
+
+  void _dragWithThreeFingers(
+    RegionContact contact,
+    RegionContact previous,
+    MouseTouchpadMode mouseMode,
+  ) {
+    if (!_isThreeFingerDragging) {
+      final travel = _transform.travel;
+      if (Offset(travel.x, travel.y).distance <= _tapSlop) return;
+      _isThreeFingerDragging = true;
+      _isTapCandidate = false;
+      _pressHeldButton(MouseButton.left);
+    }
+    final delta = _pointerDelta(contact, previous, mouseMode) / 3;
     controller.deviceSource?.moveMouse(delta.dx, delta.dy);
+  }
+
+  void _startGesture(TouchpadGestureKind kind, int fingers) {
+    _gesture = kind;
+    _gestureFingers = fingers;
+    _hasGestureActed = false;
+    _sentScale = 1;
+    _sentRotation = 0;
+    _isTapCandidate = false;
+    _scrollVelocity = Offset.zero;
+    // The motion that told the gesture apart is not part of it, so the content
+    // starts to move without a jump.
+    _restartTransform();
+    _reportGesture(TouchpadGesturePhase.start);
+  }
+
+  void _reportGesture(TouchpadGesturePhase phase) {
+    final gesture = _gesture;
+    if (gesture == null) return;
+    final travel = _transform.travel;
+    controller.emitRegionEvent(
+      TouchpadGestureEvent(
+        regionId,
+        kind: gesture,
+        phase: phase,
+        fingers: _gestureFingers,
+        scale: _transform.scale,
+        rotation: _transform.rotation,
+        offset: Offset(travel.x, travel.y),
+      ),
+    );
+  }
+
+  /// Ends what several fingers do now, if anything.
+  void _endGesture(TouchpadGesturePhase phase) {
+    if (_isThreeFingerDragging) {
+      _isThreeFingerDragging = false;
+      _isGestureSpent = true;
+      _releaseHeldButton();
+    }
+    _releaseZoomKey();
+    if (_gesture == null) return;
+    _reportGesture(phase);
+    _gesture = null;
+    _isGestureSpent = true;
+  }
+
+  void _resetGesture() {
+    _endGesture(TouchpadGesturePhase.cancel);
+    _transform.reset();
+    _transformPointers = const {};
+    _motion = null;
+    _isGestureSpent = false;
+  }
+
+  void _run(KeyboardAction? action) {
+    if (action == null) return;
+    controller.tapKeyForOutput(
+      KeyBinding(action: action, label: action.defaultLabel),
+    );
+  }
+
+  void _startZoom() {
+    if (_gestures.zoom is! ControlWheelTouchpadZoom) return;
+    controller.deviceSource?.pressKey(PhysicalKeyboardKey.controlLeft);
+    _isZoomKeyHeld = true;
+  }
+
+  void _releaseZoomKey() {
+    if (!_isZoomKeyHeld) return;
+    _isZoomKeyHeld = false;
+    controller.deviceSource?.releaseKey(PhysicalKeyboardKey.controlLeft);
+  }
+
+  void _zoom() {
+    final scale = _transform.scale;
+    if (scale <= 0) return;
+    switch (_gestures.zoom) {
+      case ControlWheelTouchpadZoom(:final detentsPerDoubling):
+        final doublings = math.log(scale / _sentScale) / math.ln2;
+        _sentScale = scale;
+        if (doublings == 0) return;
+        controller.deviceSource?.scrollMouse(
+          vertical: doublings * detentsPerDoubling,
+        );
+      case ActionsTouchpadZoom(:final zoomIn, :final zoomOut, :final scaleStep):
+        while (scale >= _sentScale * scaleStep) {
+          _sentScale *= scaleStep;
+          _run(zoomIn);
+        }
+        while (scale <= _sentScale / scaleStep) {
+          _sentScale /= scaleStep;
+          _run(zoomOut);
+        }
+      case null:
+        break;
+    }
+  }
+
+  void _rotate() {
+    final rotation = _transform.rotation;
+    final step = _gestures.rotationStep * math.pi / 180;
+    while (rotation >= _sentRotation + step) {
+      _sentRotation += step;
+      _run(_gestures.rotateClockwise);
+    }
+    while (rotation <= _sentRotation - step) {
+      _sentRotation -= step;
+      _run(_gestures.rotateCounterclockwise);
+    }
   }
 
   void _scrollBy(Offset meanDelta, Duration timeStamp) {
@@ -306,8 +627,12 @@ final class TouchpadEngine extends RegionEngine {
     var delta = meanDelta;
     if (!_hasScrollStarted) {
       // A tap's jitter must not scroll, but once the travel passes the slop
-      // the whole travel counts, so no detents are lost.
-      if (_scrollTravel.distance <= _tapSlop) return;
+      // the whole travel counts, so no detents are lost. In mouse mode the
+      // fingers first have to show that they do not pinch.
+      final isScroll = _mouseMode != null
+          ? _motion == TwoFingerMotion.scroll
+          : _scrollTravel.distance > _tapSlop;
+      if (!isScroll) return;
       _hasScrollStarted = true;
       delta = _scrollTravel;
       _scrollTravel = Offset.zero;
@@ -360,11 +685,7 @@ final class TouchpadEngine extends RegionEngine {
     );
     final direction = _swipe.update();
     if (direction == null) return;
-    final action = _actionForSwipe(_maxFingers >= 4 ? 4 : 3, direction);
-    if (action == null) return;
-    controller.tapKeyForOutput(
-      KeyBinding(action: action, label: action.defaultLabel),
-    );
+    _run(_actionForSwipe(_maxFingers >= 4 ? 4 : 3, direction));
   }
 
   KeyboardAction? _actionForSwipe(int fingers, SwipeDirection direction) {
@@ -393,6 +714,7 @@ final class TouchpadEngine extends RegionEngine {
       return;
     }
     _swipe.end(contact.pointer);
+    _endGesture(TouchpadGesturePhase.end);
     if (!isLast) return;
     _finishGesture(isCancelled: false);
   }
@@ -405,6 +727,7 @@ final class TouchpadEngine extends RegionEngine {
       return;
     }
     _swipe.end(contact.pointer);
+    _endGesture(TouchpadGesturePhase.cancel);
     if (!isLast) return;
     _finishGesture(isCancelled: true);
   }
@@ -428,7 +751,7 @@ final class TouchpadEngine extends RegionEngine {
       }
     } else if (!isCancelled &&
         _isTapCandidate &&
-        _maxFingers <= 3 &&
+        _maxFingers <= 4 &&
         !_isDragPending &&
         !_isDragging) {
       _handleTap(_tapFingers);
@@ -436,6 +759,7 @@ final class TouchpadEngine extends RegionEngine {
       _finishDrag();
       if (!isCancelled &&
           _scrolling.enableCoasting &&
+          _hasScrollStarted &&
           _scrollVelocity.distance > _coastMinSpeed) {
         _startCoasting();
       }
@@ -452,8 +776,21 @@ final class TouchpadEngine extends RegionEngine {
       _releaseHeldButton();
       return;
     }
+    if (fingers == 4) {
+      _run(_gestures.fourFingerTap);
+      return;
+    }
+    if (fingers == 2 && _mouseMode != null && _isDoubleTap()) return;
     final button = _tapButtons.buttonFor(fingers);
     if (button == null) return;
+    if (fingers == 2 && _gestures.twoFingerDoubleTap != null) {
+      _twoFingerTapTimer = _schedule(_doubleTapTimeout, () {
+        _twoFingerTapTimer = null;
+        _pressHeldButton(button);
+        _scheduleHeldRelease();
+      });
+      return;
+    }
     if (fingers == 1 && (_mouseMode?.enableTapAndDrag ?? false)) {
       // The tap waits to see whether a drag follows, which is the documented
       // cost of tap-and-drag.
@@ -463,6 +800,34 @@ final class TouchpadEngine extends RegionEngine {
     }
     _pressHeldButton(button);
     _scheduleHeldRelease();
+  }
+
+  /// Handles the second of two quick two-finger taps.
+  ///
+  /// It returns false when the tap still has to click, because it is the first
+  /// one or a double tap has no action.
+  bool _isDoubleTap() {
+    final now = controller.devices?.clock.now ?? Duration.zero;
+    final last = _lastTwoFingerTap;
+    if (last == null || now - last > _doubleTapTimeout) {
+      _lastTwoFingerTap = now;
+      return false;
+    }
+    _lastTwoFingerTap = null;
+    controller.emitRegionEvent(
+      TouchpadGestureEvent(
+        regionId,
+        kind: TouchpadGestureKind.doubleTap,
+        phase: TouchpadGesturePhase.end,
+        fingers: 2,
+      ),
+    );
+    final action = _gestures.twoFingerDoubleTap;
+    if (action == null) return false;
+    _twoFingerTapTimer?.cancel();
+    _twoFingerTapTimer = null;
+    _run(action);
+    return true;
   }
 
   void _startDelayedTap() {
@@ -713,11 +1078,15 @@ final class TouchpadEngine extends RegionEngine {
     _tapReleaseTimer = null;
     _dragDecisionTimer?.cancel();
     _dragDecisionTimer = null;
+    _twoFingerTapTimer?.cancel();
+    _twoFingerTapTimer = null;
+    _lastTwoFingerTap = null;
     _isLandingGraceOpen = false;
   }
 
   void _releaseEverything() {
     _stopCoasting();
+    _resetGesture();
     if (_isMultiTouch) {
       // A forced end is no lift: the contacts are not confident, so the host
       // aborts a pending tap.

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -6,6 +8,8 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// Hold Fn to hand the pad over to scrolling, or tap Vol to turn it into a
 /// wheel that steps the volume. The layer readout shows what is active.
+///
+/// The card follows pinches and turns, as an app's own content can.
 class TouchpadExample extends StatefulWidget {
   const TouchpadExample({super.key});
 
@@ -19,16 +23,71 @@ class _TouchpadExampleState extends State<TouchpadExample> {
   );
 
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
-    keymap: _buildKeymap(),
+    keymap: _buildKeymap(_system),
     devices: _devices,
   );
 
   final List<EmulatedDeviceEvent> _events = [];
 
+  _TouchpadSystem _system = _TouchpadSystem.macos;
+
+  TouchpadGestureEvent? _gesture;
+
+  /// What the finished gestures left the card at.
+  double _scale = 1;
+  double _rotation = 0;
+
   @override
   void initState() {
     super.initState();
     _devices.addEventListener(_onDeviceEvent);
+    _controller.addRegionEventListener(_onRegionEvent);
+  }
+
+  void _onRegionEvent(RegionEvent event) {
+    if (!mounted || event is! TouchpadGestureEvent) return;
+    setState(() {
+      _gesture = event;
+      if (event.kind == TouchpadGestureKind.doubleTap) {
+        _scale = 1;
+        _rotation = 0;
+      } else if (event.phase == TouchpadGesturePhase.end &&
+          event.fingers == 2) {
+        _scale = _clampScale(_scale * event.scale);
+        _rotation += event.rotation;
+      }
+    });
+  }
+
+  /// The gesture that the card follows now.
+  TouchpadGestureEvent? get _runningGesture => switch (_gesture) {
+    final gesture?
+        when gesture.fingers == 2 &&
+            (gesture.phase == TouchpadGesturePhase.start ||
+                gesture.phase == TouchpadGesturePhase.update) =>
+      gesture,
+    _ => null,
+  };
+
+  double _clampScale(double scale) => scale.clamp(0.4, 2);
+
+  void _selectSystem(_TouchpadSystem system) {
+    setState(() => _system = system);
+    _controller.keymap = _buildKeymap(system);
+  }
+
+  String get _gestureText {
+    final gesture = _gesture;
+    if (gesture == null) return 'none yet';
+    final value = switch (gesture.kind) {
+      TouchpadGestureKind.pinch => '×${gesture.scale.toStringAsFixed(2)}',
+      TouchpadGestureKind.rotate =>
+        '${(gesture.rotation * 180 / math.pi).round()}°',
+      TouchpadGestureKind.swipe =>
+        '${gesture.offset.dx.round()}, ${gesture.offset.dy.round()}',
+      TouchpadGestureKind.doubleTap => '',
+    };
+    return '${gesture.fingers} fingers ${gesture.kind.name} $value'.trim();
   }
 
   void _onDeviceEvent(EmulatedDeviceEvent event) {
@@ -98,12 +157,34 @@ class _TouchpadExampleState extends State<TouchpadExample> {
                     value: _controller.activeLayerNames.join(' > '),
                   ),
                 ),
+                _InspectorLine(
+                  label: 'Gesture',
+                  valueKey: const Key('touchpad-gesture'),
+                  value: _gestureText,
+                ),
                 const SizedBox(height: 8),
+                SegmentedButton<_TouchpadSystem>(
+                  segments: [
+                    for (final system in _TouchpadSystem.values)
+                      ButtonSegment(value: system, label: Text(system.label)),
+                  ],
+                  selected: {_system},
+                  showSelectedIcon: false,
+                  onSelectionChanged: (selected) =>
+                      _selectSystem(selected.single),
+                ),
+                const SizedBox(height: 12),
+                _GestureCard(
+                  scale: _clampScale(_scale * (_runningGesture?.scale ?? 1)),
+                  rotation: _rotation + (_runningGesture?.rotation ?? 0),
+                ),
+                const SizedBox(height: 12),
                 Text(
                   'Hold Fn to scroll with the whole pad, tap Vol to turn it '
                   'into a volume wheel. Drag a finger to move the pointer, '
-                  'tap to click, use two fingers to scroll, or swipe with '
-                  'three fingers.',
+                  'tap to click, use two fingers to scroll, pinch or turn, or '
+                  'swipe with three or four. Double tap with two fingers to '
+                  'put the card back.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
@@ -125,6 +206,61 @@ class _TouchpadExampleState extends State<TouchpadExample> {
         ),
         LayeredKeyboard(controller: _controller, theme: theme, bodyUnits: 5),
       ],
+    );
+  }
+}
+
+/// The system whose shortcuts the touchpad sends.
+enum _TouchpadSystem {
+  macos('macOS', SwipeShortcuts.macos, TouchpadGestures.macos),
+  windows('Windows', SwipeShortcuts.windows, TouchpadGestures.windows),
+  gnome('GNOME', SwipeShortcuts.gnome, TouchpadGestures.gnome);
+
+  const _TouchpadSystem(this.label, this.swipes, this.gestures);
+
+  final String label;
+  final SwipeShortcuts swipes;
+  final TouchpadGestures gestures;
+}
+
+class _GestureCard extends StatelessWidget {
+  const _GestureCard({required this.scale, required this.rotation});
+
+  final double scale;
+  final double rotation;
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 180,
+      clipBehavior: Clip.antiAlias,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Transform.rotate(
+        angle: rotation,
+        child: Transform.scale(
+          key: const Key('touchpad-card'),
+          scale: scale,
+          child: Container(
+            width: 84,
+            height: 56,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: colorScheme.primary,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(
+              Icons.landscape,
+              size: 28,
+              color: colorScheme.onPrimary,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -198,10 +334,10 @@ const _bindings = {
   ),
 };
 
-KeyboardKeymap _buildKeymap() => const KeyboardKeymap(
+KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
   name: 'touchpad',
   defaultLayerName: 'base',
-  layouts: {'touchpad': _layout},
+  layouts: const {'touchpad': _layout},
   layers: {
     'base': KeyboardLayer(
       name: 'base',
@@ -211,14 +347,15 @@ KeyboardKeymap _buildKeymap() => const KeyboardKeymap(
         'pad': TouchpadRegion(
           mode: TouchpadMode.mouse(
             tapButtons: TouchpadTapButtons.standard,
-            scrolling: TouchpadScrolling(),
-            swipes: SwipeShortcuts.windows,
-            clickpadZone: ClickpadZone(),
+            scrolling: const TouchpadScrolling(enableCoasting: true),
+            swipes: system.swipes,
+            gestures: system.gestures,
+            clickpadZone: const ClickpadZone(),
           ),
         ),
       },
     ),
-    'fn': KeyboardLayer(
+    'fn': const KeyboardLayer(
       name: 'fn',
       layoutId: 'touchpad',
       bindings: _bindings,
@@ -229,7 +366,7 @@ KeyboardKeymap _buildKeymap() => const KeyboardKeymap(
         ),
       },
     ),
-    'volume': KeyboardLayer(
+    'volume': const KeyboardLayer(
       name: 'volume',
       layoutId: 'touchpad',
       bindings: _bindings,

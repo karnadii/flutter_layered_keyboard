@@ -79,6 +79,8 @@ export 'src/models/keyboard_region.dart';
 export 'src/models/keyboard_repeat_config.dart';
 export 'src/models/layered_keyboard_event.dart';
 export 'src/models/radial_menu_item.dart';
+export 'src/models/region_event.dart';
+export 'src/models/touchpad_gestures.dart';
 export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardHost;
 export 'src/popup/popup_types.dart';
 export 'src/suggestions/suggestion.dart';
