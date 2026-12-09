@@ -46,6 +46,11 @@ and look at the new images before committing them.
 - `lib/src/composer/`: `InputComposer`, the pipeline from key events to a
   `TextTarget`: macro expansion, the word stage (`WordComposer`), the
   double-space period and the auto-capitalization hint.
+- `lib/src/devices/`: the emulated input devices (`EmulatedDevices`, its
+  `EmulatedInputSource`s, and the keyboard, mouse, gamepad and touchpad
+  models), their events, `ConsumerKeys` and `SystemKeys` with the label
+  table, the clock and scheduler with the test fake, and the pure engines in
+  `engines/`.
 - `lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
   layout, scope, toolbar and modifier bar.
