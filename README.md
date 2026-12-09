@@ -743,12 +743,58 @@ controller.addRegionEventListener((event) {
 ```
 
 `TrackpadMoveEvent` reports each pointer move in logical pixels, and
-`TrackpadScrollEvent` the movement of two fingers' centroid. A region slot
-without a binding is inert: it draws nothing and takes no touches. Regions are
-pointer-only: they take no focus, are skipped by D-pad traversal and never
-take focus from the text field. A region cannot sit inside a scroll strip,
-whose scrolling would compete with its drag; `KeyboardLayout.validate` rejects
-it. Region ids must be unique and must not equal a key id.
+`TrackpadScrollEvent` the movement of two fingers' centroid.
+
+A region can be a joystick instead, which reports a vector from its centre:
+
+```dart
+regions: const {'stick': JoystickRegion(deadZone: 0.2)},
+```
+
+`JoystickMoveEvent.vector` points from the centre to the finger, with the edge
+of the region's inscribed circle at length 1 and a length clamped to 1. Inside
+`deadZone`, a fraction of that radius, it is zero. The vector is reported only
+when it changes, and a release sends a final zero vector before the end event,
+as the stick springs back.
+
+`PointingStickRegion` is a small stick meant to sit between keys, like a
+ThinkPad's:
+
+```dart
+const stick = PointingStickRegion(
+  slowInterval: Duration(milliseconds: 350),
+  fastInterval: Duration(milliseconds: 40),
+  slowDistance: 8,
+  fastDistance: 60,
+);
+```
+
+While it is held, the keyboard dims and a round arrow pad is drawn around the
+finger's down position. The 4-way sector of the finger's offset from there
+picks the arrow, which repeats outside a small dead zone, faster the further
+the finger is from `slowDistance` to `fastDistance`; distances are logical
+pixels times the keyboard scale. It types plain arrow keys through the
+controller, so a focused text field moves its cursor without host code.
+
+`DPadRegion` splits into up, down, left and right sectors by angle, with an
+optional centre button:
+
+```dart
+const pad = DPadRegion(centerAction: KeyboardAction.enter());
+```
+
+A sector types its arrow and repeats with the keyboard's `repeatConfig`
+timing. Sliding into another sector switches at once, and sliding into the
+centre stops repeating. The centre button fires once, on release inside it.
+
+A region slot without a binding is inert: it draws nothing and takes no touches.
+Regions are pointer-only: they take no focus, are skipped by D-pad traversal and
+never take focus from the text field. A joystick offers its label to screen
+readers; a pointing stick and a D-pad also offer up, down, left and right custom
+actions, and the D-pad its centre action, so they work without touch. A region
+cannot sit inside a scroll strip, whose scrolling would compete with its drag;
+`KeyboardLayout.validate` rejects it. Region ids must be unique and must not
+equal a key id.
 
 ## Toolbar
 

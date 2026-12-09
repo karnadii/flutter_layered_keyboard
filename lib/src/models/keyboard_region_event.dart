@@ -9,8 +9,8 @@ import 'package:flutter/foundation.dart';
 /// host decides what they mean.
 ///
 /// The hierarchy is sealed per region kind: [TrackpadRegionEvent] covers the
-/// trackpad, and a later kind adds its own sealed branch without changing
-/// these.
+/// trackpad, [JoystickRegionEvent] the joystick, and a later kind adds its own
+/// sealed branch without changing these.
 @immutable
 sealed class KeyboardRegionEvent {
   /// Creates an event for [regionId].
@@ -149,4 +149,38 @@ final class TrackpadScrollEvent extends TrackpadRegionEvent {
 
   @override
   String toString() => 'TrackpadScrollEvent($regionId, delta: $delta)';
+}
+
+/// An event of a joystick region.
+@immutable
+sealed class JoystickRegionEvent extends KeyboardRegionEvent {
+  /// Creates a joystick event for [regionId].
+  const JoystickRegionEvent({required super.regionId});
+}
+
+/// The joystick's vector changed.
+///
+/// [vector] points from the region's centre to the finger, with the edge of
+/// the inscribed circle at length 1 and a length clamped to 1. A released
+/// stick reports a final zero vector before the end event.
+final class JoystickMoveEvent extends JoystickRegionEvent {
+  /// Creates a move event with [vector].
+  const JoystickMoveEvent({required super.regionId, required this.vector});
+
+  /// The stick vector: right and down are positive, and the length is at most
+  /// 1.
+  final Offset vector;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is JoystickMoveEvent &&
+          other.regionId == regionId &&
+          other.vector == vector;
+
+  @override
+  int get hashCode => Object.hash(JoystickMoveEvent, regionId, vector);
+
+  @override
+  String toString() => 'JoystickMoveEvent($regionId, vector: $vector)';
 }
