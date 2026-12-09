@@ -108,6 +108,10 @@ class KeyPressSession {
     required KeyPressHost host,
     Rect? bounds,
   }) : _host = host,
+       alternates = definition.resolveAlternates(
+         isShifted: controller.isShifted,
+         isShiftAutomatic: controller.isShiftAutomatic,
+       ),
        _boundsAtDown = bounds,
        _feedback = host.feedback,
        _enableSpacebarTrackpad = host.enableSpacebarTrackpad,
@@ -127,6 +131,10 @@ class KeyPressSession {
 
   /// The key under the pointer at pointer-down.
   final KeyBinding definition;
+
+  /// The long-press choices of [definition] in the Shift state at
+  /// pointer-down.
+  final List<KeyAlternate> alternates;
 
   /// The controller that key reported to at pointer-down.
   final LayeredKeyboardController controller;
@@ -212,7 +220,7 @@ class KeyPressSession {
 
   /// The alternate a downward slide types, or null when there is none.
   KeyAlternate? get defaultAlternate =>
-      definition.alternates.isEmpty ? null : definition.alternates.first;
+      alternates.isEmpty ? null : alternates.first;
 
   /// The geometry cached when the alternate popup was shown.
   PopupGeometry? get activePopupGeometry => _activePopupGeometry;
@@ -701,7 +709,7 @@ class KeyPressSession {
   bool get _canSlideToDefaultAlternate {
     if (_isDevicePress) return false;
     if (!_enableAlternateSlide || _pressInvalidated) return false;
-    if (definition.alternates.isEmpty) return false;
+    if (alternates.isEmpty) return false;
     final action = definition.action;
     if (action is SpaceAction ||
         action is BackspaceAction ||
@@ -771,7 +779,7 @@ class KeyPressSession {
       return;
     }
 
-    if (definition.alternates.isEmpty) return;
+    if (alternates.isEmpty) return;
 
     _stopRepeat();
     _host?.removePressPopup();
@@ -806,7 +814,10 @@ class KeyPressSession {
     final geometry = _activePopupGeometry;
     if (geometry == null) return;
 
-    final index = geometry.computeHighlightedIndex(localPosition);
+    final index = geometry.computeHighlightedIndex(
+      localPosition,
+      current: _highlightedAlternateIndex,
+    );
     if (index != _highlightedAlternateIndex) {
       _highlightedAlternateIndex = index;
       _host?.updateVisuals();
@@ -858,7 +869,6 @@ class KeyPressSession {
       return;
     }
 
-    final alternates = definition.alternates;
     final selectedAlternate =
         _highlightedAlternateIndex >= 0 &&
             _highlightedAlternateIndex < alternates.length
@@ -907,7 +917,7 @@ class KeyPressSession {
       keyGlobalOffset: keycap.topLeft - popupHost.origin,
       screenWidth: popupHost.size.width,
       screenHeight: popupHost.size.height,
-      itemCount: definition.alternates.length,
+      itemCount: alternates.length,
       scaleFactor: host.scaleFactor,
       topInset: popupHost.topInset,
       gapAboveKey: theme.popup?.gapAboveKey ?? PopupGeometry.defaultGap,
@@ -916,7 +926,7 @@ class KeyPressSession {
 
     host.showAlternatePopup(
       owner: definition,
-      alternates: definition.alternates,
+      alternates: alternates,
       highlightedIndex: _highlightedAlternateIndex,
       theme: theme,
       offset: keycap.topLeft,

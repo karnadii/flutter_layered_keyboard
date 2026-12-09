@@ -34,12 +34,9 @@ abstract final class DigitPadKeymap {
       const KeyBinding(action: KeyboardAction.character('9'), label: '9'),
     ],
     [
-      const RowSpan(KeyBinding.backspace(), 1.5),
-      const RowSpan(
-        KeyBinding(action: KeyboardAction.character('0'), label: '0'),
-        3,
-      ),
-      const RowSpan(KeyBinding.enter(), 1.5),
+      const KeyBinding.backspace(),
+      const KeyBinding(action: KeyboardAction.character('0'), label: '0'),
+      const KeyBinding.enter(),
     ],
   ]);
 }

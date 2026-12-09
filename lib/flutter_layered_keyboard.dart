@@ -30,6 +30,10 @@ export 'src/devices/engines/pointing_stick_transfer.dart'
     show PointingStickCurve;
 export 'src/devices/engines/stick_response.dart'
     show DeadZoneShape, StickResponse;
+export 'src/emoji/emoji_data.dart';
+export 'src/emoji/emoji_panel.dart';
+export 'src/emoji/emoji_panel_controller.dart';
+export 'src/emoji/emoji_search_panel.dart';
 export 'src/feedback/keyboard_feedback.dart';
 export 'src/icons/keyboard_icons.dart';
 export 'src/input/input_types.dart';

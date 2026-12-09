@@ -65,10 +65,9 @@ void main() {
       screenHeight: 800,
       itemCount: 1,
     );
-    final selectionRadius = ((geometry.itemSize - 8.0) / 2) * 1.15;
     expect(
       container.borderRadius,
-      BorderRadius.circular(selectionRadius + geometry.popupPadding),
+      BorderRadius.circular(geometry.popupHeight / 2),
     );
   });
 

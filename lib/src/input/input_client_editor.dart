@@ -222,6 +222,6 @@ class InputClientEditor {
       after: after,
       textCapitalization: configuration.textCapitalization,
     );
-    if (shift != null) controller.setShift(shift);
+    if (shift != null) controller.setShift(shift, isAutomatic: true);
   }
 }

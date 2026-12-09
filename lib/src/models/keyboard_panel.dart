@@ -54,8 +54,12 @@ class KeyboardPanel {
     required this.builder,
     this.keepsToolbar = true,
     this.keyLayerName,
+    this.headerHeight,
     this.semanticLabel,
-  });
+  }) : assert(
+         headerHeight == null || headerHeight > 0,
+         'headerHeight must be > 0',
+       );
 
   /// Builds what the panel shows.
   ///
@@ -65,9 +69,8 @@ class KeyboardPanel {
 
   /// Whether the toolbar stays above the panel.
   ///
-  /// With false the toolbar is left out and the panel takes its room in a
-  /// keyboard of fixed height. A keyboard sized to its content becomes shorter
-  /// by the toolbar's height, since the toolbar is what made it that tall.
+  /// With false the toolbar is left out and the panel takes its room, so the
+  /// keyboard is as tall as it was before the panel opened.
   final bool keepsToolbar;
 
   /// A key layer shown below the panel, or null for a panel over the whole key
@@ -78,6 +81,15 @@ class KeyboardPanel {
   /// layer type into the panel's redirected target when it has one. A layer
   /// name the keymap does not have is ignored.
   final String? keyLayerName;
+
+  /// Height of the panel area above [keyLayerName], in logical pixels at
+  /// `scaleFactor == 1.0`.
+  ///
+  /// When set alongside [keyLayerName] on a keyboard without an explicit
+  /// `height`, the key layer keeps its full intrinsic height and the panel
+  /// sits above it at this height (scaled by `scaleFactor`). When null, the
+  /// panel and key layer share the keyboard's existing height.
+  final double? headerHeight;
 
   /// The name screen readers announce when the panel opens or closes.
   ///

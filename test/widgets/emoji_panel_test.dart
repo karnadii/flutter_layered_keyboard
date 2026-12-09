@@ -1,0 +1,336 @@
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  group('EmojiPanelController', () {
+    test('records recents most-recent-first, deduplicates and caps', () {
+      final changes = <List<EmojiEntry>>[];
+      final controller = EmojiPanelController(
+        maxRecents: 2,
+        onRecentsChanged: changes.add,
+      );
+      addTearDown(controller.dispose);
+
+      const a = EmojiEntry('😀', 'Grinning face');
+      const b = EmojiEntry('🔥', 'Fire');
+      const c = EmojiEntry('🚀', 'Rocket');
+
+      controller.record(a);
+      controller.record(b);
+      controller.record(a);
+      expect(controller.recentEmojis, [a, b]);
+
+      controller.record(c);
+      expect(controller.recentEmojis, [c, a]);
+      expect(changes.length, 4);
+
+      controller.clearRecents();
+      expect(controller.recentEmojis, isEmpty);
+    });
+  });
+
+  group('EmojiCatalog.search', () {
+    test('matches by name, keyword and glyph', () {
+      final rocket = EmojiCatalog.search('rocket');
+      expect(rocket.any((e) => e.char == '🚀'), isTrue);
+
+      final ramen = EmojiCatalog.search('ramen');
+      expect(ramen.any((e) => e.char == '🍜'), isTrue);
+
+      final direct = EmojiCatalog.search('🔥');
+      expect(direct.any((e) => e.char == '🔥'), isTrue);
+    });
+  });
+
+  group('EmojiPanel', () {
+    Future<
+      ({
+        LayeredKeyboardController keyboard,
+        EmojiPanelController emoji,
+        TextEditingController field,
+      })
+    >
+    pumpWithEmojiPanel(
+      WidgetTester tester, {
+      List<EmojiEntry> initialRecents = const [],
+    }) async {
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final keyboard = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+      );
+      final emoji = EmojiPanelController(initialRecents: initialRecents);
+      final field = TextEditingController();
+      addTearDown(keyboard.dispose);
+      addTearDown(emoji.dispose);
+      addTearDown(field.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: LayeredKeyboardInput(
+            controller: keyboard,
+            keyboardBuilder: (context, details) => LayeredKeyboard(
+              controller: details.controller,
+              theme: KeyboardThemes.gboardDark,
+              panels: EmojiPanel.panels(controller: emoji),
+            ),
+            child: Scaffold(
+              body: TextField(controller: field, autofocus: true),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return (keyboard: keyboard, emoji: emoji, field: field);
+    }
+
+    testWidgets(
+      'search pill shrinks to icon when category strip scrolls left',
+      (tester) async {
+        final env = await pumpWithEmojiPanel(tester);
+        env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+        await tester.pumpAndSettle();
+
+        final pillFinder = find.byKey(
+          const ValueKey('emoji-panel-search-pill'),
+        );
+        final expandedWidth = tester.getSize(pillFinder).width;
+        expect(find.text('Search'), findsOneWidget);
+
+        await tester.drag(
+          find.byKey(const ValueKey('emoji-panel-categories')),
+          const Offset(-120, 0),
+        );
+        await tester.pumpAndSettle();
+
+        final shrunkWidth = tester.getSize(pillFinder).width;
+        expect(shrunkWidth, lessThan(expandedWidth));
+        expect(shrunkWidth, closeTo(tester.getSize(pillFinder).height, 2.0));
+      },
+    );
+
+    testWidgets('tapping emoji inserts into field and records in recents', (
+      tester,
+    ) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('😀').first);
+      await tester.pumpAndSettle();
+
+      expect(env.field.text, '😀');
+      expect(env.emoji.recentEmojis.first.char, '😀');
+
+      env.keyboard.closePanel();
+      await tester.pumpAndSettle();
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      expect(find.text('Recent Emoji'), findsOneWidget);
+    });
+
+    testWidgets('the emoji key opens the panel without any setup', (
+      tester,
+    ) async {
+      final keyboard = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+      );
+      addTearDown(keyboard.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Align(
+            alignment: Alignment.bottomCenter,
+            child: LayeredKeyboard(controller: keyboard),
+          ),
+        ),
+      );
+
+      await tester.tap(find.bySemanticsLabel('Emoji'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EmojiPanel), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+      await tester.pumpAndSettle();
+      expect(find.byType(EmojiSearchPanel), findsOneWidget);
+    });
+
+    testWidgets('the category strip follows the grid', (tester) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      final strip = find.byKey(const ValueKey('emoji-panel-categories'));
+      final grid = find.byKey(const ValueKey('emoji-panel-grid'));
+      final last = find.byKey(
+        ValueKey('emoji-category-${EmojiCatalog.defaultCategories.last.id}'),
+      );
+
+      for (var i = 0; i < 30; i++) {
+        await tester.drag(grid, const Offset(0, -400));
+        await tester.pumpAndSettle();
+      }
+      expect(last, findsOneWidget);
+      expect(tester.getRect(strip).contains(tester.getCenter(last)), isTrue);
+
+      for (var i = 0; i < 30; i++) {
+        await tester.drag(grid, const Offset(0, 400));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Search'), findsOneWidget);
+    });
+
+    testWidgets('picking an emoji does not move the grid', (tester) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      final emoji = find.descendant(
+        of: find.byKey(const ValueKey('emoji-panel-grid')),
+        matching: find.text('😀'),
+      );
+      final before = tester.getCenter(emoji);
+      await tester.tap(emoji);
+      await tester.pumpAndSettle();
+
+      expect(tester.getCenter(emoji), before);
+    });
+
+    testWidgets('a category opens its section from the kaomoji tab', (
+      tester,
+    ) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-mode-kaomoji')));
+      await tester.pumpAndSettle();
+
+      final category = EmojiCatalog.defaultCategories[2];
+      await tester.tap(find.byKey(ValueKey('emoji-category-${category.id}')));
+      await tester.pumpAndSettle();
+
+      final grid = tester.getRect(
+        find.byKey(const ValueKey('emoji-panel-grid')),
+      );
+      final first = tester.getRect(find.text(category.emojis.first.char).first);
+      expect(grid.contains(first.center), isTrue);
+    });
+
+    testWidgets('a screen reader can activate Backspace', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final env = await pumpWithEmojiPanel(tester);
+      env.field.text = 'ab';
+      env.field.selection = const TextSelection.collapsed(offset: 2);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      tester.semantics.tap(find.semantics.byLabel('Backspace'));
+      await tester.pumpAndSettle();
+
+      expect(env.field.text, 'a');
+      semantics.dispose();
+    });
+
+    testWidgets('kaomoji tab switches view and inserts emoticon', (
+      tester,
+    ) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('emoji-mode-kaomoji')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('emoji-panel-kaomoji-grid')),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(':-D'));
+      await tester.pumpAndSettle();
+
+      expect(env.field.text, ':-D');
+    });
+
+    testWidgets('ABC and back buttons close the emoji panel', (tester) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      expect(env.keyboard.topPanelId, EmojiPanel.defaultPanelId);
+
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-abc')));
+      await tester.pumpAndSettle();
+      expect(env.keyboard.topPanelId, isNull);
+
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-back')));
+      await tester.pumpAndSettle();
+      expect(env.keyboard.topPanelId, isNull);
+    });
+
+    testWidgets('backspace button deletes backward and repeats on hold', (
+      tester,
+    ) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.field.text = 'abcd';
+      env.field.selection = const TextSelection.collapsed(offset: 4);
+      await tester.pump();
+
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      final backspace = find.byKey(const ValueKey('emoji-panel-backspace'));
+      final gesture = await tester.startGesture(tester.getCenter(backspace));
+      await tester.pump(const Duration(milliseconds: 520));
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(env.field.text.length, lessThan(3));
+    });
+
+    testWidgets(
+      'search pill opens EmojiSearchPanel above full QWERTY and filters live',
+      (tester) async {
+        final env = await pumpWithEmojiPanel(tester);
+        env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+        await tester.pumpAndSettle();
+
+        expect(env.keyboard.topPanelId, EmojiPanel.defaultSearchPanelId);
+        expect(find.text('Search emoji'), findsOneWidget);
+        // Full QWERTY layer is visible below the search card.
+        expect(find.text('q'), findsOneWidget);
+
+        // Typing on the QWERTY keys types into the search box, not the field.
+        await tester.tap(find.text('r'));
+        await tester.tap(find.text('o'));
+        await tester.tap(find.text('c'));
+        await tester.tap(find.text('k'));
+        await tester.pumpAndSettle();
+
+        expect(env.field.text, isEmpty);
+        expect(find.text('rock'), findsOneWidget);
+        expect(find.text('🚀'), findsOneWidget);
+
+        // Tapping a result inserts into the focused text field.
+        await tester.tap(find.text('🚀'));
+        await tester.pumpAndSettle();
+        expect(env.field.text, '🚀');
+        expect(env.emoji.recentEmojis.first.char, '🚀');
+
+        // Clear resets query; back returns to EmojiPanel.
+        await tester.tap(find.byKey(const ValueKey('emoji-search-clear')));
+        await tester.pumpAndSettle();
+        expect(find.text('Search'), findsOneWidget);
+
+        await tester.tap(find.byKey(const ValueKey('emoji-search-back')));
+        await tester.pumpAndSettle();
+        expect(env.keyboard.topPanelId, EmojiPanel.defaultPanelId);
+      },
+    );
+  });
+}

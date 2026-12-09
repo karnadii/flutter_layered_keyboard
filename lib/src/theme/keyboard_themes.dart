@@ -4,7 +4,10 @@ import 'keyboard_theme.dart';
 
 /// Built-in themes modelled on common mobile and desktop keyboards.
 abstract final class KeyboardThemes {
-  /// A light theme in the style of Gboard, with a pill-shaped Enter key.
+  /// A light theme in the style of Gboard, with pill-shaped Enter and layer keys.
+  ///
+  /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
+  /// sit where its users expect them.
   static const KeyboardTheme gboardLight = KeyboardTheme(
     backgroundColor: Color(0xFFECEEF4),
     keyColor: Color(0xFFFFFFFF),
@@ -17,10 +20,11 @@ abstract final class KeyboardThemes {
     primaryKeyColor: Color(0xFF1A73E8),
     primaryKeyPressedColor: Color(0xFF1557B0),
     primaryKeyTextColor: Color(0xFFFFFFFF),
-    keyBorderRadius: BorderRadius.all(Radius.circular(8)),
+    keyBorderRadius: BorderRadius.all(Radius.circular(6)),
     primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    keySpacing: 6.0,
-    horizontalKeySpacing: 6.0,
+    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
+    keySpacing: 4.4,
+    horizontalKeySpacing: 4.4,
     verticalKeySpacing: 10.0,
     keyElevation: 1.0,
     keyShadowStyle: KeyShadowStyle.keycapLip,
@@ -37,7 +41,10 @@ abstract final class KeyboardThemes {
     ),
   );
 
-  /// A dark theme in the style of Gboard, with a pill-shaped Enter key.
+  /// A dark theme in the style of Gboard, with pill-shaped Enter and layer keys.
+  ///
+  /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
+  /// sit where its users expect them.
   static const KeyboardTheme gboardDark = KeyboardTheme(
     backgroundColor: Color(0xFF17191C),
     keyColor: Color(0xFF2D3136),
@@ -50,10 +57,11 @@ abstract final class KeyboardThemes {
     primaryKeyColor: Color(0xFF8AB4F8),
     primaryKeyPressedColor: Color(0xFF669DF6),
     primaryKeyTextColor: Color(0xFF17263C),
-    keyBorderRadius: BorderRadius.all(Radius.circular(8)),
+    keyBorderRadius: BorderRadius.all(Radius.circular(6)),
     primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    keySpacing: 6.0,
-    horizontalKeySpacing: 6.0,
+    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
+    keySpacing: 4.4,
+    horizontalKeySpacing: 4.4,
     verticalKeySpacing: 10.0,
     keyElevation: 0.0,
     keyShadowStyle: KeyShadowStyle.none,
@@ -209,10 +217,11 @@ abstract final class KeyboardThemes {
     primaryKeyColor: Color(0xFF3F51B5),
     primaryKeyPressedColor: Color(0xFF303F9F),
     primaryKeyTextColor: Color(0xFFFFFFFF),
-    keyBorderRadius: BorderRadius.all(Radius.circular(12)),
+    keyBorderRadius: BorderRadius.all(Radius.circular(6)),
     primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    keySpacing: 5.0,
-    horizontalKeySpacing: 5.0,
+    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
+    keySpacing: 4.4,
+    horizontalKeySpacing: 4.4,
     verticalKeySpacing: 9.0,
     keyElevation: 0.0,
     keyShadowStyle: KeyShadowStyle.none,
@@ -247,10 +256,11 @@ abstract final class KeyboardThemes {
     primaryKeyColor: Color(0xFFB4C5FF),
     primaryKeyPressedColor: Color(0xFF93AAFF),
     primaryKeyTextColor: Color(0xFF0A2463),
-    keyBorderRadius: BorderRadius.all(Radius.circular(12)),
+    keyBorderRadius: BorderRadius.all(Radius.circular(6)),
     primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    keySpacing: 5.0,
-    horizontalKeySpacing: 5.0,
+    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
+    keySpacing: 4.4,
+    horizontalKeySpacing: 4.4,
     verticalKeySpacing: 9.0,
     keyElevation: 0.0,
     keyShadowStyle: KeyShadowStyle.none,
@@ -273,6 +283,9 @@ abstract final class KeyboardThemes {
   );
 
   /// The built-in theme that suits [platform] and [brightness].
+  ///
+  /// iOS and Windows get a theme like their own keyboards, and every other
+  /// platform gets the Gboard one.
   static KeyboardTheme forPlatform(
     TargetPlatform platform,
     Brightness brightness,
@@ -280,7 +293,6 @@ abstract final class KeyboardThemes {
     final isDark = brightness == Brightness.dark;
 
     return switch (platform) {
-      TargetPlatform.android => isDark ? materialDark : materialLight,
       TargetPlatform.iOS => isDark ? iosDark : iosLight,
       TargetPlatform.windows => isDark ? windowsDark : windowsLight,
       _ => isDark ? gboardDark : gboardLight,

@@ -257,6 +257,29 @@ void main() {
     });
 
     group('computeHighlightedIndex', () {
+      test('holds the current item until clearly inside another', () {
+        final g = PopupGeometry(
+          keySize: const Size(40, 50),
+          keyGlobalOffset: const Offset(180, 500),
+          screenWidth: 400,
+          screenHeight: 800,
+          itemCount: 3,
+        );
+        final left = g.itemOrder[0];
+        final right = g.itemOrder[1];
+        final edge = g.popupRect.left + g.popupPadding + g.itemSize - 180;
+
+        expect(
+          g.computeHighlightedIndex(Offset(edge + 4, 20), current: left),
+          left,
+        );
+        expect(
+          g.computeHighlightedIndex(Offset(edge + 12, 20), current: left),
+          right,
+        );
+        expect(g.computeHighlightedIndex(Offset(edge + 4, 20)), right);
+      });
+
       test('returns -1 for empty popup', () {
         final g = makeGeometry(itemCount: 0);
         expect(g.computeHighlightedIndex(Offset.zero), -1);

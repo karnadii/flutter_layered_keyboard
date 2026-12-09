@@ -46,6 +46,9 @@ LayoutMetrics keyboardBodyMetrics({
     theme.effectiveHorizontalKeySpacing,
     theme.effectiveVerticalKeySpacing,
   );
+  // Each keycap already keeps half a gap clear, so this half makes the margin
+  // beside the outer keys exactly as wide as the gap between two keys.
+  final sideMargin = keyGap.width / 2;
   final keyboardPadding = theme.keyboardPadding;
   // No room for the padding: the rows take the whole height.
   final applyVerticalPadding =
@@ -57,9 +60,9 @@ LayoutMetrics keyboardBodyMetrics({
     bodyUnits: bodyUnits,
     keyGap: keyGap,
     padding: EdgeInsets.fromLTRB(
-      keyboardPadding.left * scaleFactor + keyGap.width,
+      keyboardPadding.left * scaleFactor + sideMargin,
       applyVerticalPadding ? keyboardPadding.top * scaleFactor : 0.0,
-      keyboardPadding.right * scaleFactor + keyGap.width,
+      keyboardPadding.right * scaleFactor + sideMargin,
       applyVerticalPadding ? keyboardPadding.bottom * scaleFactor : 0.0,
     ),
   );
@@ -831,9 +834,8 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
         break;
       }
     }
-    if (hitPolicy == KeyShapeHitPolicy.none || containing == null) {
-      return null;
-    }
+    if (hitPolicy == KeyShapeHitPolicy.none) return null;
+    if (containing == null) return _keyBesideMargin(position, candidates);
     // A touch in a cell but outside every shape goes to the nearest one. The
     // cell it landed in wins ties, so a plain rectangle keeps its whole cell.
     var nearest = containing;
@@ -841,6 +843,37 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     for (final id in candidates) {
       if (id == containing) continue;
       final distance = _distanceTo(geometry[id]!, position);
+      if (distance < best) {
+        best = distance;
+        nearest = id;
+      }
+    }
+    return nearest;
+  }
+
+  /// The outer key of a row that [position] lies just beside, if any.
+  ///
+  /// A row of fewer keys is indented, such as the one with A and L. The room
+  /// left and right of it is up to half a key wide, too narrow to be meant as
+  /// empty space, so a touch there belongs to the key next to it. Wider gaps
+  /// stay inert.
+  KeyId? _keyBesideMargin(Offset position, List<KeyId> candidates) {
+    KeyId? nearest;
+    var best = double.infinity;
+    for (final id in candidates) {
+      final key = geometry[id]!;
+      final shape = key.shape;
+      if (shape != null && shape is! RectangleKeyShape) continue;
+      final bounds = key.hitBounds;
+      if (position.dy < bounds.top || position.dy >= bounds.bottom) continue;
+      // Half a key, and the margin beside the outermost keys.
+      final reach =
+          bounds.width / 2 + (bounds.width - key.keycap.width) / 2 + 1;
+      final isBeside = position.dx < bounds.left
+          ? bounds.left <= reach
+          : size.width - bounds.right <= reach;
+      if (!isBeside) continue;
+      final distance = _distanceToRect(bounds, position);
       if (distance < best) {
         best = distance;
         nearest = id;

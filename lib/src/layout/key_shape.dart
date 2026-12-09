@@ -173,8 +173,8 @@ enum KeyShapeHitPolicy {
 
   /// The touch goes to the nearest key shape.
   ///
-  /// It still has to land inside some key's hit bounds, so the space around
-  /// the keys stays untappable. This is the default, which keeps a keyboard of
-  /// plain rectangles behaving as it always has.
+  /// It still has to land inside some key's hit bounds, or in the room of up to
+  /// half a key beside the first or last key of a row, such as the one left of
+  /// A. Other space around the keys stays untappable. This is the default.
   nearest,
 }

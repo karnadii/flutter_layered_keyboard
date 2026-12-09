@@ -206,7 +206,24 @@ void main() {
       expect(find.byType(LayeredKeyboardKey), findsWidgets);
     });
 
-    testWidgets('the panel fade is instant when animations are disabled', (
+    testWidgets('without keepsToolbar a keyboard sized to its content keeps '
+        'its height', (tester) async {
+      final controller = await pumpKeyboard(
+        tester,
+        panels: {'symbols': placeholderPanel(keepsToolbar: false)},
+        // Not a KeyboardToolbar, so its height is only known once laid out.
+        toolbar: const SizedBox(height: 56, width: double.infinity),
+      );
+      final heightBefore = columnHeight(tester);
+
+      controller.openPanel('symbols');
+      await tester.pumpAndSettle();
+
+      expect(columnHeight(tester), heightBefore);
+      expect(tester.getSize(find.byKey(panelKey)).height, heightBefore);
+    });
+
+    testWidgets('a panel change is instant when animations are disabled', (
       tester,
     ) async {
       final controller = LayeredKeyboardController(keymap: twoLayerKeymap());
@@ -225,14 +242,12 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
 
       controller.openPanel('symbols');
       await tester.pump();
 
-      final fade = tester.widget<TweenAnimationBuilder<double>>(
-        find.byType(TweenAnimationBuilder<double>),
-      );
-      expect(fade.duration, Duration.zero);
+      expect(tester.hasRunningAnimations, isFalse);
     });
 
     testWidgets('D-pad focus moves into the panel when it opens', (

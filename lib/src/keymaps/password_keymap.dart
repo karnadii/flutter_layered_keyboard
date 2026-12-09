@@ -7,18 +7,20 @@ import 'us_en_keymap.dart';
 
 /// A letters keymap with a number row, for obscured and visible passwords.
 ///
-/// The number row makes digits reachable without leaving the letters layer.
+/// The number row makes digits reachable without leaving the letters layer, and
+/// types symbols while Shift is on.
 /// Press previews are still controlled by the keyboard's `showPressPopups`.
 abstract final class PasswordKeymap {
   /// The password keymap, with five rows on the letters layer.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
     name: 'Password (US)',
     defaultLayerName: 'default',
+    layouts: {'numbers': UsEnKeymap.numbersLayout},
     layers: {
-      ...UsEnKeymap.defaultKeymap.layers,
+      ...UsEnKeymap.withoutEmojiKey.layers,
       'default': KeyboardLayer.rows('default', [
         _numberRow,
-        ...UsEnKeymap.defaultRows,
+        ...UsEnKeymap.rowsWithoutEmojiKey,
       ]),
     },
   );
@@ -27,7 +29,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('1'),
       label: '1',
-      hintLabel: '!',
+      shiftedLabel: '!',
+      shiftedAction: KeyboardAction.character('!'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
       ],
@@ -35,7 +38,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('2'),
       label: '2',
-      hintLabel: '@',
+      shiftedLabel: '@',
+      shiftedAction: KeyboardAction.character('@'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('@'), label: '@'),
       ],
@@ -43,7 +47,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('3'),
       label: '3',
-      hintLabel: '#',
+      shiftedLabel: '#',
+      shiftedAction: KeyboardAction.character('#'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('#'), label: '#'),
       ],
@@ -51,7 +56,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('4'),
       label: '4',
-      hintLabel: '\$',
+      shiftedLabel: '\$',
+      shiftedAction: KeyboardAction.character('\$'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('\$'), label: '\$'),
       ],
@@ -59,7 +65,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('5'),
       label: '5',
-      hintLabel: '%',
+      shiftedLabel: '%',
+      shiftedAction: KeyboardAction.character('%'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('%'), label: '%'),
       ],
@@ -67,7 +74,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('6'),
       label: '6',
-      hintLabel: '^',
+      shiftedLabel: '^',
+      shiftedAction: KeyboardAction.character('^'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('^'), label: '^'),
       ],
@@ -75,7 +83,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('7'),
       label: '7',
-      hintLabel: '&',
+      shiftedLabel: '&',
+      shiftedAction: KeyboardAction.character('&'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('&'), label: '&'),
       ],
@@ -83,7 +92,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('8'),
       label: '8',
-      hintLabel: '*',
+      shiftedLabel: '*',
+      shiftedAction: KeyboardAction.character('*'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('*'), label: '*'),
       ],
@@ -91,7 +101,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('9'),
       label: '9',
-      hintLabel: '(',
+      shiftedLabel: '(',
+      shiftedAction: KeyboardAction.character('('),
       alternates: [
         KeyAlternate(action: KeyboardAction.character('('), label: '('),
       ],
@@ -99,7 +110,8 @@ abstract final class PasswordKeymap {
     KeyBinding(
       action: KeyboardAction.character('0'),
       label: '0',
-      hintLabel: ')',
+      shiftedLabel: ')',
+      shiftedAction: KeyboardAction.character(')'),
       alternates: [
         KeyAlternate(action: KeyboardAction.character(')'), label: ')'),
       ],

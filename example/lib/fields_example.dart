@@ -3,8 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'symbols_panel_example.dart';
-
 /// When the app-wide keyboard is in use.
 ///
 /// The other tabs drive keyboards of their own, so it is only active while the
@@ -53,7 +51,11 @@ class AppKeyboard extends StatelessWidget {
     );
   }
 
-  /// The default keyboard, with a toolbar that opens the Symbols panel.
+  /// The panels of the keyboard's emoji key, kept here so the recent emoji
+  /// outlive one keyboard.
+  static final Map<String, KeyboardPanel> _emojiPanels = EmojiPanel.panels();
+
+  /// The default keyboard, with a toolbar that switches to the device's own.
   static Widget _buildKeyboard(
     BuildContext context,
     LayeredKeyboardInputDetails details,
@@ -72,14 +74,9 @@ class AppKeyboard extends StatelessWidget {
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
       showPressPopups: !configuration.obscureText,
-      panels: {'symbols': symbolsPanel},
+      panels: _emojiPanels,
       toolbar: KeyboardToolbar(
         items: [
-          KeyboardToolbarItem(
-            semanticLabel: 'Symbols',
-            label: '±§',
-            action: const KeyboardAction.openPanel('symbols'),
-          ),
           if (switchToSystem != null)
             KeyboardToolbarItem(
               semanticLabel: 'Use device keyboard',
@@ -136,6 +133,41 @@ class _FieldsExampleViewState extends State<FieldsExampleView> {
           label: 'Email',
           child: TextField(
             keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const _Field(
+          label: 'Website',
+          child: TextField(
+            keyboardType: TextInputType.url,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const _Field(
+          label: 'Phone',
+          child: TextField(
+            keyboardType: TextInputType.phone,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const _Field(
+          label: 'Date and time',
+          child: TextField(
+            keyboardType: TextInputType.datetime,
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const _Field(
+          label: 'Amount, with decimals',
+          child: TextField(
+            keyboardType: TextInputType.numberWithOptions(decimal: true),
+            textInputAction: TextInputAction.next,
+          ),
+        ),
+        const _Field(
+          label: 'Temperature, with a sign',
+          child: TextField(
+            keyboardType: TextInputType.numberWithOptions(signed: true),
             textInputAction: TextInputAction.next,
           ),
         ),

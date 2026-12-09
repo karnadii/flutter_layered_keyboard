@@ -1,10 +1,13 @@
+import '../icons/keyboard_icons.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
+import '../models/key_id.dart';
+import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
 
-/// A phone dial pad with letter captions and `+` on the zero key.
+/// A 4×4 phone dial pad with letter captions and `+` on the zero key.
 abstract final class PhoneKeymap {
   /// The phone keymap.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
@@ -18,21 +21,36 @@ abstract final class PhoneKeymap {
       const KeyBinding(action: KeyboardAction.character('1'), label: '1'),
       k2,
       k3,
-      const RowSpan(KeyBinding.backspace(), 1.5),
+      const KeyBinding(
+        action: KeyboardAction.character('-'),
+        label: '-',
+        role: KeyRole.action,
+      ),
     ],
     [
       k4,
       k5,
       k6,
-      const KeyBinding(action: KeyboardAction.character('*'), label: '*'),
+      const KeyBinding(
+        action: KeyboardAction.space(),
+        icon: KeyboardIcons.spaceBar,
+        role: KeyRole.action,
+        semanticLabel: 'Space',
+        id: KeyId('space'),
+      ),
     ],
+    [k7, k8, k9, const KeyBinding.backspace()],
     [
-      k7,
-      k8,
-      k9,
-      const KeyBinding(action: KeyboardAction.character('#'), label: '#'),
-    ],
-    [
+      const KeyBinding(
+        action: KeyboardAction.character('*'),
+        label: '*',
+        alternates: [
+          KeyAlternate(action: KeyboardAction.character('('), label: '('),
+          KeyAlternate(action: KeyboardAction.character(')'), label: ')'),
+          KeyAlternate(action: KeyboardAction.character(','), label: ','),
+        ],
+        role: KeyRole.action,
+      ),
       const KeyBinding(
         action: KeyboardAction.character('0'),
         label: '0',
@@ -42,9 +60,16 @@ abstract final class PhoneKeymap {
         ],
         semanticLabel: '0, plus',
       ),
-      const KeyBinding(action: KeyboardAction.character('.'), label: '.'),
-      const RowSpan(KeyBinding.space(), 2),
-      const RowSpan(KeyBinding.enter(), 1.5),
+      const KeyBinding(
+        action: KeyboardAction.character('#'),
+        label: '#',
+        alternates: [
+          KeyAlternate(action: KeyboardAction.character('.'), label: '.'),
+          KeyAlternate(action: KeyboardAction.character(';'), label: ';'),
+        ],
+        role: KeyRole.action,
+      ),
+      const KeyBinding.enter(),
     ],
   ]);
 

@@ -375,8 +375,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         TextInputAction.unspecified => 'Return',
       };
 
+  List<KeyAlternate> get _alternates => widget.definition.resolveAlternates(
+    isShifted: _controller.isShifted,
+    isShiftAutomatic: _controller.isShiftAutomatic,
+  );
+
   String get _label => widget.definition.resolveLabel(
     isShifted: _controller.isShifted,
+    isShiftAutomatic: _controller.isShiftAutomatic,
     isCapsLocked: _controller.isCapsLockShown,
   );
 
@@ -449,7 +455,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
     manager.showAlternatePopup(
       owner: widget.definition,
-      alternates: widget.definition.alternates,
+      alternates: _alternates,
       highlightedIndex: 0,
       theme: _effectiveTheme,
       offset: rect.offset,
@@ -509,6 +515,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final theme = _effectiveTheme;
     final br = _isPrimaryRole && theme.primaryKeyBorderRadius != null
         ? theme.primaryKeyBorderRadius!
+        : widget.definition.effectiveRole == KeyRole.layer &&
+              theme.layerKeyBorderRadius != null
+        ? theme.layerKeyBorderRadius!
         : (_isActionKey && theme.actionKeyBorderRadius != null
               ? theme.actionKeyBorderRadius!
               : theme.keyBorderRadius);
@@ -583,7 +592,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   String? _resolveCornerHint(LayeredKeyboardScope scope) {
     if (!scope.showKeyHints) return null;
     if (widget.definition.shiftedLabel != null) {
-      if (_controller.isShifted) {
+      if (_controller.isShifted && !_controller.isShiftAutomatic) {
         return widget.definition.label;
       }
       return widget.definition.hintLabel ?? widget.definition.shiftedLabel;
@@ -858,6 +867,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
             ) ??
             widget.definition.resolveSemanticLabel(
               isShifted: _controller.isShifted,
+              isShiftAutomatic: _controller.isShiftAutomatic,
               isCapsLocked: _controller.isCapsLockShown,
             );
         if (widget.definition.semanticLabel == null &&
@@ -987,9 +997,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                       final previewAlternate =
                           !isLongPressing &&
                               highlightedIndex >= 0 &&
-                              highlightedIndex <
-                                  widget.definition.alternates.length
-                          ? widget.definition.alternates[highlightedIndex]
+                              highlightedIndex < _alternates.length
+                          ? _alternates[highlightedIndex]
                           : null;
                       Widget keyContent = Padding(
                         padding: EdgeInsets.only(

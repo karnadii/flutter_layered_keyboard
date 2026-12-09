@@ -64,15 +64,19 @@ void main() {
         );
         final keyboardPadding = theme.keyboardPadding;
         final padding = EdgeInsets.fromLTRB(
-          keyboardPadding.left * scale + gap.width,
+          keyboardPadding.left * scale + gap.width / 2,
           keyboardPadding.top * scale,
-          keyboardPadding.right * scale + gap.width,
+          keyboardPadding.right * scale + gap.width / 2,
           keyboardPadding.bottom * scale,
         );
 
         for (final layerName in keymap.layers.keys) {
           final layer = keymap.layers[layerName]!;
           final layout = keymap.layoutFor(layer.layoutId)!;
+          // Layers written as a plain tree of rows are checked slot by slot;
+          // the widget golden test covers custom layouts such as the numbers
+          // pad with its scroll strip.
+          if (!_isPlainRows(layout)) continue;
           final metrics = LayoutMetrics(
             width: width,
             unitHeight: unitHeight,
@@ -141,3 +145,17 @@ void main() {
 
 /// Rounds to a tenth of a pixel, as the recording does.
 String _round(double value) => ((value * 10).round() / 10).toStringAsFixed(1);
+
+/// Whether [layout] is a column of rows of plain key slots and gaps.
+bool _isPlainRows(KeyboardLayout layout) {
+  final root = layout.root;
+  if (root is! ColumnNode) return false;
+  for (final row in root.children) {
+    final node = row.node;
+    if (node is! RowNode) return false;
+    for (final cell in node.children) {
+      if (cell.node is! KeySlot && cell.node is! Gap) return false;
+    }
+  }
+  return true;
+}

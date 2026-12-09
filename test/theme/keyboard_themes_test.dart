@@ -4,17 +4,6 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 void main() {
   group('KeyboardThemes.forPlatform', () {
-    test('android resolves to material themes', () {
-      expect(
-        KeyboardThemes.forPlatform(TargetPlatform.android, Brightness.dark),
-        same(KeyboardThemes.materialDark),
-      );
-      expect(
-        KeyboardThemes.forPlatform(TargetPlatform.android, Brightness.light),
-        same(KeyboardThemes.materialLight),
-      );
-    });
-
     test('iOS resolves to iOS themes', () {
       expect(
         KeyboardThemes.forPlatform(TargetPlatform.iOS, Brightness.dark),
@@ -37,8 +26,9 @@ void main() {
       );
     });
 
-    test('other platforms fall back to gboard themes', () {
+    test('Android and other platforms resolve to gboard themes', () {
       for (final platform in <TargetPlatform>[
+        TargetPlatform.android,
         TargetPlatform.linux,
         TargetPlatform.macOS,
         TargetPlatform.fuchsia,
