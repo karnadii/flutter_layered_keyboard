@@ -292,7 +292,7 @@ class _ToolbarButtonState extends State<_ToolbarButton> {
     if (!widget.enabled) return;
     widget.scope.feedback.perform(
       KeyboardFeedbackType.press,
-      widget.feedbackKey,
+      key: widget.feedbackKey,
     );
     widget.onPressed();
   }

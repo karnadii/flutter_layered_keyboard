@@ -608,7 +608,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         child: Text(
           owner.resolveLabel(
             isShifted: widget.controller.isShifted,
-            isCapsLocked: widget.controller.isCapsLocked,
+            isCapsLocked: widget.controller.isCapsLockShown,
           ),
         ),
       );

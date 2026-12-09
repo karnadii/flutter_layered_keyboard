@@ -88,6 +88,9 @@ class EmulatedDevices {
   bool _isDelivering = false;
   bool _isDisposed = false;
 
+  /// The scheduler that runs time-based emulation, such as rumble timeouts.
+  EmulationScheduler get scheduler => _scheduler;
+
   /// The keyboard. It is always present.
   EmulatedKeyboard get keyboard => _keyboard;
 

@@ -9,6 +9,7 @@ import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
+import '../models/keyboard_output.dart';
 import '../models/keyboard_repeat_config.dart';
 import '../popup/popup_geometry.dart';
 import '../theme/keyboard_theme.dart';
@@ -167,6 +168,12 @@ class KeyPressSession {
   Timer? _holdTapTimer;
   bool _holdTapActivated = false;
 
+  /// Whether the press drives the emulated devices.
+  bool _isDevicePress = false;
+
+  /// Whether the press skips the tap and long-press recognizer behavior.
+  bool _bypassesRecognizers = false;
+
   final SpacebarTrackpadTracker _spacebarTracker = SpacebarTrackpadTracker();
   final BackspaceWordSwipeTracker _backspaceTracker =
       BackspaceWordSwipeTracker();
@@ -256,25 +263,36 @@ class KeyPressSession {
     _host?.updateVisuals();
 
     final action = definition.action;
-    if (action is SpaceAction) {
-      _spacebarTracker.start(position.dx);
-    } else if (action is BackspaceAction) {
-      if (definition.enableBackspaceWordSwipe) {
-        _backspaceTracker.start(position.dx);
-      } else {
-        _backspaceTracker.reset();
+    _isDevicePress = controller.isDeviceKey(definition);
+    _bypassesRecognizers =
+        _isDevicePress &&
+        (controller.output == KeyboardOutput.emulatedDevices ||
+            controller.isExplicitDeviceAction(action) ||
+            action is HoldTapAction);
+
+    if (!_bypassesRecognizers) {
+      if (action is SpaceAction) {
+        _spacebarTracker.start(position.dx);
+      } else if (action is BackspaceAction) {
+        if (definition.enableBackspaceWordSwipe) {
+          _backspaceTracker.start(position.dx);
+        } else {
+          _backspaceTracker.reset();
+        }
       }
     }
 
     _perform(KeyboardFeedbackType.press);
     controller.pressKey(definition);
 
-    final typesCharacter =
-        action is CharacterAction ||
-        (action is HoldTapAction && action.tap is CharacterAction);
-    _pressPopupShown = definition.showPressPopup ?? typesCharacter;
-    if (_pressPopupShown) {
-      _host?.showPressPopup();
+    if (!_bypassesRecognizers) {
+      final typesCharacter =
+          action is CharacterAction ||
+          (action is HoldTapAction && action.tap is CharacterAction);
+      _pressPopupShown = definition.showPressPopup ?? typesCharacter;
+      if (_pressPopupShown) {
+        _host?.showPressPopup();
+      }
     }
 
     if (action is HoldTapAction) {
@@ -294,6 +312,8 @@ class KeyPressSession {
     if (!_isPressed || _host == null) return;
     // A scroll owns this drag now: no swiping, trackpad or drag-off.
     if (_suppressedByScroll) return;
+    // Device keys press and release raw: no drag-off, repeat or sliding.
+    if (_isDevicePress) return;
 
     final start = _pressStartPosition;
     if (start != null && (event.position - start).distance > kTouchSlop) {
@@ -368,6 +388,10 @@ class KeyPressSession {
   void handlePointerUp(PointerEvent event) {
     final wasLast = removePointer(event.pointer);
     if (!wasLast) return;
+    if (_isDevicePress) {
+      _handleDevicePointerUp();
+      return;
+    }
     if (_releaseRequested) {
       _cleanup();
       _releaseOnce();
@@ -422,6 +446,13 @@ class KeyPressSession {
   void handlePointerCancel(PointerEvent event) {
     final wasLast = removePointer(event.pointer);
     if (!wasLast) return;
+    if (_isDevicePress) {
+      _cleanup();
+      _isPressed = false;
+      _host?.updateVisuals();
+      _releaseOnce(force: true);
+      return;
+    }
     if (_releaseRequested) {
       _cleanup();
       _releaseOnce();
@@ -501,6 +532,7 @@ class KeyPressSession {
   /// finger. The session is finished, so the lift does not release it again:
   /// one `keyDown` still gets exactly one `keyUp`.
   void cancelForScroll() {
+    if (_isDevicePress) return;
     if (_keyUpEmitted || _suppressedByScroll) return;
     _suppressedByScroll = true;
     _suppressNextTap = true;
@@ -571,13 +603,13 @@ class KeyPressSession {
     if (_holdTapActivated && action is HoldTapAction) {
       controller.releaseHold(definition, action.hold);
     }
-    _feedback.perform(KeyboardFeedbackType.release, definition);
+    _feedback.perform(KeyboardFeedbackType.release, key: definition);
     controller.releaseKey(definition);
     _finishSession();
   }
 
   void _perform(KeyboardFeedbackType type) {
-    _feedback.perform(type, definition);
+    _feedback.perform(type, key: definition);
   }
 
   void _cancelHoldTapTimer() {
@@ -637,7 +669,7 @@ class KeyPressSession {
     _suppressNextTap = true;
     _stopRepeat();
     _host?.removePressPopup();
-    _perform(KeyboardFeedbackType.longPress);
+    if (!_isDevicePress) _perform(KeyboardFeedbackType.longPress);
     controller.activateHold(definition, action.hold);
   }
 
@@ -667,6 +699,7 @@ class KeyPressSession {
   /// Keys that already own the downward drag keep it: Backspace word swipe,
   /// the spacebar trackpad, hold-taps, momentary layers and repeating keys.
   bool get _canSlideToDefaultAlternate {
+    if (_isDevicePress) return false;
     if (!_enableAlternateSlide || _pressInvalidated) return false;
     if (definition.alternates.isEmpty) return false;
     final action = definition.action;
@@ -724,6 +757,7 @@ class KeyPressSession {
 
   /// The long-press recognizer started.
   void handleLongPressStart() {
+    if (_isDevicePress) return;
     final action = definition.action;
     if (_suppressNextTap || _pressInvalidated || _keyUpEmitted) return;
     if (action is SpaceAction || action is HoldTapAction) return;
@@ -783,6 +817,7 @@ class KeyPressSession {
 
   /// The long-press recognizer ended.
   void handleLongPressEnd() {
+    if (_isDevicePress) return;
     _defaultAlternateActive = false;
     _slideAlternateEngaged = false;
     if (_suppressNextTap || _keyUpEmitted) {
@@ -908,6 +943,7 @@ class KeyPressSession {
   }
 
   bool get _supportsRepeat {
+    if (_bypassesRecognizers) return false;
     final action = definition.action;
     if (action is SpaceAction) return !_enableSpacebarTrackpad;
     return action is BackspaceAction ||
@@ -987,6 +1023,42 @@ class KeyPressSession {
     if (action is HoldTapAction) {
       controller.releaseHold(definition, action.hold);
     }
+    _releaseOnce();
+  }
+
+  void _handleDevicePointerUp() {
+    if (_releaseRequested) {
+      _cleanup();
+      _releaseOnce();
+      return;
+    }
+    if (_holdTapActivated) {
+      _finishHoldTapRelease();
+      return;
+    }
+    final action = definition.action;
+    if (action is HoldTapAction) {
+      _cancelHoldTapTimer();
+      _cleanup();
+      _isPressed = false;
+      _host?.updateVisuals();
+      if (controller.isDeviceAction(action.tap)) {
+        controller.tapDeviceAction(action.tap);
+      } else {
+        controller.tapKey(definition);
+      }
+      _releaseOnce();
+      return;
+    }
+    if (!_bypassesRecognizers) {
+      // Both output: the text tap still runs on the recognizer, and the
+      // deferred key up releases the device.
+      _deferKeyUpFromPointerUp();
+      return;
+    }
+    _cleanup();
+    _isPressed = false;
+    _host?.updateVisuals();
     _releaseOnce();
   }
 }

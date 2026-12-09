@@ -1,0 +1,19 @@
+/// Where text-capable key actions go.
+///
+/// Explicit device actions, such as `KeyboardAction.key` or
+/// `KeyboardAction.mouseButton`, always go to the emulated devices, whatever
+/// this is. It only decides the structural actions: enter, backspace, the
+/// arrows, Shift, modifiers and the rest of the fixed table.
+enum KeyboardOutput {
+  /// To the text path: `TextInputHandler` and `onKeyEvent`, as without devices.
+  textInput,
+
+  /// To the emulated devices, as physical keys.
+  ///
+  /// Select all, undo and redo become Ctrl chords, which assumes a Windows or
+  /// Linux host.
+  emulatedDevices,
+
+  /// To both: text on taps and repeats, devices on presses and releases.
+  both,
+}

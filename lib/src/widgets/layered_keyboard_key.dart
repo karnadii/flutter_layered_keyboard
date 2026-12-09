@@ -235,8 +235,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final c = _controller;
     return switch (action) {
       ModifierAction(:final type) => c.isModifierActive(type),
-      ShiftAction() => c.isShifted || c.isCapsLocked,
-      CapsLockAction() => c.isCapsLocked,
+      ShiftAction() => c.isShifted || c.isCapsLockShown,
+      CapsLockAction() => c.isCapsLockShown,
       LayerToggleAction(:final layerName) => c.toggledLayerNames.contains(
         layerName,
       ),
@@ -377,7 +377,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   String get _label => widget.definition.resolveLabel(
     isShifted: _controller.isShifted,
-    isCapsLocked: _controller.isCapsLocked,
+    isCapsLocked: _controller.isCapsLockShown,
   );
 
   String _resolvedLabel(LayeredKeyboardScope scope) {
@@ -397,11 +397,15 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     if (!mounted) return;
     final definition = widget.definition;
     final feedback = _scope.feedback;
-    feedback.perform(KeyboardFeedbackType.press, definition);
-    _controller.pressKey(definition);
-    _controller.tapKey(definition);
-    feedback.perform(KeyboardFeedbackType.release, definition);
-    _controller.releaseKey(definition);
+    feedback.perform(KeyboardFeedbackType.press, key: definition);
+    if (_controller.isDeviceKey(definition)) {
+      _controller.activateDeviceKey(definition);
+    } else {
+      _controller.pressKey(definition);
+      _controller.tapKey(definition);
+      _controller.releaseKey(definition);
+    }
+    feedback.perform(KeyboardFeedbackType.release, key: definition);
   }
 
   EdgeInsets get _keycapMargin => EdgeInsets.symmetric(
@@ -767,7 +771,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         painter: _ShiftGlyphPainter(
           color: fgColor,
           isShifted: _controller.isShifted,
-          isCapsLocked: _controller.isCapsLocked,
+          isCapsLocked: _controller.isCapsLockShown,
         ),
       );
     } else if (icon != null) {
@@ -850,11 +854,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
             scope.semanticLabelBuilder?.call(
               widget.definition,
               isShifted: _controller.isShifted,
-              isCapsLocked: _controller.isCapsLocked,
+              isCapsLocked: _controller.isCapsLockShown,
             ) ??
             widget.definition.resolveSemanticLabel(
               isShifted: _controller.isShifted,
-              isCapsLocked: _controller.isCapsLocked,
+              isCapsLocked: _controller.isCapsLockShown,
             );
         if (widget.definition.semanticLabel == null &&
             widget.definition.action is EnterAction) {
@@ -917,7 +921,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 _focusPressedKey = null;
                 _focusPressedController = null;
                 if (key != null && controller != null) {
-                  if (identical(key, widget.definition)) {
+                  if (identical(key, widget.definition) &&
+                      !controller.isDeviceKey(key)) {
                     controller.tapKey(key);
                   }
                   controller.releaseKey(key);
@@ -930,7 +935,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 final controller = _focusPressedController;
                 if (key != null &&
                     controller != null &&
-                    identical(key, widget.definition)) {
+                    identical(key, widget.definition) &&
+                    !controller.isDeviceKey(key)) {
                   controller.repeatKey(key);
                 }
                 return KeyEventResult.handled;

@@ -266,7 +266,7 @@ class LayeredKeyboard extends StatefulWidget {
 }
 
 class _LayeredKeyboardState extends State<LayeredKeyboard>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   final GlobalKey<PopupOverlayManagerState> _popupManagerKey =
       GlobalKey<PopupOverlayManagerState>();
 
@@ -323,6 +323,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _animationController = AnimationController(
       vsync: this,
       duration: widget.animationDuration,
@@ -366,7 +367,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   void _syncControllerSnapshot() {
     _previousLayerName = widget.controller.currentLayerName;
-    _previousIsCapsLocked = widget.controller.isCapsLocked;
+    _previousIsCapsLocked = widget.controller.isCapsLockShown;
     _previousShouldDim = widget.controller.shouldDim;
     _previousTopPanelId = widget.controller.topPanelId;
     _previousKeymap = widget.controller.keymap;
@@ -446,6 +447,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     widget.controller.removeListener(_onControllerChanged);
     widget.controller.removeKeyEventListener(_handleKeyEvent);
 
@@ -466,6 +468,23 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     super.dispose();
   }
 
+  /// Releases every held device input when the app leaves the foreground.
+  ///
+  /// The OS may suspend the app at any moment after this, so a held key or
+  /// button must not stay down on the other side of the emulated connection.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        widget.controller.devices?.releaseAll();
+      case AppLifecycleState.resumed:
+      case AppLifecycleState.detached:
+        break;
+    }
+  }
+
   bool _focusIsInsideKeyboard() {
     if (_focusNode.hasFocus) return true;
     final primary = FocusManager.instance.primaryFocus;
@@ -479,7 +498,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   void _onControllerChanged() {
     final c = widget.controller;
     final layerChanged = c.currentLayerName != _previousLayerName;
-    final capsChanged = c.isCapsLocked != _previousIsCapsLocked;
+    final capsChanged = c.isCapsLockShown != _previousIsCapsLocked;
     final keymapChanged = c.keymap != _previousKeymap;
     final closedPanelId = _previousTopPanelId;
     final panelChanged = c.topPanelId != closedPanelId;
@@ -506,7 +525,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
       if (layerChanged) announce('${c.currentLayerName} layer');
       if (capsChanged) {
-        announce(c.isCapsLocked ? 'Caps Lock on' : 'Caps Lock off');
+        announce(c.isCapsLockShown ? 'Caps Lock on' : 'Caps Lock off');
       }
       if (panelChanged) {
         final opened = c.topPanelId;

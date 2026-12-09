@@ -33,7 +33,7 @@ void main() {
 
     test('chooses a pulse for each interaction', () {
       KeyboardHapticType pulse(KeyboardFeedbackType type) =>
-          haptics.hapticFor(type, _a);
+          haptics.hapticFor(type, key: _a);
 
       expect(pulse(KeyboardFeedbackType.press), KeyboardHapticType.light);
       expect(pulse(KeyboardFeedbackType.release), KeyboardHapticType.none);
@@ -48,15 +48,19 @@ void main() {
       );
       expect(pulse(KeyboardFeedbackType.deleteWord), KeyboardHapticType.medium);
       expect(pulse(KeyboardFeedbackType.repeat), KeyboardHapticType.light);
+      expect(
+        pulse(KeyboardFeedbackType.wheelDetent),
+        KeyboardHapticType.selection,
+      );
     });
 
     test('presses modifiers harder and softens a held backspace', () {
       expect(
-        haptics.hapticFor(KeyboardFeedbackType.press, _shift),
+        haptics.hapticFor(KeyboardFeedbackType.press, key: _shift),
         KeyboardHapticType.heavy,
       );
       expect(
-        haptics.hapticFor(KeyboardFeedbackType.repeat, _backspace),
+        haptics.hapticFor(KeyboardFeedbackType.repeat, key: _backspace),
         KeyboardHapticType.selection,
       );
     });
@@ -65,9 +69,9 @@ void main() {
       final calls = await recordHaptics(() {
         for (final pulse in KeyboardHapticType.values) {
           KeyboardHapticFeedback(press: pulse)
-              .perform(KeyboardFeedbackType.press, _a);
+              .perform(KeyboardFeedbackType.press, key: _a);
         }
-        KeyboardFeedback.none.perform(KeyboardFeedbackType.press, _a);
+        KeyboardFeedback.none.perform(KeyboardFeedbackType.press, key: _a);
       });
 
       expect(calls, hasLength(KeyboardHapticType.values.length - 1));

@@ -235,7 +235,7 @@ void main() {
       await tester.pump();
 
       expect(feedback.types, contains(KeyboardFeedbackType.press));
-      expect(feedback.keys.last.action, const KeyboardAction.arrowRight());
+      expect(feedback.keys.last!.action, const KeyboardAction.arrowRight());
 
       await gesture.up();
       await tester.pump();
