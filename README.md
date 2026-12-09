@@ -810,6 +810,16 @@ actions need no host code. Lifting in the centre cancels. The keys dim while it
 is open, it respects reduced motion and text scaling, and each item is a
 screen-reader custom action.
 
+Regions follow layers like keys. `KeyboardRegion.transparent()` falls through
+to the same region id of the next lower active layer, so a momentary layer can
+change keys and keep the touch area underneath. Every region also takes
+`layerChange`: with the default `RegionLayerChange.keepUntilLift`, a held touch
+keeps its binding until the last finger lifts, even when the layer changes or
+the slot disappears; with `RegionLayerChange.handOver`, the old binding ends
+cleanly and the new layer's binding takes the held fingers, or the touch ends
+when the new layer binds none. A touch forwards every finger, so lifting or
+cancelling one of several fingers keeps the others working.
+
 A region slot without a binding is inert: it draws nothing and takes no touches.
 Regions are pointer-only: they take no focus, are skipped by D-pad traversal and
 never take focus from the text field. A joystick offers its label to screen

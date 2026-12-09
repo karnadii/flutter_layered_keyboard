@@ -6,6 +6,8 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../gestures/region_direction.dart';
+import '../gestures/region_engines/region_engine.dart';
+import '../gestures/region_engines/region_engine_host.dart';
 import '../gestures/region_press_owner.dart';
 import '../gestures/region_press_session.dart';
 import '../layout/key_shape.dart';
@@ -53,12 +55,13 @@ class KeyboardRegionSurface extends StatefulWidget {
   State<KeyboardRegionSurface> createState() => _KeyboardRegionSurfaceState();
 }
 
-class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
-    implements RegionPressHost {
+class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
   /// A region outside a keyboard still gets an owner, through the same path.
   final RegionPressOwner _localOwner = RegionPressOwner();
   RegionPressOwner? _sharedOwner;
   RegionPressSession? _session;
+  RegionEngineSlot? _slot;
+  RegionEngine? _attachedEngine;
   OverlayEntry? _gestureOverlay;
   KeyboardRegionTheme _overlayRegionTheme = const KeyboardRegionTheme();
   KeyboardPopupTheme _overlayPopupTheme = const KeyboardPopupTheme();
@@ -66,23 +69,54 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
 
   RegionPressOwner get _owner => _sharedOwner ?? _localOwner;
 
-  @override
-  bool get isAttached => mounted;
+  /// The binding actually driving this region, which a kept touch may have
+  /// taken from an earlier layer.
+  KeyboardRegion get _activeRegion => _slot?.engine?.region ?? widget.region;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _sharedOwner = LayeredKeyboardScope.maybeOf(context)?.regionPressOwner;
+    final scope = LayeredKeyboardScope.maybeOf(context);
+    _sharedOwner = scope?.regionPressOwner;
+    final slot = scope?.controller.regionEngines.slotFor(widget.regionId);
+    if (identical(slot, _slot)) return;
+    _slot?.removeListener(_handleSlotChanged);
+    _slot = slot;
+    _slot?.addListener(_handleSlotChanged);
+    _syncAttachment();
   }
 
   @override
   void dispose() {
     _removeGestureOverlay();
-    final session = _session;
     _session = null;
-    session?.detach();
+    // The listener goes first: detaching notifies the slot, and ancestors are
+    // no longer safe to look up from dispose.
+    _slot?.removeListener(_handleSlotChanged);
+    _slot = null;
+    _attachedEngine?.detach();
+    _attachedEngine = null;
     _localOwner.dispose();
     super.dispose();
+  }
+
+  /// The engine changed or drew something new.
+  void _handleSlotChanged() {
+    _syncAttachment();
+    _syncGestureOverlay();
+    if (mounted) setState(() {});
+  }
+
+  /// Keeps the surface's presence known to the engine.
+  ///
+  /// Going away does not end the sequence: the engine keeps its contacts and
+  /// binding for a later surface, as a kept touch across layers requires.
+  void _syncAttachment() {
+    final engine = _slot?.engine;
+    if (identical(engine, _attachedEngine)) return;
+    _attachedEngine?.detach();
+    _attachedEngine = engine;
+    engine?.attach();
   }
 
   void _onSessionFinished(RegionPressSession session) {
@@ -95,7 +129,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
   void _handlePointerDown(PointerDownEvent event) {
     final current = _session;
     if (current != null && current.isHeld) {
-      _owner.addPointer(event.pointer, current, event.position);
+      _owner.addPointer(event.pointer, current, event);
       _syncGestureOverlay();
       return;
     }
@@ -114,9 +148,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     final session = RegionPressSession(
       pointer: event.pointer,
       regionId: widget.regionId,
-      region: widget.region,
       controller: controller,
-      host: this,
       regionRect: rect,
       hostRect: host.origin & host.size,
       hostTopInset: host.origin.dy + host.topInset,
@@ -128,7 +160,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     _session = bound;
     if (!identical(bound, session)) return;
     bound.onFinished = _onSessionFinished;
-    bound.start(event.position);
+    bound.start(event);
     if (mounted) setState(() {});
     _syncGestureOverlay();
   }
@@ -145,26 +177,19 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     if (_sharedOwner == null) _localOwner.handlePointerCancel(event);
   }
 
-  @override
-  void updateVisuals() {
-    if (!mounted) return;
-    setState(() {});
-    _syncGestureOverlay();
-  }
-
   /// Shows what the held region draws above the keys: the round arrow pad of
   /// a pointing stick, or the arc of an open radial menu.
   ///
   /// It lives in the app's overlay so it can reach past the region's own box,
   /// and it ignores pointers: the finger keeps driving the region below.
   void _syncGestureOverlay() {
-    final session = _session;
+    final engine = _slot?.engine;
     final showsMenu =
-        session != null && session.isHeld && session.visuals.isRadialMenuOpen;
+        engine != null && engine.hasContacts && engine.visuals.isRadialMenuOpen;
     final showsStickPad =
-        session != null &&
-        session.isHeld &&
-        session.region is PointingStickRegion;
+        engine != null &&
+        engine.hasContacts &&
+        engine.region is PointingStickRegion;
     if ((!showsMenu && !showsStickPad) || !mounted) {
       _removeGestureOverlay();
       return;
@@ -192,19 +217,19 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
   }
 
   Widget _buildGestureOverlay(BuildContext context) {
-    final session = _session;
-    if (session == null) return const SizedBox.shrink();
-    if (session.region is RadialMenuRegion) {
-      return _buildRadialMenu(context, session);
+    final engine = _slot?.engine;
+    if (engine == null) return const SizedBox.shrink();
+    if (engine.region is RadialMenuRegion) {
+      return _buildRadialMenu(context, engine);
     }
-    return _buildStickPad(session);
+    return _buildStickPad(engine);
   }
 
-  Widget _buildStickPad(RegionPressSession session) {
-    final visuals = session.visuals;
+  Widget _buildStickPad(RegionEngine engine) {
+    final visuals = engine.visuals;
     final down = visuals.downPosition;
     if (down == null) return const SizedBox.shrink();
-    final radius = 42.0 * session.scaleFactor;
+    final radius = 42.0 * engine.environment.scaleFactor;
     return IgnorePointer(
       child: ExcludeSemantics(
         child: Stack(
@@ -231,21 +256,22 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     );
   }
 
-  Widget _buildRadialMenu(BuildContext context, RegionPressSession session) {
-    final visuals = session.visuals;
+  Widget _buildRadialMenu(BuildContext context, RegionEngine engine) {
+    final visuals = engine.visuals;
     final down = visuals.downPosition;
-    final region = session.region;
+    final region = engine.region;
     if (!visuals.isRadialMenuOpen ||
         down == null ||
         region is! RadialMenuRegion) {
       return const SizedBox.shrink();
     }
-    final host = resolvePopupHost(context);
-    final scale = session.scaleFactor;
+    final environment = engine.environment;
+    final scale = environment.scaleFactor;
+    final hostRect = environment.hostRect;
     final geometry = RadialMenuGeometry(
       downPosition: down,
-      hostRect: host.origin & host.size,
-      topInset: host.origin.dy + host.topInset,
+      hostRect: hostRect,
+      topInset: environment.hostTopInset,
       itemCount: region.items.length,
       sweepAngle: region.sweepAngle,
       radius: region.radius * scale,
@@ -262,7 +288,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
           popupTheme: _overlayPopupTheme,
           textColor: _overlayTextColor,
           scaleFactor: scale,
-          origin: host.origin,
+          origin: hostRect.topLeft,
         ),
       ),
     );
@@ -273,8 +299,8 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
     final controller = LayeredKeyboardScope.maybeOf(context)?.controller;
     if (controller == null) return const {};
     void tap(KeyBinding binding) => controller.tapKey(binding);
-    return switch (widget.region) {
-      TrackpadRegion() || JoystickRegion() => const {},
+    return switch (_activeRegion) {
+      TrackpadRegion() || JoystickRegion() || TransparentRegion() => const {},
       PointingStickRegion() => {
         for (final direction in RegionDirection.values)
           CustomSemanticsAction(label: direction.semanticLabel): () =>
@@ -306,10 +332,11 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
   Widget build(BuildContext context) {
     final scope = LayeredKeyboardScope.of(context);
     final regionTheme = scope.theme.effectiveRegion;
-    final isPressed = _session?.isHeld ?? false;
-    final visuals = _session?.visuals ?? const RegionPressVisuals();
-    final label =
-        widget.region.semanticLabel ?? widget.region.defaultSemanticLabel;
+    final engine = _slot?.engine;
+    final region = _activeRegion;
+    final isPressed = engine?.hasContacts ?? false;
+    final visuals = engine?.visuals ?? const RegionPressVisuals();
+    final label = region.semanticLabel ?? region.defaultSemanticLabel;
     final actions = _customActions();
 
     return Semantics(
@@ -348,7 +375,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface>
               border: regionTheme.border,
             ),
             child: _RegionContent(
-              region: widget.region,
+              region: region,
               visuals: visuals,
               isPressed: isPressed,
               regionTheme: regionTheme,
@@ -418,6 +445,9 @@ class _RegionContent extends StatelessWidget {
       RadialMenuRegion() => CustomPaint(
         painter: _RadialMenuHintPainter(color: isPressed ? active : idle),
       ),
+      // A transparent region is resolved before it is shown, so it never
+      // paints.
+      TransparentRegion() => const SizedBox.shrink(),
     };
   }
 }

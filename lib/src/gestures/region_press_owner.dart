@@ -32,25 +32,29 @@ class RegionPressOwner {
 
   /// Binds another pointer that landed on [session]'s region.
   ///
-  /// [position] is where the finger landed, for the touch slop of the tap.
-  void addPointer(int pointer, RegionPressSession session, Offset position) {
+  /// [event] is its pointer-down, so the engine gets its full contact data.
+  void addPointer(
+    int pointer,
+    RegionPressSession session,
+    PointerDownEvent event,
+  ) {
     if (_sessions.containsKey(pointer)) return;
     _sessions[pointer] = session;
-    session.addPointer(pointer, position);
+    session.addPointer(pointer, event);
   }
 
   /// Feeds a pointer move to its session.
-  void handlePointerMove(PointerEvent event) {
+  void handlePointerMove(PointerMoveEvent event) {
     _sessions[event.pointer]?.handlePointerMove(event);
   }
 
   /// Feeds a pointer lift to its session.
-  void handlePointerUp(PointerEvent event) {
+  void handlePointerUp(PointerUpEvent event) {
     _sessions[event.pointer]?.handlePointerUp(event);
   }
 
   /// Feeds a pointer cancel to its session.
-  void handlePointerCancel(PointerEvent event) {
+  void handlePointerCancel(PointerCancelEvent event) {
     _sessions[event.pointer]?.handlePointerCancel(event);
   }
 

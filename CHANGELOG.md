@@ -83,6 +83,23 @@
   region is removed or the keyboard is disposed. It respects reduced motion and
   text scaling, and every item is a screen-reader custom action; the region
   takes no focus.
+- Regions: transparency and layer-change behaviour. `KeyboardRegion.transparent()`
+  falls through to the same region id of the next lower active layer, so a
+  momentary layer that only changes keys keeps a touch area underneath. Every
+  region kind takes `layerChange`: `RegionLayerChange.keepUntilLift` (the
+  default) keeps a held touch's engine and binding until the last finger lifts,
+  even across a layer change or a layout without the slot, while
+  `RegionLayerChange.handOver` ends the old engine cleanly and gives the held
+  fingers to the new binding, or ends the touch when the new layer binds none.
+  Region behaviour lives in long-lived engines owned by the controller and
+  created as soon as a layer binds the region, so it survives touch sequences
+  and widget rebuilds; a surface paints its region's engine state and shows it
+  again when re-mounted.
+- Region touches forward every finger. Individual lifts and cancels of a
+  multi-finger region touch are no longer dropped while another finger stays
+  down, so the engine always knows which contacts remain. Each forwarded event
+  carries the position local to the region, the region bounds, its timestamp,
+  pressure with its minimum and maximum, and the contact radius.
 
 ## 0.3.0-dev.1
 
