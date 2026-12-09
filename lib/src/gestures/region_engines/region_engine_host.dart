@@ -215,6 +215,18 @@ class RegionEngineHost {
     return null;
   }
 
+  /// The engine of the first pointing stick region bound on the current layer.
+  ///
+  /// A middle-button press asks it whether it scrolls on the device, so the
+  /// answer follows the active region even before the stick is touched.
+  PointingStickEngine? get pointingStickEngine {
+    for (final id in _controller.currentLayer.regions.keys) {
+      final engine = _slots[id]?.engine;
+      if (engine is PointingStickEngine) return engine;
+    }
+    return null;
+  }
+
   /// Releases every device output the engines hold, as an app pause does.
   void releaseAll() {
     for (final slot in _slots.values) {

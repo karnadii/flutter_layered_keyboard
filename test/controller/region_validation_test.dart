@@ -151,6 +151,33 @@ void main() {
       addTearDown(controller.dispose);
     });
 
+    test('a mouse pointing stick needs a mouse', () {
+      expect(
+        () => LayeredKeyboardController(
+          keymap: _keymap(
+            const PointingStickRegion(output: PointingStickOutput.mouse()),
+          ),
+        ),
+        _stateError('mouse'),
+      );
+      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+      addTearDown(devices.dispose);
+      final controller = LayeredKeyboardController(
+        keymap: _keymap(
+          const PointingStickRegion(output: PointingStickOutput.mouse()),
+        ),
+        devices: devices,
+      );
+      addTearDown(controller.dispose);
+    });
+
+    test('an arrows pointing stick needs nothing', () {
+      final controller = LayeredKeyboardController(
+        keymap: _keymap(const PointingStickRegion()),
+      );
+      addTearDown(controller.dispose);
+    });
+
     test('arrows need nothing beyond the keyboard', () {
       final controller = LayeredKeyboardController(
         keymap: _keymap(const JoystickRegion(output: StickOutput.arrows())),
@@ -232,6 +259,48 @@ void main() {
         () => controller.keymap = _keymap(
           const TouchpadRegion(
             mode: TouchpadMode.mouse(tapTimeout: Duration(milliseconds: -1)),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => controller.keymap = _keymap(
+          const PointingStickRegion(
+            output: PointingStickOutput.arrows(directions: 6),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => controller.keymap = _keymap(
+          const PointingStickRegion(
+            output: PointingStickOutput.arrows(fastDistance: 0),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => controller.keymap = _keymap(
+          const PointingStickRegion(
+            output: PointingStickOutput.mouse(
+              curve: PointingStickCurve(deadZone: -1),
+            ),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => controller.keymap = _keymap(
+          const PointingStickRegion(
+            output: PointingStickOutput.mouse(negativeInertia: -1),
+          ),
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => controller.keymap = _keymap(
+          const PointingStickRegion(
+            output: PointingStickOutput.mouse(scrollPixelsPerDetent: 0),
           ),
         ),
         throwsArgumentError,

@@ -26,6 +26,8 @@ export 'src/devices/emulated_touchpad.dart';
 export 'src/devices/emulation_time.dart';
 export 'src/devices/engines/hat_switch_composer.dart'
     show DPadDirection, HatSwitchPosition;
+export 'src/devices/engines/pointing_stick_transfer.dart'
+    show PointingStickCurve;
 export 'src/devices/engines/stick_response.dart'
     show DeadZoneShape, StickResponse;
 export 'src/feedback/keyboard_feedback.dart';

@@ -187,10 +187,12 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     final engine = _slot?.engine;
     final showsMenu =
         engine != null && engine.hasContacts && engine.visuals.isRadialMenuOpen;
+    final boundRegion = engine?.region;
     final showsStickPad =
         engine != null &&
         engine.hasContacts &&
-        engine.region is PointingStickRegion;
+        boundRegion is PointingStickRegion &&
+        boundRegion.output is ArrowsPointingStickOutput;
     if ((!showsMenu && !showsStickPad) || !mounted) {
       _removeGestureOverlay();
       return;
@@ -243,7 +245,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
               child: CustomPaint(
                 key: const ValueKey('pointing-stick-overlay'),
                 painter: _StickPadPainter(
-                  direction: visuals.direction,
+                  directions: visuals.directions,
                   surfaceColor: _overlayRegionTheme.backgroundColor,
                   activeColor:
                       _overlayRegionTheme.pressedColor ?? _overlayTextColor,
@@ -320,11 +322,14 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
       JoystickRegion(:final isSelfCentering) when isSelfCentering => const {},
       JoystickRegion() => steps(),
       TriggerRegion() || WheelRegion() => steps(),
-      PointingStickRegion() => {
-        for (final direction in RegionDirection.values)
-          CustomSemanticsAction(label: direction.semanticLabel): () =>
-              tap(direction.binding),
-      },
+      PointingStickRegion(:final output)
+          when output is ArrowsPointingStickOutput =>
+        {
+          for (final direction in RegionDirection.values)
+            CustomSemanticsAction(label: direction.semanticLabel): () =>
+                tap(direction.binding),
+        },
+      PointingStickRegion() => const {},
       DPadRegion(:final centerAction) => {
         for (final direction in RegionDirection.values)
           CustomSemanticsAction(label: direction.semanticLabel): () =>
@@ -922,13 +927,13 @@ class _RadialMenuHintPainter extends CustomPainter {
 /// Paints the arrow pad shown around a held pointing stick.
 class _StickPadPainter extends CustomPainter {
   const _StickPadPainter({
-    required this.direction,
+    required this.directions,
     required this.surfaceColor,
     required this.activeColor,
     required this.idleColor,
   });
 
-  final RegionDirection? direction;
+  final Set<RegionDirection> directions;
   final Color? surfaceColor;
   final Color activeColor;
   final Color idleColor;
@@ -977,14 +982,14 @@ class _StickPadPainter extends CustomPainter {
         ..close();
       canvas.drawPath(
         path,
-        Paint()..color = arrow == direction ? activeColor : idleColor,
+        Paint()..color = directions.contains(arrow) ? activeColor : idleColor,
       );
     }
   }
 
   @override
   bool shouldRepaint(_StickPadPainter oldDelegate) =>
-      oldDelegate.direction != direction ||
+      !setEquals(oldDelegate.directions, directions) ||
       oldDelegate.surfaceColor != surfaceColor ||
       oldDelegate.activeColor != activeColor ||
       oldDelegate.idleColor != idleColor;

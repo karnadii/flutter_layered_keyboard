@@ -11,6 +11,7 @@ import '../devices/emulated_keyboard.dart';
 import '../devices/emulated_mouse.dart';
 import '../devices/emulation_time.dart';
 import '../devices/engines/hat_switch_composer.dart';
+import '../gestures/region_engines/pointing_stick_engine.dart';
 import '../gestures/region_engines/region_engine_host.dart';
 import '../gestures/region_engines/touchpad_engine.dart';
 import '../input/text_target.dart';
@@ -1255,6 +1256,9 @@ class LayeredKeyboardController extends ChangeNotifier {
     if (action is TouchpadClickAction) {
       return [_TouchpadClickInput(_regionEngines)];
     }
+    if (action is MouseButtonAction && action.button == MouseButton.middle) {
+      return [_PointingStickMiddleInput(_regionEngines)];
+    }
     return _explicitDeviceInputs(action);
   }
 
@@ -1539,9 +1543,9 @@ class LayeredKeyboardController extends ChangeNotifier {
                   );
                 }
             }
-          case PointingStickRegion() ||
-              RadialMenuRegion() ||
-              TransparentRegion():
+          case PointingStickRegion(:final output):
+            if (output is MousePointingStickOutput) requireMouse(region);
+          case RadialMenuRegion() || TransparentRegion():
             break;
         }
       }
@@ -1931,6 +1935,47 @@ final class _TouchpadClickInput implements _DeviceInput {
     if (button == null) return;
     _fallbackButton = null;
     source.releaseMouseButton(button);
+  }
+}
+
+/// The middle button, or the pointing stick's on-device scrolling.
+///
+/// With a [PointingStickRegion] in mouse output that scrolls the middle button
+/// on the device, the region's engine takes the press: it turns stick motion
+/// into wheel detents and sends a middle click on release when nothing moved.
+/// Otherwise the plain middle button goes to the host, which may do its own
+/// on-button scrolling.
+final class _PointingStickMiddleInput implements _DeviceInput {
+  _PointingStickMiddleInput(this._engines);
+
+  final RegionEngineHost _engines;
+
+  PointingStickEngine? _engine;
+  bool _isHeld = false;
+
+  @override
+  void press(EmulatedDevices devices, EmulatedInputSource source) {
+    final engine = _engines.pointingStickEngine;
+    if (engine != null && engine.pressMiddle()) {
+      _engine = engine;
+      _isHeld = true;
+      return;
+    }
+    source.pressMouseButton(MouseButton.middle);
+    _isHeld = true;
+  }
+
+  @override
+  void release(EmulatedDevices devices, EmulatedInputSource source) {
+    if (!_isHeld) return;
+    _isHeld = false;
+    final engine = _engine;
+    _engine = null;
+    if (engine != null) {
+      engine.releaseMiddle();
+      return;
+    }
+    source.releaseMouseButton(MouseButton.middle);
   }
 }
 
