@@ -4,6 +4,7 @@ import 'dart:ui' show Rect;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/painting.dart' show Axis;
 
 import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
@@ -29,6 +30,11 @@ class RegionPressVisuals {
     this.highlightedRadialItem = -1,
     this.value = 0,
     this.detentFraction = 0,
+    this.travel = 0,
+    this.fingers = const {},
+    this.stickOrigin,
+    this.isThresholdReached = false,
+    this.edgeScrollAxis,
   });
 
   /// The joystick vector, normalised to the inscribed circle and clamped.
@@ -58,6 +64,24 @@ class RegionPressVisuals {
   /// Where a wheel sits between detents, from -1 to 1.
   final double detentFraction;
 
+  /// How far a wheel has turned since it was bound, in detents.
+  ///
+  /// Unlike [detentFraction] it never wraps, so a drawing can turn without
+  /// jumping at a detent. Positive is up or right.
+  final double travel;
+
+  /// The fingers held on a touchpad, by pointer, in the region's coordinates.
+  final Map<int, Offset> fingers;
+
+  /// Where a floating stick took its centre, in the region's coordinates.
+  final Offset? stickOrigin;
+
+  /// Whether a trigger holds its digital button.
+  final bool isThresholdReached;
+
+  /// The axis the edge of a touchpad scrolls now, or null.
+  final Axis? edgeScrollAxis;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -70,7 +94,12 @@ class RegionPressVisuals {
           other.isRadialMenuOpen == isRadialMenuOpen &&
           other.highlightedRadialItem == highlightedRadialItem &&
           other.value == value &&
-          other.detentFraction == detentFraction;
+          other.detentFraction == detentFraction &&
+          other.travel == travel &&
+          mapEquals(other.fingers, fingers) &&
+          other.stickOrigin == stickOrigin &&
+          other.isThresholdReached == isThresholdReached &&
+          other.edgeScrollAxis == edgeScrollAxis;
 
   @override
   int get hashCode => Object.hash(
@@ -83,6 +112,11 @@ class RegionPressVisuals {
     highlightedRadialItem,
     value,
     detentFraction,
+    travel,
+    Object.hashAllUnordered(fingers.values),
+    stickOrigin,
+    isThresholdReached,
+    edgeScrollAxis,
   );
 }
 

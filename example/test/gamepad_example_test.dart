@@ -78,10 +78,10 @@ void main() {
       contains('triggers: 0.00 / 0.00'),
     );
     final gesture = await tester.startGesture(
-      rect.bottomCenter - const Offset(0, 4),
+      rect.centerLeft + const Offset(4, 0),
     );
     await tester.pump();
-    await gesture.moveTo(rect.topCenter + const Offset(0, 4));
+    await gesture.moveTo(rect.centerRight - const Offset(4, 0));
     await tester.pump();
     expect(
       _readout(tester, 'gamepad-snapshot'),

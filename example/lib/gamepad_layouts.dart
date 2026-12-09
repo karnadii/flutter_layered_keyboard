@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show Axis;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// The four gamepad demo styles.
@@ -97,37 +98,60 @@ PlacedChild _region(
   height: height,
 );
 
-/// A pad with offset sticks: the left stick above the D-pad, the right one
-/// below a diamond of face buttons.
+/// The round D-pad region at ([x], [y]).
+PlacedChild _dpad(double x, double y, {double size = 2.9}) => _region(
+  'dpad',
+  x: x,
+  y: y,
+  width: size,
+  height: size,
+  shape: const KeyShape.ellipse(),
+);
+
+/// Four face buttons in a diamond around ([x], [y]), from the top clockwise.
+List<PlacedChild> _diamond(
+  List<String> ids,
+  double x,
+  double y, {
+  double size = 1.2,
+  double spread = 1.2,
+}) => [
+  _button(ids[0], x - size / 2, y - spread - size / 2, size: size),
+  _button(ids[1], x + spread - size / 2, y - size / 2, size: size),
+  _button(ids[2], x - size / 2, y + spread - size / 2, size: size),
+  _button(ids[3], x - spread - size / 2, y - size / 2, size: size),
+];
+
+/// The analog triggers over the shoulder buttons of a 12 wide pad.
+List<PlacedChild> get _shoulders => [
+  for (final (id, x) in const [('leftTrigger', 0.3), ('rightTrigger', 8.1)])
+    _region(
+      id,
+      x: x,
+      y: 0.1,
+      width: 3.6,
+      height: 1.05,
+      shape: const KeyShape.stadium(),
+    ),
+  _pill('l1', 0.3, 1.3, width: 3.6),
+  _pill('r1', 8.1, 1.3, width: 3.6),
+];
+
+/// A pad with offset sticks: the left stick high and the D-pad low, the face
+/// buttons high and the right stick low.
 final _offsetLayout = KeyboardLayout(
   'offsetSticks',
   CanvasNode(
     width: 12,
-    height: 8,
+    height: 9,
     children: [
-      _pill('l1', 0.4, 0.2, width: 3.2, height: 0.7),
-      _pill('r1', 8.4, 0.2, width: 3.2, height: 0.7),
-      // Face buttons in a diamond on the upper right.
-      _button('y', 9.4, 1.0),
-      _button('x', 8.1, 2.3),
-      _button('b', 10.7, 2.3),
-      _button('a', 9.4, 3.6),
-      // Left stick above the D-pad.
-      _stick('leftStick', 0.6, 1.4),
-      _region('dpad', x: 0.5, y: 4.8, width: 3.0, height: 2.8),
-      // Right stick below the face buttons, a trigger between them.
-      _stick('rightStick', 8.8, 5.0),
-      _region(
-        'rightTrigger',
-        x: 4.4,
-        y: 5.4,
-        width: 3.2,
-        height: 1.6,
-        shape: const KeyShape.roundedRectangle(radius: 0.4),
-      ),
-      // Select and Start between the clusters.
-      _pill('select', 4.9, 3.4),
-      _pill('start', 6.6, 3.4),
+      ..._shoulders,
+      _stick('leftStick', 0.3, 2.4, size: 3.2),
+      ..._diamond(const ['y', 'b', 'a', 'x'], 9.95, 4.05),
+      _pill('select', 4.2, 3.6, width: 1.6, height: 0.75),
+      _pill('start', 6.2, 3.6, width: 1.6, height: 0.75),
+      _dpad(2.4, 5.95),
+      _stick('rightStick', 6.7, 5.95, size: 2.9),
     ],
   ),
 );
@@ -138,117 +162,108 @@ final _symmetricLayout = KeyboardLayout(
   'symmetricSticks',
   CanvasNode(
     width: 12,
-    height: 8,
+    height: 9,
     children: [
-      _pill('l1', 0.4, 0.2, width: 3.2, height: 0.7),
-      _pill('r1', 8.4, 0.2, width: 3.2, height: 0.7),
-      // D-pad upper left.
-      _region('dpad', x: 0.6, y: 1.1, width: 2.8, height: 2.8),
-      // Touchpad across the top middle.
+      ..._shoulders,
+      _dpad(0.3, 2.5, size: 3.1),
       _region(
         'touchpad',
-        x: 3.9,
-        y: 1.1,
-        width: 4.0,
-        height: 2.2,
+        x: 3.8,
+        y: 2.3,
+        width: 4.1,
+        height: 2.5,
         shape: const KeyShape.roundedRectangle(radius: 0.12),
       ),
-      // Numbered face buttons upper right.
-      _button('one', 9.3, 1.1),
-      _button('two', 8.1, 2.4),
-      _button('three', 10.5, 2.4),
-      _button('four', 9.3, 3.7),
-      _pill('select', 4.9, 3.9, width: 1.2, height: 0.7),
-      _pill('start', 6.5, 3.9, width: 1.2, height: 0.7),
-      // Two sticks side by side in the lower middle.
-      _stick('leftStick', 3.2, 5.0, size: 2.6),
-      _stick('rightStick', 6.2, 5.0, size: 2.6),
+      ..._diamond(const ['four', 'three', 'two', 'one'], 9.95, 4.05),
+      _pill('select', 4.1, 5, width: 1.6, height: 0.7),
+      _pill('start', 6.0, 5, width: 1.6, height: 0.7),
+      _stick('leftStick', 2.8, 6, size: 2.9),
+      _stick('rightStick', 6.2, 6, size: 2.9),
     ],
   ),
 );
 
 /// A wide handheld: a stick over a D-pad on the left, face buttons over a
-/// pointing stick on the right, and an empty screen gap between them.
+/// pointing stick on the right, and the volume wheel between them.
 final _handheldLayout = KeyboardLayout(
   'handheld',
   CanvasNode(
     width: 16,
     height: 8,
     children: [
-      _pill('l1', 1.0, 0.2, width: 3.0, height: 0.8),
-      _pill('r1', 12.0, 0.2, width: 3.0, height: 0.8),
-      // Left side: stick above the D-pad.
-      _stick('leftStick', 1.4, 1.2, size: 2.4),
-      _region('dpad', x: 1.2, y: 3.9, width: 2.8, height: 2.8),
-      // Right side: face buttons above the pointing stick.
-      _button('a', 12.45, 1.2, size: 1.1),
-      _button('b', 11.3, 2.4, size: 1.1),
-      _button('x', 13.6, 2.4, size: 1.1),
-      _button('y', 12.45, 3.6, size: 1.1),
+      _pill('l1', 0.4, 0.2, width: 3.6, height: 0.9),
+      _pill('r1', 12.0, 0.2, width: 3.6, height: 0.9),
+      _stick('leftStick', 0.6, 1.4, size: 3.1),
+      _dpad(0.7, 4.8),
+      ..._diamond(
+        const ['y', 'b', 'a', 'x'],
+        13.8,
+        3.1,
+        size: 1.15,
+        spread: 1.15,
+      ),
       _region(
         'pointingStick',
-        x: 11.6,
-        y: 5.2,
-        width: 3.0,
-        height: 1.8,
-        shape: const KeyShape.roundedRectangle(radius: 0.3),
+        x: 12.7,
+        y: 5.3,
+        width: 2.2,
+        height: 2.2,
+        shape: const KeyShape.ellipse(),
       ),
-      // The screen gap holds the volume wheel.
       _region(
         'volume',
-        x: 5.4,
-        y: 1.4,
+        x: 7.1,
+        y: 1.3,
         width: 1.8,
-        height: 4.2,
-        shape: const KeyShape.roundedRectangle(radius: 0.5),
+        height: 4.4,
+        shape: const KeyShape.stadium(),
       ),
-      _pill('select', 7.0, 6.4, width: 1.2, height: 0.7),
-      _pill('start', 8.6, 6.4, width: 1.2, height: 0.7),
+      _pill('select', 5.9, 6.4, width: 1.9, height: 0.9),
+      _pill('start', 8.2, 6.4, width: 1.9, height: 0.9),
     ],
   ),
 );
 
-/// Twin touchpads: small sticks above two touchpads, a D-pad and face buttons
-/// at the top, and a radial edit menu between the sticks.
+/// Twin touchpads: a D-pad and face buttons at the top, two small sticks, and
+/// a radial edit menu above two large touchpads.
 final _twinTouchpadLayout = KeyboardLayout(
   'twinTouchpads',
   CanvasNode(
     width: 12,
-    height: 8,
+    height: 9,
     children: [
-      // D-pad upper left and face buttons upper right.
-      _region('dpad', x: 0.6, y: 0.6, width: 2.4, height: 2.4),
-      _button('y', 8.9, 0.4, size: 1.1),
-      _button('x', 7.9, 1.5, size: 1.1),
-      _button('b', 10.0, 1.5, size: 1.1),
-      _button('a', 8.9, 2.6, size: 1.1),
-      // Small sticks above the touchpads.
-      _stick('leftStick', 1.8, 3.4, size: 1.8),
-      _stick('rightStick', 7.8, 3.9, size: 1.8),
-      // Edit menu between the sticks.
+      _dpad(0.3, 0.2),
+      ..._diamond(
+        const ['y', 'b', 'a', 'x'],
+        10.1,
+        1.9,
+        size: 1.1,
+        spread: 1.1,
+      ),
       _region(
         'radial',
-        x: 5.3,
-        y: 2.8,
-        width: 1.4,
-        height: 1.8,
-        shape: const KeyShape.roundedRectangle(radius: 0.2),
+        x: 5,
+        y: 0.5,
+        width: 2,
+        height: 2,
+        shape: const KeyShape.ellipse(),
       ),
-      // Twin touchpads in the lower half.
+      _stick('leftStick', 3.4, 2.9, size: 2.3),
+      _stick('rightStick', 6.3, 2.9, size: 2.3),
       _region(
         'leftTouchpad',
-        x: 0.6,
-        y: 5.6,
-        width: 4.8,
-        height: 1.9,
+        x: 0.2,
+        y: 5.5,
+        width: 5.6,
+        height: 3.4,
         shape: const KeyShape.roundedRectangle(radius: 0.12),
       ),
       _region(
         'rightTouchpad',
-        x: 6.6,
-        y: 5.8,
-        width: 4.8,
-        height: 1.8,
+        x: 6.2,
+        y: 5.5,
+        width: 5.6,
+        height: 3.4,
         shape: const KeyShape.roundedRectangle(radius: 0.12),
       ),
     ],
@@ -268,23 +283,43 @@ Map<String, KeyBinding> get _padKeys => {
 };
 
 /// A Select pill.
-KeyBinding get _select =>
-    _buttonKey(GamepadButton.select, 'SELECT').copyWith(role: KeyRole.primary);
+KeyBinding get _select => _buttonKey(GamepadButton.select, 'SEL');
 
 /// A Start pill.
-KeyBinding get _start =>
-    _buttonKey(GamepadButton.start, 'START').copyWith(role: KeyRole.primary);
+KeyBinding get _start => _buttonKey(GamepadButton.start, 'START');
 
 /// A shoulder pill.
 KeyBinding get _l1 => _buttonKey(GamepadButton.leftShoulder, 'L1');
 KeyBinding get _r1 => _buttonKey(GamepadButton.rightShoulder, 'R1');
 
-/// A hat D-pad with a south-button centre.
-const _hatDPad = DPadRegion(
+/// A four-way hat D-pad, drawn as a cross.
+const _hatCross = DPadRegion(
   output: DPadOutput.hat(),
-  centerAction: KeyboardAction.gamepadButton(GamepadButton.south),
   semanticLabel: 'Direction pad',
 );
+
+/// An eight-way hat D-pad, drawn as a disc.
+const _hatDisc = DPadRegion(
+  directions: 8,
+  output: DPadOutput.hat(),
+  semanticLabel: 'Direction pad',
+);
+
+/// The two analog triggers, which slide sideways along the top edge.
+const _triggers = <String, KeyboardRegion>{
+  'leftTrigger': TriggerRegion(
+    target: TriggerTarget.left(),
+    axis: Axis.horizontal,
+    label: 'LT',
+    semanticLabel: 'Left trigger',
+  ),
+  'rightTrigger': TriggerRegion(
+    target: TriggerTarget.right(),
+    axis: Axis.horizontal,
+    label: 'RT',
+    semanticLabel: 'Right trigger',
+  ),
+};
 
 /// Builds a one-layer keymap for [style] and [layout].
 KeyboardKeymap _keymap(
@@ -315,17 +350,16 @@ final _offsetKeymap = _keymap(
   regions: {
     'leftStick': const JoystickRegion(
       output: StickOutput.leftStick(),
+      label: 'L',
       semanticLabel: 'Left stick',
     ),
     'rightStick': const JoystickRegion(
       output: StickOutput.rightStick(),
+      label: 'R',
       semanticLabel: 'Right stick',
     ),
-    'dpad': _hatDPad,
-    'rightTrigger': const TriggerRegion(
-      target: TriggerTarget.right(),
-      semanticLabel: 'Right trigger',
-    ),
+    'dpad': _hatCross,
+    ..._triggers,
   },
 );
 
@@ -343,14 +377,17 @@ final _symmetricKeymap = _keymap(
     'start': _start,
   },
   regions: {
-    'dpad': _hatDPad,
+    'dpad': _hatDisc,
+    ..._triggers,
     'touchpad': const TouchpadRegion(semanticLabel: 'Touch pad'),
     'leftStick': const JoystickRegion(
       output: StickOutput.leftStick(),
+      label: 'L',
       semanticLabel: 'Left stick',
     ),
     'rightStick': const JoystickRegion(
       output: StickOutput.rightStick(),
+      label: 'R',
       semanticLabel: 'Right stick',
     ),
   },
@@ -363,9 +400,10 @@ final _handheldKeymap = _keymap(
   regions: {
     'leftStick': const JoystickRegion(
       output: StickOutput.leftStick(),
+      label: 'L',
       semanticLabel: 'Left stick',
     ),
-    'dpad': _hatDPad,
+    'dpad': _hatCross,
     'pointingStick': const PointingStickRegion(semanticLabel: 'Pointing stick'),
     'volume': const WheelRegion(
       output: WheelOutput.actions(
@@ -382,13 +420,15 @@ final _twinTouchpadKeymap = _keymap(
   _twinTouchpadLayout,
   keys: _padKeys,
   regions: {
-    'dpad': _hatDPad,
+    'dpad': _hatDisc,
     'leftStick': const JoystickRegion(
       output: StickOutput.leftStick(),
+      label: 'L',
       semanticLabel: 'Left stick',
     ),
     'rightStick': const JoystickRegion(
       output: StickOutput.rightStick(),
+      label: 'R',
       semanticLabel: 'Right stick',
     ),
     'leftTouchpad': const TouchpadRegion(semanticLabel: 'Left touchpad'),

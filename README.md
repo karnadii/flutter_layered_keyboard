@@ -1220,8 +1220,34 @@ A mouse-mode touchpad offers click and right click to screen readers; a
 non-centering joystick, a trigger and a wheel offer increase and decrease; an
 arrows pointing stick and a D-pad offer the four directions, and the D-pad also
 its centre action; a radial menu offers each of its items. Triggers, wheels and
-non-centering sticks announce their value. Region surfaces are styled by
-`KeyboardRegionTheme`.
+non-centering sticks announce their value.
+
+#### Look and feel
+
+Each region draws a control that follows the finger: a stick's cap leans in its
+well, a D-pad tips towards the pressed side, a trigger's grip fills its track, a
+wheel turns with the finger and rests in a detent, and a touchpad lights up
+around every finger. They settle with a short animation after the lift, or at
+once when the system asks for reduced motion.
+
+`KeyboardTheme.region` styles them. Without it, the colours come from the key
+theme, with the primary key's colour as the accent:
+
+```dart
+KeyboardThemes.gboardDark.copyWith(
+  region: const KeyboardRegionTheme(
+    accentColor: Color(0xFFFF7043),
+    controlColor: Color(0xFF5F6368),
+  ),
+)
+```
+
+`JoystickRegion.label` and `TriggerRegion.label` draw a short text on the
+control, such as `L` or `LT`.
+
+A D-pad or hat direction, a trigger's digital button and a touchpad tap give the
+`press` feedback, a wheel detent gives `wheelDetent`, and a stick or a trigger
+without a button gives `limit` at the end of its travel.
 
 ## Haptics and sound
 

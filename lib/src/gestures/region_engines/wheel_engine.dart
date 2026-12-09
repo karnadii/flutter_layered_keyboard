@@ -19,6 +19,9 @@ final class WheelEngine extends RegionEngine {
   WheelDetents? _detents;
   int? _primaryPointer;
 
+  /// The turn of the wheel in detents, which a later touch carries on from.
+  double _travel = 0;
+
   WheelRegion get _region => switch (region) {
     WheelRegion region => region,
     _ => const WheelRegion(),
@@ -43,6 +46,7 @@ final class WheelEngine extends RegionEngine {
     };
     if (travel == 0) return;
     final step = detents.add(travel);
+    _travel += step.detents;
     _handleStep(step.detents, step.crossed);
   }
 
@@ -87,15 +91,21 @@ final class WheelEngine extends RegionEngine {
   void _emitDetent(int direction) {
     _applyOutput(direction.toDouble(), direction);
     environment.feedback.perform(KeyboardFeedbackType.wheelDetent);
+    _travel += direction;
+    notifyListeners();
   }
 
   @override
   void onSequenceEnd() {
+    // A wheel rests in a detent, never between two.
+    _travel = _travel.roundToDouble();
     _detents = null;
     _primaryPointer = null;
   }
 
   @override
-  RegionPressVisuals get visuals =>
-      RegionPressVisuals(detentFraction: _detents?.fraction ?? 0);
+  RegionPressVisuals get visuals => RegionPressVisuals(
+    detentFraction: _detents?.fraction ?? 0,
+    travel: _travel,
+  );
 }

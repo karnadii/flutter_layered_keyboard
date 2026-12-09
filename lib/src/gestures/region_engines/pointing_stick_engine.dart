@@ -45,6 +45,9 @@ final class PointingStickEngine extends RegionEngine {
   /// The longest touch that still counts as a press-to-select tap.
   static const Duration _pressToSelectWindow = Duration(milliseconds: 200);
 
+  /// The finger travel that leans the nub all the way, at scale 1.
+  static const double _fullLeanPixels = 36;
+
   NegativeInertiaFilter _inertia = NegativeInertiaFilter();
 
   Offset? _downPosition;
@@ -535,7 +538,19 @@ final class PointingStickEngine extends RegionEngine {
     direction: _direction,
     directions: _directions,
     downPosition: _downPosition,
+    vector: _lean,
   );
+
+  /// How far the nub leans towards the finger, up to a length of 1.
+  Offset get _lean {
+    final down = _downPosition;
+    final position = _pointerPosition;
+    if (down == null || position == null) return Offset.zero;
+    final lean =
+        (position - down) / (_fullLeanPixels * environment.scaleFactor);
+    final length = lean.distance;
+    return length > 1 ? lean / length : lean;
+  }
 }
 
 /// An [EmulationTimer] around a plain [Timer], for a keyboard without devices.

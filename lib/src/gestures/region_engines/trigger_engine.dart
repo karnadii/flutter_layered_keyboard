@@ -2,6 +2,7 @@ import 'package:flutter/painting.dart' show Axis;
 
 import '../../devices/emulation_time.dart';
 import '../../devices/engines/trigger_threshold.dart';
+import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_region.dart';
 import 'region_contact.dart';
 import 'region_engine.dart';
@@ -66,6 +67,9 @@ final class TriggerEngine extends RegionEngine {
     _value = value;
     _applyTarget();
     _updateDigital();
+    if (_value == 1 && _region.digitalButton == null) {
+      environment.feedback.perform(KeyboardFeedbackType.limit);
+    }
   }
 
   void _applyTarget() {
@@ -96,6 +100,9 @@ final class TriggerEngine extends RegionEngine {
     if (pressed == _isDigitalPressed) return;
     _isDigitalPressed = pressed;
     final source = controller.deviceSource;
+    environment.feedback.perform(
+      pressed ? KeyboardFeedbackType.press : KeyboardFeedbackType.release,
+    );
     if (pressed) {
       source?.pressGamepadButton(button);
     } else {
@@ -182,5 +189,6 @@ final class TriggerEngine extends RegionEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(value: _value);
+  RegionPressVisuals get visuals =>
+      RegionPressVisuals(value: _value, isThresholdReached: _isDigitalPressed);
 }

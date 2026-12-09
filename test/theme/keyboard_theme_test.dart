@@ -290,6 +290,43 @@ void main() {
       borderRadius: BorderRadius.all(Radius.circular(6)),
     );
 
+    test('the control colours take part in copyWith, equality and lerp', () {
+      const other = KeyboardRegionTheme(
+        accentColor: Color(0xFF100000),
+        onAccentColor: Color(0xFF200000),
+        controlColor: Color(0xFF300000),
+        trackColor: Color(0xFF400000),
+        markColor: Color(0xFF500000),
+      );
+      final copy = const KeyboardRegionTheme().copyWith(
+        accentColor: other.accentColor,
+        onAccentColor: other.onAccentColor,
+        controlColor: other.controlColor,
+        trackColor: other.trackColor,
+        markColor: other.markColor,
+      );
+      expect(copy, other);
+      expect(copy.hashCode, other.hashCode);
+      expect(copy, isNot(const KeyboardRegionTheme()));
+      final end = KeyboardRegionTheme.lerp(base, other, 1);
+      expect(end.accentColor, other.accentColor);
+      expect(end.markColor, other.markColor);
+    });
+
+    test('the resolved accent is the primary key colour', () {
+      const theme = KeyboardThemes.gboardLight;
+      expect(theme.effectiveRegion.accentColor, theme.primaryKeyColor);
+      expect(theme.effectiveRegion.onAccentColor, theme.primaryKeyTextColor);
+    });
+
+    test('a raised control stands out from the plate in a dark theme', () {
+      final region = KeyboardThemes.gboardDark.effectiveRegion;
+      expect(
+        region.controlColor!.computeLuminance(),
+        greaterThan(region.backgroundColor!.computeLuminance()),
+      );
+    });
+
     test('copyWith replaces only the given fields', () {
       final copy = base.copyWith(pressedColor: const Color(0xFF404040));
       expect(copy.backgroundColor, base.backgroundColor);

@@ -9,8 +9,8 @@ import 'radial_menu_geometry.dart';
 /// The arc of actions shown above the keys while a radial menu is open.
 ///
 /// It lives in the app's overlay and ignores pointers: the finger keeps
-/// driving the menu through the region below. The highlighted item is drawn
-/// with the popup highlight, the rest with the region's surface colour.
+/// driving the menu through the region below. The highlighted item grows and
+/// takes the region's accent colour, the rest the popup's surface colour.
 @internal
 class RadialMenuPopup extends StatelessWidget {
   /// Creates the arc of [items] at [geometry].
@@ -22,6 +22,7 @@ class RadialMenuPopup extends StatelessWidget {
     required this.regionTheme,
     required this.popupTheme,
     required this.textColor,
+    required this.labelStyle,
     required this.scaleFactor,
     required this.origin,
   });
@@ -44,6 +45,9 @@ class RadialMenuPopup extends StatelessWidget {
   /// The keyboard's text colour, the last fallback.
   final Color textColor;
 
+  /// The style of the labels, without a colour or size.
+  final TextStyle labelStyle;
+
   /// How much the keyboard is scaled.
   final double scaleFactor;
 
@@ -52,65 +56,81 @@ class RadialMenuPopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     final textScaler = MediaQuery.textScalerOf(context);
-    final duration = disableAnimations
-        ? Duration.zero
-        : const Duration(milliseconds: 150);
-    final background = regionTheme.backgroundColor ?? const Color(0xFF000000);
+    final background =
+        popupTheme.backgroundColor ??
+        regionTheme.backgroundColor ??
+        const Color(0xFF000000);
     final highlight =
-        popupTheme.highlightColor ?? regionTheme.pressedColor ?? textColor;
-    final highlightText = popupTheme.highlightTextColor ?? textColor;
+        regionTheme.accentColor ?? popupTheme.highlightColor ?? textColor;
+    final highlightText =
+        regionTheme.onAccentColor ?? popupTheme.highlightTextColor ?? textColor;
     final idleText = popupTheme.textColor ?? textColor;
     final centre = geometry.downPosition - origin;
+    final hubRadius = 9 * scaleFactor;
 
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: duration,
-      curve: Curves.easeOutCubic,
-      builder: (context, t, _) {
-        final scale = disableAnimations ? 1.0 : 0.85 + 0.15 * t;
-        return Stack(
-          children: [
-            Positioned(
-              left: centre.dx - 5 * scaleFactor,
-              top: centre.dy - 5 * scaleFactor,
-              width: 10 * scaleFactor,
-              height: 10 * scaleFactor,
-              child: Opacity(
-                opacity: t,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: highlight.withValues(alpha: 0.5),
-                    shape: BoxShape.circle,
-                  ),
+      tween: Tween<double>(begin: reducedMotion ? 1 : 0, end: 1),
+      duration: reducedMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      builder: (context, t, _) => Stack(
+        children: [
+          Positioned.fromRect(
+            rect: Rect.fromCircle(center: centre, radius: hubRadius),
+            child: Opacity(
+              opacity: t,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: highlight.withValues(alpha: 0.35),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: highlight, width: 2 * scaleFactor),
                 ),
               ),
             ),
-            for (var i = 0; i < items.length; i++)
-              Positioned.fromRect(
-                rect: geometry.rectOf(i).shift(-origin),
-                child: Opacity(
-                  opacity: t,
-                  child: Transform.scale(
-                    scale: scale,
-                    child: _RadialMenuCell(
-                      key: LayeredKeyboardWidgetKeys.radialMenuItem(i),
-                      item: items[i],
-                      isHighlighted: i == highlightedIndex,
-                      background: background,
-                      highlight: highlight,
-                      idleText: idleText,
-                      highlightText: highlightText,
-                      scaleFactor: scaleFactor,
-                      textScaler: textScaler,
-                    ),
-                  ),
-                ),
+          ),
+          for (var i = 0; i < items.length; i++)
+            _buildItem(
+              i,
+              t,
+              centre,
+              _RadialMenuCell(
+                key: LayeredKeyboardWidgetKeys.radialMenuItem(i),
+                item: items[i],
+                isHighlighted: i == highlightedIndex,
+                background: background,
+                highlight: highlight,
+                idleText: idleText,
+                highlightText: highlightText,
+                scaleFactor: scaleFactor,
+                labelStyle: labelStyle,
+                textScaler: textScaler,
+                reducedMotion: reducedMotion,
               ),
-          ],
-        );
-      },
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// Places [cell] on its way from the finger to its spot on the arc.
+  ///
+  /// Each item leaves a moment after the one before, so the arc fans open.
+  Widget _buildItem(int index, double t, Offset centre, Widget cell) {
+    final delay = items.length < 2 ? 0.0 : 0.35 * index / (items.length - 1);
+    final own = ((t - delay) / (1 - 0.35)).clamp(0.0, 1.0);
+    final travelled = Curves.easeOutBack.transform(own);
+    final rect = geometry.rectOf(index).shift(-origin);
+    return Positioned.fromRect(
+      rect: rect,
+      child: Opacity(
+        opacity: Curves.easeOut.transform(own),
+        child: Transform.translate(
+          offset: (centre - rect.center) * 0.6 * (1 - travelled),
+          child: Transform.scale(scale: 0.5 + 0.5 * travelled, child: cell),
+        ),
+      ),
     );
   }
 }
@@ -125,8 +145,10 @@ class _RadialMenuCell extends StatelessWidget {
     required this.highlight,
     required this.idleText,
     required this.highlightText,
+    required this.labelStyle,
     required this.scaleFactor,
     required this.textScaler,
+    required this.reducedMotion,
   });
 
   final RadialMenuItem item;
@@ -135,16 +157,21 @@ class _RadialMenuCell extends StatelessWidget {
   final Color highlight;
   final Color idleText;
   final Color highlightText;
+  final TextStyle labelStyle;
   final double scaleFactor;
   final TextScaler textScaler;
+  final bool reducedMotion;
 
   @override
   Widget build(BuildContext context) {
+    final duration = reducedMotion
+        ? Duration.zero
+        : const Duration(milliseconds: 110);
     final color = isHighlighted ? highlightText : idleText;
     final icon = item.icon;
     final Widget content;
     if (icon != null) {
-      content = Icon(icon, size: 20 * scaleFactor, color: color);
+      content = Icon(icon, size: 22 * scaleFactor, color: color);
     } else {
       content = FittedBox(
         fit: BoxFit.scaleDown,
@@ -154,26 +181,31 @@ class _RadialMenuCell extends StatelessWidget {
           // The size is already scaled from the ambient scaler, so the text
           // must not apply it a second time.
           textScaler: TextScaler.noScaling,
-          style: TextStyle(
+          style: labelStyle.copyWith(
             color: color,
             fontSize: textScaler.scale(12 * scaleFactor),
-            fontWeight: isHighlighted ? FontWeight.w600 : FontWeight.w500,
-            height: 1,
-            decoration: TextDecoration.none,
           ),
         ),
       );
     }
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: isHighlighted ? highlight : background.withValues(alpha: 0.92),
-        shape: BoxShape.circle,
-        border: Border.all(
-          color: isHighlighted ? highlight : idleText.withValues(alpha: 0.35),
-        ),
-      ),
-      child: Padding(
+    return AnimatedScale(
+      scale: isHighlighted ? 1.16 : 1,
+      duration: duration,
+      curve: Curves.easeOutBack,
+      child: AnimatedContainer(
+        duration: duration,
         padding: EdgeInsets.all(8 * scaleFactor),
+        decoration: BoxDecoration(
+          color: isHighlighted ? highlight : background.withValues(alpha: 1),
+          shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0x42000000),
+              blurRadius: (isHighlighted ? 10 : 6) * scaleFactor,
+              offset: Offset(0, 2 * scaleFactor),
+            ),
+          ],
+        ),
         child: Center(child: content),
       ),
     );

@@ -29,6 +29,9 @@ enum KeyboardFeedbackType {
 
   /// A wheel turned by one whole detent.
   wheelDetent,
+
+  /// A joystick or an analog trigger reached the end of its travel.
+  limit,
 }
 
 /// Haptics, sounds or other responses to touching the keyboard.
@@ -103,6 +106,7 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
     this.deleteWord = KeyboardHapticType.medium,
     this.backspaceRepeat = KeyboardHapticType.selection,
     this.wheelDetent = KeyboardHapticType.selection,
+    this.limit = KeyboardHapticType.selection,
   });
 
   /// Pulse when a key goes down, and when a key other than Backspace repeats.
@@ -129,6 +133,9 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
   /// Pulse for [KeyboardFeedbackType.wheelDetent].
   final KeyboardHapticType wheelDetent;
 
+  /// Pulse for [KeyboardFeedbackType.limit].
+  final KeyboardHapticType limit;
+
   /// The pulse used for [type] on [key].
   KeyboardHapticType hapticFor(KeyboardFeedbackType type, {KeyBinding? key}) {
     return switch (type) {
@@ -142,6 +149,7 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
       KeyboardFeedbackType.repeat =>
         key?.action is BackspaceAction ? backspaceRepeat : press,
       KeyboardFeedbackType.wheelDetent => wheelDetent,
+      KeyboardFeedbackType.limit => limit,
     };
   }
 
@@ -181,7 +189,8 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
           other.cursorMove == cursorMove &&
           other.deleteWord == deleteWord &&
           other.backspaceRepeat == backspaceRepeat &&
-          other.wheelDetent == wheelDetent;
+          other.wheelDetent == wheelDetent &&
+          other.limit == limit;
 
   @override
   int get hashCode => Object.hash(
@@ -193,5 +202,6 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
     deleteWord,
     backspaceRepeat,
     wheelDetent,
+    limit,
   );
 }

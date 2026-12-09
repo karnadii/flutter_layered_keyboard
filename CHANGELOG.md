@@ -7,6 +7,8 @@
   `hapticFor(type, {KeyBinding? key})`. The key is null for an interaction with
   no key, such as the new `KeyboardFeedbackType.wheelDetent`. Implementations
   and callers must update.
+- `KeyboardFeedbackType` has a new value, `limit`. Exhaustive switches over it
+  must handle it.
 
 ### Added
 
@@ -56,6 +58,17 @@
   with its minimum and maximum, and the contact radius. Regions are validated
   against the controller's devices, styled by `KeyboardRegionTheme`, and
   exposed to screen readers.
+- **Region controls.** Regions draw controls that follow the finger: a stick cap
+  in a well, a one-piece D-pad cross (a disc with eight directions) that tips
+  and lights up, triggers with a sliding grip, a ridged wheel that turns without
+  jumps, a touchpad that lights around each finger and marks its edge and click
+  zones, and a pointing stick that leans. The radial menu fans open and its
+  highlighted item grows. All of it respects reduced motion.
+  `KeyboardRegionTheme` has `accentColor`, `onAccentColor`, `controlColor`,
+  `trackColor` and `markColor`, and `JoystickRegion` and `TriggerRegion` take a
+  `label`. Hat directions, trigger buttons and touchpad taps give feedback, and
+  the new `KeyboardFeedbackType.limit` marks the end of a stick's or trigger's
+  travel.
 - **Gamepad and wheel regions.** `JoystickRegion` shapes its vector with
   `StickResponse` and drives a gamepad stick, auxiliary axes, the hat or the
   arrows through `StickOutput`, with a floating origin and a non-centering
