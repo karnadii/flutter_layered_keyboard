@@ -3,6 +3,7 @@ import 'dart:ui' show Offset;
 
 import '../../devices/emulated_gamepad.dart';
 import '../../devices/engines/hat_switch_composer.dart';
+import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_region.dart';
 import '../region_direction.dart';
 import 'arrow_output.dart';
@@ -28,6 +29,12 @@ final class JoystickEngine extends RegionEngine {
   int? _primaryPointer;
   Set<DPadDirection> _hatHeld = const {};
   ArrowOutput? _arrows;
+
+  /// Whether the stick leans on its rim, which answers once per push.
+  bool _isAtRim = false;
+
+  /// How far the stick must come back before the rim answers again.
+  static const double _rimReturn = 0.9;
 
   JoystickRegion get _region => switch (region) {
     JoystickRegion region => region,
@@ -75,6 +82,21 @@ final class JoystickEngine extends RegionEngine {
     if (vector == _vector) return;
     _vector = vector;
     _applyOutput();
+    _updateRim();
+  }
+
+  void _updateRim() {
+    final tilt = _vector.distance;
+    if (tilt < _rimReturn) _isAtRim = false;
+    if (_isAtRim || tilt < 0.999) return;
+    _isAtRim = true;
+    switch (_region.output) {
+      case LeftStickOutput() || RightStickOutput() || AxesStickOutput():
+        environment.feedback.perform(KeyboardFeedbackType.limit);
+      // These answer each direction instead.
+      case HatStickOutput() || ArrowsStickOutput():
+        break;
+    }
   }
 
   void _applyOutput({bool releaseTransient = false}) {
@@ -130,13 +152,21 @@ final class JoystickEngine extends RegionEngine {
 
   void _updateHat(Set<DPadDirection> wanted) {
     final source = controller.deviceSource;
+    final added = wanted.difference(_hatHeld);
     if (source != null) {
       for (final direction in _hatHeld.difference(wanted)) {
         source.releaseDPad(direction);
       }
-      for (final direction in wanted.difference(_hatHeld)) {
+      for (final direction in added) {
         source.pressDPad(direction);
       }
+    }
+    // A diagonal adds two directions with one push, which answers once.
+    if (added.isNotEmpty) {
+      environment.feedback.perform(
+        KeyboardFeedbackType.press,
+        key: _regionDirection(added.first).binding,
+      );
     }
     _hatHeld = wanted;
   }
@@ -230,5 +260,10 @@ final class JoystickEngine extends RegionEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(vector: _vector);
+  RegionPressVisuals get visuals => RegionPressVisuals(
+    vector: _vector,
+    stickOrigin: hasContacts && _region.origin == StickOrigin.floating
+        ? _origin
+        : null,
+  );
 }

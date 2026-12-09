@@ -490,6 +490,7 @@ final class TouchpadEngine extends RegionEngine {
     if (_heldButton == button) return;
     _releaseHeldButton();
     controller.deviceSource?.pressMouseButton(button);
+    environment.feedback.perform(KeyboardFeedbackType.press);
     _heldButton = button;
   }
 
@@ -733,6 +734,12 @@ final class TouchpadEngine extends RegionEngine {
   }
 
   @override
-  RegionPressVisuals get visuals =>
-      RegionPressVisuals(detentFraction: _scrollY?.fraction ?? 0);
+  RegionPressVisuals get visuals => RegionPressVisuals(
+    detentFraction: _scrollY?.fraction ?? 0,
+    fingers: {
+      for (final contact in contacts.values)
+        contact.pointer: contact.localPosition,
+    },
+    edgeScrollAxis: _edgeAxis,
+  );
 }

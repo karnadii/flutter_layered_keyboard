@@ -1004,6 +1004,7 @@ final class JoystickRegion extends KeyboardRegion {
     this.response = const StickResponse(),
     this.origin = StickOrigin.fixed,
     this.isSelfCentering = true,
+    this.label,
     super.semanticLabel,
     super.layerChange,
   });
@@ -1019,6 +1020,11 @@ final class JoystickRegion extends KeyboardRegion {
 
   /// Whether the value returns to zero when the finger lifts.
   final bool isSelfCentering;
+
+  /// A short text on the thumb cap, such as `L`, or null for none.
+  ///
+  /// Screen readers speak [semanticLabel] instead.
+  final String? label;
 
   @override
   String get defaultSemanticLabel => 'Joystick';
@@ -1037,6 +1043,7 @@ final class JoystickRegion extends KeyboardRegion {
           other.response == response &&
           other.origin == origin &&
           other.isSelfCentering == isSelfCentering &&
+          other.label == label &&
           other.semanticLabel == semanticLabel &&
           other.layerChange == layerChange;
 
@@ -1047,6 +1054,7 @@ final class JoystickRegion extends KeyboardRegion {
     response,
     origin,
     isSelfCentering,
+    label,
     semanticLabel,
     layerChange,
   );
@@ -1055,6 +1063,7 @@ final class JoystickRegion extends KeyboardRegion {
   String toString() =>
       'JoystickRegion(output: $output, response: $response, origin: $origin, '
       'isSelfCentering: $isSelfCentering, layerChange: $layerChange'
+      '${label == null ? '' : ', label: $label'}'
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 
@@ -1584,6 +1593,7 @@ final class TriggerRegion extends KeyboardRegion {
     this.digitalButton,
     this.usesPressure = false,
     this.isSelfCentering = true,
+    this.label,
     super.semanticLabel,
     super.layerChange,
   });
@@ -1608,6 +1618,11 @@ final class TriggerRegion extends KeyboardRegion {
 
   /// Whether the value returns to zero when the finger lifts.
   final bool isSelfCentering;
+
+  /// A short text on the trigger, such as `LT`, or null for none.
+  ///
+  /// Screen readers speak [semanticLabel] instead.
+  final String? label;
 
   @override
   String get defaultSemanticLabel => 'Trigger';
@@ -1638,6 +1653,7 @@ final class TriggerRegion extends KeyboardRegion {
           other.digitalButton == digitalButton &&
           other.usesPressure == usesPressure &&
           other.isSelfCentering == isSelfCentering &&
+          other.label == label &&
           other.semanticLabel == semanticLabel &&
           other.layerChange == layerChange;
 
@@ -1651,6 +1667,7 @@ final class TriggerRegion extends KeyboardRegion {
     digitalButton,
     usesPressure,
     isSelfCentering,
+    label,
     semanticLabel,
     layerChange,
   );
@@ -1661,6 +1678,7 @@ final class TriggerRegion extends KeyboardRegion {
       'digitalThreshold: $digitalThreshold, hysteresis: $hysteresis, '
       'digitalButton: $digitalButton, usesPressure: $usesPressure, '
       'isSelfCentering: $isSelfCentering, layerChange: $layerChange'
+      '${label == null ? '' : ', label: $label'}'
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 

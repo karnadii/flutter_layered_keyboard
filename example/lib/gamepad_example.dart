@@ -4,6 +4,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'gamepad_layouts.dart';
+import 'gamepad_readout.dart';
 
 /// Four gamepad-style demos that drive an emulated gamepad.
 ///
@@ -69,10 +70,7 @@ class _GamepadExampleState extends State<GamepadExample> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final theme = KeyboardTheme.fromSeed(
-      seedColor: colorScheme.primary,
-      brightness: colorScheme.brightness,
-    );
+    final theme = _padTheme(colorScheme);
     return Column(
       children: [
         Padding(
@@ -94,23 +92,34 @@ class _GamepadExampleState extends State<GamepadExample> {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
           child: Column(
             children: [
+              ValueListenableBuilder<EmulatedGamepadState>(
+                valueListenable: _devices.gamepad!.state,
+                builder: (context, state, _) => Column(
+                  spacing: 8,
+                  children: [
+                    GamepadReadout(state: state),
+                    Text(
+                      _snapshotText(state),
+                      key: const Key('gamepad-snapshot'),
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                        // Digits of one width keep the line from jittering.
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 4),
               ValueListenableBuilder<String>(
                 valueListenable: _lastEvent,
                 builder: (context, value, _) => Text(
                   value,
                   key: const Key('gamepad-last-event'),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-              const SizedBox(height: 6),
-              ValueListenableBuilder<EmulatedGamepadState>(
-                valueListenable: _devices.gamepad!.state,
-                builder: (context, state, _) => Text(
-                  _snapshotText(state),
-                  key: const Key('gamepad-snapshot'),
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
             ],
@@ -118,7 +127,7 @@ class _GamepadExampleState extends State<GamepadExample> {
         ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(12),
             child: LayoutBuilder(
               builder: (context, constraints) {
                 final aspectRatio = _style.aspectRatio;
@@ -131,12 +140,15 @@ class _GamepadExampleState extends State<GamepadExample> {
                   child: SizedBox(
                     width: width,
                     height: height,
-                    child: LayeredKeyboard(
-                      controller: _controllerFor(_style),
-                      theme: theme,
-                      width: width,
-                      height: height,
-                      shapeHitPolicy: KeyShapeHitPolicy.nearest,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(24),
+                      child: LayeredKeyboard(
+                        controller: _controllerFor(_style),
+                        theme: theme,
+                        width: width,
+                        height: height,
+                        shapeHitPolicy: KeyShapeHitPolicy.nearest,
+                      ),
                     ),
                   ),
                 );
@@ -147,6 +159,24 @@ class _GamepadExampleState extends State<GamepadExample> {
       ],
     );
   }
+}
+
+/// The seeded keyboard theme, adjusted from typing keys to pad buttons.
+KeyboardTheme _padTheme(ColorScheme colorScheme) {
+  final theme = KeyboardTheme.fromSeed(
+    seedColor: colorScheme.primary,
+    brightness: colorScheme.brightness,
+  );
+  return theme.copyWith(
+    // Equal gaps both ways, or a square slot gives an oval button.
+    horizontalKeySpacing: 4,
+    verticalKeySpacing: 4,
+    keyPadding: const EdgeInsets.all(1),
+    // A thumb covers the button it presses, so the colour must be strong
+    // enough to show around it. The regions keep the quieter one.
+    actionKeyPressedColor: colorScheme.inversePrimary,
+    region: KeyboardRegionTheme(pressedColor: theme.actionKeyPressedColor),
+  );
 }
 
 /// The live gamepad state as two short lines.

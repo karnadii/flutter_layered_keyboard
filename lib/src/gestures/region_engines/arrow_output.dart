@@ -61,12 +61,12 @@ class ArrowOutput {
     for (final direction in added) {
       if (!hold) {
         controller.tapKeyForOutput(direction.binding);
-        feedback.perform(KeyboardFeedbackType.press, key: direction.binding);
       } else if (_typesText) {
         // The device holds the key and the host repeats it; the text side
         // still needs its own tap and repeat.
         controller.tapKey(direction.binding);
       }
+      feedback.perform(KeyboardFeedbackType.press, key: direction.binding);
     }
     if (_current.isNotEmpty && (!hold || _typesText)) _startRepeat(feedback);
   }

@@ -68,9 +68,20 @@ final class DPadEngine extends RegionEngine {
         directions.containsAll(_directions)) {
       return;
     }
+    final enteredCenter = inCenter && !_isCenterPressed;
     _isCenterPressed = inCenter;
     _directions = directions;
     _applyOutput();
+    final center = _centerKey;
+    if (enteredCenter && center != null) {
+      environment.feedback.perform(KeyboardFeedbackType.press, key: center);
+    }
+  }
+
+  KeyBinding? get _centerKey {
+    final action = _region.centerAction;
+    if (action == null) return null;
+    return KeyBinding(action: action, label: action.defaultLabel);
   }
 
   void _applyOutput() {
@@ -78,15 +89,23 @@ final class DPadEngine extends RegionEngine {
       case HatDPadOutput():
         final source = controller.deviceSource;
         final wanted = _directions.map(_dPadDirection).toSet();
+        final added = wanted.difference(_hatHeld);
         if (source != null) {
           for (final direction in _hatHeld.difference(wanted)) {
             source.releaseDPad(direction);
           }
-          for (final direction in wanted.difference(_hatHeld)) {
+          for (final direction in added) {
             source.pressDPad(direction);
           }
         }
         _hatHeld = wanted;
+        // A diagonal adds two directions with one push, which answers once.
+        if (added.isNotEmpty) {
+          environment.feedback.perform(
+            KeyboardFeedbackType.press,
+            key: _regionDirection(added.first).binding,
+          );
+        }
       case ArrowsDPadOutput():
         _arrows?.update(_directions, environment.feedback);
     }
@@ -111,11 +130,10 @@ final class DPadEngine extends RegionEngine {
   @override
   void onPointerUp(RegionContact contact, {required bool isLast}) {
     if (!isLast) return;
-    final action = _region.centerAction;
-    if (_isCenterPressed && action != null) {
-      final key = KeyBinding(action: action, label: action.defaultLabel);
-      controller.tapKeyForOutput(key);
-      environment.feedback.perform(KeyboardFeedbackType.press, key: key);
+    final center = _centerKey;
+    if (_isCenterPressed && center != null) {
+      controller.tapKeyForOutput(center);
+      environment.feedback.perform(KeyboardFeedbackType.release, key: center);
     }
     _directions = const {};
     _isCenterPressed = false;

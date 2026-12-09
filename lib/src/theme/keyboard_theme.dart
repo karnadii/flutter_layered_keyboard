@@ -247,6 +247,11 @@ class KeyboardRegionTheme {
     this.pressedColor,
     this.border,
     this.borderRadius,
+    this.accentColor,
+    this.onAccentColor,
+    this.controlColor,
+    this.trackColor,
+    this.markColor,
   });
 
   /// Background of a resting region.
@@ -270,18 +275,56 @@ class KeyboardRegionTheme {
   /// shape is painted through that shape instead.
   final BorderRadiusGeometry? borderRadius;
 
+  /// Colour of what is active: a lit arm, a fill level, a touched finger.
+  ///
+  /// Defaults to [KeyboardTheme.primaryKeyColor], then
+  /// [KeyboardPopupTheme.highlightColor], then [KeyboardTheme.textColor].
+  final Color? accentColor;
+
+  /// Colour of marks on top of [accentColor].
+  ///
+  /// Defaults to [KeyboardTheme.primaryKeyTextColor], or to black or white,
+  /// whichever reads better on [accentColor].
+  final Color? onAccentColor;
+
+  /// Colour of the raised part a finger moves, such as a stick's cap or the
+  /// cross of a D-pad.
+  ///
+  /// Defaults to [KeyboardTheme.keyColor], lightened in a dark theme.
+  final Color? controlColor;
+
+  /// Colour of the recess a control moves in, such as a stick's well.
+  ///
+  /// Defaults to [backgroundColor], darkened.
+  final Color? trackColor;
+
+  /// Colour of resting marks: arrows, ridges and labels.
+  ///
+  /// Defaults to [KeyboardTheme.textColor] at reduced opacity.
+  final Color? markColor;
+
   /// Creates a copy of this theme with the given fields replaced.
   KeyboardRegionTheme copyWith({
     Color? backgroundColor,
     Color? pressedColor,
     BorderSide? border,
     BorderRadiusGeometry? borderRadius,
+    Color? accentColor,
+    Color? onAccentColor,
+    Color? controlColor,
+    Color? trackColor,
+    Color? markColor,
   }) {
     return KeyboardRegionTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
       pressedColor: pressedColor ?? this.pressedColor,
       border: border ?? this.border,
       borderRadius: borderRadius ?? this.borderRadius,
+      accentColor: accentColor ?? this.accentColor,
+      onAccentColor: onAccentColor ?? this.onAccentColor,
+      controlColor: controlColor ?? this.controlColor,
+      trackColor: trackColor ?? this.trackColor,
+      markColor: markColor ?? this.markColor,
     );
   }
 
@@ -307,6 +350,11 @@ class KeyboardRegionTheme {
         to.borderRadius,
         t,
       ),
+      accentColor: Color.lerp(from.accentColor, to.accentColor, t),
+      onAccentColor: Color.lerp(from.onAccentColor, to.onAccentColor, t),
+      controlColor: Color.lerp(from.controlColor, to.controlColor, t),
+      trackColor: Color.lerp(from.trackColor, to.trackColor, t),
+      markColor: Color.lerp(from.markColor, to.markColor, t),
     );
   }
 
@@ -317,11 +365,25 @@ class KeyboardRegionTheme {
           other.backgroundColor == backgroundColor &&
           other.pressedColor == pressedColor &&
           other.border == border &&
-          other.borderRadius == borderRadius;
+          other.borderRadius == borderRadius &&
+          other.accentColor == accentColor &&
+          other.onAccentColor == onAccentColor &&
+          other.controlColor == controlColor &&
+          other.trackColor == trackColor &&
+          other.markColor == markColor;
 
   @override
-  int get hashCode =>
-      Object.hash(backgroundColor, pressedColor, border, borderRadius);
+  int get hashCode => Object.hash(
+    backgroundColor,
+    pressedColor,
+    border,
+    borderRadius,
+    accentColor,
+    onAccentColor,
+    controlColor,
+    trackColor,
+    markColor,
+  );
 }
 
 /// Theme for the suggestion strip that shares the toolbar slot.
@@ -925,12 +987,52 @@ class KeyboardTheme {
 
   /// [region], with unset colors, outline and radius taken from this theme.
   KeyboardRegionTheme get effectiveRegion {
-    return _regionThemeCache[this] ??= KeyboardRegionTheme(
-      backgroundColor: region?.backgroundColor ?? actionKeyColor ?? keyColor,
+    return _regionThemeCache[this] ??= _resolveRegion();
+  }
+
+  /// A part that stands above [background] catches more light than it.
+  ///
+  /// Light themes have a brighter key for that. Dark ones often have keys as
+  /// dark as the plate, so the part is lifted from the brighter of the two.
+  Color _raisedColor(Color background, bool isDark) {
+    if (!isDark) return keyColor;
+    final brighter = keyColor.computeLuminance() > background.computeLuminance()
+        ? keyColor
+        : background;
+    return Color.lerp(brighter, const Color(0xFFFFFFFF), 0.14)!;
+  }
+
+  KeyboardRegionTheme _resolveRegion() {
+    final background = region?.backgroundColor ?? actionKeyColor ?? keyColor;
+    final accent =
+        region?.accentColor ??
+        primaryKeyColor ??
+        popup?.highlightColor ??
+        textColor;
+    // The primary key's text is chosen for the primary colour only.
+    final onAccent =
+        region?.onAccentColor ??
+        (accent == primaryKeyColor ? primaryKeyTextColor : null) ??
+        (accent.computeLuminance() > 0.4
+            ? const Color(0xFF000000)
+            : const Color(0xFFFFFFFF));
+    final isDark = background.computeLuminance() < 0.2;
+    return KeyboardRegionTheme(
+      backgroundColor: background,
       pressedColor:
           region?.pressedColor ?? actionKeyPressedColor ?? keyPressedColor,
       border: region?.border ?? keyBorder,
       borderRadius: region?.borderRadius ?? keyBorderRadius,
+      accentColor: accent,
+      onAccentColor: onAccent,
+      controlColor: region?.controlColor ?? _raisedColor(background, isDark),
+      trackColor:
+          region?.trackColor ??
+          Color.alphaBlend(
+            const Color(0xFF000000).withValues(alpha: isDark ? 0.34 : 0.09),
+            background,
+          ),
+      markColor: region?.markColor ?? textColor.withValues(alpha: 0.6),
     );
   }
 
