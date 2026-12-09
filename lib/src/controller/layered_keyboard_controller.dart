@@ -2,7 +2,14 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
+import '../devices/emulated_devices.dart';
+import '../devices/emulated_gamepad.dart';
+import '../devices/emulated_keyboard.dart';
+import '../devices/emulated_mouse.dart';
+import '../devices/emulation_time.dart';
+import '../devices/engines/hat_switch_composer.dart';
 import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
@@ -10,6 +17,7 @@ import '../models/key_id.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
+import '../models/keyboard_output.dart';
 import '../models/keyboard_repeat_config.dart';
 import '../models/keyboard_region_event.dart';
 import '../models/layered_keyboard_event.dart';
@@ -28,9 +36,18 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Creates a controller for [keymap].
   ///
   /// [clock] replaces [DateTime.now] for the double-tap timing, for tests.
+  ///
+  /// Pass [devices] to let the keys drive emulated input devices, and
+  /// [output] to choose where text-capable actions go. Without devices,
+  /// [output] must stay [KeyboardOutput.textInput]. [minimumTapDuration] is
+  /// how long a synthetic device tap, such as a chord in a macro, holds its
+  /// keys.
   LayeredKeyboardController({
     required KeyboardKeymap keymap,
     ValueChanged<LayeredKeyboardEvent>? onKeyEvent,
+    EmulatedDevices? devices,
+    KeyboardOutput? output,
+    this.minimumTapDuration = const Duration(milliseconds: 10),
     this._latchModifiers = false,
     this._returnToDefaultLayerOnSpace = false,
     this.shiftLongPressDuration = const Duration(milliseconds: 600),
@@ -40,12 +57,41 @@ class LayeredKeyboardController extends ChangeNotifier {
     DateTime Function()? clock,
   }) : _keymap = keymap,
        _baseLayerName = keymap.defaultLayerName,
-       _clock = clock ?? DateTime.now {
+       _clock = clock ?? DateTime.now,
+       _devices = devices,
+       _output =
+           output ??
+           (devices == null
+               ? KeyboardOutput.textInput
+               : KeyboardOutput.emulatedDevices) {
     keymap.validate();
+    _validateDeviceActions(keymap, devices);
+    _deviceSource = devices?.attach();
+    devices?.keyboard.state.addListener(_onHostLedsChanged);
     if (onKeyEvent != null) {
       addKeyEventListener(onKeyEvent);
     }
   }
+
+  final EmulatedDevices? _devices;
+
+  EmulatedInputSource? _deviceSource;
+
+  KeyboardOutput _output;
+
+  /// How long a synthetic device tap holds its keys.
+  ///
+  /// It applies to chords fired from a macro or an accessibility tap, and to
+  /// the tap of a device hold-tap. A key held by a finger stays held until it
+  /// lifts.
+  final Duration minimumTapDuration;
+
+  /// The device holds of each key press, so a release sends back exactly what
+  /// its press sent.
+  final Map<KeyBinding, List<_DeviceHold>> _deviceHolds = Map.identity();
+
+  /// Timers that release scheduled device taps and macro steps.
+  final List<EmulationTimer> _deviceTimers = [];
 
   KeyboardKeymap _keymap;
 
@@ -258,6 +304,53 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Whether Caps Lock is on.
   bool get isCapsLocked => _isCapsLocked;
 
+  /// The emulated devices this controller drives, or null when it has none.
+  EmulatedDevices? get devices => _devices;
+
+  /// Where text-capable actions go.
+  ///
+  /// It defaults to [KeyboardOutput.textInput] without devices and to
+  /// [KeyboardOutput.emulatedDevices] with them. Setting
+  /// [KeyboardOutput.emulatedDevices] or [KeyboardOutput.both] without devices
+  /// throws a [StateError].
+  KeyboardOutput get output => _output;
+
+  set output(KeyboardOutput value) {
+    if (value != KeyboardOutput.textInput && _devices == null) {
+      throw StateError(
+        'KeyboardOutput.${value.name} needs EmulatedDevices. '
+        'Pass them to the LayeredKeyboardController constructor.',
+      );
+    }
+    if (_output == value) return;
+    _output = value;
+    notifyListeners();
+  }
+
+  /// Whether Caps Lock shows as on.
+  ///
+  /// With a device output and host LEDs known, this is the host's Caps Lock,
+  /// which may differ from the controller's own [isCapsLocked]. Otherwise it
+  /// is the local state.
+  bool get isCapsLockShown {
+    if (_output == KeyboardOutput.textInput) return _isCapsLocked;
+    final hostLeds = _devices?.keyboard.state.value.hostLeds;
+    return hostLeds?.isCapsLock ?? _isCapsLocked;
+  }
+
+  KeyboardLeds? _lastHostLeds;
+
+  void _onHostLedsChanged() {
+    if (_disposed) return;
+    // The keyboard state also changes on every held key; only the host LEDs
+    // matter here.
+    final hostLeds = _devices?.keyboard.state.value.hostLeds;
+    if (hostLeds == _lastHostLeds) return;
+    _lastHostLeds = hostLeds;
+    if (_output == KeyboardOutput.textInput) return;
+    notifyListeners();
+  }
+
   /// Whether characters are typed in capitals, by Shift or Caps Lock.
   bool get isUpperCase => _isCapsLocked || _isShifted;
 
@@ -300,6 +393,16 @@ class LayeredKeyboardController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _devices?.keyboard.state.removeListener(_onHostLedsChanged);
+    for (final timer in _deviceTimers) {
+      timer.cancel();
+    }
+    _deviceTimers.clear();
+    _deviceHolds.clear();
+    // Releases everything this controller still holds on the devices, before
+    // the host goes away.
+    _deviceSource?.detach();
+    _deviceSource = null;
     _pressedKeys
       ..clearForDispose()
       ..dispose();
@@ -561,6 +664,9 @@ class LayeredKeyboardController extends ChangeNotifier {
         break;
       case ShiftAction():
         _shiftFromModifierAction = false;
+        // Emulated output holds the device's Shift: Caps Lock timing and
+        // double-tap belong to the host, not the on-screen key.
+        if (_output == KeyboardOutput.emulatedDevices) break;
         if (_shiftLongPressFired) {
           _shiftLongPressFired = false;
           _shiftLongPressTimer?.cancel();
@@ -641,9 +747,16 @@ class LayeredKeyboardController extends ChangeNotifier {
       case DismissKeyboardAction():
       case OpenPanelAction():
       case ClosePanelAction():
+      case KeyAction():
+      case KeyChordAction():
+      case MouseButtonAction():
+      case GamepadButtonAction():
+      case GamepadDPadAction():
+      case TouchpadClickAction():
         break;
     }
 
+    _handleDeviceTap(key, effectiveAction);
     _syncShiftModifier();
 
     final preEmitIsShifted = _isShifted;
@@ -769,6 +882,40 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Starts [holdAction], the hold part of a [HoldTapAction] key held past its
   /// tapping term.
   void activateHold(KeyBinding key, KeyboardAction holdAction) {
+    if (_disposed) return;
+    if (_isDeviceCapable(holdAction)) {
+      switch (holdAction) {
+        case LayerMomentaryAction(:final layerName):
+          _pushMomentary(key, layerName);
+        case ShiftAction():
+          _heldModifiers[key] = ModifierType.shift;
+          _isShifted = true;
+          _isCapsLocked = false;
+          _syncShiftModifier();
+          notifyListeners();
+        case ModifierAction(:final type):
+          _heldModifiers[key] = type;
+          final changed = _activeModifiers.add(type);
+          if (type == ModifierType.shift) {
+            _isShifted = true;
+            _isCapsLocked = false;
+          }
+          _syncShiftModifier();
+          if (changed || type == ModifierType.shift) notifyListeners();
+        default:
+          break;
+      }
+      final action = holdAction;
+      if (action is MacroSequenceAction) {
+        _playMacroSequence(action.actions);
+      } else {
+        final inputs = _deviceInputsFor(action);
+        if (inputs != null && inputs.isNotEmpty) {
+          _holdDevice(key, _DeviceHold(inputs));
+        }
+      }
+      return;
+    }
     switch (holdAction) {
       case LayerMomentaryAction(:final layerName):
         _pushMomentary(key, layerName);
@@ -803,9 +950,18 @@ class LayeredKeyboardController extends ChangeNotifier {
           _syncShiftModifier();
           notifyListeners();
         }
+      case ShiftAction():
+        if (_removeHeldModifierEntry(key) &&
+            !_heldModifiers.values.contains(ModifierType.shift)) {
+          _isShifted = false;
+          _shiftFromModifierAction = false;
+          _syncShiftModifier();
+          notifyListeners();
+        }
       default:
         break;
     }
+    _releaseLastDeviceHold(key);
   }
 
   bool _removeHeldModifierEntry(KeyBinding key) {
@@ -820,9 +976,10 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Reports that [key] went down.
   ///
-  /// Starts a `&mo` layer and the timer that turns a held Shift into Caps Lock.
-  /// A [HoldTapAction] key waits for [activateHold]. The key is added to
-  /// [pressedKeys] until its release.
+  /// Starts a `&mo` layer and, unless the output is only emulated devices, the
+  /// timer that turns a held
+  /// Shift into Caps Lock. A [HoldTapAction] key waits for [activateHold]. The
+  /// key is added to [pressedKeys] until its release.
   void pressKey(KeyBinding key) {
     if (_disposed) return;
     _pressedKeys.press(key);
@@ -831,7 +988,7 @@ class LayeredKeyboardController extends ChangeNotifier {
       _pushMomentary(key, action.layerName);
     }
 
-    if (action is ShiftAction) {
+    if (action is ShiftAction && _output != KeyboardOutput.emulatedDevices) {
       _shiftLongPressFired = false;
       _shiftLongPressTimer?.cancel();
       _shiftLongPressTimer = Timer(shiftLongPressDuration, () {
@@ -843,6 +1000,8 @@ class LayeredKeyboardController extends ChangeNotifier {
         notifyListeners();
       });
     }
+
+    _pressDevicePart(key, action);
 
     _emitEvent(LayeredKeyboardEventType.keyDown, key);
   }
@@ -867,6 +1026,8 @@ class LayeredKeyboardController extends ChangeNotifier {
       }
     }
 
+    _releaseLastDeviceHold(key);
+
     _emitEvent(LayeredKeyboardEventType.keyUp, key);
   }
 
@@ -877,6 +1038,10 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Reports that the held [key] repeated.
   void repeatKey(KeyBinding key) {
+    if (_output == KeyboardOutput.emulatedDevices &&
+        _isDeviceCapable(key.action)) {
+      return;
+    }
     final resolvedAction = key.resolveTapAction(isShifted: _isShifted);
     String? character;
     if (resolvedAction is CharacterAction) {
@@ -895,12 +1060,358 @@ class LayeredKeyboardController extends ChangeNotifier {
     );
   }
 
+  // Device output.
+
+  /// Whether presses of [key] drive the emulated devices.
+  ///
+  /// It is true when the resolved action is a device action, or when the
+  /// output is not [KeyboardOutput.textInput] and the action maps through the
+  /// fixed structural table.
+  @internal
+  bool isDeviceKey(KeyBinding key) => _isDeviceCapable(key.action);
+
+  /// Whether [action] is a device action, explicit or mapped by the output.
+  @internal
+  bool isDeviceAction(KeyboardAction action) => _isDeviceCapable(action);
+
+  /// Whether [action] is one of the actions that name a device input directly,
+  /// such as `KeyboardAction.key` or `KeyboardAction.mouseButton`.
+  @internal
+  bool isExplicitDeviceAction(KeyboardAction action) =>
+      _isExplicitDeviceAction(action);
+
+  /// Sends [key] as a synthetic device tap for accessibility activation.
+  ///
+  /// A key that is not a device key runs its normal tap instead.
+  @internal
+  void activateDeviceKey(KeyBinding key) {
+    if (_disposed) return;
+    final action = key.action;
+    if (action is HoldTapAction) {
+      if (_isDeviceCapable(action.tap)) {
+        tapDeviceAction(action.tap);
+      } else {
+        tapKey(key);
+      }
+      return;
+    }
+    if (action is MacroSequenceAction) {
+      _playMacroSequence(action.actions);
+      return;
+    }
+    pressKey(key);
+    _scheduleDevice(minimumTapDuration, () => releaseKey(key));
+  }
+
+  /// Sends one tap of [action] through the devices.
+  ///
+  /// A chord holds all its keys for [minimumTapDuration]. A macro sequence
+  /// plays one step after another.
+  @internal
+  void tapDeviceAction(KeyboardAction action) {
+    if (_disposed) return;
+    if (action is MacroSequenceAction) {
+      _playMacroSequence(action.actions);
+      return;
+    }
+    final inputs = _deviceInputsFor(action);
+    if (inputs != null && inputs.isNotEmpty) {
+      _tapDeviceInputs(inputs);
+    } else {
+      _warnIfDropped(action);
+    }
+  }
+
+  void _pressDevicePart(KeyBinding key, KeyboardAction action) {
+    // A hold-tap decides on its timer: nothing is sent on down.
+    if (action is HoldTapAction) return;
+    if (action is MacroSequenceAction) {
+      if (_isDeviceCapable(action)) _playMacroSequence(action.actions);
+      return;
+    }
+    final inputs = _deviceInputsFor(action);
+    if (inputs == null || inputs.isEmpty) return;
+    _holdDevice(key, _DeviceHold(inputs));
+  }
+
+  void _holdDevice(KeyBinding key, _DeviceHold hold) {
+    final devices = _devices;
+    final source = _deviceSource;
+    if (devices == null || source == null) return;
+    hold.press(devices, source);
+    (_deviceHolds[key] ??= []).add(hold);
+  }
+
+  void _releaseLastDeviceHold(KeyBinding key) {
+    final holds = _deviceHolds[key];
+    if (holds == null || holds.isEmpty) return;
+    final hold = holds.removeLast();
+    final devices = _devices;
+    final source = _deviceSource;
+    if (devices != null && source != null) hold.release(devices, source);
+    if (holds.isEmpty) _deviceHolds.remove(key);
+  }
+
+  void _tapDeviceInputs(List<_DeviceInput> inputs) {
+    final devices = _devices;
+    final source = _deviceSource;
+    if (devices == null || source == null) return;
+    final hold = _DeviceHold(inputs)..press(devices, source);
+    _scheduleDevice(minimumTapDuration, () => hold.release(devices, source));
+  }
+
+  void _playMacroSequence(List<KeyboardAction> actions) {
+    final steps = _deviceMacroSteps(actions);
+    if (steps.isEmpty) return;
+    _runMacroStep(steps, 0);
+  }
+
+  List<List<_DeviceInput>> _deviceMacroSteps(List<KeyboardAction> actions) {
+    final steps = <List<_DeviceInput>>[];
+    for (final action in actions) {
+      if (action is MacroSequenceAction) {
+        steps.addAll(_deviceMacroSteps(action.actions));
+        continue;
+      }
+      final inputs = _deviceInputsFor(action);
+      if (inputs != null && inputs.isNotEmpty) {
+        steps.add(inputs);
+      } else {
+        _warnIfDropped(action);
+      }
+    }
+    return steps;
+  }
+
+  void _runMacroStep(List<List<_DeviceInput>> steps, int index) {
+    if (_disposed || index >= steps.length) return;
+    final devices = _devices;
+    final source = _deviceSource;
+    if (devices == null || source == null) return;
+    final hold = _DeviceHold(steps[index])..press(devices, source);
+    _scheduleDevice(minimumTapDuration, () {
+      hold.release(devices, source);
+      _runMacroStep(steps, index + 1);
+    });
+  }
+
+  void _scheduleDevice(Duration delay, void Function() callback) {
+    final scheduler = _devices?.scheduler;
+    if (scheduler == null) {
+      callback();
+      return;
+    }
+    late final EmulationTimer timer;
+    timer = scheduler.schedule(delay, () {
+      _deviceTimers.remove(timer);
+      if (_disposed) return;
+      callback();
+    });
+    _deviceTimers.add(timer);
+  }
+
+  void _handleDeviceTap(KeyBinding key, KeyboardAction action) {
+    _warnIfDropped(action);
+    if (action is MacroSequenceAction) {
+      // A held macro already played on its press, so a tap of the same held
+      // key must not play it twice.
+      if (!_pressedKeys.value.contains(key)) {
+        _playMacroSequence(action.actions);
+      }
+      return;
+    }
+    final inputs = _explicitDeviceInputs(action);
+    if (inputs != null && inputs.isNotEmpty) _tapDeviceInputs(inputs);
+  }
+
+  List<_DeviceInput>? _deviceInputsFor(KeyboardAction action) {
+    final explicit = _explicitDeviceInputs(action);
+    if (explicit != null) return explicit;
+    if (_output == KeyboardOutput.textInput) return null;
+    return _structuralInputsFor(action);
+  }
+
+  static List<_DeviceInput>? _explicitDeviceInputs(KeyboardAction action) =>
+      switch (action) {
+        KeyAction(:final key) => [_KeyInput(key)],
+        KeyChordAction(:final keys) when keys.isNotEmpty => [_ChordInput(keys)],
+        MouseButtonAction(:final button) => [_MouseButtonInput(button)],
+        GamepadButtonAction(:final button) => [_GamepadButtonInput(button)],
+        GamepadDPadAction(:final direction) => [_DPadInput(direction)],
+        TouchpadClickAction() => [const _TouchpadClickInput()],
+        _ => null,
+      };
+
+  /// The fixed table from structural actions to device keys.
+  ///
+  /// The Ctrl chords assume a Windows or Linux host, where Ctrl is the
+  /// shortcut modifier.
+  static List<_DeviceInput>? _structuralInputsFor(KeyboardAction action) {
+    return switch (action) {
+      EnterAction() => [const _KeyInput(PhysicalKeyboardKey.enter)],
+      BackspaceAction() => [const _KeyInput(PhysicalKeyboardKey.backspace)],
+      DeleteWordAction() => [
+        const _ChordInput([
+          PhysicalKeyboardKey.controlLeft,
+          PhysicalKeyboardKey.backspace,
+        ]),
+      ],
+      TabAction() => [const _KeyInput(PhysicalKeyboardKey.tab)],
+      SpaceAction() => [const _KeyInput(PhysicalKeyboardKey.space)],
+      ArrowLeftAction() => [const _KeyInput(PhysicalKeyboardKey.arrowLeft)],
+      ArrowRightAction() => [const _KeyInput(PhysicalKeyboardKey.arrowRight)],
+      ArrowUpAction() => [const _KeyInput(PhysicalKeyboardKey.arrowUp)],
+      ArrowDownAction() => [const _KeyInput(PhysicalKeyboardKey.arrowDown)],
+      HomeAction() => [const _KeyInput(PhysicalKeyboardKey.home)],
+      EndAction() => [const _KeyInput(PhysicalKeyboardKey.end)],
+      PageUpAction() => [const _KeyInput(PhysicalKeyboardKey.pageUp)],
+      PageDownAction() => [const _KeyInput(PhysicalKeyboardKey.pageDown)],
+      CapsLockAction() => [const _KeyInput(PhysicalKeyboardKey.capsLock)],
+      ShiftAction() => [const _KeyInput(PhysicalKeyboardKey.shiftLeft)],
+      ModifierAction(:final type) => [
+        _KeyInput(switch (type) {
+          ModifierType.ctrl => PhysicalKeyboardKey.controlLeft,
+          ModifierType.alt => PhysicalKeyboardKey.altLeft,
+          ModifierType.meta => PhysicalKeyboardKey.metaLeft,
+          ModifierType.shift => PhysicalKeyboardKey.shiftLeft,
+        }),
+      ],
+      SelectAllAction() => [
+        const _ChordInput([
+          PhysicalKeyboardKey.controlLeft,
+          PhysicalKeyboardKey.keyA,
+        ]),
+      ],
+      UndoAction() => [
+        const _ChordInput([
+          PhysicalKeyboardKey.controlLeft,
+          PhysicalKeyboardKey.keyZ,
+        ]),
+      ],
+      RedoAction() => [
+        const _ChordInput([
+          PhysicalKeyboardKey.controlLeft,
+          PhysicalKeyboardKey.keyY,
+        ]),
+      ],
+      _ => null,
+    };
+  }
+
+  bool _isDeviceCapable(KeyboardAction action) {
+    if (_explicitDeviceInputs(action) != null) return true;
+    switch (action) {
+      case HoldTapAction(:final tap, :final hold):
+        return _isDeviceCapable(tap) || _isDeviceCapable(hold);
+      case MacroSequenceAction(:final actions):
+        if (_output != KeyboardOutput.textInput &&
+            actions.any(_isDeviceCapable)) {
+          return true;
+        }
+        return actions.any(_isExplicitDeviceAction);
+      default:
+        return _output != KeyboardOutput.textInput &&
+            _structuralInputsFor(action) != null;
+    }
+  }
+
+  static bool _isExplicitDeviceAction(KeyboardAction action) =>
+      action is KeyAction ||
+      action is KeyChordAction ||
+      action is MouseButtonAction ||
+      action is GamepadButtonAction ||
+      action is GamepadDPadAction ||
+      action is TouchpadClickAction;
+
+  void _warnIfDropped(KeyboardAction action) {
+    if (_output != KeyboardOutput.emulatedDevices) return;
+    final reason = switch (action) {
+      CharacterAction() =>
+        'characters need a text output until a layout bridge exists',
+      MacroAction() => 'text macros need a text output',
+      DismissKeyboardAction() => 'it has no device meaning',
+      ClearAction() => 'it has no device meaning',
+      OpenPanelAction() => 'it has no device meaning',
+      ClosePanelAction() => 'it has no device meaning',
+      _ => null,
+    };
+    if (reason == null) return;
+    debugPrint(
+      'LayeredKeyboard: dropped ${action.runtimeType} from device output: '
+      '$reason.',
+    );
+  }
+
+  /// Validates that every binding's device actions have their device.
+  static void _validateDeviceActions(
+    KeyboardKeymap keymap,
+    EmulatedDevices? devices,
+  ) {
+    void validate(KeyboardAction action) {
+      switch (action) {
+        case HoldTapAction(:final tap, :final hold):
+          validate(tap);
+          validate(hold);
+        case MacroSequenceAction(:final actions):
+          actions.forEach(validate);
+        case KeyAction(:final key):
+          EmulatedDevices.validateKey(key);
+        case KeyChordAction(:final keys):
+          if (keys.isEmpty) {
+            throw ArgumentError.value(
+              keys,
+              'KeyboardAction.keyChord',
+              'needs at least one key',
+            );
+          }
+          keys.forEach(EmulatedDevices.validateKey);
+        case MouseButtonAction():
+          if (devices?.mouse == null) {
+            throw StateError(
+              'KeyboardAction.mouseButton needs a mouse. '
+              'Pass an EmulatedMouseConfig to EmulatedDevices.',
+            );
+          }
+        case GamepadButtonAction():
+        case GamepadDPadAction():
+          if (devices?.gamepad == null) {
+            throw StateError(
+              '${action.runtimeType} needs a gamepad. '
+              'Pass an EmulatedGamepadConfig to EmulatedDevices.',
+            );
+          }
+        case TouchpadClickAction():
+          if (devices?.touchpad == null && devices?.mouse == null) {
+            throw StateError(
+              'KeyboardAction.touchpadClick needs a touchpad, or a mouse to '
+              'click. Pass an EmulatedTouchpadConfig or an '
+              'EmulatedMouseConfig to EmulatedDevices.',
+            );
+          }
+        default:
+          break;
+      }
+    }
+
+    for (final layer in keymap.layers.values) {
+      for (final binding in layer.bindings.values) {
+        validate(binding.action);
+        final shifted = binding.shiftedAction;
+        if (shifted != null) validate(shifted);
+        for (final alternate in binding.alternates) {
+          validate(alternate.action);
+        }
+      }
+    }
+  }
+
   /// The layers being shown. Assigning another keymap resets layers, panels,
   /// Shift, modifiers and focus.
   KeyboardKeymap get keymap => _keymap;
 
   set keymap(KeyboardKeymap value) {
     value.validate();
+    _validateDeviceActions(value, _devices);
     _keymap = value;
     _baseLayerName = value.defaultLayerName;
     _toggledLayers.clear();
@@ -1104,5 +1615,130 @@ class _PressedKeys extends ChangeNotifier
   void clearForDispose() {
     _counts.clear();
     _value = null;
+  }
+}
+
+/// One device input of a press, released exactly as it was sent.
+abstract interface class _DeviceInput {
+  void press(EmulatedDevices devices, EmulatedInputSource source);
+
+  void release(EmulatedDevices devices, EmulatedInputSource source);
+}
+
+final class _KeyInput implements _DeviceInput {
+  const _KeyInput(this.key);
+
+  final PhysicalKeyboardKey key;
+
+  @override
+  void press(EmulatedDevices devices, EmulatedInputSource source) =>
+      source.pressKey(key);
+
+  @override
+  void release(EmulatedDevices devices, EmulatedInputSource source) =>
+      source.releaseKey(key);
+}
+
+final class _ChordInput implements _DeviceInput {
+  const _ChordInput(this.keys);
+
+  final List<PhysicalKeyboardKey> keys;
+
+  @override
+  void press(EmulatedDevices devices, EmulatedInputSource source) {
+    for (final key in keys) {
+      source.pressKey(key);
+    }
+  }
+
+  @override
+  void release(EmulatedDevices devices, EmulatedInputSource source) {
+    for (final key in keys.reversed) {
+      source.releaseKey(key);
+    }
+  }
+}
+
+final class _MouseButtonInput implements _DeviceInput {
+  const _MouseButtonInput(this.button);
+
+  final MouseButton button;
+
+  @override
+  void press(EmulatedDevices devices, EmulatedInputSource source) =>
+      source.pressMouseButton(button);
+
+  @override
+  void release(EmulatedDevices devices, EmulatedInputSource source) =>
+      source.releaseMouseButton(button);
+}
+
+final class _GamepadButtonInput implements _DeviceInput {
+  const _GamepadButtonInput(this.button);
+
+  final GamepadButton button;
+
+  @override
+  void press(EmulatedDevices devices, EmulatedInputSource source) =>
+      source.pressGamepadButton(button);
+
+  @override
+  void release(EmulatedDevices devices, EmulatedInputSource source) =>
+      source.releaseGamepadButton(button);
+}
+
+final class _DPadInput implements _DeviceInput {
+  const _DPadInput(this.direction);
+
+  final DPadDirection direction;
+
+  @override
+  void press(EmulatedDevices devices, EmulatedInputSource source) =>
+      source.pressDPad(direction);
+
+  @override
+  void release(EmulatedDevices devices, EmulatedInputSource source) =>
+      source.releaseDPad(direction);
+}
+
+/// The touchpad button, or the left mouse button when there is no touchpad.
+final class _TouchpadClickInput implements _DeviceInput {
+  const _TouchpadClickInput();
+
+  @override
+  void press(EmulatedDevices devices, EmulatedInputSource source) {
+    if (devices.touchpad != null) {
+      source.setTouchpadButton(true);
+    } else {
+      source.pressMouseButton(MouseButton.left);
+    }
+  }
+
+  @override
+  void release(EmulatedDevices devices, EmulatedInputSource source) {
+    if (devices.touchpad != null) {
+      source.setTouchpadButton(false);
+    } else {
+      source.releaseMouseButton(MouseButton.left);
+    }
+  }
+}
+
+/// The device inputs of one press, in the order they went down.
+final class _DeviceHold {
+  _DeviceHold(this.inputs);
+
+  final List<_DeviceInput> inputs;
+
+  void press(EmulatedDevices devices, EmulatedInputSource source) {
+    for (final input in inputs) {
+      input.press(devices, source);
+    }
+  }
+
+  void release(EmulatedDevices devices, EmulatedInputSource source) {
+    for (final input in inputs.reversed) {
+      input.release(devices, source);
+    }
   }
 }

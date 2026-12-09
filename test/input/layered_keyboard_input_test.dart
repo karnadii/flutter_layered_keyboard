@@ -621,7 +621,7 @@ class _RecordingFeedback implements KeyboardFeedback {
   int pressed = 0;
 
   @override
-  void perform(KeyboardFeedbackType type, KeyBinding key) {
+  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
     if (type == KeyboardFeedbackType.press) pressed++;
   }
 }

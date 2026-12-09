@@ -26,6 +26,9 @@ enum KeyboardFeedbackType {
 
   /// A held key repeated. Sent for every third repeat.
   repeat,
+
+  /// A wheel turned by one whole detent.
+  wheelDetent,
 }
 
 /// Haptics, sounds or other responses to touching the keyboard.
@@ -38,8 +41,8 @@ enum KeyboardFeedbackType {
 ///   const ClickFeedback();
 ///
 ///   @override
-///   void perform(KeyboardFeedbackType type, KeyBinding key) {
-///     const KeyboardHapticFeedback().perform(type, key);
+///   void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
+///     const KeyboardHapticFeedback().perform(type, key: key);
 ///     if (type == KeyboardFeedbackType.press) {
 ///       SystemSound.play(SystemSoundType.click);
 ///     }
@@ -51,14 +54,17 @@ abstract interface class KeyboardFeedback {
   static const KeyboardFeedback none = _NoFeedback();
 
   /// Responds to [type] happening on [key].
-  void perform(KeyboardFeedbackType type, KeyBinding key);
+  ///
+  /// [key] is the key involved, when the interaction comes from one. Some
+  /// types have none, such as a wheel detent.
+  void perform(KeyboardFeedbackType type, {KeyBinding? key});
 }
 
 class _NoFeedback implements KeyboardFeedback {
   const _NoFeedback();
 
   @override
-  void perform(KeyboardFeedbackType type, KeyBinding key) {}
+  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {}
 }
 
 /// The strength of a haptic pulse, matching [HapticFeedback].
@@ -96,6 +102,7 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
     this.cursorMove = KeyboardHapticType.selection,
     this.deleteWord = KeyboardHapticType.medium,
     this.backspaceRepeat = KeyboardHapticType.selection,
+    this.wheelDetent = KeyboardHapticType.selection,
   });
 
   /// Pulse when a key goes down, and when a key other than Backspace repeats.
@@ -119,17 +126,22 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
   /// Pulse while a held Backspace repeats.
   final KeyboardHapticType backspaceRepeat;
 
+  /// Pulse for [KeyboardFeedbackType.wheelDetent].
+  final KeyboardHapticType wheelDetent;
+
   /// The pulse used for [type] on [key].
-  KeyboardHapticType hapticFor(KeyboardFeedbackType type, KeyBinding key) {
+  KeyboardHapticType hapticFor(KeyboardFeedbackType type, {KeyBinding? key}) {
     return switch (type) {
-      KeyboardFeedbackType.press => _isModifier(key) ? modifierPress : press,
+      KeyboardFeedbackType.press =>
+        key != null && _isModifier(key) ? modifierPress : press,
       KeyboardFeedbackType.release => KeyboardHapticType.none,
       KeyboardFeedbackType.longPress => longPress,
       KeyboardFeedbackType.alternateHover => alternateHover,
       KeyboardFeedbackType.cursorMove => cursorMove,
       KeyboardFeedbackType.deleteWord => deleteWord,
       KeyboardFeedbackType.repeat =>
-        key.action is BackspaceAction ? backspaceRepeat : press,
+        key?.action is BackspaceAction ? backspaceRepeat : press,
+      KeyboardFeedbackType.wheelDetent => wheelDetent,
     };
   }
 
@@ -145,8 +157,8 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
   };
 
   @override
-  void perform(KeyboardFeedbackType type, KeyBinding key) {
-    final pulse = switch (hapticFor(type, key)) {
+  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
+    final pulse = switch (hapticFor(type, key: key)) {
       KeyboardHapticType.none => null,
       KeyboardHapticType.light => HapticFeedback.lightImpact,
       KeyboardHapticType.medium => HapticFeedback.mediumImpact,
@@ -168,7 +180,8 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
           other.alternateHover == alternateHover &&
           other.cursorMove == cursorMove &&
           other.deleteWord == deleteWord &&
-          other.backspaceRepeat == backspaceRepeat;
+          other.backspaceRepeat == backspaceRepeat &&
+          other.wheelDetent == wheelDetent;
 
   @override
   int get hashCode => Object.hash(
@@ -179,5 +192,6 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
     cursorMove,
     deleteWord,
     backspaceRepeat,
+    wheelDetent,
   );
 }

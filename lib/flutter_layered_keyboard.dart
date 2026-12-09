@@ -63,6 +63,7 @@ export 'src/models/key_role.dart';
 export 'src/models/keyboard_action.dart';
 export 'src/models/keyboard_keymap.dart';
 export 'src/models/keyboard_layer.dart';
+export 'src/models/keyboard_output.dart';
 export 'src/models/keyboard_panel.dart';
 export 'src/models/keyboard_region.dart';
 export 'src/models/keyboard_region_event.dart';

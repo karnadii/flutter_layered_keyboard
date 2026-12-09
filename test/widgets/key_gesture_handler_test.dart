@@ -992,7 +992,7 @@ void main() {
       expect(
         [
           for (var i = 0; i < feedback.types.length; i++)
-            '${feedback.keys[i].label}:${feedback.types[i].name}',
+            '${feedback.keys[i]!.label}:${feedback.types[i].name}',
         ],
         ['a:press', 'a:release', 'b:press', 'b:release'],
       );

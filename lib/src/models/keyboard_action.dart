@@ -1,5 +1,11 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import '../devices/emulated_gamepad.dart';
+import '../devices/emulated_key.dart';
+import '../devices/emulated_mouse.dart';
+import '../devices/engines/hat_switch_composer.dart';
 
 /// What a key does.
 ///
@@ -152,6 +158,44 @@ sealed class KeyboardAction {
   const factory KeyboardAction.macroSequence(List<KeyboardAction> actions) =
       MacroSequenceAction._;
 
+  /// Presses a physical key while the action is held.
+  ///
+  /// [key] is a HID usage, such as [PhysicalKeyboardKey.keyA] or one of the
+  /// [ConsumerKeys] and [SystemKeys] aliases. The emulated keyboard validates
+  /// it like any key.
+  const factory KeyboardAction.key(PhysicalKeyboardKey key) = KeyAction._;
+
+  /// Presses [keys] together while the action is held.
+  ///
+  /// They go down in list order and up in reverse order, so `[Ctrl, C]` is
+  /// held as Ctrl+C. A tap holds them for the controller's
+  /// `minimumTapDuration`.
+  const factory KeyboardAction.keyChord(List<PhysicalKeyboardKey> keys) =
+      KeyChordAction._;
+
+  /// Presses a mouse button while the action is held.
+  ///
+  /// Needs a mouse in the controller's `EmulatedDevices`.
+  const factory KeyboardAction.mouseButton(MouseButton button) =
+      MouseButtonAction._;
+
+  /// Presses a gamepad button while the action is held.
+  ///
+  /// Needs a gamepad in the controller's `EmulatedDevices`.
+  const factory KeyboardAction.gamepadButton(GamepadButton button) =
+      GamepadButtonAction._;
+
+  /// Presses a D-pad direction while the action is held, feeding the hat.
+  ///
+  /// Needs a gamepad in the controller's `EmulatedDevices`.
+  const factory KeyboardAction.gamepadDPad(DPadDirection direction) =
+      GamepadDPadAction._;
+
+  /// Clicks the touchpad button while the action is held.
+  ///
+  /// With no touchpad but a mouse, it presses the left mouse button instead.
+  const factory KeyboardAction.touchpadClick() = TouchpadClickAction._;
+
   // Actions without fields are equal by type, so that a non-const instance
   // equals the const one. Subclasses with fields override this.
   @override
@@ -206,6 +250,13 @@ sealed class KeyboardAction {
       actions
           .map((a) => a is CharacterAction ? a.value : a.defaultLabel)
           .join(),
+    KeyAction(:final key) => emulatedKeyLabel(key)?.label ?? 'Key',
+    KeyChordAction(:final keys) =>
+      keys.map((key) => emulatedKeyLabel(key)?.label ?? '?').join('+'),
+    MouseButtonAction(:final button) => _mouseButtonLabel(button),
+    GamepadButtonAction(:final button) => _gamepadButtonLabel(button),
+    GamepadDPadAction(:final direction) => _dPadLabel(direction),
+    TouchpadClickAction() => 'Click',
   };
 
   /// The English name screen readers say, such as `Backspace` where
@@ -254,8 +305,57 @@ sealed class KeyboardAction {
           .map((a) => a is CharacterAction ? a.value : a.defaultSemanticLabel)
           .where((s) => s.isNotEmpty)
           .join(' '),
+    KeyAction(:final key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key',
+    KeyChordAction(:final keys) =>
+      keys
+          .map((key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key')
+          .join(' plus '),
+    MouseButtonAction(:final button) => switch (button) {
+      MouseButton.left => 'Left click',
+      MouseButton.right => 'Right click',
+      MouseButton.middle => 'Middle click',
+      MouseButton.back => 'Back button',
+      MouseButton.forward => 'Forward button',
+    },
+    GamepadButtonAction(:final button) =>
+      'Gamepad ${_gamepadButtonLabel(button)}',
+    GamepadDPadAction(:final direction) => 'D-pad ${direction.name}',
+    TouchpadClickAction() => 'Touchpad click',
   };
 }
+
+String _mouseButtonLabel(MouseButton button) => switch (button) {
+  MouseButton.left => 'L Click',
+  MouseButton.right => 'R Click',
+  MouseButton.middle => 'M Click',
+  MouseButton.back => 'Back',
+  MouseButton.forward => 'Forward',
+};
+
+String _gamepadButtonLabel(GamepadButton button) => switch (button) {
+  GamepadButton.south => 'South',
+  GamepadButton.east => 'East',
+  GamepadButton.west => 'West',
+  GamepadButton.north => 'North',
+  GamepadButton.leftShoulder => 'L1',
+  GamepadButton.rightShoulder => 'R1',
+  GamepadButton.leftStickPress => 'L3',
+  GamepadButton.rightStickPress => 'R3',
+  GamepadButton.select => 'Select',
+  GamepadButton.start => 'Start',
+  GamepadButton.home => 'Home',
+  GamepadButton.misc1 => 'M1',
+  GamepadButton.misc2 => 'M2',
+  GamepadButton.misc3 => 'M3',
+  GamepadButton.misc4 => 'M4',
+};
+
+String _dPadLabel(DPadDirection direction) => switch (direction) {
+  DPadDirection.up => '↑',
+  DPadDirection.down => '↓',
+  DPadDirection.left => '←',
+  DPadDirection.right => '→',
+};
 
 /// Inserts a character string.
 @immutable
@@ -608,4 +708,95 @@ final class MacroSequenceAction extends KeyboardAction {
 
   @override
   int get hashCode => const ListEquality<KeyboardAction>().hash(actions);
+}
+
+/// Presses a physical key while held.
+@immutable
+final class KeyAction extends KeyboardAction {
+  const KeyAction._(this.key);
+
+  /// The HID usage to press.
+  final PhysicalKeyboardKey key;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is KeyAction && other.key == key;
+
+  @override
+  int get hashCode => key.hashCode;
+}
+
+/// Presses several keys together while held.
+@immutable
+final class KeyChordAction extends KeyboardAction {
+  const KeyChordAction._(this.keys);
+
+  /// The keys, pressed in order and released in reverse.
+  final List<PhysicalKeyboardKey> keys;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyChordAction &&
+          const ListEquality<PhysicalKeyboardKey>().equals(other.keys, keys);
+
+  @override
+  int get hashCode => const ListEquality<PhysicalKeyboardKey>().hash(keys);
+}
+
+/// Presses a mouse button while held.
+@immutable
+final class MouseButtonAction extends KeyboardAction {
+  const MouseButtonAction._(this.button);
+
+  /// The button to press.
+  final MouseButton button;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MouseButtonAction && other.button == button;
+
+  @override
+  int get hashCode => button.hashCode;
+}
+
+/// Presses a gamepad button while held.
+@immutable
+final class GamepadButtonAction extends KeyboardAction {
+  const GamepadButtonAction._(this.button);
+
+  /// The button to press.
+  final GamepadButton button;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GamepadButtonAction && other.button == button;
+
+  @override
+  int get hashCode => button.hashCode;
+}
+
+/// Presses a D-pad direction while held.
+@immutable
+final class GamepadDPadAction extends KeyboardAction {
+  const GamepadDPadAction._(this.direction);
+
+  /// The cardinal to press.
+  final DPadDirection direction;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GamepadDPadAction && other.direction == direction;
+
+  @override
+  int get hashCode => direction.hashCode;
+}
+
+/// Clicks the touchpad button while held, or the left mouse button.
+@immutable
+final class TouchpadClickAction extends KeyboardAction {
+  const TouchpadClickAction._();
 }

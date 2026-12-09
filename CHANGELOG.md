@@ -1,7 +1,28 @@
 ## Unreleased
 
+### Breaking
+
+- `KeyboardFeedback.perform` takes its key as a named argument:
+  `perform(type, {KeyBinding? key})`. The key is null for an interaction with
+  no key, such as the new `KeyboardFeedbackType.wheelDetent`. Implementations
+  and callers must update.
+
 ### Added
 
+- Device keys. `LayeredKeyboardController` drives `EmulatedDevices` directly:
+  pass `devices` and optionally `output` (`KeyboardOutput.textInput`,
+  `.emulatedDevices` or `.both`). New `KeyboardAction`s press real inputs:
+  `key`, `keyChord`, `mouseButton`, `gamepadButton`, `gamepadDPad` and
+  `touchpadClick`. A fixed table maps enter, backspace, tab, space, the
+  arrows, home, end, page up and down, Caps Lock, Shift and modifiers to
+  device keys, and select all, undo and redo to Ctrl chords (assuming a
+  Windows or Linux host). Device keys press on pointer down and release on
+  pointer up, with no drag-off cancel, repeat, long press or press preview;
+  each press records what it sent so the release is exact across layer,
+  Shift and output changes. Hold-tap, macros, chords and semantics taps hold
+  for `minimumTapDuration`. Host Caps Lock LEDs drive the indicators through
+  `isCapsLockShown`, and the keyboard releases everything held when the app
+  goes inactive, hidden or paused.
 - Emulated devices (core). `EmulatedDevices` models a keyboard, mouse, gamepad
   and multi-touch touchpad as real hardware, fed by attached
   `EmulatedInputSource`s with per-source press reference counting and analog

@@ -139,7 +139,7 @@ void _performFeedback(
   KeyboardFeedbackType type,
   KeyBinding key,
 ) {
-  session.feedback.perform(type, key);
+  session.feedback.perform(type, key: key);
 }
 
 /// Movement, taps and two-finger scrolling of a trackpad.

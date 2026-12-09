@@ -1031,6 +1031,53 @@ colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.
 
+## Emulated devices
+
+Keys can drive emulated input devices instead of, or as well as, text. Pass
+`EmulatedDevices` to the controller, and use the device actions for keys that
+are real inputs:
+
+```dart
+final devices = EmulatedDevices(
+  mouse: const EmulatedMouseConfig(buttons: 5),
+  gamepad: const EmulatedGamepadConfig(),
+);
+final keyboard = LayeredKeyboardController(
+  keymap: myKeymap,
+  devices: devices, // output defaults to KeyboardOutput.emulatedDevices
+);
+
+// In a keymap:
+KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyW), label: 'W'),
+KeyBinding(action: KeyboardAction.mouseButton(MouseButton.left), label: 'L'),
+KeyBinding(action: KeyboardAction.gamepadButton(GamepadButton.south), label: 'A'),
+KeyBinding(
+  action: KeyboardAction.keyChord([
+    PhysicalKeyboardKey.controlLeft,
+    PhysicalKeyboardKey.keyC,
+  ]),
+  label: 'Ctrl+C',
+),
+```
+
+- `output` decides where text-capable actions go: `KeyboardOutput.textInput`
+  (the default without devices), `.emulatedDevices` (the default with them) or
+  `.both`. Explicit device actions always go to the devices.
+- Structural keys map to real keys in device output: enter, backspace, tab,
+  space, the arrows, home, end, page up and down, Caps Lock, Shift and the
+  modifiers. Select all, undo and redo become Ctrl chords, which assumes a
+  Windows or Linux host.
+- In device output, character keys have no meaning yet and are dropped with a
+  debug warning. Layers and panels still work, since they act on the keyboard.
+- A device key stays pressed while the finger is down, even when it slides off
+  the key, and releases once on lift. There is no repeat, long press or press
+  preview.
+- Read the state from `devices.keyboard.state`, `devices.mouse!.state` and the
+  other snapshots, or listen to every edge with `devices.addEventListener`.
+- Host Caps Lock LEDs drive the indicators: read `controller.isCapsLockShown`
+  instead of `isCapsLocked` for display. Pausing the app releases everything
+  held.
+
 ## Haptics and sound
 
 `feedback` on `LayeredKeyboardInput` or `LayeredKeyboard` receives every touch
@@ -1042,8 +1089,8 @@ class ClickFeedback implements KeyboardFeedback {
   const ClickFeedback();
 
   @override
-  void perform(KeyboardFeedbackType type, KeyBinding key) {
-    const KeyboardHapticFeedback().perform(type, key);
+  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
+    const KeyboardHapticFeedback().perform(type, key: key);
     if (type == KeyboardFeedbackType.press) {
       SystemSound.play(SystemSoundType.click);
     }

@@ -99,16 +99,16 @@ class RecordingFeedback implements KeyboardFeedback {
   RecordingFeedback([this.onPerform]);
 
   /// Called for every interaction.
-  final void Function(KeyboardFeedbackType type, KeyBinding key)? onPerform;
+  final void Function(KeyboardFeedbackType type, KeyBinding? key)? onPerform;
 
   /// The interactions so far, oldest first.
   final List<KeyboardFeedbackType> types = [];
 
-  /// The key of each entry in [types].
-  final List<KeyBinding> keys = [];
+  /// The key of each entry in [types], or null when the interaction has none.
+  final List<KeyBinding?> keys = [];
 
   @override
-  void perform(KeyboardFeedbackType type, KeyBinding key) {
+  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
     types.add(type);
     keys.add(key);
     onPerform?.call(type, key);

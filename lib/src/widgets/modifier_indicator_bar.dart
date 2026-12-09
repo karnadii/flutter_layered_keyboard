@@ -49,7 +49,7 @@ class ModifierIndicatorBar extends StatelessWidget {
 
         if (activeModifiers.isEmpty &&
             !controller.isShifted &&
-            !controller.isCapsLocked &&
+            !controller.isCapsLockShown &&
             activeNonDefaultLayers.isEmpty) {
           return reserveSpace
               ? SizedBox(height: height)
@@ -71,7 +71,7 @@ class ModifierIndicatorBar extends StatelessWidget {
             );
 
         final chips = <Widget>[];
-        if (controller.isCapsLocked) {
+        if (controller.isCapsLockShown) {
           chips.add(_buildChip('CAPS', chipColor, textStyle, sf));
         } else if (controller.isShifted) {
           chips.add(_buildChip('SHIFT', chipColor, textStyle, sf));

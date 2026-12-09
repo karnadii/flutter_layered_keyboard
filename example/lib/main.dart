@@ -8,6 +8,7 @@ import 'in_memory_suggestion_provider.dart';
 import 'math_example.dart';
 import 'scroll_strip_example.dart';
 import 'tv_example.dart';
+import 'devices_example.dart';
 
 void main() {
   runApp(const MyApp());
@@ -107,6 +108,7 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
         3 => const MathExampleView(),
         4 => const GamepadExample(),
         5 => const TVExampleView(),
+        6 => const DevicesExample(),
         _ => const ScrollStripExampleView(),
       },
       bottomNavigationBar: NavigationBar(
@@ -142,6 +144,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
             selectedIcon: Icon(Icons.dialpad),
             label: 'Numpad',
           ),
+          NavigationDestination(
+            icon: Icon(Icons.usb_outlined),
+            selectedIcon: Icon(Icons.usb),
+            label: 'Devices',
+          ),
         ],
       ),
     );
@@ -153,8 +160,8 @@ class _ClickFeedback implements KeyboardFeedback {
   const _ClickFeedback();
 
   @override
-  void perform(KeyboardFeedbackType type, KeyBinding key) {
-    const KeyboardHapticFeedback().perform(type, key);
+  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
+    const KeyboardHapticFeedback().perform(type, key: key);
     if (type == KeyboardFeedbackType.press) {
       SystemSound.play(SystemSoundType.click);
     }
