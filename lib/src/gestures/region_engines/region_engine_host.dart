@@ -7,8 +7,10 @@ import 'joystick_engine.dart';
 import 'pointing_stick_engine.dart';
 import 'radial_menu_engine.dart';
 import 'region_engine.dart';
+import 'rotary_encoder_engine.dart';
 import 'touchpad_engine.dart';
 import 'trigger_engine.dart';
+import 'value_engine.dart';
 import 'wheel_engine.dart';
 
 /// The engine of one region id, as a listenable that survives replacement.
@@ -273,6 +275,16 @@ class RegionEngineHost {
       regionId: id,
       controller: _controller,
       region: wheel,
+    ),
+    RotaryEncoderRegion encoder => RotaryEncoderEngine(
+      regionId: id,
+      controller: _controller,
+      region: encoder,
+    ),
+    ValueRegion value => ValueEngine(
+      regionId: id,
+      controller: _controller,
+      region: value,
     ),
     TransparentRegion() => null,
   };

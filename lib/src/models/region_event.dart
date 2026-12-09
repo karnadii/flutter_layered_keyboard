@@ -106,3 +106,60 @@ final class TouchpadGestureEvent extends RegionEvent {
       'fingers: $fingers, scale: $scale, rotation: $rotation, '
       'offset: $offset)';
 }
+
+/// A turn of a wheel or a rotary encoder by whole detents.
+final class RegionStepEvent extends RegionEvent {
+  /// Creates a step event.
+  const RegionStepEvent(super.regionId, {required this.steps});
+
+  /// The detents since the last event: positive up, right or clockwise.
+  final int steps;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegionStepEvent &&
+          other.regionId == regionId &&
+          other.steps == steps;
+
+  @override
+  int get hashCode => Object.hash(RegionStepEvent, regionId, steps);
+
+  @override
+  String toString() => 'RegionStepEvent($regionId, steps: $steps)';
+}
+
+/// A change of the value of a knob or a slider.
+///
+/// A touch that changed the value ends with an event whose [isChanging] is
+/// false, so an app can wait for it before it does something slow.
+final class RegionValueEvent extends RegionEvent {
+  /// Creates a value event.
+  const RegionValueEvent(
+    super.regionId, {
+    required this.value,
+    required this.isChanging,
+  });
+
+  /// The value, from 0 to 1.
+  final double value;
+
+  /// Whether a finger still holds the control.
+  final bool isChanging;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegionValueEvent &&
+          other.regionId == regionId &&
+          other.value == value &&
+          other.isChanging == isChanging;
+
+  @override
+  int get hashCode =>
+      Object.hash(RegionValueEvent, regionId, value, isChanging);
+
+  @override
+  String toString() =>
+      'RegionValueEvent($regionId, value: $value, isChanging: $isChanging)';
+}

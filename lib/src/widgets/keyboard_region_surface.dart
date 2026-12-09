@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../gestures/region_direction.dart';
 import '../gestures/region_engines/region_engine.dart';
 import '../gestures/region_engines/region_engine_host.dart';
+import '../gestures/region_engines/rotary_encoder_engine.dart';
 import '../gestures/region_engines/touchpad_engine.dart';
 import '../gestures/region_press_owner.dart';
 import '../gestures/region_press_session.dart';
@@ -348,7 +349,14 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
       TouchpadRegion() || TransparentRegion() => const {},
       JoystickRegion(:final isSelfCentering) when isSelfCentering => const {},
       JoystickRegion() => steps(),
-      TriggerRegion() || WheelRegion() => steps(),
+      TriggerRegion() || WheelRegion() || ValueRegion() => steps(),
+      RotaryEncoderRegion(:final pressAction) => {
+        ...steps(),
+        if (pressAction != null)
+          CustomSemanticsAction(label: pressAction.defaultSemanticLabel): () {
+            if (engine is RotaryEncoderEngine) engine.press();
+          },
+      },
       PointingStickRegion(:final output)
           when output is ArrowsPointingStickOutput =>
         {
@@ -382,7 +390,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
   /// What a screen reader announces for a region that has a value.
   String? _semanticsValue(KeyboardRegion region, RegionPressVisuals visuals) =>
       switch (region) {
-        TriggerRegion() => '${(visuals.value * 100).round()}%',
+        TriggerRegion() || ValueRegion() => '${(visuals.value * 100).round()}%',
         WheelRegion() => '${visuals.detentFraction.toStringAsFixed(2)} detents',
         JoystickRegion(:final isSelfCentering) when !isSelfCentering =>
           '${visuals.vector.dx.toStringAsFixed(2)}, '

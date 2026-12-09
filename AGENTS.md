@@ -55,7 +55,7 @@ and look at the new images before committing them.
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
   layout, scope, toolbar and modifier bar.
 - `lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
-  `FloatingRegion`, `KeyGeometry`), its resolver, rows-to-layout conversion and
+  `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver, rows-to-layout conversion and
   the geometry cache.
 - `lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target, turns key

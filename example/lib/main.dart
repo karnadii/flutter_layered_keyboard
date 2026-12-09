@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'fields_example.dart';
 import 'gamepad_example.dart';
 import 'in_memory_suggestion_provider.dart';
+import 'knobs_example.dart';
 import 'math_example.dart';
 import 'pointing_stick_example.dart';
 import 'scroll_strip_example.dart';
@@ -139,6 +140,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       label: 'Pointing stick',
       icon: Icons.gps_fixed,
       builder: (_) => const PointingStickExample(),
+    ),
+    _ShowcasePage(
+      label: 'Knobs',
+      icon: Icons.tune,
+      builder: (_) => const KnobsExample(),
     ),
   ];
 

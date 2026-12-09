@@ -87,6 +87,13 @@
   with any finger count, and multi-touch mode feeds the emulated touchpad's
   digitizer contacts. `EmulatedMouseConfig.countsPerPixel` applies to mouse
   motion.
+- **Rotary encoder, knob and slider regions.** `RotaryEncoderRegion` is an
+  endless knob that clicks in detents and can be pressed. `KnobRegion` and
+  `SliderRegion` are a rotary and a linear potentiometer with a value from 0 to
+  1, smooth or in `steps`. They drive the wheel, an auxiliary axis or actions,
+  and report `RegionStepEvent`s and `RegionValueEvent`s to the app, which reads
+  and sets values with `LayeredKeyboardController.regionValue` and
+  `setRegionValue`. A `WheelRegion` reports its steps too.
 - **Touchpad gestures.** Mouse mode recognises a pinch, a turn and a double
   tap of two fingers, a swipe in from the right edge, and a pinch, spread and
   tap of four fingers. `TouchpadGestures` sets what they do, with `.windows`,
@@ -162,6 +169,8 @@
 
 ### Changed
 
+- Device taps that come in the same moment, such as the detents of a fast wheel,
+  are sent one after the other. They used to merge into a single key press.
 - **Default theme on Android.** `KeyboardThemes.forPlatform`, which an unset
   `LayeredKeyboard.theme` uses, returns the Gboard themes on Android instead of
   the Material ones. Set `KeyboardThemes.materialLight` or `materialDark` to
