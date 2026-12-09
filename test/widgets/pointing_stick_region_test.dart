@@ -777,6 +777,49 @@ void main() {
       expect(harness.buttons, isEmpty, reason: 'no click after scrolling');
     });
 
+    testWidgets('an arrows stick does not hide one that scrolls', (
+      tester,
+    ) async {
+      final harness = await _pump(
+        tester,
+        withDevices: true,
+        keymap: const KeyboardKeymap(
+          name: 'two sticks',
+          defaultLayerName: 'default',
+          layouts: {
+            'regions': KeyboardLayout(
+              'regions',
+              RowNode([
+                LayoutChild.flex(RegionSlot('arrows'), 1),
+                LayoutChild.flex(RegionSlot(_pad), 1),
+                LayoutChild.flex(KeySlot(KeyId(_middleKey)), 1),
+              ]),
+            ),
+          },
+          layers: {
+            'default': KeyboardLayer(
+              name: 'default',
+              layoutId: 'regions',
+              bindings: {KeyId(_middleKey): _middleBinding},
+              regions: {'arrows': PointingStickRegion(), _pad: _mouseRegion},
+            ),
+          },
+        ),
+      );
+      final middle = await _down(tester, tester.getCenter(find.text('M')));
+      final stick = await _down(tester, regionCenter(tester, _pad), pointer: 2);
+      await stick.moveBy(const Offset(0, -20));
+      await tester.pump();
+      await harness.advance(tester, const Duration(milliseconds: 8));
+
+      expect(harness.buttons, isEmpty);
+      expect(harness.wheels, isNotEmpty);
+
+      await stick.up();
+      await middle.up();
+      await tester.pump();
+    });
+
     testWidgets('horizontal scrolling needs a horizontal wheel', (
       tester,
     ) async {

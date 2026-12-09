@@ -215,14 +215,18 @@ class RegionEngineHost {
     return null;
   }
 
-  /// The engine of the first pointing stick region bound on the current layer.
+  /// The engine of the first pointing stick on the current layer that
+  /// scrolls with the middle button on the device.
   ///
-  /// A middle-button press asks it whether it scrolls on the device, so the
-  /// answer follows the active region even before the stick is touched.
+  /// A middle-button press asks it to take the press, so the answer follows
+  /// the active region even before the stick is touched. A stick with arrows
+  /// output or host scrolling is skipped, so it cannot hide one that scrolls.
   PointingStickEngine? get pointingStickEngine {
     for (final id in _controller.currentLayer.regions.keys) {
       final engine = _slots[id]?.engine;
-      if (engine is PointingStickEngine) return engine;
+      if (engine is PointingStickEngine && engine.handlesMiddleButton) {
+        return engine;
+      }
     }
     return null;
   }
