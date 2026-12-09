@@ -4,8 +4,8 @@ How `flutter_layered_keyboard` emulates real input devices (keyboard, mouse,
 touchpad, pointing stick, gamepad) so that apps can build on-screen
 controllers, and a later HID package can turn them into real HID reports.
 
-Status: agreed design, being implemented for 0.4.0-dev.1. Names and
-signatures may still change while it is implemented.
+Status: implemented in 0.4.0-dev.1, except the HID package and the transports.
+Names and signatures may still change before 1.0.
 
 ## 0. Scope and use cases
 
@@ -268,8 +268,9 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
 
 ### Infrastructure
 
-- **Engines live in `EmulatedDevices`**, keyed by `(source, regionId)`, and survive
-  touch sequences.
+- **Engines live on the controller**, in `RegionEngineHost`, keyed by region id,
+  and survive touch sequences. One controller is one input source, so the
+  source is not part of the key.
 - **Registration:**
   - Engines register **eagerly** when a layer binds the region.
   - This matters for the TrackPoint middle-button interceptor and the
@@ -461,15 +462,15 @@ PointingStickRegion(output: PointingStickOutput.arrows(
 
 ## 7. Phases (one PR each, `main` stays green)
 
-| # | Phase | Size |
-|---|---|---|
-| 1 | Device core: `EmulatedDevices`, `EmulatedInputSource` reference counts and axis ownership, keyboard, mouse, gamepad and touchpad-multi-touch models, `ConsumerKeys` and `SystemKeys`, the label table and key validation, clock and scheduler with the fake, FIFO events and snapshots, `releaseAll`, `RumbleFeedback`, engine boundary test | M |
-| 2 | Controller and device keys: `devices` and `output`, lifecycle wiring to `releaseAll`, the new actions, `KeyPressSession` device semantics and press tokens, hold-tap, macros and chords, structural table including Shift, host LED indicators, feedback API change | M |
-| 3A | Region infrastructure: persistent engines keyed by (source, region), eager registration, per-finger forwarding with full contact data, non-destructive detach and hold preservation, surface rendering from engine state, example device inspector. Existing regions are ported onto it, with their events still in place | M–L |
-| 3B | Gamepad and wheel regions: Joystick (`StickOutput`), DPad, Trigger, ScrollWheel, semantics, gamepad demos switched to device state | M |
-| 4 | Touchpad: mouse, scroll and multi-touch modes, clickpad, swipe presets; the old trackpad and region events removed; demo | M–L |
-| 5 | TrackPoint: mouse output, curve, negative inertia, press-to-select, middle-button modes, arrow outputs; ThinkPad-style demo | M |
-| 6 | Docs, ROADMAP, CHANGELOG, release prep for 0.4.0-dev.1 | S |
+| # | Phase | Status | Size |
+|---|---|---|---|
+| 1 | Device core: `EmulatedDevices`, `EmulatedInputSource` reference counts and axis ownership, keyboard, mouse, gamepad and touchpad-multi-touch models, `ConsumerKeys` and `SystemKeys`, the label table and key validation, clock and scheduler with the fake, FIFO events and snapshots, `releaseAll`, `RumbleFeedback`, engine boundary test | Done (#32) | M |
+| 2 | Controller and device keys: `devices` and `output`, lifecycle wiring to `releaseAll`, the new actions, `KeyPressSession` device semantics and press tokens, hold-tap, macros and chords, structural table including Shift, host LED indicators, feedback API change | Done (#33) | M |
+| 3A | Region infrastructure: persistent engines keyed by region id, eager registration, per-finger forwarding with full contact data, non-destructive detach and hold preservation, surface rendering from engine state, example device inspector. Existing regions are ported onto it, with their events still in place | Done (#34) | M–L |
+| 3B | Gamepad and wheel regions: Joystick (`StickOutput`), DPad, Trigger, ScrollWheel, semantics, gamepad demos switched to device state | Done (#35) | M |
+| 4 | Touchpad: mouse, scroll and multi-touch modes, clickpad, swipe presets; the old trackpad and region events removed; demo | Done (#37) | M–L |
+| 5 | TrackPoint: mouse output, curve, negative inertia, press-to-select, middle-button modes, arrow outputs; ThinkPad-style demo | Done (#38) | M |
+| 6 | Docs, ROADMAP, CHANGELOG, release prep for 0.4.0-dev.1 | This PR | S |
 
 ## 8. ROADMAP additions (later, sibling packages)
 

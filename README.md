@@ -44,18 +44,26 @@ A dark Material-style theme is also included:
 - Toolbar with layout tabs and buttons.
 - Panels above the keys, for emoji, GIF, sticker or symbol pickers, with text
   hand-off to a panel's search box.
+- Emulated keyboard, mouse, gamepad and touchpad output, driven by device keys
+  and touch regions.
 - Any widget as a key label.
 - Screen reader labels and D-pad focus navigation.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
   password, phone, numeric, date/time and a compact digit pad.
 - Keymaps for programming, a calculator and navigation.
 
+What you can build with it: a phone that stands in for a gamepad, keyboard or
+touchpad; an emergency keyboard or touchpad when the real one breaks; a remote
+control for a media centre or an RC car. Inside the app, keys and regions drive
+emulated devices that the host reads. Sending HID to another computer needs the
+planned sibling packages and does not exist yet.
+
 ## Install
 
 Add the package:
 
 ```sh
-flutter pub add flutter_layered_keyboard:^0.3.0-dev.1
+flutter pub add flutter_layered_keyboard:^0.4.0-dev.1
 ```
 
 Requires Flutter 3.47 or later. The built-in icons use the Material icon font,
@@ -696,11 +704,11 @@ then left to right, not list order. A child must lie inside the canvas, since
 the canvas does not clip; `KeyboardLayout.validate` rejects one that does not,
 along with non-finite sizes and a canvas without a positive size.
 
-### Touch regions
+### Region slots
 
-A `RegionSlot` is a non-key touch area placed by the layout, such as a touchpad
-on a remote control. It takes a cell like a key, may carry a `KeyShape`, and is
-bound by id in the layer with `KeyboardLayer.regions`:
+A `RegionSlot` is a non-key touch area placed by the layout, such as a
+touchpad on a remote control. It takes a cell like a key, may carry a
+`KeyShape`, and is bound by id in the layer with `KeyboardLayer.regions`:
 
 ```dart
 const remoteLayout = KeyboardLayout(
@@ -719,165 +727,16 @@ final remote = KeyboardLayer(
 );
 ```
 
-A pointer that lands on a region belongs to it: it never types a key, even when
-it slides over one, and a second finger on the same region joins the same
-sequence. Regions act through the controller's emulated devices instead of
-reporting their own events.
+A pointer that lands on a region belongs to it: it never types a key, even
+when it slides over one, and a second finger on the same region joins the
+same sequence. A region slot without a binding is inert. Regions are
+pointer-only: they take no focus, are skipped by D-pad traversal and never
+take focus from the text field. Region ids must be unique, must not equal a
+key id, and a region cannot sit inside a scroll strip, whose scrolling would
+compete with its drag; `KeyboardLayout.validate` rejects it.
 
-`TouchpadRegion` drives the mouse or the touchpad:
-
-```dart
-const pad = TouchpadRegion(
-  mode: TouchpadMode.mouse(
-    tapButtons: TouchpadTapButtons.standard,
-    scrolling: TouchpadScrolling(isNaturalScrolling: true),
-    swipes: SwipeShortcuts.macos,
-    clickpadZone: ClickpadZone(),
-  ),
-);
-```
-
-Mouse mode moves the pointer with one finger, taps left, right and middle with
-one, two and three fingers, scrolls with two, and recognises three and four
-finger swipes. `sensitivity`, `acceleration`, `tapTimeout`, `tapSlop`,
-`landingGrace`, `enableTapAndDrag` and `enableDragLock` tune it, and
-`edgeScrolling` adds one-finger edge scrolling. `TouchpadMode.scroll()` scrolls
-with any finger count and never moves the pointer; `TouchpadMode.multiTouch()`
-feeds an emulated touchpad's contacts instead. Mouse and scroll mode need an
-`EmulatedMouseConfig`, multi-touch mode an `EmulatedTouchpadConfig`, and a
-keymap validates that.
-
-`SwipeShortcuts.none`, `.windows`, `.macos` and `.gnome` preset the three and
-four finger actions; "left" means the fingers moved left.
-
-A region can be a joystick instead, which shapes a vector from its centre and
-can drive a gamepad:
-
-```dart
-regions: const {
-  'stick': JoystickRegion(
-    output: StickOutput.leftStick(),
-    response: StickResponse(deadZone: 0.2, outerDeadZone: 0.95),
-  ),
-},
-```
-
-`StickResponse` removes the dead zone before rescaling, so the vector rises
-from zero at its edge, and clamps the result to the unit circle.
-`origin: StickOrigin.floating` puts the centre at the finger's down point, and
-`isSelfCentering: false` keeps the value where the finger left it, as a
-throttle does.
-
-`StickOutput` decides what the vector drives: `.leftStick()` and
-`.rightStick()` the gamepad sticks, `.axes(x:, y:)` auxiliary axes, `.hat()`
-the hat, and `.arrows()` the arrow keys, which are held in device output and
-repeated in text output.
-
-`PointingStickRegion` is a small stick meant to sit between keys, like a
-ThinkPad's:
-
-```dart
-const stick = PointingStickRegion(
-  output: PointingStickOutput.mouse(
-    curve: PointingStickCurve.standard,
-    enablePressToSelect: true,
-    middleButton: MiddleButtonScrolling.onDevice,
-  ),
-);
-```
-
-`PointingStickOutput.mouse()` moves the pointer with a TrackPoint-like
-transfer curve: the finger's displacement from its down point is the force,
-`PointingStickCurve` maps it to a speed in logical pixels per second, and the
-motion is integrated over the emulation clock. The curve has a dead zone, a
-constant plateau for precise aiming, then a ramp to a cap;
-`PointingStickCurve.standard`, `.precise` and `.fast` are presets.
-`negativeInertia` sharpens starts and stops, `enablePressToSelect` turns a
-short tap without motion into a left click, and `scrollPixelsPerDetent` sets
-the travel of one wheel detent.
-
-With `MiddleButtonScrolling.onDevice` (the default) the middle button is
-intercepted: holding it turns stick motion into wheel and pan detents, and
-releasing it without motion sends a middle click. The click waits for the
-release, and a middle drag is not possible. `MiddleButtonScrolling.byHost`
-leaves the middle button to the host, which may scroll on it itself (libinput,
-TPMiddle).
-
-`PointingStickOutput.arrows()` keeps the arrow-key behaviour: the keyboard
-dims, a round arrow pad appears around the finger, and the 4-way or 8-way
-direction repeats, faster the further the finger is. `ArrowRepeat.hold` holds
-the arrow keys in device output and lets the host repeat them, while
-`ArrowRepeat.pulsed` taps and repeats them itself. Distances are unscaled
-logical pixels, so the same finger travel behaves the same at any keyboard
-width.
-
-`DPadRegion` splits into 4 or 8 sectors by angle, with an optional centre
-button:
-
-```dart
-const pad = DPadRegion(
-  directions: 8,
-  output: DPadOutput.arrows(),
-  centerAction: KeyboardAction.enter(),
-);
-```
-
-A sector holds or types its arrow, or feeds the gamepad hat with
-`DPadOutput.hat()`. A diagonal in 8-way mode holds two cardinals. In text
-output the arrows repeat with the keyboard's `repeatConfig` timing; in device
-output they stay held so the host repeats them. Sliding into another sector
-switches at once, and sliding into the centre stops. The centre button fires
-once, on release inside it.
-
-`TriggerRegion` turns finger travel along an axis into a value from 0 to 1 for
-a gamepad trigger or an auxiliary axis, with an optional digital button at a
-threshold with hysteresis. `WheelRegion` turns travel into wheel detents: it
-scrolls the mouse wheel or pans, or taps one action per detent, such as volume
-up and down. Their distances are unscaled logical pixels, so the same finger
-travel gives the same output at any keyboard width.
-
-`RadialMenuRegion` opens an arc of actions on a flick, drag or hold:
-
-```dart
-const editMenu = RadialMenuRegion(
-  semanticLabel: 'Edit actions',
-  items: [
-    RadialMenuItem(action: KeyboardAction.custom('copy'), label: 'Copy'),
-    RadialMenuItem(action: KeyboardAction.custom('paste'), label: 'Paste'),
-    RadialMenuItem(action: KeyboardAction.undo(), label: 'Undo'),
-  ],
-);
-```
-
-Moving past `openThreshold` from the down position, or holding for the
-keyboard's long-press duration, opens it. Items sit on an arc of `sweepAngle`
-(a half circle opening upward by default) at `radius`; the arc flips down and
-its items clamp to stay on screen. Sliding toward an item highlights it by
-angle once the finger is past `deadZone`, and lifting on it runs its action
-through the controller like a key tap, so character, layer, panel and custom
-actions need no host code. Lifting in the centre cancels. The keys dim while it
-is open, it respects reduced motion and text scaling, and each item is a
-screen-reader custom action.
-
-Regions follow layers like keys. `KeyboardRegion.transparent()` falls through
-to the same region id of the next lower active layer, so a momentary layer can
-change keys and keep the touch area underneath. Every region also takes
-`layerChange`: with the default `RegionLayerChange.keepUntilLift`, a held touch
-keeps its binding until the last finger lifts, even when the layer changes or
-the slot disappears; with `RegionLayerChange.handOver`, the old binding ends
-cleanly and the new layer's binding takes the held fingers, or the touch ends
-when the new layer binds none. A touch forwards every finger, so lifting or
-cancelling one of several fingers keeps the others working.
-
-A region slot without a binding is inert: it draws nothing and takes no touches.
-Regions are pointer-only: they take no focus, are skipped by D-pad traversal and
-never take focus from the text field. A joystick offers its label to screen
-readers; a pointing stick and a D-pad also offer up, down, left and right custom
-actions, and the D-pad its centre action, so they work without touch, and a
-radial menu offers each of its items. A region
-cannot sit inside a scroll strip, whose scrolling would compete with its drag;
-`KeyboardLayout.validate` rejects it. Region ids must be unique and must not
-equal a key id.
+The regions, the devices they drive and their options are described in
+[Emulated devices and regions](#emulated-devices-and-regions).
 
 ## Toolbar
 
@@ -1090,22 +949,57 @@ colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.
 
-## Emulated devices
+## Emulated devices and regions
 
-Keys can drive emulated input devices instead of, or as well as, text. Pass
-`EmulatedDevices` to the controller, and use the device actions for keys that
-are real inputs:
+`EmulatedDevices` models the hardware an app can stand in for, and device keys
+and regions drive it. Read the device state, and a later HID package can carry
+it to another computer.
+
+### Devices
+
+`EmulatedDevices` models a keyboard, and optionally a mouse, a gamepad and a
+multi-touch touchpad, as real hardware: each keeps a state, emits an edge only
+on a real change, and maps onto a HID report later. Pass it to a controller,
+which attaches its own `EmulatedInputSource`:
 
 ```dart
 final devices = EmulatedDevices(
   mouse: const EmulatedMouseConfig(buttons: 5),
   gamepad: const EmulatedGamepadConfig(),
+  touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
 );
 final keyboard = LayeredKeyboardController(
   keymap: myKeymap,
   devices: devices, // output defaults to KeyboardOutput.emulatedDevices
 );
+```
 
+Presses are reference counted per source and analog axes are owned by the
+source that moved them last, so two controls, or the two halves of a split
+gamepad, do not disturb each other. Read a snapshot from
+`devices.keyboard.state`, `devices.mouse!.state`, `devices.gamepad!.state` and
+`devices.touchpad!.state`, or listen to every edge with
+`devices.addEventListener`. `devices.releaseAll()` releases everything and
+recentres every axis; the keyboard does it when the app pauses, goes inactive
+or hidden, and a controller releases what it holds when it is disposed.
+
+`ConsumerKeys` and `SystemKeys` name HID usages that Flutter puts on the
+Keyboard page, such as volume and power, and `emulatedKeyLabel` gives a key a
+label and a spoken name in release builds, where `debugName` is null.
+
+### Where actions go
+
+`KeyboardOutput` decides where text-capable actions go: `textInput` (the
+default without devices) to the text path, `emulatedDevices` (the default with
+devices) to the devices as physical keys, and `both` to both: text on taps and
+repeats, devices on presses and releases. Explicit device actions always go to
+the devices.
+
+### Device keys
+
+Use the device actions for keys that are real inputs:
+
+```dart
 // In a keymap:
 KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyW), label: 'W'),
 KeyBinding(action: KeyboardAction.mouseButton(MouseButton.left), label: 'L'),
@@ -1119,9 +1013,6 @@ KeyBinding(
 ),
 ```
 
-- `output` decides where text-capable actions go: `KeyboardOutput.textInput`
-  (the default without devices), `.emulatedDevices` (the default with them) or
-  `.both`. Explicit device actions always go to the devices.
 - Structural keys map to real keys in device output: enter, backspace, tab,
   space, the arrows, home, end, page up and down, Caps Lock, Shift and the
   modifiers. Select all, undo and redo become Ctrl chords, which assumes a
@@ -1130,26 +1021,188 @@ KeyBinding(
   debug warning. Layers and panels still work, since they act on the keyboard.
 - A device key stays pressed while the finger is down, even when it slides off
   the key, and releases once on lift. There is no repeat, long press or press
-  preview.
-- Read the state from `devices.keyboard.state`, `devices.mouse!.state` and the
-  other snapshots, or listen to every edge with `devices.addEventListener`.
+  preview. Each press records what it sent, so the release is exact across
+  layer, Shift and output changes.
 - Host Caps Lock LEDs drive the indicators: read `controller.isCapsLockShown`
   instead of `isCapsLocked` for display. Pausing the app releases everything
   held.
 
-Regions drive the same devices. A stick region moves the left gamepad stick:
+### Regions
 
-```dart
-regions: const {
-  'leftStick': JoystickRegion(output: StickOutput.leftStick()),
-},
-```
+A region drives the devices while its layer binds it. Its behaviour lives in
+an engine owned by the controller, keyed by region id, so it survives touch
+sequences and widget rebuilds, and its surface paints the engine state.
+
+Regions follow layers like keys. `KeyboardRegion.transparent()` falls through
+to the same region id of the next lower active layer, so a momentary layer can
+change keys and keep the touch area underneath. Every region also takes
+`layerChange`: with the default `RegionLayerChange.keepUntilLift`, a held
+touch keeps its binding until the last finger lifts, even when the layer
+changes or the slot disappears; with `RegionLayerChange.handOver`, the old
+binding ends cleanly and the new layer's binding takes the held fingers, or
+the touch ends when the new layer binds none. A touch forwards every finger,
+so lifting or cancelling one of several fingers keeps the others working.
 
 A region's device output must have its device: a stick, trigger or hat needs a
 gamepad, an auxiliary axis must be declared in `EmulatedGamepadConfig`, a
-scrolling wheel needs a mouse, with a horizontal wheel for the horizontal
-axis, and a pointing stick in mouse output needs a mouse. The controller
-checks this when it is created and when its keymap changes.
+scrolling wheel needs a mouse, with a horizontal wheel for the horizontal axis,
+and a pointing stick in mouse output needs a mouse. The controller checks this
+when it is created and when its keymap changes.
+
+#### Touchpad
+
+`TouchpadRegion` drives the mouse or the touchpad:
+
+```dart
+const pad = TouchpadRegion(
+  mode: TouchpadMode.mouse(
+    tapButtons: TouchpadTapButtons.standard,
+    scrolling: TouchpadScrolling(isNaturalScrolling: true),
+    swipes: SwipeShortcuts.macos,
+    clickpadZone: ClickpadZone(),
+  ),
+);
+```
+
+Mouse mode moves the pointer with one finger, taps left, right and middle with
+one, two and three fingers, scrolls with two, and recognises three and four
+finger swipes. `sensitivity`, `acceleration`, `tapTimeout`, `tapSlop`,
+`landingGrace`, `enableTapAndDrag` and `enableDragLock` tune it, and
+`edgeScrolling` adds one-finger edge scrolling. `TouchpadMode.scroll()` scrolls
+with any finger count and never moves the pointer; `TouchpadMode.multiTouch()`
+feeds an emulated touchpad's contacts instead. Mouse and scroll mode need an
+`EmulatedMouseConfig`, multi-touch mode an `EmulatedTouchpadConfig`, and a
+keymap validates that.
+
+`SwipeShortcuts.none`, `.windows`, `.macos` and `.gnome` preset the three and
+four finger actions; "left" means the fingers moved left.
+
+#### Joystick
+
+A joystick shapes a vector from its centre and can drive a gamepad:
+
+```dart
+regions: const {
+  'stick': JoystickRegion(
+    output: StickOutput.leftStick(),
+    response: StickResponse(deadZone: 0.2, outerDeadZone: 0.95),
+  ),
+},
+```
+
+`StickResponse` removes the dead zone before rescaling, so the vector rises
+from zero at its edge, and clamps the result to the unit circle.
+`origin: StickOrigin.floating` puts the centre at the finger's down point, and
+`isSelfCentering: false` keeps the value where the finger left it, as a
+throttle does.
+
+`StickOutput` decides what the vector drives: `.leftStick()` and
+`.rightStick()` the gamepad sticks, `.axes(x:, y:)` auxiliary axes, `.hat()`
+the hat, and `.arrows()` the arrow keys, which are held in device output and
+repeated in text output.
+
+#### Pointing stick
+
+`PointingStickRegion` is a small stick meant to sit between keys, like a
+ThinkPad's:
+
+```dart
+const stick = PointingStickRegion(
+  output: PointingStickOutput.mouse(
+    curve: PointingStickCurve.standard,
+    enablePressToSelect: true,
+    middleButton: MiddleButtonScrolling.onDevice,
+  ),
+);
+```
+
+`PointingStickOutput.mouse()` moves the pointer with a TrackPoint-like
+transfer curve: the finger's displacement from its down point is the force,
+`PointingStickCurve` maps it to a speed in logical pixels per second, and the
+motion is integrated over the emulation clock. The curve has a dead zone, a
+constant plateau for precise aiming, then a ramp to a cap;
+`PointingStickCurve.standard`, `.precise` and `.fast` are presets.
+`negativeInertia` sharpens starts and stops, `enablePressToSelect` turns a
+short tap without motion into a left click, and `scrollPixelsPerDetent` sets
+the travel of one wheel detent.
+
+With `MiddleButtonScrolling.onDevice` (the default) the middle button is
+intercepted: holding it turns stick motion into wheel and pan detents, and
+releasing it without motion sends a middle click. The click waits for the
+release, and a middle drag is not possible. `MiddleButtonScrolling.byHost`
+leaves the middle button to the host, which may scroll on it itself (libinput,
+TPMiddle).
+
+`PointingStickOutput.arrows()` keeps the arrow-key behaviour: the keyboard
+dims, a round arrow pad appears around the finger, and the 4-way or 8-way
+direction repeats, faster the further the finger is. `ArrowRepeat.hold` holds
+the arrow keys in device output and lets the host repeat them, while
+`ArrowRepeat.pulsed` taps and repeats them itself. Distances are unscaled
+logical pixels, so the same finger travel behaves the same at any keyboard
+width.
+
+#### D-pad
+
+`DPadRegion` splits into 4 or 8 sectors by angle, with an optional centre
+button:
+
+```dart
+const pad = DPadRegion(
+  directions: 8,
+  output: DPadOutput.arrows(),
+  centerAction: KeyboardAction.enter(),
+);
+```
+
+A sector holds or types its arrow, or feeds the gamepad hat with
+`DPadOutput.hat()`. A diagonal in 8-way mode holds two cardinals. In text
+output the arrows repeat with the keyboard's `repeatConfig` timing; in device
+output they stay held so the host repeats them. Sliding into another sector
+switches at once, and sliding into the centre stops. The centre button fires
+once, on release inside it.
+
+#### Trigger and wheel
+
+`TriggerRegion` turns finger travel along an axis into a value from 0 to 1 for
+a gamepad trigger or an auxiliary axis, with an optional digital button at a
+threshold with hysteresis. `WheelRegion` turns travel into wheel detents: it
+scrolls the mouse wheel or pans, or taps one action per detent, such as volume
+up and down. Their distances are unscaled logical pixels, so the same finger
+travel gives the same output at any keyboard width.
+
+#### Radial menu
+
+`RadialMenuRegion` opens an arc of actions on a flick, drag or hold:
+
+```dart
+const editMenu = RadialMenuRegion(
+  semanticLabel: 'Edit actions',
+  items: [
+    RadialMenuItem(action: KeyboardAction.custom('copy'), label: 'Copy'),
+    RadialMenuItem(action: KeyboardAction.custom('paste'), label: 'Paste'),
+    RadialMenuItem(action: KeyboardAction.undo(), label: 'Undo'),
+  ],
+);
+```
+
+Moving past `openThreshold` from the down position, or holding for the
+keyboard's long-press duration, opens it. Items sit on an arc of `sweepAngle`
+(a half circle opening upward by default) at `radius`; the arc flips down and
+its items clamp to stay on screen. Sliding toward an item highlights it by
+angle once the finger is past `deadZone`, and lifting on it runs its action
+through the controller like a key tap, so character, layer, panel and custom
+actions need no host code. Lifting in the centre cancels. The keys dim while it
+is open, it respects reduced motion and text scaling, and each item is a
+screen-reader custom action.
+
+#### Accessibility
+
+A mouse-mode touchpad offers click and right click to screen readers; a
+non-centering joystick, a trigger and a wheel offer increase and decrease; an
+arrows pointing stick and a D-pad offer the four directions, and the D-pad also
+its centre action; a radial menu offers each of its items. Triggers, wheels and
+non-centering sticks announce their value. Region surfaces are styled by
+`KeyboardRegionTheme`.
 
 ## Haptics and sound
 
@@ -1280,6 +1333,12 @@ ValueListenableBuilder<Set<KeyBinding>>(
 - Built-in key names and screen reader announcements are in English.
   `semanticLabelBuilder` renames keys, but not announcements such as "Caps Lock
   on".
+- Device emulation has no HID transport yet, so the emulated devices cannot
+  drive another computer. That needs the planned sibling packages.
+- In device output, character keys are dropped until a US-layout character
+  bridge exists. Use `KeyboardOutput.both` when you still need text.
+- Pointer acceleration and wheel handling are the host's, so the feel differs
+  between apps and systems. The touchpad's own acceleration is off by default.
 
 ## Roadmap
 
