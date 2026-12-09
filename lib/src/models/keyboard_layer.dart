@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../layout/floating_region.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/rows_layout_builder.dart';
 import 'key_binding.dart';
@@ -40,8 +41,8 @@ class KeyboardLayer {
   /// indexes that count gaps, so a transparent key without an id falls
   /// through to the same position of the layer below, as rows did before.
   /// A [KeyBinding] is one unit wide; [RowSpan] sets another width,
-  /// [RowSplit] shares one cell between several keys and [RowGap] leaves
-  /// space with no key. The parts of a split are named
+  /// [RowSplit] shares one cell between several keys, [RowRegion] puts a region
+  /// in a key's place and [RowGap] leaves space with no key. The parts of a split are named
   /// `auto:<row>:<column>:<part>`, so the ids of the other keys do not move.
   ///
   /// The binding's own [KeyBinding.id] is what a transparent key with an id
@@ -54,16 +55,28 @@ class KeyboardLayer {
   /// that scrolls when the keyboard is too short for it. They share the
   /// layer's bindings, theme, popups and touch ownership with the rest. Zero
   /// pins nothing and builds the same layout as before.
+  ///
+  /// [floatingRegions] sit between the keys, which they name by character, key
+  /// id or slot id, and
+  /// [regions] binds them and every [RowRegion].
   factory KeyboardLayer.rows(
     String name,
     List<List<RowItem>> rows, {
     int pinnedRowCount = 0,
+    List<FloatingRegion> floatingRegions = const [],
+    Map<String, KeyboardRegion> regions = const {},
   }) {
-    final built = buildRowsLayout(name, rows, pinnedRowCount: pinnedRowCount);
+    final built = buildRowsLayout(
+      name,
+      rows,
+      pinnedRowCount: pinnedRowCount,
+      floatingRegions: floatingRegions,
+    );
     return KeyboardLayer._(
       name: name,
       layoutId: name,
       bindings: built.bindings,
+      regions: regions,
       layout: built.layout,
     );
   }
@@ -123,6 +136,16 @@ class KeyboardLayer {
       layout: layoutId == null || layoutId == this.layoutId ? layout : null,
     );
   }
+
+  /// A copy that shows [layout], which must keep the id and slots it had.
+  @internal
+  KeyboardLayer withRowsLayout(KeyboardLayout layout) => KeyboardLayer._(
+    name: name,
+    layoutId: layoutId,
+    bindings: bindings,
+    regions: regions,
+    layout: layout,
+  );
 
   /// A copy with every binding replaced by what [transform] returns.
   KeyboardLayer mapBindings(

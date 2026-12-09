@@ -614,6 +614,21 @@ void main() {
     );
   });
 
+  testWidgets('letters cut around a pointing stick golden', (tester) async {
+    await pumpKeyboard(
+      tester,
+      controller: LayeredKeyboardController(
+        keymap: UsEnKeymap.withPointingStick(),
+      ),
+      theme: KeyboardThemes.gboardLight,
+      spacebarLabel: 'English (US)',
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_us_en_pointing_stick.png'),
+    );
+  });
+
   testWidgets('materialLight with modifierBar golden', (tester) async {
     final controller = await pumpKeyboard(
       tester,

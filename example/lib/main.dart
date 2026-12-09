@@ -279,6 +279,35 @@ class _TypingTabState extends State<_TypingTab> {
   late TextInputHandler _handler;
   late final LayeredKeyboardController _keyboardController;
 
+  /// The letters keymap, with a stick when [_stickPlacement] has one.
+  ///
+  /// It is kept because the toolbar compares keymaps to find its selected tab.
+  KeyboardKeymap _lettersKeymap = UsEnKeymap.defaultKeymap;
+  PointingStickPlacement? _stickPlacement;
+  bool _isStickAKey = false;
+  double _stickSize = UsEnKeymap.defaultPointingStickSize;
+
+  void _setPointingStickKey() {
+    setState(() {
+      _isStickAKey = true;
+      _stickPlacement = null;
+      _lettersKeymap = UsEnKeymap.withPointingStickKey();
+      _keyboardController.keymap = _lettersKeymap;
+    });
+  }
+
+  void _setPointingStick(PointingStickPlacement? placement, double size) {
+    setState(() {
+      _isStickAKey = false;
+      _stickPlacement = placement;
+      _stickSize = size;
+      _lettersKeymap = placement == null
+          ? UsEnKeymap.defaultKeymap
+          : UsEnKeymap.withPointingStick(placement: placement, size: size);
+      _keyboardController.keymap = _lettersKeymap;
+    });
+  }
+
   bool _listening = false;
   String _themeKey = 'Gboard Auto';
   Color _seedColor = const Color(0xFF00695C);
@@ -300,7 +329,7 @@ class _TypingTabState extends State<_TypingTab> {
     super.initState();
     _handler = TextInputHandler(enableDoubleSpacePeriod: _doubleSpacePeriod);
     _keyboardController = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: _lettersKeymap,
       returnToDefaultLayerOnSpace: _autoReturnOnSpace,
       onKeyEvent: _handleKeyEvent,
     );
@@ -369,7 +398,7 @@ class _TypingTabState extends State<_TypingTab> {
       valueListenable: _undoController,
       builder: (context, history, _) => KeyboardToolbar(
         tabs: [
-          KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
+          KeyboardToolbarTab.keymap(_lettersKeymap, label: 'ABC'),
           KeyboardToolbarTab.keymap(
             ProgrammerKeymap.defaultKeymap,
             label: 'Code',
@@ -520,6 +549,46 @@ class _TypingTabState extends State<_TypingTab> {
                     ],
                   ),
                 ],
+                const SizedBox(height: 14),
+                Text(
+                  'Pointing stick between the letters',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final (label, placement) in const [
+                      ('Off', null),
+                      ('G H V B', PointingStickPlacement.ghvb),
+                      ('F G C V', PointingStickPlacement.fgcv),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: !_isStickAKey && _stickPlacement == placement,
+                        onSelected: (_) =>
+                            _setPointingStick(placement, _stickSize),
+                      ),
+                    ChoiceChip(
+                      label: const Text('Own key'),
+                      selected: _isStickAKey,
+                      onSelected: (_) => _setPointingStickKey(),
+                    ),
+                  ],
+                ),
+                if (_stickPlacement != null)
+                  Slider(
+                    min: UsEnKeymap.minPointingStickSize,
+                    max: UsEnKeymap.maxPointingStickSize,
+                    divisions: 8,
+                    value: _stickSize,
+                    label: 'Size ${_stickSize.toStringAsFixed(2)}',
+                    semanticFormatterCallback: (size) =>
+                        'Pointing stick size ${size.toStringAsFixed(2)}',
+                    onChanged: (size) =>
+                        _setPointingStick(_stickPlacement, size),
+                  ),
                 const SizedBox(height: 14),
                 Text(
                   'Enter key',

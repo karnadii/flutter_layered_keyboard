@@ -1,11 +1,14 @@
 import 'dart:math' as math;
-import 'dart:ui' show Rect, Size;
+import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis, EdgeInsets;
 
 import '../models/key_id.dart';
+import 'floating_region.dart';
+import 'key_cutout.dart';
 import 'key_geometry.dart';
+import 'key_shape.dart';
 import 'keyboard_layout.dart';
 import 'layout_node.dart';
 import 'region_geometry.dart';
@@ -284,6 +287,15 @@ LayoutSplitResolution resolveLayoutSplit(
     );
   }
 
+  List<FloatingRegion> floatingIn(LayoutNode tree) {
+    if (layout.floatingRegions.isEmpty) return const [];
+    final keys = fixedKeyIds(tree).toSet();
+    return [
+      for (final region in layout.floatingRegions)
+        if (keys.containsAll(region.between)) region,
+    ];
+  }
+
   final padding = metrics.padding;
   final unit = metrics.unitHeight;
   final scrollUnits = layout.intrinsicUnits;
@@ -305,7 +317,11 @@ LayoutSplitResolution resolveLayoutSplit(
   );
   return LayoutSplitResolution(
     scrolling: resolveLayoutFully(
-      KeyboardLayout(layout.id, layout.root),
+      KeyboardLayout(
+        layout.id,
+        layout.root,
+        floatingRegions: floatingIn(layout.root),
+      ),
       LayoutMetrics(
         width: metrics.width,
         unitHeight: unit,
@@ -316,7 +332,11 @@ LayoutSplitResolution resolveLayoutSplit(
       ),
     ),
     pinned: resolveLayoutFully(
-      KeyboardLayout(layout.id, pinnedRoot),
+      KeyboardLayout(
+        layout.id,
+        pinnedRoot,
+        floatingRegions: floatingIn(pinnedRoot),
+      ),
       LayoutMetrics(
         width: metrics.width,
         unitHeight: unit,
@@ -378,7 +398,47 @@ class _LayoutResolver {
 
   Map<KeyId, KeyGeometry> resolveKeys() {
     _place(_layout.root, _content);
+    final fixedKeys = _layout.floatingRegions.isEmpty
+        ? const <KeyId>[]
+        : fixedKeyIds(_layout.root).toList();
+    for (final region in _layout.floatingRegions) {
+      _placeFloating(region, fixedKeys);
+    }
     return _geometry;
+  }
+
+  /// Places [region] between its keys and cuts every keycap it reaches.
+  void _placeFloating(FloatingRegion region, List<KeyId> fixedKeys) {
+    final cells = [for (final id in region.between) _geometry[id]!.hitBounds];
+    final shortest = cells.map((cell) => cell.shortestSide).reduce(math.min);
+    // What all cells share, which is a corner, an edge or, for a single key,
+    // its cell. Cells apart from each other leave a negative size, whose
+    // middle is the middle of the space between them. Unlike an average of the
+    // cells, this stays on the corner when they differ in size or are staggered.
+    final center = cells
+        .reduce((shared, cell) => shared.intersect(cell))
+        .center;
+    final radius = shortest * region.size / 2;
+    _regions[region.id] = RegionGeometry(
+      bounds: Rect.fromCircle(center: center, radius: radius),
+      shape: const KeyShape.ellipse(),
+      paintOrder: _paintOrder++,
+      isFloating: true,
+    );
+
+    final cutout = KeyCutout(
+      center: center,
+      radius: radius + _metrics.keyGap.shortestSide,
+    );
+    for (final id in fixedKeys) {
+      final key = _geometry[id]!;
+      final nearest = Offset(
+        center.dx.clamp(key.keycap.left, key.keycap.right),
+        center.dy.clamp(key.keycap.top, key.keycap.bottom),
+      );
+      if ((nearest - center).distance >= cutout.radius) continue;
+      _geometry[id] = key.withCutouts([...key.cutouts, cutout]);
+    }
   }
 
   /// The flex weight in thousandths.
@@ -557,21 +617,14 @@ class _LayoutResolver {
     }
   }
 
+  /// Half the key gap on each side, or less in a cell too small for it.
+  EdgeInsets _keycapInset(Rect cell) => EdgeInsets.symmetric(
+    horizontal: math.min(_metrics.keyGap.width, cell.width) / 2,
+    vertical: math.min(_metrics.keyGap.height, cell.height) / 2,
+  );
+
   void _placeKey(KeySlot slot, Rect hitBounds) {
-    final double halfGapX = math.min(
-      _metrics.keyGap.width / 2,
-      hitBounds.width / 2,
-    );
-    final double halfGapY = math.min(
-      _metrics.keyGap.height / 2,
-      hitBounds.height / 2,
-    );
-    final keycap = Rect.fromLTRB(
-      hitBounds.left + halfGapX,
-      hitBounds.top + halfGapY,
-      hitBounds.right - halfGapX,
-      hitBounds.bottom - halfGapY,
-    );
+    final keycap = _keycapInset(hitBounds).deflateRect(hitBounds);
     final shape = slot.shape;
     final Rect? shapeBounds = shape?.pathFor(keycap).getBounds();
     _geometry[slot.id] = KeyGeometry(
@@ -586,12 +639,14 @@ class _LayoutResolver {
 
   /// Places a region over its whole slot.
   ///
-  /// A region has no keycap inset: its surface is the area it was given, so
-  /// the whole cell is painted and touched unless the slot has a shape.
+  /// The whole cell is touched unless the slot has a shape. It is painted too,
+  /// except for the key gap around a key-sized region.
   void _placeRegion(RegionSlot slot, Rect bounds) {
     _regions[slot.id] = RegionGeometry(
       bounds: bounds,
       shape: slot.shape,
+      isKeySized: slot.isKeySized,
+      faceInset: slot.isKeySized ? _keycapInset(bounds) : EdgeInsets.zero,
       paintOrder: _paintOrder++,
     );
   }

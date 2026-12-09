@@ -263,6 +263,7 @@ class RegionPlatePainter extends CustomPainter {
     required this.palette,
     required this.border,
     required this.press,
+    this.shadows = const [],
   });
 
   /// The edge of the plate.
@@ -277,9 +278,15 @@ class RegionPlatePainter extends CustomPainter {
   /// How far the region is pressed, from 0 to 1.
   final double press;
 
+  /// The shadows below the plate, if it stands among keys.
+  final List<BoxShadow> shadows;
+
   @override
   void paint(Canvas canvas, Size size) {
     final path = outline.pathFor(size);
+    for (final shadow in shadows) {
+      canvas.drawPath(path.shift(shadow.offset), shadow.toPaint());
+    }
     canvas.drawPath(
       path,
       Paint()
@@ -305,7 +312,8 @@ class RegionPlatePainter extends CustomPainter {
       oldDelegate.outline != outline ||
       oldDelegate.palette != palette ||
       oldDelegate.border != border ||
-      oldDelegate.press != press;
+      oldDelegate.press != press ||
+      !listEquals(oldDelegate.shadows, shadows);
 }
 
 /// Paints a touchpad: a dotted surface that lights up around each finger.
@@ -1215,6 +1223,7 @@ class PointingStickPainter extends CustomPainter {
     required this.palette,
     required this.lean,
     required this.press,
+    this.isFloating = false,
   });
 
   /// The region's colours.
@@ -1226,18 +1235,23 @@ class PointingStickPainter extends CustomPainter {
   /// How far the nub is pressed, from 0 to 1.
   final double press;
 
+  /// Whether the nub stands alone between cut keys, without a socket.
+  final bool isFloating;
+
   @override
   void paint(Canvas canvas, Size size) {
     final centre = size.center(Offset.zero);
     final radius = math.min(size.width, size.height) / 2;
     if (radius <= 0) return;
-    _paintRecess(
-      canvas,
-      Path()..addOval(Rect.fromCircle(center: centre, radius: radius * 0.78)),
-      palette.track,
-      radius * 0.12,
-    );
-    final nub = radius * 0.52;
+    if (!isFloating) {
+      _paintRecess(
+        canvas,
+        Path()..addOval(Rect.fromCircle(center: centre, radius: radius * 0.78)),
+        palette.track,
+        radius * 0.12,
+      );
+    }
+    final nub = radius * (isFloating ? 0.9 : 0.52);
     canvas
       ..save()
       ..translate(
@@ -1269,6 +1283,7 @@ class PointingStickPainter extends CustomPainter {
   bool shouldRepaint(PointingStickPainter oldDelegate) =>
       oldDelegate.lean != lean ||
       oldDelegate.press != press ||
+      oldDelegate.isFloating != isFloating ||
       oldDelegate.palette != palette;
 }
 

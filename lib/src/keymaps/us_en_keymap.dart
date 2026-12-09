@@ -2,6 +2,7 @@ import 'package:flutter/painting.dart' show Axis;
 
 import '../emoji/emoji_panel.dart';
 import '../icons/keyboard_icons.dart';
+import '../layout/floating_region.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
 import '../models/key_alternate.dart';
@@ -11,6 +12,19 @@ import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
+import '../models/keyboard_region.dart';
+
+/// Where [UsEnKeymap.withPointingStick] puts the stick.
+///
+/// Each is a corner that four letter keys share, so every keycap loses only a
+/// corner.
+enum PointingStickPlacement {
+  /// Between G, H, V and B, as on a ThinkPad.
+  ghvb,
+
+  /// Between F, G, C and V, one key further left.
+  fgcv,
+}
 
 /// A US English phone layout with `default`, `symbols`, `symbolsAlt` and
 /// `numbers` layers.
@@ -32,18 +46,118 @@ abstract final class UsEnKeymap {
     rowsWithoutEmojiKey,
   );
 
-  static KeyboardKeymap _keymap(String name, List<List<RowItem>> rows) =>
-      KeyboardKeymap(
-        name: name,
-        defaultLayerName: 'default',
-        layouts: {'numbers': numbersLayout},
-        layers: {
-          'default': KeyboardLayer.rows('default', rows),
-          'symbols': _symbolsLayer,
-          'symbolsAlt': _symbolsAltLayer,
-          'numbers': _numbersLayer,
-        },
+  /// The region id of the stick in [withPointingStick] and
+  /// [withPointingStickKey].
+  static const String pointingStickId = 'pointingStick';
+
+  /// The stick size [withPointingStick] uses when none is given.
+  static const double defaultPointingStickSize = 0.7;
+
+  /// The smallest stick [withPointingStick] takes.
+  ///
+  /// A finger hardly finds a smaller one.
+  static const double minPointingStickSize = 0.5;
+
+  /// The largest stick [withPointingStick] takes.
+  ///
+  /// A larger one would cut into the letters and their hints.
+  static const double maxPointingStickSize = 0.9;
+
+  /// [defaultKeymap] with a pointing stick in the middle of the letters, like a
+  /// ThinkPad's.
+  ///
+  /// [withPointingStickKey] gives the stick a key's place instead.
+  /// [KeyboardKeymap.withFloatingRegion] puts one between any other keys.
+  ///
+  /// [placement] is the corner of four keys it sits on, whose keycaps are cut
+  /// around it. No key moves. [size] is its diameter as a fraction of a letter
+  /// key's shorter side, from [minPointingStickSize] to [maxPointingStickSize].
+  /// A larger stick is easier to hit, and takes more of the keys' touch area.
+  ///
+  /// [output] defaults to arrows, which move the cursor in any text field.
+  /// [PointingStickOutput.mouse] needs a controller with an emulated mouse.
+  ///
+  /// Each call builds a new keymap, so keep the result instead of calling it in
+  /// a build method. Throws a [RangeError] when [size] is out of range.
+  static KeyboardKeymap withPointingStick({
+    PointingStickPlacement placement = PointingStickPlacement.ghvb,
+    double size = defaultPointingStickSize,
+    PointingStickOutput output = const PointingStickOutput.arrows(),
+  }) {
+    if (!(size >= minPointingStickSize && size <= maxPointingStickSize)) {
+      throw RangeError.value(
+        size,
+        'size',
+        'Must be from $minPointingStickSize to $maxPointingStickSize',
       );
+    }
+    return _keymap(
+      'English (US), pointing stick',
+      defaultRows,
+      floatingRegions: [
+        FloatingRegion(
+          pointingStickId,
+          between: [
+            for (final letter in placement.name.split('')) KeyId(letter),
+          ],
+          size: size,
+        ),
+      ],
+      regions: {pointingStickId: PointingStickRegion(output: output)},
+    );
+  }
+
+  /// [defaultKeymap] with a pointing stick as a key of its own between G and H.
+  ///
+  /// The home row has room for it beside its nine letters, so every key stays
+  /// as wide as it was and the stick is as large as they are. A to G move half
+  /// a key to the left and H to L half a key to the right. For a stick that
+  /// moves no key, see [withPointingStick].
+  ///
+  /// [output] is as in [withPointingStick]. Each call builds a new keymap, so
+  /// keep the result instead of calling it in a build method.
+  static KeyboardKeymap withPointingStickKey({
+    PointingStickOutput output = const PointingStickOutput.arrows(),
+  }) => _keymap(
+    'English (US), pointing stick key',
+    [
+      for (final row in defaultRows)
+        if (identical(row, _letterRowHome))
+          [
+            for (final item in row)
+              if (item is! RowGap) ...[
+                item,
+                if (item case KeyBinding(action: CharacterAction(value: 'g')))
+                  const RowRegion(pointingStickId),
+              ],
+          ]
+        else
+          row,
+    ],
+    regions: {pointingStickId: PointingStickRegion(output: output)},
+  );
+
+  static KeyboardKeymap _keymap(
+    String name,
+    List<List<RowItem>> rows, {
+    List<FloatingRegion> floatingRegions = const [],
+    Map<String, KeyboardRegion> regions = const {},
+  }) => KeyboardKeymap(
+    name: name,
+    defaultLayerName: 'default',
+    layouts: {'numbers': numbersLayout},
+    layers: {
+      'default': KeyboardLayer.rows(
+        'default',
+        rows,
+        floatingRegions: floatingRegions,
+        regions: regions,
+      ),
+      'symbols': _symbolsLayer,
+      'symbolsAlt': _symbolsAltLayer,
+      'numbers': _numbersLayer,
+    },
+  );
 
   /// The rows of the default letters layer.
   static const List<List<RowItem>> defaultRows = [

@@ -96,6 +96,18 @@
   motion sends a middle click. `.byHost` leaves the button to the host. The
   arrows output has 4- and 8-way directions, `ArrowRepeat.hold` or `.pulsed`
   through the shared arrow output, and unscaled dead-zone and repeat distances.
+- **Regions as keys.** `RowRegion` puts a region in a row like a key, and
+  `RegionSlot.isKeySized` does so in any layout: it gets the size, corners and
+  shadow of the keys around it. `UsEnKeymap.withPointingStickKey` uses it for a
+  pointing stick between G and H.
+- **Regions between keys.** `FloatingRegion` puts a round region on the edge or
+  corner that keys share, in any layout, through
+  `KeyboardLayout.floatingRegions` or `KeyboardLayer.rows`, and
+  `KeyboardKeymap.withFloatingRegion` adds one to a finished keymap. No key moves: the keycaps around it are cut, and
+  `KeyGeometry.cutouts` tells custom key surfaces where. A hint whose corner is
+  cut moves to the other one. `UsEnKeymap.withPointingStick` uses it for a
+  ThinkPad-style stick between G, H, V and B, or between F, G, C and V with
+  `PointingStickPlacement.fgcv`, in a configurable size.
 - **Radial menu region.** `RadialMenuRegion` opens an arc of `RadialMenuItem`s
   on a flick, drag or hold, and lifting on the highlighted item runs its action
   through the controller like a key tap, so character, layer, panel and custom

@@ -207,7 +207,7 @@ LayoutChild _key(String id, [double flex = 1]) =>
     LayoutChild.flex(KeySlot(KeyId(id)), flex);
 
 LayoutChild _region(String id, [double flex = 1]) =>
-    LayoutChild.flex(RegionSlot(id), flex);
+    LayoutChild.flex(RegionSlot(id, isKeySized: true), flex);
 
 final _layout = KeyboardLayout(
   'pointing-stick',

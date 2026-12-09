@@ -21,6 +21,8 @@ class RegionFace extends StatelessWidget {
     required this.theme,
     required this.labelStyle,
     required this.scaleFactor,
+    this.isFloating = false,
+    this.shadows = const [],
   });
 
   /// What the region does, which decides its control.
@@ -44,6 +46,12 @@ class RegionFace extends StatelessWidget {
   /// The keyboard's scale.
   final double scaleFactor;
 
+  /// Whether the region sits between keys that are cut around it.
+  final bool isFloating;
+
+  /// The shadows below the plate of a region that stands among keys.
+  final List<BoxShadow> shadows;
+
   @override
   Widget build(BuildContext context) {
     final palette = RegionPalette(theme);
@@ -53,12 +61,16 @@ class RegionFace extends StatelessWidget {
       duration: Duration(milliseconds: isPressed ? 90 : 240),
       createTween: _doubleTween,
       builder: (context, press) => CustomPaint(
-        painter: RegionPlatePainter(
-          outline: outline,
-          palette: palette,
-          border: theme.border,
-          press: press,
-        ),
+        // A nub between keys stands on the keyboard itself.
+        painter: isFloating && region is PointingStickRegion
+            ? null
+            : RegionPlatePainter(
+                outline: outline,
+                palette: palette,
+                border: theme.border,
+                press: press,
+                shadows: shadows,
+              ),
         child: _buildControl(context, palette, press),
       ),
     );
@@ -115,6 +127,7 @@ class RegionFace extends StatelessWidget {
             palette: palette,
             lean: lean,
             press: press,
+            isFloating: isFloating,
           ),
         ),
       ),

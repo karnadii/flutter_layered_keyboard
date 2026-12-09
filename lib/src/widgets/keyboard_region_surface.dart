@@ -17,6 +17,7 @@ import '../popup/popup_types.dart';
 import '../popup/radial_menu.dart';
 import '../popup/radial_menu_geometry.dart';
 import '../theme/keyboard_theme.dart';
+import 'keycap_shadows.dart';
 import 'layered_keyboard_scope.dart';
 import 'region_face.dart';
 import 'region_painters.dart';
@@ -311,6 +312,18 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     );
   }
 
+  bool get _isKeySized => widget.geometry.isKeySized;
+
+  /// The corners of a plain region. A key-sized one matches the keys, whose
+  /// corners follow the keyboard's scale.
+  BorderRadiusGeometry _borderRadius(
+    KeyboardRegionTheme theme,
+    double scaleFactor,
+  ) {
+    final radius = theme.borderRadius ?? BorderRadius.zero;
+    return _isKeySized ? radius * scaleFactor : radius;
+  }
+
   /// The custom actions that let a screen reader operate the region.
   Map<CustomSemanticsAction, VoidCallback> _customActions() {
     final controller = LayeredKeyboardScope.maybeOf(context)?.controller;
@@ -412,19 +425,30 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
                   (EagerGestureRecognizer instance) {},
                 ),
           },
-          child: RegionFace(
-            region: region,
-            visuals: visuals,
-            isPressed: isPressed,
-            outline: RegionOutline(
-              shape: widget.geometry.shape,
-              borderRadius: regionTheme.borderRadius ?? BorderRadius.zero,
-              textDirection:
-                  Directionality.maybeOf(context) ?? TextDirection.ltr,
+          child: Padding(
+            padding: widget.geometry.faceInset,
+            child: RegionFace(
+              region: region,
+              visuals: visuals,
+              isPressed: isPressed,
+              outline: RegionOutline(
+                shape: widget.geometry.shape,
+                borderRadius: _borderRadius(regionTheme, scope.scaleFactor),
+                textDirection:
+                    Directionality.maybeOf(context) ?? TextDirection.ltr,
+              ),
+              theme: regionTheme,
+              labelStyle: _labelStyle(scope),
+              scaleFactor: scope.scaleFactor,
+              isFloating: widget.geometry.isFloating,
+              shadows: _isKeySized
+                  ? keycapShadows(
+                      scope.theme,
+                      isPressed: isPressed,
+                      scaleFactor: scope.scaleFactor,
+                    )
+                  : const [],
             ),
-            theme: regionTheme,
-            labelStyle: _labelStyle(scope),
-            scaleFactor: scope.scaleFactor,
           ),
         ),
       ),

@@ -9,6 +9,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../layout/key_geometry.dart';
+import '../layout/key_cutout.dart';
 import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
@@ -19,6 +20,7 @@ import '../popup/popup_overlay_manager.dart';
 import '../theme/keyboard_theme.dart';
 import 'custom_key_label.dart';
 import 'key_face.dart';
+import 'keycap_shadows.dart';
 import 'key_gesture_handler.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -511,6 +513,28 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
   }
 
+  /// The bites out of this keycap, relative to its top-left corner.
+  List<KeyCutout> get _localCutouts {
+    final geometry = widget.geometry;
+    if (geometry == null || geometry.cutouts.isEmpty) return const [];
+    return [
+      for (final cutout in geometry.cutouts)
+        cutout.shift(-geometry.keycap.topLeft),
+    ];
+  }
+
+  /// Whether the hint has to move because a bite takes its corner.
+  bool get _isHintCornerCut {
+    final cutouts = _localCutouts;
+    if (cutouts.isEmpty) return false;
+    final size = widget.geometry!.keycap.size;
+    final corner = Size(size.width * 0.4, size.height * 0.3);
+    final left = Offset.zero & corner;
+    final right = left.shift(Offset(size.width - corner.width, 0));
+    return cutouts.any((cutout) => cutout.overlaps(right)) &&
+        !cutouts.any((cutout) => cutout.overlaps(left));
+  }
+
   BorderRadiusGeometry _scaledBorderRadius(double scaleFactor) {
     final theme = _effectiveTheme;
     final br = _isPrimaryRole && theme.primaryKeyBorderRadius != null
@@ -558,35 +582,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ),
       ];
     }
-    if (theme.keyShadowStyle == KeyShadowStyle.none || elevation <= 0) {
-      return const [];
-    }
-    if (isPressed) {
-      return [
-        BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: 0.06),
-          blurRadius: 1 * scaleFactor,
-          offset: Offset(0, 0.5 * scaleFactor),
-        ),
-      ];
-    }
-    return switch (theme.keyShadowStyle) {
-      KeyShadowStyle.keycapLip => [
-        BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: 0.22),
-          blurRadius: 0.5 * scaleFactor,
-          offset: Offset(0, elevation * scaleFactor),
-        ),
-      ],
-      KeyShadowStyle.soft => [
-        BoxShadow(
-          color: const Color(0xFF000000).withValues(alpha: 0.12),
-          blurRadius: elevation * 2.5 * scaleFactor,
-          offset: Offset(0, elevation * scaleFactor),
-        ),
-      ],
-      KeyShadowStyle.none => const [],
-    };
+    return keycapShadows(theme, isPressed: isPressed, scaleFactor: scaleFactor);
   }
 
   String? _resolveCornerHint(LayeredKeyboardScope scope) {
@@ -832,6 +828,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         max(clearance, 2.5 * scaleFactor),
         max(clearance, 1.5 * scaleFactor),
       ),
+      isHintOnLeft: _isHintCornerCut,
       caption: caption,
     );
 
@@ -1037,6 +1034,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                       final KeyShape? shape = widget.geometry?.shape;
                       final usesShape =
                           shape != null && shape is! RectangleKeyShape;
+                      final List<KeyCutout> cutouts = _localCutouts;
                       final BorderSide? border =
                           _isFocused && focusBorder != null
                           ? focusBorder
@@ -1053,7 +1051,26 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                       final keyBox = AnimatedContainer(
                         duration: containerDuration,
                         curve: Curves.easeOutCubic,
-                        decoration: usesShape
+                        decoration: cutouts.isNotEmpty
+                            ? ShapeDecoration(
+                                color: keyColor,
+                                shape: _CutKeycapBorder(
+                                  base: usesShape
+                                      ? _KeyShapeBorder(
+                                          shape: shape,
+                                          side: BorderSide.none,
+                                        )
+                                      : RoundedRectangleBorder(
+                                          borderRadius: _scaledBorderRadius(
+                                            _scaleFactor,
+                                          ),
+                                        ),
+                                  cutouts: cutouts,
+                                  side: border ?? BorderSide.none,
+                                ),
+                                shadows: shadows,
+                              )
+                            : usesShape
                             ? ShapeDecoration(
                                 color: keyColor,
                                 shape: _KeyShapeBorder(
@@ -1242,4 +1259,76 @@ class _KeyShapeBorder extends ShapeBorder {
 
   @override
   int get hashCode => Object.hash(_KeyShapeBorder, shape, side);
+}
+
+/// Draws the keycap of [base] without the bites floating regions take.
+class _CutKeycapBorder extends ShapeBorder {
+  const _CutKeycapBorder({
+    required this.base,
+    required this.cutouts,
+    required this.side,
+  });
+
+  final ShapeBorder base;
+
+  /// The bites, relative to the top-left corner of the keycap.
+  final List<KeyCutout> cutouts;
+
+  final BorderSide side;
+
+  @override
+  EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) => cutKeycap(
+    base.getOuterPath(rect, textDirection: textDirection),
+    rect,
+    cutouts.map((cutout) => cutout.shift(rect.topLeft)),
+    isRectangular: base is! _KeyShapeBorder,
+  );
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      getOuterPath(rect, textDirection: textDirection);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
+    if (side.style == BorderStyle.none || side.width <= 0) return;
+    final path = getOuterPath(rect, textDirection: textDirection);
+    // Twice the width, clipped to the key, keeps the line inside the keycap.
+    canvas
+      ..save()
+      ..clipPath(path)
+      ..drawPath(
+        path,
+        Paint()
+          ..color = side.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = side.width * 2,
+      )
+      ..restore();
+  }
+
+  @override
+  ShapeBorder scale(double t) =>
+      _CutKeycapBorder(base: base, cutouts: cutouts, side: side.scale(t));
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is _CutKeycapBorder
+      ? _CutKeycapBorder(
+          base: base,
+          cutouts: cutouts,
+          side: BorderSide.lerp(a.side, side, t),
+        )
+      : super.lerpFrom(a, t);
+
+  @override
+  bool operator ==(Object other) =>
+      other is _CutKeycapBorder &&
+      other.base == base &&
+      listEquals(other.cutouts, cutouts) &&
+      other.side == side;
+
+  @override
+  int get hashCode => Object.hash(base, Object.hashAll(cutouts), side);
 }

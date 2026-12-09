@@ -1,13 +1,14 @@
 import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show EdgeInsets;
 
 import 'key_shape.dart';
 
 /// Where one region is, once a keyboard layout is resolved.
 ///
-/// A region is a non-key touch area. Unlike a key it has no keycap inset and
-/// no focus: [bounds] is both what is painted and what is touched, and
+/// A region is a non-key touch area without focus. [bounds] is what is touched,
+/// and also what is painted unless [faceInset] leaves room around it.
 /// [paintOrder] decides which child wins where regions and keys overlap.
 ///
 /// All rectangles are relative to the top-left corner of the keyboard body.
@@ -18,6 +19,9 @@ class RegionGeometry {
     required this.bounds,
     required this.paintOrder,
     this.shape,
+    this.faceInset = EdgeInsets.zero,
+    this.isKeySized = false,
+    this.isFloating = false,
   });
 
   /// The area the region covers.
@@ -28,6 +32,17 @@ class RegionGeometry {
   ///
   /// Null means [bounds] is enough.
   final KeyShape? shape;
+
+  /// The room left around the painted face inside [bounds].
+  ///
+  /// It is the keycap inset of a key-sized region, and zero for the others.
+  final EdgeInsets faceInset;
+
+  /// Whether the region stands among keys and looks like one of them.
+  final bool isKeySized;
+
+  /// Whether the region floats between keys that are cut around it.
+  final bool isFloating;
 
   /// The stacking position of the region, from back to front.
   ///
@@ -51,10 +66,14 @@ class RegionGeometry {
       other is RegionGeometry &&
           other.bounds == bounds &&
           other.shape == shape &&
+          other.faceInset == faceInset &&
+          other.isKeySized == isKeySized &&
+          other.isFloating == isFloating &&
           other.paintOrder == paintOrder;
 
   @override
-  int get hashCode => Object.hash(bounds, shape, paintOrder);
+  int get hashCode =>
+      Object.hash(bounds, shape, faceInset, isKeySized, isFloating, paintOrder);
 
   @override
   String toString() =>

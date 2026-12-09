@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/key_id.dart';
+import 'floating_region.dart';
 import 'layout_node.dart';
 
 /// How far a placed child may pass its canvas edge, in units.
@@ -37,7 +38,14 @@ class KeyboardLayout {
   ///
   /// [pinnedRoot] is the part kept fixed below the scrolling area, or null.
   /// Its key ids must be new ones, not ids of [root].
-  const KeyboardLayout(this.id, this.root, {this.pinnedRoot});
+  ///
+  /// [floatingRegions] sit between keys and cut the keycaps around them.
+  const KeyboardLayout(
+    this.id,
+    this.root, {
+    this.pinnedRoot,
+    this.floatingRegions = const [],
+  });
 
   /// Creates a layout and validates it immediately.
   ///
@@ -46,8 +54,14 @@ class KeyboardLayout {
     String id,
     LayoutNode root, {
     LayoutNode? pinnedRoot,
+    List<FloatingRegion> floatingRegions = const [],
   }) {
-    final layout = KeyboardLayout(id, root, pinnedRoot: pinnedRoot);
+    final layout = KeyboardLayout(
+      id,
+      root,
+      pinnedRoot: pinnedRoot,
+      floatingRegions: floatingRegions,
+    );
     layout.validate();
     return layout;
   }
@@ -64,6 +78,9 @@ class KeyboardLayout {
   /// [root] scrolls. Its key ids share the layer's bindings with [root].
   final LayoutNode? pinnedRoot;
 
+  /// The regions between keys, from back to front.
+  final List<FloatingRegion> floatingRegions;
+
   /// How many row units [root] needs, before a body unit count overrides it.
   double get intrinsicUnits => root.intrinsicUnits;
 
@@ -79,13 +96,14 @@ class KeyboardLayout {
     }
   }
 
-  /// Every region id in [root] and [pinnedRoot], in tree order.
+  /// Every region id in [root], [pinnedRoot] and [floatingRegions], in order.
   Iterable<String> get regionIds sync* {
     yield* walkLayout(root).whereType<RegionSlot>().map((slot) => slot.id);
     final pinned = pinnedRoot;
     if (pinned != null) {
       yield* walkLayout(pinned).whereType<RegionSlot>().map((slot) => slot.id);
     }
+    yield* floatingRegions.map((region) => region.id);
   }
 
   /// Checks the trees, throwing an [ArgumentError] when one is invalid.
@@ -96,7 +114,8 @@ class KeyboardLayout {
   /// its grid, two grid cells that overlap, a scroll strip without a positive
   /// visible extent, a canvas without a positive size, a placed child outside
   /// its canvas or with a non-positive size, a negative or non-finite fixed
-  /// size and a non-positive or non-finite flex.
+  /// size, a non-positive or non-finite flex, and a floating region that names
+  /// no keys, or keys that are not together outside the scroll strips.
   void validate() {
     final seenIds = <KeyId>{};
     final seenRegions = <String>{};
@@ -106,7 +125,44 @@ class KeyboardLayout {
     if (pinned != null) {
       _validateTree(pinned, seenIds, seenRegions, seenStrips);
     }
+    for (final region in floatingRegions) {
+      _validateFloating(region, seenIds, seenRegions);
+    }
   }
+
+  void _validateFloating(
+    FloatingRegion region,
+    Set<KeyId> keyIds,
+    Set<String> seenRegions,
+  ) {
+    ArgumentError invalid(String message) =>
+        ArgumentError.value(region, 'layout "$id"', message);
+
+    if (keyIds.contains(KeyId(region.id))) {
+      throw invalid('Region id "${region.id}" is also a key id');
+    }
+    if (!seenRegions.add(region.id)) {
+      throw invalid('Duplicate region id "${region.id}"');
+    }
+    if (!region.size.isFinite || region.size <= 0) {
+      throw invalid('Floating region size must be finite and positive');
+    }
+    if (region.between.isEmpty) {
+      throw invalid('A floating region needs at least one key');
+    }
+    final pinned = pinnedRoot;
+    if (!_hasFixedKeys(root, region.between) &&
+        (pinned == null || !_hasFixedKeys(pinned, region.between))) {
+      throw invalid(
+        'The keys of a floating region must be in one part of the layout, '
+        'outside its scroll strips',
+      );
+    }
+  }
+
+  /// Whether [tree] has every one of [keys] outside its scroll strips.
+  static bool _hasFixedKeys(LayoutNode tree, List<KeyId> keys) =>
+      fixedKeyIds(tree).toSet().containsAll(keys);
 
   void _validateTree(
     LayoutNode tree,
@@ -282,13 +338,16 @@ class KeyboardLayout {
       other is KeyboardLayout &&
           other.id == id &&
           other.root == root &&
-          other.pinnedRoot == pinnedRoot;
+          other.pinnedRoot == pinnedRoot &&
+          listEquals(other.floatingRegions, floatingRegions);
 
   @override
-  int get hashCode => Object.hash(id, root, pinnedRoot);
+  int get hashCode =>
+      Object.hash(id, root, pinnedRoot, Object.hashAll(floatingRegions));
 
   @override
-  String toString() => pinnedRoot == null
-      ? 'KeyboardLayout($id, $root)'
-      : 'KeyboardLayout($id, $root, pinned: $pinnedRoot)';
+  String toString() =>
+      'KeyboardLayout($id, $root'
+      '${pinnedRoot == null ? '' : ', pinned: $pinnedRoot'}'
+      '${floatingRegions.isEmpty ? '' : ', floating: $floatingRegions'})';
 }

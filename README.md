@@ -407,7 +407,8 @@ final keymap = KeyboardKeymap(
 
 Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
 `RowSpan(binding, units)` gives a key another width and `RowGap(flex: units)`
-leaves empty space. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
+leaves empty space. `RowRegion(id)` puts a [region](#region-slots) in a key's
+place, as large as the keys around it. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
 `mapBindings` to derive one keymap from another.
 
 ### Split keys
@@ -737,6 +738,60 @@ compete with its drag; `KeyboardLayout.validate` rejects it.
 
 The regions, the devices they drive and their options are described in
 [Emulated devices and regions](#emulated-devices-and-regions).
+
+Set `isKeySized` on a slot among keys: the region is then drawn with the keys'
+gap and corners around it, and touches in the gap still reach it. In
+`KeyboardLayer.rows`, `RowRegion` does this:
+
+```dart
+KeyboardLayer.rows(
+  'letters',
+  [
+    [KeyBinding.char('g'), const RowRegion('stick'), KeyBinding.char('h')],
+  ],
+  regions: const {'stick': PointingStickRegion()},
+)
+```
+
+### Regions between keys
+
+A `FloatingRegion` sits on the corner or edge its keys share. The keys keep
+their places and their touch areas around it; only the keycaps lose a bite:
+
+```dart
+const stick = FloatingRegion(
+  'stick',
+  between: [KeyId('g'), KeyId('h'), KeyId('v'), KeyId('b')],
+);
+```
+
+It works for any keys of any layout, also staggered rows, keys of different
+sizes and keys placed freely on a canvas. To add one to a finished keymap,
+yours or a built-in one:
+
+```dart
+final keymap = myKeymap.withFloatingRegion(
+  stick,
+  const PointingStickRegion(),
+  layerName: 'letters', // the default layer when left out
+);
+```
+
+A key is named by its slot id, its own id or the character it types. In a
+layout of your own you can also pass it in `KeyboardLayout.floatingRegions`, which knows slot ids
+only, or to `KeyboardLayer.rows`, and bind its id in `KeyboardLayer.regions` like
+a region slot's. `size` is its diameter
+as a fraction of the smallest of those keys. A hint whose corner is cut moves to
+the other top corner.
+
+`UsEnKeymap.withPointingStick()` is the US English keymap with a
+[pointing stick](#pointing-stick) placed this way between G, H, V and B, as on a
+ThinkPad. `placement: PointingStickPlacement.fgcv` puts it one key further left,
+and `size` goes from 0.5 to 0.9 of a key. A touch that starts on the stick never
+types a letter.
+
+`UsEnKeymap.withPointingStickKey()` gives the stick a key of its own between G
+and H instead, as large as the letters.
 
 ## Toolbar
 

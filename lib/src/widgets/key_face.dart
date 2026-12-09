@@ -29,6 +29,7 @@ class KeyFace
     required this.scaleFactor,
     this.hint,
     this.hintInset = Offset.zero,
+    this.isHintOnLeft = false,
     this.caption,
   });
 
@@ -44,8 +45,11 @@ class KeyFace
   /// The corner badge. It is laid out unconstrained and scaled to fit.
   final Widget? hint;
 
-  /// Distance of [hint] from the right (`dx`) and top (`dy`) of the keycap.
+  /// Distance of [hint] from the side (`dx`) and top (`dy`) of the keycap.
   final Offset hintInset;
+
+  /// Whether [hint] is in the top left corner instead of the top right one.
+  final bool isHintOnLeft;
 
   /// The bottom line. It is laid out unconstrained and scaled to fit.
   final Widget? caption;
@@ -65,6 +69,7 @@ class KeyFace
     bleed: bleed,
     scaleFactor: scaleFactor,
     hintInset: hintInset,
+    isHintOnLeft: isHintOnLeft,
   );
 
   @override
@@ -73,6 +78,7 @@ class KeyFace
       bleed: bleed,
       scaleFactor: scaleFactor,
       hintInset: hintInset,
+      isHintOnLeft: isHintOnLeft,
     );
   }
 }
@@ -91,6 +97,7 @@ class RenderKeyFace extends RenderBox
     required this._bleed,
     required this._scaleFactor,
     required this._hintInset,
+    this._isHintOnLeft = false,
   });
 
   /// Smallest height a hint is still drawn at.
@@ -102,21 +109,25 @@ class RenderKeyFace extends RenderBox
   EdgeInsets _bleed;
   double _scaleFactor;
   Offset _hintInset;
+  bool _isHintOnLeft;
 
   /// Applies new values from the widget.
   void update({
     required EdgeInsets bleed,
     required double scaleFactor,
     required Offset hintInset,
+    required bool isHintOnLeft,
   }) {
     if (bleed == _bleed &&
         scaleFactor == _scaleFactor &&
-        hintInset == _hintInset) {
+        hintInset == _hintInset &&
+        isHintOnLeft == _isHintOnLeft) {
       return;
     }
     _bleed = bleed;
     _scaleFactor = scaleFactor;
     _hintInset = hintInset;
+    _isHintOnLeft = isHintOnLeft;
     markNeedsLayout();
   }
 
@@ -271,18 +282,21 @@ class RenderKeyFace extends RenderBox
   Rect? _placeHint(Rect keycap, Rect? ink) {
     final natural = childForSlot(KeyFaceSlot.hint)?.size;
     if (natural == null) return null;
+    final left = keycap.left + _hintInset.dx;
     final right = keycap.right - _hintInset.dx;
     final top = keycap.top + _hintInset.dy;
     var scale = (keycap.width - 2 * _hintInset.dx) / natural.width;
     if (ink != null) {
       // Clear of the label if it is either beside it or above it. The bottom
       // fifth of a line is below the baseline, where a hint has nothing.
-      final beside = (right - ink.right - _hintGap) / natural.width;
+      final room = _isHintOnLeft ? ink.left - left : right - ink.right;
+      final beside = (room - _hintGap) / natural.width;
       final above = (ink.top - top - _hintGap) / (natural.height * 0.8);
       scale = math.min(scale, math.max(beside, above));
     }
     final size = _shrink(natural, minHintHeight, scale);
-    return size == null ? null : Offset(right - size.width, top) & size;
+    if (size == null) return null;
+    return Offset(_isHintOnLeft ? left : right - size.width, top) & size;
   }
 
   Rect? _placeCaption(Rect keycap, Rect ink) {

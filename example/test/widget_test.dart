@@ -45,6 +45,36 @@ void main() {
     expect(find.text('Remote and D-pad'), findsOneWidget);
   });
 
+  testWidgets('the letters keymap can get a pointing stick', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
+
+    final stick = find.byKey(
+      const ValueKey('region:${UsEnKeymap.pointingStickId}'),
+    );
+    expect(stick, findsNothing);
+    for (final place in ['Own key', 'G H V B', 'F G C V']) {
+      final chip = find.widgetWithText(ChoiceChip, place);
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(stick, findsOneWidget, reason: place);
+    }
+
+    final before = tester.getSize(stick).width;
+    final slider = find.byType(Slider);
+    await tester.ensureVisible(slider);
+    await tester.pumpAndSettle();
+    await tester.tapAt(
+      tester.getRect(slider).centerRight - const Offset(30, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(stick).width, greaterThan(before));
+  });
+
   testWidgets('each tab shows the page its label names', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();

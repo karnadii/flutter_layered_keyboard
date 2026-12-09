@@ -53,10 +53,12 @@ export 'src/keymaps/phone_keymap.dart';
 export 'src/keymaps/programmer_keymap.dart';
 export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
+export 'src/layout/floating_region.dart' hide bindFloatingRegion;
+export 'src/layout/key_cutout.dart' show KeyCutout;
 export 'src/layout/key_geometry.dart';
 export 'src/layout/key_shape.dart';
 export 'src/layout/keyboard_layout.dart';
-export 'src/layout/layout_node.dart';
+export 'src/layout/layout_node.dart' hide fixedKeyIds;
 export 'src/layout/region_geometry.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'

@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../layout/floating_region.dart';
 import '../layout/keyboard_layout.dart';
 import 'conditional_layer.dart';
 import 'key_binding.dart';
 import 'key_id.dart';
 import 'keyboard_layer.dart';
+import 'keyboard_region.dart';
 
 /// A keyboard layout: named layers and the rules that combine them.
 ///
@@ -214,6 +216,72 @@ class KeyboardKeymap {
   KeyboardKeymap withoutLayer(String layerName) {
     final nextLayers = Map<String, KeyboardLayer>.of(layers)..remove(layerName);
     return copyWith(layers: nextLayers);
+  }
+
+  /// A copy with [floating] between keys of a layer, doing what [region] does.
+  ///
+  /// It works on any keymap, a built-in one too, and on any layout. The keys
+  /// are named by slot id, by their own id or by the character they type:
+  ///
+  /// ```dart
+  /// final keymap = myKeymap.withFloatingRegion(
+  ///   const FloatingRegion(
+  ///     'stick',
+  ///     between: [KeyId('j'), KeyId('k'), KeyId('n'), KeyId('m')],
+  ///   ),
+  ///   const PointingStickRegion(),
+  /// );
+  /// ```
+  ///
+  /// [layerName] is the layer to change, or null for the default one. Other
+  /// layers with the same layout get the region too, because the cut keycaps
+  /// belong to the layout.
+  ///
+  /// Throws an [ArgumentError] when the layer, its layout or a key is missing,
+  /// or when the layout already has a region or key with the region's id.
+  KeyboardKeymap withFloatingRegion(
+    FloatingRegion floating,
+    KeyboardRegion region, {
+    String? layerName,
+  }) {
+    final layer = layers[layerName ?? defaultLayerName];
+    final defaultLayoutId = resolvedDefaultLayoutId;
+    final layoutId = layer?.layoutId ?? defaultLayoutId;
+    final layout = layouts[layoutId];
+    if (layer == null || layout == null) {
+      throw ArgumentError.value(
+        layerName ?? defaultLayerName,
+        'layerName',
+        'KeyboardKeymap "$name" has no such layer with a layout',
+      );
+    }
+    final changed = KeyboardLayout.validated(
+      layout.id,
+      layout.root,
+      pinnedRoot: layout.pinnedRoot,
+      floatingRegions: [
+        ...layout.floatingRegions,
+        bindFloatingRegion(floating, layer.bindings),
+      ],
+    );
+
+    KeyboardLayer change(KeyboardLayer layer) {
+      if ((layer.layoutId ?? defaultLayoutId) != layoutId) return layer;
+      final bound = layer.copyWith(
+        regions: {...layer.regions, floating.id: region},
+      );
+      return layer.layout == null ? bound : bound.withRowsLayout(changed);
+    }
+
+    return copyWith(
+      layouts: {
+        for (final MapEntry(:key, :value) in _layouts.entries)
+          key: key == layoutId ? changed : value,
+      },
+      layers: {
+        for (final MapEntry(:key, :value) in layers.entries) key: change(value),
+      },
+    );
   }
 
   /// A copy with every binding of every layer replaced by what [transform]

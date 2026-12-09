@@ -55,8 +55,8 @@ and look at the new images before committing them.
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
   layout, scope, toolbar and modifier bar.
 - `lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
-  `KeyGeometry`), its resolver, rows-to-layout conversion and the geometry
-  cache.
+  `FloatingRegion`, `KeyGeometry`), its resolver, rows-to-layout conversion and
+  the geometry cache.
 - `lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target, turns key
   events into edits on the focused client, and handles back.
@@ -83,6 +83,8 @@ and look at the new images before committing them.
 - Layouts and the alternates grid are physical positions and stay left to right
   in right-to-left apps.
 - A hint or caption never moves or resizes the label.
+- A floating region cuts the keycaps around it. It never moves a key or its
+  touch area.
 - The keyboard never takes focus from the text field while typing.
 - `LayeredKeyboardInput` edits text only through the focused `TextInputClient`,
   never a `TextEditingController`, so formatters and callbacks run.
