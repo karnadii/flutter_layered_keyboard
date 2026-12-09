@@ -69,9 +69,8 @@ class KeyboardPanel {
 
   /// Whether the toolbar stays above the panel.
   ///
-  /// With false the toolbar is left out and the panel takes its room in a
-  /// keyboard of fixed height. A keyboard sized to its content becomes shorter
-  /// by the toolbar's height, since the toolbar is what made it that tall.
+  /// With false the toolbar is left out and the panel takes its room, so the
+  /// keyboard is as tall as it was before the panel opened.
   final bool keepsToolbar;
 
   /// A key layer shown below the panel, or null for a panel over the whole key

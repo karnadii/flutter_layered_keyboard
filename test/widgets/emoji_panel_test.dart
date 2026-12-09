@@ -125,7 +125,112 @@ void main() {
 
       expect(env.field.text, '😀');
       expect(env.emoji.recentEmojis.first.char, '😀');
+
+      env.keyboard.closePanel();
+      await tester.pumpAndSettle();
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
       expect(find.text('Recent Emoji'), findsOneWidget);
+    });
+
+    testWidgets('the emoji key opens the panel without any setup', (
+      tester,
+    ) async {
+      final keyboard = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+      );
+      addTearDown(keyboard.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Align(
+            alignment: Alignment.bottomCenter,
+            child: LayeredKeyboard(controller: keyboard),
+          ),
+        ),
+      );
+
+      await tester.tap(find.bySemanticsLabel('Emoji'));
+      await tester.pumpAndSettle();
+      expect(find.byType(EmojiPanel), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+      await tester.pumpAndSettle();
+      expect(find.byType(EmojiSearchPanel), findsOneWidget);
+    });
+
+    testWidgets('the category strip follows the grid', (tester) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      final strip = find.byKey(const ValueKey('emoji-panel-categories'));
+      final grid = find.byKey(const ValueKey('emoji-panel-grid'));
+      final last = find.byKey(
+        ValueKey('emoji-category-${EmojiCatalog.defaultCategories.last.id}'),
+      );
+
+      for (var i = 0; i < 30; i++) {
+        await tester.drag(grid, const Offset(0, -400));
+        await tester.pumpAndSettle();
+      }
+      expect(last, findsOneWidget);
+      expect(tester.getRect(strip).contains(tester.getCenter(last)), isTrue);
+
+      for (var i = 0; i < 30; i++) {
+        await tester.drag(grid, const Offset(0, 400));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Search'), findsOneWidget);
+    });
+
+    testWidgets('picking an emoji does not move the grid', (tester) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      final emoji = find.descendant(
+        of: find.byKey(const ValueKey('emoji-panel-grid')),
+        matching: find.text('😀'),
+      );
+      final before = tester.getCenter(emoji);
+      await tester.tap(emoji);
+      await tester.pumpAndSettle();
+
+      expect(tester.getCenter(emoji), before);
+    });
+
+    testWidgets('a category opens its section from the kaomoji tab', (
+      tester,
+    ) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-mode-kaomoji')));
+      await tester.pumpAndSettle();
+
+      final category = EmojiCatalog.defaultCategories[2];
+      await tester.tap(find.byKey(ValueKey('emoji-category-${category.id}')));
+      await tester.pumpAndSettle();
+
+      final grid = tester.getRect(
+        find.byKey(const ValueKey('emoji-panel-grid')),
+      );
+      final first = tester.getRect(find.text(category.emojis.first.char).first);
+      expect(grid.contains(first.center), isTrue);
+    });
+
+    testWidgets('a screen reader can activate Backspace', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final env = await pumpWithEmojiPanel(tester);
+      env.field.text = 'ab';
+      env.field.selection = const TextSelection.collapsed(offset: 2);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      tester.semantics.tap(find.semantics.byLabel('Backspace'));
+      await tester.pumpAndSettle();
+
+      expect(env.field.text, 'a');
+      semantics.dispose();
     });
 
     testWidgets('kaomoji tab switches view and inserts emoticon', (

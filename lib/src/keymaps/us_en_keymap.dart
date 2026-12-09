@@ -1,5 +1,6 @@
 import 'package:flutter/painting.dart' show Axis;
 
+import '../emoji/emoji_panel.dart';
 import '../icons/keyboard_icons.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
@@ -15,32 +16,65 @@ import '../models/keyboard_layer.dart';
 /// `numbers` layers.
 abstract final class UsEnKeymap {
   /// The default US English keyboard keymap.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
-    name: 'English (US)',
-    defaultLayerName: 'default',
-    layouts: {'numbers': numbersLayout},
-    layers: {
-      'default': _defaultLayer,
-      'symbols': _symbolsLayer,
-      'symbolsAlt': _symbolsAltLayer,
-      'numbers': _numbersLayer,
-    },
+  ///
+  /// Its emoji key opens `EmojiPanel`, which every `LayeredKeyboard` has.
+  static final KeyboardKeymap defaultKeymap = _keymap(
+    'English (US)',
+    defaultRows,
   );
 
-  /// The rows of the default letters layer.
+  /// [defaultKeymap] without the emoji key, with a wider spacebar.
   ///
-  /// Keymaps that add a row, such as the password keymap, build on them.
+  /// Use it where emoji make no sense, such as a keyboard that drives
+  /// emulated devices. The email, URL and password keymaps build on it.
+  static final KeyboardKeymap withoutEmojiKey = _keymap(
+    'English (US), no emoji key',
+    rowsWithoutEmojiKey,
+  );
+
+  static KeyboardKeymap _keymap(String name, List<List<RowItem>> rows) =>
+      KeyboardKeymap(
+        name: name,
+        defaultLayerName: 'default',
+        layouts: {'numbers': numbersLayout},
+        layers: {
+          'default': KeyboardLayer.rows('default', rows),
+          'symbols': _symbolsLayer,
+          'symbolsAlt': _symbolsAltLayer,
+          'numbers': _numbersLayer,
+        },
+      );
+
+  /// The rows of the default letters layer.
   static const List<List<RowItem>> defaultRows = [
     _letterRowTopDefault,
     _letterRowHome,
     _letterRowBottom,
-    _standardBottomRow,
+    [
+      _symbolsKey,
+      _commaKey,
+      _emojiKey,
+      RowSpan(KeyBinding.space(), 4),
+      _periodKey,
+      RowSpan(KeyBinding.enter(), 1.5),
+    ],
   ];
 
-  static final KeyboardLayer _defaultLayer = KeyboardLayer.rows(
-    'default',
-    defaultRows,
-  );
+  /// The rows of the letters layer of [withoutEmojiKey].
+  ///
+  /// Keymaps that add a row, such as the password keymap, build on them.
+  static const List<List<RowItem>> rowsWithoutEmojiKey = [
+    _letterRowTopDefault,
+    _letterRowHome,
+    _letterRowBottom,
+    [
+      _symbolsKey,
+      _commaKey,
+      RowSpan(KeyBinding.space(), 5),
+      _periodKey,
+      RowSpan(KeyBinding.enter(), 1.5),
+    ],
+  ];
 
   static final KeyboardLayer _symbolsLayer = KeyboardLayer.rows('symbols', [
     _numberRow,
@@ -124,7 +158,11 @@ abstract final class UsEnKeymap {
     ],
     [
       const RowSpan(
-        KeyBinding(action: KeyboardAction.layerTo('symbolsAlt'), label: '=\\<'),
+        KeyBinding(
+          action: KeyboardAction.layerTo('symbolsAlt'),
+          label: '=\\<',
+          role: KeyRole.action,
+        ),
         1.5,
       ),
       const KeyBinding(
@@ -190,7 +228,11 @@ abstract final class UsEnKeymap {
         ],
       ),
       const RowSpan(
-        KeyBinding(action: KeyboardAction.layerTo('numbers'), label: '123'),
+        KeyBinding(
+          action: KeyboardAction.layerTo('numbers'),
+          label: '123',
+          role: KeyRole.action,
+        ),
         1.2,
       ),
       const RowSpan(KeyBinding.space(), 3.8),
@@ -274,7 +316,11 @@ abstract final class UsEnKeymap {
       ],
       [
         const RowSpan(
-          KeyBinding(action: KeyboardAction.layerTo('symbols'), label: '?123'),
+          KeyBinding(
+            action: KeyboardAction.layerTo('symbols'),
+            label: '?123',
+            role: KeyRole.action,
+          ),
           1.5,
         ),
         const KeyBinding(
@@ -299,7 +345,11 @@ abstract final class UsEnKeymap {
         ),
         const KeyBinding(action: KeyboardAction.character('<'), label: '<'),
         const RowSpan(
-          KeyBinding(action: KeyboardAction.layerTo('numbers'), label: '123'),
+          KeyBinding(
+            action: KeyboardAction.layerTo('numbers'),
+            label: '123',
+            role: KeyRole.action,
+          ),
           1.2,
         ),
         const RowSpan(KeyBinding.space(), 3.8),
@@ -457,6 +507,7 @@ abstract final class UsEnKeymap {
       KeyBinding(
         action: KeyboardAction.layerTo('symbols'),
         label: '!?#',
+        role: KeyRole.action,
         id: KeyId('numbers.symbols'),
       ),
       1.2,
@@ -903,29 +954,38 @@ abstract final class UsEnKeymap {
     RowSpan(KeyBinding.backspace(), 1.5),
   ];
 
-  static const List<RowItem> _standardBottomRow = [
-    RowSpan(
-      KeyBinding(action: KeyboardAction.layerTo('symbols'), label: '?123'),
-      1.5,
-    ),
-    KeyBinding(
-      action: KeyboardAction.character(','),
-      label: ',',
-      alternates: [
-        KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
-        KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
-      ],
-    ),
-    RowSpan(KeyBinding.space(), 5),
-    KeyBinding(
-      action: KeyboardAction.character('.'),
-      label: '.',
-      alternates: [
-        KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
-        KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
-        KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
-      ],
-    ),
-    RowSpan(KeyBinding.enter(), 1.5),
-  ];
+  static const RowItem _symbolsKey = RowSpan(
+    KeyBinding(action: KeyboardAction.layerTo('symbols'), label: '?123'),
+    1.5,
+  );
+
+  static const KeyBinding _emojiKey = KeyBinding(
+    action: KeyboardAction.openPanel(EmojiPanel.defaultPanelId),
+    icon: KeyboardIcons.sentimentSatisfied,
+    semanticLabel: 'Emoji',
+    id: KeyId('emoji'),
+  );
+
+  static const KeyBinding _commaKey = KeyBinding(
+    action: KeyboardAction.character(','),
+    label: ',',
+    shiftedAction: KeyboardAction.character('!'),
+    shiftedLabel: '!',
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+    ],
+  );
+
+  static const KeyBinding _periodKey = KeyBinding(
+    action: KeyboardAction.character('.'),
+    label: '.',
+    shiftedAction: KeyboardAction.character('…'),
+    shiftedLabel: '…',
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
+      KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+      KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+    ],
+  );
 }

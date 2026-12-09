@@ -660,6 +660,7 @@ void main() {
       final owner = await tester.startGesture(tester.getCenter(find.text('e')));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(AlternatePopup), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
 
       // A second finger selects an alternate through the popup's tap target.
       await tester.tap(find.byKey(const Key('alternate_1')));
@@ -693,6 +694,7 @@ void main() {
       final owner = await tester.startGesture(tester.getCenter(find.text('e')));
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(AlternatePopup), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
 
       await tester.tap(find.byKey(const Key('alternate_1')));
       await tester.pumpAndSettle();

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
@@ -26,12 +27,10 @@ enum _EmojiPanelMode { emoji, kaomoji }
 /// Register both the picker and its paired [EmojiSearchPanel] with [panels]:
 ///
 /// ```dart
-/// LayeredKeyboard(
-///   controller: controller,
-///   panels: {
-///     ...EmojiPanel.panels(),
-///   },
-/// )
+/// // Keep the map out of `build`, so the recent emoji are not reset.
+/// final emojiPanels = EmojiPanel.panels();
+///
+/// LayeredKeyboard(controller: controller, panels: emojiPanels);
 /// ```
 class EmojiPanel extends StatefulWidget {
   /// Creates an emoji picker panel.
@@ -124,11 +123,20 @@ class _EmojiPanelState extends State<EmojiPanel> {
   static const int _columns = 9;
   static const double _sectionHeaderHeight = 28.0;
   static const double _collapseDistance = 48.0;
+  static const double _topButtonSize = 36.0;
+  static const double _searchPillWidth = 108.0;
+  static const double _tabSpacing = 4.0;
   static const KeyBinding _feedbackSample = KeyBinding(
     action: KeyboardAction.character(''),
   );
 
   EmojiPanelController? _ownedController;
+
+  /// The recents as they were when the panel opened.
+  ///
+  /// Following the controller live would insert rows above the grid and move
+  /// the emoji under the user's finger after each tap.
+  late List<EmojiEntry> _shownRecents;
   final ScrollController _categoryScrollController = ScrollController();
   final ScrollController _gridScrollController = ScrollController();
 
@@ -136,6 +144,9 @@ class _EmojiPanelState extends State<EmojiPanel> {
   int _activeCategoryIndex = 0;
   _EmojiPanelMode _mode = _EmojiPanelMode.emoji;
   bool _isProgrammaticScroll = false;
+
+  /// Whether the grid on show replaced another, and so fades in.
+  bool _hasChangedMode = false;
   Timer? _backspaceDelayTimer;
   Timer? _backspaceRepeatTimer;
 
@@ -145,8 +156,17 @@ class _EmojiPanelState extends State<EmojiPanel> {
   @override
   void initState() {
     super.initState();
+    _shownRecents = List.of(_emojiController.recentEmojis);
     _categoryScrollController.addListener(_onCategoryScroll);
     _gridScrollController.addListener(_onGridScroll);
+  }
+
+  @override
+  void didUpdateWidget(EmojiPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.controller != oldWidget.controller) {
+      _shownRecents = List.of(_emojiController.recentEmojis);
+    }
   }
 
   @override
@@ -168,14 +188,14 @@ class _EmojiPanelState extends State<EmojiPanel> {
     }
   }
 
-  List<_EmojiSection> _buildSections(List<EmojiEntry> recents) {
+  List<_EmojiSection> _buildSections() {
     return [
-      if (recents.isNotEmpty)
+      if (_shownRecents.isNotEmpty)
         _EmojiSection(
           id: 'recent',
           label: 'Recent Emoji',
           icon: KeyboardIcons.schedule,
-          emojis: recents,
+          emojis: _shownRecents,
         ),
       for (final category in widget.categories)
         _EmojiSection(
@@ -214,7 +234,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
   void _onGridScroll() {
     if (_isProgrammaticScroll || !_gridScrollController.hasClients) return;
     final scale = widget.panelContext.scaleFactor;
-    final sections = _buildSections(_emojiController.recentEmojis);
+    final sections = _buildSections();
     if (sections.isEmpty) return;
 
     final cell = _cellExtent(_lastGridWidth, scale);
@@ -231,18 +251,60 @@ class _EmojiPanelState extends State<EmojiPanel> {
     }
     if (index != _activeCategoryIndex) {
       setState(() => _activeCategoryIndex = index);
+      _revealCategoryTab(index);
+    }
+  }
+
+  /// Scrolls the category strip so that tab [index] is in its middle.
+  ///
+  /// The search pill gives up its room while the strip scrolls, so the target
+  /// is worked out for the widest strip. Aiming with the present width would
+  /// stop short.
+  void _revealCategoryTab(int index) {
+    if (!_categoryScrollController.hasClients) return;
+    final scale = widget.panelContext.scaleFactor;
+    final position = _categoryScrollController.position;
+    final collapse = (_categoryScrollOffset / (_collapseDistance * scale))
+        .clamp(0.0, 1.0);
+    final roomLeft = widget.searchPanelId == null
+        ? 0.0
+        : (_searchPillWidth - _topButtonSize) * scale * (1 - collapse);
+    final viewport = position.viewportDimension + roomLeft;
+    final maxOffset = math.max(0.0, position.maxScrollExtent - roomLeft);
+    final tabCenter =
+        (index * (_topButtonSize + _tabSpacing) + _topButtonSize / 2) * scale;
+    final target = (tabCenter - viewport / 2).clamp(0.0, maxOffset);
+    if ((target - position.pixels).abs() < 0.5) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      position.jumpTo(target);
+    } else {
+      unawaited(
+        position.animateTo(
+          target,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        ),
+      );
     }
   }
 
   Future<void> _jumpToSection(int index) async {
     final scale = widget.panelContext.scaleFactor;
-    final sections = _buildSections(_emojiController.recentEmojis);
+    final sections = _buildSections();
     if (index < 0 || index >= sections.length) return;
 
+    final isGridMissing = _mode != _EmojiPanelMode.emoji;
     setState(() {
+      _hasChangedMode |= isGridMissing;
       _mode = _EmojiPanelMode.emoji;
       _activeCategoryIndex = index;
     });
+    _revealCategoryTab(index);
+    if (isGridMissing) {
+      // The emoji grid has no scroll position until it is laid out again.
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
 
     if (!_gridScrollController.hasClients) return;
     final cell = _cellExtent(_lastGridWidth, scale);
@@ -311,6 +373,14 @@ class _EmojiPanelState extends State<EmojiPanel> {
     });
   }
 
+  void _showMode(_EmojiPanelMode mode) {
+    if (mode == _mode) return;
+    setState(() {
+      _mode = mode;
+      _hasChangedMode = true;
+    });
+  }
+
   void _stopBackspaceRepeat() {
     _backspaceDelayTimer?.cancel();
     _backspaceDelayTimer = null;
@@ -324,29 +394,28 @@ class _EmojiPanelState extends State<EmojiPanel> {
     final theme = panel.theme;
     final scale = panel.scaleFactor;
 
-    return ListenableBuilder(
-      listenable: _emojiController,
-      builder: (context, _) {
-        final sections = _buildSections(_emojiController.recentEmojis);
-        final activeIndex = sections.isEmpty
-            ? 0
-            : _activeCategoryIndex.clamp(0, sections.length - 1);
+    final sections = _buildSections();
+    final activeIndex = sections.isEmpty
+        ? 0
+        : _activeCategoryIndex.clamp(0, sections.length - 1);
 
-        return ColoredBox(
-          color: theme.backgroundColor,
-          child: Column(
-            children: [
-              _buildTopBar(theme, scale, sections, activeIndex),
-              Expanded(
-                child: _mode == _EmojiPanelMode.emoji
-                    ? _buildEmojiGrid(theme, scale, sections)
-                    : _buildKaomojiGrid(theme, scale),
-              ),
-              _buildBottomBar(theme, scale),
-            ],
+    return ColoredBox(
+      color: theme.backgroundColor,
+      child: Column(
+        children: [
+          _buildTopBar(theme, scale, sections, activeIndex),
+          Expanded(
+            child: _FadeIn(
+              key: ValueKey(_mode),
+              isEnabled: _hasChangedMode,
+              child: _mode == _EmojiPanelMode.emoji
+                  ? _buildEmojiGrid(theme, scale, sections)
+                  : _buildKaomojiGrid(theme, scale),
+            ),
           ),
-        );
-      },
+          _buildBottomBar(theme, scale),
+        ],
+      ),
     );
   }
 
@@ -356,10 +425,10 @@ class _EmojiPanelState extends State<EmojiPanel> {
     List<_EmojiSection> sections,
     int activeIndex,
   ) {
-    final buttonSize = 36.0 * scale;
+    final buttonSize = _topButtonSize * scale;
     final collapseDistance = _collapseDistance * scale;
     final collapse = (_categoryScrollOffset / collapseDistance).clamp(0.0, 1.0);
-    final expandedWidth = 108.0 * scale;
+    final expandedWidth = _searchPillWidth * scale;
     final searchWidth = expandedWidth - (expandedWidth - buttonSize) * collapse;
     final labelOpacity = (1.0 - collapse * 2.0).clamp(0.0, 1.0);
     final hintColor =
@@ -447,7 +516,8 @@ class _EmojiPanelState extends State<EmojiPanel> {
                 scrollDirection: Axis.horizontal,
                 primary: false,
                 itemCount: sections.length,
-                separatorBuilder: (_, _) => SizedBox(width: 4.0 * scale),
+                separatorBuilder: (_, _) =>
+                    SizedBox(width: _tabSpacing * scale),
                 itemBuilder: (context, index) {
                   final section = sections[index];
                   final isSelected =
@@ -649,7 +719,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                     activeColor: actionSurface,
                     inactiveColor: theme.keyColor,
                     semanticLabel: 'Emoji',
-                    onTap: () => setState(() => _mode = _EmojiPanelMode.emoji),
+                    onTap: () => _showMode(_EmojiPanelMode.emoji),
                     child: Icon(
                       KeyboardIcons.sentimentSatisfied,
                       size: 18.0 * scale,
@@ -668,8 +738,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                       activeColor: actionSurface,
                       inactiveColor: theme.keyColor,
                       semanticLabel: 'Emoticons',
-                      onTap: () =>
-                          setState(() => _mode = _EmojiPanelMode.kaomoji),
+                      onTap: () => _showMode(_EmojiPanelMode.kaomoji),
                       child: Text(
                         ':-)',
                         style: TextStyle(
@@ -688,6 +757,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
             Semantics(
               button: true,
               label: 'Backspace',
+              onTap: _triggerBackspace,
               child: Listener(
                 key: const ValueKey('emoji-panel-backspace'),
                 behavior: HitTestBehavior.opaque,
@@ -728,6 +798,29 @@ class _EmojiSection {
   final List<EmojiEntry> emojis;
 }
 
+/// How long the panel's own buttons and grids take to change.
+const Duration _changeDuration = Duration(milliseconds: 160);
+
+/// Fades [child] in once, when it first appears.
+class _FadeIn extends StatelessWidget {
+  const _FadeIn({super.key, required this.isEnabled, required this.child});
+
+  final bool isEnabled;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween<double>(begin: isEnabled ? 0 : 1, end: 1),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : _changeDuration,
+    curve: Curves.easeOut,
+    builder: (context, opacity, child) =>
+        Opacity(opacity: opacity, child: child),
+    child: child,
+  );
+}
+
 class _CircleIconButton extends StatelessWidget {
   const _CircleIconButton({
     super.key,
@@ -760,7 +853,10 @@ class _CircleIconButton extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : _changeDuration,
           width: size,
           height: size,
           decoration: BoxDecoration(
@@ -807,7 +903,10 @@ class _ModePill extends StatelessWidget {
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: Container(
+        child: AnimatedContainer(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : _changeDuration,
           height: height,
           width: 56.0 * scale,
           alignment: Alignment.center,

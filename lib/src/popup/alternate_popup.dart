@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/widgets.dart';
 
 import '../models/key_alternate.dart';
@@ -116,11 +119,9 @@ class AlternatePopup extends StatelessWidget {
         ? null
         : popupTheme.highlightTextColor;
 
-    final selectionRadius =
-        ((geometry.itemSize - 8.0 * scaleFactor) / 2) * 1.15;
     final borderRadius =
         theme.popup?.borderRadius ??
-        BorderRadius.circular(selectionRadius + geometry.popupPadding);
+        BorderRadius.circular(geometry.cornerRadius);
 
     // [KeyboardPopupTheme.textStyle] is the base style; size and weight are merged in
     // for the highlighted state while every other attribute (family, spacing,
@@ -138,14 +139,13 @@ class AlternatePopup extends StatelessWidget {
 
     // Honor the platform "reduce motion" setting by collapsing the
     // entrance animation to zero duration instead of disabling the shell.
-    final duration = MediaQuery.disableAnimationsOf(context)
+    final disableAnimations = MediaQuery.disableAnimationsOf(context);
+    final duration = disableAnimations
         ? Duration.zero
         : const Duration(milliseconds: 180);
 
     final blur = popupTheme.backdropBlur ?? 0;
     final effectiveBg = popupTheme.backgroundColor ?? theme.keyColor;
-
-    final double borderExtra = blur > 0 ? 2.0 : 0.0;
 
     final itemsWidget = _buildItems(
       geometry: geometry,
@@ -157,12 +157,17 @@ class AlternatePopup extends StatelessWidget {
       popupTheme: popupTheme,
       baseStyle: baseStyle,
       resolvedColor: resolvedColor,
+      highlightDuration: disableAnimations
+          ? Duration.zero
+          : const Duration(milliseconds: 130),
     );
 
     return AnimatedPopupShell(
       key: LayeredKeyboardWidgetKeys.alternatesPopup,
       geometry: geometry,
-      borderExtra: borderExtra,
+      growFrom: geometry.rectAround(
+        pivotIndex.clamp(0, math.max(0, alternates.length - 1)),
+      ),
       duration: duration,
       textStyle: baseStyle.copyWith(
         color: resolvedColor,
@@ -187,6 +192,7 @@ class AlternatePopup extends StatelessWidget {
     required KeyboardPopupTheme popupTheme,
     required TextStyle baseStyle,
     required Color resolvedColor,
+    required Duration highlightDuration,
   }) {
     return Column(
       children: List.generate(geometry.rowCount, (r) {
@@ -223,40 +229,6 @@ class AlternatePopup extends StatelessWidget {
               isUpperCase: isUpperCase,
             );
 
-            final itemFontSize = isHighlighted ? highlightedFontSize : fontSize;
-            final itemColor = isHighlighted
-                ? (highlightedTextColor ?? resolvedColor)
-                : resolvedColor;
-
-            // A builder replaces the cell's label; otherwise prefer an icon,
-            // and scale text down so long labels never overflow their cell.
-            final builder = alternate.labelBuilder;
-            final Widget content = builder != null
-                ? CustomKeyLabel(
-                    builder: builder,
-                    info: KeyLabelInfo(
-                      color: itemColor,
-                      scaleFactor: scaleFactor,
-                      isUpperCase: isUpperCase,
-                      surface: KeyLabelSurface.alternate,
-                    ),
-                  )
-                : alternate.icon != null
-                ? Icon(alternate.icon, color: itemColor, size: itemFontSize)
-                : FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      displayLabel,
-                      style: baseStyle.copyWith(
-                        color: itemColor,
-                        fontSize: itemFontSize,
-                        fontWeight: isHighlighted
-                            ? FontWeight.bold
-                            : (baseStyle.fontWeight ?? FontWeight.w500),
-                      ),
-                    ),
-                  );
-
             final cell = GestureDetector(
               key: Key('alternate_$index'),
               behavior: HitTestBehavior.opaque,
@@ -278,23 +250,23 @@ class AlternatePopup extends StatelessWidget {
                   height: geometry.itemSize,
                   child: Padding(
                     padding: EdgeInsets.all(4.0 * scaleFactor),
-                    child: Transform.scale(
-                      scale: isHighlighted ? 1.15 : 1.0,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isHighlighted
-                              ? highlightColor
-                              : const Color(0x00000000),
-                          shape: BoxShape.circle,
-                        ),
-                        child: Center(
-                          child: Padding(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 4.0 * scaleFactor,
-                            ),
-                            child: content,
-                          ),
-                        ),
+                    child: _AlternateItem(
+                      alternate: alternate,
+                      displayLabel: displayLabel,
+                      isHighlighted: isHighlighted,
+                      isUpperCase: isUpperCase,
+                      scaleFactor: scaleFactor,
+                      duration: highlightDuration,
+                      highlightColor: highlightColor,
+                      style: baseStyle.copyWith(
+                        color: resolvedColor,
+                        fontSize: fontSize,
+                        fontWeight: baseStyle.fontWeight ?? FontWeight.w500,
+                      ),
+                      highlightedStyle: baseStyle.copyWith(
+                        color: highlightedTextColor ?? resolvedColor,
+                        fontSize: highlightedFontSize,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
@@ -308,6 +280,120 @@ class AlternatePopup extends StatelessWidget {
           }),
         );
       }),
+    );
+  }
+}
+
+/// One option of an [AlternatePopup], which grows as it becomes highlighted
+/// and shrinks back as the finger moves on.
+class _AlternateItem extends StatelessWidget {
+  const _AlternateItem({
+    required this.alternate,
+    required this.displayLabel,
+    required this.isHighlighted,
+    required this.isUpperCase,
+    required this.scaleFactor,
+    required this.duration,
+    required this.highlightColor,
+    required this.style,
+    required this.highlightedStyle,
+  });
+
+  /// How large the highlight circle is when it starts to appear, relative to
+  /// the item.
+  static const double _hiddenCircleScale = 0.6;
+
+  /// How large a highlighted item is, relative to the others.
+  static const double _highlightedScale = 1.15;
+
+  final KeyAlternate alternate;
+  final String displayLabel;
+  final bool isHighlighted;
+  final bool isUpperCase;
+  final double scaleFactor;
+  final Duration duration;
+  final Color highlightColor;
+
+  /// The label's style at rest. Its color and size are set.
+  final TextStyle style;
+
+  /// The label's style when highlighted. Its color and size are set.
+  final TextStyle highlightedStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final labelStyle = isHighlighted ? highlightedStyle : style;
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: isHighlighted ? 1 : 0),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      builder: (context, highlight, _) {
+        final color = Color.lerp(
+          style.color,
+          highlightedStyle.color,
+          highlight,
+        )!;
+        final circleScale = lerpDouble(
+          _hiddenCircleScale,
+          _highlightedScale,
+          highlight,
+        )!;
+        // The label has its final size from the start, so that it is sharp and
+        // laid out once. Scaling carries on from the size it had before.
+        final labelScale =
+            lerpDouble(
+              style.fontSize!,
+              highlightedStyle.fontSize! * _highlightedScale,
+              highlight,
+            )! /
+            labelStyle.fontSize!;
+
+        final builder = alternate.labelBuilder;
+        // A builder replaces the label; otherwise prefer an icon, and scale
+        // text down so long labels never overflow their cell.
+        final Widget label = builder != null
+            ? CustomKeyLabel(
+                builder: builder,
+                info: KeyLabelInfo(
+                  color: color,
+                  scaleFactor: scaleFactor,
+                  isUpperCase: isUpperCase,
+                  surface: KeyLabelSurface.alternate,
+                ),
+              )
+            : alternate.icon != null
+            ? Icon(alternate.icon, color: color, size: labelStyle.fontSize)
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  displayLabel,
+                  style: labelStyle.copyWith(color: color),
+                ),
+              );
+
+        return Transform.scale(
+          scale: circleScale,
+          child: Container(
+            decoration: BoxDecoration(
+              color: highlight == 0
+                  ? const Color(0x00000000)
+                  : highlightColor.withValues(
+                      alpha: highlightColor.a * highlight,
+                    ),
+              shape: BoxShape.circle,
+            ),
+            child: Transform.scale(
+              scale: labelScale / circleScale,
+              child: Center(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 4.0 * scaleFactor),
+                  child: label,
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

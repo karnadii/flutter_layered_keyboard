@@ -463,6 +463,7 @@ class KeyboardTheme {
     this.keyBorderRadius = const BorderRadius.all(Radius.circular(8)),
     this.actionKeyBorderRadius,
     this.primaryKeyBorderRadius,
+    this.layerKeyBorderRadius,
     this.keySpacing = 8.0,
     this.horizontalKeySpacing,
     this.verticalKeySpacing,
@@ -694,12 +695,13 @@ class KeyboardTheme {
       primaryKeyColor: primary,
       primaryKeyPressedColor: resolvedPrimaryPressed,
       primaryKeyTextColor: onPrimary,
-      keyBorderRadius: const BorderRadius.all(Radius.circular(10)),
+      keyBorderRadius: const BorderRadius.all(Radius.circular(6)),
       primaryKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
-      keySpacing: 6.0,
-      horizontalKeySpacing: 6.0,
+      layerKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
+      keySpacing: 4.4,
+      horizontalKeySpacing: 4.4,
       verticalKeySpacing: 9.0,
-      keyboardPadding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+      keyboardPadding: const EdgeInsets.symmetric(vertical: 6),
       keyElevation: isDark ? 0.0 : 1.0,
       keyShadowStyle: isDark ? KeyShadowStyle.none : KeyShadowStyle.keycapLip,
       keyPadding: const EdgeInsets.all(4),
@@ -771,6 +773,11 @@ class KeyboardTheme {
 
   /// Corner radius of [KeyRole.primary] keys, such as a pill-shaped Enter.
   final BorderRadiusGeometry? primaryKeyBorderRadius;
+
+  /// Corner radius of [KeyRole.layer] keys, such as a pill-shaped `?123`.
+  ///
+  /// Defaults to [actionKeyBorderRadius], then [keyBorderRadius].
+  final BorderRadiusGeometry? layerKeyBorderRadius;
 
   /// Fallback uniform spacing between keys when [horizontalKeySpacing] or
   /// [verticalKeySpacing] is null.
@@ -976,6 +983,7 @@ class KeyboardTheme {
     BorderRadiusGeometry? keyBorderRadius,
     BorderRadiusGeometry? actionKeyBorderRadius,
     BorderRadiusGeometry? primaryKeyBorderRadius,
+    BorderRadiusGeometry? layerKeyBorderRadius,
     double? keySpacing,
     double? horizontalKeySpacing,
     double? verticalKeySpacing,
@@ -1025,6 +1033,7 @@ class KeyboardTheme {
           actionKeyBorderRadius ?? this.actionKeyBorderRadius,
       primaryKeyBorderRadius:
           primaryKeyBorderRadius ?? this.primaryKeyBorderRadius,
+      layerKeyBorderRadius: layerKeyBorderRadius ?? this.layerKeyBorderRadius,
       keySpacing: keySpacing ?? this.keySpacing,
       horizontalKeySpacing: horizontalKeySpacing ?? this.horizontalKeySpacing,
       verticalKeySpacing: verticalKeySpacing ?? this.verticalKeySpacing,
@@ -1074,6 +1083,7 @@ class KeyboardTheme {
           other.keyBorderRadius == keyBorderRadius &&
           other.actionKeyBorderRadius == actionKeyBorderRadius &&
           other.primaryKeyBorderRadius == primaryKeyBorderRadius &&
+          other.layerKeyBorderRadius == layerKeyBorderRadius &&
           other.keySpacing == keySpacing &&
           other.horizontalKeySpacing == horizontalKeySpacing &&
           other.verticalKeySpacing == verticalKeySpacing &&
@@ -1119,6 +1129,7 @@ class KeyboardTheme {
     keyBorderRadius,
     actionKeyBorderRadius,
     primaryKeyBorderRadius,
+    layerKeyBorderRadius,
     keySpacing,
     horizontalKeySpacing,
     verticalKeySpacing,

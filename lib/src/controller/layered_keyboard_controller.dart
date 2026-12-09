@@ -122,6 +122,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   TextTarget? _redirectedTextTarget;
 
   bool _isShifted = false;
+  bool _isShiftAutomatic = false;
   bool _isCapsLocked = false;
 
   /// Whether Shift was latched by a `ModifierAction(shift)` key. Only that kind
@@ -299,6 +300,13 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Whether Shift is on for the next character. False under Caps Lock.
   bool get isShifted => _isShifted;
 
+  /// Whether Shift is on because of auto-capitalization, not the user.
+  ///
+  /// Letters are capitalized either way. Keys with a
+  /// [KeyBinding.shiftedAction], such as a digit that becomes a symbol, only
+  /// change when the user turned Shift on.
+  bool get isShiftAutomatic => _isShifted && _isShiftAutomatic;
+
   /// Whether Caps Lock is on.
   bool get isCapsLocked => _isCapsLocked;
 
@@ -448,9 +456,16 @@ class LayeredKeyboardController extends ChangeNotifier {
   }
 
   /// Turns Shift on or off. Turning it on turns Caps Lock off.
-  void setShift(bool value) {
-    if (_isShifted == value && !(value && _isCapsLocked)) return;
+  ///
+  /// Pass [isAutomatic] when auto-capitalization does it, so only letters
+  /// change; see [isShiftAutomatic]. It never downgrades a Shift the user
+  /// turned on.
+  void setShift(bool value, {bool isAutomatic = false}) {
+    if (_isShifted == value && !(value && _isCapsLocked)) {
+      if (!value || isAutomatic || !_isShiftAutomatic) return;
+    }
     _isShifted = value;
+    _isShiftAutomatic = value && isAutomatic;
     if (value) {
       _isCapsLocked = false;
     } else {
@@ -641,7 +656,10 @@ class LayeredKeyboardController extends ChangeNotifier {
     final effectiveAction =
         actionOverride ??
         alternate?.action ??
-        key.resolveTapAction(isShifted: _isShifted);
+        key.resolveTapAction(
+          isShifted: _isShifted,
+          isShiftAutomatic: _isShiftAutomatic,
+        );
     String? character;
 
     if (effectiveAction is! ShiftAction) {
@@ -691,6 +709,7 @@ class LayeredKeyboardController extends ChangeNotifier {
           }
         } else {
           _isShifted = true;
+          _isShiftAutomatic = false;
         }
         _lastShiftTapTime = now;
       case CapsLockAction():
@@ -705,6 +724,7 @@ class LayeredKeyboardController extends ChangeNotifier {
         }
         if (type == ModifierType.shift) {
           _isShifted = _activeModifiers.contains(ModifierType.shift);
+          _isShiftAutomatic = false;
           _shiftFromModifierAction = _isShifted;
           if (!_isShifted) _isCapsLocked = false;
         }
@@ -893,6 +913,7 @@ class LayeredKeyboardController extends ChangeNotifier {
         case ShiftAction():
           _heldModifiers[key] = ModifierType.shift;
           _isShifted = true;
+          _isShiftAutomatic = false;
           _isCapsLocked = false;
           _syncShiftModifier();
           notifyListeners();
@@ -901,6 +922,7 @@ class LayeredKeyboardController extends ChangeNotifier {
           final changed = _activeModifiers.add(type);
           if (type == ModifierType.shift) {
             _isShifted = true;
+            _isShiftAutomatic = false;
             _isCapsLocked = false;
           }
           _syncShiftModifier();
@@ -927,6 +949,7 @@ class LayeredKeyboardController extends ChangeNotifier {
         final changed = _activeModifiers.add(type);
         if (type == ModifierType.shift) {
           _isShifted = true;
+          _isShiftAutomatic = false;
           _isCapsLocked = false;
         }
         _syncShiftModifier();
@@ -1045,7 +1068,10 @@ class LayeredKeyboardController extends ChangeNotifier {
         _isDeviceCapable(key.action)) {
       return;
     }
-    final resolvedAction = key.resolveTapAction(isShifted: _isShifted);
+    final resolvedAction = key.resolveTapAction(
+      isShifted: _isShifted,
+      isShiftAutomatic: _isShiftAutomatic,
+    );
     String? character;
     if (resolvedAction is CharacterAction) {
       character = isUpperCase && resolvedAction.value.length == 1

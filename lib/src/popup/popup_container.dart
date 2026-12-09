@@ -60,10 +60,6 @@ class PopupContainer extends StatelessWidget {
               decoration: BoxDecoration(
                 color: backgroundColor.withValues(alpha: 0.55),
                 borderRadius: borderRadius,
-                border: Border.all(
-                  color: const Color(0xFFFFFFFF).withValues(alpha: 0.18),
-                  width: 1.0,
-                ),
               ),
               child: child,
             ),
@@ -93,8 +89,7 @@ class PopupContainer extends StatelessWidget {
 
 /// Shared animated, positioned shell used by both press and alternate popups.
 ///
-/// Owns the [Positioned] geometry (including the glassmorphism [borderExtra]
-/// offset), the fade + scale [TweenAnimationBuilder], the [Opacity] and
+/// Owns the [Positioned] geometry, the entrance animation, the [Opacity] and
 /// [DefaultTextStyle] layers, and the [PopupContainer] together with its
 /// [PopupGeometry.popupPadding] padding. Callers supply only the inner content
 /// (a key label or the alternate items grid) plus the resolved styling and
@@ -104,7 +99,6 @@ class AnimatedPopupShell extends StatelessWidget {
   const AnimatedPopupShell({
     super.key,
     required this.geometry,
-    required this.borderExtra,
     required this.duration,
     required this.textStyle,
     required this.borderRadius,
@@ -113,7 +107,15 @@ class AnimatedPopupShell extends StatelessWidget {
     required this.backdropBlur,
     required this.child,
     this.ignorePointer = false,
+    this.growFrom,
   });
+
+  /// Where the popup starts, relative to the popup host, or null to scale up
+  /// in place.
+  ///
+  /// The popup stretches from it to its full size, uncovering [child], which
+  /// never moves.
+  final Rect? growFrom;
 
   /// Whether touches pass through to the keys under the popup.
   final bool ignorePointer;
@@ -121,10 +123,7 @@ class AnimatedPopupShell extends StatelessWidget {
   /// Geometry describing the popup's position and size.
   final PopupGeometry geometry;
 
-  /// Extra border width added for the glassmorphism effect (0 otherwise).
-  final double borderExtra;
-
-  /// Duration of the fade + scale entrance animation.
+  /// Duration of the entrance animation.
   final Duration duration;
 
   /// Text style applied through [DefaultTextStyle].
@@ -147,40 +146,64 @@ class AnimatedPopupShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget popupWidget = PopupContainer(
-      borderRadius: borderRadius,
-      backgroundColor: backgroundColor,
-      scaleFactor: scaleFactor,
-      backdropBlur: backdropBlur,
-      child: Padding(
-        padding: EdgeInsets.all(geometry.popupPadding),
-        child: child,
-      ),
-    );
-
-    return Positioned(
-      left: geometry.leftPosition - (borderExtra / 2),
-      top: geometry.topPosition - (borderExtra / 2),
-      width: geometry.popupWidth + borderExtra,
-      height: geometry.popupHeight + borderExtra,
-      child: IgnorePointer(
-        ignoring: ignorePointer,
-        child: TweenAnimationBuilder<double>(
-          tween: Tween(begin: 0.0, end: 1.0),
-          duration: duration,
-          curve: Curves.easeOutCubic,
-          builder: (context, value, child) {
-            return Transform.scale(
-              scale: 0.9 + (value * 0.1),
-              alignment: Alignment.bottomCenter,
-              child: Opacity(
-                opacity: value.clamp(0.0, 1.0),
-                child: DefaultTextStyle(style: textStyle, child: popupWidget),
-              ),
-            );
-          },
+    final bounds = geometry.popupRect;
+    final start = growFrom;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.0, end: 1.0),
+      duration: duration,
+      curve: Curves.easeOutCubic,
+      child: SizedBox.fromSize(
+        size: bounds.size,
+        child: Padding(
+          padding: EdgeInsets.all(geometry.popupPadding),
+          child: child,
         ),
       ),
+      builder: (context, value, child) {
+        final rect = start == null ? bounds : Rect.lerp(start, bounds, value)!;
+        final offset = bounds.topLeft - rect.topLeft;
+        return Positioned.fromRect(
+          rect: rect,
+          child: IgnorePointer(
+            ignoring: ignorePointer,
+            child: Transform.scale(
+              scale: start == null ? 0.9 + (value * 0.1) : 1.0,
+              alignment: Alignment.bottomCenter,
+              child: Opacity(
+                // A growing popup takes over from the press preview, which is
+                // already visible.
+                opacity: start == null ? value.clamp(0.0, 1.0) : 1.0,
+                child: DefaultTextStyle(
+                  style: textStyle,
+                  child: PopupContainer(
+                    borderRadius: borderRadius,
+                    backgroundColor: backgroundColor,
+                    scaleFactor: scaleFactor,
+                    backdropBlur: backdropBlur,
+                    child: ClipRRect(
+                      borderRadius: borderRadius,
+                      clipBehavior: start == null || value == 1
+                          ? Clip.none
+                          : Clip.antiAlias,
+                      child: OverflowBox(
+                        alignment: Alignment.topLeft,
+                        minWidth: bounds.width,
+                        maxWidth: bounds.width,
+                        minHeight: bounds.height,
+                        maxHeight: bounds.height,
+                        child: Transform.translate(
+                          offset: offset,
+                          child: child,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

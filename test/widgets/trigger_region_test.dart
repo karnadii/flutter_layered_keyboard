@@ -96,7 +96,9 @@ void main() {
       );
       final rect = tester.getRect(regionBox(_pad));
 
-      final gesture = await tester.startGesture(rect.centerLeft);
+      final gesture = await tester.startGesture(
+        rect.centerLeft + const Offset(1, 0),
+      );
       await tester.pump();
       await gesture.moveTo(
         Offset(rect.left + rect.width * 0.6, rect.center.dy),

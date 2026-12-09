@@ -168,8 +168,7 @@ void main() {
             itemCount: 1,
           );
           final expectedRadius = BorderRadius.circular(
-            ((geometrySingle.itemSize - 8.0) / 2) * 1.15 +
-                geometrySingle.popupPadding,
+            geometrySingle.popupHeight / 2,
           );
 
           await tester.pumpWidget(

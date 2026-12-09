@@ -652,10 +652,35 @@ class KeyBinding implements RowItem {
   };
 
   /// The action a tap runs while Shift is [isShifted].
-  KeyboardAction resolveTapAction({required bool isShifted}) {
-    if (isShifted && shiftedAction != null) return shiftedAction!;
+  ///
+  /// [shiftedAction] is left alone while [isShiftAutomatic], since
+  /// auto-capitalization is about letters: a sentence may start with a digit
+  /// or a period.
+  KeyboardAction resolveTapAction({
+    required bool isShifted,
+    bool isShiftAutomatic = false,
+  }) {
+    if (isShifted && !isShiftAutomatic && shiftedAction != null) {
+      return shiftedAction!;
+    }
     if (action case HoldTapAction(:final tap)) return tap;
     return action;
+  }
+
+  /// The long-press choices in the given Shift state.
+  ///
+  /// While Shift makes the key type one of its [alternates], the key's own
+  /// [action] takes that place in the list, so it stays within reach.
+  List<KeyAlternate> resolveAlternates({
+    required bool isShifted,
+    bool isShiftAutomatic = false,
+  }) {
+    final shifted = shiftedAction;
+    if (!isShifted || isShiftAutomatic || shifted == null) return alternates;
+    final index = alternates.indexWhere((a) => a.action == shifted);
+    if (index < 0) return alternates;
+    return List.of(alternates)
+      ..[index] = KeyAlternate(action: action, label: label);
   }
 
   /// What screen readers say for this key.
@@ -665,11 +690,12 @@ class KeyBinding implements RowItem {
   String resolveSemanticLabel({
     required bool isShifted,
     required bool isCapsLocked,
+    bool isShiftAutomatic = false,
   }) {
     final explicit = semanticLabel;
     if (explicit != null) return explicit;
 
-    if (isShifted) {
+    if (isShifted && !isShiftAutomatic) {
       final sa = shiftedAction;
       if (sa != null && sa.defaultSemanticLabel.isNotEmpty) {
         return sa.defaultSemanticLabel;
@@ -699,13 +725,17 @@ class KeyBinding implements RowItem {
   ///
   /// Shift keys show `⇧` or `⇪`, and single letters are capitalized under Shift
   /// or Caps Lock.
-  String resolveLabel({required bool isShifted, required bool isCapsLocked}) {
+  String resolveLabel({
+    required bool isShifted,
+    required bool isCapsLocked,
+    bool isShiftAutomatic = false,
+  }) {
     final action = this.action;
     if (action is ShiftAction) {
       return isCapsLocked ? '⇪' : '⇧';
     }
     if (action is CapsLockAction && isCapsLocked) return '⇪';
-    if (isShifted && shiftedLabel != null) {
+    if (isShifted && !isShiftAutomatic && shiftedLabel != null) {
       return shiftedLabel!;
     }
     final resolvedAction = switch (action) {

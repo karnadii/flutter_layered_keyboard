@@ -41,7 +41,7 @@ import 'word_composer.dart';
 ///   final before = target.value;
 ///   composer.handle(event, target, stateKey: target);
 ///   final shift = composer.shiftFor(event, before: before, after: target.value);
-///   if (shift != null) keyboard.setShift(shift);
+///   if (shift != null) keyboard.setShift(shift, isAutomatic: true);
 /// }
 /// ```
 ///

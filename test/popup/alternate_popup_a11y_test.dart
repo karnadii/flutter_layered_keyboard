@@ -247,13 +247,12 @@ void main() {
         screenHeight: 800,
         itemCount: 1,
       );
-      final selectionRadius = ((geometry.itemSize - 8.0) / 2) * 1.15;
       final container = tester.widget<PopupContainer>(
         find.byType(PopupContainer),
       );
       expect(
         container.borderRadius,
-        BorderRadius.circular(selectionRadius + geometry.popupPadding),
+        BorderRadius.circular(geometry.popupHeight / 2),
       );
     });
 
@@ -853,10 +852,14 @@ void main() {
         ),
       );
 
-      final tween = tester.widget<TweenAnimationBuilder<double>>(
+      final tweens = tester.widgetList<TweenAnimationBuilder<double>>(
         find.byWidgetPredicate((widget) => widget is TweenAnimationBuilder),
       );
-      expect(tween.duration, Duration.zero);
+      expect(tweens, isNotEmpty);
+      expect(
+        tweens.map((tween) => tween.duration),
+        everyElement(Duration.zero),
+      );
     });
 
     testWidgets('alternate popup keeps 180ms when animations are enabled', (
@@ -865,7 +868,9 @@ void main() {
       await tester.pumpWidget(wrap(buildAlternatePopup()));
 
       final tween = tester.widget<TweenAnimationBuilder<double>>(
-        find.byWidgetPredicate((widget) => widget is TweenAnimationBuilder),
+        find
+            .byWidgetPredicate((widget) => widget is TweenAnimationBuilder)
+            .first,
       );
       expect(tween.duration, const Duration(milliseconds: 180));
     });
@@ -888,10 +893,14 @@ void main() {
         ),
       );
 
-      final tween = tester.widget<TweenAnimationBuilder<double>>(
+      final tweens = tester.widgetList<TweenAnimationBuilder<double>>(
         find.byWidgetPredicate((widget) => widget is TweenAnimationBuilder),
       );
-      expect(tween.duration, Duration.zero);
+      expect(tweens, isNotEmpty);
+      expect(
+        tweens.map((tween) => tween.duration),
+        everyElement(Duration.zero),
+      );
     });
   });
 

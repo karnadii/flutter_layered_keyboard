@@ -9,6 +9,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
+import '../emoji/emoji_panel.dart';
+import '../emoji/emoji_panel_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../input/text_target.dart';
@@ -32,6 +34,7 @@ import 'keyboard_body.dart';
 import 'keyboard_toolbar.dart';
 import 'layered_keyboard_scope.dart';
 import 'modifier_indicator_bar.dart';
+import 'panel_transition.dart';
 import 'suggestion_strip.dart';
 
 export 'keyboard_body.dart' show KeyBuilder;
@@ -250,6 +253,12 @@ class LayeredKeyboard extends StatefulWidget {
   /// Open one with `KeyboardAction.openPanel(id)`. The panel on top of the
   /// controller's stack is shown, in place of the keys. A panel whose id is no
   /// longer in this map is closed after the frame.
+  ///
+  /// `EmojiPanel` and its search are always available, under
+  /// `EmojiPanel.defaultPanelId` and `EmojiPanel.defaultSearchPanelId`, so the
+  /// emoji key of `UsEnKeymap` works without setup. An entry here with the
+  /// same id replaces the built-in one; pass `EmojiPanel.panels()` with your
+  /// own `EmojiPanelController` to store the recent emoji.
   final Map<String, KeyboardPanel> panels;
 
   /// Wraps or replaces each key.
@@ -270,6 +279,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   final GlobalKey<PopupOverlayManagerState> _popupManagerKey =
       GlobalKey<PopupOverlayManagerState>();
 
+  final GlobalKey _topBarKey = GlobalKey();
+  double? _topBarHeight;
+
   late AnimationController _animationController;
   late CurvedAnimation _visibilityAnimation;
   bool _isDismissed = false;
@@ -287,6 +299,15 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   KeyboardTheme? _cachedScaledTheme;
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
+
+  final EmojiPanelController _emojiController = EmojiPanelController();
+
+  late final Map<String, KeyboardPanel> _builtInPanels = EmojiPanel.panels(
+    controller: _emojiController,
+  );
+
+  KeyboardPanel? _panelFor(String id) =>
+      widget.panels[id] ?? _builtInPanels[id];
 
   final LayoutGeometryCache _geometryCache = LayoutGeometryCache();
 
@@ -437,7 +458,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         var top = widget.controller.topPanelId;
-        while (top != null && !widget.panels.containsKey(top)) {
+        while (top != null && _panelFor(top) == null) {
           widget.controller.closePanel();
           top = widget.controller.topPanelId;
         }
@@ -456,6 +477,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _animationController.dispose();
     _focusNode.dispose();
     _panelFocusNode.dispose();
+    _emojiController.dispose();
     _keyPressOwner.dispose();
     _regionPressOwner.dispose();
     _gridPointerPositions.clear();
@@ -495,6 +517,25 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     return false;
   }
 
+  /// How tall the toolbar slot is while a panel hides it.
+  double get _hiddenTopBarHeight {
+    final toolbar = widget.toolbar;
+    return _topBarHeight ?? (toolbar is KeyboardToolbar ? toolbar.height : 0);
+  }
+
+  /// Remembers the height of the toolbar slot, before a panel hides it.
+  ///
+  /// The slot may hold any widget, so only its laid out size says how tall it
+  /// is.
+  void _measureTopBar() {
+    final box = _topBarKey.currentContext?.findRenderObject();
+    if (box is RenderBox && box.hasSize) {
+      _topBarHeight = box.size.height;
+    } else if (_previousTopPanelId == null) {
+      _topBarHeight = null;
+    }
+  }
+
   void _onControllerChanged() {
     final c = widget.controller;
     final layerChanged = c.currentLayerName != _previousLayerName;
@@ -502,6 +543,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final keymapChanged = c.keymap != _previousKeymap;
     final closedPanelId = _previousTopPanelId;
     final panelChanged = c.topPanelId != closedPanelId;
+    if (panelChanged) _measureTopBar();
     if (layerChanged || keymapChanged || panelChanged) {
       _popupManagerKey.currentState?.dismissAll();
     }
@@ -563,7 +605,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   /// The name of the panel [panelId] shows to screen readers.
   String _panelName(String panelId) =>
-      widget.panels[panelId]?.semanticLabel ?? panelId;
+      _panelFor(panelId)?.semanticLabel ?? panelId;
 
   KeyboardTheme _resolveScaledTheme(KeyboardTheme base, double scaleFactor) {
     if (scaleFactor == 1.0) return base;
@@ -895,7 +937,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       final String? panelId = widget.controller.topPanelId;
                       final KeyboardPanel? panel = panelId == null
                           ? null
-                          : widget.panels[panelId];
+                          : _panelFor(panelId);
                       final Widget bodySlot = panel == null
                           ? keyArea
                           : _buildPanelArea(
@@ -932,29 +974,42 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                 _keyPressOwner.handlePointerCancel(event);
                                 _regionPressOwner.handlePointerCancel(event);
                               },
-                              child: Column(
-                                key: const ValueKey('layered-keyboard-column'),
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  // A panel's own content owns the area, so the strip waits
-                                  // until no panel is open.
-                                  if (panel == null && suggestionStrip != null)
-                                    suggestionStrip
-                                  else if ((panel == null ||
-                                          panel.keepsToolbar) &&
-                                      widget.toolbar != null)
-                                    widget.toolbar!,
-                                  ?hasExplicitHeight && modifierBar != null
-                                      ? SizedBox(
-                                          height: reservedBarHeight,
-                                          child: ClipRect(child: modifierBar),
-                                        )
-                                      : modifierBar,
-                                  if (hasExplicitHeight)
-                                    Expanded(child: bodySlot)
-                                  else
-                                    bodySlot,
-                                ],
+                              child: PanelTransition(
+                                panelId: panel == null ? null : panelId,
+                                depth: widget.controller.panelStack.length,
+                                child: Column(
+                                  key: const ValueKey(
+                                    'layered-keyboard-column',
+                                  ),
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // A panel's own content owns the area, so the strip waits
+                                    // until no panel is open.
+                                    if (panel == null &&
+                                        suggestionStrip != null)
+                                      KeyedSubtree(
+                                        key: _topBarKey,
+                                        child: suggestionStrip,
+                                      )
+                                    else if (widget.toolbar case final toolbar?
+                                        when panel == null ||
+                                            panel.keepsToolbar)
+                                      KeyedSubtree(
+                                        key: _topBarKey,
+                                        child: toolbar,
+                                      ),
+                                    ?hasExplicitHeight && modifierBar != null
+                                        ? SizedBox(
+                                            height: reservedBarHeight,
+                                            child: ClipRect(child: modifierBar),
+                                          )
+                                        : modifierBar,
+                                    if (hasExplicitHeight)
+                                      Expanded(child: bodySlot)
+                                    else
+                                      bodySlot,
+                                  ],
+                                ),
                               ),
                             ),
                           ),
@@ -1155,8 +1210,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   /// The panel on top of the controller's stack, laid over the key area.
   ///
-  /// The area keeps the height its keys would have, so opening a panel never
-  /// resizes the keyboard. A panel with a key layer shares that height: the
+  /// The area keeps the height its keys would have, plus that of a toolbar the
+  /// panel hides, so opening a panel never resizes the keyboard. A panel with a
+  /// key layer shares that height: the
   /// keys keep their own height, at most half of the area, and the panel takes
   /// the rest.
   Widget _buildPanelArea({
@@ -1212,12 +1268,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
           underHeight = intrinsicUnderHeight;
           bodyHeight = underHeight + scaledHeaderHeight;
         } else {
-          bodyHeight = _intrinsicKeyAreaHeight(
-            layout: layout,
-            theme: scaledTheme,
-            scaleFactor: scaleFactor,
-            bodyUnits: bodyUnits,
-          );
+          bodyHeight =
+              _intrinsicKeyAreaHeight(
+                layout: layout,
+                theme: scaledTheme,
+                scaleFactor: scaleFactor,
+                bodyUnits: bodyUnits,
+              ) +
+              (panel.keepsToolbar ? 0 : _hiddenTopBarHeight);
           underHeight = showsUnderLayer
               ? math.min(intrinsicUnderHeight, bodyHeight / 2)
               : 0.0;
@@ -1233,8 +1291,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   Expanded(
                     child: FocusScope(
                       node: _panelFocusNode,
-                      child: _PanelFade(
-                        panelId: panelId,
+                      // A replacement panel starts with a state of its own.
+                      child: KeyedSubtree(
+                        key: ValueKey(panelId),
                         child: panel.builder(context, panelContext),
                       ),
                     ),
@@ -1314,34 +1373,5 @@ class _KeepOffsetScrollController extends ScrollController {
   /// Keeps the last offset, also while an old position is still attached.
   void _remember() {
     if (positions.length == 1) _offset = positions.first.pixels;
-  }
-}
-
-/// Fades a panel in when it opens, and not at all when motion is reduced.
-///
-/// A close removes the panel at once: the stack is already empty, so there is
-/// nothing to fade out.
-class _PanelFade extends StatelessWidget {
-  const _PanelFade({required this.panelId, required this.child});
-
-  /// The panel shown, so a replacement fades in again.
-  final String panelId;
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      // A new panel starts the fade over.
-      key: ValueKey(panelId),
-      tween: Tween<double>(begin: 0, end: 1),
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 120),
-      curve: Curves.easeOut,
-      builder: (context, opacity, child) =>
-          Opacity(opacity: opacity, child: child),
-      child: child,
-    );
   }
 }

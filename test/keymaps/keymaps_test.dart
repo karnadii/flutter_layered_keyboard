@@ -53,7 +53,7 @@ void main() {
       final layer = keymap.layers['default']!;
       final bottomRow = _rows(keymap, layer).last;
 
-      expect(bottomRow.map((child) => child.flex), [3, 1, 1]);
+      expect(bottomRow.map((child) => child.flex), [2, 1, 1]);
       final keys = layer.bindings.values.toList();
       final backspace = keys.firstWhere((key) => key.action is BackspaceAction);
       expect(backspace.label, '⌫');
@@ -67,21 +67,29 @@ void main() {
       expect(backspaceKey.icon, equals(Icons.backspace_outlined));
     });
 
-    test('no cell uses the noop action and there are at least 6 spacers', () {
+    test('the up arrow is right above the down arrow', () {
       final keymap = NavigationKeymap.defaultKeymap;
       final layer = keymap.layers['default']!;
-      final keys = layer.bindings.values.toList();
-      final gaps = _rows(
-        keymap,
-        layer,
-      ).expand((row) => row).where((child) => child.node is Gap).length;
+      final rows = [
+        for (final row in _rows(keymap, layer))
+          [
+            for (final child in row)
+              layer.bindings[(child.node as KeySlot).id]!.label,
+          ],
+      ];
+
+      expect(rows[0][2], '↑');
+      expect(rows[1].sublist(1, 4), ['←', '↓', '→']);
+    });
+
+    test('no cell uses the noop action', () {
+      final keys = NavigationKeymap.defaultKeymap.layers['default']!.bindings;
 
       expect(
-        keys.where((key) => key.action is NoopAction),
+        keys.values.where((key) => key.action is NoopAction),
         isEmpty,
         reason: 'empty cells must not announce a phantom "No action" button',
       );
-      expect(gaps, greaterThanOrEqualTo(6));
     });
 
     test('navigation keys remain present and unchanged', () {

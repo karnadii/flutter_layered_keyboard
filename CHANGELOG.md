@@ -114,6 +114,52 @@
   key events to a panel's own `TextTarget`, such as a search box, while the
   focused field keeps focus, and back closes the top panel before the keyboard.
   Assigning another keymap closes every panel.
+- **Emoji panel.** `EmojiPanel.panels()` returns a ready-made emoji picker and
+  its search panel for `LayeredKeyboard.panels`. The picker has category tabs,
+  recent emoji, emoticons and a search button that shrinks as the tabs scroll.
+  `EmojiPanelController` shares and reports the recent emoji, so an app can
+  store them. `KeyboardPanel.headerHeight` gives a panel a fixed height above a
+  key layer of full height. Every `LayeredKeyboard` has the emoji panels built in,
+  and `UsEnKeymap` has a key for them beside the spacebar.
+  `UsEnKeymap.withoutEmojiKey` and `rowsWithoutEmojiKey` leave it out.
+- **Layer key shape.** `KeyboardTheme.layerKeyBorderRadius` shapes the layer
+  keys. The Gboard and Material themes draw `?123` and `ABC` as pills.
+- **Automatic Shift.** `setShift(value, isAutomatic: true)` and
+  `isShiftAutomatic` tell auto-capitalization from a Shift the user pressed.
+
+### Changed
+
+- **Default theme on Android.** `KeyboardThemes.forPlatform`, which an unset
+  `LayeredKeyboard.theme` uses, returns the Gboard themes on Android instead of
+  the Material ones. Set `KeyboardThemes.materialLight` or `materialDark` to
+  keep them.
+- **Key spacing.** The Gboard, Material and palette themes use Gboard's gap,
+  1.1% of the width, and a smaller corner radius. In every theme the margin
+  beside the outer keys is now one key gap instead of one and a half, so the
+  keys are slightly wider.
+- **Panel transitions.** Opening, changing and closing a panel is animated, and
+  the keyboard eases to a panel of another height with its bottom edge fixed.
+  A panel without `keepsToolbar` takes the toolbar's room also in a keyboard
+  sized to its content, so the keyboard keeps its height.
+- **Popups.** The alternates popup grows out of the press preview, and its
+  options grow and shrink as the highlight moves. A highlighted option holds
+  until the finger is clearly on another one. One option sits in a true circle,
+  and frosted popups no longer have a light outline.
+- **Touches beside an indented row.** A touch in the half-key room beside `A`
+  or `L` types that key. Wider gaps stay empty, and
+  `KeyShapeHitPolicy.none` turns it off.
+- **Shifted symbols.** With Shift, keys that have no capital type their first
+  alternate, such as `!` on the password keymap's `1`, and the key itself moves
+  to the long-press choices. Auto-capitalization no longer triggers a
+  `shiftedAction`, so a sentence can start with a digit or a period.
+- **Built-in keymaps.** `UsEnKeymap` follows Gboard's hints, symbol pages and
+  number pad, whose operators scroll. The phone, date and time, decimal and
+  signed pads share a 4 by 4 grid with Space, Backspace and Enter in the same
+  places where they fit. The date and time pad can type a space, and long
+  pressing `:` offers AM and PM. The signed pad no longer types a literal `±`.
+  `EmailKeymap` and `UrlKeymap` replace the comma only on the letters layer,
+  and offer more domain endings. `NavigationKeymap` has three rows, with the
+  arrows in an inverted T.
 
 ## 0.3.0-dev.1
 

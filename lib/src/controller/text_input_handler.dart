@@ -214,6 +214,7 @@ class TextInputHandler {
     }
     keyboardController.setShift(
       shouldCapitalize(value, textCapitalization: textCapitalization),
+      isAutomatic: true,
     );
   }
 
@@ -248,7 +249,9 @@ class TextInputHandler {
       after: textController.value,
       textCapitalization: textCapitalization,
     );
-    if (shift != null) keyboardController.setShift(shift);
+    if (shift != null) {
+      keyboardController.setShift(shift, isAutomatic: true);
+    }
   }
 
   /// The value after a cursor movement, which keeps the composing range.

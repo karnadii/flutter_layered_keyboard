@@ -64,9 +64,9 @@ void main() {
         );
         final keyboardPadding = theme.keyboardPadding;
         final padding = EdgeInsets.fromLTRB(
-          keyboardPadding.left * scale + gap.width,
+          keyboardPadding.left * scale + gap.width / 2,
           keyboardPadding.top * scale,
-          keyboardPadding.right * scale + gap.width,
+          keyboardPadding.right * scale + gap.width / 2,
           keyboardPadding.bottom * scale,
         );
 

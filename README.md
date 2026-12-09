@@ -872,8 +872,7 @@ closes it before the keyboard.
 
 The panel takes the key area below the toolbar and modifier bar, so the
 keyboard keeps its height while it is open. `KeyboardPanel.keepsToolbar` says
-whether the toolbar stays; without it the panel takes the toolbar's room in a
-keyboard of fixed height. `KeyboardPanel.keyLayerName` shows a key layer below
+whether the toolbar stays; without it the panel takes the toolbar's room. `KeyboardPanel.keyLayerName` shows a key layer below
 the panel, such as the letters while searching:
 
 ```dart
@@ -881,6 +880,25 @@ KeyboardPanel(
   keyLayerName: 'default',
   builder: (context, panel) => SearchGrid(panel: panel),
 )
+```
+
+### Emoji panel
+
+Every `LayeredKeyboard` has an emoji picker with search, which the emoji key of
+`UsEnKeymap` opens. Any key or toolbar item can open it with
+`KeyboardAction.openPanel(EmojiPanel.defaultPanelId)`, and
+`UsEnKeymap.withoutEmojiKey` leaves the key out.
+
+Register the panels yourself to change them, or to keep the recent emoji when
+the keyboard is removed:
+
+```dart
+// Keep the map out of `build`, so the recent emoji are not reset.
+final emojiPanels = EmojiPanel.panels(
+  controller: EmojiPanelController(onRecentsChanged: saveRecents),
+);
+
+LayeredKeyboard(controller: controller, panels: emojiPanels);
 ```
 
 ### Typing into a panel
@@ -944,7 +962,8 @@ final adjusted = KeyboardThemes.gboardLight.copyWith(
 
 `KeyboardThemes` has `gboardLight`, `gboardDark`, `iosLight`, `iosDark`,
 `materialLight`, `materialDark`, `windowsLight`, `windowsDark` and
-`forPlatform`. `KeyboardTheme.fromPalette` takes your own surface and accent
+`forPlatform`, which a keyboard without a theme uses: the iOS and Windows themes
+on their platforms and the Gboard ones elsewhere. `KeyboardTheme.fromPalette` takes your own surface and accent
 colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.

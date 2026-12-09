@@ -222,10 +222,14 @@ void main() {
           ),
         ),
       );
-      final tween = tester.widget<TweenAnimationBuilder<double>>(
+      final tweens = tester.widgetList<TweenAnimationBuilder<double>>(
         find.byWidgetPredicate((widget) => widget is TweenAnimationBuilder),
       );
-      expect(tween.duration, Duration.zero);
+      expect(tweens, isNotEmpty);
+      expect(
+        tweens.map((tween) => tween.duration),
+        everyElement(Duration.zero),
+      );
     });
   });
 

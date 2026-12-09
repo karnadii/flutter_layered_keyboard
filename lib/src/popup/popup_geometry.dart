@@ -75,6 +75,32 @@ class PopupGeometry {
   /// Padding inside the popup around the items.
   double get popupPadding => 10.0 * scaleFactor;
 
+  /// The corner radius that follows the round highlight of a corner item.
+  ///
+  /// It is half the height of a popup with one row, so a single item sits in a
+  /// true circle and a row of them in a pill.
+  double get cornerRadius => itemSize / 2 + popupPadding;
+
+  /// The bounds of the popup, relative to the popup host.
+  Rect get popupRect =>
+      Rect.fromLTWH(leftPosition, topPosition, popupWidth, popupHeight);
+
+  /// The part of [popupRect] around item [index] alone, padding included.
+  ///
+  /// A popup grows out of it, as if the press preview stretched to make room
+  /// for the other items.
+  Rect rectAround(int index) {
+    final cell = itemOrder.indexOf(index);
+    if (cell < 0 || itemsPerRow == 0) return popupRect;
+    final extent = itemSize + popupPadding * 2;
+    return Rect.fromLTWH(
+      leftPosition + (cell % itemsPerRow) * itemSize,
+      topPosition + (cell ~/ itemsPerRow) * itemSize,
+      extent,
+      extent,
+    );
+  }
+
   double get _preferredItemSize => keySize.height * 1.1;
 
   double get _availableWidth => screenWidth - 2 * _screenMargin;
@@ -304,7 +330,11 @@ class PopupGeometry {
 
   /// Calculates which alternate item index is highlighted for a pointer
   /// [localPosition] relative to the triggering key's top-left corner.
-  int computeHighlightedIndex(Offset localPosition) {
+  ///
+  /// [current] is the item highlighted so far, or -1. It stays highlighted
+  /// until the pointer is clearly inside another item, so a finger resting on
+  /// the line between two items does not flicker between them.
+  int computeHighlightedIndex(Offset localPosition, {int current = -1}) {
     if (itemCount == 0) return -1;
 
     final double finalPopupLeft = leftPosition - keyGlobalOffset.dx;
@@ -313,30 +343,57 @@ class PopupGeometry {
     final adjustedX = localPosition.dx - finalPopupLeft;
     final adjustedY = localPosition.dy - finalPopupTop;
 
-    if (adjustedX < -20 * scaleFactor ||
-        adjustedX > popupWidth + 20 * scaleFactor) {
-      return -1;
-    }
-    if (adjustedY < -40 * scaleFactor ||
-        adjustedY > popupHeight + 60 * scaleFactor) {
+    // Far enough sideways or above to mean "none of these". Below, the finger
+    // may still be anywhere on the key it pressed, or just past it.
+    final belowKey = keySize.height - finalPopupTop + 24 * scaleFactor;
+    if (adjustedX < -itemSize ||
+        adjustedX > popupWidth + itemSize ||
+        adjustedY < -40 * scaleFactor ||
+        adjustedY > max(popupHeight + 60 * scaleFactor, belowKey)) {
       return -1;
     }
 
-    final col = ((adjustedX - popupPadding) / itemSize).floor().clamp(
-      0,
-      itemsPerRow - 1,
+    // The position in cells, held inside the grid.
+    final x = ((adjustedX - popupPadding) / itemSize).clamp(
+      0.0,
+      itemsPerRow.toDouble(),
     );
-    final row = ((adjustedY - popupPadding) / itemSize).floor().clamp(
-      0,
-      rowCount - 1,
+    final y = ((adjustedY - popupPadding) / itemSize).clamp(
+      0.0,
+      rowCount.toDouble(),
     );
-
-    final displayIndex = row * itemsPerRow + col;
     final order = itemOrder;
-    if (displayIndex >= order.length || order[displayIndex] < 0) {
-      return -1;
+
+    final currentCell = current < 0 ? -1 : order.indexOf(current);
+    if (currentCell >= 0 &&
+        _distanceToCell(x, y, currentCell) <= _highlightSlack) {
+      return current;
     }
-    return order[displayIndex];
+
+    var nearest = -1;
+    var best = double.infinity;
+    for (var cell = 0; cell < order.length; cell++) {
+      final distance = _distanceToCell(x, y, cell);
+      // A position on a shared edge belongs to the later cell.
+      if (distance <= best) {
+        best = distance;
+        nearest = order[cell];
+      }
+    }
+    return nearest;
+  }
+
+  /// How far the pointer may leave the highlighted item, in cells, before
+  /// another one takes over.
+  static const double _highlightSlack = 0.15;
+
+  /// How far ([x], [y]), in cells, is from [cell] along its worse axis.
+  double _distanceToCell(double x, double y, int cell) {
+    final column = cell % itemsPerRow;
+    final row = cell ~/ itemsPerRow;
+    final dx = max(max(column - x, x - column - 1), 0.0);
+    final dy = max(max(row - y, y - row - 1), 0.0);
+    return max(dx, dy);
   }
 }
 

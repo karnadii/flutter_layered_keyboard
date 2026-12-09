@@ -56,11 +56,9 @@ class KeyPopup extends StatelessWidget {
       topInset: host.topInset,
     );
 
-    final selectionRadius =
-        ((geometry.itemSize - 8.0 * scaleFactor) / 2) * 1.15;
     final borderRadius =
         theme.popup?.borderRadius ??
-        BorderRadius.circular(selectionRadius + geometry.popupPadding);
+        BorderRadius.circular(geometry.cornerRadius);
 
     final fontSize = 22 * scaleFactor;
     final popupTheme = theme.effectivePopup;
@@ -79,14 +77,11 @@ class KeyPopup extends StatelessWidget {
     final blur = popupTheme.backdropBlur ?? 0;
     final effectiveBg = popupTheme.backgroundColor ?? theme.keyColor;
 
-    final double borderExtra = blur > 0 ? 2.0 : 0.0;
-
     final builder = labelBuilder;
     return AnimatedPopupShell(
       key: LayeredKeyboardWidgetKeys.pressPopup,
       ignorePointer: true,
       geometry: geometry,
-      borderExtra: borderExtra,
       duration: duration,
       textStyle: resolvedTextStyle,
       borderRadius: borderRadius,
