@@ -128,9 +128,9 @@ A region slot is a non-key area placed by the layout, which may sit over keys
 - **Custom:** a builder for anything else.
 
 Trackpad and joystick output goes to the host as typed region events, since a
-text field cannot use it. A gamepad-style demo (Xbox, PlayStation, handheld
-and Steam-style layouts) shows shaped keys, free positions and regions
-together.
+text field cannot use it. A gamepad-style demo with four layouts (offset
+sticks, symmetric sticks, a handheld and twin trackpads) shows shaped keys,
+free positions and regions together.
 
 ### Alternates
 
