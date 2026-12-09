@@ -5,10 +5,26 @@ import 'package:flutter/foundation.dart';
 import 'keyboard_action.dart';
 import 'radial_menu_item.dart';
 
+/// What happens to a touch that is already on a region when its layer changes.
+///
+/// The held region's own setting decides, so a region that wants the new layer
+/// to take over declares [handOver] itself.
+enum RegionLayerChange {
+  /// The touch keeps the engine and binding it started with until its last
+  /// finger lifts, also when the region slot is gone from the new layout.
+  keepUntilLift,
+
+  /// The old engine ends cleanly and the new layer's binding takes the held
+  /// fingers at once.
+  handOver,
+}
+
 /// Behaviour bound to a region slot of a layer.
 ///
 /// A layer maps region ids to regions with `KeyboardLayer.regions`. A region
 /// slot without a binding is inert: it draws nothing and takes no touches.
+/// [KeyboardRegion.transparent] falls through to the same region id of the
+/// next lower active layer.
 ///
 /// The hierarchy is sealed, so a host switch over a region's kind can cover
 /// every kind there is, and new kinds such as a joystick are added as new
@@ -16,10 +32,24 @@ import 'radial_menu_item.dart';
 @immutable
 sealed class KeyboardRegion {
   /// Creates a region with an optional spoken [semanticLabel].
-  const KeyboardRegion({this.semanticLabel});
+  const KeyboardRegion({
+    this.semanticLabel,
+    this.layerChange = RegionLayerChange.keepUntilLift,
+  });
+
+  /// A region that falls through to the same region id of the next lower
+  /// active layer.
+  ///
+  /// It is the region counterpart of `KeyBinding.transparent`. A slot whose
+  /// lower layers have no binding stays inert.
+  const factory KeyboardRegion.transparent({String? semanticLabel}) =
+      TransparentRegion;
 
   /// The spoken label of the region, or null to use the kind's default.
   final String? semanticLabel;
+
+  /// What a held touch on this region does when its layer changes.
+  final RegionLayerChange layerChange;
 
   /// The spoken label used when [semanticLabel] is null.
   String get defaultSemanticLabel;
@@ -31,6 +61,35 @@ sealed class KeyboardRegion {
   void validate() {}
 }
 
+/// A region that falls through to the binding of a lower layer.
+///
+/// It is never shown or touched itself: the controller resolves it to the
+/// binding of the same region id in the next lower active layer, if there is
+/// one.
+final class TransparentRegion extends KeyboardRegion {
+  /// Creates a transparent region.
+  const TransparentRegion({super.semanticLabel, super.layerChange});
+
+  @override
+  String get defaultSemanticLabel => 'Transparent';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is TransparentRegion &&
+          other.semanticLabel == semanticLabel &&
+          other.layerChange == layerChange;
+
+  @override
+  int get hashCode =>
+      Object.hash(TransparentRegion, semanticLabel, layerChange);
+
+  @override
+  String toString() =>
+      'TransparentRegion(layerChange: $layerChange'
+      '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
+}
+
 /// A region that reports pointer movement, taps and two-finger scrolling.
 ///
 /// Its events are trackpad region events, so a host can map it to a mouse, a
@@ -39,7 +98,8 @@ final class TrackpadRegion extends KeyboardRegion {
   /// Creates a trackpad region.
   ///
   /// [semanticLabel] overrides the default spoken label, "Trackpad".
-  const TrackpadRegion({super.semanticLabel});
+  /// [layerChange] decides what a held touch does when its layer changes.
+  const TrackpadRegion({super.semanticLabel, super.layerChange});
 
   @override
   String get defaultSemanticLabel => 'Trackpad';
@@ -47,15 +107,17 @@ final class TrackpadRegion extends KeyboardRegion {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is TrackpadRegion && other.semanticLabel == semanticLabel;
+      other is TrackpadRegion &&
+          other.semanticLabel == semanticLabel &&
+          other.layerChange == layerChange;
 
   @override
-  int get hashCode => Object.hash(TrackpadRegion, semanticLabel);
+  int get hashCode => Object.hash(TrackpadRegion, semanticLabel, layerChange);
 
   @override
-  String toString() => semanticLabel == null
-      ? 'TrackpadRegion()'
-      : 'TrackpadRegion(semanticLabel: $semanticLabel)';
+  String toString() =>
+      'TrackpadRegion(layerChange: $layerChange'
+      '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 
 /// A region that reports a stick vector, like a joystick.
@@ -72,11 +134,14 @@ final class JoystickRegion extends KeyboardRegion {
   /// [deadZone] is the fraction of the inscribed radius, from 0 to 1, in which
   /// the stick rests at zero. [semanticLabel] overrides the default spoken
   /// label, "Joystick".
-  const JoystickRegion({this.deadZone = 0.15, super.semanticLabel})
-    : assert(
-        deadZone >= 0 && deadZone <= 1,
-        'deadZone must be between 0 and 1.',
-      );
+  const JoystickRegion({
+    this.deadZone = 0.15,
+    super.semanticLabel,
+    super.layerChange,
+  }) : assert(
+         deadZone >= 0 && deadZone <= 1,
+         'deadZone must be between 0 and 1.',
+       );
 
   /// The fraction of the inscribed radius where the stick stays at zero.
   final double deadZone;
@@ -89,14 +154,16 @@ final class JoystickRegion extends KeyboardRegion {
       identical(this, other) ||
       other is JoystickRegion &&
           other.deadZone == deadZone &&
-          other.semanticLabel == semanticLabel;
+          other.semanticLabel == semanticLabel &&
+          other.layerChange == layerChange;
 
   @override
-  int get hashCode => Object.hash(JoystickRegion, deadZone, semanticLabel);
+  int get hashCode =>
+      Object.hash(JoystickRegion, deadZone, semanticLabel, layerChange);
 
   @override
   String toString() =>
-      'JoystickRegion(deadZone: $deadZone'
+      'JoystickRegion(deadZone: $deadZone, layerChange: $layerChange'
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 
@@ -126,6 +193,7 @@ final class PointingStickRegion extends KeyboardRegion {
     this.slowDistance = 8,
     this.fastDistance = 60,
     super.semanticLabel,
+    super.layerChange,
   }) : assert(deadZone >= 0, 'deadZone must not be negative.'),
        assert(slowDistance >= 0, 'slowDistance must not be negative.'),
        assert(
@@ -160,7 +228,8 @@ final class PointingStickRegion extends KeyboardRegion {
           other.fastInterval == fastInterval &&
           other.slowDistance == slowDistance &&
           other.fastDistance == fastDistance &&
-          other.semanticLabel == semanticLabel;
+          other.semanticLabel == semanticLabel &&
+          other.layerChange == layerChange;
 
   @override
   int get hashCode => Object.hash(
@@ -171,13 +240,14 @@ final class PointingStickRegion extends KeyboardRegion {
     slowDistance,
     fastDistance,
     semanticLabel,
+    layerChange,
   );
 
   @override
   String toString() =>
       'PointingStickRegion(deadZone: $deadZone, slowInterval: $slowInterval, '
       'fastInterval: $fastInterval, slowDistance: $slowDistance, '
-      'fastDistance: $fastDistance'
+      'fastDistance: $fastDistance, layerChange: $layerChange'
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 
@@ -199,6 +269,7 @@ final class DPadRegion extends KeyboardRegion {
     this.centerAction,
     this.centerRadius = 0.3,
     super.semanticLabel,
+    super.layerChange,
   }) : assert(
          centerRadius >= 0 && centerRadius <= 1,
          'centerRadius must be between 0 and 1.',
@@ -219,15 +290,22 @@ final class DPadRegion extends KeyboardRegion {
       other is DPadRegion &&
           other.centerAction == centerAction &&
           other.centerRadius == centerRadius &&
-          other.semanticLabel == semanticLabel;
+          other.semanticLabel == semanticLabel &&
+          other.layerChange == layerChange;
 
   @override
-  int get hashCode =>
-      Object.hash(DPadRegion, centerAction, centerRadius, semanticLabel);
+  int get hashCode => Object.hash(
+    DPadRegion,
+    centerAction,
+    centerRadius,
+    semanticLabel,
+    layerChange,
+  );
 
   @override
   String toString() =>
-      'DPadRegion(centerAction: $centerAction, centerRadius: $centerRadius'
+      'DPadRegion(centerAction: $centerAction, centerRadius: $centerRadius, '
+      'layerChange: $layerChange'
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 
@@ -264,6 +342,7 @@ final class RadialMenuRegion extends KeyboardRegion {
     this.deadZone = 16,
     this.openThreshold = 12,
     super.semanticLabel,
+    super.layerChange,
   }) : assert(
          sweepAngle > 0 && sweepAngle <= 2 * math.pi,
          'sweepAngle must be in (0, 2 * pi].',
@@ -323,7 +402,8 @@ final class RadialMenuRegion extends KeyboardRegion {
           other.radius == radius &&
           other.deadZone == deadZone &&
           other.openThreshold == openThreshold &&
-          other.semanticLabel == semanticLabel;
+          other.semanticLabel == semanticLabel &&
+          other.layerChange == layerChange;
 
   @override
   int get hashCode => Object.hash(
@@ -334,11 +414,13 @@ final class RadialMenuRegion extends KeyboardRegion {
     deadZone,
     openThreshold,
     semanticLabel,
+    layerChange,
   );
 
   @override
   String toString() =>
       'RadialMenuRegion(items: $items, sweepAngle: $sweepAngle, '
-      'radius: $radius, deadZone: $deadZone, openThreshold: $openThreshold'
+      'radius: $radius, deadZone: $deadZone, openThreshold: $openThreshold, '
+      'layerChange: $layerChange'
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }

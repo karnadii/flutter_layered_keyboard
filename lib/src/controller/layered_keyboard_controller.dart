@@ -10,6 +10,7 @@ import '../devices/emulated_keyboard.dart';
 import '../devices/emulated_mouse.dart';
 import '../devices/emulation_time.dart';
 import '../devices/engines/hat_switch_composer.dart';
+import '../gestures/region_engines/region_engine_host.dart';
 import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
@@ -18,8 +19,9 @@ import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_output.dart';
-import '../models/keyboard_repeat_config.dart';
+import '../models/keyboard_region.dart';
 import '../models/keyboard_region_event.dart';
+import '../models/keyboard_repeat_config.dart';
 import '../models/layered_keyboard_event.dart';
 
 /// The state of a `LayeredKeyboard`: its layers, Shift, modifiers and key
@@ -68,10 +70,17 @@ class LayeredKeyboardController extends ChangeNotifier {
     _validateDeviceActions(keymap, devices);
     _deviceSource = devices?.attach();
     devices?.keyboard.state.addListener(_onHostLedsChanged);
+    _regionEngines = RegionEngineHost(this);
     if (onKeyEvent != null) {
       addKeyEventListener(onKeyEvent);
     }
   }
+
+  /// The region engines of this controller, keyed by region id.
+  ///
+  /// They are created as soon as an active layer binds a region, so a region
+  /// works without any device attached.
+  late final RegionEngineHost _regionEngines;
 
   final EmulatedDevices? _devices;
 
@@ -217,6 +226,13 @@ class LayeredKeyboardController extends ChangeNotifier {
       listener(event);
     }
   }
+
+  /// The long-lived engines of the regions, keyed by region id.
+  ///
+  /// The keyboard's region widgets route their pointers here, and this
+  /// controller owns their lifetime.
+  @internal
+  RegionEngineHost get regionEngines => _regionEngines;
 
   static String? _momentaryLayerNameFor(KeyBinding key) => switch (key.action) {
     LayerMomentaryAction(:final layerName) => layerName,
@@ -393,6 +409,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _regionEngines.dispose();
     _devices?.keyboard.state.removeListener(_onHostLedsChanged);
     for (final timer in _deviceTimers) {
       timer.cancel();
@@ -1436,12 +1453,14 @@ class LayeredKeyboardController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The top layer, with its transparent keys (`&trans`) filled in from the
-  /// layers below.
+  /// The top layer, with its transparent keys (`&trans`) and regions filled
+  /// in from the layers below.
   ///
   /// A transparent key falls through to the same id lower in the stack: its
   /// own [KeyBinding.id], or its slot id when it has none. A slot with no
-  /// binding is left out, so it is empty space.
+  /// binding is left out, so it is empty space. A transparent region falls
+  /// through to the same region id lower in the stack, and is left out when
+  /// no lower layer binds it.
   KeyboardLayer get currentLayer {
     final cached = _cachedResolvedLayer;
     if (cached != null) return cached;
@@ -1451,31 +1470,66 @@ class LayeredKeyboardController extends ChangeNotifier {
     final topLayer = _keymap.layerFor(topName);
     final layout = _keymap.layoutFor(topLayer.layoutId);
 
-    final hasTransparent = topLayer.bindings.values.any(
+    final hasTransparentKey = topLayer.bindings.values.any(
       (k) => k.action is TransparentAction,
     );
-    if (!hasTransparent || layout == null) {
+    final hasTransparentRegion = topLayer.regions.values.any(
+      (region) => region is TransparentRegion,
+    );
+    if (!hasTransparentKey && !hasTransparentRegion) {
       _cachedResolvedLayer = topLayer;
       return topLayer;
     }
 
-    final resolved = <KeyId, KeyBinding>{};
-    for (final slotId in layout.keyIds) {
-      final binding = topLayer.bindings[slotId];
-      if (binding == null) continue;
-      resolved[slotId] = binding.action is TransparentAction
-          ? _resolveTransparentSlot(layers, slotId, binding)
-          : binding;
+    final resolvedBindings = <KeyId, KeyBinding>{};
+    if (hasTransparentKey && layout != null) {
+      for (final slotId in layout.keyIds) {
+        final binding = topLayer.bindings[slotId];
+        if (binding == null) continue;
+        resolvedBindings[slotId] = binding.action is TransparentAction
+            ? _resolveTransparentSlot(layers, slotId, binding)
+            : binding;
+      }
+    } else {
+      resolvedBindings.addAll(topLayer.bindings);
+    }
+
+    final resolvedRegions = <String, KeyboardRegion>{};
+    for (final entry in topLayer.regions.entries) {
+      if (entry.value is! TransparentRegion) {
+        resolvedRegions[entry.key] = entry.value;
+        continue;
+      }
+      final resolved = _resolveTransparentRegion(layers, entry.key);
+      if (resolved != null) resolvedRegions[entry.key] = resolved;
     }
 
     final layer = KeyboardLayer(
       name: topLayer.name,
       layoutId: topLayer.layoutId,
-      bindings: Map<KeyId, KeyBinding>.unmodifiable(resolved),
-      regions: topLayer.regions,
+      bindings: Map<KeyId, KeyBinding>.unmodifiable(resolvedBindings),
+      regions: Map<String, KeyboardRegion>.unmodifiable(resolvedRegions),
     );
     _cachedResolvedLayer = layer;
     return layer;
+  }
+
+  /// The binding a transparent region of [regionId] falls through to.
+  ///
+  /// The highest lower layer that binds the id with something other than a
+  /// transparent region wins; null when no lower layer binds it.
+  KeyboardRegion? _resolveTransparentRegion(
+    List<String> layers,
+    String regionId,
+  ) {
+    for (var i = layers.length - 2; i >= 0; i--) {
+      final lower = _keymap.layers[layers[i]];
+      if (lower == null) continue;
+      final candidate = lower.regions[regionId];
+      if (candidate == null || candidate is TransparentRegion) continue;
+      return candidate;
+    }
+    return null;
   }
 
   KeyBinding _resolveTransparentSlot(

@@ -1,0 +1,334 @@
+import 'dart:collection';
+import 'dart:math' as math;
+import 'dart:ui' show Rect;
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
+
+import '../../controller/layered_keyboard_controller.dart';
+import '../../feedback/keyboard_feedback.dart';
+import '../../models/keyboard_region.dart';
+import '../../models/keyboard_region_event.dart';
+import '../region_direction.dart';
+import 'region_contact.dart';
+
+/// What a held region shows, for the widget that draws it.
+///
+/// An engine exposes the state of its region kind through
+/// [RegionEngine.visuals]. Fields that a kind does not use keep their
+/// defaults.
+@immutable
+class RegionPressVisuals {
+  /// Creates an empty visual state.
+  const RegionPressVisuals({
+    this.vector = Offset.zero,
+    this.direction,
+    this.downPosition,
+    this.isCenterPressed = false,
+    this.isRadialMenuOpen = false,
+    this.highlightedRadialItem = -1,
+  });
+
+  /// The joystick vector, normalised to the inscribed circle and clamped.
+  final Offset vector;
+
+  /// The active direction of a directional region.
+  final RegionDirection? direction;
+
+  /// Where the finger went down, in global coordinates.
+  final Offset? downPosition;
+
+  /// Whether the centre button of a D-pad is pressed.
+  final bool isCenterPressed;
+
+  /// Whether a radial menu is open for this sequence.
+  final bool isRadialMenuOpen;
+
+  /// The radial menu item under the finger, or -1.
+  final int highlightedRadialItem;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RegionPressVisuals &&
+          other.vector == vector &&
+          other.direction == direction &&
+          other.downPosition == downPosition &&
+          other.isCenterPressed == isCenterPressed &&
+          other.isRadialMenuOpen == isRadialMenuOpen &&
+          other.highlightedRadialItem == highlightedRadialItem;
+
+  @override
+  int get hashCode => Object.hash(
+    vector,
+    direction,
+    downPosition,
+    isCenterPressed,
+    isRadialMenuOpen,
+    highlightedRadialItem,
+  );
+}
+
+/// The widget-level settings a region engine works with.
+///
+/// They are captured at pointer-down and stay with the sequence across layer
+/// changes.
+@immutable
+class RegionEnvironment {
+  /// Creates an environment with the keyboard's defaults.
+  const RegionEnvironment({
+    this.feedback = KeyboardFeedback.none,
+    this.scaleFactor = 1,
+    this.longPressDuration = const Duration(milliseconds: 300),
+    this.hostRect = Rect.zero,
+    this.hostTopInset = 0,
+  });
+
+  /// What responds to the region's touches.
+  final KeyboardFeedback feedback;
+
+  /// The keyboard's scale factor.
+  final double scaleFactor;
+
+  /// How long a region must be held to count as a long press.
+  final Duration longPressDuration;
+
+  /// The popup host's bounds in global coordinates.
+  final Rect hostRect;
+
+  /// The top safe-area boundary of [hostRect], in global coordinates.
+  final double hostTopInset;
+}
+
+/// The long-lived behaviour of one region id.
+///
+/// An engine is owned by the controller's region engine host and survives
+/// touch sequences and widget rebuilds. It receives every pointer event of
+/// the touches routed to it and keeps their contacts, so a layer change can
+/// hand the held fingers to another binding.
+abstract class RegionEngine extends ChangeNotifier {
+  /// Creates an engine for [region] bound at [regionId].
+  RegionEngine({
+    required this.regionId,
+    required this.controller,
+    required this.region,
+  });
+
+  /// The region id this engine is bound to.
+  final String regionId;
+
+  /// The controller region events and key taps go through.
+  final LayeredKeyboardController controller;
+
+  /// The binding this engine runs.
+  ///
+  /// The host replaces it when a layer binds the id to another region while
+  /// no finger is down.
+  KeyboardRegion region;
+
+  final Map<int, RegionContact> _contacts = {};
+  final Map<int, Offset> _downPositions = {};
+  RegionEnvironment _environment = const RegionEnvironment();
+  bool _hasDetached = false;
+  bool _isSequenceActive = false;
+  bool _isDisposed = false;
+  int _maxPointers = 0;
+  bool _hasMoved = false;
+
+  /// Called by the host after the last contact left.
+  VoidCallback? onSequenceEnded;
+
+  /// The contacts held now, by pointer.
+  Map<int, RegionContact> get contacts => UnmodifiableMapView(_contacts);
+
+  /// The keyboard settings captured at the start of the sequence.
+  RegionEnvironment get environment => _environment;
+
+  /// Whether a sequence is running.
+  bool get isSequenceActive => _isSequenceActive;
+
+  /// Whether at least one contact is held.
+  bool get hasContacts => _contacts.isNotEmpty;
+
+  /// The number of contacts held now.
+  int get pointerCount => _contacts.length;
+
+  /// The most contacts held at once in this sequence.
+  int get maxPointers => _maxPointers;
+
+  /// Whether any contact moved past the touch slop in this sequence.
+  bool get hasMoved => _hasMoved;
+
+  /// Whether the surface went away during this sequence.
+  bool get hasDetached => _hasDetached;
+
+  /// Whether the engine was disposed.
+  bool get isDisposed => _isDisposed;
+
+  /// What the region widget draws.
+  RegionPressVisuals get visuals => const RegionPressVisuals();
+
+  /// Routes a contact that landed on the region.
+  void down(RegionContact contact, RegionEnvironment environment) {
+    if (_isDisposed) return;
+    if (_contacts.isEmpty) {
+      _environment = environment;
+      _hasDetached = false;
+      _hasMoved = false;
+      _maxPointers = 1;
+      _downPositions.clear();
+      _isSequenceActive = true;
+      _contacts[contact.pointer] = contact;
+      _downPositions[contact.pointer] = contact.globalPosition;
+      controller.emitRegionEvent(RegionTouchStartEvent(regionId: regionId));
+      onSequenceStart(contact);
+      notifyListeners();
+      return;
+    }
+    if (_contacts.containsKey(contact.pointer)) return;
+    _contacts[contact.pointer] = contact;
+    _downPositions[contact.pointer] = contact.globalPosition;
+    _maxPointers = math.max(_maxPointers, _contacts.length);
+    onPointerDown(contact);
+    notifyListeners();
+  }
+
+  /// Routes a move of a held contact.
+  void move(RegionContact contact) {
+    if (_isDisposed) return;
+    final previous = _contacts[contact.pointer];
+    if (previous == null) return;
+    final before = visuals;
+    _contacts[contact.pointer] = contact;
+    final down = _downPositions[contact.pointer];
+    if (down != null && (contact.globalPosition - down).distance > kTouchSlop) {
+      _hasMoved = true;
+    }
+    onPointerMove(contact, previous);
+    if (visuals != before) notifyListeners();
+  }
+
+  /// Routes a lift of a held contact.
+  void up(RegionContact contact) {
+    if (_isDisposed || !_contacts.containsKey(contact.pointer)) return;
+    final isLast = _contacts.length == 1;
+    _contacts.remove(contact.pointer);
+    _downPositions.remove(contact.pointer);
+    onPointerUp(contact, isLast: isLast);
+    if (isLast) {
+      _endSequence();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Routes a cancel of a held contact.
+  void cancel(RegionContact contact) {
+    if (_isDisposed || !_contacts.containsKey(contact.pointer)) return;
+    final isLast = _contacts.length == 1;
+    _contacts.remove(contact.pointer);
+    _downPositions.remove(contact.pointer);
+    onPointerCancel(contact, isLast: isLast);
+    if (isLast) {
+      _endSequence();
+    } else {
+      notifyListeners();
+    }
+  }
+
+  /// Ends the sequence cleanly, as a layer hand-over does.
+  ///
+  /// The kind emits its normal end: a touch end, a stick back to zero and a
+  /// stopped repeat. It is safe to call when no sequence runs.
+  void finish() {
+    if (_isDisposed || !_isSequenceActive) return;
+    onSequenceEnd();
+    _contacts.clear();
+    _downPositions.clear();
+    _isSequenceActive = false;
+    controller.emitRegionEvent(RegionTouchEndEvent(regionId: regionId));
+    notifyListeners();
+    onSequenceEnded?.call();
+  }
+
+  void _endSequence() {
+    onSequenceEnd();
+    _isSequenceActive = false;
+    controller.emitRegionEvent(RegionTouchEndEvent(regionId: regionId));
+    notifyListeners();
+    onSequenceEnded?.call();
+  }
+
+  /// The region widget went away; the engine keeps its contacts and binding.
+  ///
+  /// A kind only releases what a widget shows, such as a dim or a repeat
+  /// timer. The sequence continues and [attach] resumes it.
+  void detach() {
+    if (_isDisposed || !_isSequenceActive) return;
+    _hasDetached = true;
+    final before = visuals;
+    onDetach();
+    if (visuals != before) notifyListeners();
+  }
+
+  /// A region widget shows this engine again.
+  ///
+  /// A surface that comes back continues the same sequence, so a tap is still
+  /// a tap when the finger never moved.
+  void attach() {
+    if (_isDisposed || !_isSequenceActive) return;
+    _hasDetached = false;
+    final before = visuals;
+    onAttach();
+    if (visuals != before) notifyListeners();
+  }
+
+  /// Called when the first contact of a sequence lands.
+  @protected
+  void onSequenceStart(RegionContact contact) {}
+
+  /// Called when another contact of the sequence lands.
+  @protected
+  void onPointerDown(RegionContact contact) {}
+
+  /// Called for a move of a held contact.
+  @protected
+  void onPointerMove(RegionContact contact, RegionContact previous) {}
+
+  /// Called for a lift of a held contact.
+  ///
+  /// [isLast] is true when no other contact is held.
+  @protected
+  void onPointerUp(RegionContact contact, {required bool isLast}) {}
+
+  /// Called for a cancel of a held contact.
+  ///
+  /// [isLast] is true when no other contact is held.
+  @protected
+  void onPointerCancel(RegionContact contact, {required bool isLast}) {}
+
+  /// Called when the sequence ends, after its last lift or cancel, or on
+  /// [finish].
+  @protected
+  void onSequenceEnd() {}
+
+  /// Called when the surface goes away during a sequence.
+  @protected
+  void onDetach() {}
+
+  /// Called when a surface shows the engine again.
+  @protected
+  void onAttach() {}
+
+  /// Called once from [dispose], for timers and other resources.
+  @protected
+  void onDispose() {}
+
+  @override
+  void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
+    onDispose();
+    super.dispose();
+  }
+}

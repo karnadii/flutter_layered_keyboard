@@ -1,6 +1,10 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+const _items = [
+  RadialMenuItem(action: KeyboardAction.character('a'), label: 'A'),
+];
+
 void main() {
   group('KeyboardRegion', () {
     test('a trackpad has a default spoken label', () {
@@ -18,6 +22,52 @@ void main() {
       expect(
         const TrackpadRegion(semanticLabel: 'Touch area').hashCode,
         const TrackpadRegion(semanticLabel: 'Touch area').hashCode,
+      );
+    });
+
+    test('layerChange is part of every region value', () {
+      const handOver = RegionLayerChange.handOver;
+      expect(
+        const TrackpadRegion(layerChange: handOver),
+        isNot(const TrackpadRegion()),
+      );
+      expect(
+        const JoystickRegion(layerChange: handOver),
+        isNot(const JoystickRegion()),
+      );
+      expect(
+        const PointingStickRegion(layerChange: handOver),
+        isNot(const PointingStickRegion()),
+      );
+      expect(
+        const DPadRegion(layerChange: handOver),
+        isNot(const DPadRegion()),
+      );
+      expect(
+        const RadialMenuRegion(items: _items, layerChange: handOver),
+        isNot(const RadialMenuRegion(items: _items)),
+      );
+      expect(
+        const TrackpadRegion(layerChange: handOver).hashCode,
+        const TrackpadRegion(layerChange: handOver).hashCode,
+      );
+    });
+
+    test('a transparent region is a region that compares by value', () {
+      expect(const KeyboardRegion.transparent(), isA<TransparentRegion>());
+      expect(
+        const KeyboardRegion.transparent(),
+        const KeyboardRegion.transparent(),
+      );
+      expect(
+        const KeyboardRegion.transparent(semanticLabel: 'Keep the pad'),
+        isNot(const KeyboardRegion.transparent()),
+      );
+      expect(
+        const KeyboardRegion.transparent(semanticLabel: 'Keep the pad')
+            .hashCode,
+        const KeyboardRegion.transparent(semanticLabel: 'Keep the pad')
+            .hashCode,
       );
     });
   });
