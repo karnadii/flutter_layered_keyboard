@@ -3,7 +3,6 @@ import 'package:flutter/painting.dart' show Axis;
 import '../../devices/engines/wheel_detents.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
-import '../../models/keyboard_action.dart';
 import '../../models/keyboard_region.dart';
 import 'region_contact.dart';
 import 'region_engine.dart';
@@ -70,18 +69,10 @@ final class WheelEngine extends RegionEngine {
         if (crossed == 0) return;
         final action = crossed > 0 ? increase : decrease;
         for (var i = 0; i < crossed.abs(); i++) {
-          _tap(action);
+          controller.tapKeyForOutput(
+            KeyBinding(action: action, label: action.defaultLabel),
+          );
         }
-    }
-  }
-
-  /// Runs one action like a key tap, or through the devices when it names a
-  /// device input.
-  void _tap(KeyboardAction action) {
-    if (controller.isExplicitDeviceAction(action)) {
-      controller.tapDeviceAction(action);
-    } else {
-      controller.tapKey(KeyBinding(action: action, label: action.defaultLabel));
     }
   }
 

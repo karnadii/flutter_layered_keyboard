@@ -136,7 +136,7 @@ final class RadialMenuEngine extends RegionEngine {
         _highlightedIndex >= 0 &&
         _highlightedIndex < menu.items.length) {
       final binding = _bindingFor(menu.items[_highlightedIndex]);
-      controller.tapKey(binding);
+      controller.tapKeyForOutput(binding);
       _performFeedback(KeyboardFeedbackType.press, binding);
     }
     _close();

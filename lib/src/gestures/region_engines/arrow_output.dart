@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
+import '../../models/key_binding.dart';
 import '../../models/keyboard_output.dart';
 import '../../models/keyboard_region.dart';
 import '../key_repeat_scheduler.dart';
@@ -15,6 +16,8 @@ import '../region_direction.dart';
 ///   on the emulated keyboard and lets the host repeat them.
 /// - In text output, or with [ArrowRepeat.pulsed], it taps each new direction
 ///   and repeats it with the keyboard's key repeat timing, as the D-pad does.
+///   Each tap and repeat reaches the emulated keyboard as a short press.
+/// - With [KeyboardOutput.both] the text side always taps and repeats.
 class ArrowOutput {
   /// Creates an arrow output that repeats with [repeat].
   ArrowOutput({required this.controller, required this.repeat});
@@ -44,25 +47,31 @@ class ArrowOutput {
       _isHoldingDevice = hold;
     }
     if (setEquals(directions, _current)) return;
+    final added = directions.difference(_current);
     if (hold) {
       for (final direction in _current.difference(directions)) {
         controller.releaseKey(direction.binding);
       }
-      for (final direction in directions.difference(_current)) {
+      for (final direction in added) {
         controller.pressKey(direction.binding);
       }
-      _current = Set.of(directions);
-      return;
     }
-    final added = directions.difference(_current);
     _current = Set.of(directions);
     _stopRepeat();
     for (final direction in added) {
-      controller.tapKey(direction.binding);
-      feedback.perform(KeyboardFeedbackType.press, key: direction.binding);
+      if (!hold) {
+        controller.tapKeyForOutput(direction.binding);
+        feedback.perform(KeyboardFeedbackType.press, key: direction.binding);
+      } else if (_typesText) {
+        // The device holds the key and the host repeats it; the text side
+        // still needs its own tap and repeat.
+        controller.tapKey(direction.binding);
+      }
     }
-    if (_current.isNotEmpty) _startRepeat(feedback);
+    if (_current.isNotEmpty && (!hold || _typesText)) _startRepeat(feedback);
   }
+
+  bool get _typesText => controller.output != KeyboardOutput.emulatedDevices;
 
   /// Stops repeating while the region's surface is away, keeping the hold.
   void pause() {
@@ -71,7 +80,8 @@ class ArrowOutput {
 
   /// Starts repeating again when the surface comes back.
   void resume(KeyboardFeedback feedback) {
-    if (_isHoldingDevice || _current.isEmpty || _scheduler != null) return;
+    if (_current.isEmpty || _scheduler != null) return;
+    if (_isHoldingDevice && !_typesText) return;
     _startRepeat(feedback);
   }
 
@@ -95,7 +105,7 @@ class ArrowOutput {
     late final KeyRepeatScheduler scheduler;
     scheduler = KeyRepeatScheduler(controller.repeatConfig, () {
       for (final direction in _current) {
-        controller.repeatKey(direction.binding);
+        _repeat(direction.binding);
       }
       if (scheduler.tickCount % 3 == 0) {
         for (final direction in _current) {
@@ -105,6 +115,18 @@ class ArrowOutput {
     });
     _scheduler = scheduler;
     scheduler.start();
+  }
+
+  /// Repeats [key] as text, and as another device tap unless the device
+  /// holds it.
+  void _repeat(KeyBinding key) {
+    controller.repeatKey(key);
+    if (_isHoldingDevice ||
+        controller.output == KeyboardOutput.textInput ||
+        !controller.isDeviceKey(key)) {
+      return;
+    }
+    controller.tapDeviceAction(key.action);
   }
 
   void _stopRepeat() {

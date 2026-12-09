@@ -5,6 +5,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/gestures/region_direction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../devices/device_harness.dart';
 import 'region_harness.dart';
 
 const _pad = 'pad';
@@ -28,6 +29,7 @@ Future<RegionHarness> _pump(
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   bool enableFocusNavigation = false,
   EmulatedDevices? devices,
+  KeyboardOutput? output,
 }) => pumpRegionKeyboard(
   tester,
   layout: _layout,
@@ -35,6 +37,7 @@ Future<RegionHarness> _pump(
   repeatConfig: repeatConfig,
   enableFocusNavigation: enableFocusNavigation,
   devices: devices,
+  output: output,
 );
 
 void main() {
@@ -319,6 +322,97 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(held(), isEmpty);
+    });
+
+    testWidgets('pulsed arrows tap the emulated keyboard on every repeat', (
+      tester,
+    ) async {
+      final devices = EmulatedDevices();
+      addTearDown(devices.dispose);
+      final events = recordEvents(devices);
+      await _pump(
+        tester,
+        region: const DPadRegion(
+          output: DPadOutput.arrows(repeat: ArrowRepeat.pulsed),
+        ),
+        repeatConfig: _fastRepeat,
+        devices: devices,
+      );
+      int presses() => events
+          .whereType<EmulatedKeyEvent>()
+          .where(
+            (event) =>
+                event.isPressed && event.key == PhysicalKeyboardKey.arrowRight,
+          )
+          .length;
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre + const Offset(20, 0));
+      await tester.pump();
+      expect(presses(), 1);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(presses(), 3);
+
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    });
+
+    testWidgets('both outputs hold the arrow and still type it', (
+      tester,
+    ) async {
+      final devices = EmulatedDevices();
+      addTearDown(devices.dispose);
+      final harness = await _pump(
+        tester,
+        repeatConfig: _fastRepeat,
+        devices: devices,
+        output: KeyboardOutput.both,
+      );
+      final centre = regionCenter(tester, _pad);
+
+      final gesture = await tester.startGesture(centre + const Offset(20, 0));
+      await tester.pump();
+      expect(devices.keyboard.state.value.heldKeys, [
+        PhysicalKeyboardKey.arrowRight,
+      ]);
+      expect(harness.tappedActionsAfter(0), [
+        const KeyboardAction.arrowRight(),
+      ]);
+
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(
+        harness.keyEvents.where(
+          (event) => event.type == LayeredKeyboardEventType.keyRepeat,
+        ),
+        isNotEmpty,
+      );
+
+      await gesture.up();
+      await tester.pump();
+      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    });
+
+    testWidgets('the centre action reaches the emulated keyboard', (
+      tester,
+    ) async {
+      final devices = EmulatedDevices();
+      addTearDown(devices.dispose);
+      final events = recordEvents(devices);
+      await _pump(
+        tester,
+        region: const DPadRegion(centerAction: KeyboardAction.enter()),
+        devices: devices,
+      );
+
+      await tester.tapAt(regionCenter(tester, _pad));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(events.whereType<EmulatedKeyEvent>(), [
+        const EmulatedKeyEvent(PhysicalKeyboardKey.enter, isPressed: true),
+        const EmulatedKeyEvent(PhysicalKeyboardKey.enter, isPressed: false),
+      ]);
     });
 
     testWidgets('handOver releases the hat and gives the finger to arrows', (

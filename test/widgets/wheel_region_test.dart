@@ -1,4 +1,5 @@
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -146,6 +147,31 @@ void main() {
       await tester.pump();
       expect(harness.region.tappedActionsAfter(mark), [
         const KeyboardAction.character('-'),
+      ]);
+
+      await gesture.up();
+      await tester.pump();
+    });
+
+    testWidgets('device actions reach the emulated keyboard', (tester) async {
+      final harness = await _pump(
+        tester,
+        region: const WheelRegion(
+          output: WheelOutput.actions(
+            increase: KeyboardAction.arrowUp(),
+            decrease: KeyboardAction.arrowDown(),
+          ),
+        ),
+      );
+      final rect = tester.getRect(regionBox(_pad));
+      final gesture = await tester.startGesture(rect.center);
+      await tester.pump();
+
+      await gesture.moveBy(const Offset(0, -12));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(harness.events.whereType<EmulatedKeyEvent>(), [
+        const EmulatedKeyEvent(PhysicalKeyboardKey.arrowUp, isPressed: true),
+        const EmulatedKeyEvent(PhysicalKeyboardKey.arrowUp, isPressed: false),
       ]);
 
       await gesture.up();

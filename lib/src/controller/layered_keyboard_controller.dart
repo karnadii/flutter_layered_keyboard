@@ -1146,6 +1146,23 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
   }
 
+  /// Taps [key] once the way the output wants, for regions that tap actions.
+  ///
+  /// A device key taps the emulated devices for [minimumTapDuration]. With
+  /// [KeyboardOutput.both], a device key that also types, such as an arrow,
+  /// runs its text tap too. Any other key runs its normal tap.
+  @internal
+  void tapKeyForOutput(KeyBinding key) {
+    if (_disposed) return;
+    final action = key.action;
+    final tap = action is HoldTapAction ? action.tap : action;
+    final isDevice = _isDeviceCapable(tap);
+    if (isDevice) tapDeviceAction(tap);
+    final typesText =
+        _output == KeyboardOutput.both && !_isExplicitDeviceAction(tap);
+    if (!isDevice || typesText) tapKey(key);
+  }
+
   void _pressDevicePart(KeyBinding key, KeyboardAction action) {
     // A hold-tap decides on its timer: nothing is sent on down.
     if (action is HoldTapAction) return;
@@ -1424,6 +1441,23 @@ class LayeredKeyboardController extends ChangeNotifier {
         if (shifted != null) validate(shifted);
         for (final alternate in binding.alternates) {
           validate(alternate.action);
+        }
+      }
+      for (final region in layer.regions.values) {
+        switch (region) {
+          case DPadRegion(:final centerAction?):
+            validate(centerAction);
+          case WheelRegion(
+            output: ActionsWheelOutput(:final increase, :final decrease),
+          ):
+            validate(increase);
+            validate(decrease);
+          case RadialMenuRegion(:final items):
+            for (final item in items) {
+              validate(item.action);
+            }
+          default:
+            break;
         }
       }
     }

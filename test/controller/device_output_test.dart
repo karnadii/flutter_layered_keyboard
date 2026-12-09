@@ -733,6 +733,51 @@ void main() {
       );
     });
 
+    test('a region action with an invalid device key fails', () {
+      KeyboardKeymap wheelKeymap(KeyboardAction increase) => KeyboardKeymap(
+        name: 'test',
+        defaultLayerName: 'default',
+        layouts: const {
+          'regions': KeyboardLayout(
+            'regions',
+            RowNode([LayoutChild.flex(RegionSlot('wheel'), 1)]),
+          ),
+        },
+        layers: {
+          'default': KeyboardLayer(
+            name: 'default',
+            layoutId: 'regions',
+            bindings: const {},
+            regions: {
+              'wheel': WheelRegion(
+                output: WheelOutput.actions(
+                  increase: increase,
+                  decrease: const KeyboardAction.arrowDown(),
+                ),
+              ),
+            },
+          ),
+        },
+      );
+
+      expect(
+        () => LayeredKeyboardController(
+          keymap: wheelKeymap(
+            const KeyboardAction.key(PhysicalKeyboardKey(0x00070001)),
+          ),
+          devices: devices,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        LayeredKeyboardController(
+          keymap: wheelKeymap(const KeyboardAction.arrowUp()),
+          devices: devices,
+        ).dispose,
+        returnsNormally,
+      );
+    });
+
     test('held keys do not notify, host LEDs do', () {
       final controller = controllerFor(
         const KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyA)),

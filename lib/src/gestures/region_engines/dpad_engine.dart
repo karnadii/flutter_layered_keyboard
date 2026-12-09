@@ -114,7 +114,7 @@ final class DPadEngine extends RegionEngine {
     final action = _region.centerAction;
     if (_isCenterPressed && action != null) {
       final key = KeyBinding(action: action, label: action.defaultLabel);
-      controller.tapKey(key);
+      controller.tapKeyForOutput(key);
       environment.feedback.perform(KeyboardFeedbackType.press, key: key);
     }
     _directions = const {};
