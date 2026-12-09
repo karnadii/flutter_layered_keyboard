@@ -195,7 +195,7 @@ class EmulatedDevices {
   }
 
   void _pressKey(EmulatedInputSource source, PhysicalKeyboardKey key) {
-    _validateKey(key);
+    validateKey(key);
     if (!_keyPresses.press(key, source)) return;
     _keyboard.updateHeldKeys(_keyPresses.held);
     _emit(EmulatedKeyEvent(key, isPressed: true));
@@ -622,7 +622,12 @@ class EmulatedDevices {
     return touchpad;
   }
 
-  static void _validateKey(PhysicalKeyboardKey key) {
+  /// Throws an [ArgumentError] when [key] is not a real HID usage.
+  ///
+  /// Rejected are page 0, Flutter's game-button page 5 and the reserved
+  /// Keyboard page error codes. A keymap checks its device keys with this
+  /// before any of them is pressed.
+  static void validateKey(PhysicalKeyboardKey key) {
     final usage = key.usbHidUsage;
     final page = usage >> 16;
     if (page == 0x0000) {

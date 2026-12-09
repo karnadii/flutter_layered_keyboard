@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../devices/emulated_devices.dart';
 import '../devices/emulated_gamepad.dart';
+import '../devices/emulated_keyboard.dart';
 import '../devices/emulated_mouse.dart';
 import '../devices/emulation_time.dart';
 import '../devices/engines/hat_switch_composer.dart';
@@ -337,8 +338,15 @@ class LayeredKeyboardController extends ChangeNotifier {
     return hostLeds?.isCapsLock ?? _isCapsLocked;
   }
 
+  KeyboardLeds? _lastHostLeds;
+
   void _onHostLedsChanged() {
     if (_disposed) return;
+    // The keyboard state also changes on every held key; only the host LEDs
+    // matter here.
+    final hostLeds = _devices?.keyboard.state.value.hostLeds;
+    if (hostLeds == _lastHostLeds) return;
+    _lastHostLeds = hostLeds;
     if (_output == KeyboardOutput.textInput) return;
     notifyListeners();
   }
@@ -968,7 +976,8 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Reports that [key] went down.
   ///
-  /// Starts a `&mo` layer and, in text output, the timer that turns a held
+  /// Starts a `&mo` layer and, unless the output is only emulated devices, the
+  /// timer that turns a held
   /// Shift into Caps Lock. A [HoldTapAction] key waits for [activateHold]. The
   /// key is added to [pressedKeys] until its release.
   void pressKey(KeyBinding key) {
@@ -979,7 +988,7 @@ class LayeredKeyboardController extends ChangeNotifier {
       _pushMomentary(key, action.layerName);
     }
 
-    if (action is ShiftAction && _output == KeyboardOutput.textInput) {
+    if (action is ShiftAction && _output != KeyboardOutput.emulatedDevices) {
       _shiftLongPressFired = false;
       _shiftLongPressTimer?.cancel();
       _shiftLongPressTimer = Timer(shiftLongPressDuration, () {
@@ -1345,6 +1354,17 @@ class LayeredKeyboardController extends ChangeNotifier {
           validate(hold);
         case MacroSequenceAction(:final actions):
           actions.forEach(validate);
+        case KeyAction(:final key):
+          EmulatedDevices.validateKey(key);
+        case KeyChordAction(:final keys):
+          if (keys.isEmpty) {
+            throw ArgumentError.value(
+              keys,
+              'KeyboardAction.keyChord',
+              'needs at least one key',
+            );
+          }
+          keys.forEach(EmulatedDevices.validateKey);
         case MouseButtonAction():
           if (devices?.mouse == null) {
             throw StateError(

@@ -708,4 +708,63 @@ void main() {
       expect(controller.isCapsLockShown, isFalse);
     });
   });
+
+  group('keymap checks and notifications', () {
+    test('a keymap with an invalid device key fails on construction', () {
+      expect(
+        () => LayeredKeyboardController(
+          keymap: keymapOf(
+            const KeyBinding(
+              action: KeyboardAction.key(PhysicalKeyboardKey(0x00070001)),
+            ),
+          ),
+          devices: devices,
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => LayeredKeyboardController(
+          keymap: keymapOf(
+            const KeyBinding(action: KeyboardAction.keyChord([])),
+          ),
+          devices: devices,
+        ),
+        throwsArgumentError,
+      );
+    });
+
+    test('held keys do not notify, host LEDs do', () {
+      final controller = controllerFor(
+        const KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyA)),
+      );
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+      final other = devices.attach();
+      other.pressKey(PhysicalKeyboardKey.keyB);
+      other.releaseKey(PhysicalKeyboardKey.keyB);
+      expect(notifications, 0);
+
+      devices.keyboard.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      expect(notifications, 1);
+      expect(controller.isCapsLockShown, isTrue);
+    });
+
+    test('a long Shift press still turns on Caps Lock in both', () {
+      fakeAsync((async) {
+        const shift = KeyBinding(action: KeyboardAction.shift());
+        final controller = LayeredKeyboardController(
+          keymap: keymapOf(shift),
+          devices: devices,
+          output: KeyboardOutput.both,
+          shiftLongPressDuration: const Duration(milliseconds: 100),
+        );
+        final key = controller.currentLayer.bindings.values.single;
+        controller.pressKey(key);
+        async.elapse(const Duration(milliseconds: 150));
+        expect(controller.isCapsLocked, isTrue);
+        controller.releaseKey(key);
+        controller.dispose();
+      });
+    });
+  });
 }
