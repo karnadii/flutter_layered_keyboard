@@ -6,6 +6,7 @@ import 'fields_example.dart';
 import 'gamepad_example.dart';
 import 'in_memory_suggestion_provider.dart';
 import 'math_example.dart';
+import 'pointing_stick_example.dart';
 import 'scroll_strip_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
@@ -86,11 +87,73 @@ class KeyboardShowcaseHome extends StatefulWidget {
 }
 
 class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
-  int _tabIndex = 0;
+  int _pageIndex = 0;
+
+  late final List<_ShowcasePage> _pages = [
+    _ShowcasePage(
+      label: 'Fields',
+      icon: Icons.edit_note,
+      builder: (_) => FieldsExampleView(settings: widget.keyboardSettings),
+    ),
+    _ShowcasePage(
+      label: 'Typing',
+      icon: Icons.keyboard_alt_outlined,
+      builder: (_) => const _TypingTab(),
+    ),
+    _ShowcasePage(
+      label: 'Layers',
+      icon: Icons.layers_outlined,
+      builder: (_) => const _LayersTab(),
+    ),
+    _ShowcasePage(
+      label: 'Math',
+      icon: Icons.functions,
+      builder: (_) => const MathExampleView(),
+    ),
+    _ShowcasePage(
+      label: 'Gamepad',
+      icon: Icons.sports_esports,
+      builder: (_) => const GamepadExample(),
+    ),
+    _ShowcasePage(
+      label: 'D-pad',
+      icon: Icons.tv_outlined,
+      builder: (_) => const TVExampleView(),
+    ),
+    _ShowcasePage(
+      label: 'Numpad',
+      icon: Icons.dialpad_outlined,
+      builder: (_) => const ScrollStripExampleView(),
+    ),
+    _ShowcasePage(
+      label: 'Devices',
+      icon: Icons.usb_outlined,
+      builder: (_) => const DevicesExample(),
+    ),
+    _ShowcasePage(
+      label: 'Touchpad',
+      icon: Icons.touch_app_outlined,
+      builder: (_) => const TouchpadExample(),
+    ),
+    _ShowcasePage(
+      label: 'Pointing stick',
+      icon: Icons.gps_fixed,
+      builder: (_) => const PointingStickExample(),
+    ),
+  ];
+
+  void _select(int index) {
+    widget.keyboardSettings.isFieldsTabOpen = index == 0;
+    setState(() => _pageIndex = index);
+  }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final page = _pages[_pageIndex.clamp(0, _pages.length - 1)];
+    // A bottom bar stops scaling after a handful of pages, so the pages move
+    // to a side rail on wide screens and a drawer on narrow ones.
+    final isWide = MediaQuery.sizeOf(context).width >= 700;
     return Scaffold(
       appBar: AppBar(
         title: const Text('Flutter Layered Keyboard'),
@@ -102,62 +165,86 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
           ),
         ],
       ),
-      body: switch (_tabIndex) {
-        0 => FieldsExampleView(settings: widget.keyboardSettings),
-        1 => const _TypingTab(),
-        2 => const _LayersTab(),
-        3 => const MathExampleView(),
-        4 => const GamepadExample(),
-        5 => const TVExampleView(),
-        6 => const ScrollStripExampleView(),
-        8 => const TouchpadExample(),
-        _ => const DevicesExample(),
-      },
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tabIndex,
-        onDestinationSelected: (idx) {
-          widget.keyboardSettings.isFieldsTabOpen = idx == 0;
-          setState(() => _tabIndex = idx);
-        },
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.edit_note), label: 'Fields'),
-          NavigationDestination(
-            icon: Icon(Icons.keyboard_alt_outlined),
-            selectedIcon: Icon(Icons.keyboard_alt),
-            label: 'Typing',
+      drawer: isWide
+          ? null
+          : Drawer(
+              child: _PageList(
+                pages: _pages,
+                selectedIndex: _pageIndex,
+                closeDrawerFirst: true,
+                onSelected: _select,
+              ),
+            ),
+      body: isWide
+          ? Row(
+              children: [
+                SizedBox(
+                  width: 220,
+                  child: _PageList(
+                    pages: _pages,
+                    selectedIndex: _pageIndex,
+                    onSelected: _select,
+                  ),
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: Builder(builder: page.builder)),
+              ],
+            )
+          : Builder(builder: page.builder),
+    );
+  }
+}
+
+/// One page of the showcase and its navigation entry.
+class _ShowcasePage {
+  const _ShowcasePage({
+    required this.label,
+    required this.icon,
+    required this.builder,
+  });
+
+  final String label;
+  final IconData icon;
+  final WidgetBuilder builder;
+}
+
+/// The page list shared by the wide rail and the narrow drawer.
+class _PageList extends StatelessWidget {
+  const _PageList({
+    required this.pages,
+    required this.selectedIndex,
+    required this.onSelected,
+    this.closeDrawerFirst = false,
+  });
+
+  final List<_ShowcasePage> pages;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  final bool closeDrawerFirst;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+          child: Text(
+            'Examples',
+            style: Theme.of(context).textTheme.titleSmall,
           ),
-          NavigationDestination(
-            icon: Icon(Icons.layers_outlined),
-            selectedIcon: Icon(Icons.layers),
-            label: 'Layers',
+        ),
+        for (var i = 0; i < pages.length; i++)
+          ListTile(
+            leading: Icon(pages[i].icon),
+            title: Text(pages[i].label),
+            selected: i == selectedIndex,
+            onTap: () {
+              if (closeDrawerFirst) Navigator.pop(context);
+              onSelected(i);
+            },
           ),
-          NavigationDestination(icon: Icon(Icons.functions), label: 'Math'),
-          NavigationDestination(
-            icon: Icon(Icons.sports_esports),
-            label: 'Gamepad',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.tv_outlined),
-            selectedIcon: Icon(Icons.tv),
-            label: 'D-pad',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.dialpad_outlined),
-            selectedIcon: Icon(Icons.dialpad),
-            label: 'Numpad',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.usb_outlined),
-            selectedIcon: Icon(Icons.usb),
-            label: 'Devices',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.touch_app_outlined),
-            selectedIcon: Icon(Icons.touch_app),
-            label: 'Touchpad',
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

@@ -187,14 +187,17 @@ class _MathExampleViewState extends State<MathExampleView> {
                         color: Colors.blueAccent,
                       ),
                       const SizedBox(width: 6),
-                      Text(
-                        'last: $_lastAction',
-                        style: TextStyle(
-                          color: Colors.white.withValues(alpha: 0.65),
-                          fontSize: 12,
+                      Expanded(
+                        child: Text(
+                          'last: $_lastAction',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.65),
+                            fontSize: 12,
+                          ),
                         ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         'long-press for alternates',
                         style: TextStyle(
