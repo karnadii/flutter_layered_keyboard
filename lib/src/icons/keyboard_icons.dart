@@ -105,4 +105,80 @@ abstract final class KeyboardIcons {
     0xe5d9,
     fontFamily: 'MaterialIcons',
   );
+
+  /// Back arrow glyph matching Material's `Icons.arrow_back`.
+  static const IconData arrowBack = IconData(
+    0xe092,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Close glyph matching Material's `Icons.close`.
+  static const IconData close = IconData(0xe16a, fontFamily: 'MaterialIcons');
+
+  /// Clock glyph matching Material's `Icons.schedule`, used for recent emojis.
+  static const IconData schedule = IconData(
+    0xe556,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Smiley glyph matching Material's `Icons.emoji_emotions`.
+  static const IconData emojiEmotions = IconData(
+    0xe22b,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// People glyph matching Material's `Icons.emoji_people`.
+  static const IconData emojiPeople = IconData(
+    0xe231,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Nature glyph matching Material's `Icons.emoji_nature`.
+  static const IconData emojiNature = IconData(
+    0xe22f,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Food and drink glyph matching Material's `Icons.emoji_food_beverage`.
+  static const IconData emojiFoodBeverage = IconData(
+    0xe22e,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Travel and places glyph matching Material's `Icons.emoji_transportation`.
+  static const IconData emojiTransportation = IconData(
+    0xe233,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Activities glyph matching Material's `Icons.emoji_events`.
+  static const IconData emojiEvents = IconData(
+    0xe22c,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Objects glyph matching Material's `Icons.emoji_objects`.
+  static const IconData emojiObjects = IconData(
+    0xe230,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Symbols glyph matching Material's `Icons.emoji_symbols`.
+  static const IconData emojiSymbols = IconData(
+    0xe232,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Flags glyph matching Material's `Icons.emoji_flags`.
+  static const IconData emojiFlags = IconData(
+    0xe22d,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Outlined smiley glyph matching Material's `Icons.sentiment_satisfied_alt`.
+  static const IconData sentimentSatisfied = IconData(
+    0xe57b,
+    fontFamily: 'MaterialIcons',
+  );
 }

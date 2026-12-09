@@ -1185,24 +1185,43 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bodyHeight = hasExplicitHeight
-            ? constraints.maxHeight
-            : _intrinsicKeyAreaHeight(
-                layout: layout,
+        final double intrinsicUnderHeight = showsUnderLayer
+            ? _intrinsicKeyAreaHeight(
+                layout: underLayout,
                 theme: scaledTheme,
                 scaleFactor: scaleFactor,
-                bodyUnits: bodyUnits,
-              );
-        final underHeight = showsUnderLayer
-            ? math.min(
-                _intrinsicKeyAreaHeight(
-                  layout: underLayout,
-                  theme: scaledTheme,
-                  scaleFactor: scaleFactor,
-                ),
-                bodyHeight / 2,
               )
             : 0.0;
+        final double? scaledHeaderHeight =
+            panel.headerHeight != null && showsUnderLayer
+            ? panel.headerHeight! * scaleFactor
+            : null;
+        final double bodyHeight;
+        final double underHeight;
+        if (hasExplicitHeight) {
+          bodyHeight = constraints.maxHeight;
+          underHeight = showsUnderLayer
+              ? (scaledHeaderHeight != null
+                    ? (bodyHeight - scaledHeaderHeight).clamp(
+                        0.0,
+                        intrinsicUnderHeight,
+                      )
+                    : math.min(intrinsicUnderHeight, bodyHeight / 2))
+              : 0.0;
+        } else if (scaledHeaderHeight != null) {
+          underHeight = intrinsicUnderHeight;
+          bodyHeight = underHeight + scaledHeaderHeight;
+        } else {
+          bodyHeight = _intrinsicKeyAreaHeight(
+            layout: layout,
+            theme: scaledTheme,
+            scaleFactor: scaleFactor,
+            bodyUnits: bodyUnits,
+          );
+          underHeight = showsUnderLayer
+              ? math.min(intrinsicUnderHeight, bodyHeight / 2)
+              : 0.0;
+        }
         return Stack(
           children: [
             // Invisible, it keeps the column exactly as tall as the keys would
