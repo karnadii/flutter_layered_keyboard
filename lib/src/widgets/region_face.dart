@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/widgets.dart';
 
 import '../gestures/region_engines/region_engine.dart';
@@ -197,6 +199,65 @@ class RegionFace extends StatelessWidget {
             axis: axis,
             detentPixels: detentPixels,
             press: press,
+          ),
+        ),
+      ),
+      RotaryEncoderRegion(:final detentsPerTurn, :final label) =>
+        _Settling<double>(
+          value: visuals.travel,
+          isFollowing: isPressed,
+          createTween: _doubleTween,
+          builder: (context, travel) => CustomPaint(
+            painter: KnobPainter(
+              palette: palette,
+              angle: travel * 2 * math.pi / detentsPerTurn,
+              sweep: null,
+              value: 0,
+              origin: 0,
+              tickCount: detentsPerTurn,
+              press: press,
+              label: label,
+              labelStyle: labelStyle,
+              textScaler: textScaler,
+            ),
+          ),
+        ),
+      final KnobRegion knob => _Settling<double>(
+        value: visuals.value,
+        isFollowing: isPressed && knob.steps == null,
+        duration: const Duration(milliseconds: 90),
+        createTween: _doubleTween,
+        builder: (context, value) => CustomPaint(
+          painter: KnobPainter(
+            palette: palette,
+            angle: (value - 0.5) * knob.sweepAngle * math.pi / 180,
+            sweep: knob.sweepAngle * math.pi / 180,
+            value: value,
+            origin: knob.originValue,
+            tickCount: knob.steps ?? 0,
+            press: press,
+            label: knob.label,
+            labelStyle: labelStyle,
+            textScaler: textScaler,
+          ),
+        ),
+      ),
+      final SliderRegion slider => _Settling<double>(
+        value: visuals.value,
+        isFollowing: isPressed && slider.steps == null,
+        duration: const Duration(milliseconds: 90),
+        createTween: _doubleTween,
+        builder: (context, value) => CustomPaint(
+          painter: SliderPainter(
+            palette: palette,
+            axis: slider.axis,
+            value: value,
+            origin: slider.originValue,
+            steps: slider.steps,
+            press: press,
+            label: slider.label,
+            labelStyle: labelStyle,
+            textScaler: textScaler,
           ),
         ),
       ),

@@ -449,6 +449,70 @@ KeyboardKeymap _controlRegionKeymap() => const KeyboardKeymap(
   },
 );
 
+KeyboardKeymap _valueRegionKeymap() => KeyboardKeymap(
+  name: 'value-regions',
+  defaultLayerName: 'default',
+  layouts: const {
+    'value-regions': KeyboardLayout(
+      'value-regions',
+      ColumnNode([
+        LayoutChild.flex(
+          RowNode([
+            LayoutChild.flex(RegionSlot('encoder'), 3),
+            LayoutChild.flex(RegionSlot('knob'), 3),
+            LayoutChild.flex(RegionSlot('fader'), 1.4),
+            LayoutChild.flex(RegionSlot('steps'), 1.4),
+          ]),
+          3,
+        ),
+        LayoutChild.flex(
+          RowNode([
+            LayoutChild.flex(RegionSlot('balance'), 4),
+            LayoutChild.flex(RegionSlot('pan'), 2),
+          ]),
+          1.3,
+        ),
+        LayoutChild.flex(
+          RowNode([
+            LayoutChild.flex(KeySlot(KeyId('a')), 1),
+            LayoutChild.flex(RegionSlot('keyEncoder', isKeySized: true), 1),
+            LayoutChild.flex(KeySlot(KeyId('b')), 1),
+            LayoutChild.flex(RegionSlot('keyKnob', isKeySized: true), 1),
+            LayoutChild.flex(KeySlot(KeyId('c')), 1),
+            LayoutChild.flex(RegionSlot('keySlider', isKeySized: true), 2),
+          ]),
+          1,
+        ),
+      ]),
+    ),
+  },
+  layers: {
+    'default': KeyboardLayer(
+      name: 'default',
+      layoutId: 'value-regions',
+      bindings: {
+        for (final letter in ['a', 'b', 'c'])
+          KeyId(letter): KeyBinding.char(letter),
+      },
+      regions: const {
+        'encoder': RotaryEncoderRegion(label: 'JOG'),
+        'knob': KnobRegion(steps: 11, initialValue: 7 / 11, label: 'VOL'),
+        'fader': SliderRegion(initialValue: 0.7, label: 'A'),
+        'steps': SliderRegion(steps: 5, initialValue: 0.4, label: 'B'),
+        'balance': SliderRegion(
+          axis: Axis.horizontal,
+          initialValue: 0.75,
+          originValue: 0.5,
+        ),
+        'pan': KnobRegion(initialValue: 0.3, originValue: 0.5),
+        'keyEncoder': RotaryEncoderRegion(),
+        'keyKnob': KnobRegion(initialValue: 0.6),
+        'keySlider': SliderRegion(axis: Axis.horizontal, initialValue: 0.4),
+      },
+    ),
+  },
+);
+
 const _radialRegionLayout = KeyboardLayout(
   'radial-region',
   CanvasNode(
@@ -875,6 +939,36 @@ void main() {
     }
     await tester.pumpAndSettle();
   });
+
+  for (final (name, theme) in [
+    ('light', KeyboardThemes.gboardLight),
+    ('dark', KeyboardThemes.gboardDark),
+  ]) {
+    testWidgets('knob, slider and encoder regions $name golden', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(400, 400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+      addTearDown(devices.dispose);
+      await pumpKeyboard(
+        tester,
+        controller: LayeredKeyboardController(
+          keymap: _valueRegionKeymap(),
+          devices: devices,
+        ),
+        theme: theme,
+        height: 300,
+      );
+      await expectLater(
+        find.byType(LayeredKeyboard),
+        matchesGoldenFile(
+          '../goldens/layered_keyboard_value_regions_$name.png',
+        ),
+      );
+    });
+  }
 
   testWidgets('open radial menu golden', (tester) async {
     tester.view.physicalSize = const Size(400, 400);

@@ -2,10 +2,10 @@ import 'package:flutter/painting.dart' show Axis;
 
 import '../../devices/engines/wheel_detents.dart';
 import '../../feedback/keyboard_feedback.dart';
-import '../../models/key_binding.dart';
 import '../../models/keyboard_region.dart';
 import 'region_contact.dart';
 import 'region_engine.dart';
+import 'wheel_output_sender.dart';
 
 /// Finger travel that turns into wheel detents, scrolling or tapping actions.
 final class WheelEngine extends RegionEngine {
@@ -57,28 +57,14 @@ final class WheelEngine extends RegionEngine {
     }
   }
 
-  void _applyOutput(double detents, int crossed) {
-    final output = _region.output;
-    switch (output) {
-      case ScrollWheelOutput():
-        final amount = _region.isNotched ? crossed.toDouble() : detents;
-        if (amount == 0) return;
-        switch (_region.axis) {
-          case Axis.vertical:
-            controller.deviceSource?.scrollMouse(vertical: amount);
-          case Axis.horizontal:
-            controller.deviceSource?.scrollMouse(horizontal: amount);
-        }
-      case ActionsWheelOutput(:final increase, :final decrease):
-        if (crossed == 0) return;
-        final action = crossed > 0 ? increase : decrease;
-        for (var i = 0; i < crossed.abs(); i++) {
-          controller.tapKeyForOutput(
-            KeyBinding(action: action, label: action.defaultLabel),
-          );
-        }
-    }
-  }
+  void _applyOutput(double detents, int crossed) => sendWheelOutput(
+    controller: controller,
+    regionId: regionId,
+    output: _region.output,
+    axis: _region.axis,
+    detents: _region.isNotched ? crossed.toDouble() : detents,
+    crossed: crossed,
+  );
 
   /// Emits one detent up or right for a screen reader.
   @override

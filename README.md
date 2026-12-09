@@ -1282,6 +1282,73 @@ scrolls the mouse wheel or pans, or taps one action per detent, such as volume
 up and down. Their distances are unscaled logical pixels, so the same finger
 travel gives the same output at any keyboard width.
 
+#### Rotary encoder, knob and slider
+
+Three controls for values and steps:
+
+| Region | Like | Reports |
+| --- | --- | --- |
+| `RotaryEncoderRegion` | the endless, clicking knob of a keyboard | steps |
+| `KnobRegion` | a rotary potentiometer | a value from 0 to 1 |
+| `SliderRegion` | a linear potentiometer, or fader | a value from 0 to 1 |
+
+```dart
+const volume = RotaryEncoderRegion(
+  output: WheelOutput.actions(
+    increase: KeyboardAction.key(ConsumerKeys.volumeUp),
+    decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+  ),
+  pressAction: KeyboardAction.key(ConsumerKeys.mute),
+);
+
+const balance = KnobRegion(
+  output: ValueOutput.axis(AuxiliaryAxis.dial),
+  initialValue: 0.5,
+  originValue: 0.5,
+  label: 'PAN',
+);
+
+const light = SliderRegion(axis: Axis.horizontal, steps: 10);
+```
+
+An encoder has `detentsPerTurn`, and its `output` scrolls or runs an action per
+detent. A knob and a slider move an auxiliary axis, or run an action for each of
+their `steps`. Without an output they only report to the app:
+
+```dart
+controller.addRegionEventListener((event) {
+  switch (event) {
+    case RegionValueEvent(regionId: 'light', :final value):
+      setBrightness(value);
+    case RegionStepEvent(regionId: 'size', :final steps):
+      resizeBy(steps);
+    default:
+      break;
+  }
+});
+
+// Show a value that changed elsewhere.
+controller.setRegionValue('light', 0.4);
+```
+
+The controller keeps a value by region id, so it survives a change of layers. A
+finger goes around a large knob; a knob up to 80 pixels wide turns when the
+finger moves up or right, since the finger covers it. `motion` picks one of the
+two. A slider's cap moves with the finger from where it is, or goes to the finger
+with `jumpsToTouch`.
+
+To put one in a key's place, use `RowRegion`:
+
+```dart
+KeyboardLayer.rows(
+  'media',
+  [
+    [KeyBinding.char('a'), const RowRegion('volume'), KeyBinding.char('b')],
+  ],
+  regions: const {'volume': volume},
+)
+```
+
 #### Radial menu
 
 `RadialMenuRegion` opens an arc of actions on a flick, drag or hold:
@@ -1335,12 +1402,14 @@ KeyboardThemes.gboardDark.copyWith(
 )
 ```
 
-`JoystickRegion.label` and `TriggerRegion.label` draw a short text on the
-control, such as `L` or `LT`.
+`label` draws a short text on a joystick, trigger, encoder, knob or slider, such
+as `L` or `LT`.
 
 A D-pad or hat direction, a trigger's digital button and a touchpad tap give the
-`press` feedback, a wheel detent gives `wheelDetent`, and a stick or a trigger
-without a button gives `limit` at the end of its travel.
+`press` feedback, as does a press on an encoder. A detent of a wheel or an
+encoder and a step of a knob or a slider give `wheelDetent`, and a stick, a
+trigger without a button, or a knob or slider without steps gives `limit` at the
+end of its travel.
 
 ## Haptics and sound
 

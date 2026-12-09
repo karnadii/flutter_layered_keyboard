@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection' show Queue;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -13,6 +14,7 @@ import '../devices/emulation_time.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import '../gestures/region_engines/pointing_stick_engine.dart';
 import '../gestures/region_engines/region_engine_host.dart';
+import '../gestures/region_engines/value_engine.dart';
 import '../gestures/region_engines/touchpad_engine.dart';
 import '../input/text_target.dart';
 import '../models/key_alternate.dart';
@@ -105,6 +107,8 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Timers that release scheduled device taps and macro steps.
   final List<EmulationTimer> _deviceTimers = [];
+  final Queue<List<_DeviceInput>> _waitingDeviceTaps = Queue();
+  bool _isDeviceTapHeld = false;
 
   KeyboardKeymap _keymap;
 
@@ -180,6 +184,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Listeners fired on key interactions.
   final List<ValueChanged<LayeredKeyboardEvent>> _keyEventListeners = [];
 
+  final Map<String, double> _regionValues = {};
   final List<ValueChanged<RegionEvent>> _regionEventListeners = [];
 
   List<String>? _cachedActiveLayers;
@@ -226,6 +231,43 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
   }
 
+  /// The value of the knob or slider [regionId] from 0 to 1, or null when no
+  /// active layer has one by that id.
+  ///
+  /// The value belongs to the id: every layer that binds the id to a
+  /// `ValueRegion` shows the same one, and it is kept while another layer is
+  /// shown.
+  double? regionValue(String regionId) =>
+      switch (currentLayer.regions[regionId]) {
+        ValueRegion(:final initialValue) =>
+          _regionValues[regionId] ?? initialValue,
+        _ => null,
+      };
+
+  /// Moves the knob or slider [regionId] to [value], clamped from 0 to 1.
+  ///
+  /// It moves the region's axis, but runs no step action and reports no event,
+  /// so an app can show a value that changed elsewhere. Does nothing after
+  /// [dispose].
+  void setRegionValue(String regionId, double value) {
+    if (_disposed) return;
+    if (value.isNaN) {
+      throw ArgumentError.value(value, 'value', 'must be a number');
+    }
+    _regionValues[regionId] = value.clamp(0.0, 1.0);
+    final engine = _regionEngines.engineFor(regionId);
+    if (engine is ValueEngine) engine.handleValueSet();
+  }
+
+  /// The value that was set for [regionId], or null before the first change.
+  @internal
+  double? storedRegionValue(String regionId) => _regionValues[regionId];
+
+  /// Keeps the [value] a finger gave [regionId].
+  @internal
+  void storeRegionValue(String regionId, double value) =>
+      _regionValues[regionId] = value;
+
   /// The long-lived engines of the regions, keyed by region id.
   ///
   /// The keyboard's region widgets route their pointers here, and this
@@ -239,6 +281,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// down on the other side of the emulated connection.
   @internal
   void releaseAllDevices() {
+    _waitingDeviceTaps.clear();
     _regionEngines.releaseAll();
     _devices?.releaseAll();
   }
@@ -436,6 +479,7 @@ class LayeredKeyboardController extends ChangeNotifier {
       timer.cancel();
     }
     _deviceTimers.clear();
+    _waitingDeviceTaps.clear();
     _deviceHolds.clear();
     // Releases everything this controller still holds on the devices, before
     // the host goes away.
@@ -1229,8 +1273,21 @@ class LayeredKeyboardController extends ChangeNotifier {
     final devices = _devices;
     final source = _deviceSource;
     if (devices == null || source == null) return;
+    // Taps of a fast wheel or knob come in the same moment. Overlapping ones
+    // would merge into a single press, so each waits for the one before.
+    if (_isDeviceTapHeld) {
+      _waitingDeviceTaps.add(inputs);
+      return;
+    }
     final hold = _DeviceHold(inputs)..press(devices, source);
-    _scheduleDevice(minimumTapDuration, () => hold.release(devices, source));
+    _isDeviceTapHeld = true;
+    _scheduleDevice(minimumTapDuration, () {
+      hold.release(devices, source);
+      _isDeviceTapHeld = false;
+      if (_waitingDeviceTaps.isNotEmpty) {
+        _tapDeviceInputs(_waitingDeviceTaps.removeFirst());
+      }
+    });
   }
 
   void _playMacroSequence(List<KeyboardAction> actions) {
@@ -1495,6 +1552,20 @@ class LayeredKeyboardController extends ChangeNotifier {
           ):
             validate(increase);
             validate(decrease);
+          case RotaryEncoderRegion(:final output, :final pressAction):
+            if (output case ActionsWheelOutput(
+              :final increase,
+              :final decrease,
+            )) {
+              validate(increase);
+              validate(decrease);
+            }
+            if (pressAction != null) validate(pressAction);
+          case ValueRegion(
+            output: ActionsValueOutput(:final increase, :final decrease),
+          ):
+            validate(increase);
+            validate(decrease);
           case RadialMenuRegion(:final items):
             for (final item in items) {
               validate(item.action);
@@ -1583,6 +1654,14 @@ class LayeredKeyboardController extends ChangeNotifier {
                   'Pass EmulatedMouseConfig(hasHorizontalWheel: true).',
                 );
               }
+            }
+          case RotaryEncoderRegion(:final output):
+            if (output is ScrollWheelOutput) {
+              requireMouse(region, ' with WheelOutput.scroll');
+            }
+          case ValueRegion(:final output):
+            if (output case AxisValueOutput(:final axis)) {
+              requireAxis(axis, region);
             }
           case TouchpadRegion(:final mode):
             switch (mode) {

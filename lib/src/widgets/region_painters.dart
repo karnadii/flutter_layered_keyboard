@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../gestures/region_direction.dart';
 import '../layout/key_shape.dart';
+import '../layout/slider_geometry.dart';
 import '../models/keyboard_region.dart';
 import '../theme/keyboard_theme.dart';
 
@@ -1214,6 +1215,360 @@ class WheelPainter extends CustomPainter {
       oldDelegate.detentPixels != detentPixels ||
       oldDelegate.outline != outline ||
       oldDelegate.palette != palette;
+}
+
+/// Paints a knob: a knurled cap, with an arc around it that shows its value.
+class KnobPainter extends CustomPainter {
+  /// Creates a painter for a knob turned to [angle].
+  const KnobPainter({
+    required this.palette,
+    required this.angle,
+    required this.sweep,
+    required this.value,
+    required this.origin,
+    required this.tickCount,
+    required this.press,
+    required this.label,
+    required this.labelStyle,
+    required this.textScaler,
+  });
+
+  /// The region's colours.
+  final RegionPalette palette;
+
+  /// Where the mark of the cap points, in radians clockwise from the top.
+  final double angle;
+
+  /// The turn between the ends in radians, or null for an endless knob.
+  final double? sweep;
+
+  /// The value that the arc shows, from 0 to 1.
+  final double value;
+
+  /// The value where the filled arc starts.
+  final double origin;
+
+  /// The marks around the knob, or 0 for none.
+  final int tickCount;
+
+  /// How far the knob is touched, from 0 to 1.
+  final double press;
+
+  /// The text on the cap, or null for none.
+  final String? label;
+
+  /// The style of [label], without a colour.
+  final TextStyle labelStyle;
+
+  /// Scales [label].
+  final TextScaler textScaler;
+
+  /// The marks that still read as single marks.
+  static const double _smallestTickGap = 5;
+
+  static Offset _toward(double angle, double distance) =>
+      Offset(math.sin(angle), -math.cos(angle)) * distance;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final radius = size.shortestSide / 2 * 0.92;
+    canvas
+      ..save()
+      ..translate(size.width / 2, size.height / 2);
+    _paintScale(canvas, radius);
+    _paintCap(canvas, radius * (0.7 - 0.015 * press));
+    canvas.restore();
+  }
+
+  void _paintScale(Canvas canvas, double radius) {
+    final width = radius * 0.13;
+    final ring = radius - width / 2;
+    final sweep = this.sweep;
+    if (sweep == null) {
+      _paintTicks(canvas, ring, 2 * math.pi, tickCount, width);
+      return;
+    }
+    final rect = Rect.fromCircle(center: Offset.zero, radius: ring);
+    // An arc starts at the right, and a turn at the top.
+    final start = -math.pi / 2 - sweep / 2;
+    Paint stroke(Color color) => Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = width
+      ..color = color;
+    canvas.drawArc(rect, start, sweep, false, stroke(palette.track));
+    if (value != origin) {
+      canvas.drawArc(
+        rect,
+        start + sweep * math.min(value, origin),
+        sweep * (value - origin).abs(),
+        false,
+        stroke(palette.accent),
+      );
+    }
+    _paintTicks(canvas, ring, sweep, tickCount, width);
+  }
+
+  void _paintTicks(
+    Canvas canvas,
+    double ring,
+    double span,
+    int count,
+    double width,
+  ) {
+    if (count < 1 || ring * span / count < _smallestTickGap) return;
+    final isEndless = sweep == null;
+    for (var i = 0; i <= (isEndless ? count - 1 : count); i++) {
+      final at = isEndless ? span * i / count : span * (i / count - 0.5);
+      final isFilled =
+          !isEndless &&
+          i / count >= math.min(value, origin) - 1e-6 &&
+          i / count <= math.max(value, origin) + 1e-6 &&
+          value != origin;
+      canvas.drawCircle(
+        _toward(at, ring),
+        width * 0.17,
+        Paint()..color = isFilled ? palette.onAccent : palette.mark,
+      );
+    }
+  }
+
+  void _paintCap(Canvas canvas, double radius) {
+    final cap = Path();
+    // The grip has notches around its edge, which show the turn.
+    const notches = 30;
+    const samples = notches * 8;
+    for (var i = 0; i < samples; i++) {
+      final wave = math.cos(2 * math.pi * i * notches / samples);
+      final point = _toward(
+        angle + 2 * math.pi * i / samples,
+        radius * (0.975 + 0.025 * wave),
+      );
+      if (i == 0) {
+        cap.moveTo(point.dx, point.dy);
+      } else {
+        cap.lineTo(point.dx, point.dy);
+      }
+    }
+    cap.close();
+    _paintRaised(canvas, cap, _darken(palette.control, 0.08), radius * 0.16);
+    _paintRaised(
+      canvas,
+      Path()
+        ..addOval(Rect.fromCircle(center: Offset.zero, radius: radius * 0.82)),
+      palette.control,
+      radius * 0.04,
+    );
+    final isEndless = sweep == null;
+    // An endless knob has no position to read, so its mark is a dimple.
+    final mark = Paint()
+      ..color = isEndless
+          ? Color.lerp(palette.mark, palette.accent, press)!
+          : palette.accent
+      ..strokeWidth = math.max(2, radius * 0.1)
+      ..strokeCap = StrokeCap.round;
+    if (isEndless) {
+      canvas.drawCircle(_toward(angle, radius * 0.62), radius * 0.09, mark);
+    } else {
+      canvas.drawLine(
+        _toward(angle, radius * 0.52),
+        _toward(angle, radius * 0.74),
+        mark,
+      );
+    }
+    final label = this.label;
+    if (label == null || label.isEmpty) return;
+    _paintLabel(
+      canvas,
+      label,
+      labelStyle.copyWith(
+        color: palette.mark,
+        fontSize: math.min(radius * 0.42, 16),
+      ),
+      textScaler,
+      Offset.zero,
+      Size(radius * 0.88, radius * 0.6),
+    );
+  }
+
+  @override
+  bool shouldRepaint(KnobPainter oldDelegate) =>
+      oldDelegate.angle != angle ||
+      oldDelegate.sweep != sweep ||
+      oldDelegate.value != value ||
+      oldDelegate.origin != origin ||
+      oldDelegate.tickCount != tickCount ||
+      oldDelegate.press != press ||
+      oldDelegate.palette != palette ||
+      oldDelegate.label != label ||
+      oldDelegate.labelStyle != labelStyle ||
+      oldDelegate.textScaler != textScaler;
+}
+
+/// Paints a slider: a cap on a narrow track with a scale beside it.
+class SliderPainter extends CustomPainter {
+  /// Creates a painter for a slider at [value].
+  const SliderPainter({
+    required this.palette,
+    required this.axis,
+    required this.value,
+    required this.origin,
+    required this.steps,
+    required this.press,
+    required this.label,
+    required this.labelStyle,
+    required this.textScaler,
+  });
+
+  /// The region's colours.
+  final RegionPalette palette;
+
+  /// The direction the cap slides.
+  final Axis axis;
+
+  /// The position of the cap, from 0 to 1.
+  final double value;
+
+  /// The value where the filled track starts.
+  final double origin;
+
+  /// The steps the value snaps to, or null for none.
+  final int? steps;
+
+  /// How far the slider is touched, from 0 to 1.
+  final double press;
+
+  /// The text at the low end, or null for none.
+  final String? label;
+
+  /// The style of [label], without a colour.
+  final TextStyle labelStyle;
+
+  /// Scales [label].
+  final TextScaler textScaler;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final geometry = SliderGeometry(size, axis: axis, hasLabel: label != null);
+    _paintScale(canvas, geometry);
+    _paintTrack(canvas, geometry);
+    _paintCap(canvas, geometry);
+    _paintText(canvas, geometry);
+  }
+
+  Offset _across(double distance) => switch (axis) {
+    Axis.vertical => Offset(distance, 0),
+    Axis.horizontal => Offset(0, distance),
+  };
+
+  /// A rect around [a] and [b] that is [width] wide across the axis.
+  Rect _band(Offset a, Offset b, double width) =>
+      Rect.fromPoints(a, b).inflate(width / 2);
+
+  void _paintScale(Canvas canvas, SliderGeometry geometry) {
+    // Marks closer than this run together, so a fine scale shows tenths.
+    final own = steps;
+    final count = own != null && geometry.travel / own >= 6 ? own : 10;
+    final near = geometry.thickness * 0.2;
+    final far = geometry.thickness * 0.36;
+    final paint = Paint()
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i <= count; i++) {
+      final isLong = i == 0 || i == count || 2 * i == count;
+      final reach = isLong ? far : (near + far) / 2;
+      final center = geometry.centerAt(i / count);
+      paint.color = palette.mark.withValues(
+        alpha: palette.mark.a * (isLong ? 0.8 : 0.45),
+      );
+      for (final side in const [-1.0, 1.0]) {
+        canvas.drawLine(
+          center + _across(side * near),
+          center + _across(side * reach),
+          paint,
+        );
+      }
+    }
+  }
+
+  void _paintTrack(Canvas canvas, SliderGeometry geometry) {
+    final width = math.min(geometry.thickness * 0.13, 12.0);
+    Path pill(Rect rect) =>
+        Path()..addRRect(RRect.fromRectAndRadius(rect, Radius.circular(width)));
+    _paintRecess(
+      canvas,
+      pill(_band(geometry.centerAt(0), geometry.centerAt(1), width)),
+      palette.track,
+      width * 0.5,
+    );
+    if (value == origin) return;
+    canvas.drawPath(
+      pill(_band(geometry.centerAt(origin), geometry.centerAt(value), width)),
+      Paint()..color = palette.accent,
+    );
+  }
+
+  void _paintCap(Canvas canvas, SliderGeometry geometry) {
+    final along = geometry.capLength;
+    final across = geometry.thickness * 0.7;
+    final rect = Rect.fromCenter(
+      center: geometry.centerAt(value),
+      width: axis == Axis.vertical ? across : along,
+      height: axis == Axis.vertical ? along : across,
+    );
+    _paintRaised(
+      canvas,
+      Path()..addRRect(
+        RRect.fromRectAndRadius(
+          rect,
+          Radius.circular(rect.shortestSide * 0.28),
+        ),
+      ),
+      palette.control,
+      along * (0.2 - 0.06 * press),
+    );
+    final reach = _across(across * 0.32);
+    canvas.drawLine(
+      rect.center - reach,
+      rect.center + reach,
+      Paint()
+        ..color = palette.accent
+        ..strokeWidth = math.max(2, along * 0.1)
+        ..strokeCap = StrokeCap.round,
+    );
+  }
+
+  void _paintText(Canvas canvas, SliderGeometry geometry) {
+    final label = this.label;
+    if (label == null || label.isEmpty) return;
+    _paintLabel(
+      canvas,
+      label,
+      labelStyle.copyWith(
+        color: palette.mark,
+        fontSize: math.min(geometry.thickness * 0.28, 16),
+      ),
+      textScaler,
+      geometry.labelCenter,
+      axis == Axis.vertical
+          ? Size(geometry.thickness * 0.85, geometry.labelLength)
+          : Size(geometry.labelLength, geometry.thickness * 0.6),
+    );
+  }
+
+  @override
+  bool shouldRepaint(SliderPainter oldDelegate) =>
+      oldDelegate.value != value ||
+      oldDelegate.origin != origin ||
+      oldDelegate.axis != axis ||
+      oldDelegate.steps != steps ||
+      oldDelegate.press != press ||
+      oldDelegate.palette != palette ||
+      oldDelegate.label != label ||
+      oldDelegate.labelStyle != labelStyle ||
+      oldDelegate.textScaler != textScaler;
 }
 
 /// Paints a pointing stick: a textured nub that leans with the finger.

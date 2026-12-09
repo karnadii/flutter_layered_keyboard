@@ -1859,6 +1859,369 @@ final class WheelRegion extends KeyboardRegion {
       '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
 }
 
+/// How a finger turns a knob.
+enum KnobMotion {
+  /// [drag] on a small knob, such as one the size of a key, and [turn] on a
+  /// larger one.
+  ///
+  /// A finger covers a small knob, so there is no room to go around it.
+  automatic,
+
+  /// The finger goes around the middle of the knob.
+  turn,
+
+  /// The finger moves up or right to turn clockwise, and down or left to turn
+  /// back.
+  drag,
+}
+
+/// A knob that turns without an end and clicks in detents, as on a keyboard
+/// with a rotary encoder.
+///
+/// It only knows how far it turned, not where it stands. A `KnobRegion` has a
+/// value instead. Each detent also reports a `RegionStepEvent`.
+final class RotaryEncoderRegion extends KeyboardRegion {
+  /// Creates a rotary encoder.
+  ///
+  /// [detentsPerTurn] is how many detents a full turn has. [pressAction] runs
+  /// on a tap that does not turn the knob.
+  const RotaryEncoderRegion({
+    this.output,
+    this.detentsPerTurn = 24,
+    this.motion = KnobMotion.automatic,
+    this.pressAction,
+    this.label,
+    super.semanticLabel,
+    super.layerChange,
+  });
+
+  /// What the detents drive, or null to only report them to the app.
+  ///
+  /// Clockwise increases. [WheelOutput.scroll] sends whole detents and
+  /// scrolls down when turned clockwise.
+  final WheelOutput? output;
+
+  /// The detents of a full turn.
+  final int detentsPerTurn;
+
+  /// How the finger turns the knob.
+  final KnobMotion motion;
+
+  /// The action of a press on the knob, or null for none.
+  final KeyboardAction? pressAction;
+
+  /// A short text on the knob, or null for none.
+  ///
+  /// Screen readers speak [semanticLabel] instead.
+  final String? label;
+
+  @override
+  String get defaultSemanticLabel => 'Rotary encoder';
+
+  @override
+  void validate() {
+    output?.validate();
+    if (detentsPerTurn < 1) {
+      throw ArgumentError.value(
+        detentsPerTurn,
+        'RotaryEncoderRegion.detentsPerTurn',
+        'must be at least 1',
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RotaryEncoderRegion &&
+          other.output == output &&
+          other.detentsPerTurn == detentsPerTurn &&
+          other.motion == motion &&
+          other.pressAction == pressAction &&
+          other.label == label &&
+          other.semanticLabel == semanticLabel &&
+          other.layerChange == layerChange;
+
+  @override
+  int get hashCode => Object.hash(
+    RotaryEncoderRegion,
+    output,
+    detentsPerTurn,
+    motion,
+    pressAction,
+    label,
+    semanticLabel,
+    layerChange,
+  );
+
+  @override
+  String toString() =>
+      'RotaryEncoderRegion(output: $output, detentsPerTurn: $detentsPerTurn, '
+      'motion: ${motion.name}, pressAction: $pressAction, '
+      'layerChange: $layerChange'
+      '${label == null ? '' : ', label: $label'}'
+      '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'})';
+}
+
+/// What the value of a [ValueRegion] drives.
+@immutable
+sealed class ValueOutput {
+  /// Creates a value output.
+  const ValueOutput();
+
+  /// An auxiliary axis of the gamepad, over its whole range.
+  const factory ValueOutput.axis(AuxiliaryAxis axis) = AxisValueOutput;
+
+  /// One action for every step of the value, such as volume up and down.
+  ///
+  /// The region needs `steps`.
+  const factory ValueOutput.actions({
+    required KeyboardAction increase,
+    required KeyboardAction decrease,
+  }) = ActionsValueOutput;
+}
+
+/// A value output that moves an auxiliary axis.
+final class AxisValueOutput extends ValueOutput {
+  /// Creates an axis output.
+  const AxisValueOutput(this.axis);
+
+  /// The axis that is moved.
+  final AuxiliaryAxis axis;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is AxisValueOutput && other.axis == axis;
+
+  @override
+  int get hashCode => Object.hash(AxisValueOutput, axis);
+
+  @override
+  String toString() => 'ValueOutput.axis(${axis.name})';
+}
+
+/// A value output that runs an action per step.
+final class ActionsValueOutput extends ValueOutput {
+  /// Creates an actions output.
+  const ActionsValueOutput({required this.increase, required this.decrease});
+
+  /// The action for a step up.
+  final KeyboardAction increase;
+
+  /// The action for a step down.
+  final KeyboardAction decrease;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ActionsValueOutput &&
+          other.increase == increase &&
+          other.decrease == decrease;
+
+  @override
+  int get hashCode => Object.hash(ActionsValueOutput, increase, decrease);
+
+  @override
+  String toString() =>
+      'ValueOutput.actions(increase: $increase, decrease: $decrease)';
+}
+
+/// A region that stands at a value from 0 to 1 and stays there, as a
+/// potentiometer does: a [KnobRegion] or a [SliderRegion].
+///
+/// The controller keeps the value by region id, so the same control on
+/// another layer stands at the same value. An app reads and sets it with
+/// `LayeredKeyboardController.regionValue` and `setRegionValue`, and hears of
+/// changes as `RegionValueEvent`s.
+sealed class ValueRegion extends KeyboardRegion {
+  /// Creates a region with a value.
+  const ValueRegion({
+    this.output,
+    this.steps,
+    this.initialValue = 0,
+    this.originValue = 0,
+    this.label,
+    super.semanticLabel,
+    super.layerChange,
+  });
+
+  /// What the value drives, or null to only report it to the app.
+  final ValueOutput? output;
+
+  /// How many steps the value snaps to, or null for a smooth one.
+  ///
+  /// Ten steps have eleven positions, from 0 to 10 tenths.
+  final int? steps;
+
+  /// The value before anything moved the control.
+  final double initialValue;
+
+  /// Where the drawn bar starts, such as 0.5 for a balance control.
+  final double originValue;
+
+  /// A short text on the control, or null for none.
+  ///
+  /// Screen readers speak [semanticLabel] instead.
+  final String? label;
+
+  @override
+  void validate() {
+    void checkValue(double value, String name) {
+      if (!(value >= 0 && value <= 1)) {
+        throw ArgumentError.value(
+          value,
+          '$runtimeType.$name',
+          'must be from 0 to 1',
+        );
+      }
+    }
+
+    checkValue(initialValue, 'initialValue');
+    checkValue(originValue, 'originValue');
+    final steps = this.steps;
+    if (steps != null && steps < 1) {
+      throw ArgumentError.value(
+        steps,
+        '$runtimeType.steps',
+        'must be at least 1',
+      );
+    }
+    if (steps == null && output is ActionsValueOutput) {
+      throw ArgumentError.value(
+        steps,
+        '$runtimeType.steps',
+        'must be set for ValueOutput.actions',
+      );
+    }
+  }
+
+  bool _hasSameValueOptions(ValueRegion other) =>
+      other.output == output &&
+      other.steps == steps &&
+      other.initialValue == initialValue &&
+      other.originValue == originValue &&
+      other.label == label &&
+      other.semanticLabel == semanticLabel &&
+      other.layerChange == layerChange;
+
+  int get _valueOptionsHash => Object.hash(
+    output,
+    steps,
+    initialValue,
+    originValue,
+    label,
+    semanticLabel,
+    layerChange,
+  );
+
+  String get _valueOptionsText =>
+      'output: $output, steps: $steps, initialValue: $initialValue, '
+      'originValue: $originValue, layerChange: $layerChange'
+      '${label == null ? '' : ', label: $label'}'
+      '${semanticLabel == null ? '' : ', semanticLabel: $semanticLabel'}';
+}
+
+/// A knob with a first and a last position: a rotary potentiometer.
+///
+/// For a knob that turns on without an end, see [RotaryEncoderRegion].
+final class KnobRegion extends ValueRegion {
+  /// Creates a knob that turns by [sweepAngle] degrees from 0 to 1.
+  const KnobRegion({
+    this.sweepAngle = 270,
+    this.motion = KnobMotion.automatic,
+    super.output,
+    super.steps,
+    super.initialValue,
+    super.originValue,
+    super.label,
+    super.semanticLabel,
+    super.layerChange,
+  });
+
+  /// The turn from 0 to 1 in degrees. The gap faces down.
+  final double sweepAngle;
+
+  /// How the finger turns the knob.
+  final KnobMotion motion;
+
+  @override
+  String get defaultSemanticLabel => 'Knob';
+
+  @override
+  void validate() {
+    super.validate();
+    if (!(sweepAngle >= 30 && sweepAngle <= 360)) {
+      throw ArgumentError.value(
+        sweepAngle,
+        'KnobRegion.sweepAngle',
+        'must be from 30 to 360',
+      );
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KnobRegion &&
+          other.sweepAngle == sweepAngle &&
+          other.motion == motion &&
+          _hasSameValueOptions(other);
+
+  @override
+  int get hashCode =>
+      Object.hash(KnobRegion, sweepAngle, motion, _valueOptionsHash);
+
+  @override
+  String toString() =>
+      'KnobRegion(sweepAngle: $sweepAngle, motion: ${motion.name}, '
+      '$_valueOptionsText)';
+}
+
+/// A cap on a track: a linear potentiometer, or fader.
+///
+/// The cap moves with the finger from wherever the finger lands, so a touch
+/// never makes the value jump unless [jumpsToTouch] is set.
+final class SliderRegion extends ValueRegion {
+  /// Creates a slider along [axis], with 0 at the bottom or the left.
+  const SliderRegion({
+    this.axis = Axis.vertical,
+    this.jumpsToTouch = false,
+    super.output,
+    super.steps,
+    super.initialValue,
+    super.originValue,
+    super.label,
+    super.semanticLabel,
+    super.layerChange,
+  });
+
+  /// The direction the cap slides.
+  final Axis axis;
+
+  /// Whether the cap goes to where the finger lands.
+  final bool jumpsToTouch;
+
+  @override
+  String get defaultSemanticLabel => 'Slider';
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SliderRegion &&
+          other.axis == axis &&
+          other.jumpsToTouch == jumpsToTouch &&
+          _hasSameValueOptions(other);
+
+  @override
+  int get hashCode =>
+      Object.hash(SliderRegion, axis, jumpsToTouch, _valueOptionsHash);
+
+  @override
+  String toString() =>
+      'SliderRegion(axis: $axis, jumpsToTouch: $jumpsToTouch, '
+      '$_valueOptionsText)';
+}
+
 /// A region whose flick, drag or hold opens an arc of actions.
 ///
 /// A finger that moves past [openThreshold] from its down position, or that
