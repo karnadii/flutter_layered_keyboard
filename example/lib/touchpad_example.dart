@@ -3,11 +3,11 @@ import 'dart:math' as math;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One region slot with three layers: a full touchpad, a scroll pad and a
-/// volume wheel, plus a live device inspector.
+/// A touchpad whose gestures depend on the layer, plus a live device inspector.
 ///
-/// Hold Fn to hand the pad over to scrolling, or tap Vol to turn it into a
-/// wheel that steps the volume. The layer readout shows what is active.
+/// While Fn is held, swipes with three fingers control the music instead of the
+/// system. The Fn layer names only those gestures, so the rest of the touchpad
+/// stays as it is.
 ///
 /// The card follows pinches and turns, as an app's own content can.
 class TouchpadExample extends StatefulWidget {
@@ -41,10 +41,10 @@ class _TouchpadExampleState extends State<TouchpadExample> {
   void initState() {
     super.initState();
     _devices.addEventListener(_onDeviceEvent);
-    _controller.addRegionEventListener(_onRegionEvent);
+    _controller.addSensorEventListener(_onSensorEvent);
   }
 
-  void _onRegionEvent(RegionEvent event) {
+  void _onSensorEvent(SensorEvent event) {
     if (!mounted || event is! TouchpadGestureEvent) return;
     setState(() {
       _gesture = event;
@@ -180,11 +180,11 @@ class _TouchpadExampleState extends State<TouchpadExample> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Hold Fn to scroll with the whole pad, tap Vol to turn it '
-                  'into a volume wheel. Drag a finger to move the pointer, '
-                  'tap to click, use two fingers to scroll, pinch or turn, or '
-                  'swipe with three or four. Double tap with two fingers to '
-                  'put the card back.',
+                  'Drag a finger to move the pointer, tap to click, use two '
+                  'fingers to scroll, pinch or turn, or swipe with three or '
+                  'four. Hold Fn and swipe with three fingers to change the '
+                  'track or the volume. Double tap with two fingers to put '
+                  'the card back.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 12),
@@ -212,15 +212,14 @@ class _TouchpadExampleState extends State<TouchpadExample> {
 
 /// The system whose shortcuts the touchpad sends.
 enum _TouchpadSystem {
-  macos('macOS', SwipeShortcuts.macos, TouchpadGestures.macos),
-  windows('Windows', SwipeShortcuts.windows, TouchpadGestures.windows),
-  gnome('GNOME', SwipeShortcuts.gnome, TouchpadGestures.gnome);
+  macos('macOS', TouchpadBinding.macos),
+  windows('Windows', TouchpadBinding.windows),
+  gnome('GNOME', TouchpadBinding.gnome);
 
-  const _TouchpadSystem(this.label, this.swipes, this.gestures);
+  const _TouchpadSystem(this.label, this.gestures);
 
   final String label;
-  final SwipeShortcuts swipes;
-  final TouchpadGestures gestures;
+  final TouchpadBinding gestures;
 }
 
 class _GestureCard extends StatelessWidget {
@@ -304,7 +303,6 @@ const _layout = KeyboardLayout(
         LayoutChild.flex(KeySlot(KeyId('right')), 1),
         LayoutChild.flex(KeySlot(KeyId('click')), 1),
         LayoutChild.flex(KeySlot(KeyId('fn')), 1),
-        LayoutChild.flex(KeySlot(KeyId('vol')), 1),
       ]),
       1,
     ),
@@ -328,57 +326,38 @@ const _bindings = {
     action: KeyboardAction.layerMomentary('fn'),
     label: 'Fn',
   ),
-  KeyId('vol'): KeyBinding(
-    action: KeyboardAction.layerToggle('volume'),
-    label: 'Vol',
-  ),
 };
+
+/// The swipes that change while Fn is held.
+const _musicGestures = TouchpadBinding(
+  threeFingerLeft: KeyboardAction.key(ConsumerKeys.scanPrevious),
+  threeFingerRight: KeyboardAction.key(ConsumerKeys.scanNext),
+  threeFingerUp: KeyboardAction.key(ConsumerKeys.volumeUp),
+  threeFingerDown: KeyboardAction.key(ConsumerKeys.volumeDown),
+);
 
 KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
   name: 'touchpad',
   defaultLayerName: 'base',
   layouts: const {'touchpad': _layout},
+  sensors: const {
+    'pad': TouchpadSensor(
+      scrolling: TouchpadScrolling(enableCoasting: true),
+      clickpadZone: ClickpadZone(),
+    ),
+  },
   layers: {
     'base': KeyboardLayer(
       name: 'base',
       layoutId: 'touchpad',
       bindings: _bindings,
-      regions: {
-        'pad': TouchpadRegion(
-          mode: TouchpadMode.mouse(
-            tapButtons: TouchpadTapButtons.standard,
-            scrolling: const TouchpadScrolling(enableCoasting: true),
-            swipes: system.swipes,
-            gestures: system.gestures,
-            clickpadZone: const ClickpadZone(),
-          ),
-        ),
-      },
+      sensorBindings: {'pad': system.gestures},
     ),
     'fn': const KeyboardLayer(
       name: 'fn',
       layoutId: 'touchpad',
       bindings: _bindings,
-      regions: {
-        'pad': TouchpadRegion(
-          mode: TouchpadMode.scroll(),
-          layerChange: RegionLayerChange.handOver,
-        ),
-      },
-    ),
-    'volume': const KeyboardLayer(
-      name: 'volume',
-      layoutId: 'touchpad',
-      bindings: _bindings,
-      regions: {
-        'pad': WheelRegion(
-          output: WheelOutput.actions(
-            increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-            decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
-          ),
-          semanticLabel: 'Volume',
-        ),
-      },
+      sensorBindings: {'pad': _musicGestures},
     ),
   },
 );

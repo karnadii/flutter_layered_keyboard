@@ -64,7 +64,7 @@ Names and signatures may still change before 1.0.
      - `detentPixels`
      - TrackPoint displacement
      - touchpad distances
-   - This changes today's `PointingStickRegion`, whose distances are scaled.
+   - This changes today's pointing stick region, whose distances are scaled.
 
 ## 2. Device model (`lib/src/devices/`)
 
@@ -165,7 +165,7 @@ final controller = LayeredKeyboardController(keymap: k, devices: devices);
 - **Hat:**
   - Every hat input is broken into reference-counted cardinal directions
     (up, down, left and right): 4-way `gamepadDPad` keys, the 8-way
-    `DPadRegion` and digital stick output.
+    D-pad and digital stick output.
   - Opposite directions cancel each other (SOCD neutral).
   - The result is eight directions clockwise from up, or neutral.
 - **Rumble:**
@@ -264,15 +264,15 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
 - **Breaking change:** `KeyboardFeedback.perform(type, {KeyBinding? key})`.
 - **New type:** `KeyboardFeedbackType.wheelDetent` for wheel ticks.
 
-## 4. Regions
+## 4. Regions and their sensors
 
 ### Infrastructure
 
-- **Engines live on the controller**, in `RegionEngineHost`, keyed by region id,
+- **Engines live on the controller**, in `SensorEngineHost`, keyed by sensor id,
   and survive touch sequences. One controller is one input source, so the
   source is not part of the key.
 - **Registration:**
-  - Engines register **eagerly** when a layer binds the region.
+  - Every sensor of the keymap has an engine from the start.
   - This matters for the TrackPoint middle-button interceptor and the
     clickpad zone, because the button can be pressed before the region is
     touched.
@@ -281,28 +281,22 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
     today's dropped individual lifts.
   - Each event carries position, timestamp, pressure with min and max, and
     radius.
-- **Regions take part in layers fully, like keys:**
-  - **A different binding per layer for the same slot.** For example:
-    - layer 1 binds the slot to a full `TouchpadRegion` in mouse mode
-    - layer 2 binds it to `TouchpadRegion(mode: TouchpadMode.scroll())`
-    - layer 3 binds it to a `WheelRegion` that steps
-      `ConsumerKeys.volumeUp` and `ConsumerKeys.volumeDown`
-  - **Transparency:**
-    - `KeyboardRegion.transparent()` falls through by region id to the
-      next lower active layer, as `KeyBinding.transparent` does.
-    - A slot with no binding stays inert, as an unbound key slot is empty.
-    - A momentary layer that only changes keys leaves its regions
-      transparent and keeps the touchpad underneath.
-  - **A layer change while a region is held** follows
-    `layerChange: RegionLayerChange.keepUntilLift | .handOver`:
-    - **`keepUntilLift` (default):** the touch keeps its binding until the
-      last finger lifts, as keys keep theirs until release.
-    - **`handOver`:** the old engine ends cleanly (releases its buttons,
-      ends a drag, zeroes its axes) and the new layer's engine takes the
-      fingers at once. Example: hold Fn while touching the pad to switch
-      from pointing to scrolling.
-  - `detach()` is non-destructive, so both behaviours work across
-    rebuilds.
+- **A sensor is hardware, a binding is what a layer makes of it**, as with the
+  encoders of ZMK:
+  - `KeyboardKeymap.sensors` installs a `KeyboardSensor` at a region id. Its
+    options are physical: size of a detent, dead zones, curves.
+  - `KeyboardLayer.sensorBindings` gives it a `SensorBinding` per layer.
+  - A layer without a binding falls through to the next lower active layer.
+    Touchpad gestures and directions do so one by one.
+  - `SensorBinding.none()` switches a sensor off on a layer.
+- **Presses are keys.** `pressKey` names a `KeyId` without a slot that layers
+  bind in `bindings`, so a press can tap, hold or switch layers.
+- **A layer change during a touch:**
+  - Steps and gestures use the layer that is active when they happen.
+  - What is held ends as it began: a direction, a button, an axis, a value, an
+    open menu. Handing a deflected stick to another axis would make it jump.
+- **Values belong to what they drive.** A knob keeps one value per binding, so
+  the volume stays where it was while another layer uses the same knob.
 - **`KeyboardRegionSurface`** renders from the engine state, not from the
   session.
 - **Accessibility:**
@@ -310,61 +304,61 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
   - Triggers, wheels and non-centering sticks have a value plus increase and
     decrease actions.
   - Spring-back visuals honour reduced motion.
-- **Validation:** `KeyboardKeymap.validate()` checks every region's options.
+- **Validation:** `KeyboardKeymap.validate()` checks every sensor's
+  options and that it supports what the layers bind to it.
 
-### JoystickRegion
+### JoystickSensor
 
 ```dart
-JoystickRegion(
-  output: StickOutput.leftStick(),            // sealed:
-  //  .rightStick() | .axes(x: AuxiliaryAxis.twist, y: null)
-  //  | .hat(directions: 8) | .arrows(directions: 8, repeat: ArrowRepeat.hold)
+JoystickSensor(
   response: StickResponse(deadZone: 0.1, deadZoneShape: DeadZoneShape.radial,
       antiDeadZone: 0, outerDeadZone: 0.95, exponent: 1.0),
   origin: StickOrigin.fixed,                  // or .floating
   isSelfCentering: true,                      // false: stays put (throttle)
+  directions: 8,                              // for a DirectionBinding
+  pressKey: KeyId('l3'),
 )
+MotionBinding.leftStick()   // .rightStick() | .axes(x: AuxiliaryAxis.twist)
+                            // | .mouse() | .scroll() | DirectionBinding
 ```
 
 The dead zone is removed before rescaling, so output rises from 0 at its edge.
 
-### DPadRegion
+### DPadSensor
 
 ```dart
-DPadRegion(directions: 8, diagonalAngle: pi / 6,
-    output: DPadOutput.hat,                   // or .arrows(repeat: ...)
-    centerAction: null)
+DPadSensor(directions: 8, diagonalAngle: pi / 6, pressKey: null)
+DirectionBinding.hat()      // .arrows() | .wasd() | any actions
 ```
 
-- **`.arrows`:**
-  - Holds arrow keys in emulated-device output.
-  - Types repeating arrows in text mode (today's behaviour).
-  - A diagonal holds two arrows.
+- **Directions:**
+  - Hold their keys in emulated-device output.
+  - Type and repeat in text mode.
+  - A diagonal holds two, or runs its own action.
 
-### TriggerRegion (new)
+### TriggerSensor (new)
 
 ```dart
-TriggerRegion(target: TriggerTarget.left,     // or .axis(AuxiliaryAxis.throttle)
-    axis: Axis.vertical, digitalThreshold: 0.5, hysteresis: 0.05,
-    digitalButton: GamepadButton.misc1, usesPressure: false)
+TriggerSensor(axis: Axis.vertical, pressThreshold: 0.5, hysteresis: 0.05,
+    pressKey: null, usesPressure: false)
+MotionBinding.leftTrigger() // .rightTrigger() | .axis(AuxiliaryAxis.throttle)
 ```
 
 - `usesPressure` takes effect only when `pressureMax > pressureMin`.
 - A throttle combines `isSelfCentering: false` behaviour with a 1D extra
   axis.
 
-### WheelRegion (new)
+### WheelSensor (new)
 
 ```dart
-WheelRegion(axis: Axis.vertical, detentPixels: 12, isNotched: false,
-    output: WheelOutput.scroll())             // mouse wheel or pan
-WheelRegion(axis: Axis.vertical, detentPixels: 16,
-    output: WheelOutput.actions(              // like a ZMK encoder
-        increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-        decrease: KeyboardAction.key(ConsumerKeys.volumeDown)))
+WheelSensor(axis: Axis.vertical, detentPixels: 12, isNotched: false)
+MotionBinding.scroll()                        // mouse wheel or pan
+StepBinding(                                  // like a ZMK encoder
+    increase: KeyboardAction.key(ConsumerKeys.volumeUp),
+    decrease: KeyboardAction.key(ConsumerKeys.volumeDown))
 ```
 
-`WheelOutput.actions` taps one action per whole detent, through the same
+`StepBinding` taps one action per whole detent, through the same
 press-token path as keys.
 
 - **Default:** fractional detents, so a later Resolution Multiplier gives
@@ -373,9 +367,11 @@ press-token path as keys.
 - **Feedback:** a `wheelDetent` feedback fires on every whole-detent
   crossing in both modes.
 
-### TouchpadRegion
+### TouchpadSensor
 
-**Mouse mode:**
+The pad's options are on the sensor, its gestures in `TouchpadBinding`.
+
+**`TouchpadMotion.pointer`:**
 - **Pointer:** `countsPerPixel`. Acceleration is off by default.
 - **Fingers landing and lifting:**
   - A landing grace window of about 35 ms.
@@ -395,28 +391,27 @@ press-token path as keys.
   - Each 3- and 4-finger swipe direction binds to a `KeyboardAction`,
     usually a `keyChord`.
   - Unbound by default.
-  - Presets: `SwipeShortcuts.windows`, `.macos` and `.gnome`.
+  - Presets: `TouchpadBinding.windows`, `.macos` and `.gnome`.
 - **Clickpad:** `touchpadClick()` gives a right click when a finger rests in
   the optional bottom-right zone. Motion inside the zone is suppressed.
 
-**Scroll mode** (`TouchpadMode.scroll()`): any finger count scrolls both
-axes as fractional detents, with the same axis lock, natural-scrolling
-option and optional coasting. There is no pointer motion and no taps unless
-they are configured.
+**`TouchpadMotion.scroll`:** one finger scrolls both axes as fractional
+detents, with the same axis lock and natural-scrolling option. Taps and the
+gestures of more fingers stay.
 
-**Multi-touch mode** (`TouchpadMode.multiTouch()`) feeds the touchpad contacts device.
+**`TouchpadMotion.multiTouch`** feeds the touchpad contacts device.
 
-### PointingStickRegion
+### PointingStickSensor
 
 ```dart
-PointingStickRegion(output: PointingStickOutput.mouse(
+PointingStickSensor(
     curve: PointingStickCurve.standard,  // dead zone, plateau, ramp, cap
     negativeInertia: 0.0,             // F + k·dF/dt on EMA-filtered input,
                                       // clamped so it never flips sign
-    enablePressToSelect: false,       // short tap = left click
-    middleButton: MiddleButtonScrolling.onDevice))   // or .byHost
-PointingStickRegion(output: PointingStickOutput.arrows(
-    directions: 4, repeat: ArrowRepeat.pulsed))     // or 8 / .hold
+    pressKey: null,                   // pressed by a short tap
+    middleButton: MiddleButtonScrolling.onDevice)    // or .byHost
+MotionBinding.mouse()       // .scroll()
+DirectionBinding.arrows(repeat: DirectionRepeat.pulsed)     // or .hold
 ```
 
 - **Force proxy:** displacement from the down point. Pressure is never used.
@@ -430,7 +425,7 @@ PointingStickRegion(output: PointingStickOutput.arrows(
 
 ### Unchanged and removed
 
-- **`RadialMenuRegion`** stays an app-level control that runs actions.
+- **`RadialMenuSensor`** stays an app-level control that runs actions.
 - **The old region event channel is removed in phase 4,** together with the
   old trackpad.
 
@@ -467,7 +462,7 @@ PointingStickRegion(output: PointingStickOutput.arrows(
 | 1 | Device core: `EmulatedDevices`, `EmulatedInputSource` reference counts and axis ownership, keyboard, mouse, gamepad and touchpad-multi-touch models, `ConsumerKeys` and `SystemKeys`, the label table and key validation, clock and scheduler with the fake, FIFO events and snapshots, `releaseAll`, `RumbleFeedback`, engine boundary test | Done (#32) | M |
 | 2 | Controller and device keys: `devices` and `output`, lifecycle wiring to `releaseAll`, the new actions, `KeyPressSession` device semantics and press tokens, hold-tap, macros and chords, structural table including Shift, host LED indicators, feedback API change | Done (#33) | M |
 | 3A | Region infrastructure: persistent engines keyed by region id, eager registration, per-finger forwarding with full contact data, non-destructive detach and hold preservation, surface rendering from engine state, example device inspector. Existing regions are ported onto it, with their events still in place | Done (#34) | M–L |
-| 3B | Gamepad and wheel regions: Joystick (`StickOutput`), DPad, Trigger, ScrollWheel, semantics, gamepad demos switched to device state | Done (#35) | M |
+| 3B | Gamepad and wheel regions: Joystick, DPad, Trigger, ScrollWheel, semantics, gamepad demos switched to device state | Done (#35) | M |
 | 4 | Touchpad: mouse, scroll and multi-touch modes, clickpad, swipe presets; the old trackpad and region events removed; demo | Done (#37) | M–L |
 | 5 | TrackPoint: mouse output, curve, negative inertia, press-to-select, middle-button modes, arrow outputs; ThinkPad-style demo | Done (#38) | M |
 | 6 | Docs, ROADMAP, CHANGELOG, release prep for 0.4.0-dev.1 | This PR | S |
@@ -531,17 +526,18 @@ The rule is to use the correct term, avoid ambiguity, and use no trademarks.
 | `EmulationClock`, `EmulationScheduler`, `FakeEmulationScheduler` | Time for the emulation only |
 | `KeyboardOutput.textInput / .emulatedDevices / .both` | Where text-capable actions go |
 | `ConsumerKeys`, `SystemKeys` | The HID Consumer Control and System Control usage names |
-| `TouchpadRegion`, `TouchpadMode.mouse / .scroll / .multiTouch` | "Touchpad" is the HID usage name ("Touch Pad"); "trackpad" is Apple's term. Mouse mode and multi-touch (digitizer) mode are the Windows terms |
-| `PointingStickRegion`, `PointingStickCurve`, `MiddleButtonScrolling.onDevice / .byHost` | "Pointing stick" is the generic term; TrackPoint is Lenovo's trademark and appears in docs only. On-button scrolling, either emulated on the device or left to the host driver |
+| `TouchpadSensor`, `TouchpadMotion.pointer / .scroll / .multiTouch` | "Touchpad" is the HID usage name ("Touch Pad"); "trackpad" is Apple's term. The pointer and multi-touch (digitizer) modes are the Windows terms |
+| `PointingStickSensor`, `PointingStickCurve`, `MiddleButtonScrolling.onDevice / .byHost` | "Pointing stick" is the generic term; TrackPoint is Lenovo's trademark and appears in docs only. On-button scrolling, either emulated on the device or left to the host driver |
+| `KeyboardSensor`, `SensorBinding`, `KeyboardLayer.sensorBindings` | ZMK's terms for encoders: a sensor is installed once and each layer binds it. "Region" stays the place in a layout |
 | `HatSwitchPosition` (eight directions and neutral), `DPadDirection` (four buttons) | "Hat switch" is the HID usage; the D-pad buttons feed it |
 | `GamepadButton.south / east / west / north / ...` | Positional names, as in SDL and the W3C standard gamepad, not brand letters |
 | `AuxiliaryAxis.throttle / rudder / twist / slider / dial` | HID axis names beyond the two sticks and triggers |
 | `StickResponse(deadZone, antiDeadZone, outerDeadZone, exponent)`, `DeadZoneShape.radial / .axial` | Standard gamepad tuning terms |
-| `WheelRegion`, `WheelOutput.scroll / .actions`, `KeyboardFeedbackType.wheelDetent` | The mouse "wheel" usage and its detents |
+| `WheelSensor`, `StepBinding`, `KeyboardFeedbackType.wheelDetent` | The mouse "wheel" usage and its detents |
 | `RumbleState`, `RumbleFeedback` | Standard gamepad term. Force feedback (HID PID) comes later |
 
 ## 10. Decisions taken
 
-1. Regions take part in layers fully: per-layer bindings, transparency, and
-   a choice between keep-until-lift and hand-over (§4).
+1. Sensors take part in layers fully: per-layer bindings that fall through, and
+   held outputs that end as they began (§4).
 2. Names follow §9.

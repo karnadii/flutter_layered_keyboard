@@ -1,7 +1,7 @@
 import 'dart:ui' show Offset;
 
 import '../../devices/engines/knob_turn.dart';
-import '../../models/keyboard_region.dart';
+import '../../models/keyboard_sensor.dart';
 import 'region_contact.dart';
 
 /// The largest knob that [KnobMotion.automatic] drags instead of turns.

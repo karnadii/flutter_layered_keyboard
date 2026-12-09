@@ -26,7 +26,7 @@ void main() {
 
   Future<RegionHarness> pump(
     WidgetTester tester,
-    KeyboardRegion region, {
+    Control region, {
     bool disableAnimations = false,
   }) {
     final scheduler = FakeEmulationScheduler();
@@ -40,7 +40,7 @@ void main() {
     return pumpRegionKeyboard(
       tester,
       layout: _layout,
-      regions: {_id: region},
+      controls: {_id: region},
       feedback: feedback,
       devices: devices,
       width: 200,
@@ -60,7 +60,10 @@ void main() {
 
   group('Joystick', () {
     testWidgets('the rim answers once per push', (tester) async {
-      await pump(tester, const JoystickRegion());
+      await pump(
+        tester,
+        const Control(JoystickSensor(), MotionBinding.leftStick()),
+      );
       final centre = regionCenter(tester, _id);
       final gesture = await tester.startGesture(centre);
       await gesture.moveTo(centre + const Offset(130, 0));
@@ -75,7 +78,10 @@ void main() {
     });
 
     testWidgets('the cap springs back after the lift', (tester) async {
-      await pump(tester, const JoystickRegion());
+      await pump(
+        tester,
+        const Control(JoystickSensor(), MotionBinding.leftStick()),
+      );
       final centre = regionCenter(tester, _id);
       final gesture = await tester.startGesture(centre);
       await gesture.moveTo(centre + const Offset(130, 0));
@@ -92,7 +98,11 @@ void main() {
     });
 
     testWidgets('reduced motion returns the cap at once', (tester) async {
-      await pump(tester, const JoystickRegion(), disableAnimations: true);
+      await pump(
+        tester,
+        const Control(JoystickSensor(), MotionBinding.leftStick()),
+        disableAnimations: true,
+      );
       final centre = regionCenter(tester, _id);
       final gesture = await tester.startGesture(centre);
       await gesture.moveTo(centre + const Offset(130, 0));
@@ -106,7 +116,13 @@ void main() {
     testWidgets('a floating stick is drawn where the finger landed', (
       tester,
     ) async {
-      await pump(tester, const JoystickRegion(origin: StickOrigin.floating));
+      await pump(
+        tester,
+        const Control(
+          JoystickSensor(origin: StickOrigin.floating),
+          MotionBinding.leftStick(),
+        ),
+      );
       final rect = tester.getRect(regionBox(_id));
       final gesture = await tester.startGesture(
         rect.topLeft + const Offset(50, 60),
@@ -121,7 +137,7 @@ void main() {
 
   group('D-pad', () {
     testWidgets('a hat answers every new direction', (tester) async {
-      await pump(tester, const DPadRegion(output: DPadOutput.hat()));
+      await pump(tester, const Control(DPadSensor(), DirectionBinding.hat()));
       final centre = regionCenter(tester, _id);
       final gesture = await tester.startGesture(centre + const Offset(60, 0));
       expect(feedback.types, [KeyboardFeedbackType.press]);
@@ -138,7 +154,11 @@ void main() {
     ) async {
       await pump(
         tester,
-        const DPadRegion(centerAction: KeyboardAction.enter()),
+        const Control(
+          DPadSensor(pressKey: pressId),
+          DirectionBinding.arrows(),
+          KeyboardAction.enter(),
+        ),
       );
       final gesture = await tester.startGesture(regionCenter(tester, _id));
       expect(feedback.types, [KeyboardFeedbackType.press]);
@@ -150,7 +170,7 @@ void main() {
     testWidgets('a diagonal pushes both sides', (tester) async {
       await pump(
         tester,
-        const DPadRegion(directions: 8, output: DPadOutput.hat()),
+        const Control(DPadSensor(directions: 8), DirectionBinding.hat()),
       );
       final gesture = await tester.startGesture(
         regionCenter(tester, _id) + const Offset(50, -50),
@@ -169,9 +189,10 @@ void main() {
     testWidgets('crossing the threshold presses and releases', (tester) async {
       await pump(
         tester,
-        const TriggerRegion(
-          digitalThreshold: 0.5,
-          digitalButton: GamepadButton.leftShoulder,
+        const Control(
+          TriggerSensor(pressThreshold: 0.5, pressKey: pressId),
+          MotionBinding.leftTrigger(),
+          KeyboardAction.gamepadButton(GamepadButton.leftShoulder),
         ),
       );
       final rect = tester.getRect(regionBox(_id));
@@ -192,7 +213,10 @@ void main() {
     testWidgets('a full pull without a button reports the limit', (
       tester,
     ) async {
-      await pump(tester, const TriggerRegion());
+      await pump(
+        tester,
+        const Control(TriggerSensor(), MotionBinding.leftTrigger()),
+      );
       final rect = tester.getRect(regionBox(_id));
       final gesture = await tester.startGesture(rect.center);
       await gesture.moveTo(rect.topCenter - const Offset(0, 5));
@@ -206,7 +230,10 @@ void main() {
     testWidgets('turns on without a jump and rests in a detent', (
       tester,
     ) async {
-      await pump(tester, const WheelRegion(detentPixels: 20));
+      await pump(
+        tester,
+        const Control(WheelSensor(detentPixels: 20), MotionBinding.scroll()),
+      );
       final centre = regionCenter(tester, _id);
       final gesture = await tester.startGesture(centre);
       var last = 0.0;
@@ -227,7 +254,7 @@ void main() {
     testWidgets('lights every finger and fades out where it was', (
       tester,
     ) async {
-      await pump(tester, const TouchpadRegion());
+      await pump(tester, const Control(TouchpadSensor(), TouchpadBinding()));
       final rect = tester.getRect(regionBox(_id));
       final first = await tester.startGesture(
         rect.topLeft + const Offset(40, 40),
@@ -253,15 +280,15 @@ void main() {
     });
   });
 
-  test('labels are part of a region value', () {
+  test('labels are part of a sensor value', () {
     expect(
-      const JoystickRegion(label: 'L'),
-      isNot(const JoystickRegion(label: 'R')),
+      const JoystickSensor(label: 'L'),
+      isNot(const JoystickSensor(label: 'R')),
     );
     expect(
-      const TriggerRegion(label: 'LT'),
-      isNot(const TriggerRegion(label: 'RT')),
+      const TriggerSensor(label: 'LT'),
+      isNot(const TriggerSensor(label: 'RT')),
     );
-    expect(const TriggerRegion(label: 'LT').toString(), contains('LT'));
+    expect(const TriggerSensor(label: 'LT').toString(), contains('LT'));
   });
 }

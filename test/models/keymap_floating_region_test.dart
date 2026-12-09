@@ -1,7 +1,9 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _stick = PointingStickRegion();
+const _stick = PointingStickSensor();
+
+const _bound = {'stick': DirectionBinding.arrows()};
 
 FloatingRegion _between(List<String> keys) =>
     FloatingRegion('stick', between: [for (final key in keys) KeyId(key)]);
@@ -45,6 +47,7 @@ void main() {
       final keymap = UsEnKeymap.defaultKeymap.withFloatingRegion(
         _between(['j', 'k', 'n', 'm']),
         _stick,
+        binding: const DirectionBinding.arrows(),
       );
 
       expect(keymap.validate, returnsNormally);
@@ -54,22 +57,24 @@ void main() {
         'auto:2:6',
         'auto:2:7',
       ]);
-      expect(keymap.layers['default']!.regions, {'stick': _stick});
-      expect(keymap.layers['symbols']!.regions, isEmpty);
+      expect(keymap.layers['default']!.sensorBindings, _bound);
+      expect(keymap.layers['symbols']!.sensorBindings, isEmpty);
     });
 
     test('works on every built-in layer and keymap', () {
       final symbols = UsEnKeymap.defaultKeymap.withFloatingRegion(
         _between(['@', '#']),
         _stick,
+        binding: const DirectionBinding.arrows(),
         layerName: 'symbols',
       );
       expect(symbols.validate, returnsNormally);
-      expect(symbols.layers['symbols']!.regions, {'stick': _stick});
+      expect(symbols.layers['symbols']!.sensorBindings, _bound);
 
       final programmer = ProgrammerKeymap.defaultKeymap.withFloatingRegion(
         _between(['g', 'h']),
         _stick,
+        binding: const DirectionBinding.arrows(),
       );
       expect(programmer.validate, returnsNormally);
     });
@@ -79,32 +84,49 @@ void main() {
         ['left', 'right'],
         ['a', 'b'],
       ]) {
-        final keymap = _treeKeymap.withFloatingRegion(_between(keys), _stick);
+        final keymap = _treeKeymap.withFloatingRegion(
+          _between(keys),
+          _stick,
+          binding: const DirectionBinding.arrows(),
+        );
 
         expect(keymap.validate, returnsNormally);
         expect(_slots(keymap, 'tree'), ['left', 'right']);
-        expect(keymap.layers['base']!.regions, {'stick': _stick});
-        expect(keymap.layers['upper']!.regions, {'stick': _stick});
-        expect(keymap.layers['other']!.regions, isEmpty);
+        expect(keymap.layers['base']!.sensorBindings, _bound);
+        expect(keymap.layers['upper']!.sensorBindings, _bound);
+        expect(keymap.layers['other']!.sensorBindings, isEmpty);
       }
     });
 
     test('rejects a missing key or layer and a taken id', () {
       expect(
-        () => _treeKeymap.withFloatingRegion(_between(['a', 'z']), _stick),
+        () => _treeKeymap.withFloatingRegion(
+          _between(['a', 'z']),
+          _stick,
+          binding: const DirectionBinding.arrows(),
+        ),
         throwsArgumentError,
       );
       expect(
         () => _treeKeymap.withFloatingRegion(
           _between(['a']),
           _stick,
+          binding: const DirectionBinding.arrows(),
           layerName: 'none',
         ),
         throwsArgumentError,
       );
-      final once = _treeKeymap.withFloatingRegion(_between(['a']), _stick);
+      final once = _treeKeymap.withFloatingRegion(
+        _between(['a']),
+        _stick,
+        binding: const DirectionBinding.arrows(),
+      );
       expect(
-        () => once.withFloatingRegion(_between(['b']), _stick),
+        () => once.withFloatingRegion(
+          _between(['b']),
+          _stick,
+          binding: const DirectionBinding.arrows(),
+        ),
         throwsArgumentError,
       );
     });
@@ -123,7 +145,6 @@ void main() {
       floatingRegions: [
         _between(['auto:0:0', 'space', 'b']),
       ],
-      regions: const {'stick': _stick},
     );
 
     expect(layer.layout!.floatingRegions.single.between.map((id) => id.value), [

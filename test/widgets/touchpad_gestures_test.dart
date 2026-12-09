@@ -19,7 +19,7 @@ KeyboardAction _act(String name) => KeyboardAction.character(name);
 
 class _Harness {
   _Harness(this.region, this.devices, this.scheduler, this.deviceEvents) {
-    region.controller.addRegionEventListener(
+    region.controller.addSensorEventListener(
       (event) => gestures.add(event as TouchpadGestureEvent),
     );
   }
@@ -57,8 +57,8 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester, {
-  TouchpadGestures gestures = const TouchpadGestures(),
-  SwipeShortcuts swipes = SwipeShortcuts.none,
+  TouchpadBinding binding = const TouchpadBinding(),
+  double? rotationStep,
   bool enableThreeFingerDrag = false,
 }) async {
   final scheduler = FakeEmulationScheduler();
@@ -73,13 +73,13 @@ Future<_Harness> _pump(
   final region = await pumpRegionKeyboard(
     tester,
     layout: _layout,
-    regions: {
-      _pad: TouchpadRegion(
-        mode: TouchpadMode.mouse(
-          gestures: gestures,
-          swipes: swipes,
+    controls: {
+      _pad: Control(
+        TouchpadSensor(
           enableThreeFingerDrag: enableThreeFingerDrag,
+          rotationStep: rotationStep ?? const TouchpadSensor().rotationStep,
         ),
+        binding,
       ),
     },
     devices: devices,
@@ -173,7 +173,7 @@ void main() {
     testWidgets('runs an action for every step', (tester) async {
       final harness = await _pump(
         tester,
-        gestures: TouchpadGestures(
+        binding: TouchpadBinding(
           zoom: TouchpadZoom.actions(
             zoomIn: _act('+'),
             zoomOut: _act('-'),
@@ -195,7 +195,10 @@ void main() {
     });
 
     testWidgets('without a zoom only the app hears of it', (tester) async {
-      final harness = await _pump(tester, gestures: TouchpadGestures.none);
+      final harness = await _pump(
+        tester,
+        binding: const TouchpadBinding(zoom: TouchpadZoom.none()),
+      );
       await _lift(tester, await _drag(tester, _row(2, 60), _row(2, 240)));
       expect(harness.wheel, 0);
       expect(harness.gestures, isNotEmpty);
@@ -250,11 +253,11 @@ void main() {
   testWidgets('rotating runs an action for every step', (tester) async {
     final harness = await _pump(
       tester,
-      gestures: TouchpadGestures(
+      binding: TouchpadBinding(
         rotateClockwise: _act('cw'),
         rotateCounterclockwise: _act('ccw'),
-        rotationStep: 20,
       ),
+      rotationStep: 20,
     );
     final center = regionCenter(tester, _pad);
     final fingers = await _land(tester, _row(2, 120));
@@ -271,12 +274,10 @@ void main() {
   });
 
   group('four fingers', () {
-    final gestures = TouchpadGestures(
+    final binding = TouchpadBinding(
       fourFingerPinch: _act('together'),
       fourFingerSpread: _act('apart'),
       fourFingerTap: _act('tap'),
-    );
-    final swipes = SwipeShortcuts(
       fourFingerLeft: _act('left'),
       fourFingerRight: _act('right'),
       fourFingerUp: _act('up'),
@@ -284,7 +285,7 @@ void main() {
     );
     for (final count in [4, 5]) {
       testWidgets('$count fingers pinch and spread once', (tester) async {
-        final harness = await _pump(tester, gestures: gestures, swipes: swipes);
+        final harness = await _pump(tester, binding: binding);
         await _lift(
           tester,
           await _drag(tester, _row(count, 70), _row(count, 20)),
@@ -298,7 +299,7 @@ void main() {
       });
 
       testWidgets('$count fingers still swipe', (tester) async {
-        final harness = await _pump(tester, gestures: gestures, swipes: swipes);
+        final harness = await _pump(tester, binding: binding);
         await _lift(
           tester,
           await _drag(
@@ -314,7 +315,7 @@ void main() {
     }
 
     testWidgets('tap', (tester) async {
-      final harness = await _pump(tester, gestures: gestures);
+      final harness = await _pump(tester, binding: binding);
       await _lift(tester, await _land(tester, _row(4, 30)));
       expect(harness.taps, [_act('tap')]);
       expect(harness.buttons, isEmpty);
@@ -325,7 +326,7 @@ void main() {
     testWidgets('runs its action instead of the clicks', (tester) async {
       final harness = await _pump(
         tester,
-        gestures: TouchpadGestures(twoFingerDoubleTap: _act('smart zoom')),
+        binding: TouchpadBinding(twoFingerDoubleTap: _act('smart zoom')),
       );
       for (var i = 0; i < 2; i++) {
         await _lift(tester, await _land(tester, _row(2, 40)));
@@ -340,7 +341,7 @@ void main() {
     testWidgets('a single tap clicks after the wait', (tester) async {
       final harness = await _pump(
         tester,
-        gestures: TouchpadGestures(twoFingerDoubleTap: _act('smart zoom')),
+        binding: TouchpadBinding(twoFingerDoubleTap: _act('smart zoom')),
       );
       await _lift(tester, await _land(tester, _row(2, 40)));
       expect(harness.buttons, isEmpty);
@@ -362,12 +363,12 @@ void main() {
   });
 
   group('two-finger swipe', () {
-    final swipes = SwipeShortcuts(
+    final binding = TouchpadBinding(
       twoFingerLeft: _act('back'),
       twoFingerRight: _act('forward'),
     );
     testWidgets('runs once and does not scroll', (tester) async {
-      final harness = await _pump(tester, swipes: swipes);
+      final harness = await _pump(tester, binding: binding);
       await _lift(
         tester,
         await _drag(tester, _row(2, 40), _row(2, 40, const Offset(-110, 0))),
@@ -377,7 +378,7 @@ void main() {
     });
 
     testWidgets('leaves vertical scrolling alone', (tester) async {
-      final harness = await _pump(tester, swipes: swipes);
+      final harness = await _pump(tester, binding: binding);
       await _lift(
         tester,
         await _drag(tester, _row(2, 40), _row(2, 40, const Offset(0, 60))),
@@ -389,7 +390,7 @@ void main() {
     testWidgets('from the right edge runs the edge action', (tester) async {
       final harness = await _pump(
         tester,
-        gestures: TouchpadGestures(rightEdgeSwipe: _act('notifications')),
+        binding: TouchpadBinding(rightEdgeSwipe: _act('notifications')),
       );
       const right = Offset(170, 0);
       await _lift(
@@ -414,7 +415,7 @@ void main() {
   testWidgets('three fingers drag with the left button held', (tester) async {
     final harness = await _pump(
       tester,
-      swipes: SwipeShortcuts(threeFingerRight: _act('never')),
+      binding: TouchpadBinding(threeFingerRight: _act('never')),
       enableThreeFingerDrag: true,
     );
     final from = _row(3, 40);

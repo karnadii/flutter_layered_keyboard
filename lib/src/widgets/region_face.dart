@@ -2,8 +2,10 @@ import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
 
-import '../gestures/region_engines/region_engine.dart';
-import '../models/keyboard_region.dart';
+import '../gestures/sensor_engines/sensor_engine.dart';
+import '../models/keyboard_sensor.dart';
+import '../models/sensor_binding.dart';
+import '../models/touchpad_options.dart';
 import '../theme/keyboard_theme.dart';
 import 'region_painters.dart';
 
@@ -13,10 +15,12 @@ import 'region_painters.dart';
 /// back with a short animation after the lift. With reduced motion it settles
 /// at once.
 class RegionFace extends StatelessWidget {
-  /// Creates the face of [region].
+  /// Creates the face of [sensor].
   const RegionFace({
     super.key,
-    required this.region,
+    required this.sensor,
+    required this.binding,
+    required this.label,
     required this.visuals,
     required this.isPressed,
     required this.outline,
@@ -27,8 +31,14 @@ class RegionFace extends StatelessWidget {
     this.shadows = const [],
   });
 
-  /// What the region does, which decides its control.
-  final KeyboardRegion region;
+  /// The control to draw.
+  final KeyboardSensor sensor;
+
+  /// What the sensor does now, or null when no layer says.
+  final SensorBinding? binding;
+
+  /// The short text on the control, or null for none.
+  final String? label;
 
   /// The state of the region's engine.
   final RegionPressVisuals visuals;
@@ -64,7 +74,7 @@ class RegionFace extends StatelessWidget {
       createTween: _doubleTween,
       builder: (context, press) => CustomPaint(
         // A nub between keys stands on the keyboard itself.
-        painter: isFloating && region is PointingStickRegion
+        painter: isFloating && sensor is PointingStickSensor
             ? null
             : RegionPlatePainter(
                 outline: outline,
@@ -78,29 +88,39 @@ class RegionFace extends StatelessWidget {
     );
   }
 
+  TouchpadMotion? get _touchpadMotion => switch (binding) {
+    TouchpadBinding(:final motion) => motion,
+    _ => null,
+  };
+
   Widget _buildControl(
     BuildContext context,
     RegionPalette palette,
     double press,
   ) {
     final textScaler = MediaQuery.textScalerOf(context);
-    return switch (region) {
-      TouchpadRegion(:final mode) => _TouchpadControl(
-        fingers: visuals.fingers,
-        edgeScrollAxis: visuals.edgeScrollAxis,
-        builder: (fingers, edgeScrollAxis) => CustomPaint(
-          painter: TouchpadPainter(
-            outline: outline,
-            palette: palette,
-            mode: mode,
-            fingers: fingers,
-            edgeScrollAxis: edgeScrollAxis,
-            press: press,
-            scaleFactor: scaleFactor,
+    final isMultiTouch = _touchpadMotion == TouchpadMotion.multiTouch;
+    return switch (sensor) {
+      TouchpadSensor(:final clickpadZone, :final edgeScrolling) =>
+        _TouchpadControl(
+          fingers: visuals.fingers,
+          edgeScrollAxis: visuals.edgeScrollAxis,
+          builder: (fingers, edgeScrollAxis) => CustomPaint(
+            painter: TouchpadPainter(
+              outline: outline,
+              palette: palette,
+              // The other side has its own zones for multi-touch.
+              clickpadZone: isMultiTouch ? null : clickpadZone,
+              edgeScrolling: isMultiTouch ? null : edgeScrolling,
+              isScrolling: _touchpadMotion == TouchpadMotion.scroll,
+              fingers: fingers,
+              edgeScrollAxis: edgeScrollAxis,
+              press: press,
+              scaleFactor: scaleFactor,
+            ),
           ),
         ),
-      ),
-      JoystickRegion(:final isSelfCentering, :final label) => _Settling<Offset>(
+      JoystickSensor(:final isSelfCentering) => _Settling<Offset>(
         value: isPressed || !isSelfCentering ? visuals.vector : Offset.zero,
         isFollowing: isPressed,
         // The cap passes the middle once before it rests, like a sprung stick.
@@ -119,7 +139,7 @@ class RegionFace extends StatelessWidget {
           ),
         ),
       ),
-      PointingStickRegion() => _Settling<Offset>(
+      PointingStickSensor() => _Settling<Offset>(
         value: isPressed ? visuals.vector : Offset.zero,
         isFollowing: isPressed,
         curve: Curves.easeOutBack,
@@ -133,7 +153,7 @@ class RegionFace extends StatelessWidget {
           ),
         ),
       ),
-      DPadRegion(:final directions, :final centerAction, :final centerRadius) =>
+      DPadSensor(:final directions, :final pressKey, :final centerRadius) =>
         _Settling<Offset>(
           value: isPressed ? pushOf(visuals.directions) : Offset.zero,
           isFollowing: false,
@@ -149,18 +169,18 @@ class RegionFace extends StatelessWidget {
                 palette: palette,
                 push: push,
                 isEightWay: directions == 8,
-                hasCenter: centerAction != null,
+                hasCenter: pressKey != null,
                 centerRadius: centerRadius,
                 centerPress: centerPress,
               ),
             ),
           ),
         ),
-      TriggerRegion(
+      TriggerSensor(
         :final axis,
         :final isSelfCentering,
-        :final digitalThreshold,
-        :final label,
+        :final pressThreshold,
+        :final pressKey,
       ) =>
         _Settling<double>(
           value: isPressed || !isSelfCentering ? visuals.value : 0,
@@ -177,7 +197,7 @@ class RegionFace extends StatelessWidget {
                 palette: palette,
                 value: value,
                 axis: axis,
-                threshold: digitalThreshold,
+                threshold: pressKey == null ? null : pressThreshold,
                 thresholdPress: thresholdPress,
                 press: press,
                 label: label,
@@ -187,7 +207,7 @@ class RegionFace extends StatelessWidget {
             ),
           ),
         ),
-      WheelRegion(:final axis, :final detentPixels) => _Settling<double>(
+      WheelSensor(:final axis, :final detentPixels) => _Settling<double>(
         value: visuals.travel,
         isFollowing: isPressed,
         createTween: _doubleTween,
@@ -202,27 +222,26 @@ class RegionFace extends StatelessWidget {
           ),
         ),
       ),
-      RotaryEncoderRegion(:final detentsPerTurn, :final label) =>
-        _Settling<double>(
-          value: visuals.travel,
-          isFollowing: isPressed,
-          createTween: _doubleTween,
-          builder: (context, travel) => CustomPaint(
-            painter: KnobPainter(
-              palette: palette,
-              angle: travel * 2 * math.pi / detentsPerTurn,
-              sweep: null,
-              value: 0,
-              origin: 0,
-              tickCount: detentsPerTurn,
-              press: press,
-              label: label,
-              labelStyle: labelStyle,
-              textScaler: textScaler,
-            ),
+      RotaryEncoderSensor(:final detentsPerTurn) => _Settling<double>(
+        value: visuals.travel,
+        isFollowing: isPressed,
+        createTween: _doubleTween,
+        builder: (context, travel) => CustomPaint(
+          painter: KnobPainter(
+            palette: palette,
+            angle: travel * 2 * math.pi / detentsPerTurn,
+            sweep: null,
+            value: 0,
+            origin: 0,
+            tickCount: detentsPerTurn,
+            press: press,
+            label: label,
+            labelStyle: labelStyle,
+            textScaler: textScaler,
           ),
         ),
-      final KnobRegion knob => _Settling<double>(
+      ),
+      final KnobSensor knob => _Settling<double>(
         value: visuals.value,
         isFollowing: isPressed && knob.steps == null,
         duration: const Duration(milliseconds: 90),
@@ -236,13 +255,13 @@ class RegionFace extends StatelessWidget {
             origin: knob.originValue,
             tickCount: knob.steps ?? 0,
             press: press,
-            label: knob.label,
+            label: label,
             labelStyle: labelStyle,
             textScaler: textScaler,
           ),
         ),
       ),
-      final SliderRegion slider => _Settling<double>(
+      final SliderSensor slider => _Settling<double>(
         value: visuals.value,
         isFollowing: isPressed && slider.steps == null,
         duration: const Duration(milliseconds: 90),
@@ -255,23 +274,23 @@ class RegionFace extends StatelessWidget {
             origin: slider.originValue,
             steps: slider.steps,
             press: press,
-            label: slider.label,
+            label: label,
             labelStyle: labelStyle,
             textScaler: textScaler,
           ),
         ),
       ),
-      RadialMenuRegion(:final items, :final sweepAngle) => CustomPaint(
+      RadialMenuSensor(:final sweepAngle) => CustomPaint(
         painter: RadialMenuHintPainter(
           palette: palette,
-          itemCount: items.length,
+          itemCount: switch (binding) {
+            RadialMenuBinding(:final items) => items.length,
+            _ => 0,
+          },
           sweepAngle: sweepAngle,
           press: press,
         ),
       ),
-      // A transparent region is resolved before it is shown, so it never
-      // paints.
-      TransparentRegion() => const SizedBox.shrink(),
     };
   }
 }

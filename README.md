@@ -708,8 +708,9 @@ along with non-finite sizes and a canvas without a positive size.
 ### Region slots
 
 A `RegionSlot` is a non-key touch area placed by the layout, such as a
-touchpad on a remote control. It takes a cell like a key, may carry a
-`KeyShape`, and is bound by id in the layer with `KeyboardLayer.regions`:
+touchpad on a remote control. It takes a cell like a key and may carry a
+`KeyShape`. The keymap's `sensors` say by id what is there, and each layer's
+`sensorBindings` what it does:
 
 ```dart
 const remoteLayout = KeyboardLayout(
@@ -720,24 +721,32 @@ const remoteLayout = KeyboardLayout(
   ]),
 );
 
-final remote = KeyboardLayer(
+final remote = KeyboardKeymap(
   name: 'remote',
-  layoutId: 'remote',
-  bindings: {const KeyId('back'): KeyBinding.backspace()},
-  regions: const {'pad': TouchpadRegion(semanticLabel: 'Touch pad')},
+  defaultLayerName: 'remote',
+  layouts: const {'remote': remoteLayout},
+  sensors: const {'pad': TouchpadSensor(semanticLabel: 'Touch pad')},
+  layers: {
+    'remote': KeyboardLayer(
+      name: 'remote',
+      layoutId: 'remote',
+      bindings: {const KeyId('back'): KeyBinding.backspace()},
+      sensorBindings: const {'pad': TouchpadBinding()},
+    ),
+  },
 );
 ```
 
 A pointer that lands on a region belongs to it: it never types a key, even
 when it slides over one, and a second finger on the same region joins the
-same sequence. A region slot without a binding is inert. Regions are
+same sequence. A region slot without a sensor is inert. Regions are
 pointer-only: they take no focus, are skipped by D-pad traversal and never
 take focus from the text field. Region ids must be unique, must not equal a
 key id, and a region cannot sit inside a scroll strip, whose scrolling would
 compete with its drag; `KeyboardLayout.validate` rejects it.
 
-The regions, the devices they drive and their options are described in
-[Emulated devices and regions](#emulated-devices-and-regions).
+The sensors, what they can do and the devices they drive are described in
+[Emulated devices and sensors](#emulated-devices-and-sensors).
 
 Set `isKeySized` on a slot among keys: the region is then drawn with the keys'
 gap and corners around it, and touches in the gap still reach it. In
@@ -749,7 +758,7 @@ KeyboardLayer.rows(
   [
     [KeyBinding.char('g'), const RowRegion('stick'), KeyBinding.char('h')],
   ],
-  regions: const {'stick': PointingStickRegion()},
+  sensorBindings: const {'stick': DirectionBinding.arrows()},
 )
 ```
 
@@ -772,17 +781,19 @@ yours or a built-in one:
 ```dart
 final keymap = myKeymap.withFloatingRegion(
   stick,
-  const PointingStickRegion(),
+  const PointingStickSensor(),
+  binding: const DirectionBinding.arrows(),
   layerName: 'letters', // the default layer when left out
 );
 ```
 
+It binds the sensor on every layer that shows the same layout.
+
 A key is named by its slot id, its own id or the character it types. In a
-layout of your own you can also pass it in `KeyboardLayout.floatingRegions`, which knows slot ids
-only, or to `KeyboardLayer.rows`, and bind its id in `KeyboardLayer.regions` like
-a region slot's. `size` is its diameter
-as a fraction of the smallest of those keys. A hint whose corner is cut moves to
-the other top corner.
+layout of your own you can also pass it in `KeyboardLayout.floatingRegions`,
+which knows slot ids only, or to `KeyboardLayer.rows`, and give its id a sensor
+like a region slot's. `size` is its diameter as a fraction of the smallest of
+those keys. A hint whose corner is cut moves to the other top corner.
 
 `UsEnKeymap.withPointingStick()` is the US English keymap with a
 [pointing stick](#pointing-stick) placed this way between G, H, V and B, as on a
@@ -1023,10 +1034,10 @@ colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.
 
-## Emulated devices and regions
+## Emulated devices and sensors
 
 `EmulatedDevices` models the hardware an app can stand in for, and device keys
-and regions drive it. Read the device state, and a later HID package can carry
+and sensors drive it. Read the device state, and a later HID package can carry
 it to another computer.
 
 ### Devices
@@ -1101,81 +1112,159 @@ KeyBinding(
   instead of `isCapsLocked` for display. Pausing the app releases everything
   held.
 
-### Regions
+### Sensors
 
-A region drives the devices while its layer binds it. Its behaviour lives in
-an engine owned by the controller, keyed by region id, so it survives touch
-sequences and widget rebuilds, and its surface paints the engine state.
-
-Regions follow layers like keys. `KeyboardRegion.transparent()` falls through
-to the same region id of the next lower active layer, so a momentary layer can
-change keys and keep the touch area underneath. Every region also takes
-`layerChange`: with the default `RegionLayerChange.keepUntilLift`, a held
-touch keeps its binding until the last finger lifts, even when the layer
-changes or the slot disappears; with `RegionLayerChange.handOver`, the old
-binding ends cleanly and the new layer's binding takes the held fingers, or
-the touch ends when the new layer binds none. A touch forwards every finger,
-so lifting or cancelling one of several fingers keeps the others working.
-
-A region's device output must have its device: a stick, trigger or hat needs a
-gamepad, an auxiliary axis must be declared in `EmulatedGamepadConfig`, a
-scrolling wheel needs a mouse, with a horizontal wheel for the horizontal axis,
-and a pointing stick in mouse output needs a mouse. The controller checks this
-when it is created and when its keymap changes.
-
-#### Touchpad
-
-`TouchpadRegion` drives the mouse or the touchpad:
+A sensor is a control that is not a key: a touchpad, a stick, a wheel, a knob.
+As with the encoders of a ZMK keyboard, installing one and giving it a job are
+two things. `KeyboardKeymap.sensors` lists the hardware by region id, and each
+layer says in `sensorBindings` what it does there:
 
 ```dart
-const pad = TouchpadRegion(
-  mode: TouchpadMode.mouse(
-    tapButtons: TouchpadTapButtons.standard,
-    scrolling: TouchpadScrolling(isNaturalScrolling: true),
-    swipes: SwipeShortcuts.macos,
-    clickpadZone: ClickpadZone(),
-  ),
+const volume = StepBinding(
+  increase: KeyboardAction.key(ConsumerKeys.volumeUp),
+  decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+);
+const tracks = StepBinding(
+  increase: KeyboardAction.key(ConsumerKeys.scanNext),
+  decrease: KeyboardAction.key(ConsumerKeys.scanPrevious),
+);
+
+final keymap = KeyboardKeymap(
+  name: 'media',
+  defaultLayerName: 'base',
+  layouts: const {'media': mediaLayout},
+  sensors: const {
+    'dial': RotaryEncoderSensor(pressKey: KeyId('dialPress')),
+  },
+  layers: const {
+    'base': KeyboardLayer(
+      name: 'base',
+      layoutId: 'media',
+      bindings: {
+        KeyId('dialPress'): KeyBinding(
+          action: KeyboardAction.holdTap(
+            tap: KeyboardAction.key(ConsumerKeys.mute),
+            hold: KeyboardAction.layerMomentary('fn'),
+          ),
+        ),
+      },
+      sensorBindings: {'dial': volume},
+    ),
+    'fn': KeyboardLayer(
+      name: 'fn',
+      layoutId: 'media',
+      bindings: {},
+      sensorBindings: {'dial': tracks},
+    ),
+  },
 );
 ```
 
-Mouse mode moves the pointer with one finger, taps left, right and middle with
-one, two and three fingers, scrolls with two, and recognises three and four
-finger swipes. `sensitivity`, `acceleration`, `tapTimeout`, `tapSlop`,
-`landingGrace`, `enableTapAndDrag` and `enableDragLock` tune it, and
-`edgeScrolling` adds one-finger edge scrolling. `TouchpadMode.scroll()` scrolls
-with any finger count and never moves the pointer; `TouchpadMode.multiTouch()`
-feeds an emulated touchpad's contacts instead. Mouse and scroll mode need an
-`EmulatedMouseConfig`, multi-touch mode an `EmulatedTouchpadConfig`, and a
-keymap validates that.
+Here turning the dial changes the volume and a tap on it mutes. Turning it while
+it is pressed down changes the track, since its press is a key that can switch
+layers like any other.
 
-`SwipeShortcuts.none`, `.windows`, `.macos` and `.gnome` preset the three and
-four finger actions; "left" means the fingers moved left. `twoFingerLeft` and
-`twoFingerRight` make two fingers go back and forward instead of scrolling
-sideways.
+| Sensor | Bindings |
+| --- | --- |
+| `TouchpadSensor` | `TouchpadBinding` |
+| `JoystickSensor` | `DirectionBinding`, `MotionBinding.leftStick`, `.rightStick`, `.axes`, `.mouse`, `.scroll` |
+| `PointingStickSensor` | `DirectionBinding`, `MotionBinding.mouse`, `.scroll` |
+| `DPadSensor` | `DirectionBinding` |
+| `TriggerSensor` | `MotionBinding.leftTrigger`, `.rightTrigger`, `.axis` |
+| `WheelSensor`, `RotaryEncoderSensor` | `StepBinding`, `MotionBinding.scroll` |
+| `KnobSensor`, `SliderSensor` | `MotionBinding.axis`, and `StepBinding` with `steps` |
+| `RadialMenuSensor` | `RadialMenuBinding` |
 
-`gestures` has the rest. Fingers do one thing at a time, whichever they start
-with, until one lifts:
+A keymap rejects any other pair when it is validated.
 
-| Gesture | `TouchpadGestures` | Default |
+**Layers.** A sensor that a layer leaves out does what the next active layer
+below says. A `TouchpadBinding` and a `DirectionBinding` do so for each gesture
+and direction, so a layer can change one swipe and keep the rest of the
+touchpad. `KeyboardAction.noop()` switches off one gesture or direction, and
+`SensorBinding.none()` the whole sensor. Keys differ: a key that a layer leaves
+out is blank, so repeat it there or bind `KeyBinding.transparent`. A layer that
+replaces the base layer, with `KeyboardAction.layerTo` or `switchLayer`, has
+nothing below it.
+
+**Held touches.** Every detent and gesture does what the layer says at that
+moment, so a held Fn key can come and go during a turn. A direction or a button
+that is held ends with what it began with, and so does a stick, a trigger, a knob
+or an open menu, which would jump otherwise.
+
+**Presses.** An encoder, a joystick, a pointing stick, a D-pad and a trigger take
+a `pressKey`: the id of a key that layers bind in `bindings` like any other, and
+that has no slot in the layout. A tap presses a stick or an encoder, the centre a
+D-pad, and the `pressThreshold` a trigger. Resting a finger on an encoder holds
+its key down, so it can turn while pressed. In `KeyboardLayer.rows`, bind it in
+`pressBindings`.
+
+`controller.sensorBinding(id)` tells what a sensor does now. A `label` on the
+sensor or on the binding is drawn on the control, the binding's first.
+
+A binding's output must have its device: a gamepad stick, trigger or hat needs a
+gamepad, an auxiliary axis must be declared in `EmulatedGamepadConfig`, and the
+pointer and the wheel need a mouse, with a horizontal wheel for a horizontal
+`WheelSensor`. The controller checks this when it is created and when its keymap
+changes.
+
+#### Touchpad
+
+`TouchpadSensor` describes the pad, and `TouchpadBinding` what its gestures do:
+
+```dart
+sensors: const {
+  'pad': TouchpadSensor(
+    scrolling: TouchpadScrolling(isNaturalScrolling: true),
+    clickpadZone: ClickpadZone(),
+  ),
+},
+// On the base layer:
+sensorBindings: const {'pad': TouchpadBinding.macos},
+// On the Fn layer, where only these two swipes change:
+sensorBindings: const {
+  'pad': TouchpadBinding(
+    threeFingerLeft: KeyboardAction.key(ConsumerKeys.scanPrevious),
+    threeFingerRight: KeyboardAction.key(ConsumerKeys.scanNext),
+  ),
+},
+```
+
+One finger moves the pointer, one, two and three fingers tap left, right and
+middle, and two fingers scroll. On the sensor, `sensitivity`, `acceleration`,
+`tapTimeout`, `tapSlop`, `landingGrace`, `enableTapAndDrag` and `enableDragLock`
+tune it, `edgeScrolling` adds one-finger edge scrolling, and
+`enableThreeFingerDrag` drags with the left button held instead of swiping.
+
+Fingers do one thing at a time, whichever they start with, until one lifts:
+
+| Gesture | `TouchpadBinding` | Default |
 | --- | --- | --- |
+| Move one finger | `motion`, `speed` | the pointer |
+| Tap | `tapButtons` | left, right and middle |
 | Pinch with two fingers | `zoom` | Ctrl and the wheel |
 | Turn two fingers | `rotateClockwise`, `rotateCounterclockwise` | nothing |
 | Double tap with two fingers | `twoFingerDoubleTap` | two right clicks |
+| Two fingers sideways | `twoFingerLeft`, `twoFingerRight` | scroll |
 | Two fingers in from the right edge | `rightEdgeSwipe` | scroll |
+| Swipe with three or four fingers | `threeFingerUp`, `fourFingerLeft`, … | nothing |
 | Four fingers together or apart | `fourFingerPinch`, `fourFingerSpread` | nothing |
 | Tap with four fingers | `fourFingerTap` | nothing |
 
-`TouchpadGestures.windows`, `.macos` and `.gnome` set the shortcuts each system
-has by default. `TouchpadZoom.actions` zooms with shortcuts instead of the
-wheel. `enableThreeFingerDrag` drags with the left button held, and replaces the
-three-finger swipes.
+"Left" means that the fingers moved left. `TouchpadBinding.windows`, `.macos` and
+`.gnome` set the shortcuts each system has by default. `TouchpadZoom.actions`
+zooms with shortcuts instead of the wheel.
+
+`TouchpadMotion.scroll` makes one finger scroll too, and
+`TouchpadMotion.multiTouch` feeds the contacts to an emulated touchpad and leaves
+the gestures to the host. That one needs an `EmulatedTouchpadConfig`, the others
+an `EmulatedMouseConfig`.
 
 A mouse and a keyboard cannot send a pinch or a turn as such, so they arrive as
 wheel detents and shortcuts. To move your own content with the fingers, listen
 to the gestures:
 
 ```dart
-controller.addRegionEventListener((event) {
+controller.addSensorEventListener((event) {
   if (event case TouchpadGestureEvent(
     kind: TouchpadGestureKind.pinch,
     :final scale,
@@ -1191,15 +1280,16 @@ four finger gestures for itself, such as a screenshot swipe.
 
 #### Joystick
 
-A joystick shapes a vector from its centre and can drive a gamepad:
+A joystick shapes a vector from its centre:
 
 ```dart
-regions: const {
-  'stick': JoystickRegion(
-    output: StickOutput.leftStick(),
+sensors: const {
+  'stick': JoystickSensor(
     response: StickResponse(deadZone: 0.2, outerDeadZone: 0.95),
+    pressKey: KeyId('l3'),
   ),
 },
+sensorBindings: const {'stick': MotionBinding.leftStick()},
 ```
 
 `StickResponse` removes the dead zone before rescaling, so the vector rises
@@ -1208,35 +1298,38 @@ from zero at its edge, and clamps the result to the unit circle.
 `isSelfCentering: false` keeps the value where the finger left it, as a
 throttle does.
 
-`StickOutput` decides what the vector drives: `.leftStick()` and
-`.rightStick()` the gamepad sticks, `.axes(x:, y:)` auxiliary axes, `.hat()`
-the hat, and `.arrows()` the arrow keys, which are held in device output and
+The vector drives a gamepad stick, auxiliary axes with `MotionBinding.axes`, or
+the pointer and the wheel at a speed that grows with the lean.
+`DirectionBinding.arrows()`, `.wasd()` and `.hat()`, or one with actions of your
+own, turn it into 4 or 8 `directions`, which are held in device output and
 repeated in text output.
 
 #### Pointing stick
 
-`PointingStickRegion` is a small stick meant to sit between keys, like a
+`PointingStickSensor` is a small stick meant to sit between keys, like a
 ThinkPad's:
 
 ```dart
-const stick = PointingStickRegion(
-  output: PointingStickOutput.mouse(
+sensors: const {
+  'stick': PointingStickSensor(
     curve: PointingStickCurve.standard,
-    enablePressToSelect: true,
     middleButton: MiddleButtonScrolling.onDevice,
+    pressKey: KeyId('stickPress'),
   ),
-);
+},
+sensorBindings: const {'stick': MotionBinding.mouse()},
 ```
 
-`PointingStickOutput.mouse()` moves the pointer with a TrackPoint-like
+`MotionBinding.mouse()` moves the pointer with a TrackPoint-like
 transfer curve: the finger's displacement from its down point is the force,
 `PointingStickCurve` maps it to a speed in logical pixels per second, and the
 motion is integrated over the emulation clock. The curve has a dead zone, a
 constant plateau for precise aiming, then a ramp to a cap;
 `PointingStickCurve.standard`, `.precise` and `.fast` are presets.
-`negativeInertia` sharpens starts and stops, `enablePressToSelect` turns a
-short tap without motion into a left click, and `scrollPixelsPerDetent` sets
-the travel of one wheel detent.
+`negativeInertia` sharpens starts and stops, a short tap without motion presses
+the `pressKey`, for a left click for example, and `scrollPixelsPerDetent` sets
+the travel of one wheel detent. `MotionBinding.scroll()` scrolls without a
+button.
 
 With `MiddleButtonScrolling.onDevice` (the default) the middle button is
 intercepted: holding it turns stick motion into wheel and pan detents, and
@@ -1245,39 +1338,41 @@ release, and a middle drag is not possible. `MiddleButtonScrolling.byHost`
 leaves the middle button to the host, which may scroll on it itself (libinput,
 TPMiddle).
 
-`PointingStickOutput.arrows()` keeps the arrow-key behaviour: the keyboard
-dims, a round arrow pad appears around the finger, and the 4-way or 8-way
-direction repeats, faster the further the finger is. `ArrowRepeat.hold` holds
-the arrow keys in device output and lets the host repeat them, while
-`ArrowRepeat.pulsed` taps and repeats them itself. Distances are unscaled
-logical pixels, so the same finger travel behaves the same at any keyboard
-width.
+With a `DirectionBinding` the keyboard dims, a round pad appears around the
+finger, and the direction repeats, faster the further the finger is.
+`DirectionRepeat.hold` holds the keys in device output and lets the host repeat
+them, while `DirectionRepeat.pulsed`, the default of this sensor, taps them
+again and again. Distances are unscaled logical pixels, so the same finger
+travel behaves the same at any keyboard width.
 
 #### D-pad
 
-`DPadRegion` splits into 4 or 8 sectors by angle, with an optional centre
+`DPadSensor` splits into 4 or 8 sectors by angle, with an optional centre
 button:
 
 ```dart
-const pad = DPadRegion(
-  directions: 8,
-  output: DPadOutput.arrows(),
-  centerAction: KeyboardAction.enter(),
-);
+sensors: const {
+  'pad': DPadSensor(directions: 8, pressKey: KeyId('ok')),
+},
+bindings: const {
+  KeyId('ok'): KeyBinding(action: KeyboardAction.enter()),
+},
+sensorBindings: const {'pad': DirectionBinding.arrows()},
 ```
 
-A sector holds or types its arrow, or feeds the gamepad hat with
-`DPadOutput.hat()`. A diagonal in 8-way mode holds two cardinals. In text
-output the arrows repeat with the keyboard's `repeatConfig` timing; in device
-output they stay held so the host repeats them. Sliding into another sector
-switches at once, and sliding into the centre stops. The centre button fires
-once, on release inside it.
+A sector runs its direction's action, such as an arrow or a direction of the
+gamepad's hat with `DirectionBinding.hat()`. A diagonal in 8-way mode holds two
+of them, or runs its own action, such as `upRight`. In text output the actions
+repeat with the keyboard's `repeatConfig` timing; in device output they stay held
+so the host repeats them. Sliding into another sector switches at once, and
+sliding into the centre stops. A touch that starts in the centre holds the press
+key, and one that slid there taps it on release.
 
 #### Trigger and wheel
 
-`TriggerRegion` turns finger travel along an axis into a value from 0 to 1 for
-a gamepad trigger or an auxiliary axis, with an optional digital button at a
-threshold with hysteresis. `WheelRegion` turns travel into wheel detents: it
+`TriggerSensor` turns finger travel along an axis into a value from 0 to 1 for
+a gamepad trigger or an auxiliary axis, and holds its `pressKey` past a threshold
+with hysteresis. `WheelSensor` turns travel into wheel detents: it
 scrolls the mouse wheel or pans, or taps one action per detent, such as volume
 up and down. Their distances are unscaled logical pixels, so the same finger
 travel gives the same output at any keyboard width.
@@ -1286,41 +1381,37 @@ travel gives the same output at any keyboard width.
 
 Three controls for values and steps:
 
-| Region | Like | Reports |
+| Sensor | Like | Reports |
 | --- | --- | --- |
-| `RotaryEncoderRegion` | the endless, clicking knob of a keyboard | steps |
-| `KnobRegion` | a rotary potentiometer | a value from 0 to 1 |
-| `SliderRegion` | a linear potentiometer, or fader | a value from 0 to 1 |
+| `RotaryEncoderSensor` | the endless, clicking knob of a keyboard | steps |
+| `KnobSensor` | a rotary potentiometer | a value from 0 to 1 |
+| `SliderSensor` | a linear potentiometer, or fader | a value from 0 to 1 |
 
 ```dart
-const volume = RotaryEncoderRegion(
-  output: WheelOutput.actions(
+sensors: const {
+  'volume': RotaryEncoderSensor(pressKey: KeyId('mute')),
+  'balance': KnobSensor(initialValue: 0.5, originValue: 0.5, label: 'PAN'),
+  'light': SliderSensor(axis: Axis.horizontal, steps: 10),
+},
+sensorBindings: const {
+  'volume': StepBinding(
     increase: KeyboardAction.key(ConsumerKeys.volumeUp),
     decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
   ),
-  pressAction: KeyboardAction.key(ConsumerKeys.mute),
-);
-
-const balance = KnobRegion(
-  output: ValueOutput.axis(AuxiliaryAxis.dial),
-  initialValue: 0.5,
-  originValue: 0.5,
-  label: 'PAN',
-);
-
-const light = SliderRegion(axis: Axis.horizontal, steps: 10);
+  'balance': MotionBinding.axis(AuxiliaryAxis.dial),
+},
 ```
 
-An encoder has `detentsPerTurn`, and its `output` scrolls or runs an action per
-detent. A knob and a slider move an auxiliary axis, or run an action for each of
-their `steps`. Without an output they only report to the app:
+An encoder scrolls or runs an action for each of its `detentsPerTurn`. A knob and
+a slider move an auxiliary axis, or run an action for each of their `steps`.
+Without a binding they only report to the app:
 
 ```dart
-controller.addRegionEventListener((event) {
+controller.addSensorEventListener((event) {
   switch (event) {
-    case RegionValueEvent(regionId: 'light', :final value):
+    case SensorValueEvent(sensorId: 'light', :final value):
       setBrightness(value);
-    case RegionStepEvent(regionId: 'size', :final steps):
+    case SensorStepEvent(sensorId: 'size', :final steps):
       resizeBy(steps);
     default:
       break;
@@ -1328,11 +1419,14 @@ controller.addRegionEventListener((event) {
 });
 
 // Show a value that changed elsewhere.
-controller.setRegionValue('light', 0.4);
+controller.setSensorValue('light', 0.4);
 ```
 
-The controller keeps a value by region id, so it survives a change of layers. A
-finger goes around a large knob; a knob up to 80 pixels wide turns when the
+A knob or a slider has one value for each thing it does: the volume stays where it
+was while another layer uses the same slider for the light. Pass `layerName` to
+`sensorValue` and `setSensorValue` for a layer that is not shown.
+
+A finger goes around a large knob; a knob up to 80 pixels wide turns when the
 finger moves up or right, since the finger covers it. `motion` picks one of the
 two. A slider's cap moves with the finger from where it is, or goes to the finger
 with `jumpsToTouch`.
@@ -1345,23 +1439,25 @@ KeyboardLayer.rows(
   [
     [KeyBinding.char('a'), const RowRegion('volume'), KeyBinding.char('b')],
   ],
-  regions: const {'volume': volume},
+  sensorBindings: const {'volume': volume},
 )
 ```
 
 #### Radial menu
 
-`RadialMenuRegion` opens an arc of actions on a flick, drag or hold:
+`RadialMenuSensor` opens an arc of actions on a flick, drag or hold:
 
 ```dart
-const editMenu = RadialMenuRegion(
-  semanticLabel: 'Edit actions',
-  items: [
+sensors: const {
+  'edit': RadialMenuSensor(semanticLabel: 'Edit actions'),
+},
+sensorBindings: const {
+  'edit': RadialMenuBinding([
     RadialMenuItem(action: KeyboardAction.custom('copy'), label: 'Copy'),
     RadialMenuItem(action: KeyboardAction.custom('paste'), label: 'Paste'),
     RadialMenuItem(action: KeyboardAction.undo(), label: 'Undo'),
-  ],
-);
+  ]),
+},
 ```
 
 Moving past `openThreshold` from the down position, or holding for the
@@ -1376,15 +1472,15 @@ screen-reader custom action.
 
 #### Accessibility
 
-A mouse-mode touchpad offers click and right click to screen readers; a
-non-centering joystick, a trigger and a wheel offer increase and decrease; an
-arrows pointing stick and a D-pad offer the four directions, and the D-pad also
-its centre action; a radial menu offers each of its items. Triggers, wheels and
+A touchpad that taps offers click and right click to screen readers; a
+non-centering joystick, a trigger and a wheel offer increase and decrease; a
+sensor with directions offers the four of them, and one with a press key that
+key; a radial menu offers each of its items. Triggers, wheels and
 non-centering sticks announce their value.
 
 #### Look and feel
 
-Each region draws a control that follows the finger: a stick's cap leans in its
+Each sensor draws a control that follows the finger: a stick's cap leans in its
 well, a D-pad tips towards the pressed side, a trigger's grip fills its track, a
 wheel turns with the finger and rests in a detent, and a touchpad lights up
 around every finger. They settle with a short animation after the lift, or at
@@ -1405,7 +1501,7 @@ KeyboardThemes.gboardDark.copyWith(
 `label` draws a short text on a joystick, trigger, encoder, knob or slider, such
 as `L` or `LT`.
 
-A D-pad or hat direction, a trigger's digital button and a touchpad tap give the
+A D-pad or hat direction, a trigger's press key and a touchpad tap give the
 `press` feedback, as does a press on an encoder. A detent of a wheel or an
 encoder and a step of a knob or a slider give `wheelDetent`, and a stick, a
 trigger without a button, or a knob or slider without steps gives `limit` at the

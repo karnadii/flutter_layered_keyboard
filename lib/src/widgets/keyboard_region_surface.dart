@@ -4,15 +4,18 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
 import '../gestures/region_direction.dart';
-import '../gestures/region_engines/region_engine.dart';
-import '../gestures/region_engines/region_engine_host.dart';
-import '../gestures/region_engines/rotary_encoder_engine.dart';
-import '../gestures/region_engines/touchpad_engine.dart';
+import '../gestures/sensor_engines/direction_output.dart';
+import '../gestures/sensor_engines/sensor_engine.dart';
+import '../gestures/sensor_engines/sensor_engine_host.dart';
+import '../gestures/sensor_engines/radial_menu_engine.dart';
+import '../gestures/sensor_engines/touchpad_engine.dart';
 import '../gestures/region_press_owner.dart';
 import '../gestures/region_press_session.dart';
 import '../layout/region_geometry.dart';
 import '../models/key_binding.dart';
-import '../models/keyboard_region.dart';
+import '../models/keyboard_action.dart';
+import '../models/keyboard_sensor.dart';
+import '../models/sensor_binding.dart';
 import '../popup/popup_host_space.dart';
 import '../popup/popup_types.dart';
 import '../popup/radial_menu.dart';
@@ -23,7 +26,7 @@ import 'layered_keyboard_scope.dart';
 import 'region_face.dart';
 import 'region_painters.dart';
 
-/// One bound region of a keyboard: its surface, touch handling and semantics.
+/// One region of a keyboard with a sensor: its surface, touch handling and semantics.
 ///
 /// The touch sequence itself lives in a [RegionPressSession] owned by the
 /// keyboard's [RegionPressOwner], so it survives this widget. The widget only
@@ -36,19 +39,19 @@ import 'region_painters.dart';
 /// actions instead.
 @internal
 class KeyboardRegionSurface extends StatefulWidget {
-  /// Creates the surface of [region] at [geometry].
+  /// Creates the surface of [sensor] at [geometry].
   const KeyboardRegionSurface({
     super.key,
     required this.regionId,
-    required this.region,
+    required this.sensor,
     required this.geometry,
   });
 
-  /// The id the region is bound by.
+  /// The id of the region and its sensor.
   final String regionId;
 
-  /// What the region does.
-  final KeyboardRegion region;
+  /// The control in the region.
+  final KeyboardSensor sensor;
 
   /// Where the region sits in the keyboard body.
   final RegionGeometry geometry;
@@ -62,8 +65,8 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
   final RegionPressOwner _localOwner = RegionPressOwner();
   RegionPressOwner? _sharedOwner;
   RegionPressSession? _session;
-  RegionEngineSlot? _slot;
-  RegionEngine? _attachedEngine;
+  SensorEngineSlot? _slot;
+  SensorEngine? _attachedEngine;
   OverlayEntry? _gestureOverlay;
   KeyboardRegionTheme _overlayRegionTheme = const KeyboardRegionTheme();
   KeyboardPopupTheme _overlayPopupTheme = const KeyboardPopupTheme();
@@ -72,16 +75,16 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
 
   RegionPressOwner get _owner => _sharedOwner ?? _localOwner;
 
-  /// The binding actually driving this region, which a kept touch may have
-  /// taken from an earlier layer.
-  KeyboardRegion get _activeRegion => _slot?.engine?.region ?? widget.region;
+  /// The sensor that is driven now, which a held touch may keep from an
+  /// earlier keymap.
+  KeyboardSensor get _sensor => _slot?.engine?.sensor ?? widget.sensor;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = LayeredKeyboardScope.maybeOf(context);
     _sharedOwner = scope?.regionPressOwner;
-    final slot = scope?.controller.regionEngines.slotFor(widget.regionId);
+    final slot = scope?.controller.sensorEngines.slotFor(widget.regionId);
     if (identical(slot, _slot)) return;
     _slot?.removeListener(_handleSlotChanged);
     _slot = slot;
@@ -203,12 +206,11 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     final engine = _slot?.engine;
     final showsMenu =
         engine != null && engine.hasContacts && engine.visuals.isRadialMenuOpen;
-    final boundRegion = engine?.region;
     final showsStickPad =
         engine != null &&
         engine.hasContacts &&
-        boundRegion is PointingStickRegion &&
-        boundRegion.output is ArrowsPointingStickOutput;
+        engine.sensor is PointingStickSensor &&
+        engine.binding is DirectionBinding;
     if ((!showsMenu && !showsStickPad) || !mounted) {
       _removeGestureOverlay();
       return;
@@ -238,13 +240,11 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
   Widget _buildGestureOverlay(BuildContext context) {
     final engine = _slot?.engine;
     if (engine == null) return const SizedBox.shrink();
-    if (engine.region is RadialMenuRegion) {
-      return _buildRadialMenu(context, engine);
-    }
+    if (engine is RadialMenuEngine) return _buildRadialMenu(context, engine);
     return _buildStickPad(engine);
   }
 
-  Widget _buildStickPad(RegionEngine engine) {
+  Widget _buildStickPad(SensorEngine engine) {
     final visuals = engine.visuals;
     final down = visuals.downPosition;
     if (down == null) return const SizedBox.shrink();
@@ -274,15 +274,16 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     );
   }
 
-  Widget _buildRadialMenu(BuildContext context, RegionEngine engine) {
+  Widget _buildRadialMenu(BuildContext context, RadialMenuEngine engine) {
     final visuals = engine.visuals;
     final down = visuals.downPosition;
-    final region = engine.region;
+    final sensor = engine.sensor;
     if (!visuals.isRadialMenuOpen ||
         down == null ||
-        region is! RadialMenuRegion) {
+        sensor is! RadialMenuSensor) {
       return const SizedBox.shrink();
     }
+    final items = engine.items;
     final environment = engine.environment;
     final scale = environment.scaleFactor;
     final hostRect = environment.hostRect;
@@ -290,9 +291,9 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
       downPosition: down,
       hostRect: hostRect,
       topInset: environment.hostTopInset,
-      itemCount: region.items.length,
-      sweepAngle: region.sweepAngle,
-      radius: region.radius * scale,
+      itemCount: items.length,
+      sweepAngle: sensor.sweepAngle,
+      radius: sensor.radius * scale,
       itemSize: RadialMenuGeometry.itemSizeFor(scale),
     );
     return IgnorePointer(
@@ -300,7 +301,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
         child: RadialMenuPopup(
           key: LayeredKeyboardWidgetKeys.radialMenu,
           geometry: geometry,
-          items: region.items,
+          items: items,
           highlightedIndex: visuals.highlightedRadialItem,
           regionTheme: _overlayRegionTheme,
           popupTheme: _overlayPopupTheme,
@@ -325,57 +326,63 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     return _isKeySized ? radius * scaleFactor : radius;
   }
 
-  /// The custom actions that let a screen reader operate the region.
+  /// The custom actions that let a screen reader operate the sensor.
   Map<CustomSemanticsAction, VoidCallback> _customActions() {
-    final controller = LayeredKeyboardScope.maybeOf(context)?.controller;
-    if (controller == null) return const {};
     final engine = _slot?.engine;
-    void tap(KeyBinding binding) => controller.tapKey(binding);
-    void clickTouchpad({bool isRight = false}) {
-      final touchpad = engine;
-      if (touchpad is TouchpadEngine) touchpad.click(isRight: isRight);
-    }
-
-    Map<CustomSemanticsAction, VoidCallback> steps() => {
-      const CustomSemanticsAction(label: 'Increase'): () => engine?.increase(),
-      const CustomSemanticsAction(label: 'Decrease'): () => engine?.decrease(),
+    if (engine == null) return const {};
+    final steps = {
+      const CustomSemanticsAction(label: 'Increase'): engine.increase,
+      const CustomSemanticsAction(label: 'Decrease'): engine.decrease,
     };
-    return switch (_activeRegion) {
-      TouchpadRegion(mode: MouseTouchpadMode()) => {
-        const CustomSemanticsAction(label: 'Click'): () => clickTouchpad(),
-        const CustomSemanticsAction(label: 'Right click'): () =>
-            clickTouchpad(isRight: true),
+    final key = engine.pressKey;
+    return {
+      ...switch (engine.sensor) {
+        TouchpadSensor() => _touchpadActions(engine),
+        JoystickSensor(isSelfCentering: false) => steps,
+        TriggerSensor() ||
+        WheelSensor() ||
+        RotaryEncoderSensor() ||
+        ValueSensor() => steps,
+        _ => const {},
       },
-      TouchpadRegion() || TransparentRegion() => const {},
-      JoystickRegion(:final isSelfCentering) when isSelfCentering => const {},
-      JoystickRegion() => steps(),
-      TriggerRegion() || WheelRegion() || ValueRegion() => steps(),
-      RotaryEncoderRegion(:final pressAction) => {
-        ...steps(),
-        if (pressAction != null)
-          CustomSemanticsAction(label: pressAction.defaultSemanticLabel): () {
-            if (engine is RotaryEncoderEngine) engine.press();
-          },
+      ..._bindingActions(engine),
+      if (key != null)
+        CustomSemanticsAction(
+          label: key.semanticLabel ?? key.action.defaultSemanticLabel,
+        ): engine.tapPressKey,
+    };
+  }
+
+  static Map<CustomSemanticsAction, VoidCallback> _touchpadActions(
+    SensorEngine engine,
+  ) => engine is! TouchpadEngine || engine.binding is! TouchpadBinding
+      ? const {}
+      : {
+          const CustomSemanticsAction(label: 'Click'): engine.click,
+          const CustomSemanticsAction(label: 'Right click'): () =>
+              engine.click(isRight: true),
+        };
+
+  Map<CustomSemanticsAction, VoidCallback> _bindingActions(
+    SensorEngine engine,
+  ) {
+    VoidCallback tap(KeyBinding key) =>
+        () => engine.controller.tapKeyForOutput(key);
+    return switch (engine.binding) {
+      DirectionBinding(:final up, :final down, :final left, :final right) => {
+        for (final (direction, action) in [
+          (RegionDirection.up, up),
+          (RegionDirection.down, down),
+          (RegionDirection.left, left),
+          (RegionDirection.right, right),
+        ])
+          if (action != null && action is! NoopAction)
+            CustomSemanticsAction(label: _directionLabel(direction, action)):
+                tap(keyForDirection(action)),
       },
-      PointingStickRegion(:final output)
-          when output is ArrowsPointingStickOutput =>
-        {
-          for (final direction in RegionDirection.values)
-            CustomSemanticsAction(label: direction.semanticLabel): () =>
-                tap(direction.binding),
-        },
-      PointingStickRegion() => const {},
-      DPadRegion(:final centerAction) => {
-        for (final direction in RegionDirection.values)
-          CustomSemanticsAction(label: direction.semanticLabel): () =>
-              tap(direction.binding),
-        if (centerAction != null)
-          CustomSemanticsAction(label: centerAction.defaultSemanticLabel): () =>
-              tap(KeyBinding(action: centerAction)),
-      },
-      RadialMenuRegion(:final items) => {
+      RadialMenuBinding(:final items) => {
         for (final item in items)
-          CustomSemanticsAction(label: item.effectiveSemanticLabel): () => tap(
+          CustomSemanticsAction(label: item.effectiveSemanticLabel): tap(
             KeyBinding(
               action: item.action,
               label: item.label,
@@ -384,15 +391,24 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
             ),
           ),
       },
+      _ => const {},
     };
   }
 
-  /// What a screen reader announces for a region that has a value.
-  String? _semanticsValue(KeyboardRegion region, RegionPressVisuals visuals) =>
-      switch (region) {
-        TriggerRegion() || ValueRegion() => '${(visuals.value * 100).round()}%',
-        WheelRegion() => '${visuals.detentFraction.toStringAsFixed(2)} detents',
-        JoystickRegion(:final isSelfCentering) when !isSelfCentering =>
+  /// The direction alone when it does what it says, such as an arrow key.
+  static String _directionLabel(
+    RegionDirection direction,
+    KeyboardAction action,
+  ) => action == direction.binding.action || action is GamepadDPadAction
+      ? direction.semanticLabel
+      : '${direction.semanticLabel}, ${action.defaultSemanticLabel}';
+
+  /// What a screen reader announces for a sensor that has a value.
+  String? _semanticsValue(KeyboardSensor sensor, RegionPressVisuals visuals) =>
+      switch (sensor) {
+        TriggerSensor() || ValueSensor() => '${(visuals.value * 100).round()}%',
+        WheelSensor() => '${visuals.detentFraction.toStringAsFixed(2)} detents',
+        JoystickSensor(isSelfCentering: false) =>
           '${visuals.vector.dx.toStringAsFixed(2)}, '
               '${visuals.vector.dy.toStringAsFixed(2)}',
         _ => null,
@@ -403,12 +419,12 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     final scope = LayeredKeyboardScope.of(context);
     final regionTheme = scope.theme.effectiveRegion;
     final engine = _slot?.engine;
-    final region = _activeRegion;
+    final sensor = _sensor;
     final isPressed = engine?.hasContacts ?? false;
     final visuals = engine?.visuals ?? const RegionPressVisuals();
-    final label = region.semanticLabel ?? region.defaultSemanticLabel;
+    final label = sensor.semanticLabel ?? sensor.defaultSemanticLabel;
     final actions = _customActions();
-    final value = _semanticsValue(region, visuals);
+    final value = _semanticsValue(sensor, visuals);
 
     return Semantics(
       container: true,
@@ -436,7 +452,9 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
           child: Padding(
             padding: widget.geometry.faceInset,
             child: RegionFace(
-              region: region,
+              sensor: sensor,
+              binding: engine?.binding,
+              label: engine?.label ?? sensor.label,
               visuals: visuals,
               isPressed: isPressed,
               outline: RegionOutline(

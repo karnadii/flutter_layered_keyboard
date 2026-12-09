@@ -25,7 +25,7 @@ const _fastRepeat = KeyboardRepeatConfig(
 
 Future<RegionHarness> _pump(
   WidgetTester tester, {
-  DPadRegion region = const DPadRegion(),
+  Control region = const Control(DPadSensor(), DirectionBinding.arrows()),
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   bool enableFocusNavigation = false,
   EmulatedDevices? devices,
@@ -33,7 +33,7 @@ Future<RegionHarness> _pump(
 }) => pumpRegionKeyboard(
   tester,
   layout: _layout,
-  regions: {_pad: region},
+  controls: {_pad: region},
   repeatConfig: repeatConfig,
   enableFocusNavigation: enableFocusNavigation,
   devices: devices,
@@ -109,7 +109,11 @@ void main() {
     testWidgets('the centre stops repeating', (tester) async {
       final harness = await _pump(
         tester,
-        region: const DPadRegion(centerAction: KeyboardAction.enter()),
+        region: const Control(
+          DPadSensor(pressKey: pressId),
+          DirectionBinding.arrows(),
+          KeyboardAction.enter(),
+        ),
         repeatConfig: _fastRepeat,
       );
       final centre = regionCenter(tester, _pad);
@@ -151,13 +155,17 @@ void main() {
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.engineFor(_pad), isNull);
+      expect(harness.engineFor(_pad)!.isSequenceActive, isFalse);
     });
 
     testWidgets('the centre action fires on release inside it', (tester) async {
       final harness = await _pump(
         tester,
-        region: const DPadRegion(centerAction: KeyboardAction.enter()),
+        region: const Control(
+          DPadSensor(pressKey: pressId),
+          DirectionBinding.arrows(),
+          KeyboardAction.enter(),
+        ),
       );
       final centre = regionCenter(tester, _pad);
 
@@ -197,7 +205,11 @@ void main() {
     testWidgets('offers screen reader actions for its parts', (tester) async {
       final harness = await _pump(
         tester,
-        region: const DPadRegion(centerAction: KeyboardAction.enter()),
+        region: const Control(
+          DPadSensor(pressKey: pressId),
+          DirectionBinding.arrows(),
+          KeyboardAction.enter(),
+        ),
         enableFocusNavigation: true,
       );
       final handle = tester.ensureSemantics();
@@ -240,7 +252,10 @@ void main() {
     testWidgets('an 8-way diagonal types two arrows', (tester) async {
       final harness = await _pump(
         tester,
-        region: const DPadRegion(directions: 8),
+        region: const Control(
+          DPadSensor(directions: 8),
+          DirectionBinding.arrows(),
+        ),
       );
       final centre = regionCenter(tester, _pad);
 
@@ -259,13 +274,16 @@ void main() {
     testWidgets('an 8-way diagonal highlights two arrows', (tester) async {
       final harness = await _pump(
         tester,
-        region: const DPadRegion(directions: 8),
+        region: const Control(
+          DPadSensor(directions: 8),
+          DirectionBinding.arrows(),
+        ),
       );
       final centre = regionCenter(tester, _pad);
       final gesture = await tester.startGesture(centre + const Offset(20, -20));
       await tester.pump();
 
-      final engine = harness.controller.regionEngines.engineFor(_pad)!;
+      final engine = harness.controller.sensorEngines.engineFor(_pad)!;
       expect(engine.visuals.directions, {
         RegionDirection.up,
         RegionDirection.right,
@@ -282,7 +300,10 @@ void main() {
       addTearDown(devices.dispose);
       await _pump(
         tester,
-        region: const DPadRegion(directions: 8, output: DPadOutput.hat()),
+        region: const Control(
+          DPadSensor(directions: 8),
+          DirectionBinding.hat(),
+        ),
         devices: devices,
       );
       final centre = regionCenter(tester, _pad);
@@ -329,8 +350,9 @@ void main() {
       final events = recordEvents(devices);
       await _pump(
         tester,
-        region: const DPadRegion(
-          output: DPadOutput.arrows(repeat: ArrowRepeat.pulsed),
+        region: const Control(
+          DPadSensor(),
+          DirectionBinding.arrows(repeat: DirectionRepeat.pulsed),
         ),
         repeatConfig: _fastRepeat,
         devices: devices,
@@ -400,7 +422,11 @@ void main() {
       final events = recordEvents(devices);
       await _pump(
         tester,
-        region: const DPadRegion(centerAction: KeyboardAction.enter()),
+        region: const Control(
+          DPadSensor(pressKey: pressId),
+          DirectionBinding.arrows(),
+          KeyboardAction.enter(),
+        ),
         devices: devices,
       );
 
@@ -412,36 +438,23 @@ void main() {
       ]);
     });
 
-    testWidgets('handOver releases the hat and gives the finger to arrows', (
+    testWidgets('a held finger follows a layer from the hat to the arrows', (
       tester,
     ) async {
       final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
       addTearDown(devices.dispose);
-      const keymap = KeyboardKeymap(
-        name: 'layers',
-        defaultLayerName: 'default',
-        layouts: {'regions': _layout},
-        layers: {
-          'default': KeyboardLayer(
-            name: 'default',
-            layoutId: 'regions',
-            bindings: {},
-            regions: {
-              _pad: DPadRegion(
-                output: DPadOutput.hat(),
-                layerChange: RegionLayerChange.handOver,
-              ),
-            },
-          ),
-          'overlay': KeyboardLayer(
-            name: 'overlay',
-            layoutId: 'regions',
-            bindings: {},
-            regions: {_pad: DPadRegion()},
-          ),
-        },
+      final harness = await pumpRegionKeymap(
+        tester,
+        layeredSensorKeymap(
+          _layout,
+          const {_pad: DPadSensor()},
+          [
+            sensorLayer('default', const {_pad: DirectionBinding.hat()}),
+            sensorLayer('overlay', const {_pad: DirectionBinding.arrows()}),
+          ],
+        ),
+        devices: devices,
       );
-      final harness = await pumpRegionKeymap(tester, keymap, devices: devices);
       final centre = regionCenter(tester, _pad);
       final gesture = await tester.startGesture(centre + const Offset(20, 0));
       await tester.pump();
@@ -449,9 +462,14 @@ void main() {
 
       harness.controller.toggleLayer('overlay');
       await tester.pumpAndSettle();
+      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.right);
+      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+
+      await gesture.moveTo(centre - const Offset(20, 0));
+      await tester.pumpAndSettle();
       expect(devices.gamepad!.state.value.hat, HatSwitchPosition.neutral);
       expect(devices.keyboard.state.value.heldKeys, [
-        PhysicalKeyboardKey.arrowRight,
+        PhysicalKeyboardKey.arrowLeft,
       ]);
 
       await gesture.up();

@@ -23,7 +23,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester, {
-  TriggerRegion region = const TriggerRegion(),
+  Control region = const Control(TriggerSensor(), MotionBinding.leftTrigger()),
   EmulatedGamepadConfig gamepad = const EmulatedGamepadConfig(),
   KeyboardFeedback feedback = KeyboardFeedback.none,
 }) async {
@@ -32,7 +32,7 @@ Future<_Harness> _pump(
   final harness = await pumpRegionKeyboard(
     tester,
     layout: _layout,
-    regions: {_pad: region},
+    controls: {_pad: region},
     devices: devices,
     feedback: feedback,
   );
@@ -89,9 +89,9 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const TriggerRegion(
-          target: TriggerTarget.right(),
-          axis: Axis.horizontal,
+        region: const Control(
+          TriggerSensor(axis: Axis.horizontal),
+          MotionBinding.rightTrigger(),
         ),
       );
       final rect = tester.getRect(regionBox(_pad));
@@ -116,7 +116,10 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const TriggerRegion(isSelfCentering: false),
+        region: const Control(
+          TriggerSensor(isSelfCentering: false),
+          MotionBinding.leftTrigger(),
+        ),
       );
       final rect = tester.getRect(regionBox(_pad));
       final gesture = await tester.startGesture(rect.center);
@@ -133,7 +136,10 @@ void main() {
     testWidgets('pressure is used only when the range is real', (tester) async {
       final harness = await _pump(
         tester,
-        region: const TriggerRegion(usesPressure: true),
+        region: const Control(
+          TriggerSensor(usesPressure: true),
+          MotionBinding.leftTrigger(),
+        ),
       );
       final rect = tester.getRect(regionBox(_pad));
       const pointer = 9;
@@ -180,7 +186,10 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const TriggerRegion(usesPressure: true),
+        region: const Control(
+          TriggerSensor(usesPressure: true),
+          MotionBinding.leftTrigger(),
+        ),
       );
       final rect = tester.getRect(regionBox(_pad));
 
@@ -202,9 +211,10 @@ void main() {
         'with hysteresis', (tester) async {
       final harness = await _pump(
         tester,
-        region: const TriggerRegion(
-          digitalThreshold: 0.5,
-          digitalButton: GamepadButton.south,
+        region: const Control(
+          TriggerSensor(pressThreshold: 0.5, pressKey: pressId),
+          MotionBinding.leftTrigger(),
+          KeyboardAction.gamepadButton(GamepadButton.south),
         ),
       );
       final rect = tester.getRect(regionBox(_pad));
@@ -247,9 +257,9 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const TriggerRegion(
-          target: TriggerTarget.axis(AuxiliaryAxis.throttle),
-          isSelfCentering: false,
+        region: const Control(
+          TriggerSensor(isSelfCentering: false),
+          MotionBinding.axis(AuxiliaryAxis.throttle),
         ),
         gamepad: const EmulatedGamepadConfig(
           auxiliaryAxes: {
@@ -276,7 +286,10 @@ void main() {
     testWidgets('a screen reader gets the value and steps it', (tester) async {
       final harness = await _pump(
         tester,
-        region: const TriggerRegion(isSelfCentering: false),
+        region: const Control(
+          TriggerSensor(isSelfCentering: false),
+          MotionBinding.leftTrigger(),
+        ),
       );
       final handle = tester.ensureSemantics();
       var node = _semantics(tester);
@@ -295,47 +308,43 @@ void main() {
       handle.dispose();
     });
 
-    testWidgets('handOver zeros the old trigger and takes the finger', (
+    testWidgets('a held trigger keeps its axis when the layer changes', (
       tester,
     ) async {
       final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
       addTearDown(devices.dispose);
-      const keymap = KeyboardKeymap(
-        name: 'layers',
-        defaultLayerName: 'default',
-        layouts: {'regions': _layout},
-        layers: {
-          'default': KeyboardLayer(
-            name: 'default',
-            layoutId: 'regions',
-            bindings: {},
-            regions: {
-              _pad: TriggerRegion(layerChange: RegionLayerChange.handOver),
-            },
-          ),
-          'overlay': KeyboardLayer(
-            name: 'overlay',
-            layoutId: 'regions',
-            bindings: {},
-            regions: {_pad: TriggerRegion(target: TriggerTarget.right())},
-          ),
-        },
+      final harness = await pumpRegionKeymap(
+        tester,
+        layeredSensorKeymap(
+          _layout,
+          const {_pad: TriggerSensor()},
+          [
+            sensorLayer('default', const {_pad: MotionBinding.leftTrigger()}),
+            sensorLayer('overlay', const {_pad: MotionBinding.rightTrigger()}),
+          ],
+        ),
+        devices: devices,
       );
-      final harness = await pumpRegionKeymap(tester, keymap, devices: devices);
       final rect = tester.getRect(regionBox(_pad));
-      final gesture = await tester.startGesture(rect.center);
-      await tester.pump();
-      await gesture.moveTo(
-        Offset(rect.center.dx, rect.top + rect.height * 0.4),
-      );
+      final position = Offset(rect.center.dx, rect.top + rect.height * 0.4);
+      var gesture = await tester.startGesture(rect.center);
+      await gesture.moveTo(position);
       await tester.pump();
       expect(devices.gamepad!.state.value.leftTrigger, closeTo(0.6, 1e-9));
 
       harness.controller.toggleLayer('overlay');
       await tester.pumpAndSettle();
+      expect(devices.gamepad!.state.value.leftTrigger, closeTo(0.6, 1e-9));
+      expect(devices.gamepad!.state.value.rightTrigger, 0);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(devices.gamepad!.state.value.leftTrigger, 0);
+
+      gesture = await tester.startGesture(rect.center);
+      await gesture.moveTo(position);
+      await tester.pump();
       expect(devices.gamepad!.state.value.leftTrigger, 0);
       expect(devices.gamepad!.state.value.rightTrigger, closeTo(0.6, 1e-9));
-
       await gesture.up();
       await tester.pumpAndSettle();
     });

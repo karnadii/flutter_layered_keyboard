@@ -2,7 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/gestures/region_engines/pointing_stick_engine.dart';
+import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/pointing_stick_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/device_harness.dart';
@@ -30,7 +30,7 @@ const _layoutWithMiddle = KeyboardLayout(
   ]),
 );
 
-const _mouseRegion = PointingStickRegion(output: PointingStickOutput.mouse());
+const _mouseRegion = Control(PointingStickSensor(), MotionBinding.mouse());
 
 const _overlayKey = ValueKey('pointing-stick-overlay');
 
@@ -51,7 +51,7 @@ class _StickHarness {
   LayeredKeyboardController get controller => keyboard.controller;
 
   PointingStickEngine get engine =>
-      controller.regionEngines.engineFor(_pad)! as PointingStickEngine;
+      controller.sensorEngines.engineFor(_pad)! as PointingStickEngine;
 
   List<MouseMotionEvent> get motions =>
       events.whereType<MouseMotionEvent>().toList();
@@ -74,7 +74,10 @@ class _StickHarness {
 
 Future<_StickHarness> _pump(
   WidgetTester tester, {
-  PointingStickRegion region = const PointingStickRegion(),
+  Control region = const Control(
+    PointingStickSensor(),
+    DirectionBinding.arrows(),
+  ),
   bool withDevices = false,
   EmulatedMouseConfig? mouse = const EmulatedMouseConfig(
     hasHorizontalWheel: true,
@@ -106,7 +109,7 @@ Future<_StickHarness> _pump(
       : await pumpRegionKeyboard(
           tester,
           layout: layout,
-          regions: {_pad: region},
+          controls: {_pad: region},
           bindings: bindings,
           devices: devices,
           output: output,
@@ -161,8 +164,9 @@ void main() {
     testWidgets('8-way sends both arrows of a diagonal', (tester) async {
       final harness = await _pump(
         tester,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.arrows(directions: 8),
+        region: const Control(
+          PointingStickSensor(directions: 8),
+          DirectionBinding.arrows(),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -186,13 +190,14 @@ void main() {
     testWidgets('repeats faster the further the finger is', (tester) async {
       final harness = await _pump(
         tester,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.arrows(
-            slowInterval: Duration(milliseconds: 1000),
-            fastInterval: Duration(milliseconds: 100),
-            slowDistance: 0,
-            fastDistance: 100,
+        region: const Control(
+          PointingStickSensor(
+            slowRepeatInterval: Duration(milliseconds: 1000),
+            fastRepeatInterval: Duration(milliseconds: 100),
+            slowRepeatDistance: 0,
+            fastRepeatDistance: 100,
           ),
+          DirectionBinding.arrows(),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -235,13 +240,14 @@ void main() {
         final harness = await _pump(
           tester,
           width: width,
-          region: const PointingStickRegion(
-            output: PointingStickOutput.arrows(
-              slowDistance: 0,
-              fastDistance: 100,
-              slowInterval: Duration(seconds: 1),
-              fastInterval: Duration(milliseconds: 100),
+          region: const Control(
+            PointingStickSensor(
+              slowRepeatDistance: 0,
+              fastRepeatDistance: 100,
+              slowRepeatInterval: Duration(seconds: 1),
+              fastRepeatInterval: Duration(milliseconds: 100),
             ),
+            DirectionBinding.arrows(),
           ),
         );
         final centre = regionCenter(tester, _pad);
@@ -308,7 +314,10 @@ void main() {
       expect(harness.engine.hasContacts, isTrue);
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.controller.regionEngines.engineFor(_pad), isNull);
+      expect(
+        harness.controller.sensorEngines.engineFor(_pad)!.isSequenceActive,
+        isFalse,
+      );
       expect(harness.controller.shouldDim, isFalse);
     });
 
@@ -316,18 +325,12 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
-          name: 'regions',
-          defaultLayerName: 'default',
-          layouts: {'regions': _layout},
-          layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              layoutId: 'regions',
-              bindings: {},
-              regions: {_pad: PointingStickRegion()},
-            ),
-          },
+        keymap: layeredSensorKeymap(
+          _layout,
+          const {_pad: PointingStickSensor()},
+          [
+            sensorLayer('default', const {_pad: DirectionBinding.arrows()}),
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -347,14 +350,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.shouldDim, isFalse);
       expect(
-        controller.regionEngines.engineFor(_pad)?.hasContacts ?? false,
+        controller.sensorEngines.engineFor(_pad)?.hasContacts ?? false,
         isFalse,
       );
 
       await gesture.up();
       await tester.pumpAndSettle();
       expect(
-        controller.regionEngines.engineFor(_pad)?.hasContacts ?? false,
+        controller.sensorEngines.engineFor(_pad)?.hasContacts ?? false,
         isFalse,
       );
     });
@@ -400,7 +403,10 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const PointingStickRegion(semanticLabel: 'Stick'),
+        region: const Control(
+          PointingStickSensor(semanticLabel: 'Stick'),
+          DirectionBinding.arrows(),
+        ),
       );
       final handle = tester.ensureSemantics();
       final semantics = find.descendant(
@@ -470,8 +476,9 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.arrows(repeat: ArrowRepeat.hold),
+        region: const Control(
+          PointingStickSensor(),
+          DirectionBinding.arrows(repeat: DirectionRepeat.hold),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -499,8 +506,9 @@ void main() {
         tester,
         withDevices: true,
         output: KeyboardOutput.textInput,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.arrows(repeat: ArrowRepeat.hold),
+        region: const Control(
+          PointingStickSensor(),
+          DirectionBinding.arrows(repeat: DirectionRepeat.hold),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -525,14 +533,14 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.arrows(
-            repeat: ArrowRepeat.pulsed,
-            slowDistance: 0,
-            fastDistance: 100,
-            slowInterval: Duration(milliseconds: 100),
-            fastInterval: Duration(milliseconds: 10),
+        region: const Control(
+          PointingStickSensor(
+            slowRepeatDistance: 0,
+            fastRepeatDistance: 100,
+            slowRepeatInterval: Duration(milliseconds: 100),
+            fastRepeatInterval: Duration(milliseconds: 10),
           ),
+          DirectionBinding.arrows(repeat: DirectionRepeat.pulsed),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -631,8 +639,9 @@ void main() {
         final harness = await _pump(
           tester,
           withDevices: true,
-          region: PointingStickRegion(
-            output: PointingStickOutput.mouse(negativeInertia: inertia),
+          region: Control(
+            PointingStickSensor(negativeInertia: inertia),
+            const MotionBinding.mouse(),
           ),
         );
         final centre = regionCenter(tester, _pad);
@@ -659,8 +668,10 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.mouse(enablePressToSelect: true),
+        region: const Control(
+          PointingStickSensor(pressKey: pressId),
+          MotionBinding.mouse(),
+          KeyboardAction.mouseButton(MouseButton.left),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -685,8 +696,10 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.mouse(enablePressToSelect: true),
+        region: const Control(
+          PointingStickSensor(pressKey: pressId),
+          MotionBinding.mouse(),
+          KeyboardAction.mouseButton(MouseButton.left),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -801,8 +814,15 @@ void main() {
               name: 'default',
               layoutId: 'regions',
               bindings: {KeyId(_middleKey): _middleBinding},
-              regions: {'arrows': PointingStickRegion(), _pad: _mouseRegion},
+              sensorBindings: {
+                'arrows': DirectionBinding.arrows(),
+                _pad: MotionBinding.mouse(),
+              },
             ),
+          },
+          sensors: {
+            'arrows': PointingStickSensor(),
+            _pad: PointingStickSensor(),
           },
         ),
       );
@@ -851,10 +871,9 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.mouse(
-            middleButton: MiddleButtonScrolling.byHost,
-          ),
+        region: const Control(
+          PointingStickSensor(middleButton: MiddleButtonScrolling.byHost),
+          MotionBinding.mouse(),
         ),
         layout: _layoutWithMiddle,
         bindings: const {KeyId(_middleKey): _middleBinding},
@@ -873,7 +892,7 @@ void main() {
     });
 
     testWidgets(
-      'a layer change between middle press and release holds nothing',
+      'a middle press still clicks when the layer changes before its release',
       (tester) async {
         final harness = await _pump(
           tester,
@@ -885,10 +904,15 @@ void main() {
         final middle = await _down(tester, tester.getCenter(find.text('M')));
         harness.controller.switchLayer('plain');
         await tester.pumpAndSettle();
+        expect(harness.buttons, isEmpty);
         await middle.up();
         await tester.pump();
+        await harness.advance(tester, const Duration(milliseconds: 50));
 
-        expect(harness.buttons, isEmpty);
+        expect(harness.buttons, const [
+          EmulatedMouseButtonEvent(MouseButton.middle, isPressed: true),
+          EmulatedMouseButtonEvent(MouseButton.middle, isPressed: false),
+        ]);
         expect(harness.devices!.mouse!.state.value.buttons, isEmpty);
       },
     );
@@ -964,14 +988,13 @@ void main() {
   });
 
   group('pointing stick layer changes', () {
-    testWidgets('keepUntilLift keeps the held arrow until the lift', (
-      tester,
-    ) async {
+    testWidgets('a held arrow stays until the lift', (tester) async {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const PointingStickRegion(
-          output: PointingStickOutput.arrows(repeat: ArrowRepeat.hold),
+        region: const Control(
+          PointingStickSensor(),
+          DirectionBinding.arrows(repeat: DirectionRepeat.hold),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -985,7 +1008,7 @@ void main() {
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
-      expect(harness.controller.regionEngines.engineFor(_pad), same(engine));
+      expect(harness.controller.sensorEngines.engineFor(_pad), same(engine));
       expect(harness.devices!.keyboard.state.value.heldKeys, [
         PhysicalKeyboardKey.arrowRight,
       ]);
@@ -993,56 +1016,45 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(harness.devices!.keyboard.state.value.heldKeys, isEmpty);
-      expect(harness.controller.regionEngines.engineFor(_pad), isNull);
+      expect(
+        harness.controller.sensorEngines.engineFor(_pad)!.isSequenceActive,
+        isFalse,
+      );
     });
 
-    testWidgets('handOver ends the old engine and starts the new one', (
+    testWidgets('the next touch moves the mouse on a layer that binds it', (
       tester,
     ) async {
-      const keymap = KeyboardKeymap(
-        name: 'handover',
-        defaultLayerName: 'base',
-        layouts: {'regions': _layout},
-        layers: {
-          'base': KeyboardLayer(
-            name: 'base',
-            layoutId: 'regions',
-            bindings: {},
-            regions: {
-              _pad: PointingStickRegion(
-                output: PointingStickOutput.arrows(repeat: ArrowRepeat.hold),
-                layerChange: RegionLayerChange.handOver,
-              ),
-            },
-          ),
-          'other': KeyboardLayer(
-            name: 'other',
-            layoutId: 'regions',
-            bindings: {},
-            regions: {
-              _pad: PointingStickRegion(output: PointingStickOutput.mouse()),
-            },
-          ),
-        },
+      final keymap = layeredSensorKeymap(
+        _layout,
+        const {_pad: PointingStickSensor()},
+        [
+          sensorLayer('base', const {
+            _pad: DirectionBinding.arrows(repeat: DirectionRepeat.hold),
+          }),
+          sensorLayer('other', const {_pad: MotionBinding.mouse()}),
+        ],
       );
       final harness = await _pump(tester, keymap: keymap, withDevices: true);
       final centre = regionCenter(tester, _pad);
-      final gesture = await _down(tester, centre);
+      var gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(40, 0));
       await tester.pump();
-      final before = harness.engine;
-      expect(harness.devices!.keyboard.state.value.heldKeys, [
-        PhysicalKeyboardKey.arrowRight,
-      ]);
 
       harness.controller.switchLayer('other');
       await tester.pumpAndSettle();
-      final after = harness.engine;
-      expect(after, isNot(same(before)));
-      expect(after.region, isA<PointingStickRegion>());
-      expect(after.hasContacts, isTrue);
+      expect(harness.devices!.keyboard.state.value.heldKeys, [
+        PhysicalKeyboardKey.arrowRight,
+      ]);
+      await gesture.up();
+      await tester.pumpAndSettle();
       expect(harness.devices!.keyboard.state.value.heldKeys, isEmpty);
 
+      gesture = await _down(tester, centre);
+      await gesture.moveTo(centre + const Offset(20, 0));
+      await tester.pump();
+      await harness.advance(tester, const Duration(milliseconds: 8));
+      expect(harness.motions, isNotEmpty);
       await gesture.up();
       await tester.pumpAndSettle();
     });

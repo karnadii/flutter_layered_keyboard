@@ -40,7 +40,8 @@ and look at the new images before committing them.
   not export is private to the package.
 - `lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
   `KeyBinding`, `KeyId`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
-  `ConditionalLayer`), `LayeredKeyboardEvent` and `RegionEvent`.
+  `ConditionalLayer`), the sensors (`KeyboardSensor`) with what layers make them
+  do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`.
 - `lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events) and `TextInputHandler` (events to text).
 - `lib/src/composer/`: `InputComposer`, the pipeline from key events to a
@@ -55,8 +56,8 @@ and look at the new images before committing them.
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
   layout, scope, toolbar and modifier bar.
 - `lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
-  `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver, rows-to-layout conversion and
-  the geometry cache.
+  `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver,
+  rows-to-layout conversion and the geometry cache.
 - `lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target, turns key
   events into edits on the focused client, and handles back.
@@ -64,7 +65,9 @@ and look at the new images before committing them.
   overlay manager and `LayeredKeyboardHost`.
 - `lib/src/gestures/`: the key press owner and session, which bind pointers to
   keys across layer and layout changes, key repeat, spacebar trackpad and
-  Backspace swipe state, free of widgets and side effects.
+  Backspace swipe state, free of widgets and side effects. `sensor_engines/`
+  has the behaviour of each sensor (`SensorEngine`) and their host, which the
+  controller owns.
 - `lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
 - `lib/src/feedback/`: `KeyboardFeedback` and the haptic default.
 - `lib/src/keymaps/`: built-in keymaps.
@@ -85,6 +88,11 @@ and look at the new images before committing them.
 - A hint or caption never moves or resizes the label.
 - A floating region cuts the keycaps around it. It never moves a key or its
   touch area.
+- A keymap's sensors are hardware, the same on every layer. What one does is in
+  the layers' `sensorBindings`, and an engine asks for it at each step, never
+  once at the start. `SensorEngine.canSwitch` says what a held touch may follow.
+- A sensor's press goes through `SensorKeyPress` and the controller like a key,
+  so every key action works there.
 - The keyboard never takes focus from the text field while typing.
 - `LayeredKeyboardInput` edits text only through the focused `TextInputClient`,
   never a `TextEditingController`, so formatters and callbacks run.

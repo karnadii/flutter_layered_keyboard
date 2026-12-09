@@ -13,13 +13,13 @@ import '../../devices/engines/scroll_coasting.dart';
 import '../../devices/engines/swipe_detector.dart';
 import '../../devices/engines/wheel_detents.dart';
 import '../../feedback/keyboard_feedback.dart';
-import '../../models/key_binding.dart';
 import '../../models/keyboard_action.dart';
-import '../../models/keyboard_region.dart';
-import '../../models/region_event.dart';
-import '../../models/touchpad_gestures.dart';
+import '../../models/keyboard_sensor.dart';
+import '../../models/sensor_binding.dart';
+import '../../models/sensor_event.dart';
+import '../../models/touchpad_options.dart';
 import 'region_contact.dart';
-import 'region_engine.dart';
+import 'sensor_engine.dart';
 
 /// One finger on the touchpad.
 class _Finger {
@@ -44,23 +44,24 @@ class _Finger {
   Offset get travel => position - downPosition;
 }
 
-/// A touchpad in mouse, scroll or multi-touch mode.
+/// A touchpad that moves the pointer, scrolls or forwards its fingers.
 ///
-/// Mouse mode moves the pointer and scrolls with two fingers. Scroll mode
-/// scrolls with any finger count. Multi-touch mode forwards every finger to
-/// the emulated touchpad. Taps, swipes and the clickpad zone are recognised
-/// from the contacts, and every button it presses is released again on lift,
-/// cancel, a forced end, disposal or an app pause.
+/// What one finger does is up to the binding, and two fingers scroll. With
+/// [TouchpadMotion.multiTouch] every finger goes to the emulated touchpad
+/// instead. Taps, swipes and the clickpad zone are recognised from the
+/// contacts, and every button it presses is released again on lift, cancel, a
+/// forced end, disposal or an app pause.
 ///
-/// In mouse mode several fingers do one thing at a time. What they do is
-/// decided from their first motion and kept until one lifts; the rest of the
-/// touch then does nothing until another finger lands.
-final class TouchpadEngine extends RegionEngine {
-  /// Creates a touchpad engine for [region].
+/// Several fingers do one thing at a time. What they do is decided from their
+/// first motion and kept until one lifts; the rest of the touch then does
+/// nothing until another finger lands. The action is the one of the layer that
+/// is active when it runs.
+final class TouchpadEngine extends SensorEngine {
+  /// Creates a touchpad engine for [sensor].
   TouchpadEngine({
-    required super.regionId,
+    required super.sensorId,
     required super.controller,
-    required TouchpadRegion super.region,
+    required TouchpadSensor super.sensor,
   });
 
   static const Duration _coastTick = Duration(milliseconds: 16);
@@ -101,6 +102,9 @@ final class TouchpadEngine extends RegionEngine {
   bool _isThreeFingerDragging = false;
   bool _isZoomKeyHeld = false;
 
+  /// How the pinch that is going on zooms.
+  TouchpadZoom _zoomKind = const TouchpadZoom.none();
+
   /// The scale and turn up to which the output was sent.
   double _sentScale = 1;
   double _sentRotation = 0;
@@ -139,42 +143,53 @@ final class TouchpadEngine extends RegionEngine {
   MouseButton? _clickButton;
   bool _clickUsesTouchpadButton = false;
 
-  TouchpadRegion get _region => switch (region) {
-    TouchpadRegion region => region,
-    _ => const TouchpadRegion(),
+  TouchpadSensor get _sensor => sensor as TouchpadSensor;
+
+  static const TouchpadBinding _inert = TouchpadBinding(
+    motion: TouchpadMotion.none,
+    speed: 1,
+    tapButtons: TouchpadTapButtons.none,
+    zoom: TouchpadZoom.none(),
+  );
+
+  static TouchpadBinding _complete(SensorBinding? binding) => switch (binding) {
+    TouchpadBinding() => binding.over(TouchpadBinding.standard),
+    _ => _inert,
   };
 
-  TouchpadMode get _mode => _region.mode;
+  SensorBinding? _completedFrom;
+  TouchpadBinding _completed = _inert;
 
-  MouseTouchpadMode? get _mouseMode => switch (_mode) {
-    MouseTouchpadMode mode => mode,
-    _ => null,
-  };
+  /// What the touchpad does now, with no part left open.
+  TouchpadBinding get _binding {
+    final binding = this.binding;
+    if (!identical(binding, _completedFrom)) {
+      _completedFrom = binding;
+      _completed = _complete(binding);
+    }
+    return _completed;
+  }
 
-  TouchpadGestures get _gestures =>
-      _mouseMode?.gestures ?? TouchpadGestures.none;
+  // The host recognises multi-touch gestures from whole touches, so those
+  // neither begin nor end halfway.
+  @override
+  bool canSwitch(SensorBinding? from, SensorBinding? to) =>
+      _complete(from).motion != TouchpadMotion.multiTouch &&
+      _complete(to).motion != TouchpadMotion.multiTouch;
 
-  TouchpadScrolling get _scrolling => switch (_mode) {
-    MouseTouchpadMode(:final scrolling) => scrolling,
-    ScrollTouchpadMode(:final scrolling) => scrolling,
-    MultiTouchTouchpadMode() => const TouchpadScrolling(),
-  };
+  TouchpadScrolling get _scrolling => _sensor.scrolling;
 
-  TouchpadTapButtons get _tapButtons => switch (_mode) {
-    MouseTouchpadMode(:final tapButtons) => tapButtons,
-    ScrollTouchpadMode(:final tapButtons) => tapButtons,
-    MultiTouchTouchpadMode() => TouchpadTapButtons.none,
-  };
+  Duration get _tapTimeout => _sensor.tapTimeout;
 
-  Duration get _tapTimeout =>
-      _mouseMode?.tapTimeout ?? const Duration(milliseconds: 180);
+  Duration get _landingGrace => _sensor.landingGrace;
 
-  Duration get _landingGrace =>
-      _mouseMode?.landingGrace ?? const Duration(milliseconds: 35);
+  double get _tapSlop => _sensor.tapSlop;
 
-  double get _tapSlop => _mouseMode?.tapSlop ?? 18;
+  bool get _isMultiTouch => _binding.motion == TouchpadMotion.multiTouch;
 
-  bool get _isMultiTouch => _mode is MultiTouchTouchpadMode;
+  /// Whether [action] does something. A no-op only hides a lower layer's.
+  static bool _isSet(KeyboardAction? action) =>
+      action != null && action is! NoopAction;
 
   bool get _hasFingerInClickpadZone =>
       _fingers.values.any((finger) => finger.isInZone);
@@ -290,26 +305,6 @@ final class TouchpadEngine extends RegionEngine {
         finger.travel.distance > _tapSlop) {
       _isTapCandidate = false;
     }
-    switch (_mode) {
-      case MouseTouchpadMode():
-        _handleMouseMove(contact, finger, previous);
-      case ScrollTouchpadMode():
-        _scrollBy(
-          contact.delta / _fingers.length.toDouble(),
-          contact.timeStamp,
-        );
-      case MultiTouchTouchpadMode():
-        break;
-    }
-  }
-
-  void _handleMouseMove(
-    RegionContact contact,
-    _Finger finger,
-    RegionContact previous,
-  ) {
-    final mouseMode = _mouseMode;
-    if (mouseMode == null) return;
     if (finger.isResting) return;
     final count = _gestureFingerCount;
     if (count >= 2) {
@@ -317,8 +312,8 @@ final class TouchpadEngine extends RegionEngine {
       if (_isGestureSpent) return;
       if (count == 2) {
         _handleTwoFingers(contact);
-      } else if (count == 3 && mouseMode.enableThreeFingerDrag) {
-        _dragWithThreeFingers(contact, previous, mouseMode);
+      } else if (count == 3 && _sensor.enableThreeFingerDrag) {
+        _dragWithThreeFingers(contact, previous);
       } else {
         _handleManyFingers(contact, count);
       }
@@ -331,21 +326,32 @@ final class TouchpadEngine extends RegionEngine {
       _scrollEdge(contact.delta, edgeAxis);
       return;
     }
+    switch (_binding.motion) {
+      case TouchpadMotion.scroll:
+        _scrollBy(contact.delta, contact.timeStamp);
+      case TouchpadMotion.pointer:
+        _movePointer(contact, finger, previous);
+      case TouchpadMotion.none || TouchpadMotion.multiTouch || null:
+        break;
+    }
+  }
+
+  void _movePointer(
+    RegionContact contact,
+    _Finger finger,
+    RegionContact previous,
+  ) {
     if (_isTapCandidate && finger.travel.distance <= _tapSlop) return;
-    final delta = _pointerDelta(contact, previous, mouseMode);
+    final delta = _pointerDelta(contact, previous);
     if (_isDragPending && finger.travel.distance > _tapSlop) {
       _isDragging = true;
     }
     controller.deviceSource?.moveMouse(delta.dx, delta.dy);
   }
 
-  Offset _pointerDelta(
-    RegionContact contact,
-    RegionContact previous,
-    MouseTouchpadMode mouseMode,
-  ) {
-    var delta = contact.delta * mouseMode.sensitivity;
-    final acceleration = mouseMode.acceleration;
+  Offset _pointerDelta(RegionContact contact, RegionContact previous) {
+    var delta = contact.delta * _sensor.sensitivity * (_binding.speed ?? 1);
+    final acceleration = _sensor.acceleration;
     if (acceleration != null) {
       final elapsed = contact.timeStamp - previous.timeStamp;
       final seconds = math.max(
@@ -434,27 +440,25 @@ final class TouchpadEngine extends RegionEngine {
     if (travel.x.abs() <= travel.y.abs()) return false;
     final edge = rect.width * (1 - _edgeSwipeWidth);
     _isEdgeSwipe =
-        _gestures.rightEdgeSwipe != null &&
+        _isSet(_binding.rightEdgeSwipe) &&
         travel.x < 0 &&
         _transformPointers.any(
           (pointer) => (_fingers[pointer]?.downPosition.dx ?? 0) >= edge,
         );
-    final swipes = _mouseMode?.swipes ?? SwipeShortcuts.none;
     return _isEdgeSwipe ||
-        swipes.twoFingerLeft != null ||
-        swipes.twoFingerRight != null;
+        _isSet(_binding.twoFingerLeft) ||
+        _isSet(_binding.twoFingerRight);
   }
 
   void _swipeWithTwoFingers() {
     final travel = _transform.travel.x;
     if (_hasGestureActed || travel.abs() < _actionTravel) return;
     _hasGestureActed = true;
-    final swipes = _mouseMode?.swipes ?? SwipeShortcuts.none;
     if (_isEdgeSwipe) {
-      if (travel < 0) _run(_gestures.rightEdgeSwipe);
+      if (travel < 0) _run(_binding.rightEdgeSwipe);
       return;
     }
-    _run(travel < 0 ? swipes.twoFingerLeft : swipes.twoFingerRight);
+    _run(travel < 0 ? _binding.twoFingerLeft : _binding.twoFingerRight);
   }
 
   void _handleManyFingers(RegionContact contact, int count) {
@@ -483,14 +487,10 @@ final class TouchpadEngine extends RegionEngine {
     final spread = _transform.spread;
     if (_hasGestureActed || spread.abs() < _actionTravel) return;
     _hasGestureActed = true;
-    _run(spread < 0 ? _gestures.fourFingerPinch : _gestures.fourFingerSpread);
+    _run(spread < 0 ? _binding.fourFingerPinch : _binding.fourFingerSpread);
   }
 
-  void _dragWithThreeFingers(
-    RegionContact contact,
-    RegionContact previous,
-    MouseTouchpadMode mouseMode,
-  ) {
+  void _dragWithThreeFingers(RegionContact contact, RegionContact previous) {
     if (!_isThreeFingerDragging) {
       final travel = _transform.travel;
       if (Offset(travel.x, travel.y).distance <= _tapSlop) return;
@@ -498,7 +498,7 @@ final class TouchpadEngine extends RegionEngine {
       _isTapCandidate = false;
       _pressHeldButton(MouseButton.left);
     }
-    final delta = _pointerDelta(contact, previous, mouseMode) / 3;
+    final delta = _pointerDelta(contact, previous) / 3;
     controller.deviceSource?.moveMouse(delta.dx, delta.dy);
   }
 
@@ -520,9 +520,9 @@ final class TouchpadEngine extends RegionEngine {
     final gesture = _gesture;
     if (gesture == null) return;
     final travel = _transform.travel;
-    controller.emitRegionEvent(
+    controller.emitSensorEvent(
       TouchpadGestureEvent(
-        regionId,
+        sensorId,
         kind: gesture,
         phase: phase,
         fingers: _gestureFingers,
@@ -556,14 +556,13 @@ final class TouchpadEngine extends RegionEngine {
   }
 
   void _run(KeyboardAction? action) {
-    if (action == null) return;
-    controller.tapKeyForOutput(
-      KeyBinding(action: action, label: action.defaultLabel),
-    );
+    if (action != null) runAction(action);
   }
 
   void _startZoom() {
-    if (_gestures.zoom is! ControlWheelTouchpadZoom) return;
+    // A pinch zooms the way it began, also when the layer changes.
+    _zoomKind = _binding.zoom ?? const TouchpadZoom.none();
+    if (_zoomKind is! ControlWheelTouchpadZoom) return;
     controller.deviceSource?.pressKey(PhysicalKeyboardKey.controlLeft);
     _isZoomKeyHeld = true;
   }
@@ -577,7 +576,7 @@ final class TouchpadEngine extends RegionEngine {
   void _zoom() {
     final scale = _transform.scale;
     if (scale <= 0) return;
-    switch (_gestures.zoom) {
+    switch (_zoomKind) {
       case ControlWheelTouchpadZoom(:final detentsPerDoubling):
         final doublings = math.log(scale / _sentScale) / math.ln2;
         _sentScale = scale;
@@ -594,21 +593,21 @@ final class TouchpadEngine extends RegionEngine {
           _sentScale /= scaleStep;
           _run(zoomOut);
         }
-      case null:
+      case NoTouchpadZoom():
         break;
     }
   }
 
   void _rotate() {
     final rotation = _transform.rotation;
-    final step = _gestures.rotationStep * math.pi / 180;
+    final step = _sensor.rotationStep * math.pi / 180;
     while (rotation >= _sentRotation + step) {
       _sentRotation += step;
-      _run(_gestures.rotateClockwise);
+      _run(_binding.rotateClockwise);
     }
     while (rotation <= _sentRotation - step) {
       _sentRotation -= step;
-      _run(_gestures.rotateCounterclockwise);
+      _run(_binding.rotateCounterclockwise);
     }
   }
 
@@ -627,9 +626,9 @@ final class TouchpadEngine extends RegionEngine {
     var delta = meanDelta;
     if (!_hasScrollStarted) {
       // A tap's jitter must not scroll, but once the travel passes the slop
-      // the whole travel counts, so no detents are lost. In mouse mode the
-      // fingers first have to show that they do not pinch.
-      final isScroll = _mouseMode != null
+      // the whole travel counts, so no detents are lost. Two fingers first
+      // have to show that they do not pinch.
+      final isScroll = _gestureFingerCount >= 2
           ? _motion == TwoFingerMotion.scroll
           : _scrollTravel.distance > _tapSlop;
       if (!isScroll) return;
@@ -689,20 +688,20 @@ final class TouchpadEngine extends RegionEngine {
   }
 
   KeyboardAction? _actionForSwipe(int fingers, SwipeDirection direction) {
-    final swipes = _mouseMode?.swipes ?? SwipeShortcuts.none;
+    final binding = _binding;
     if (fingers >= 4) {
       return switch (direction) {
-        SwipeDirection.up => swipes.fourFingerUp,
-        SwipeDirection.down => swipes.fourFingerDown,
-        SwipeDirection.left => swipes.fourFingerLeft,
-        SwipeDirection.right => swipes.fourFingerRight,
+        SwipeDirection.up => binding.fourFingerUp,
+        SwipeDirection.down => binding.fourFingerDown,
+        SwipeDirection.left => binding.fourFingerLeft,
+        SwipeDirection.right => binding.fourFingerRight,
       };
     }
     return switch (direction) {
-      SwipeDirection.up => swipes.threeFingerUp,
-      SwipeDirection.down => swipes.threeFingerDown,
-      SwipeDirection.left => swipes.threeFingerLeft,
-      SwipeDirection.right => swipes.threeFingerRight,
+      SwipeDirection.up => binding.threeFingerUp,
+      SwipeDirection.down => binding.threeFingerDown,
+      SwipeDirection.left => binding.threeFingerLeft,
+      SwipeDirection.right => binding.threeFingerRight,
     };
   }
 
@@ -777,13 +776,13 @@ final class TouchpadEngine extends RegionEngine {
       return;
     }
     if (fingers == 4) {
-      _run(_gestures.fourFingerTap);
+      _run(_binding.fourFingerTap);
       return;
     }
-    if (fingers == 2 && _mouseMode != null && _isDoubleTap()) return;
-    final button = _tapButtons.buttonFor(fingers);
+    if (fingers == 2 && _isDoubleTap()) return;
+    final button = _binding.tapButtons?.buttonFor(fingers);
     if (button == null) return;
-    if (fingers == 2 && _gestures.twoFingerDoubleTap != null) {
+    if (fingers == 2 && _isSet(_binding.twoFingerDoubleTap)) {
       _twoFingerTapTimer = _schedule(_doubleTapTimeout, () {
         _twoFingerTapTimer = null;
         _pressHeldButton(button);
@@ -791,7 +790,7 @@ final class TouchpadEngine extends RegionEngine {
       });
       return;
     }
-    if (fingers == 1 && (_mouseMode?.enableTapAndDrag ?? false)) {
+    if (fingers == 1 && _sensor.enableTapAndDrag) {
       // The tap waits to see whether a drag follows, which is the documented
       // cost of tap-and-drag.
       _pendingTapButton = button;
@@ -814,16 +813,16 @@ final class TouchpadEngine extends RegionEngine {
       return false;
     }
     _lastTwoFingerTap = null;
-    controller.emitRegionEvent(
+    controller.emitSensorEvent(
       TouchpadGestureEvent(
-        regionId,
+        sensorId,
         kind: TouchpadGestureKind.doubleTap,
         phase: TouchpadGesturePhase.end,
         fingers: 2,
       ),
     );
-    final action = _gestures.twoFingerDoubleTap;
-    if (action == null) return false;
+    final action = _binding.twoFingerDoubleTap;
+    if (!_isSet(action)) return false;
     _twoFingerTapTimer?.cancel();
     _twoFingerTapTimer = null;
     _run(action);
@@ -844,7 +843,7 @@ final class TouchpadEngine extends RegionEngine {
     final wasDragging = _isDragging;
     _isDragPending = false;
     _isDragging = false;
-    if (wasDragging && (_mouseMode?.enableDragLock ?? false)) {
+    if (wasDragging && _sensor.enableDragLock) {
       _isDragLocked = true;
       return;
     }
@@ -919,14 +918,14 @@ final class TouchpadEngine extends RegionEngine {
   }
 
   bool _isInClickpadZone(Offset local, Rect rect) {
-    final zone = _mouseMode?.clickpadZone;
+    final zone = _sensor.clickpadZone;
     if (zone == null || rect.isEmpty) return false;
     return local.dx >= rect.width * (1 - zone.width) &&
         local.dy >= rect.height * (1 - zone.height);
   }
 
   Axis? _resolveEdgeAxis(RegionContact contact) {
-    final edge = _mouseMode?.edgeScrolling;
+    final edge = _sensor.edgeScrolling;
     if (edge == null || _isMultiTouch) return null;
     final rect = contact.regionRect;
     if (rect.isEmpty) return null;
@@ -978,29 +977,29 @@ final class TouchpadEngine extends RegionEngine {
     return (contact.radiusMajor / size).clamp(0.0, 1.0);
   }
 
-  /// Presses the button a click on this region sends.
+  /// Presses the button a click on this touchpad sends.
   ///
-  /// Mouse mode sends a left click, or a right one while a finger rests in the
-  /// clickpad zone; multi-touch mode presses the touchpad button. Scroll mode
-  /// has no click of its own, so it returns false and the caller falls back.
+  /// That is the left mouse button, or the right one while a finger rests in
+  /// the clickpad zone, and the touchpad button for multi-touch. A touchpad
+  /// that no layer binds has no click, so it returns false and the caller falls
+  /// back.
   @internal
   bool pressClick() {
     if (isDisposed) return false;
     if (_isClickHeld) return true;
     final source = controller.deviceSource;
     if (source == null) return false;
-    switch (_mode) {
-      case MouseTouchpadMode():
+    if (binding is! TouchpadBinding) return false;
+    switch (_binding.motion) {
+      case TouchpadMotion.multiTouch:
+        source.setTouchpadButton(true);
+        _clickUsesTouchpadButton = true;
+      default:
         final button = _hasFingerInClickpadZone
             ? MouseButton.right
             : MouseButton.left;
         source.pressMouseButton(button);
         _clickButton = button;
-      case MultiTouchTouchpadMode():
-        source.setTouchpadButton(true);
-        _clickUsesTouchpadButton = true;
-      case ScrollTouchpadMode():
-        return false;
     }
     _isClickHeld = true;
     return true;
@@ -1042,7 +1041,7 @@ final class TouchpadEngine extends RegionEngine {
   @override
   void onSequenceEnd() {
     if (hasContacts) {
-      // A forced end, from a layer hand-over or the keyboard going away:
+      // A forced end, when the keyboard goes away:
       // nothing may stay held.
       _cancelGestureTimers();
       _releaseEverything();
@@ -1054,6 +1053,7 @@ final class TouchpadEngine extends RegionEngine {
 
   @override
   void releaseAll() {
+    super.releaseAll();
     _cancelGestureTimers();
     _releaseEverything();
     _fingers.clear();

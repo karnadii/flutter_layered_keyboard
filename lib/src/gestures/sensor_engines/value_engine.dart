@@ -1,23 +1,23 @@
 import '../../devices/engines/knob_turn.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../layout/slider_geometry.dart';
-import '../../models/key_binding.dart';
-import '../../models/keyboard_region.dart';
-import '../../models/region_event.dart';
+import '../../models/keyboard_sensor.dart';
+import '../../models/sensor_binding.dart';
+import '../../models/sensor_event.dart';
 import 'knob_motion.dart';
 import 'region_contact.dart';
-import 'region_engine.dart';
+import 'sensor_engine.dart';
 
 /// A knob or a slider that stands at a value.
 ///
-/// The controller keeps the value, so it outlives this engine when a layer
-/// without the region is shown.
-final class ValueEngine extends RegionEngine {
-  /// Creates a value engine for [region].
+/// The controller keeps the value, one for each thing the control does on some
+/// layer. A touch stays with the value it began to move.
+final class ValueEngine extends SensorEngine {
+  /// Creates a value engine for [sensor].
   ValueEngine({
-    required super.regionId,
+    required super.sensorId,
     required super.controller,
-    required ValueRegion super.region,
+    required ValueSensor super.sensor,
   });
 
   int? _primaryPointer;
@@ -27,10 +27,10 @@ final class ValueEngine extends RegionEngine {
   /// The value under the finger before it snaps to a step.
   double _rawValue = 0;
 
-  ValueRegion get _region => region as ValueRegion;
+  ValueSensor get _sensor => sensor as ValueSensor;
 
   double get _value =>
-      controller.storedRegionValue(regionId) ?? _region.initialValue;
+      controller.storedSensorValue(sensorId, binding) ?? _sensor.initialValue;
 
   @override
   void onSequenceStart(RegionContact contact) {
@@ -40,10 +40,10 @@ final class ValueEngine extends RegionEngine {
     // The axis may have gone to rest since the last touch, when the app was
     // paused.
     _applyAxis();
-    switch (_region) {
-      case KnobRegion(:final motion):
+    switch (_sensor) {
+      case KnobSensor(:final motion):
         _turn = startKnobTurn(contact, motion);
-      case SliderRegion(:final jumpsToTouch):
+      case SliderSensor(:final jumpsToTouch):
         if (jumpsToTouch) {
           _moveTo(_geometryOf(contact).valueAt(contact.localPosition));
         }
@@ -53,12 +53,12 @@ final class ValueEngine extends RegionEngine {
   @override
   void onPointerMove(RegionContact contact, RegionContact previous) {
     if (contact.pointer != _primaryPointer) return;
-    switch (_region) {
-      case KnobRegion(:final sweepAngle):
+    switch (_sensor) {
+      case KnobSensor(:final sweepAngle):
         final turn = _turn;
         if (turn == null) return;
         _moveTo(_rawValue + updateKnobTurn(turn, contact) / sweepAngle);
-      case SliderRegion():
+      case SliderSensor():
         final geometry = _geometryOf(contact);
         _moveTo(
           _rawValue +
@@ -69,23 +69,23 @@ final class ValueEngine extends RegionEngine {
   }
 
   SliderGeometry _geometryOf(RegionContact contact) {
-    final region = _region as SliderRegion;
+    final slider = sensor as SliderSensor;
     return SliderGeometry(
       contact.regionRect.size,
-      axis: region.axis,
-      hasLabel: region.label != null,
+      axis: slider.axis,
+      hasLabel: label != null,
     );
   }
 
   /// Moves the control to [raw], which stops at both ends.
   void _moveTo(double raw) {
     _rawValue = raw.clamp(0.0, 1.0);
-    final steps = _region.steps;
+    final steps = _sensor.steps;
     final from = _value;
     final to = steps == null ? _rawValue : (_rawValue * steps).round() / steps;
     if (to == from) return;
     _hasChanged = true;
-    controller.storeRegionValue(regionId, to);
+    controller.storeSensorValue(sensorId, binding, to);
     _applyAxis();
     if (steps == null) {
       if (to == 0 || to == 1) {
@@ -101,38 +101,43 @@ final class ValueEngine extends RegionEngine {
     for (var i = 0; i < steps.abs(); i++) {
       environment.feedback.perform(KeyboardFeedbackType.wheelDetent);
     }
-    if (_region.output case ActionsValueOutput(
-      :final increase,
-      :final decrease,
-    )) {
-      final action = steps > 0 ? increase : decrease;
+    if (binding case StepBinding(:final increase, :final decrease)) {
       for (var i = 0; i < steps.abs(); i++) {
-        controller.tapKeyForOutput(
-          KeyBinding(action: action, label: action.defaultLabel),
-        );
+        runAction(steps > 0 ? increase : decrease);
       }
     }
   }
 
-  void _applyAxis() {
-    if (_region.output case AxisValueOutput(:final axis)) {
+  void _applyAxis() => _applyAxisOf(binding, _value);
+
+  void _applyAxisOf(SensorBinding? binding, double value) {
+    if (binding case AxisMotionBinding(:final axis)) {
       final config = controller.devices?.gamepad?.config.auxiliaryAxes[axis];
       if (config == null) return;
       controller.deviceSource?.setAuxiliaryAxis(
         axis,
-        config.min + _value * (config.max - config.min),
+        config.min + value * (config.max - config.min),
       );
     }
   }
 
-  void _report({required bool isChanging}) => controller.emitRegionEvent(
-    RegionValueEvent(regionId, value: _value, isChanging: isChanging),
+  void _report({required bool isChanging}) => controller.emitSensorEvent(
+    SensorValueEvent(
+      sensorId,
+      value: _value,
+      isChanging: isChanging,
+      layerName: layerBinding.layerName,
+    ),
   );
 
-  /// Shows a value that the app set.
-  void handleValueSet() {
-    _rawValue = _value;
-    _applyAxis();
+  /// Takes the [value] that the app set for [target].
+  ///
+  /// The axis follows at once, also when another layer is shown: it holds its
+  /// value there too.
+  void handleValueSet(SensorBinding? target, double value) {
+    _applyAxisOf(target, value);
+    if (target != binding) return;
+    _rawValue = value;
     notifyListeners();
   }
 
@@ -145,7 +150,7 @@ final class ValueEngine extends RegionEngine {
   void decrease() => _step(-1);
 
   void _step(int direction) {
-    _moveTo(_value + direction / (_region.steps ?? 10));
+    _moveTo(_value + direction / (_sensor.steps ?? 10));
     notifyListeners();
   }
 

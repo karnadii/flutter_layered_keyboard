@@ -12,7 +12,8 @@ import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
-import '../models/keyboard_region.dart';
+import '../models/keyboard_sensor.dart';
+import '../models/sensor_binding.dart';
 
 /// Where [UsEnKeymap.withPointingStick] puts the stick.
 ///
@@ -74,15 +75,17 @@ abstract final class UsEnKeymap {
   /// key's shorter side, from [minPointingStickSize] to [maxPointingStickSize].
   /// A larger stick is easier to hit, and takes more of the keys' touch area.
   ///
-  /// [output] defaults to arrows, which move the cursor in any text field.
-  /// [PointingStickOutput.mouse] needs a controller with an emulated mouse.
+  /// [sensor] is how the stick feels, and [binding] what it does. The default
+  /// arrows move the cursor in any text field. [MotionBinding.mouse] needs a
+  /// controller with an emulated mouse.
   ///
   /// Each call builds a new keymap, so keep the result instead of calling it in
   /// a build method. Throws a [RangeError] when [size] is out of range.
   static KeyboardKeymap withPointingStick({
     PointingStickPlacement placement = PointingStickPlacement.ghvb,
     double size = defaultPointingStickSize,
-    PointingStickOutput output = const PointingStickOutput.arrows(),
+    PointingStickSensor sensor = const PointingStickSensor(),
+    SensorBinding binding = const DirectionBinding.arrows(),
   }) {
     if (!(size >= minPointingStickSize && size <= maxPointingStickSize)) {
       throw RangeError.value(
@@ -103,7 +106,8 @@ abstract final class UsEnKeymap {
           size: size,
         ),
       ],
-      regions: {pointingStickId: PointingStickRegion(output: output)},
+      pointingStick: sensor,
+      pointingStickBinding: binding,
     );
   }
 
@@ -114,10 +118,11 @@ abstract final class UsEnKeymap {
   /// a key to the left and H to L half a key to the right. For a stick that
   /// moves no key, see [withPointingStick].
   ///
-  /// [output] is as in [withPointingStick]. Each call builds a new keymap, so
+  /// [sensor] and [binding] are as in [withPointingStick]. Each call builds a new keymap, so
   /// keep the result instead of calling it in a build method.
   static KeyboardKeymap withPointingStickKey({
-    PointingStickOutput output = const PointingStickOutput.arrows(),
+    PointingStickSensor sensor = const PointingStickSensor(),
+    SensorBinding binding = const DirectionBinding.arrows(),
   }) => _keymap(
     'English (US), pointing stick key',
     [
@@ -134,24 +139,27 @@ abstract final class UsEnKeymap {
         else
           row,
     ],
-    regions: {pointingStickId: PointingStickRegion(output: output)},
+    pointingStick: sensor,
+    pointingStickBinding: binding,
   );
 
   static KeyboardKeymap _keymap(
     String name,
     List<List<RowItem>> rows, {
     List<FloatingRegion> floatingRegions = const [],
-    Map<String, KeyboardRegion> regions = const {},
+    PointingStickSensor? pointingStick,
+    SensorBinding? pointingStickBinding,
   }) => KeyboardKeymap(
     name: name,
     defaultLayerName: 'default',
     layouts: {'numbers': numbersLayout},
+    sensors: {pointingStickId: ?pointingStick},
     layers: {
       'default': KeyboardLayer.rows(
         'default',
         rows,
         floatingRegions: floatingRegions,
-        regions: regions,
+        sensorBindings: {pointingStickId: ?pointingStickBinding},
       ),
       'symbols': _symbolsLayer,
       'symbolsAlt': _symbolsAltLayer,

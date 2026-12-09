@@ -5,9 +5,9 @@ import 'package:flutter/scheduler.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
-import 'region_engines/region_contact.dart';
-import 'region_engines/region_engine.dart';
-import 'region_engines/region_engine_host.dart';
+import 'sensor_engines/region_contact.dart';
+import 'sensor_engines/sensor_engine.dart';
+import 'sensor_engines/sensor_engine_host.dart';
 
 /// One touch sequence on a region, owned by the keyboard.
 ///
@@ -79,7 +79,7 @@ class RegionPressSession {
   final Set<int> _pointers = {};
   bool _ended = false;
 
-  RegionEngineHost get _engines => controller.regionEngines;
+  SensorEngineHost get _engines => controller.sensorEngines;
 
   /// The environment captured for the contacts of this sequence.
   RegionEnvironment get environment => RegionEnvironment(

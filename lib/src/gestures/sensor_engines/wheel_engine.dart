@@ -2,18 +2,19 @@ import 'package:flutter/painting.dart' show Axis;
 
 import '../../devices/engines/wheel_detents.dart';
 import '../../feedback/keyboard_feedback.dart';
-import '../../models/keyboard_region.dart';
+import '../../models/keyboard_sensor.dart';
+import '../../models/sensor_binding.dart';
 import 'region_contact.dart';
-import 'region_engine.dart';
-import 'wheel_output_sender.dart';
+import 'sensor_engine.dart';
+import 'step_output.dart';
 
 /// Finger travel that turns into wheel detents, scrolling or tapping actions.
-final class WheelEngine extends RegionEngine {
-  /// Creates a wheel engine for [region].
+final class WheelEngine extends SensorEngine {
+  /// Creates a wheel engine for [sensor].
   WheelEngine({
-    required super.regionId,
+    required super.sensorId,
     required super.controller,
-    required WheelRegion super.region,
+    required WheelSensor super.sensor,
   });
 
   WheelDetents? _detents;
@@ -22,15 +23,16 @@ final class WheelEngine extends RegionEngine {
   /// The turn of the wheel in detents, which a later touch carries on from.
   double _travel = 0;
 
-  WheelRegion get _region => switch (region) {
-    WheelRegion region => region,
-    _ => const WheelRegion(),
-  };
+  WheelSensor get _sensor => sensor as WheelSensor;
+
+  // Each detent stands alone, so the next one may do something else.
+  @override
+  bool canSwitch(SensorBinding? from, SensorBinding? to) => true;
 
   @override
   void onSequenceStart(RegionContact contact) {
     _primaryPointer = contact.pointer;
-    _detents = WheelDetents(detentPixels: _region.detentPixels);
+    _detents = WheelDetents(detentPixels: _sensor.detentPixels);
   }
 
   @override
@@ -40,7 +42,7 @@ final class WheelEngine extends RegionEngine {
     if (detents == null) return;
     // Unscaled logical pixels: a detent is the same finger travel at any
     // keyboard width. Up and right are positive, as in HID.
-    final travel = switch (_region.axis) {
+    final travel = switch (_sensor.axis) {
       Axis.vertical => -contact.delta.dy,
       Axis.horizontal => contact.delta.dx,
     };
@@ -57,12 +59,10 @@ final class WheelEngine extends RegionEngine {
     }
   }
 
-  void _applyOutput(double detents, int crossed) => sendWheelOutput(
-    controller: controller,
-    regionId: regionId,
-    output: _region.output,
-    axis: _region.axis,
-    detents: _region.isNotched ? crossed.toDouble() : detents,
+  void _applyOutput(double detents, int crossed) => sendSteps(
+    this,
+    axis: _sensor.axis,
+    detents: _sensor.isNotched ? crossed.toDouble() : detents,
     crossed: crossed,
   );
 

@@ -107,8 +107,8 @@ final class RowSplit implements RowItem {
 /// A region in the place of a key, [flex] units wide.
 ///
 /// It looks as large as a key of that width: its face has the same gap around
-/// it and the same corners. Bind what it does to [id] in
-/// `KeyboardLayer.regions`.
+/// it and the same corners. It shows the sensor that `KeyboardKeymap.sensors`
+/// names [id].
 ///
 /// ```dart
 /// KeyboardLayer.rows(
@@ -116,7 +116,7 @@ final class RowSplit implements RowItem {
 ///   [
 ///     [KeyBinding.char('g'), const RowRegion('stick'), KeyBinding.char('h')],
 ///   ],
-///   regions: const {'stick': PointingStickRegion()},
+///   sensorBindings: const {'stick': DirectionBinding.arrows()},
 /// );
 /// ```
 @immutable

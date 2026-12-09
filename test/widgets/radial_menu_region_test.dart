@@ -24,7 +24,7 @@ final _menuKey = LayeredKeyboardWidgetKeys.radialMenu;
 
 Future<RegionHarness> _pump(
   WidgetTester tester, {
-  RadialMenuRegion region = const RadialMenuRegion(items: _items),
+  Control region = const Control(RadialMenuSensor(), RadialMenuBinding(_items)),
   KeyboardFeedback feedback = KeyboardFeedback.none,
   KeyboardLayout layout = _layout,
   double textScale = 1,
@@ -32,7 +32,7 @@ Future<RegionHarness> _pump(
 }) => pumpRegionKeyboard(
   tester,
   layout: layout,
-  regions: {_pad: region},
+  controls: {_pad: region},
   feedback: feedback,
   textScale: textScale,
   disableAnimations: disableAnimations,
@@ -129,14 +129,15 @@ void main() {
     testWidgets('a layer action switches layers', (tester) async {
       final harness = await _pump(
         tester,
-        region: const RadialMenuRegion(
-          items: [
+        region: const Control(
+          RadialMenuSensor(),
+          RadialMenuBinding([
             RadialMenuItem(
               action: KeyboardAction.layerTo('plain'),
               label: 'Plain',
             ),
             RadialMenuItem(action: KeyboardAction.character('x'), label: 'X'),
-          ],
+          ]),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -154,14 +155,15 @@ void main() {
     testWidgets('a custom action reaches the host', (tester) async {
       final harness = await _pump(
         tester,
-        region: const RadialMenuRegion(
-          items: [
+        region: const Control(
+          RadialMenuSensor(),
+          RadialMenuBinding([
             RadialMenuItem(
               action: KeyboardAction.custom('copy'),
               label: 'Copy',
             ),
             RadialMenuItem(action: KeyboardAction.character('x'), label: 'X'),
-          ],
+          ]),
         ),
       );
       final centre = regionCenter(tester, _pad);
@@ -200,25 +202,19 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(harness.tappedActionsAfter(0), isEmpty);
-      expect(harness.engineFor(_pad), isNull);
+      expect(harness.engineFor(_pad)!.isSequenceActive, isFalse);
     });
 
     testWidgets('the dim is released when the keyboard is disposed', (
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: const KeyboardKeymap(
-          name: 'regions',
-          defaultLayerName: 'default',
-          layouts: {'regions': _layout},
-          layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              layoutId: 'regions',
-              bindings: {},
-              regions: {_pad: RadialMenuRegion(items: _items)},
-            ),
-          },
+        keymap: layeredSensorKeymap(
+          _layout,
+          const {_pad: RadialMenuSensor()},
+          [
+            sensorLayer('default', const {_pad: RadialMenuBinding(_items)}),
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -242,14 +238,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(controller.shouldDim, isFalse);
       expect(
-        controller.regionEngines.engineFor(_pad)?.hasContacts ?? false,
+        controller.sensorEngines.engineFor(_pad)?.hasContacts ?? false,
         isFalse,
       );
 
       await gesture.up();
       await tester.pumpAndSettle();
       expect(
-        controller.regionEngines.engineFor(_pad)?.hasContacts ?? false,
+        controller.sensorEngines.engineFor(_pad)?.hasContacts ?? false,
         isFalse,
       );
     });
@@ -348,7 +344,7 @@ void main() {
   });
 
   group('radial menu model', () {
-    test('items and regions compare by value', () {
+    test('items, sensors and bindings compare by value', () {
       expect(
         const RadialMenuItem(action: KeyboardAction.character('a'), label: 'A'),
         const RadialMenuItem(action: KeyboardAction.character('a'), label: 'A'),
@@ -358,65 +354,46 @@ void main() {
         isNot(const RadialMenuItem(action: KeyboardAction.character('b'))),
       );
       expect(
-        const RadialMenuRegion(items: _items),
-        const RadialMenuRegion(items: _items),
+        RadialMenuBinding(List.of(_items)),
+        const RadialMenuBinding(_items),
       );
       expect(
-        const RadialMenuRegion(items: _items, radius: 80),
-        isNot(const RadialMenuRegion(items: _items)),
+        const RadialMenuSensor(radius: 80),
+        isNot(const RadialMenuSensor()),
       );
     });
 
     test('rejects empty, oversized and non-finite options', () {
+      const empty = RadialMenuBinding([]);
+      expect(empty.validate, throwsArgumentError);
       expect(
-        () => const RadialMenuRegion(items: []).validate(),
-        throwsArgumentError,
-      );
-      expect(
-        () => RadialMenuRegion(
-          items: List.generate(
-            RadialMenuRegion.maxItems + 1,
+        RadialMenuBinding(
+          List.generate(
+            RadialMenuBinding.maxItems + 1,
             (i) => RadialMenuItem(action: KeyboardAction.character('$i')),
           ),
-        ).validate(),
+        ).validate,
         throwsArgumentError,
       );
       expect(
-        () => const KeyboardKeymap(
-          name: 'invalid',
-          defaultLayerName: 'default',
-          layouts: {'regions': _layout},
-          layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              layoutId: 'regions',
-              bindings: {},
-              regions: {_pad: RadialMenuRegion(items: [])},
-            ),
-          },
-        ).validate(),
+        layeredSensorKeymap(
+          _layout,
+          const {_pad: RadialMenuSensor()},
+          [
+            sensorLayer('default', const {_pad: empty}),
+          ],
+        ).validate,
         throwsArgumentError,
       );
-      expect(
-        () => RadialMenuRegion(items: _items, sweepAngle: 0),
-        throwsAssertionError,
-      );
-      expect(
-        () => RadialMenuRegion(items: _items, sweepAngle: double.nan),
-        throwsAssertionError,
-      );
-      expect(
-        () => RadialMenuRegion(items: _items, radius: double.infinity),
-        throwsAssertionError,
-      );
-      expect(
-        () => RadialMenuRegion(items: _items, deadZone: -1),
-        throwsAssertionError,
-      );
-      expect(
-        () => RadialMenuRegion(items: _items, openThreshold: double.nan),
-        throwsAssertionError,
-      );
+      for (final sensor in const [
+        RadialMenuSensor(sweepAngle: 0),
+        RadialMenuSensor(sweepAngle: double.nan),
+        RadialMenuSensor(radius: double.infinity),
+        RadialMenuSensor(deadZone: -1),
+        RadialMenuSensor(openThreshold: double.nan),
+      ]) {
+        expect(sensor.validate, throwsArgumentError, reason: '$sensor');
+      }
     });
   });
 

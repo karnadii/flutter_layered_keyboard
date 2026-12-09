@@ -2,18 +2,18 @@ import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 
-/// Something a region of the keyboard did, for the app that shows it.
+/// Something a sensor of the keyboard did, for the app that shows it.
 ///
-/// Regions act on emulated devices by themselves. An app that wants the exact
+/// Sensors act on emulated devices by themselves. An app that wants the exact
 /// values too, such as the scale of a pinch, listens with
-/// `LayeredKeyboardController.addRegionEventListener`.
+/// `LayeredKeyboardController.addSensorEventListener`.
 @immutable
-sealed class RegionEvent {
-  /// Creates an event of the region [regionId].
-  const RegionEvent(this.regionId);
+sealed class SensorEvent {
+  /// Creates an event of the sensor [sensorId].
+  const SensorEvent(this.sensorId);
 
-  /// The id of the region, as `KeyboardLayer.regions` binds it.
-  final String regionId;
+  /// The id of the sensor, as `KeyboardKeymap.sensors` names it.
+  final String sensorId;
 }
 
 /// What the fingers of a [TouchpadGestureEvent] do.
@@ -50,14 +50,14 @@ enum TouchpadGesturePhase {
   cancel,
 }
 
-/// A gesture of several fingers on a touchpad in mouse mode.
+/// A gesture of several fingers on a touchpad.
 ///
 /// A gesture keeps its [kind] until a finger lifts. [scale], [rotation] and
 /// [offset] are all relative to its start.
-final class TouchpadGestureEvent extends RegionEvent {
+final class TouchpadGestureEvent extends SensorEvent {
   /// Creates a gesture event.
   const TouchpadGestureEvent(
-    super.regionId, {
+    super.sensorId, {
     required this.kind,
     required this.phase,
     required this.fingers,
@@ -88,7 +88,7 @@ final class TouchpadGestureEvent extends RegionEvent {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is TouchpadGestureEvent &&
-          other.regionId == regionId &&
+          other.sensorId == sensorId &&
           other.kind == kind &&
           other.phase == phase &&
           other.fingers == fingers &&
@@ -98,19 +98,19 @@ final class TouchpadGestureEvent extends RegionEvent {
 
   @override
   int get hashCode =>
-      Object.hash(regionId, kind, phase, fingers, scale, rotation, offset);
+      Object.hash(sensorId, kind, phase, fingers, scale, rotation, offset);
 
   @override
   String toString() =>
-      'TouchpadGestureEvent($regionId, ${kind.name} ${phase.name}, '
+      'TouchpadGestureEvent($sensorId, ${kind.name} ${phase.name}, '
       'fingers: $fingers, scale: $scale, rotation: $rotation, '
       'offset: $offset)';
 }
 
 /// A turn of a wheel or a rotary encoder by whole detents.
-final class RegionStepEvent extends RegionEvent {
+final class SensorStepEvent extends SensorEvent {
   /// Creates a step event.
-  const RegionStepEvent(super.regionId, {required this.steps});
+  const SensorStepEvent(super.sensorId, {required this.steps});
 
   /// The detents since the last event: positive up, right or clockwise.
   final int steps;
@@ -118,28 +118,35 @@ final class RegionStepEvent extends RegionEvent {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RegionStepEvent &&
-          other.regionId == regionId &&
+      other is SensorStepEvent &&
+          other.sensorId == sensorId &&
           other.steps == steps;
 
   @override
-  int get hashCode => Object.hash(RegionStepEvent, regionId, steps);
+  int get hashCode => Object.hash(SensorStepEvent, sensorId, steps);
 
   @override
-  String toString() => 'RegionStepEvent($regionId, steps: $steps)';
+  String toString() => 'SensorStepEvent($sensorId, steps: $steps)';
 }
 
 /// A change of the value of a knob or a slider.
 ///
 /// A touch that changed the value ends with an event whose [isChanging] is
 /// false, so an app can wait for it before it does something slow.
-final class RegionValueEvent extends RegionEvent {
+final class SensorValueEvent extends SensorEvent {
   /// Creates a value event.
-  const RegionValueEvent(
-    super.regionId, {
+  const SensorValueEvent(
+    super.sensorId, {
     required this.value,
     required this.isChanging,
+    this.layerName,
   });
+
+  /// The layer whose binding the value belongs to, or null without one.
+  ///
+  /// A control that does something else on another layer has another value
+  /// there.
+  final String? layerName;
 
   /// The value, from 0 to 1.
   final double value;
@@ -150,16 +157,18 @@ final class RegionValueEvent extends RegionEvent {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RegionValueEvent &&
-          other.regionId == regionId &&
+      other is SensorValueEvent &&
+          other.sensorId == sensorId &&
           other.value == value &&
-          other.isChanging == isChanging;
+          other.isChanging == isChanging &&
+          other.layerName == layerName;
 
   @override
   int get hashCode =>
-      Object.hash(RegionValueEvent, regionId, value, isChanging);
+      Object.hash(SensorValueEvent, sensorId, value, isChanging, layerName);
 
   @override
   String toString() =>
-      'RegionValueEvent($regionId, value: $value, isChanging: $isChanging)';
+      'SensorValueEvent($sensorId, value: $value, isChanging: $isChanging, '
+      'layerName: $layerName)';
 }

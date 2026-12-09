@@ -11,7 +11,7 @@ import '../layout/layout_resolver.dart';
 import '../layout/region_geometry.dart';
 import '../models/key_binding.dart';
 import '../models/key_id.dart';
-import '../models/keyboard_region.dart';
+import '../models/keyboard_sensor.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_region_surface.dart';
 import 'layered_keyboard_key.dart';
@@ -111,7 +111,7 @@ class KeyboardBody extends StatelessWidget {
     required this.size,
     required this.geometry,
     required this.definitions,
-    this.regions = const {},
+    this.sensors = const {},
     this.regionGeometry = const {},
     this.keyBuilder,
     this.strips = const [],
@@ -128,8 +128,8 @@ class KeyboardBody extends StatelessWidget {
   /// The key at each slot, by id.
   final Map<KeyId, KeyBinding> definitions;
 
-  /// The behaviour at each region slot, by region id.
-  final Map<String, KeyboardRegion> regions;
+  /// The control at each region slot, by id.
+  final Map<String, KeyboardSensor> sensors;
 
   /// Where each region goes, relative to the top-left corner of the key area.
   final Map<String, RegionGeometry> regionGeometry;
@@ -178,11 +178,11 @@ class KeyboardBody extends StatelessWidget {
       ));
     }
 
-    // A region slot without a binding is inert, so it gets no widget and no
+    // A region slot without a sensor is inert, so it gets no widget and no
     // place in hit testing.
     for (final entry in regionGeometry.entries) {
-      final region = regions[entry.key];
-      if (region == null) continue;
+      final sensor = sensors[entry.key];
+      if (sensor == null) continue;
       entries.add((
         order: entry.value.paintOrder,
         child: LayoutId(
@@ -191,7 +191,7 @@ class KeyboardBody extends StatelessWidget {
           child: RepaintBoundary(
             child: KeyboardRegionSurface(
               regionId: entry.key,
-              region: region,
+              sensor: sensor,
               geometry: entry.value,
             ),
           ),

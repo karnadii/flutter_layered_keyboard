@@ -1,9 +1,54 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/gestures/region_engines/region_engine.dart';
+import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/sensor_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
+
+/// The id of the key that a [Control] presses.
+const pressId = KeyId('press');
+
+/// A sensor with what it does on the layer that a test shows.
+class Control {
+  /// Creates a control that does [binding], and [press] when it is pressed.
+  const Control(this.sensor, [this.binding, this.press]);
+
+  /// The sensor to install.
+  final KeyboardSensor sensor;
+
+  /// What it does, or null for nothing.
+  final SensorBinding? binding;
+
+  /// The action of its press key, or null for none.
+  final KeyboardAction? press;
+}
+
+/// A layer without keys on which the sensors do what [sensorBindings] says.
+KeyboardLayer sensorLayer(
+  String name, [
+  Map<String, SensorBinding> sensorBindings = const {},
+  Map<KeyId, KeyBinding> bindings = const {},
+]) => KeyboardLayer(
+  name: name,
+  layoutId: 'regions',
+  bindings: bindings,
+  sensorBindings: sensorBindings,
+);
+
+/// A keymap with [layers] over [sensors] in [layout], which is `regions`.
+///
+/// The first layer is the default one.
+KeyboardKeymap layeredSensorKeymap(
+  KeyboardLayout layout,
+  Map<String, KeyboardSensor> sensors,
+  List<KeyboardLayer> layers,
+) => KeyboardKeymap(
+  name: 'regions',
+  defaultLayerName: layers.first.name,
+  layouts: {'regions': layout},
+  sensors: sensors,
+  layers: {for (final layer in layers) layer.name: layer},
+);
 
 /// A pumped keyboard with its key events recorded.
 class RegionHarness {
@@ -15,8 +60,8 @@ class RegionHarness {
   /// The controller driving the pumped keyboard.
   final LayeredKeyboardController controller;
 
-  /// The engine of region [id], or null when nothing binds it.
-  RegionEngine? engineFor(String id) => controller.regionEngines.engineFor(id);
+  /// The engine of the sensor [id], or null when there is none.
+  SensorEngine? engineFor(String id) => controller.sensorEngines.engineFor(id);
 
   /// Every key event so far, oldest first.
   final List<LayeredKeyboardEvent> keyEvents = [];
@@ -40,13 +85,14 @@ class RegionHarness {
           .toList();
 }
 
-/// Pumps a keyboard with one layer of [regions] and a plain layer without them.
+/// Pumps a keyboard with one layer of [controls] and a layer without a place for
+/// them.
 ///
 /// The plain layer is there to remove a region in the middle of a touch.
 Future<RegionHarness> pumpRegionKeyboard(
   WidgetTester tester, {
   required KeyboardLayout layout,
-  required Map<String, KeyboardRegion> regions,
+  required Map<String, Control> controls,
   Map<KeyId, KeyBinding> bindings = const {},
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   KeyboardFeedback feedback = KeyboardFeedback.none,
@@ -61,18 +107,29 @@ Future<RegionHarness> pumpRegionKeyboard(
   final keymap = KeyboardKeymap(
     name: 'regions',
     defaultLayerName: 'default',
-    layouts: {'regions': layout},
+    layouts: {'regions': layout, 'plain': _plainLayout},
+    sensors: {
+      for (final MapEntry(:key, :value) in controls.entries) key: value.sensor,
+    },
     layers: {
       'default': KeyboardLayer(
         name: 'default',
         layoutId: 'regions',
-        bindings: bindings,
-        regions: regions,
+        bindings: {
+          ...bindings,
+          for (final control in controls.values)
+            if (control.press case final press?)
+              control.sensor.pressKey!: KeyBinding(action: press),
+        },
+        sensorBindings: {
+          for (final MapEntry(:key, :value) in controls.entries)
+            key: ?value.binding,
+        },
       ),
-      'plain': KeyboardLayer(
+      'plain': const KeyboardLayer(
         name: 'plain',
-        layoutId: 'regions',
-        bindings: bindings,
+        layoutId: 'plain',
+        bindings: {},
       ),
     },
   );
@@ -128,6 +185,11 @@ Future<RegionHarness> pumpRegionKeymap(
   );
   return harness;
 }
+
+const _plainLayout = KeyboardLayout(
+  'plain',
+  RowNode([LayoutChild.flex(KeySlot(KeyId('plainKey')), 1)]),
+);
 
 /// The box of region [id] in a pumped keyboard.
 Finder regionBox(String id) => find.byKey(ValueKey('region:$id'));

@@ -6,7 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../gestures/region_direction.dart';
 import '../layout/key_shape.dart';
 import '../layout/slider_geometry.dart';
-import '../models/keyboard_region.dart';
+import '../models/touchpad_options.dart';
 import '../theme/keyboard_theme.dart';
 
 /// The colours of a [KeyboardRegionTheme] with none of them missing.
@@ -319,11 +319,13 @@ class RegionPlatePainter extends CustomPainter {
 
 /// Paints a touchpad: a dotted surface that lights up around each finger.
 class TouchpadPainter extends CustomPainter {
-  /// Creates a painter for a touchpad in [mode].
+  /// Creates a painter for a touchpad.
   const TouchpadPainter({
     required this.outline,
     required this.palette,
-    required this.mode,
+    required this.clickpadZone,
+    required this.edgeScrolling,
+    required this.isScrolling,
     required this.fingers,
     required this.edgeScrollAxis,
     required this.press,
@@ -336,8 +338,14 @@ class TouchpadPainter extends CustomPainter {
   /// The region's colours.
   final RegionPalette palette;
 
-  /// What the touchpad does, for the zones it marks.
-  final TouchpadMode mode;
+  /// The zone of right clicks, or null for none.
+  final ClickpadZone? clickpadZone;
+
+  /// The edges that scroll, or null for none.
+  final EdgeScrolling? edgeScrolling;
+
+  /// Whether one finger scrolls.
+  final bool isScrolling;
 
   /// The fingers to light, in the region's coordinates.
   final Iterable<Offset> fingers;
@@ -359,14 +367,12 @@ class TouchpadPainter extends CustomPainter {
       ..clipPath(outline.pathFor(size));
     if (press > 0) _paintGlows(canvas);
     _paintDots(canvas, size);
-    switch (mode) {
-      case MouseTouchpadMode(:final clickpadZone, :final edgeScrolling):
-        if (edgeScrolling != null) _paintEdge(canvas, size, edgeScrolling);
-        if (clickpadZone != null) _paintClickZone(canvas, size, clickpadZone);
-      case ScrollTouchpadMode():
-        _paintScrollHint(canvas, size.center(Offset.zero), 10 * scaleFactor);
-      case MultiTouchTouchpadMode():
-        break;
+    final edgeScrolling = this.edgeScrolling;
+    final clickpadZone = this.clickpadZone;
+    if (edgeScrolling != null) _paintEdge(canvas, size, edgeScrolling);
+    if (clickpadZone != null) _paintClickZone(canvas, size, clickpadZone);
+    if (isScrolling) {
+      _paintScrollHint(canvas, size.center(Offset.zero), 10 * scaleFactor);
     }
     canvas.restore();
   }
@@ -483,7 +489,9 @@ class TouchpadPainter extends CustomPainter {
   bool shouldRepaint(TouchpadPainter oldDelegate) =>
       oldDelegate.outline != outline ||
       oldDelegate.palette != palette ||
-      oldDelegate.mode != mode ||
+      oldDelegate.clickpadZone != clickpadZone ||
+      oldDelegate.edgeScrolling != edgeScrolling ||
+      oldDelegate.isScrolling != isScrolling ||
       oldDelegate.press != press ||
       oldDelegate.edgeScrollAxis != edgeScrollAxis ||
       oldDelegate.scaleFactor != scaleFactor ||

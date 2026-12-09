@@ -106,4 +106,22 @@ void main() {
 
     expect(find.byType(PointingStickExample), findsOneWidget);
   });
+
+  testWidgets('Fn swaps what the pointing stick does', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: PointingStickExample())),
+    );
+    await tester.pumpAndSettle();
+    String output() => tester
+        .widget<Text>(find.byKey(const Key('pointing-stick-output')))
+        .data!;
+    expect(output(), 'mouse');
+    final fn = await tester.startGesture(tester.getCenter(find.text('Fn')));
+    await tester.pump();
+    expect(output(), 'arrows');
+    expect(find.text('G'), findsOneWidget, reason: 'the keys stay');
+    await fn.up();
+    await tester.pump();
+    expect(output(), 'mouse');
+  });
 }

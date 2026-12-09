@@ -8,14 +8,18 @@ import 'package:flutter/painting.dart' show Axis;
 
 import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
-import '../../models/keyboard_region.dart';
+import '../../models/key_binding.dart';
+import '../../models/keyboard_action.dart';
+import '../../models/keyboard_sensor.dart';
+import '../../models/sensor_binding.dart';
 import '../region_direction.dart';
 import 'region_contact.dart';
+import 'sensor_key_press.dart';
 
 /// What a held region shows, for the widget that draws it.
 ///
 /// An engine exposes the state of its region kind through
-/// [RegionEngine.visuals]. Fields that a kind does not use keep their
+/// [SensorEngine.visuals]. Fields that a kind does not use keep their
 /// defaults.
 @immutable
 class RegionPressVisuals {
@@ -151,31 +155,90 @@ class RegionEnvironment {
   final double hostTopInset;
 }
 
-/// The long-lived behaviour of one region id.
+/// The long-lived behaviour of one sensor.
 ///
-/// An engine is owned by the controller's region engine host and survives
-/// touch sequences and widget rebuilds. It receives every pointer event of
-/// the touches routed to it and keeps their contacts, so a layer change can
-/// hand the held fingers to another binding.
-abstract class RegionEngine extends ChangeNotifier {
-  /// Creates an engine for [region] bound at [regionId].
-  RegionEngine({
-    required this.regionId,
+/// An engine is owned by the controller's sensor engine host and survives
+/// touch sequences, widget rebuilds and layer changes. It receives every
+/// pointer event of the touches on the sensor's region. What it drives is in
+/// [binding], which depends on the active layers.
+abstract class SensorEngine extends ChangeNotifier {
+  /// Creates an engine for [sensor], which the keymap names [sensorId].
+  SensorEngine({
+    required this.sensorId,
     required this.controller,
-    required this.region,
+    required this.sensor,
   });
 
-  /// The region id this engine is bound to.
-  final String regionId;
+  /// The id of the sensor.
+  final String sensorId;
 
   /// The controller key taps and device outputs go through.
   final LayeredKeyboardController controller;
 
-  /// The binding this engine runs.
+  /// The control this engine runs.
+  final KeyboardSensor sensor;
+
+  /// The switch under the sensor.
+  @protected
+  late final SensorKeyPress press = SensorKeyPress(controller);
+
+  LayerSensorBinding _heldBinding = (binding: null, layerName: null);
+
+  /// What the sensor does now, and which layer says so.
   ///
-  /// The host replaces it when a layer binds the id to another region while
-  /// no finger is down.
-  KeyboardRegion region;
+  /// It follows the active layers. While a finger holds the sensor it only
+  /// does when [canSwitch] allows it, and otherwise stays with what the touch
+  /// began with.
+  LayerSensorBinding get layerBinding {
+    final current = controller.layerSensorBinding(sensorId);
+    if (!_isSequenceActive) return current;
+    if (canSwitch(_heldBinding.binding, current.binding)) {
+      _heldBinding = current;
+    }
+    return _heldBinding;
+  }
+
+  /// What the sensor does now, or null when no active layer says.
+  SensorBinding? get binding => layerBinding.binding;
+
+  /// The short text on the sensor, or null for none.
+  String? get label => binding?.label ?? sensor.label;
+
+  /// The key that pressing the sensor presses on the active layers, if any.
+  KeyBinding? get pressKey => controller.keyOfSensor(sensor);
+
+  (SensorBinding?, KeyBinding?)? _shown;
+
+  /// Shows what the sensor does now, if the layers changed it.
+  ///
+  /// The host calls it after every controller change.
+  void syncLayers() {
+    final shown = (binding, pressKey);
+    if (shown == _shown) return;
+    final isFirst = _shown == null;
+    _shown = shown;
+    if (!isFirst) notifyListeners();
+  }
+
+  /// Whether a held touch may go on with [to] in place of [from].
+  ///
+  /// The default keeps what the touch began with.
+  @protected
+  bool canSwitch(SensorBinding? from, SensorBinding? to) => false;
+
+  /// Taps the sensor's key, if an active layer binds one.
+  void tapPressKey() {
+    final key = pressKey;
+    if (key != null) press.tap(key, environment.feedback);
+  }
+
+  /// Runs [action] once, as a short press of a key does.
+  void runAction(KeyboardAction action) {
+    if (action is NoopAction) return;
+    controller.tapKeyForOutput(
+      KeyBinding(action: action, label: action.defaultLabel),
+    );
+  }
 
   final Map<int, RegionContact> _contacts = {};
   final Map<int, Offset> _downPositions = {};
@@ -216,13 +279,13 @@ abstract class RegionEngine extends ChangeNotifier {
   /// Whether the engine was disposed.
   bool get isDisposed => _isDisposed;
 
-  /// What the region widget draws.
+  /// What the sensor's surface draws.
   RegionPressVisuals get visuals => const RegionPressVisuals();
 
-  /// Steps the region's value up for a screen reader, if it has one.
+  /// Steps the sensor's value up for a screen reader, if it has one.
   void increase() {}
 
-  /// Steps the region's value down for a screen reader, if it has one.
+  /// Steps the sensor's value down for a screen reader, if it has one.
   void decrease() {}
 
   /// Routes a contact that landed on the region.
@@ -234,6 +297,7 @@ abstract class RegionEngine extends ChangeNotifier {
       _hasMoved = false;
       _maxPointers = 1;
       _downPositions.clear();
+      _heldBinding = controller.layerSensorBinding(sensorId);
       _isSequenceActive = true;
       _contacts[contact.pointer] = contact;
       _downPositions[contact.pointer] = contact.globalPosition;
@@ -292,7 +356,7 @@ abstract class RegionEngine extends ChangeNotifier {
     }
   }
 
-  /// Ends the sequence cleanly, as a layer hand-over does.
+  /// Ends the sequence cleanly, as a keyboard that goes away does.
   ///
   /// The kind emits its normal end: a touch end, a stick back to zero and a
   /// stopped repeat. It is safe to call when no sequence runs.
@@ -379,7 +443,8 @@ abstract class RegionEngine extends ChangeNotifier {
   /// The keyboard calls it when the app is paused or hidden, so no button or
   /// axis stays down on the other side of an emulated connection. It is safe
   /// to call at any time.
-  void releaseAll() {}
+  @mustCallSuper
+  void releaseAll() => press.cancel();
 
   /// Called once from [dispose], for timers and other resources.
   @protected
@@ -389,6 +454,7 @@ abstract class RegionEngine extends ChangeNotifier {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
+    press.cancel();
     onDispose();
     super.dispose();
   }
