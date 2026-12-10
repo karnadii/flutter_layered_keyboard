@@ -70,7 +70,8 @@ The 0.4.0 dev releases from here on only fix bugs. Once one has held up in real
 apps it becomes 0.4.0, the first stable version. New features and breaking
 changes wait for 0.5.0.
 
-**0.5.0**, in this order:
+**0.5.0**, in this order. The spec with its exit gates is in
+[doc/design/0.5.0.md](doc/design/0.5.0.md):
 
 1. **Feedback events and the system click.** It changes `KeyboardFeedback`, so it
    comes first, before more code depends on the old one. Plan:
@@ -83,9 +84,8 @@ changes wait for 0.5.0.
    types `b`. It is a keymap and a step of the composer for text fields, and the
    dial pad for phone numbers stays. Plan:
    [doc/design/keypad_input.md](doc/design/keypad_input.md).
-4. **History.** Undo and redo over everything the keyboard types, with words
-   rather than single letters as steps, and one store for recent emoji and
-   recent words that the host can save.
+4. **A store for recents.** One interface the app implements, for recent emoji and
+   clipboard entries. Undo and redo stay Flutter's own.
 5. **Private mode.** One switch, and a field's own wish, that stops suggestions
    from learning and recent emoji, words and clipboard entries from being kept.
    The keyboard shows that it is on.
@@ -135,7 +135,7 @@ relative estimates.
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
 | **0.5**         | Feedback event object and system click             | M      | Feel differs between phones            | a few real phones          |
 |                 | Multi-tap keypad                                   | M      | Composing in every kind of field       | composer                   |
-|                 | Typing and emoji history                           | M      | Merging with the field's own undo      | text target                |
+|                 | Data store for recents                             | S      | Loading while the user types           |                            |
 |                 | Private mode                                       | S      | Every store has to obey it             | history                    |
 |                 | Clipboard panel with cut, copy and paste           | M      | Clipboard prompts on iOS and Android   | panels, private mode       |
 | **0.6**         | Compact one-handed mode                            | M      | Popups and sensors at the new edges    | layout resolver            |
