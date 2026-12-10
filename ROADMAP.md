@@ -50,24 +50,27 @@ In 0.4.0-dev.1:
 
 - Emulated keyboard, mouse, gamepad and touchpad devices, with `KeyboardOutput`
   routing and the device key actions.
-- Regions on device engines: region slots with per-layer bindings,
-  transparency, keep-until-lift and hand-over, per-finger forwarding, and the
-  joystick, D-pad, trigger and wheel regions.
-- The touchpad region: mouse, scroll and multi-touch modes, clickpad and swipe
-  presets.
-- The pointing stick region: mouse and arrow outputs, with middle-button
-  scrolling.
-- The radial menu region.
-- Panels and a suggestion strip with a host-provided provider.
+- Sensors as hardware with a binding per layer, as ZMK does with encoders:
+  joystick, D-pad, trigger, wheel, touchpad, pointing stick, radial menu,
+  rotary encoder, knob and slider. They can press keys and report events.
+- Touchpad gestures: swipes, pinch, turn and taps of up to four fingers, with
+  Windows, macOS and GNOME presets.
+- Regions in a layout, in a row like a key, or floating between keys.
+- Typing characters and macros on the emulated keyboard's host through a
+  `HostKeyboardLayout`, with US QWERTY built in.
+- A suggestion strip with a host-provided `SuggestionProvider`.
+- Panels, with an emoji panel and its search built in.
+- Built-in keymaps, themes and popups that follow Gboard.
 
 ## Wanted
 
 - A pure Dart HID package and transports (Bluetooth, USB gadget, network
   bridge) that send device output to a real computer as HID reports.
-- Suggestions and autocorrect, from the host app or built in.
+- Autocorrect with undo, and a built-in source of suggestions.
 - Voice to text.
 - Key press sounds and background images.
-- Later: emoji, GIFs and stickers.
+- Host keyboard layouts other than US QWERTY, with AltGr and dead keys.
+- Later: GIF and sticker panels.
 
 ## Where the design stands
 
@@ -79,8 +82,8 @@ In 0.4.0-dev.1:
   and change geometry between layers (letters, symbols, number pad). A tree of
   rows, columns and grids is resolved into flat rectangles for each size.
 - **Keeping touches correct is the hard part.** A pointer is bound to one key
-  for its whole press. Sliding to another key, hit testing in gaps and regions
-  will build on that.
+  for its whole press. Hit testing in gaps and regions build on that, and
+  sliding to another key will.
 
 ## Priority and size
 
@@ -91,7 +94,6 @@ relative estimates.
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
 | **0.5+**        | Background image                                   | S      | Contrast, blur cost                    |                            |
 |                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
-|                 | Emoji panel and data package                       | L      | Data size, search, rendering           | panels                     |
 |                 | Voice input companion package                      | M      | Permissions, platform gaps             | text target, composing     |
 |                 | Autocorrect policy with undo                       | M      | Bad corrections are worse than none    | composer, strip            |
 | **Later**       | HID package (pure Dart, sibling package)           | L      | Descriptors on real OS HID stacks      | device emulation           |
@@ -126,17 +128,18 @@ come:
 
 ### Device emulation
 
-Keys and regions drive emulated devices: a keyboard, a mouse, a gamepad and a
+Keys and sensors drive emulated devices: a keyboard, a mouse, a gamepad and a
 multi-touch touchpad, modelled as real hardware with snapshots and synchronous
 events. `EmulatedDevices` is in the core, `KeyboardOutput` routes structural
-actions to text, devices or both, and regions are bound per layer to drive the
-devices. The README's "Emulated devices and regions" section has the API.
+actions to text, devices or both, and each layer binds the keymap's sensors to
+what they drive. The README's "Emulated devices and sensors" section has the
+API.
 
 What comes next is the wire: a pure Dart HID package and the transports that
 carry its reports to another computer over Bluetooth, USB or the network, plus
-Precision Touchpad descriptors and rumble. Character keys already reach the
-devices through `HostKeyboardLayout.us`, since a PC cannot type what its layout
-has no key for. Until a transport exists, device output stays inside the app.
+Precision Touchpad descriptors and rumble. Several devices of one kind come with
+that work too, as a breaking change. Until a transport exists, device output
+stays inside the app.
 
 The agreed design, its phases and the HID and transport notes are in
 [doc/design/device_emulation.md](doc/design/device_emulation.md).
@@ -152,43 +155,29 @@ hints.
 `TextTarget`, `InputComposer` and `WordComposer` are in 0.2.0. Still to come:
 
 - Dead keys, transliteration and CJK input, as a word stage.
-- A suggestion provider.
 - A real autocorrect policy with undo.
 
 ## Suggestions and autocorrect
 
-```dart
-abstract interface class SuggestionProvider {
-  Future<List<Suggestion>> suggest(SuggestionQuery query, Cancellation cancel);
-  void learn(String committed);
-}
-```
+The strip and the `SuggestionProvider` interface for a host's own suggestions
+are in 0.4.0-dev.1. Still to come:
 
-- The query carries the composing word, text before the cursor and locale.
-  Touch positions can be added from the keyboard's pointer owner.
-- The strip shares the toolbar slot, as Gboard does.
-- Autocorrect is a separate policy: threshold, separators, backspace reverts.
-- **Never suggest, learn or correct in obscured fields**, and no correction for
-  URL, email or number input.
-- Hosts can plug in their own provider first. A built-in engine comes later:
-  SymSpell-style candidates ranked by edit distance, key proximity (from the
-  resolved geometry) and word frequency, as a pure Dart companion package,
-  starting with English and Indonesian.
+- Touch positions in the query, from the keyboard's pointer owner.
+- Autocorrect as a separate policy: threshold, separators, backspace reverts.
+- **No correction in obscured fields**, nor for URL, email or number input.
+  Suggestions and learning are off there already.
+- A built-in engine: SymSpell-style candidates ranked by edit distance, key
+  proximity (from the resolved geometry) and word frequency, as a pure Dart
+  companion package, starting with English and Indonesian.
 
-## Panels: emoji, GIF, stickers
+## Panels: GIF, stickers and more
 
-Panels are **not** layers. Layer rules (momentary, transparent) mean nothing for
-them, and searching shows the letter keys and the panel at the same time.
+Panels are in 0.4.0-dev.1, with `EmojiPanel` as the one built in. They are
+**not** layers: layer rules (momentary, transparent) mean nothing for them, and
+searching shows the letter keys and the panel at the same time. Still to come:
 
-- The controller keeps a panel stack with `openPanel(id)` and `closePanel()`.
-- A panel says whether it keeps the toolbar and which key layer sits under it.
-- A panel gets the keyboard's body height; the toolbar and modifier bar stay
-  outside it.
-- While searching, the text target is redirected to the panel's search box, then
-  restored.
-- The Gboard layout to match: back, search and category tabs on top; a sectioned
-  grid; a bottom bar with ABC, emoji, GIF, sticker, kaomoji and backspace.
-- Emoji need recents, skin tones and search names. Media goes out through an
+- Skin tones for emoji.
+- GIF, sticker, kaomoji and clipboard panels. Media goes out through an
   `insertContent` callback the host handles.
 
 ## Sounds
@@ -197,7 +186,7 @@ The core has the interface already:
 
 ```dart
 abstract interface class KeyboardFeedback {
-  void perform(KeyboardFeedbackType type, KeyBinding key);
+  void perform(KeyboardFeedbackType type, {KeyBinding? key});
 }
 ```
 
@@ -248,8 +237,6 @@ tested.
 | Low-latency sound | `flutter_soloud` (MIT)                                                     |
 | Voice             | `speech_to_text` (BSD-3)                                                   |
 | Offline voice     | `whisper_cpp_flutter_plus` (MIT), `flutter_whisper_kit` (MIT), both young  |
-| Emoji data        | Generate from Unicode `emoji-test.txt` and CLDR, or `unicode_emojis` (MIT) |
-| Emoji widget      | `emoji_picker_flutter` (MIT) exists; the core will not depend on it        |
 | GIFs              | Host-supplied provider with its own key                                    |
 | Spelling          | Own engine; Flutter's `DefaultSpellCheckService` as an optional adapter    |
 
@@ -263,8 +250,7 @@ tested.
 
 ## Needed alongside
 
-- **Accessibility:** semantics for strip, panels and regions; emoji names for
-  screen readers; announcements for suggestions; reduced motion.
+- **Accessibility:** announcements for suggestions.
 - **Persistence:** an interface the host implements for remaps, recent emoji,
   learned words and the chosen sound pack.
 - **Testing:** assertions on resolved rectangles, goldens per layout mode, and
