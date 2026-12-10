@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +18,10 @@ import 'tv_example.dart';
 import 'devices_example.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // The keyboard's footer sits beside the home indicator, as that of a device
+  // keyboard does, so the app has to draw behind the system bars.
+  unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
   runApp(const MyApp());
 }
 
@@ -43,8 +49,13 @@ class _MyAppState extends State<MyApp> {
       title: 'Layered keyboard example',
       debugShowCheckedModeBanner: false,
       themeMode: _themeMode,
-      builder: (context, child) =>
-          AppKeyboard(settings: _keyboardSettings, child: child!),
+      builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+        value: const SystemUiOverlayStyle(
+          systemNavigationBarColor: Color(0x00000000),
+          systemNavigationBarContrastEnforced: false,
+        ),
+        child: AppKeyboard(settings: _keyboardSettings, child: child!),
+      ),
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A73E8)),
         useMaterial3: true,

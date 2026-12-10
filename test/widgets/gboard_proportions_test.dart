@@ -71,6 +71,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(radiusOf('ABC'), greaterThanOrEqualTo(21));
     expect(radiusOf(r'=\<'), lessThanOrEqualTo(6));
-    expect(radiusOf('123'), lessThanOrEqualTo(6));
+    expect(radiusOf('1 2\n3 4'), lessThanOrEqualTo(6));
   });
 }

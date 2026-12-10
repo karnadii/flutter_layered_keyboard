@@ -63,6 +63,10 @@ class AppKeyboard extends StatelessWidget {
     final configuration = details.configuration;
     final switchToSystem = details.switchToSystemKeyboard;
     final bodyUnits = details.controller.keymap.bodyUnits;
+    final footer = KeyboardFooter.forPlatform(
+      defaultTargetPlatform,
+      onSwitchKeyboard: switchToSystem,
+    );
     return LayeredKeyboard(
       controller: details.controller,
       theme: KeyboardThemes.forPlatform(
@@ -75,16 +79,19 @@ class AppKeyboard extends StatelessWidget {
       feedback: details.feedback,
       showPressPopups: !configuration.obscureText,
       panels: _emojiPanels,
-      toolbar: KeyboardToolbar(
-        items: [
-          if (switchToSystem != null)
-            KeyboardToolbarItem(
-              semanticLabel: 'Use device keyboard',
-              icon: KeyboardIcons.language,
-              onPressed: switchToSystem,
+      footer: footer,
+      // Desktops have no footer, so the switch goes above the keys there.
+      toolbar: switchToSystem == null || footer != null
+          ? null
+          : KeyboardToolbar(
+              items: [
+                KeyboardToolbarItem(
+                  semanticLabel: 'Use device keyboard',
+                  icon: KeyboardIcons.language,
+                  onPressed: switchToSystem,
+                ),
+              ],
             ),
-        ],
-      ),
     );
   }
 }
@@ -111,7 +118,9 @@ class _FieldsExampleViewState extends State<FieldsExampleView> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding:
+          const EdgeInsets.all(16) +
+          EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       children: [
         ListenableBuilder(
           listenable: widget.settings,

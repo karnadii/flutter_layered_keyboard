@@ -32,6 +32,7 @@ class KeyboardLayer {
     this.layoutId,
     required this.bindings,
     this.sensorBindings = const {},
+    this.showKeyHints = true,
   }) : layout = null;
 
   /// Creates a layer from rows of keys, with a layout built from them.
@@ -69,6 +70,7 @@ class KeyboardLayer {
     List<FloatingRegion> floatingRegions = const [],
     Map<String, SensorBinding> sensorBindings = const {},
     Map<KeyId, KeyBinding> pressBindings = const {},
+    bool showKeyHints = true,
   }) {
     final built = buildRowsLayout(
       name,
@@ -82,6 +84,7 @@ class KeyboardLayer {
       bindings: {...built.bindings, ...pressBindings},
       sensorBindings: sensorBindings,
       layout: built.layout,
+      showKeyHints: showKeyHints,
     );
   }
 
@@ -91,6 +94,7 @@ class KeyboardLayer {
     required this.bindings,
     this.sensorBindings = const {},
     required this.layout,
+    this.showKeyHints = true,
   });
 
   /// The name keys refer to the layer by.
@@ -112,6 +116,13 @@ class KeyboardLayer {
   /// [SensorBinding.none] makes it do nothing instead.
   final Map<String, SensorBinding> sensorBindings;
 
+  /// Whether the keys show hints in their corners on this layer.
+  ///
+  /// Turn it off where alternates would only clutter the keys, as on a layer of
+  /// symbols. A long press still offers them, but sliding down no longer types
+  /// the first, since nothing on the key says what it would be.
+  final bool showKeyHints;
+
   /// The layout a [KeyboardLayer.rows] layer built, or null.
   ///
   /// `KeyboardKeymap` registers it under [layoutId]. A keymap that provides
@@ -128,12 +139,14 @@ class KeyboardLayer {
     String? layoutId,
     Map<KeyId, KeyBinding>? bindings,
     Map<String, SensorBinding>? sensorBindings,
+    bool? showKeyHints,
   }) {
     return KeyboardLayer._(
       name: name ?? this.name,
       layoutId: layoutId ?? this.layoutId,
       bindings: bindings ?? this.bindings,
       sensorBindings: sensorBindings ?? this.sensorBindings,
+      showKeyHints: showKeyHints ?? this.showKeyHints,
       // The rows layout belongs to the id it was built for.
       layout: layoutId == null || layoutId == this.layoutId ? layout : null,
     );
@@ -146,6 +159,7 @@ class KeyboardLayer {
     layoutId: layoutId,
     bindings: bindings,
     sensorBindings: sensorBindings,
+    showKeyHints: showKeyHints,
     layout: layout,
   );
 
@@ -168,6 +182,7 @@ class KeyboardLayer {
           other.name == name &&
           other.layoutId == layoutId &&
           other.layout == layout &&
+          other.showKeyHints == showKeyHints &&
           const DeepCollectionEquality().equals(other.bindings, bindings) &&
           const DeepCollectionEquality().equals(
             other.sensorBindings,
@@ -179,6 +194,7 @@ class KeyboardLayer {
     name,
     layoutId,
     layout,
+    showKeyHints,
     const DeepCollectionEquality().hash(bindings),
     const DeepCollectionEquality().hash(sensorBindings),
   );

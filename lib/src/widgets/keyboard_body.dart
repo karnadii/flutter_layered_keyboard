@@ -114,6 +114,7 @@ class KeyboardBody extends StatelessWidget {
     this.sensors = const {},
     this.regionGeometry = const {},
     this.keyBuilder,
+    this.showKeyHints = true,
     this.strips = const [],
     this.stripControllerFor,
     this.hitPolicy = KeyShapeHitPolicy.nearest,
@@ -136,6 +137,9 @@ class KeyboardBody extends StatelessWidget {
 
   /// Wraps or replaces each key.
   final KeyBuilder? keyBuilder;
+
+  /// Whether the keys show hints and slide down to them.
+  final bool showKeyHints;
 
   /// The scroll strips of the layout.
   final List<ScrollStripGeometry> strips;
@@ -218,6 +222,7 @@ class KeyboardBody extends StatelessWidget {
             geometry: geometry,
             definitions: definitions,
             keyBuilder: keyBuilder,
+            showKeyHints: showKeyHints,
             controllerFor: controllerFor!,
           ),
         ),
@@ -251,6 +256,7 @@ class KeyboardBody extends StatelessWidget {
     final key = LayeredKeyboardKey(
       definition: definition,
       geometry: geometry[id],
+      showHint: showKeyHints,
     );
     return keyBuilder?.call(context, definition, key) ?? key;
   }
@@ -272,6 +278,7 @@ class KeyboardScrollStrip extends StatefulWidget {
     required this.definitions,
     required this.controllerFor,
     this.keyBuilder,
+    this.showKeyHints = true,
   });
 
   /// Where the strip is and which keys it shows.
@@ -291,6 +298,9 @@ class KeyboardScrollStrip extends StatefulWidget {
 
   /// Wraps or replaces each key.
   final KeyBuilder? keyBuilder;
+
+  /// Whether the keys show hints and slide down to them.
+  final bool showKeyHints;
 
   @override
   State<KeyboardScrollStrip> createState() => _KeyboardScrollStripState();
@@ -399,6 +409,7 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
             geometry: widget.geometry,
             definitions: widget.definitions,
             keyBuilder: widget.keyBuilder,
+            showKeyHints: widget.showKeyHints,
             controllerFor: widget.controllerFor,
           ),
         ),
@@ -444,7 +455,10 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
 
   Widget _buildKey(BuildContext context, KeyId id) {
     final definition = widget.definitions[id]!;
-    final key = LayeredKeyboardKey(definition: definition);
+    final key = LayeredKeyboardKey(
+      definition: definition,
+      showHint: widget.showKeyHints,
+    );
     return widget.keyBuilder?.call(context, definition, key) ?? key;
   }
 }

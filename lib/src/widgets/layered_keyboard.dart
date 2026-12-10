@@ -91,6 +91,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.tapRegionGroupId,
     this.toolbar,
     this.modifierBar,
+    this.footer,
     this.suggestionProvider,
     this.suggestionTarget,
     this.panels = const {},
@@ -234,6 +235,13 @@ class LayeredKeyboard extends StatefulWidget {
   /// A status strip between [toolbar] and the keys, usually a
   /// [ModifierIndicatorBar].
   final Widget? modifierBar;
+
+  /// A strip below the keys, usually a `KeyboardFooter`.
+  ///
+  /// It takes the place of the safe area at the bottom, so it has to keep clear
+  /// of the home indicator itself, as `KeyboardFooter` does. It is part of
+  /// [height].
+  final Widget? footer;
 
   /// Supplies word suggestions for the toolbar slot.
   ///
@@ -965,7 +973,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         color: theme.backgroundColor,
                         child: SafeArea(
                           top: false,
-                          bottom: true,
+                          bottom: widget.footer == null,
                           child: FocusTraversalGroup(
                             child: Listener(
                               onPointerMove: (event) {
@@ -982,46 +990,62 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                 _keyPressOwner.handlePointerCancel(event);
                                 _regionPressOwner.handlePointerCancel(event);
                               },
-                              child: PanelTransition(
-                                panelId: panel == null ? null : panelId,
-                                depth: widget.controller.panelStack.length,
-                                child: Column(
-                                  key: const ValueKey(
-                                    'layered-keyboard-column',
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    fit: hasExplicitHeight
+                                        ? FlexFit.tight
+                                        : FlexFit.loose,
+                                    child: PanelTransition(
+                                      panelId: panel == null ? null : panelId,
+                                      depth:
+                                          widget.controller.panelStack.length,
+                                      child: Column(
+                                        key: const ValueKey(
+                                          'layered-keyboard-column',
+                                        ),
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          // A panel's own content owns the area, so the strip waits
+                                          // until no panel is open.
+                                          if (panel == null &&
+                                              suggestionStrip != null)
+                                            KeyedSubtree(
+                                              key: _topBarKey,
+                                              child: suggestionStrip,
+                                            )
+                                          else if (widget.toolbar
+                                              case final toolbar?
+                                              when panel == null ||
+                                                  panel.keepsToolbar)
+                                            KeyedSubtree(
+                                              key: _topBarKey,
+                                              child: toolbar,
+                                            ),
+                                          ?hasExplicitHeight &&
+                                                  modifierBar != null
+                                              ? SizedBox(
+                                                  height: reservedBarHeight,
+                                                  child: ClipRect(
+                                                    child: modifierBar,
+                                                  ),
+                                                )
+                                              : modifierBar,
+                                          if (bodyUnits == null)
+                                            Expanded(child: bodySlot)
+                                          else
+                                            KeyAreaTransition(
+                                              units: bodyUnits,
+                                              panelId: panelId,
+                                              child: bodySlot,
+                                            ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    // A panel's own content owns the area, so the strip waits
-                                    // until no panel is open.
-                                    if (panel == null &&
-                                        suggestionStrip != null)
-                                      KeyedSubtree(
-                                        key: _topBarKey,
-                                        child: suggestionStrip,
-                                      )
-                                    else if (widget.toolbar case final toolbar?
-                                        when panel == null ||
-                                            panel.keepsToolbar)
-                                      KeyedSubtree(
-                                        key: _topBarKey,
-                                        child: toolbar,
-                                      ),
-                                    ?hasExplicitHeight && modifierBar != null
-                                        ? SizedBox(
-                                            height: reservedBarHeight,
-                                            child: ClipRect(child: modifierBar),
-                                          )
-                                        : modifierBar,
-                                    if (bodyUnits == null)
-                                      Expanded(child: bodySlot)
-                                    else
-                                      KeyAreaTransition(
-                                        units: bodyUnits,
-                                        panelId: panelId,
-                                        child: bodySlot,
-                                      ),
-                                  ],
-                                ),
+                                  ?widget.footer,
+                                ],
                               ),
                             ),
                           ),
@@ -1186,6 +1210,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 strips: split.scrolling.strips,
                 stripControllerFor: _stripController,
                 definitions: definitions,
+                showKeyHints: layer.showKeyHints,
                 keyBuilder: widget.keyBuilder,
                 hitPolicy: widget.shapeHitPolicy,
               ),
@@ -1210,6 +1235,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   strips: split.pinned.strips,
                   stripControllerFor: _stripController,
                   definitions: definitions,
+                  showKeyHints: layer.showKeyHints,
                   keyBuilder: widget.keyBuilder,
                   hitPolicy: widget.shapeHitPolicy,
                 ),

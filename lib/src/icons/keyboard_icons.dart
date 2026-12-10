@@ -48,6 +48,13 @@ abstract final class KeyboardIcons {
     fontFamily: 'MaterialIcons',
   );
 
+  /// Downward chevron matching Material's `Icons.keyboard_arrow_down`, with
+  /// which Android closes its keyboard.
+  static const IconData arrowDown = IconData(
+    0xe353,
+    fontFamily: 'MaterialIcons',
+  );
+
   /// Keyboard hide glyph matching Material's `Icons.keyboard_hide_outlined`.
   static const IconData hideKeyboard = IconData(
     0xf143,

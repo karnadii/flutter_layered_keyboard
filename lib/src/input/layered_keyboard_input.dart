@@ -17,6 +17,7 @@ import '../models/keyboard_output.dart';
 import '../models/layered_keyboard_event.dart';
 import '../suggestions/suggestion.dart';
 import '../theme/keyboard_themes.dart';
+import '../widgets/keyboard_footer.dart';
 import '../widgets/keyboard_toolbar.dart';
 import '../widgets/layered_keyboard.dart';
 import 'input_client_editor.dart';
@@ -152,8 +153,9 @@ class LayeredKeyboardInput extends StatefulWidget {
   static const DefaultKeymapResolver _resolver = DefaultKeymapResolver();
 
   /// A keyboard styled for the platform, with the field's Enter action, no
-  /// press previews for passwords and, when switching is offered, a toolbar
-  /// button for the device keyboard.
+  /// press previews for passwords and the platform's [KeyboardFooter] to close
+  /// it. When switching is offered, a button for the device keyboard is in the
+  /// footer, or in a toolbar where the platform has no footer.
   static Widget defaultKeyboardBuilder(
     BuildContext context,
     LayeredKeyboardInputDetails details,
@@ -161,6 +163,10 @@ class LayeredKeyboardInput extends StatefulWidget {
     final configuration = details.configuration;
     final switchToSystem = details.switchToSystemKeyboard;
     final bodyUnits = details.controller.keymap.bodyUnits;
+    final footer = KeyboardFooter.forPlatform(
+      defaultTargetPlatform,
+      onSwitchKeyboard: switchToSystem,
+    );
     return LayeredKeyboard(
       controller: details.controller,
       theme: KeyboardThemes.forPlatform(
@@ -174,9 +180,9 @@ class LayeredKeyboardInput extends StatefulWidget {
       showPressPopups: !configuration.obscureText,
       suggestionProvider: details.suggestionProvider,
       suggestionTarget: details.textTarget,
-      toolbar: switchToSystem == null
-          ? null
-          : KeyboardToolbar(
+      footer: footer,
+      toolbar: switchToSystem != null && footer == null
+          ? KeyboardToolbar(
               items: [
                 KeyboardToolbarItem(
                   semanticLabel: 'Use device keyboard',
@@ -184,7 +190,12 @@ class LayeredKeyboardInput extends StatefulWidget {
                   onPressed: switchToSystem,
                 ),
               ],
-            ),
+            )
+          // Holds the place of the suggestions, which come and go as the user
+          // types.
+          : details.suggestionProvider != null
+          ? const KeyboardToolbar()
+          : null,
     );
   }
 

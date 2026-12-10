@@ -204,173 +204,171 @@ abstract final class UsEnKeymap {
     ],
   ];
 
-  static final KeyboardLayer _symbolsLayer = KeyboardLayer.rows('symbols', [
-    _numberRow,
+  static final KeyboardLayer _symbolsLayer = KeyboardLayer.rows(
+    'symbols',
+    showKeyHints: false,
     [
-      const KeyBinding(action: KeyboardAction.character('@'), label: '@'),
-      const KeyBinding(
-        action: KeyboardAction.character('#'),
-        label: '#',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('№'), label: '№'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('\$'),
-        label: '\$',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('¢'), label: '¢'),
-          KeyAlternate(action: KeyboardAction.character('£'), label: '£'),
-          KeyAlternate(action: KeyboardAction.character('€'), label: '€'),
-          KeyAlternate(action: KeyboardAction.character('¥'), label: '¥'),
-          KeyAlternate(action: KeyboardAction.character('₱'), label: '₱'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('_'),
-        label: '_',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('%'), label: '%'),
-          KeyAlternate(action: KeyboardAction.character('‰'), label: '‰'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('&'),
-        label: '&',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('§'), label: '§'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('-'),
-        label: '-',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('_'), label: '_'),
-          KeyAlternate(action: KeyboardAction.character('–'), label: '–'),
-          KeyAlternate(action: KeyboardAction.character('—'), label: '—'),
-          KeyAlternate(action: KeyboardAction.character('·'), label: '·'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('+'),
-        label: '+',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('±'), label: '±'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('('),
-        label: '(',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('<'), label: '<'),
-          KeyAlternate(action: KeyboardAction.character('{'), label: '{'),
-          KeyAlternate(action: KeyboardAction.character('['), label: '['),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character(')'),
-        label: ')',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('>'), label: '>'),
-          KeyAlternate(action: KeyboardAction.character('}'), label: '}'),
-          KeyAlternate(action: KeyboardAction.character(']'), label: ']'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('/'),
-        label: '/',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('\\'), label: '\\'),
-        ],
-      ),
-    ],
-    [
-      const RowSpan(
-        KeyBinding(
-          action: KeyboardAction.layerTo('symbolsAlt'),
-          label: '=\\<',
-          role: KeyRole.action,
+      _numberRow,
+      [
+        const KeyBinding(action: KeyboardAction.character('@'), label: '@'),
+        const KeyBinding(
+          action: KeyboardAction.character('#'),
+          label: '#',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('№'), label: '№'),
+          ],
         ),
-        1.5,
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('*'),
-        label: '*',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('†'), label: '†'),
-          KeyAlternate(action: KeyboardAction.character('‡'), label: '‡'),
-          KeyAlternate(action: KeyboardAction.character('★'), label: '★'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('"'),
-        label: '"',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('„'), label: '„'),
-          KeyAlternate(action: KeyboardAction.character('“'), label: '“'),
-          KeyAlternate(action: KeyboardAction.character('”'), label: '”'),
-          KeyAlternate(action: KeyboardAction.character('«'), label: '«'),
-          KeyAlternate(action: KeyboardAction.character('»'), label: '»'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('\''),
-        label: '\'',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('‚'), label: '‚'),
-          KeyAlternate(action: KeyboardAction.character('‘'), label: '‘'),
-          KeyAlternate(action: KeyboardAction.character('’'), label: '’'),
-          KeyAlternate(action: KeyboardAction.character('‹'), label: '‹'),
-          KeyAlternate(action: KeyboardAction.character('›'), label: '›'),
-        ],
-      ),
-      const KeyBinding(action: KeyboardAction.character(':'), label: ':'),
-      const KeyBinding(action: KeyboardAction.character(';'), label: ';'),
-      const KeyBinding(
-        action: KeyboardAction.character('!'),
-        label: '!',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('¡'), label: '¡'),
-        ],
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character('?'),
-        label: '?',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('¿'), label: '¿'),
-        ],
-      ),
-      const RowSpan(KeyBinding.backspace(), 1.5),
-    ],
-    [
-      const RowSpan(
-        KeyBinding(action: KeyboardAction.layerTo('default'), label: 'ABC'),
-        1.5,
-      ),
-      const KeyBinding(
-        action: KeyboardAction.character(','),
-        label: ',',
-        alternates: [
-          KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
-          KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
-        ],
-      ),
-      const RowSpan(
-        KeyBinding(
-          action: KeyboardAction.layerTo('numbers'),
-          label: '123',
-          role: KeyRole.action,
+        const KeyBinding(
+          action: KeyboardAction.character('\$'),
+          label: '\$',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('¢'), label: '¢'),
+            KeyAlternate(action: KeyboardAction.character('£'), label: '£'),
+            KeyAlternate(action: KeyboardAction.character('€'), label: '€'),
+            KeyAlternate(action: KeyboardAction.character('¥'), label: '¥'),
+            KeyAlternate(action: KeyboardAction.character('₱'), label: '₱'),
+          ],
         ),
-        1.2,
-      ),
-      const RowSpan(KeyBinding.space(), 3.8),
-      const KeyBinding(action: KeyboardAction.character('.'), label: '.'),
-      const RowSpan(KeyBinding.enter(), 1.5),
+        const KeyBinding(
+          action: KeyboardAction.character('_'),
+          label: '_',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('%'), label: '%'),
+            KeyAlternate(action: KeyboardAction.character('‰'), label: '‰'),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('&'),
+          label: '&',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('§'), label: '§'),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('-'),
+          label: '-',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('_'), label: '_'),
+            KeyAlternate(action: KeyboardAction.character('–'), label: '–'),
+            KeyAlternate(action: KeyboardAction.character('—'), label: '—'),
+            KeyAlternate(action: KeyboardAction.character('·'), label: '·'),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('+'),
+          label: '+',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('±'), label: '±'),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('('),
+          label: '(',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('<'), label: '<'),
+            KeyAlternate(action: KeyboardAction.character('{'), label: '{'),
+            KeyAlternate(action: KeyboardAction.character('['), label: '['),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character(')'),
+          label: ')',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('>'), label: '>'),
+            KeyAlternate(action: KeyboardAction.character('}'), label: '}'),
+            KeyAlternate(action: KeyboardAction.character(']'), label: ']'),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('/'),
+          label: '/',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('\\'), label: '\\'),
+          ],
+        ),
+      ],
+      [
+        const RowSpan(
+          KeyBinding(
+            action: KeyboardAction.layerTo('symbolsAlt'),
+            label: '=\\<',
+            role: KeyRole.action,
+          ),
+          1.5,
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('*'),
+          label: '*',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('†'), label: '†'),
+            KeyAlternate(action: KeyboardAction.character('‡'), label: '‡'),
+            KeyAlternate(action: KeyboardAction.character('★'), label: '★'),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('"'),
+          label: '"',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('„'), label: '„'),
+            KeyAlternate(action: KeyboardAction.character('“'), label: '“'),
+            KeyAlternate(action: KeyboardAction.character('”'), label: '”'),
+            KeyAlternate(action: KeyboardAction.character('«'), label: '«'),
+            KeyAlternate(action: KeyboardAction.character('»'), label: '»'),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('\''),
+          label: '\'',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('‚'), label: '‚'),
+            KeyAlternate(action: KeyboardAction.character('‘'), label: '‘'),
+            KeyAlternate(action: KeyboardAction.character('’'), label: '’'),
+            KeyAlternate(action: KeyboardAction.character('‹'), label: '‹'),
+            KeyAlternate(action: KeyboardAction.character('›'), label: '›'),
+          ],
+        ),
+        const KeyBinding(action: KeyboardAction.character(':'), label: ':'),
+        const KeyBinding(action: KeyboardAction.character(';'), label: ';'),
+        const KeyBinding(
+          action: KeyboardAction.character('!'),
+          label: '!',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('¡'), label: '¡'),
+          ],
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character('?'),
+          label: '?',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('¿'), label: '¿'),
+          ],
+        ),
+        const RowSpan(KeyBinding.backspace(), 1.5),
+      ],
+      [
+        const RowSpan(
+          KeyBinding(action: KeyboardAction.layerTo('default'), label: 'ABC'),
+          1.5,
+        ),
+        const KeyBinding(
+          action: KeyboardAction.character(','),
+          label: ',',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+            KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+          ],
+        ),
+        _numbersKey,
+        const RowSpan(KeyBinding.space(), 4),
+        const KeyBinding(action: KeyboardAction.character('.'), label: '.'),
+        const RowSpan(KeyBinding.enter(), 1.5),
+      ],
     ],
-  ]);
+  );
 
   static final KeyboardLayer _symbolsAltLayer = KeyboardLayer.rows(
     'symbolsAlt',
+    showKeyHints: false,
     [
       [
         const KeyBinding(action: KeyboardAction.character('~'), label: '~'),
@@ -472,15 +470,8 @@ abstract final class UsEnKeymap {
           1.5,
         ),
         const KeyBinding(action: KeyboardAction.character('<'), label: '<'),
-        const RowSpan(
-          KeyBinding(
-            action: KeyboardAction.layerTo('numbers'),
-            label: '123',
-            role: KeyRole.action,
-          ),
-          1.2,
-        ),
-        const RowSpan(KeyBinding.space(), 3.8),
+        _numbersKey,
+        const RowSpan(KeyBinding.space(), 4),
         const KeyBinding(action: KeyboardAction.character('>'), label: '>'),
         const RowSpan(KeyBinding.enter(), 1.5),
       ],
@@ -743,6 +734,7 @@ abstract final class UsEnKeymap {
   static final KeyboardLayer _numbersLayer = KeyboardLayer(
     name: 'numbers',
     layoutId: 'numbers',
+    showKeyHints: false,
     bindings: {
       for (final key in [
         ..._numberOperatorKeys,
@@ -1085,6 +1077,13 @@ abstract final class UsEnKeymap {
   static const RowItem _symbolsKey = RowSpan(
     KeyBinding(action: KeyboardAction.layerTo('symbols'), label: '?123'),
     1.5,
+  );
+
+  static const KeyBinding _numbersKey = KeyBinding(
+    action: KeyboardAction.layerTo('numbers'),
+    label: '1 2\n3 4',
+    semanticLabel: 'Numbers',
+    role: KeyRole.action,
   );
 
   static const KeyBinding _emojiKey = KeyBinding(

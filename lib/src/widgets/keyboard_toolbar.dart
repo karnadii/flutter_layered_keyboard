@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
@@ -178,7 +179,10 @@ class KeyboardToolbar extends StatelessWidget {
                 // Keeps the last button, usually voice input, in view.
                 reverse: true,
                 child: Row(
-                  children: [for (final item in items) _item(controller, item)],
+                  children: [
+                    for (final item in items)
+                      KeyboardToolbarButton(item: item, controller: controller),
+                  ],
                 ),
               ),
             ),
@@ -220,8 +224,26 @@ class KeyboardToolbar extends StatelessWidget {
       },
     );
   }
+}
 
-  Widget _item(LayeredKeyboardController controller, KeyboardToolbarItem item) {
+/// The button of a [KeyboardToolbarItem].
+@internal
+class KeyboardToolbarButton extends StatelessWidget {
+  /// Creates the button of [item], whose action goes to [controller].
+  const KeyboardToolbarButton({
+    super.key,
+    required this.item,
+    required this.controller,
+  });
+
+  /// What the button shows and does.
+  final KeyboardToolbarItem item;
+
+  /// Gets the action of [item].
+  final LayeredKeyboardController controller;
+
+  @override
+  Widget build(BuildContext context) {
     final key = KeyBinding(
       action: item.action ?? const KeyboardAction.noop(),
       semanticLabel: item.semanticLabel,

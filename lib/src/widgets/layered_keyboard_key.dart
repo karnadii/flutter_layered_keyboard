@@ -51,6 +51,7 @@ class LayeredKeyboardKey extends StatefulWidget {
     required this.definition,
     this.geometry,
     this.theme,
+    this.showHint = true,
   });
 
   /// What the key does and shows.
@@ -62,6 +63,11 @@ class LayeredKeyboardKey extends StatefulWidget {
   /// standalone key, which paints a plain rectangle.
   @internal
   final KeyGeometry? geometry;
+
+  /// Whether the key may show a hint and slide down to its first alternate.
+  ///
+  /// `KeyboardLayer.showKeyHints` sets it for a whole layer.
+  final bool showHint;
 
   /// Overrides the scope's theme for this key.
   ///
@@ -587,8 +593,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     return keycapShadows(theme, isPressed: isPressed, scaleFactor: scaleFactor);
   }
 
+  bool _showsHint(LayeredKeyboardScope scope) =>
+      scope.showKeyHints && widget.showHint;
+
   String? _resolveCornerHint(LayeredKeyboardScope scope) {
-    if (!scope.showKeyHints) return null;
+    if (!_showsHint(scope)) return null;
     if (widget.definition.shiftedLabel != null) {
       if (_controller.isShifted && !_controller.isShiftAutomatic) {
         return widget.definition.label;
@@ -649,7 +658,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   Widget _buildHint(LayeredKeyboardScope scope, double keyWidth) {
     final theme = _effectiveTheme;
     final scale = scope.scaleFactor;
-    final builder = scope.showKeyHints ? widget.definition.hintBuilder : null;
+    final builder = _showsHint(scope) ? widget.definition.hintBuilder : null;
     final hint = builder == null ? _resolveCornerHint(scope) : null;
     final color =
         theme.hintColor ??
@@ -748,13 +757,21 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final icon = _resolveIcon(scope);
     final label = _resolvedLabel(scope);
 
+    final isMultiLine = label.contains('\n');
     final isShortActionText =
         _isActionKey && label.length >= 2 && label.length <= 4;
     final baseStyle =
         theme.keyTextStyle ??
         TextStyle(
           color: fgColor,
-          fontSize: (isShortActionText ? 14.0 : 20.0) * scaleFactor,
+          fontSize:
+              (isMultiLine
+                  ? 13.0
+                  : isShortActionText
+                  ? 14.0
+                  : 20.0) *
+              scaleFactor,
+          height: isMultiLine ? 1.2 : null,
           fontWeight: _isActionKey ? FontWeight.w500 : FontWeight.w400,
           letterSpacing: -0.2,
         );
@@ -820,13 +837,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     } else {
       mainLabel = FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(label, style: mergedStyle),
+        child: Text(label, style: mergedStyle, textAlign: TextAlign.center),
       );
     }
 
     final caption = _buildCaption(scope);
     final hasHint =
-        (scope.showKeyHints && widget.definition.hintBuilder != null) ||
+        (_showsHint(scope) && widget.definition.hintBuilder != null) ||
         (_resolveCornerHint(scope) ?? '').isNotEmpty;
     // A key that can slide always has the same tree, so the slide does not
     // rebuild its label from scratch.
@@ -1101,6 +1118,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               duration: focusAnimationDuration,
               curve: Curves.easeOutCubic,
               child: KeyGestureHandler(
+                canSlideToAlternate: widget.showHint,
                 definition: widget.definition,
                 controller: _controller,
                 theme: _baseTheme,
