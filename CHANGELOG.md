@@ -190,6 +190,14 @@
   1.1% of the width, and a smaller corner radius. In every theme the margin
   beside the outer keys is now one key gap instead of one and a half, so the
   keys are slightly wider.
+- **One style for the toolbar and panels.** The toolbar, the suggestion strip
+  and the headers of panels share one height, `KeyboardToolbar.defaultHeight`
+  (44, was 40), one gap to the keys and one button. Icon buttons are round,
+  labels are pills, and the outer ones line up with the outer keys. An ordinary
+  button has a fill only while pressed, hovered or selected.
+  `KeyboardToolbarItem.isProminent` gives the main action, such as voice input,
+  a fill at rest and the accent color while selected. `KeyboardPanelHeader` and
+  `KeyboardBarButton` bring the same back button and buttons to your own panels.
 - **Panel transitions.** Opening, changing and closing a panel is animated, and
   the keyboard eases to a panel of another height with its bottom edge fixed.
   A panel without `keepsToolbar` takes the toolbar's room also in a keyboard

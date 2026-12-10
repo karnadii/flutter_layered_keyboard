@@ -1093,6 +1093,68 @@ void main() {
     }
   });
 
+  for (final (name, theme) in [
+    ('light', KeyboardThemes.gboardLight),
+    ('dark', KeyboardThemes.gboardDark),
+  ]) {
+    testWidgets('toolbar buttons golden $name', (tester) async {
+      final controller = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+      );
+      addTearDown(controller.dispose);
+      KeyboardToolbarItem item(
+        String label, {
+        bool enabled = true,
+        bool selected = false,
+        bool isProminent = false,
+      }) => KeyboardToolbarItem(
+        semanticLabel: label,
+        icon: KeyboardIcons.mic,
+        enabled: enabled,
+        selected: selected,
+        isProminent: isProminent,
+        onPressed: () {},
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox.fromSize(
+                size: surfaceSize,
+                child: LayeredKeyboard(
+                  controller: controller,
+                  theme: theme,
+                  feedback: KeyboardFeedback.none,
+                  toolbar: KeyboardToolbar(
+                    tabs: const [
+                      KeyboardToolbarTab.layer('default', label: 'ABC'),
+                      KeyboardToolbarTab.layer('symbols', label: '?!'),
+                    ],
+                    items: [
+                      item('Ordinary'),
+                      item('Off', enabled: false),
+                      item('On', selected: true),
+                      item('Prominent', isProminent: true),
+                      item('Prominent on', isProminent: true, selected: true),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await expectLater(
+        find.byType(LayeredKeyboard),
+        matchesGoldenFile('../goldens/layered_keyboard_toolbar_$name.png'),
+      );
+    });
+  }
+
   testWidgets('suggestion strip golden', (tester) async {
     final text = TextEditingController(text: 'hel')
       ..selection = const TextSelection.collapsed(offset: 3);

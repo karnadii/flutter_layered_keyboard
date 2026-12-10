@@ -10,6 +10,7 @@ import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_panel.dart';
 import '../theme/keyboard_theme.dart';
+import '../widgets/keyboard_bar.dart';
 import '../widgets/layered_keyboard_scope.dart';
 import 'emoji_data.dart';
 import 'emoji_panel_controller.dart';
@@ -57,7 +58,7 @@ class EmojiPanel extends StatefulWidget {
     String emojiPanelId = defaultPanelId,
     String searchPanelId = defaultSearchPanelId,
     String searchKeyLayerName = 'default',
-    double searchHeaderHeight = 164,
+    double searchHeaderHeight = 168,
     EmojiPanelController? controller,
     List<EmojiCategory> categories = EmojiCatalog.defaultCategories,
     List<EmojiEntry> kaomoji = EmojiCatalog.defaultKaomoji,
@@ -123,9 +124,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
   static const int _columns = 9;
   static const double _sectionHeaderHeight = 28.0;
   static const double _collapseDistance = 48.0;
-  static const double _topButtonSize = 36.0;
   static const double _searchPillWidth = 108.0;
-  static const double _tabSpacing = 4.0;
   static const KeyBinding _feedbackSample = KeyBinding(
     action: KeyboardAction.character(''),
   );
@@ -140,7 +139,8 @@ class _EmojiPanelState extends State<EmojiPanel> {
   final ScrollController _categoryScrollController = ScrollController();
   final ScrollController _gridScrollController = ScrollController();
 
-  double _categoryScrollOffset = 0.0;
+  /// How far the search pill has shrunk to its icon, from 0 to 1.
+  double _searchCollapse = 0.0;
   int _activeCategoryIndex = 0;
   _EmojiPanelMode _mode = _EmojiPanelMode.emoji;
   bool _isProgrammaticScroll = false;
@@ -182,11 +182,33 @@ class _EmojiPanelState extends State<EmojiPanel> {
 
   void _onCategoryScroll() {
     if (!_categoryScrollController.hasClients) return;
-    final offset = _categoryScrollController.offset.clamp(0.0, double.infinity);
-    if (offset != _categoryScrollOffset) {
-      setState(() => _categoryScrollOffset = offset);
+    final offset = _categoryScrollController.offset;
+    final metrics = KeyboardBarMetrics.of(LayeredKeyboardScope.of(context));
+    // A strip with little to scroll still shrinks the pill to its icon at the
+    // end. The lower limit keeps the pill from jumping there.
+    final distance = _collapsedScrollExtent(metrics).clamp(
+      _collapseDistance / 2 * metrics.scale,
+      _collapseDistance * metrics.scale,
+    );
+    final collapse = (offset / distance).clamp(0.0, 1.0);
+    if (collapse != _searchCollapse) {
+      setState(() => _searchCollapse = collapse);
     }
   }
+
+  /// The room that the search pill has yet to give up to the strip.
+  double _remainingSearchRoom(KeyboardBarMetrics metrics) =>
+      widget.searchPanelId == null
+      ? 0.0
+      : (_searchPillWidth * metrics.scale - metrics.buttonSize) *
+            (1 - _searchCollapse);
+
+  /// How far the category strip scrolls once the pill is only its icon.
+  double _collapsedScrollExtent(KeyboardBarMetrics metrics) => math.max(
+    0.0,
+    _categoryScrollController.position.maxScrollExtent -
+        _remainingSearchRoom(metrics),
+  );
 
   List<_EmojiSection> _buildSections() {
     return [
@@ -262,17 +284,12 @@ class _EmojiPanelState extends State<EmojiPanel> {
   /// stop short.
   void _revealCategoryTab(int index) {
     if (!_categoryScrollController.hasClients) return;
-    final scale = widget.panelContext.scaleFactor;
+    final metrics = KeyboardBarMetrics.of(LayeredKeyboardScope.of(context));
+    final tabWidth = metrics.buttonSize + metrics.buttonMargin.horizontal;
     final position = _categoryScrollController.position;
-    final collapse = (_categoryScrollOffset / (_collapseDistance * scale))
-        .clamp(0.0, 1.0);
-    final roomLeft = widget.searchPanelId == null
-        ? 0.0
-        : (_searchPillWidth - _topButtonSize) * scale * (1 - collapse);
-    final viewport = position.viewportDimension + roomLeft;
-    final maxOffset = math.max(0.0, position.maxScrollExtent - roomLeft);
-    final tabCenter =
-        (index * (_topButtonSize + _tabSpacing) + _topButtonSize / 2) * scale;
+    final viewport = position.viewportDimension + _remainingSearchRoom(metrics);
+    final maxOffset = _collapsedScrollExtent(metrics);
+    final tabCenter = (index + 0.5) * tabWidth;
     final target = (tabCenter - viewport / 2).clamp(0.0, maxOffset);
     if ((target - position.pixels).abs() < 0.5) return;
     if (MediaQuery.disableAnimationsOf(context)) {
@@ -403,7 +420,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
       color: theme.backgroundColor,
       child: Column(
         children: [
-          _buildTopBar(theme, scale, sections, activeIndex),
+          _buildTopBar(theme, sections, activeIndex),
           Expanded(
             child: _FadeIn(
               key: ValueKey(_mode),
@@ -413,7 +430,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                   : _buildKaomojiGrid(theme, scale),
             ),
           ),
-          _buildBottomBar(theme, scale),
+          _buildBottomBar(),
         ],
       ),
     );
@@ -421,131 +438,44 @@ class _EmojiPanelState extends State<EmojiPanel> {
 
   Widget _buildTopBar(
     KeyboardTheme theme,
-    double scale,
     List<_EmojiSection> sections,
     int activeIndex,
   ) {
-    final buttonSize = _topButtonSize * scale;
-    final collapseDistance = _collapseDistance * scale;
-    final collapse = (_categoryScrollOffset / collapseDistance).clamp(0.0, 1.0);
-    final expandedWidth = _searchPillWidth * scale;
-    final searchWidth = expandedWidth - (expandedWidth - buttonSize) * collapse;
-    final labelOpacity = (1.0 - collapse * 2.0).clamp(0.0, 1.0);
-    final hintColor =
-        theme.hintColor ?? theme.textColor.withValues(alpha: 0.65);
-    final actionSurface = theme.actionKeyColor ?? theme.keyColor;
-
-    return SizedBox(
-      height: 48.0 * scale,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 8.0 * scale),
-        child: Row(
-          children: [
-            _CircleIconButton(
-              key: const ValueKey('emoji-panel-back'),
-              size: buttonSize,
-              backgroundColor: actionSurface,
-              icon: KeyboardIcons.arrowBack,
-              iconColor: theme.actionIconColor ?? theme.textColor,
-              iconSize: 20.0 * scale,
-              semanticLabel: 'Close emoji panel',
-              onTap: widget.panelContext.close,
-            ),
-            if (widget.searchPanelId != null) ...[
-              SizedBox(width: 8.0 * scale),
-              Semantics(
-                button: true,
-                label: 'Search emoji',
-                child: GestureDetector(
-                  key: const ValueKey('emoji-panel-search-pill'),
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => widget.panelContext.controller.openPanel(
-                    widget.searchPanelId!,
-                  ),
-                  child: Container(
-                    width: searchWidth,
-                    height: buttonSize,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: (10.0 - 2.0 * collapse) * scale,
-                    ),
-                    decoration: BoxDecoration(
-                      color: theme.actionKeyColor,
-                      borderRadius: BorderRadius.circular(buttonSize / 2),
-                    ),
-                    child: ClipRect(
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            KeyboardIcons.search,
-                            size: 18.0 * scale,
-                            color: theme.actionIconColor ?? theme.textColor,
-                          ),
-                          if (labelOpacity > 0.01)
-                            Flexible(
-                              child: Padding(
-                                padding: EdgeInsets.only(left: 6.0 * scale),
-                                child: Opacity(
-                                  opacity: labelOpacity,
-                                  child: Text(
-                                    'Search',
-                                    maxLines: 1,
-                                    softWrap: false,
-                                    overflow: TextOverflow.clip,
-                                    style: TextStyle(
-                                      color: hintColor,
-                                      fontSize: 14.0 * scale,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-            SizedBox(width: 6.0 * scale),
-            Expanded(
-              child: ListView.separated(
-                key: const ValueKey('emoji-panel-categories'),
-                controller: _categoryScrollController,
-                scrollDirection: Axis.horizontal,
-                primary: false,
-                itemCount: sections.length,
-                separatorBuilder: (_, _) =>
-                    SizedBox(width: _tabSpacing * scale),
-                itemBuilder: (context, index) {
-                  final section = sections[index];
-                  final isSelected =
-                      _mode == _EmojiPanelMode.emoji && index == activeIndex;
-                  return Center(
-                    child: _CircleIconButton(
-                      key: ValueKey('emoji-category-${section.id}'),
-                      size: buttonSize,
-                      backgroundColor: isSelected
-                          ? actionSurface
-                          : const Color(0x00000000),
-                      icon: section.icon,
-                      iconColor: isSelected
-                          ? theme.textColor
-                          : (theme.actionIconColor ?? theme.textColor)
-                                .withValues(alpha: 0.7),
-                      iconSize: 20.0 * scale,
-                      semanticLabel: section.label,
-                      selected: isSelected,
-                      onTap: () => _jumpToSection(index),
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
+    final metrics = KeyboardBarMetrics.of(LayeredKeyboardScope.of(context));
+    return KeyboardPanelHeader(
+      backSemanticLabel: 'Close emoji panel',
+      onBack: widget.panelContext.close,
+      children: [
+        if (widget.searchPanelId case final searchPanelId?)
+          _SearchPill(
+            theme: theme,
+            metrics: metrics,
+            expandedWidth: _searchPillWidth * metrics.scale,
+            collapse: _searchCollapse,
+            onTap: () =>
+                widget.panelContext.controller.openPanel(searchPanelId),
+          ),
+        Expanded(
+          child: ListView.builder(
+            key: const ValueKey('emoji-panel-categories'),
+            controller: _categoryScrollController,
+            scrollDirection: Axis.horizontal,
+            primary: false,
+            itemCount: sections.length,
+            itemBuilder: (context, index) {
+              final section = sections[index];
+              return KeyboardBarButton(
+                key: ValueKey('emoji-category-${section.id}'),
+                icon: section.icon,
+                semanticLabel: section.label,
+                selected:
+                    _mode == _EmojiPanelMode.emoji && index == activeIndex,
+                onPressed: () => _jumpToSection(index),
+              );
+            },
+          ),
         ),
-      ),
+      ],
     );
   }
 
@@ -671,115 +601,47 @@ class _EmojiPanelState extends State<EmojiPanel> {
     );
   }
 
-  Widget _buildBottomBar(KeyboardTheme theme, double scale) {
-    final pillHeight = 32.0 * scale;
-    final actionSurface = theme.actionKeyColor ?? theme.keyColor;
-    final inactiveColor = (theme.actionIconColor ?? theme.textColor).withValues(
-      alpha: 0.7,
-    );
-
-    return SizedBox(
-      height: 44.0 * scale,
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 10.0 * scale),
-        child: Row(
-          children: [
-            Semantics(
-              button: true,
-              label: 'Return to letters',
-              child: GestureDetector(
-                key: const ValueKey('emoji-panel-abc'),
-                behavior: HitTestBehavior.opaque,
-                onTap: widget.panelContext.close,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.0 * scale,
-                    vertical: 6.0 * scale,
-                  ),
-                  child: Text(
-                    'ABC',
-                    style: TextStyle(
-                      color: theme.textColor,
-                      fontSize: 13.0 * scale,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            Expanded(
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _ModePill(
-                    key: const ValueKey('emoji-mode-emoji'),
-                    height: pillHeight,
-                    scale: scale,
-                    selected: _mode == _EmojiPanelMode.emoji,
-                    activeColor: actionSurface,
-                    inactiveColor: theme.keyColor,
-                    semanticLabel: 'Emoji',
-                    onTap: () => _showMode(_EmojiPanelMode.emoji),
-                    child: Icon(
-                      KeyboardIcons.sentimentSatisfied,
-                      size: 18.0 * scale,
-                      color: _mode == _EmojiPanelMode.emoji
-                          ? theme.textColor
-                          : inactiveColor,
-                    ),
-                  ),
-                  if (widget.showKaomojiTab && widget.kaomoji.isNotEmpty) ...[
-                    SizedBox(width: 8.0 * scale),
-                    _ModePill(
-                      key: const ValueKey('emoji-mode-kaomoji'),
-                      height: pillHeight,
-                      scale: scale,
-                      selected: _mode == _EmojiPanelMode.kaomoji,
-                      activeColor: actionSurface,
-                      inactiveColor: theme.keyColor,
-                      semanticLabel: 'Emoticons',
-                      onTap: () => _showMode(_EmojiPanelMode.kaomoji),
-                      child: Text(
-                        ':-)',
-                        style: TextStyle(
-                          color: _mode == _EmojiPanelMode.kaomoji
-                              ? theme.textColor
-                              : inactiveColor,
-                          fontSize: 13.0 * scale,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Semantics(
-              button: true,
-              label: 'Backspace',
-              onTap: _triggerBackspace,
-              child: Listener(
-                key: const ValueKey('emoji-panel-backspace'),
-                behavior: HitTestBehavior.opaque,
-                onPointerDown: (_) => _startBackspaceRepeat(),
-                onPointerUp: (_) => _stopBackspaceRepeat(),
-                onPointerCancel: (_) => _stopBackspaceRepeat(),
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 10.0 * scale,
-                    vertical: 6.0 * scale,
-                  ),
-                  child: Icon(
-                    KeyboardIcons.backspace,
-                    size: 20.0 * scale,
-                    color: theme.actionIconColor ?? theme.textColor,
-                  ),
-                ),
-              ),
-            ),
-          ],
+  Widget _buildBottomBar() {
+    return KeyboardBar(
+      isAboveKeys: false,
+      children: [
+        KeyboardBarButton(
+          key: const ValueKey('emoji-panel-abc'),
+          label: 'ABC',
+          semanticLabel: 'Return to letters',
+          onPressed: widget.panelContext.close,
         ),
-      ),
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              KeyboardBarButton(
+                key: const ValueKey('emoji-mode-emoji'),
+                icon: KeyboardIcons.sentimentSatisfied,
+                semanticLabel: 'Emoji',
+                selected: _mode == _EmojiPanelMode.emoji,
+                onPressed: () => _showMode(_EmojiPanelMode.emoji),
+              ),
+              if (widget.showKaomojiTab && widget.kaomoji.isNotEmpty)
+                KeyboardBarButton(
+                  key: const ValueKey('emoji-mode-kaomoji'),
+                  label: ':-)',
+                  semanticLabel: 'Emoticons',
+                  selected: _mode == _EmojiPanelMode.kaomoji,
+                  onPressed: () => _showMode(_EmojiPanelMode.kaomoji),
+                ),
+            ],
+          ),
+        ),
+        KeyboardBarButton(
+          key: const ValueKey('emoji-panel-backspace'),
+          icon: KeyboardIcons.backspace,
+          semanticLabel: 'Backspace',
+          onPressed: _triggerBackspace,
+          onHoldChanged: (isHeld) =>
+              isHeld ? _startBackspaceRepeat() : _stopBackspaceRepeat(),
+        ),
+      ],
     );
   }
 }
@@ -821,102 +683,86 @@ class _FadeIn extends StatelessWidget {
   );
 }
 
-class _CircleIconButton extends StatelessWidget {
-  const _CircleIconButton({
-    super.key,
-    required this.size,
-    required this.backgroundColor,
-    required this.icon,
-    required this.iconColor,
-    required this.iconSize,
-    required this.semanticLabel,
+/// The button that opens the search, which shrinks to its icon as the
+/// categories beside it scroll.
+class _SearchPill extends StatelessWidget {
+  const _SearchPill({
+    required this.theme,
+    required this.metrics,
+    required this.expandedWidth,
+    required this.collapse,
     required this.onTap,
-    this.selected = false,
   });
 
-  final double size;
-  final Color backgroundColor;
-  final IconData icon;
-  final Color iconColor;
-  final double iconSize;
-  final String semanticLabel;
+  final KeyboardTheme theme;
+  final KeyboardBarMetrics metrics;
+  final double expandedWidth;
+
+  /// How far it has shrunk, from 0 to 1.
+  final double collapse;
   final VoidCallback onTap;
-  final bool selected;
 
   @override
   Widget build(BuildContext context) {
+    final scale = metrics.scale;
+    final size = metrics.buttonSize;
+    final labelOpacity = (1.0 - collapse * 2.0).clamp(0.0, 1.0);
     return Semantics(
       button: true,
-      selected: selected,
-      label: semanticLabel,
+      label: 'Search emoji',
       excludeSemantics: true,
+      onTap: onTap,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : _changeDuration,
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: Icon(icon, size: iconSize, color: iconColor),
-        ),
-      ),
-    );
-  }
-}
-
-class _ModePill extends StatelessWidget {
-  const _ModePill({
-    super.key,
-    required this.height,
-    required this.scale,
-    required this.selected,
-    required this.activeColor,
-    required this.inactiveColor,
-    required this.semanticLabel,
-    required this.onTap,
-    required this.child,
-  });
-
-  final double height;
-  final double scale;
-  final bool selected;
-  final Color activeColor;
-  final Color inactiveColor;
-  final String semanticLabel;
-  final VoidCallback onTap;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: semanticLabel,
-      excludeSemantics: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          duration: MediaQuery.disableAnimationsOf(context)
-              ? Duration.zero
-              : _changeDuration,
-          height: height,
-          width: 56.0 * scale,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? activeColor : inactiveColor,
-            borderRadius: BorderRadius.circular(
-              selected ? height / 2 : 10.0 * scale,
+        child: Padding(
+          padding: metrics.buttonMargin,
+          child: Container(
+            key: const ValueKey('emoji-panel-search-pill'),
+            width: expandedWidth - (expandedWidth - size) * collapse,
+            height: size,
+            padding: EdgeInsets.symmetric(
+              horizontal: (10.0 - 2.0 * collapse) * scale,
+            ),
+            decoration: ShapeDecoration(
+              color: theme.actionKeyColor ?? theme.keyColor,
+              shape: const StadiumBorder(),
+            ),
+            child: ClipRect(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    KeyboardIcons.search,
+                    size: 20.0 * scale,
+                    color: theme.actionIconColor ?? theme.textColor,
+                  ),
+                  if (labelOpacity > 0.01)
+                    Flexible(
+                      child: Padding(
+                        padding: EdgeInsets.only(left: 6.0 * scale),
+                        child: Opacity(
+                          opacity: labelOpacity,
+                          child: Text(
+                            'Search',
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.clip,
+                            style: TextStyle(
+                              color:
+                                  theme.hintColor ??
+                                  theme.textColor.withValues(alpha: 0.65),
+                              fontSize: 14.0 * scale,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-          child: child,
         ),
       ),
     );

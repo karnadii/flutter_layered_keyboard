@@ -7,6 +7,7 @@ import '../input/text_editing_controller_target.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_panel.dart';
+import '../widgets/keyboard_bar.dart';
 import '../widgets/layered_keyboard_scope.dart';
 import 'emoji_data.dart';
 import 'emoji_panel_controller.dart';
@@ -117,57 +118,19 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
           final results = _resultsFor(value.text);
           return Column(
             children: [
-              SizedBox(
-                height: 40.0 * scale,
-                child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 8.0 * scale),
-                  child: Row(
-                    children: [
-                      Semantics(
-                        button: true,
-                        label: 'Back to emoji picker',
-                        excludeSemantics: true,
-                        child: GestureDetector(
-                          key: const ValueKey('emoji-search-back'),
-                          behavior: HitTestBehavior.opaque,
-                          onTap: panel.close,
-                          child: Container(
-                            width: 32.0 * scale,
-                            height: 32.0 * scale,
-                            decoration: BoxDecoration(
-                              color: theme.actionKeyColor,
-                              shape: BoxShape.circle,
-                            ),
-                            alignment: Alignment.center,
-                            child: Icon(
-                              KeyboardIcons.arrowBack,
-                              size: 18.0 * scale,
-                              color: theme.actionIconColor ?? theme.textColor,
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: 10.0 * scale),
-                      Text(
-                        'Search emoji',
-                        style: TextStyle(
-                          color: theme.textColor,
-                          fontSize: 15.0 * scale,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+              KeyboardPanelHeader(
+                backSemanticLabel: 'Back to emoji picker',
+                title: 'Search emoji',
+                onBack: panel.close,
               ),
               Expanded(
                 child: Container(
-                  margin: EdgeInsets.fromLTRB(
-                    8.0 * scale,
-                    2.0 * scale,
-                    8.0 * scale,
-                    6.0 * scale,
-                  ),
+                  // As wide as the keys below.
+                  margin:
+                      KeyboardBarMetrics.keycapInsets(
+                        LayeredKeyboardScope.of(context),
+                      ) +
+                      EdgeInsets.only(top: 2.0 * scale, bottom: 6.0 * scale),
                   decoration: BoxDecoration(
                     color: theme.keyColor,
                     borderRadius: BorderRadius.circular(14.0 * scale),

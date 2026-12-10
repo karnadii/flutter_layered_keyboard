@@ -450,6 +450,7 @@ class _TypingTabState extends State<_TypingTab> {
             semanticLabel: 'Voice input',
             icon: KeyboardIcons.mic,
             selected: _listening,
+            isProminent: true,
             // Speech recognition belongs to the app, so this only toggles.
             onPressed: () => setState(() {
               _listening = !_listening;

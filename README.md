@@ -837,7 +837,9 @@ LayeredKeyboard(
         KeyboardToolbarItem(
           semanticLabel: 'Voice input',
           icon: KeyboardIcons.mic,
-          onPressed: startVoiceInput,
+          isProminent: true,
+          selected: isListening,
+          onPressed: toggleVoiceInput,
         ),
       ],
     ),
@@ -848,6 +850,21 @@ LayeredKeyboard(
 A button has either an `action`, which reaches `onKeyEvent` like a key, or an
 `onPressed` callback. For undo and redo, give the same `UndoHistoryController`
 to the text field and to the handler. Speech recognition is up to your app.
+
+The fill of a button says what it is:
+
+| Button | At rest | Selected |
+| --- | --- | --- |
+| Ordinary, such as undo, redo or clipboard | no fill | light tint of the accent color |
+| Prominent, such as back or voice input | round fill in the color of action keys | accent color |
+
+Icons are round and labels are pills. Give `isProminent` to one item at most: a
+fill only stands out while the buttons beside it have none.
+
+The toolbar, the suggestion strip and the header of a panel are all
+`KeyboardToolbar.defaultHeight` tall, so one takes the place of another without
+a jump. Buttons have the same gap to the keys as to the edge above them, and
+the outer ones line up with the outer keys.
 
 ## Suggestions
 
@@ -947,6 +964,32 @@ the panel, such as the letters while searching:
 KeyboardPanel(
   keyLayerName: 'default',
   builder: (context, panel) => SearchGrid(panel: panel),
+)
+```
+
+`KeyboardPanelHeader` is a top strip that matches the toolbar, with a back
+button and a title or widgets of your own. `KeyboardBarButton` is the toolbar's
+button, for use in a header:
+
+```dart
+KeyboardPanel(
+  keepsToolbar: false,
+  builder: (context, panel) => Column(
+    children: [
+      KeyboardPanelHeader(
+        onBack: panel.close,
+        title: 'Clipboard',
+        children: [
+          KeyboardBarButton(
+            icon: KeyboardIcons.close,
+            semanticLabel: 'Clear clipboard',
+            onPressed: clearClipboard,
+          ),
+        ],
+      ),
+      Expanded(child: ClipboardList(panel: panel)),
+    ],
+  ),
 )
 ```
 

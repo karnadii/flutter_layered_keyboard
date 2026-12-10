@@ -1,12 +1,10 @@
-import 'dart:math' show min;
-
 import 'package:flutter/widgets.dart';
 
-import '../feedback/keyboard_feedback.dart';
+import '../controller/layered_keyboard_controller.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
-import '../theme/keyboard_theme.dart';
+import 'keyboard_bar.dart';
 import 'layered_keyboard_scope.dart';
 
 /// A tab in a [KeyboardToolbar] that switches the layer or keymap.
@@ -72,6 +70,7 @@ class KeyboardToolbarItem {
     this.onPressed,
     this.enabled = true,
     this.selected = false,
+    this.isProminent = false,
   }) : assert(icon != null || label != null, 'An item needs an icon or label'),
        assert(
          (action == null) != (onPressed == null),
@@ -98,6 +97,13 @@ class KeyboardToolbarItem {
 
   /// Whether the button is highlighted, for example while recording.
   final bool selected;
+
+  /// Whether the button has a fill also at rest, and the accent color while
+  /// [selected].
+  ///
+  /// Keep it for the one main action of the toolbar, such as voice input. The
+  /// fill only stands out while the buttons beside it have none.
+  final bool isProminent;
 }
 
 /// A single compact strip of layout [tabs] and button [items] above the keys.
@@ -129,8 +135,11 @@ class KeyboardToolbar extends StatelessWidget {
     super.key,
     this.tabs = const [],
     this.items = const [],
-    this.height = 40,
+    this.height = defaultHeight,
   });
+
+  /// Height that the suggestion strip and the headers of panels share.
+  static const double defaultHeight = keyboardBarHeight;
 
   /// Layout tabs at the leading edge.
   final List<KeyboardToolbarTab> tabs;
@@ -144,64 +153,42 @@ class KeyboardToolbar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scope = LayeredKeyboardScope.of(context);
-    final controller = scope.controller;
-    final theme = scope.theme;
-    final padding = theme.effectiveHorizontalKeySpacing;
+    final controller = LayeredKeyboardScope.of(context).controller;
 
-    return SizedBox(
-      height: height * min(scope.scaleFactor, 1),
-      child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: padding),
-        child: LayoutBuilder(
-          builder: (context, constraints) => ListenableBuilder(
-            listenable: controller,
-            builder: (context, _) => Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [for (final tab in tabs) _tab(scope, tab)],
-                    ),
-                  ),
+    return LayoutBuilder(
+      builder: (context, constraints) => ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => KeyboardBar(
+          height: height,
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [for (final tab in tabs) _tab(controller, tab)],
                 ),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * (tabs.isEmpty ? 1 : 0.6),
-                  ),
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    // Keeps the last button, usually voice input, in view.
-                    reverse: true,
-                    child: Row(
-                      children: [for (final item in items) _item(scope, item)],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
-          ),
+            ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: constraints.maxWidth * (tabs.isEmpty ? 1 : 0.6),
+              ),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                // Keeps the last button, usually voice input, in view.
+                reverse: true,
+                child: Row(
+                  children: [for (final item in items) _item(controller, item)],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  /// Space around a button, placed so the gap above it matches the gap to the
-  /// keys, which already sit half a row gap (plus any padding) below the strip.
-  EdgeInsets _buttonMargin(LayeredKeyboardScope scope) {
-    final space = min(scope.scaleFactor, 1.0) * 8;
-    final gapToKeys =
-        scope.theme.effectiveVerticalKeySpacing / 2 +
-        scope.theme.keyboardPadding.top * scope.scaleFactor;
-    final top = min((space + gapToKeys) / 2, space);
-    return EdgeInsets.fromLTRB(1, top, 1, space - top);
-  }
-
-  Widget _tab(LayeredKeyboardScope scope, KeyboardToolbarTab tab) {
-    final controller = scope.controller;
+  Widget _tab(LayeredKeyboardController controller, KeyboardToolbarTab tab) {
     final keymap = tab.keymap;
     final layerName = tab.layerName;
     // Keymaps with builders are not equal once rebuilt, so the name counts.
@@ -215,16 +202,13 @@ class KeyboardToolbar extends StatelessWidget {
     final enabled =
         keymap != null || controller.keymap.layers.containsKey(layerName);
 
-    return _ToolbarButton(
-      scope: scope,
-      margin: _buttonMargin(scope),
+    return KeyboardBarButton(
       semanticLabel:
           tab.semanticLabel ?? tab.label ?? layerName ?? keymap!.name,
       icon: tab.icon,
       label: tab.label,
       selected: selected,
       enabled: enabled,
-      feedbackKey: const KeyBinding(action: KeyboardAction.noop()),
       onPressed: () {
         if (keymap == null) {
           controller.switchLayer(layerName!);
@@ -237,165 +221,20 @@ class KeyboardToolbar extends StatelessWidget {
     );
   }
 
-  Widget _item(LayeredKeyboardScope scope, KeyboardToolbarItem item) {
+  Widget _item(LayeredKeyboardController controller, KeyboardToolbarItem item) {
     final key = KeyBinding(
       action: item.action ?? const KeyboardAction.noop(),
       semanticLabel: item.semanticLabel,
     );
-    return _ToolbarButton(
-      scope: scope,
-      margin: _buttonMargin(scope),
+    return KeyboardBarButton(
       semanticLabel: item.semanticLabel,
       icon: item.icon,
       label: item.label,
       selected: item.selected,
+      isProminent: item.isProminent,
       enabled: item.enabled,
       feedbackKey: key,
-      onPressed: item.onPressed ?? () => scope.controller.tapKey(key),
-    );
-  }
-}
-
-class _ToolbarButton extends StatefulWidget {
-  const _ToolbarButton({
-    required this.scope,
-    required this.margin,
-    required this.semanticLabel,
-    required this.icon,
-    required this.label,
-    required this.selected,
-    required this.enabled,
-    required this.feedbackKey,
-    required this.onPressed,
-  });
-
-  final LayeredKeyboardScope scope;
-  final EdgeInsets margin;
-  final String semanticLabel;
-  final IconData? icon;
-  final String? label;
-  final bool selected;
-  final bool enabled;
-  final KeyBinding feedbackKey;
-  final VoidCallback onPressed;
-
-  @override
-  State<_ToolbarButton> createState() => _ToolbarButtonState();
-}
-
-class _ToolbarButtonState extends State<_ToolbarButton> {
-  bool _pressed = false;
-  bool _focused = false;
-  bool _hovered = false;
-
-  void _press() {
-    if (!widget.enabled) return;
-    widget.scope.feedback.perform(
-      KeyboardFeedbackType.press,
-      key: widget.feedbackKey,
-    );
-    widget.onPressed();
-  }
-
-  void _setPressed(bool value) {
-    if (mounted && _pressed != value) setState(() => _pressed = value);
-  }
-
-  void _setHovered(bool value) {
-    if (mounted && _hovered != value) setState(() => _hovered = value);
-  }
-
-  bool get _showHover => _hovered && widget.enabled;
-
-  Color? _background(KeyboardTheme theme) {
-    if (_pressed && widget.enabled) return theme.keyPressedColor;
-    final selected = widget.selected
-        ? theme.primaryKeyColor?.withValues(alpha: 0.18) ?? theme.keyColor
-        : null;
-    if (!_showHover) return selected;
-    // theme.hoverColor is tuned for keycaps and can vanish against the strip's
-    // background, so tint with the text color instead.
-    final tint = theme.textColor.withValues(alpha: 0.08);
-    return selected == null ? tint : Color.alphaBlend(tint, selected);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = widget.scope.theme;
-    final scale = min(widget.scope.scaleFactor, 1.0);
-    final alpha = !widget.enabled
-        ? 0.3
-        : widget.selected || _showHover
-        ? 1.0
-        : 0.72;
-    final color = theme.textColor.withValues(alpha: alpha);
-    final focusSide = theme.focus?.border;
-
-    Widget button = Container(
-      constraints: BoxConstraints(minWidth: 40 * scale),
-      margin: widget.margin,
-      padding: EdgeInsets.symmetric(horizontal: 10 * scale),
-      alignment: Alignment.center,
-      decoration: ShapeDecoration(
-        color: _background(theme),
-        shape: StadiumBorder(
-          side: _focused
-              ? focusSide ?? BorderSide(color: theme.textColor, width: 2)
-              : BorderSide.none,
-        ),
-      ),
-      child: widget.icon != null
-          ? Icon(widget.icon, size: 20 * scale, color: color)
-          : Text(
-              widget.label!,
-              maxLines: 1,
-              style: TextStyle(
-                color: color,
-                fontSize: 14 * scale,
-                fontWeight: widget.selected ? FontWeight.w600 : FontWeight.w500,
-              ),
-            ),
-    );
-    // A Container with an alignment would otherwise fill the strip's width.
-    button = IntrinsicWidth(child: button);
-
-    button = GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTapDown: (_) => _setPressed(true),
-      onTapUp: (_) => _setPressed(false),
-      onTapCancel: () => _setPressed(false),
-      onTap: _press,
-      child: button,
-    );
-
-    if (widget.scope.enableFocusNavigation) {
-      button = FocusableActionDetector(
-        enabled: widget.enabled,
-        onShowFocusHighlight: (value) => setState(() => _focused = value),
-        actions: {
-          ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => _press(),
-          ),
-        },
-        child: button,
-      );
-    }
-
-    return Semantics(
-      button: true,
-      enabled: widget.enabled,
-      selected: widget.selected,
-      label: widget.semanticLabel,
-      excludeSemantics: true,
-      onTap: widget.enabled ? _press : null,
-      child: MouseRegion(
-        onEnter: (_) => _setHovered(true),
-        onExit: (_) => _setHovered(false),
-        cursor: widget.enabled
-            ? SystemMouseCursors.click
-            : SystemMouseCursors.basic,
-        child: button,
-      ),
+      onPressed: item.onPressed ?? () => controller.tapKey(key),
     );
   }
 }
