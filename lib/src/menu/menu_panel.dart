@@ -169,7 +169,7 @@ class MenuPanel extends StatelessWidget {
                         _dispatch(context, const KeyboardAction.redo()),
                   ),
                   _MenuItemData(
-                    icon: KeyboardIcons.contentPaste,
+                    icon: KeyboardIcons.assignment,
                     label: 'Clipboard',
                     hasSubmenu: true,
                     onPressed: () =>
