@@ -31,6 +31,7 @@ import '../theme/keyboard_themes.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_announcement.dart';
 import 'keyboard_body.dart';
+import 'key_area_transition.dart';
 import 'keyboard_toolbar.dart';
 import 'layered_keyboard_scope.dart';
 import 'modifier_indicator_bar.dart';
@@ -120,11 +121,13 @@ class LayeredKeyboard extends StatefulWidget {
   /// The exact total height. Null sizes the keyboard from its rows.
   final double? height;
 
-  /// Fixes the height of the key area to this many layout units.
+  /// The least height of the key area, in layout units.
   ///
-  /// Layers with more or fewer units share that height, so switching between
-  /// them does not resize the keyboard. Null gives each layout its own height.
-  /// Ignored when [height] is set.
+  /// Layouts with fewer units share that height, so switching between them does
+  /// not resize the keyboard. One with more units never squeezes its keys: the
+  /// keyboard grows for it, and shrinks back after. A layout with pinned rows
+  /// scrolls its other rows in that height instead. Null gives each layout its
+  /// own height. Ignored when [height] is set.
   final double? bodyUnits;
 
   /// Keys are never scaled for a width below this.
@@ -811,8 +814,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   @override
   Widget build(BuildContext context) {
     final layer = widget.controller.currentLayer;
-    final layout = widget.controller.keymap.layoutFor(layer.layoutId);
-    assert(layout != null, 'A validated keymap has a layout for every layer');
+    // A validated keymap has a layout for every layer.
+    final layout = widget.controller.keymap.layoutFor(layer.layoutId)!;
     final theme = _effectiveTheme;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final suggestions = _suggestionSession?.suggestions ?? const <Suggestion>[];
@@ -921,15 +924,15 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           ? widget.modifierBar
                           : null;
 
-                      final bodyUnits = hasExplicitHeight
+                      final double? bodyUnits = hasExplicitHeight
                           ? null
-                          : widget.bodyUnits;
+                          : _bodyUnitsFor(layout);
 
                       // The key area resolves its geometry from the room it
                       // finally gets, after the toolbar and modifier bar.
                       final Widget keyArea = _buildKeyArea(
                         layer: layer,
-                        layout: layout!,
+                        layout: layout,
                         scaledTheme: scaledTheme,
                         scaleFactor: scaleFactor,
                         hasExplicitHeight: hasExplicitHeight,
@@ -1006,10 +1009,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                             child: ClipRect(child: modifierBar),
                                           )
                                         : modifierBar,
-                                    if (hasExplicitHeight)
+                                    if (bodyUnits == null)
                                       Expanded(child: bodySlot)
                                     else
-                                      bodySlot,
+                                      KeyAreaTransition(
+                                        units: bodyUnits,
+                                        panelId: panelId,
+                                        child: bodySlot,
+                                      ),
                                   ],
                                 ),
                               ),
@@ -1319,6 +1326,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         );
       },
     );
+  }
+
+  /// How many units tall the key area is for [layout].
+  double _bodyUnitsFor(KeyboardLayout layout) {
+    final units = layout.intrinsicUnits + layout.pinnedUnits;
+    final least = widget.bodyUnits;
+    if (least == null) return units;
+    return layout.pinnedRoot == null ? math.max(least, units) : least;
   }
 
   /// The height of [layout]'s key area when it is sized from its units.

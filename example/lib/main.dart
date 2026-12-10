@@ -732,7 +732,7 @@ class _TypingTabState extends State<_TypingTab> {
           theme: resolvedTheme,
           textInputAction: _textInputAction,
           spacebarLabel: 'English',
-          // Holds one height across 4-row and 5-row keymaps.
+          // Shorter keymaps keep this height, and 5-row ones grow.
           bodyUnits: 4,
           toolbar: _buildToolbar(),
           suggestionProvider: _suggestionProvider,

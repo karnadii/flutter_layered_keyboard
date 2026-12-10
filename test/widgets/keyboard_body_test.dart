@@ -189,6 +189,84 @@ void main() {
     expect(tester.getSize(body).height, before);
   });
 
+  group('a layout taller than bodyUnits', () {
+    KeyboardLayer layer(String name, int rows) => KeyboardLayer.rows(name, [
+      for (var row = 0; row < rows; row++) [KeyBinding.char('$row')],
+    ]);
+    final keymap = KeyboardKeymap(
+      name: 'rows',
+      defaultLayerName: 'short',
+      layers: {'short': layer('short', 2), 'tall': layer('tall', 4)},
+    );
+    final body = find.byKey(const ValueKey('layered-keyboard-body'));
+    final keys = find.byType(LayeredKeyboardKey);
+
+    testWidgets('keeps its key size and the keyboard grows', (tester) async {
+      final controller = await _pumpKeyboard(tester, keymap, bodyUnits: 2);
+      final shortBody = tester.getSize(body).height;
+      final keyHeight = tester.getSize(keys.first).height;
+
+      controller.switchLayer('tall');
+      await tester.pumpAndSettle();
+      expect(tester.getSize(keys.first).height, moreOrLessEquals(keyHeight));
+      expect(
+        tester.getSize(body).height - shortBody,
+        moreOrLessEquals(keyHeight * 2),
+      );
+
+      controller.switchLayer('short');
+      await tester.pumpAndSettle();
+      expect(tester.getSize(body).height, moreOrLessEquals(shortBody));
+    });
+
+    testWidgets('eases to its height with the lower rows fixed', (
+      tester,
+    ) async {
+      final controller = await _pumpKeyboard(tester, keymap, bodyUnits: 2);
+      double height() => tester.getSize(body).height;
+      double lastKeyFromBottom() =>
+          tester.getRect(body).bottom - tester.getRect(keys.last).bottom;
+      final short = height();
+      final margin = lastKeyFromBottom();
+
+      controller.switchLayer('tall');
+      await tester.pump();
+      expect(height(), moreOrLessEquals(short));
+      await tester.pump(const Duration(milliseconds: 60));
+      final middle = height();
+      expect(middle, greaterThan(short));
+      expect(lastKeyFromBottom(), moreOrLessEquals(margin));
+
+      // Turning back half way starts from the height on screen.
+      controller.switchLayer('short');
+      await tester.pump();
+      expect(height(), moreOrLessEquals(middle));
+      await tester.pumpAndSettle();
+      expect(height(), moreOrLessEquals(short));
+    });
+
+    testWidgets('changes height at once with reduced motion', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final controller = await _pumpKeyboard(tester, keymap, bodyUnits: 2);
+      controller.switchLayer('tall');
+      await tester.pump();
+      final height = tester.getSize(body).height;
+      await tester.pumpAndSettle();
+      expect(tester.getSize(body).height, height);
+    });
+
+    testWidgets('is squeezed only by an exact height', (tester) async {
+      final controller = await _pumpKeyboard(tester, keymap, height: 120);
+      controller.switchLayer('tall');
+      await tester.pumpAndSettle();
+      expect(tester.getSize(body).height, 120);
+    });
+  });
+
   testWidgets('a rebuild keeps keys, a width change relayouts them', (
     tester,
   ) async {

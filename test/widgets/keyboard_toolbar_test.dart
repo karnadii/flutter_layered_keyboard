@@ -122,12 +122,12 @@ void main() {
     expect(focus.hasFocus, isTrue);
   });
 
-  testWidgets('keymap tabs switch keymaps and rowCount holds the height', (
+  testWidgets('keymap tabs switch keymaps and bodyUnits holds the height', (
     tester,
   ) async {
     await pump(
       tester,
-      bodyUnits: 4,
+      bodyUnits: 6,
       toolbar: KeyboardToolbar(
         tabs: [
           KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
