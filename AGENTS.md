@@ -72,6 +72,10 @@ and look at the new images before committing them.
 - `lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
 - `lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
   `SystemSoundFeedback` and `KeyboardFeedbackSettings`.
+- `lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
+  the stores a host implements to keep small lists between runs, and the
+  `@internal` `StoredListSync` that loads one list once and saves it after
+  every change, one write at a time.
 - `lib/src/keymaps/`: built-in keymaps.
 - `lib/src/icons/`: `KeyboardIcons`, glyphs of the Material icon font.
 

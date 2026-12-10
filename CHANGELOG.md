@@ -58,6 +58,17 @@
   feedback, turns them into feedback with `toFeedback`, and goes to JSON and
   back with `toJson` and `fromJson`. With sensor feedback off, events from a
   sensor are dropped.
+- `KeyboardDataStore` is the one place small lists are kept between runs: the
+  app implements `read`, `write` and `delete`, for example on
+  shared_preferences, and `InMemoryKeyboardDataStore` keeps them for the
+  current run only. `EmojiPanelController` takes a `store`, loads the recent
+  emoji once as characters under `EmojiPanelController.storeKey`, and saves
+  them after every change — one write at a time, the latest winning, a
+  throwing store reported once through `FlutterError` without breaking the
+  panel. Its `ready` completes when loading ended, also after an error.
+  Emoji recorded while loading stay first and the loaded ones follow;
+  characters the built-in catalog does not know are dropped on load.
+  `initialRecents` and `onRecentsChanged` keep working.
 
 ## 0.4.0-dev.3
 
