@@ -38,15 +38,25 @@ class TextInputHandler {
   /// [tabSize] is limited to the range 1 to 8. [clock] replaces
   /// [DateTime.now] for the double-space timing, for tests. [wordComposer]
   /// replaces the default word stage, also when the handler is given to
-  /// `LayeredKeyboardInput`.
+  /// `LayeredKeyboardInput`. [multiTapTimeout] is how long a press of the
+  /// same multi-tap key may follow the previous one and cycle its letter.
   TextInputHandler({
     this.useSpacesForTab = false,
     int tabSize = 4,
     this.enableDoubleSpacePeriod = false,
     this.wordComposer,
+    this.multiTapTimeout = defaultMultiTapTimeout,
     DateTime Function()? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _clock = clock ?? DateTime.now;
+
+  /// How long a letter of a multi-tap key stays open for the same key again.
+  static const Duration defaultMultiTapTimeout =
+      InputComposer.defaultMultiTapTimeout;
+
+  /// How long a press of the same multi-tap key may follow the previous one
+  /// and replace its letter instead of starting a new one.
+  final Duration multiTapTimeout;
 
   /// Whether Tab inserts spaces rather than a tab character.
   final bool useSpacesForTab;
@@ -77,6 +87,7 @@ class TextInputHandler {
     useSpacesForTab: useSpacesForTab,
     tabSize: tabSize,
     wordComposer: wordComposer,
+    multiTapTimeout: multiTapTimeout,
     clock: _clock,
   );
 
@@ -179,6 +190,13 @@ class TextInputHandler {
         continue;
       }
       if (isCursorMovementAction(action)) {
+        // `arrowRight` with a letter pending only settles it, so two letters
+        // of one key can be typed without waiting. The cursor stays put.
+        if (action is ArrowRightAction &&
+            _composer.settleMultiTapOnArrowRight(_valueTarget)) {
+          current = _valueTarget.value;
+          continue;
+        }
         _composer.handle(step, _valueTarget, stateKey: stateKey);
         current = _moveCursor(current, action);
         continue;

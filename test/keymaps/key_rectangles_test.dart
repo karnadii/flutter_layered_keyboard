@@ -18,6 +18,7 @@ final _keymaps = <String, KeyboardKeymap>{
   'password': PasswordKeymap.defaultKeymap,
   'digit_pad': DigitPadKeymap.defaultKeymap,
   'phone': PhoneKeymap.defaultKeymap,
+  'keypad_text': KeypadTextKeymap.defaultKeymap,
   'date_time': DateTimeKeymap.defaultKeymap,
   'numeric': NumericKeymap.defaultKeymap,
   'numeric_decimal': NumericKeymap.decimalKeymap,

@@ -709,6 +709,7 @@ class KeyBinding implements RowItem {
     LayerStickyAction() => KeyRole.layer,
     SpaceAction() => KeyRole.space,
     CharacterAction() ||
+    MultiTapAction() ||
     MacroAction() ||
     MacroSequenceAction() => KeyRole.character,
     HoldTapAction(:final tap) => _inferRole(tap),
