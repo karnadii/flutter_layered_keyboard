@@ -1108,7 +1108,8 @@ cannot type yet.
 - Case is the host's: hold Shift for capitals. A Shift tap latches on the
   on-screen keyboard too, since it holds no host key by the time the next
   character goes out. Caps Lock never adds Shift, because the host already
-  flips the letter.
+  flips the letter; with `both`, locking it by the Shift key locks the host too.
+  A macro types exactly what it says.
 - A character key types when it is lifted, like the text key it is, so it keeps
   its press preview, alternates and slide. Nothing goes to the host while the
   finger is down, so a press cannot type twice or make the host repeat.

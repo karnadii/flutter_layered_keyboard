@@ -232,6 +232,33 @@ void main() {
     handle.dispose();
   });
 
+  testWidgets('a semantics tap reaches both outputs', (tester) async {
+    final handle = tester.ensureSemantics();
+    final controller = await pumpDeviceKeyboard(tester, const [
+      KeyBinding(
+        action: KeyboardAction.enter(),
+        label: '↵',
+        semanticLabel: 'Enter',
+      ),
+    ], output: KeyboardOutput.both);
+    final deviceEvents = <EmulatedDeviceEvent>[];
+    devices.addEventListener(deviceEvents.add);
+    final events = <LayeredKeyboardEventType>[];
+    controller.addKeyEventListener((event) => events.add(event.type));
+
+    tester.semantics.tap(find.semantics.byLabel('Enter'));
+    await tester.pump();
+    scheduler.advance(const Duration(milliseconds: 10));
+
+    expect(deviceEvents.whereType<EmulatedKeyEvent>(), hasLength(2));
+    expect(events, [
+      LayeredKeyboardEventType.keyDown,
+      LayeredKeyboardEventType.keyTap,
+      LayeredKeyboardEventType.keyUp,
+    ]);
+    handle.dispose();
+  });
+
   testWidgets('both output types a tap and drives the device press', (
     tester,
   ) async {

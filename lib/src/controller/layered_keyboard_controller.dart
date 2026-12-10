@@ -110,6 +110,13 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Timers that release scheduled device taps and macro steps.
   final List<EmulationTimer> _deviceTimers = [];
   final Queue<List<_DeviceInput>> _waitingDeviceTaps = Queue();
+
+  /// The one-shot layer that was on when each held key went down, which a
+  /// device key ends on its lift.
+  final Map<KeyBinding, String> _pressStickyLayers = Map.identity();
+
+  /// When the held device Shift went down, or null once it applied to a key.
+  DateTime? _hostShiftPressTime;
   bool _isDeviceTapHeld = false;
 
   KeyboardKeymap _keymap;
@@ -809,6 +816,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     String? character;
 
     if (effectiveAction is! ShiftAction) {
+      _hostShiftPressTime = null;
       _lastShiftTapTime = null;
       _shiftLongPressFired = false;
     }
@@ -834,13 +842,7 @@ class LayeredKeyboardController extends ChangeNotifier {
         // Emulated output holds the device's Shift: Caps Lock timing and
         // double-tap belong to the host, not the on-screen key.
         if (_output == KeyboardOutput.emulatedDevices) {
-          // A host layout still needs the latch: a Shift tap holds no key by
-          // the time the next character goes out, so it is the only sign of
-          // what that character means.
-          if (_devices?.keyboard.config.hostLayout != null) {
-            _isShifted = !_isShifted;
-            _lastShiftTapTime = null;
-          }
+          _toggleHostShiftLatch();
           break;
         }
         if (_shiftLongPressFired) {
@@ -934,6 +936,10 @@ class LayeredKeyboardController extends ChangeNotifier {
         break;
     }
 
+    // The Caps Lock key reaches the host by itself.
+    if (effectiveAction is! CapsLockAction) {
+      _matchHostCapsLock(wasCapsLocked: initialIsCapsLocked);
+    }
     _handleDeviceTap(key, effectiveAction);
     _syncShiftModifier();
 
@@ -999,18 +1005,7 @@ class LayeredKeyboardController extends ChangeNotifier {
       _invalidateLayerCache();
     }
 
-    if (_returnToDefaultLayerOnSpace &&
-        effectiveAction is SpaceAction &&
-        _momentaryStack.isEmpty) {
-      if (_baseLayerName != _keymap.defaultLayerName ||
-          _toggledLayers.isNotEmpty ||
-          _stickyLayer != null) {
-        _baseLayerName = _keymap.defaultLayerName;
-        _toggledLayers.clear();
-        _stickyLayer = null;
-        _invalidateLayerCache();
-      }
-    }
+    _returnToDefaultLayerAfter(effectiveAction);
 
     _syncShiftModifier();
     final currentLayersNow = activeLayerNames;
@@ -1027,6 +1022,25 @@ class LayeredKeyboardController extends ChangeNotifier {
         ) ||
         !const ListEquality<String>().equals(initialPanels, _panelStack);
     if (stateChanged) notifyListeners();
+  }
+
+  /// Goes back to the default layer when [action] is a space and
+  /// [returnToDefaultLayerOnSpace] asks for it.
+  void _returnToDefaultLayerAfter(KeyboardAction action) {
+    if (!_returnToDefaultLayerOnSpace ||
+        action is! SpaceAction ||
+        _momentaryStack.isNotEmpty) {
+      return;
+    }
+    if (_baseLayerName == _keymap.defaultLayerName &&
+        _toggledLayers.isEmpty &&
+        _stickyLayer == null) {
+      return;
+    }
+    _baseLayerName = _keymap.defaultLayerName;
+    _toggledLayers.clear();
+    _stickyLayer = null;
+    _invalidateLayerCache();
   }
 
   /// Whether holding Shift has already turned on Caps Lock.
@@ -1174,7 +1188,9 @@ class LayeredKeyboardController extends ChangeNotifier {
       _shiftLongPressTimer?.cancel();
       _shiftLongPressTimer = Timer(shiftLongPressDuration, () {
         _shiftLongPressFired = true;
+        final wasCapsLocked = _isCapsLocked;
         _isCapsLocked = true;
+        _matchHostCapsLock(wasCapsLocked: wasCapsLocked);
         _isShifted = false;
         _shiftFromModifierAction = false;
         _syncShiftModifier();
@@ -1183,6 +1199,10 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
 
     _pressDevicePart(key, action);
+    if (_stickyLayer case final layerName?) _pressStickyLayers[key] = layerName;
+    if (action is ShiftAction && _latchesHostShift) {
+      _hostShiftPressTime = _clock();
+    }
 
     _emitEvent(LayeredKeyboardEventType.keyDown, key);
   }
@@ -1208,8 +1228,86 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
 
     _releaseLastDeviceHold(key);
+    _pressStickyLayers.remove(key);
 
     _emitEvent(LayeredKeyboardEventType.keyUp, key);
+  }
+
+  /// Ends a press of the device key [key] that ran no [tapKey], just before its
+  /// [releaseKey].
+  ///
+  /// Such a key acts when it goes down, so its effects on the keyboard itself
+  /// are left for its lift: a tapped Shift latches and a one-shot layer ends. A
+  /// cancelled press skips this.
+  @internal
+  void completeDevicePress(KeyBinding key) {
+    if (_disposed) return;
+    final action = key.action;
+    if (action is ShiftAction) {
+      final pressTime = _hostShiftPressTime;
+      _hostShiftPressTime = null;
+      if (pressTime == null) return;
+      // A Shift held for something else, such as a click, is no tap. Text under
+      // another finger is: it types on its own lift and still needs the Shift.
+      final isTap =
+          _clock().difference(pressTime) < shiftLongPressDuration ||
+          _pressedKeys.value.any((pressed) => typesOnHost(pressed.action));
+      if (!isTap) return;
+    }
+    _applyDeviceTap(action, stickyLayerName: _pressStickyLayers.remove(key));
+  }
+
+  /// Applies to the keyboard what a tap of [action] on the devices means.
+  void _applyDeviceTap(KeyboardAction action, {String? stickyLayerName}) {
+    final layersBefore = activeLayerNames;
+    final wasShifted = _isShifted;
+    if (action is ShiftAction) {
+      _toggleHostShiftLatch();
+    } else if (action is MacroSequenceAction && _latchesHostShift) {
+      _isShifted = false;
+    }
+    if (stickyLayerName != null &&
+        _stickyLayer == stickyLayerName &&
+        !_keepsStickyLayer(action)) {
+      _stickyLayer = null;
+      _invalidateLayerCache();
+    }
+    _returnToDefaultLayerAfter(action);
+    if (_isShifted == wasShifted &&
+        listEquals(layersBefore, activeLayerNames)) {
+      return;
+    }
+    _syncShiftModifier();
+    notifyListeners();
+  }
+
+  /// Whether a Shift tap latches for the next character typed on the host.
+  ///
+  /// It must, because a tapped Shift holds no key by the time that character
+  /// goes out.
+  bool get _latchesHostShift =>
+      _output == KeyboardOutput.emulatedDevices &&
+      _devices?.keyboard.config.hostLayout != null;
+
+  void _toggleHostShiftLatch() {
+    if (!_latchesHostShift) return;
+    _isShifted = !_isShifted;
+    _isShiftAutomatic = false;
+    _lastShiftTapTime = null;
+  }
+
+  /// Taps the host's Caps Lock when a Shift gesture changed the local one.
+  ///
+  /// The host flips letters by its own Caps Lock, so text in the field and on
+  /// the host agree only while both have the same one.
+  void _matchHostCapsLock({required bool wasCapsLocked}) {
+    if (_output != KeyboardOutput.both || _isCapsLocked == wasCapsLocked) {
+      return;
+    }
+    final keyboard = _devices?.keyboard;
+    if (keyboard == null || keyboard.config.hostLayout == null) return;
+    if (keyboard.state.value.hostLeds?.isCapsLock == _isCapsLocked) return;
+    _tapDeviceInputs(const [_KeyInput(PhysicalKeyboardKey.capsLock)]);
   }
 
   /// Reports a long press on a [key] that has no alternates.
@@ -1254,10 +1352,6 @@ class LayeredKeyboardController extends ChangeNotifier {
   @internal
   bool isDeviceKey(KeyBinding key) => _isDeviceCapable(key.action);
 
-  /// Whether [action] is a device action, explicit or mapped by the output.
-  @internal
-  bool isDeviceAction(KeyboardAction action) => _isDeviceCapable(action);
-
   /// Whether [action] is one of the actions that name a device input directly,
   /// such as `KeyboardAction.key` or `KeyboardAction.mouseButton`.
   @internal
@@ -1271,16 +1365,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   void activateDeviceKey(KeyBinding key) {
     if (_disposed) return;
     final action = key.action;
-    if (action is HoldTapAction) {
-      if (_isDeviceCapable(action.tap)) {
-        tapDeviceAction(action.tap);
-      } else {
-        tapKey(key);
-      }
-      return;
-    }
-    if (action is MacroSequenceAction) {
-      _playMacroSequence(action.actions);
+    if (action is HoldTapAction || action is MacroSequenceAction) {
+      tapKeyForOutput(key);
       return;
     }
     // Text is a tap of the keys that type it, wherever the text goes.
@@ -1289,6 +1375,11 @@ class LayeredKeyboardController extends ChangeNotifier {
       return;
     }
     pressKey(key);
+    if (_output == KeyboardOutput.both && !_isExplicitDeviceAction(action)) {
+      tapKey(key);
+    } else {
+      completeDevicePress(key);
+    }
     _scheduleDevice(minimumTapDuration, () => releaseKey(key));
   }
 
@@ -1305,7 +1396,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   void tapDeviceAction(KeyboardAction action) =>
       _tapDeviceAction(action, includeStructural: true);
 
-  /// Taps [key] once the way the output wants, for sensors that tap actions.
+  /// Taps [key] once the way the output wants, for hold-taps and for sensors
+  /// that tap actions.
   ///
   /// A device key taps the emulated devices for [minimumTapDuration]. With
   /// [KeyboardOutput.both], a device key that also types, such as an arrow,
@@ -1318,10 +1410,19 @@ class LayeredKeyboardController extends ChangeNotifier {
     final isDevice = _isDeviceCapable(tap);
     final typesText =
         _output == KeyboardOutput.both && !_isExplicitDeviceAction(tap);
-    // A key that types through the bridge types in this tap already, through
-    // the tap key below, so sending it here too would type it twice.
-    if (isDevice && !(typesText && typesOnHost(tap))) tapDeviceAction(tap);
-    if (!isDevice || typesText) tapKey(key);
+    if (!isDevice || typesText || typesOnHost(tap)) {
+      // The tap sends text and macros to the host itself, except a macro under
+      // a key that is still down.
+      final isSentByTap =
+          typesOnHost(tap) ||
+          (tap is MacroSequenceAction && !_pressedKeys.value.contains(key));
+      if (isDevice && !isSentByTap) tapDeviceAction(tap);
+      tapKey(key);
+      return;
+    }
+    final stickyLayerName = _stickyLayer;
+    tapDeviceAction(tap);
+    _applyDeviceTap(tap, stickyLayerName: stickyLayerName);
   }
 
   void _pressDevicePart(KeyBinding key, KeyboardAction action) {
@@ -1343,6 +1444,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     final devices = _devices;
     final source = _deviceSource;
     if (devices == null || source == null) return;
+    _hostShiftPressTime = null;
     hold.press(devices, source);
     (_deviceHolds[key] ??= []).add(hold);
   }
@@ -1392,12 +1494,11 @@ class LayeredKeyboardController extends ChangeNotifier {
         continue;
       }
       // Text is one step per character, so each one is typed in turn.
-      final text = _hostTextActions(action);
+      final text = _hostTextInputs(action);
       if (text != null) {
-        for (final character in text) {
-          final inputs = _bridgedTextInput(character);
-          if (inputs != null) steps.add(inputs);
-        }
+        steps.addAll([
+          for (final input in text) [input],
+        ]);
         continue;
       }
       final inputs = _deviceInputsFor(action);
@@ -1463,15 +1564,12 @@ class LayeredKeyboardController extends ChangeNotifier {
       _playMacroSequence(action.actions);
       return;
     }
-    final text = _hostTextActions(action);
+    final text = _hostTextInputs(action);
     if (text != null) {
-      // One character rides the tap queue, so taps in the same moment keep
-      // their order. Longer text needs its own step between keys.
-      final single = text.length == 1 ? _bridgedTextInput(text.single) : null;
-      if (single != null) {
-        _tapDeviceInputs(single);
-      } else {
-        _playMacroSequence(text);
+      // Each character is a tap of its own in the queue, so it keeps its order
+      // with the taps around it.
+      for (final input in text) {
+        _tapDeviceInputs([input]);
       }
       return;
     }
@@ -1489,45 +1587,32 @@ class LayeredKeyboardController extends ChangeNotifier {
     final explicit = _explicitDeviceInputsFor(action);
     if (explicit != null) return explicit;
     if (_output == KeyboardOutput.textInput) return null;
-    return _structuralInputsFor(action) ?? _bridgedTextInput(action);
+    return _structuralInputsFor(action);
   }
 
-  /// The key stroke that types [action] on a host with a keyboard layout.
+  /// The key strokes that type [action] on the host, one for each character.
   ///
-  /// It is null unless [action] is one character that the layout can type.
-  /// Text with more characters goes through [_playMacroSequence], which taps
-  /// each character in turn.
-  List<_DeviceInput>? _bridgedTextInput(KeyboardAction action) {
-    final layout = _devices?.keyboard.config.hostLayout;
-    if (layout == null || action is! CharacterAction) return null;
-    final runes = action.value.runes;
-    if (runes.length != 1) return null;
-    final stroke = layout.strokeFor(
-      _hostCharacter(String.fromCharCode(runes.single)),
-    );
-    return stroke == null ? null : [_TextInput(stroke)];
-  }
-
-  /// The characters [action] types on a host with a keyboard layout.
-  ///
-  /// Null when [action] holds no text, no host layout is set, or the layout
-  /// cannot type one of its characters: text types whole or not at all, so a
-  /// host never sees half of it.
-  List<KeyboardAction>? _hostTextActions(KeyboardAction action) {
+  /// Null when [action] holds no text, the output leaves out the devices, no
+  /// host layout is set, or the layout cannot type one of the characters: text
+  /// types whole or not at all, so a host never sees half of it.
+  List<_DeviceInput>? _hostTextInputs(KeyboardAction action) {
+    if (_output == KeyboardOutput.textInput) return null;
     final layout = _devices?.keyboard.config.hostLayout;
     if (layout == null) return null;
     final text = switch (action) {
-      CharacterAction(:final value) || MacroAction(:final value) => value,
+      CharacterAction(:final value) => _hostCharacter(value),
+      // A macro types what it says, as it does in a text field.
+      MacroAction(:final value) => value,
       _ => null,
     };
     if (text == null || text.isEmpty) return null;
-    final characters = <KeyboardAction>[];
+    final inputs = <_DeviceInput>[];
     for (final rune in text.runes) {
-      final character = _hostCharacter(String.fromCharCode(rune));
-      if (layout.strokeFor(character) == null) return null;
-      characters.add(KeyboardAction.character(character));
+      final stroke = layout.strokeFor(String.fromCharCode(rune));
+      if (stroke == null) return null;
+      inputs.add(_TextInput(stroke));
     }
-    return characters;
+    return inputs;
   }
 
   /// [character] as the host types it, which is upper case while the local
@@ -1536,7 +1621,9 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Caps Lock is the host's: with it on the host flips letters itself, and a
   /// Shift would flip them back.
   String _hostCharacter(String character) {
-    if (!isUpperCase || isCapsLockShown) return character;
+    if (character.length != 1 || !isUpperCase || isCapsLockShown) {
+      return character;
+    }
     final upper = character.toUpperCase();
     return upper.length == 1 ? upper : character;
   }
@@ -1545,7 +1632,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   ///
   /// That needs a host layout that can type every character of the action.
   @internal
-  bool typesOnHost(KeyboardAction action) => _hostTextActions(action) != null;
+  bool typesOnHost(KeyboardAction action) => _hostTextInputs(action) != null;
 
   /// The device inputs of [action] that need this controller's sensors.
   List<_DeviceInput>? _explicitDeviceInputsFor(KeyboardAction action) {
@@ -1639,7 +1726,7 @@ class LayeredKeyboardController extends ChangeNotifier {
       default:
         return _output != KeyboardOutput.textInput &&
             (_structuralInputsFor(action) != null ||
-                _hostTextActions(action) != null);
+                _hostTextInputs(action) != null);
     }
   }
 
@@ -1843,6 +1930,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     _shiftFromModifierAction = false;
     _activeModifiers.clear();
     _lastShiftTapTime = null;
+    _hostShiftPressTime = null;
     _shiftLongPressFired = false;
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;

@@ -91,7 +91,11 @@ class SensorKeyPress {
     final typesToo =
         controller.output == KeyboardOutput.both &&
         !controller.isExplicitDeviceAction(action);
-    if (!isDevice || typesToo || isText) controller.tapKey(key);
+    if (!isDevice || typesToo || isText) {
+      controller.tapKey(key);
+    } else {
+      controller.completeDevicePress(key);
+    }
   }
 
   void _release(KeyBinding key) {

@@ -239,6 +239,10 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
     - Case is the host's to decide: hold Shift to type capitals, and the local
       one-shot Shift is added for a character key because a Shift tap holds no
       key. Caps Lock never adds Shift, since the host already flips the letter.
+      In `both`, a Shift gesture that changes the local Caps Lock taps the
+      host's as well, so the field and the host agree. Macros are literal.
+    - A device Shift latches only when it was tapped: not after it applied to a
+      key, was held long or was cancelled.
     - A character key keeps the gestures of a text key (press preview,
       alternates, slide) rather than the raw device ones, because it types.
   - **Dropped with a debug-mode warning:** panels, dismiss and clear.

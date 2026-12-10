@@ -168,7 +168,8 @@
   warning; a macro goes whole or not at all. A character key keeps the press
   preview, alternates and slide of a text key and types on its lift, and a
   Shift tap latches so the next character is a capital. Caps Lock stays the
-  host's. Implement `HostKeyboardLayout` for another layout.
+  host's, and with `KeyboardOutput.both` a double tap or a long press of Shift
+  locks the host too. Implement `HostKeyboardLayout` for another layout.
 
 ### Changed
 

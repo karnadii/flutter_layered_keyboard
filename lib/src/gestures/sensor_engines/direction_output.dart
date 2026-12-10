@@ -161,7 +161,11 @@ class DirectionOutput {
   }
 
   void _release(_DirectionKey? pressed) {
-    if (pressed != null && pressed.isHeld) controller.releaseKey(pressed.key);
+    if (pressed == null || !pressed.isHeld) return;
+    if (controller.isDeviceKey(pressed.key)) {
+      controller.completeDevicePress(pressed.key);
+    }
+    controller.releaseKey(pressed.key);
   }
 
   /// Stops repeating while the surface is away, keeping what is held.
