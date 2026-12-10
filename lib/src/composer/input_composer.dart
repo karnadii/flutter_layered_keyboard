@@ -186,6 +186,14 @@ class InputComposer {
     _wordComposer.reset();
   }
 
+  /// Hears what a letter that settled by [multiTapTimeout] changed.
+  ///
+  /// No key event is running then, so a caller that edits a copy of the text
+  /// has nobody else to tell it that the copy changed.
+  @internal
+  void Function(TextEditingValue before, TextEditingValue after)?
+  onMultiTapTimeoutSettled;
+
   /// Whether a multi-tap letter is pending in some target.
   @internal
   bool get hasPendingMultiTap => _multiTapStage.hasPending;
@@ -393,7 +401,9 @@ class InputComposer {
       _multiTapStage.dropPending();
       return;
     }
+    final before = target.value;
     target.batch(() => _settlePendingMultiTap(target));
+    onMultiTapTimeoutSettled?.call(before, target.value);
   }
 
   // Punctuation stage.

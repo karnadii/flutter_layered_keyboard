@@ -24,19 +24,27 @@ abstract final class KeypadTextKeymap {
     },
   );
 
-  static final KeyboardLayer _defaultLayer = KeyboardLayer.rows('default', [
-    [_k1, k2, k3, const KeyBinding.backspace()],
-    [k4, k5, k6, _arrowRight],
-    [k7, k8, k9, _toDigits],
-    [_toSymbols, _k0, _shift, const KeyBinding.enter()],
-  ]);
+  static final KeyboardLayer _defaultLayer = KeyboardLayer.rows(
+    'default',
+    showKeyHints: false,
+    [
+      [_k1, k2, k3, const KeyBinding.backspace()],
+      [k4, k5, k6, _arrowRight],
+      [k7, k8, k9, _toDigits],
+      [_toSymbols, _k0, _shift, const KeyBinding.enter()],
+    ],
+  );
 
-  static final KeyboardLayer _digitsLayer = KeyboardLayer.rows('digits', [
-    [_digit('1'), _digit('2'), _digit('3'), const KeyBinding.backspace()],
-    [_digit('4'), _digit('5'), _digit('6'), _arrowRight],
-    [_digit('7'), _digit('8'), _digit('9'), _toDefault],
-    [_toSymbols, _digit('0'), _digit('.'), const KeyBinding.enter()],
-  ]);
+  static final KeyboardLayer _digitsLayer = KeyboardLayer.rows(
+    'digits',
+    showKeyHints: false,
+    [
+      [_digit('1'), _digit('2'), _digit('3'), const KeyBinding.backspace()],
+      [_digit('4'), _digit('5'), _digit('6'), _arrowRight],
+      [_digit('7'), _digit('8'), _digit('9'), _toDefault],
+      [_toSymbols, _digit('0'), _digit('.'), const KeyBinding.enter()],
+    ],
+  );
 
   static final KeyboardLayer _symbolsLayer = KeyboardLayer.rows('symbols', [
     [_symbol('.'), _symbol(','), _symbol('?'), _symbol('!')],

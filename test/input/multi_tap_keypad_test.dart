@@ -453,6 +453,31 @@ void main() {
       await waitForSettle(tester);
     });
 
+    testWidgets('a letter that settled by itself is no longer composing', (
+      tester,
+    ) async {
+      final text = TextEditingController();
+      addTearDown(text.dispose);
+      await pumpHandlerKeyboard(tester, text: text);
+
+      await tapKey(tester, multiTapKey('2'));
+      expect(text.value.composing, const TextRange(start: 0, end: 1));
+      await waitForSettle(tester);
+      expect(text.value.composing, TextRange.empty);
+
+      await tapKey(tester, multiTapKey('3'));
+      expect(text.text, 'ad');
+      expect(text.value.composing, const TextRange(start: 1, end: 2));
+
+      // A change by the app in between is never overwritten.
+      text.value = const TextEditingValue(
+        text: 'new',
+        selection: TextSelection.collapsed(offset: 3),
+      );
+      await waitForSettle(tester);
+      expect(text.text, 'new');
+    });
+
     testWidgets('the timeout settles, so the same key starts a new letter', (
       tester,
     ) async {
