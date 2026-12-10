@@ -10,6 +10,10 @@
 - `KeyboardFeedbackType` has a new value, `limit`. Exhaustive switches over it
   must handle it.
 
+- `LayeredKeyboard.bodyUnits` is now the least height of the key area instead of
+  its exact one. A layout with more units no longer gets shorter keys: the
+  keyboard grows for it. Use `height` for an exact size.
+
 ### Added
 
 - **Emulated devices.** `EmulatedDevices` models a keyboard, mouse, gamepad and
@@ -198,6 +202,9 @@
   `KeyboardToolbarItem.isProminent` gives the main action, such as voice input,
   a fill at rest and the accent color while selected. `KeyboardPanelHeader` and
   `KeyboardBarButton` bring the same back button and buttons to your own panels.
+- **Growing for more rows.** When a layer or keymap with more or fewer rows
+  comes up, the keyboard eases to its height. Keys keep their size and the lower
+  rows their place, while the toolbar rises and uncovers the new rows.
 - **Panel transitions.** Opening, changing and closing a panel is animated, and
   the keyboard eases to a panel of another height with its bottom edge fixed.
   A panel without `keepsToolbar` takes the toolbar's room also in a keyboard

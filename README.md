@@ -544,7 +544,9 @@ final keymap = KeyboardKeymap(
 A slot without a binding is empty space. `KeyboardKeymap.bodyUnits` is the
 height of the tallest layout, in row units, pinned rows included.
 `LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
-resizes; `LayeredKeyboard.bodyUnits` overrides it.
+resizes. `LayeredKeyboard.bodyUnits` sets the least height yourself: a layout
+with more rows never gets shorter keys, as the keyboard grows for it and eases
+back after.
 
 ### Shaped keys
 
@@ -814,7 +816,7 @@ buttons on the other.
 ```dart
 LayeredKeyboard(
   controller: keyboard,
-  // Keeps one height for keymaps with different layouts.
+  // Shorter keymaps keep this height, and taller ones grow.
   bodyUnits: 4,
   toolbar: ValueListenableBuilder<UndoHistoryValue>(
     valueListenable: undoController,
@@ -1708,7 +1710,7 @@ ValueListenableBuilder<Set<KeyBinding>>(
 
 | Option                  | Use                                              |
 | ----------------------- | ------------------------------------------------ |
-| `bodyUnits`             | Pin the key area to a height in layout units     |
+| `bodyUnits`             | Least height of the key area, in layout units    |
 | `panels`                | Panels that keys and toolbar items can open      |
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
 | `shapeHitPolicy`       | Where a touch outside a shaped key goes          |
