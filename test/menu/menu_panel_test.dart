@@ -187,10 +187,20 @@ void main() {
       findsOneWidget,
       reason: 'the switched-on row carries a check',
     );
+    expect(
+      tester.widget<Icon>(find.byIcon(KeyboardIcons.privateMode)).fill,
+      1,
+      reason: 'the masks solidify while private',
+    );
     await tapItem(tester, 'Private mode');
     expect(env.keyboard.isPrivateModeOn, isFalse);
     expect(itemSelected(tester, 'Private mode'), isFalse);
     expect(find.byIcon(KeyboardIcons.done), findsNothing);
+    expect(
+      tester.widget<Icon>(find.byIcon(KeyboardIcons.privateMode)).fill,
+      0,
+      reason: 'outline otherwise',
+    );
 
     // Not built yet: they come after everything that works, on the
     // next page, shown but disabled.

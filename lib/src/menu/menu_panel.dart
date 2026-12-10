@@ -184,6 +184,8 @@ class _MenuPanelState extends State<MenuPanel> {
                     label: 'Private mode',
                     isSelected: controller.isPrivate,
                     isEnabled: !isFieldPrivate,
+                    // The masks solidify while private.
+                    fill: controller.isPrivate ? 1 : 0,
                     onPressed: () => _togglePrivate(context),
                   ),
                   _MenuItemData(
@@ -275,6 +277,7 @@ class _MenuPanelState extends State<MenuPanel> {
                             hasSubmenu: item.hasSubmenu,
                             isSelected: item.isSelected,
                             isEnabled: item.isEnabled,
+                            fill: item.fill,
                             onPressed: item.onPressed,
                           );
                         },
@@ -448,6 +451,7 @@ class _MenuItemData {
     this.hasSubmenu = false,
     this.isSelected = false,
     this.isEnabled = true,
+    this.fill = 0,
     this.onPressed,
   });
 
@@ -456,6 +460,9 @@ class _MenuItemData {
   final bool hasSubmenu;
   final bool isSelected;
   final bool isEnabled;
+
+  /// How filled the icon glyph is, 0 (outline) to 1 (solid).
+  final double fill;
   final VoidCallback? onPressed;
 }
 
@@ -471,6 +478,7 @@ class _MenuItem extends StatefulWidget {
     this.hasSubmenu = false,
     this.isSelected = false,
     this.isEnabled = true,
+    this.fill = 0,
   });
 
   final IconData icon;
@@ -479,6 +487,9 @@ class _MenuItem extends StatefulWidget {
   final bool hasSubmenu;
   final bool isSelected;
   final bool isEnabled;
+
+  /// How filled the icon glyph is, 0 (outline) to 1 (solid).
+  final double fill;
 
   @override
   State<_MenuItem> createState() => _MenuItemState();
@@ -570,7 +581,12 @@ class _MenuItemState extends State<_MenuItem> {
         padding: EdgeInsets.symmetric(horizontal: 16.0 * scale),
         child: Row(
           children: [
-            Icon(widget.icon, size: 24.0 * scale, color: foreground),
+            Icon(
+              widget.icon,
+              size: 24.0 * scale,
+              color: foreground,
+              fill: widget.fill,
+            ),
             SizedBox(width: 12.0 * scale),
             Expanded(
               child: Text(

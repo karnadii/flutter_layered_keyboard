@@ -73,6 +73,7 @@ class KeyboardToolbarItem {
     this.enabled = true,
     this.selected = false,
     this.isProminent = false,
+    this.fill = 0,
   }) : assert(icon != null || label != null, 'An item needs an icon or label'),
        assert(
          (action == null) != (onPressed == null),
@@ -118,6 +119,11 @@ class KeyboardToolbarItem {
   /// Keep it for the one main action of the toolbar, such as voice input. The
   /// fill only stands out while the buttons beside it have none.
   final bool isProminent;
+
+  /// How filled the icon glyph is, 0 (outline) to 1 (solid), on the
+  /// Material Symbols fill axis. 0 by default; only [icon] buttons
+  /// are affected.
+  final double fill;
 }
 
 /// The item behind [KeyboardToolbarItem.privateMode].
@@ -153,6 +159,10 @@ class _PrivateModeToolbarItem extends KeyboardToolbarItem {
   /// glance and never looks like the neighbouring buttons.
   @override
   bool get isProminent => controller.isPrivate;
+
+  /// The masks solidify while private and stay outline otherwise.
+  @override
+  double get fill => controller.isPrivate ? 1 : 0;
 }
 
 /// A single compact strip of layout [tabs] and button [items] above the keys.
@@ -326,6 +336,7 @@ class KeyboardToolbarButton extends StatelessWidget {
       label: item.label,
       selected: item.selected,
       isProminent: item.isProminent,
+      fill: item.fill,
       enabled: item.enabled,
       feedbackKey: key,
       onPressed: item.onPressed ?? () => controller.tapKey(key),

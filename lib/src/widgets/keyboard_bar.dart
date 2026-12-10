@@ -270,6 +270,7 @@ class KeyboardBarButton extends StatefulWidget {
     this.enabled = true,
     this.selected = false,
     this.isProminent = false,
+    this.fill = 0,
     @internal
     this.feedbackKey = const KeyBinding(action: KeyboardAction.noop()),
     @internal this.onHoldChanged,
@@ -295,6 +296,11 @@ class KeyboardBarButton extends StatefulWidget {
 
   /// Whether the button has a fill also at rest.
   final bool isProminent;
+
+  /// How filled the icon glyph is, 0 (outline) to 1 (solid), on the
+  /// Material Symbols fill axis. 0 by default; only [icon] buttons
+  /// are affected.
+  final double fill;
 
   /// The key that `KeyboardFeedback` is told about.
   @internal
@@ -424,7 +430,12 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
       child: Center(
         widthFactor: 1,
         child: widget.icon != null
-            ? Icon(widget.icon, size: 20 * scale, color: color)
+            ? Icon(
+                widget.icon,
+                size: 20 * scale,
+                color: color,
+                fill: widget.fill,
+              )
             : Text(
                 widget.label!,
                 maxLines: 1,

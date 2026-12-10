@@ -496,12 +496,14 @@ void main() {
     expect(keyboard.isPrivate, isTrue);
     expect(isSelected(tester, 'Private mode'), isTrue);
     expect(item.isProminent, isTrue, reason: 'filled while private');
+    expect(item.fill, 1, reason: 'the masks solidify while private');
     expect(enabled(), isTrue);
 
     await press(tester, 'Private mode');
     expect(keyboard.isPrivateModeOn, isFalse);
     expect(isSelected(tester, 'Private mode'), isFalse);
     expect(item.isProminent, isFalse);
+    expect(item.fill, 0, reason: 'outline otherwise');
     expect(enabled(), isTrue);
 
     // The field's wish selects it and turns it off for touches.
@@ -533,6 +535,7 @@ void main() {
           KeyboardToolbarItem(
             semanticLabel: 'Menu',
             icon: KeyboardIcons.gridView,
+            fill: 1,
             onPressed: () => presses++,
           ),
         ],
@@ -555,6 +558,11 @@ void main() {
 
     await press(tester, 'Menu');
     expect(presses, 1);
+    expect(
+      tester.widget<Icon>(find.byIcon(KeyboardIcons.gridView)).fill,
+      1,
+      reason: 'the item fill reaches the icon',
+    );
   });
 
   testWidgets('the toolbar takes no height when absent', (tester) async {

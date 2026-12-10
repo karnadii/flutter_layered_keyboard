@@ -111,6 +111,7 @@ class AppKeyboard extends StatelessWidget {
           KeyboardToolbarItem(
             semanticLabel: 'Menu',
             icon: KeyboardIcons.gridView,
+            fill: 1,
             action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
         ],
