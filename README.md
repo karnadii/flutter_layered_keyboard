@@ -875,8 +875,8 @@ fill only stands out while the buttons beside it have none.
 The toolbar and the suggestion strip are both `KeyboardToolbar.defaultHeight`
 tall, and the buttons of a panel's header are in the same place, so one takes
 the place of another without a jump. The header adds the gap below its buttons
-that the keys would have. Buttons have the same gap to the keys as to the edge above them, and
-the outer ones line up with the outer keys.
+that the keys would have. Buttons have the same gap to the keys as to the edge
+above them, and the outer ones line up with the outer keys.
 
 ## Suggestions
 
