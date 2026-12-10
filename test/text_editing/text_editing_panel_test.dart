@@ -118,6 +118,31 @@ void main() {
     final env = await pumpInput(tester, text: 'hello world', selection: 5);
     await openPanel(tester, env.keyboard);
 
+    // Delete is exactly the size of Paste: same column width and the
+    // same row height as Select all, Copy and Paste.
+    Size capOf(String label) => tester.getSize(
+      find.descendant(
+        of: find.bySemanticsLabel(label),
+        matching: find.byType(AnimatedContainer),
+      ),
+    );
+    expect(
+      capOf('Delete previous word').width,
+      closeTo(capOf('Paste').width, 0.01),
+    );
+    expect(
+      capOf('Delete previous word').height,
+      closeTo(capOf('Paste').height, 0.01),
+    );
+    expect(
+      capOf('Delete previous word').width,
+      closeTo(capOf('Select all').width, 0.01),
+    );
+    expect(
+      capOf('Delete previous word').height,
+      closeTo(capOf('Select all').height, 0.01),
+    );
+
     // Nothing to copy yet.
     expect(keyEnabled(tester, 'Copy'), isFalse);
 
