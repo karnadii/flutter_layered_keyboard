@@ -1060,11 +1060,7 @@ class KeyPressSession {
       _cleanup();
       _isPressed = false;
       _host?.updateVisuals();
-      if (controller.isDeviceAction(action.tap)) {
-        controller.tapDeviceAction(action.tap);
-      } else {
-        controller.tapKey(definition);
-      }
+      controller.tapKeyForOutput(definition);
       _releaseOnce();
       return;
     }
@@ -1077,6 +1073,7 @@ class KeyPressSession {
     _cleanup();
     _isPressed = false;
     _host?.updateVisuals();
+    controller.completeDevicePress(definition);
     _releaseOnce();
   }
 }
