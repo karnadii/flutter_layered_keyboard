@@ -53,6 +53,11 @@ class ClipboardEntry {
 /// Entries expire after [maxAge], except pinned ones. Expiry needs no
 /// timer: expired entries simply stop showing in [entries], and leave the
 /// store at the next write.
+///
+/// The user can turn keeping off with [isEnabled]. While off, [add] keeps
+/// nothing and [entries] is empty; unpinned entries are dropped at once,
+/// pinned ones are kept and come back when it is turned on again. Cut,
+/// copy and paste through the system clipboard are not affected.
 class ClipboardPanelController extends ChangeNotifier {
   /// Creates a clipboard panel controller.
   ///
@@ -69,12 +74,18 @@ class ClipboardPanelController extends ChangeNotifier {
        assert(!maxAge.isNegative, 'maxAge must not be negative'),
        _clock = clock ?? DateTime.now,
        _sync = StoredListSync(store: store, key: storeKey),
-       _isLoading = store != null {
+       _enabledSync = StoredListSync(store: store, key: enabledStoreKey),
+       _isLoading = store != null,
+       _isLoadingEnabled = store != null {
     _sync.start(_applyLoaded);
+    _enabledSync.start(_applyEnabledLoaded);
   }
 
   /// The key the entries are stored under in a [KeyboardDataStore].
   static const String storeKey = 'clipboard.entries';
+
+  /// The key the on/off choice is stored under in a [KeyboardDataStore].
+  static const String enabledStoreKey = 'clipboard.enabled';
 
   /// Texts longer than this are not kept.
   static const int _maxTextLength = 10000;
@@ -88,6 +99,7 @@ class ClipboardPanelController extends ChangeNotifier {
 
   final DateTime Function() _clock;
   final StoredListSync _sync;
+  final StoredListSync _enabledSync;
 
   // Newest first, whatever their pin. [entries] partitions this list, so
   // entries with equal times keep the order they were copied in.
@@ -95,18 +107,56 @@ class ClipboardPanelController extends ChangeNotifier {
 
   bool _isDisposed = false;
   bool _isLoading;
+  bool _isLoadingEnabled;
   bool _didClearWhileLoading = false;
+  bool _isEnabled = true;
+  Future<void>? _readyFuture;
 
   /// Completes when loading from the store ended, also after an error.
   ///
-  /// Without a store it is already complete.
-  Future<void> get ready => _sync.ready;
+  /// The entries and the [isEnabled] choice load in parallel, and this
+  /// completes only when both have. Without a store it is already complete.
+  Future<void> get ready =>
+      _readyFuture ??= Future.wait<void>([_sync.ready, _enabledSync.ready])
+          .then((_) {});
+
+  /// Whether what the keyboard cuts or copies is kept here.
+  ///
+  /// On at first. While off, [add] does nothing, [entries] is empty, and
+  /// unpinned entries are dropped at once; pinned entries are kept and
+  /// return when it is turned on again. The choice is saved in the store
+  /// under [enabledStoreKey] and loaded before [ready] completes, so a
+  /// choice made while that load is still running wins over the saved one.
+  bool get isEnabled => _isEnabled;
+
+  /// Turns keeping on or off; see [isEnabled].
+  set isEnabled(bool value) {
+    if (_isDisposed) return;
+    if (value == _isEnabled) {
+      // Nothing changed, but while the saved choice is still loading the
+      // press must be recorded, or the load would undo it.
+      if (_isLoadingEnabled) {
+        _enabledSync.save([value.toString()]);
+      }
+      return;
+    }
+    _isEnabled = value;
+    if (!value) {
+      _entries.removeWhere((entry) => !entry.isPinned);
+      _save();
+    }
+    _enabledSync.save([value.toString()]);
+    if (_isDisposed) return;
+    notifyListeners();
+  }
 
   /// The kept texts: pinned entries first, then newest first.
   ///
-  /// Reading this drops unpinned entries older than [maxAge] from the
-  /// list, so the next save no longer writes them.
+  /// Empty while [isEnabled] is off, also for the pinned entries kept
+  /// behind it. Reading this drops unpinned entries older than [maxAge]
+  /// from the list, so the next save no longer writes them.
   List<ClipboardEntry> get entries {
+    if (!_isEnabled) return const [];
     _pruneExpired(_entries);
     return List<ClipboardEntry>.unmodifiable([
       for (final entry in _entries)
@@ -122,7 +172,10 @@ class ClipboardPanelController extends ChangeNotifier {
   /// adding a second one, and keeps its pin. Empty texts and texts over
   /// [_maxTextLength] characters are not kept.
   void add(String text) {
-    if (_isDisposed || text.isEmpty || text.length > _maxTextLength) {
+    if (_isDisposed ||
+        !_isEnabled ||
+        text.isEmpty ||
+        text.length > _maxTextLength) {
       return;
     }
     _pruneExpired(_entries);
@@ -183,11 +236,78 @@ class ClipboardPanelController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Removes every entry with one of [entries]' texts.
+  ///
+  /// Entries are matched by text, like [remove]. Saves and notifies once,
+  /// and does nothing when none of them is kept.
+  void removeAll(Iterable<ClipboardEntry> entries) {
+    if (_isDisposed) return;
+    _pruneExpired(_entries);
+    final texts = {for (final entry in entries) entry.text};
+    final before = _entries.length;
+    _entries.removeWhere((entry) => texts.contains(entry.text));
+    if (_entries.length == before) return;
+    _save();
+    if (_isDisposed) return;
+    notifyListeners();
+  }
+
+  /// Pins every kept entry with one of [entries]' texts.
+  ///
+  /// Entries are matched by text, like [pin]. Saves and notifies once, and
+  /// does nothing when none of them changes.
+  void pinAll(Iterable<ClipboardEntry> entries) => _setPinnedAll(entries, true);
+
+  /// Unpins every kept entry with one of [entries]' texts.
+  ///
+  /// Entries are matched by text, like [unpin]. Saves and notifies once,
+  /// and does nothing when none of them changes. While [isEnabled] is off
+  /// the entries are dropped instead, as unpinned ones do not stay then.
+  void unpinAll(Iterable<ClipboardEntry> entries) =>
+      _setPinnedAll(entries, false);
+
+  void _setPinnedAll(Iterable<ClipboardEntry> entries, bool isPinned) {
+    if (_isDisposed) return;
+    _pruneExpired(_entries);
+    final texts = {for (final entry in entries) entry.text};
+    var changed = false;
+    if (!_isEnabled && !isPinned) {
+      final before = _entries.length;
+      _entries.removeWhere((entry) => texts.contains(entry.text));
+      changed = _entries.length != before;
+    } else {
+      for (var i = 0; i < _entries.length; i++) {
+        final old = _entries[i];
+        if (texts.contains(old.text) && old.isPinned != isPinned) {
+          _entries[i] = ClipboardEntry(
+            text: old.text,
+            time: old.time,
+            isPinned: isPinned,
+          );
+          changed = true;
+        }
+      }
+      if (changed && !isPinned) _enforceLimit(_entries);
+    }
+    if (!changed) return;
+    _save();
+    if (_isDisposed) return;
+    notifyListeners();
+  }
+
   void _setPinned(String text, bool isPinned) {
     if (_isDisposed) return;
     _pruneExpired(_entries);
     final index = _entries.indexWhere((entry) => entry.text == text);
     if (index < 0 || _entries[index].isPinned == isPinned) return;
+    if (!_isEnabled && !isPinned) {
+      // Unpinned entries do not stay while keeping is off.
+      _entries.removeAt(index);
+      _save();
+      if (_isDisposed) return;
+      notifyListeners();
+      return;
+    }
     final old = _entries[index];
     _entries[index] = ClipboardEntry(
       text: old.text,
@@ -231,6 +351,28 @@ class ClipboardPanelController extends ChangeNotifier {
   void _save() {
     _pruneExpired(_entries);
     _sync.save(_encoded(_entries));
+  }
+
+  /// Applies the saved on/off choice. A choice made while loading wins
+  /// over it and is saved back; anything but a saved `false` means on.
+  List<String>? _applyEnabledLoaded(
+    List<String>? loaded,
+    bool hasLocalChanges,
+  ) {
+    _isLoadingEnabled = false;
+    if (_isDisposed) return null;
+    if (hasLocalChanges) return [_isEnabled.toString()];
+    final saved =
+        !(loaded != null && loaded.isNotEmpty && loaded.first == 'false');
+    if (saved == _isEnabled) return null;
+    _isEnabled = saved;
+    if (!saved) {
+      _entries.removeWhere((entry) => !entry.isPinned);
+      _save();
+    }
+    if (_isDisposed) return null;
+    notifyListeners();
+    return null;
   }
 
   /// Merges the stored [loaded] entries behind everything held already,
@@ -284,6 +426,11 @@ class ClipboardPanelController extends ChangeNotifier {
     }
     _pruneExpired(merged);
     _enforceLimit(merged);
+    if (!_isEnabled) {
+      // Keeping is off: stored unpinned entries do not come back, the
+      // pinned ones stay for when it is turned on again.
+      merged.removeWhere((entry) => !entry.isPinned);
+    }
     return merged;
   }
 
@@ -334,6 +481,7 @@ class ClipboardPanelController extends ChangeNotifier {
     if (_isDisposed) return;
     _isDisposed = true;
     _sync.dispose();
+    _enabledSync.dispose();
     super.dispose();
   }
 }

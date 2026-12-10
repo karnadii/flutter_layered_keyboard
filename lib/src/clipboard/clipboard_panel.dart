@@ -47,10 +47,13 @@ import 'clipboard_panel_controller.dart';
 /// ```
 ///
 /// Tapping a card inserts its text into the focused field, without closing
-/// the panel. A long press offers pinning and deleting the card, and both
-/// are also custom semantics actions on it. While the keyboard is private
-/// nothing is added, and the panel says so in one line; entries from before
-/// stay usable.
+/// the panel. A long press starts selecting cards instead: in that mode a
+/// tap selects or deselects, and the header deletes or pins the selection
+/// at once. Pinning and deleting one card are also custom semantics actions
+/// on it. The header switch turns keeping off, which shows what the
+/// clipboard does and a button to turn it on again, and keeps pinned
+/// entries for then. While the keyboard is private nothing is added, and
+/// the panel says so in one line; entries from before stay usable.
 class ClipboardPanel extends StatefulWidget {
   /// Creates a clipboard panel.
   const ClipboardPanel({
@@ -95,16 +98,71 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
 
   ClipboardPanelController? _ownedController;
 
-  /// The text of the card whose pin and delete actions are shown, if any.
-  String? _actionText;
+  /// Whether cards are being selected for a batch pin or delete.
+  bool _isEditing = false;
+
+  /// Texts of the selected cards, in no particular order.
+  final Set<String> _selectedTexts = <String>{};
 
   ClipboardPanelController get _clipboardController =>
       widget.controller ?? (_ownedController ??= ClipboardPanelController());
 
   @override
+  void didUpdateWidget(ClipboardPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final before = oldWidget.panelContext;
+    final now = widget.panelContext;
+    if (!identical(before.controller, now.controller) ||
+        before.panelId != now.panelId) {
+      before.controller.setPanelBackHandler(before.panelId, null);
+      _syncBackHandler();
+    }
+  }
+
+  @override
   void dispose() {
+    // A plain field assignment on the controller, so nothing here can
+    // notify while the keyboard is being torn down.
+    widget.panelContext.controller.setPanelBackHandler(
+      widget.panelContext.panelId,
+      null,
+    );
     _ownedController?.dispose();
     super.dispose();
+  }
+
+  /// Lets back leave selecting mode before it closes the panel.
+  void _syncBackHandler() {
+    widget.panelContext.controller.setPanelBackHandler(
+      widget.panelContext.panelId,
+      _isEditing ? _handlePanelBack : null,
+    );
+  }
+
+  bool _handlePanelBack() {
+    if (!_isEditing || !mounted) return false;
+    _exitEditMode();
+    return true;
+  }
+
+  void _exitEditMode() {
+    setState(() {
+      _isEditing = false;
+      _selectedTexts.clear();
+    });
+    _syncBackHandler();
+  }
+
+  /// Turns keeping on or off. Turning off also leaves selecting mode.
+  void _setEnabled(bool value) {
+    _clipboardController.isEnabled = value;
+    if (!value && (_isEditing || _selectedTexts.isNotEmpty)) {
+      setState(() {
+        _isEditing = false;
+        _selectedTexts.clear();
+      });
+      _syncBackHandler();
+    }
   }
 
   void _insert(ClipboardEntry entry) {
@@ -130,10 +188,60 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     }
   }
 
-  void _showActions(ClipboardEntry entry) {
+  void _performFeedback(KeyboardFeedbackType type) {
     LayeredKeyboardScope.maybeOf(context)?.feedback
-        .perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.longPress));
-    setState(() => _actionText = entry.text);
+        .perform(KeyboardFeedbackEvent(type));
+  }
+
+  /// Starts selecting, with [entry] selected.
+  void _enterEditMode(ClipboardEntry entry) {
+    _performFeedback(KeyboardFeedbackType.longPress);
+    setState(() {
+      _isEditing = true;
+      _selectedTexts
+        ..clear()
+        ..add(entry.text);
+    });
+    _syncBackHandler();
+  }
+
+  /// Selects [entry] without leaving selecting mode.
+  void _select(ClipboardEntry entry) {
+    _performFeedback(KeyboardFeedbackType.longPress);
+    setState(() => _selectedTexts.add(entry.text));
+  }
+
+  /// Selects or deselects [entry], as a tap in selecting mode does.
+  void _toggleSelection(ClipboardEntry entry) {
+    _performFeedback(KeyboardFeedbackType.press);
+    setState(() {
+      if (!_selectedTexts.remove(entry.text)) {
+        _selectedTexts.add(entry.text);
+      }
+    });
+  }
+
+  /// Deletes the [selected] entries at once. Leaving selecting mode when
+  /// nothing is left, as there is nothing more to select.
+  void _deleteSelected(List<ClipboardEntry> selected) {
+    _clipboardController.removeAll(selected);
+    if (!mounted) return;
+    if (_clipboardController.entries.isEmpty) {
+      _exitEditMode();
+    } else {
+      setState(() => _selectedTexts.clear());
+    }
+  }
+
+  /// Pins the [selected] entries, or unpins them when every one is pinned.
+  void _pinOrUnpinSelected(List<ClipboardEntry> selected) {
+    final controller = _clipboardController;
+    if (selected.every((entry) => entry.isPinned)) {
+      controller.unpinAll(selected);
+    } else {
+      controller.pinAll(selected);
+    }
+    if (mounted) setState(() => _selectedTexts.clear());
   }
 
   void _pinOrUnpin(ClipboardEntry entry) {
@@ -168,42 +276,46 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
       child: ListenableBuilder(
         listenable: _clipboardController,
         builder: (context, _) {
-          final entries = _clipboardController.entries;
+          final clipboard = _clipboardController;
+          final isEnabled = clipboard.isEnabled;
+          final entries = clipboard.entries;
           final isPrivate = panel.controller.isPrivate;
-          ClipboardEntry? actionEntry;
-          final actionText = _actionText;
-          if (actionText != null) {
-            for (final entry in entries) {
-              if (entry.text == actionText) {
-                actionEntry = entry;
-                break;
-              }
-            }
+          if (_selectedTexts.isNotEmpty) {
+            // Entries can leave under the selection, by expiring or by an
+            // action on one card; the selection follows what is left.
+            final present = {for (final entry in entries) entry.text};
+            _selectedTexts.removeWhere((text) => !present.contains(text));
           }
+          final editing = _isEditing && isEnabled && entries.isNotEmpty;
+          final selected = [
+            for (final entry in entries)
+              if (_selectedTexts.contains(entry.text)) entry,
+          ];
           return Column(
             children: [
-              KeyboardPanelHeader(
-                backSemanticLabel: 'Close clipboard panel',
-                onBack: panel.close,
-                title: 'Clipboard',
-                children: [
-                  KeyboardBarButton(
-                    key: const ValueKey('clipboard-panel-add'),
-                    label: 'Add',
-                    semanticLabel: 'Add from clipboard',
-                    enabled: !isPrivate,
-                    onPressed: () => unawaited(_addFromSystemClipboard()),
-                  ),
-                  KeyboardBarButton(
-                    key: const ValueKey('clipboard-panel-clear'),
-                    label: 'Clear',
-                    semanticLabel: 'Clear clipboard',
-                    enabled: entries.any((entry) => !entry.isPinned),
-                    onPressed: _clipboardController.clear,
-                  ),
-                ],
-              ),
-              if (isPrivate)
+              if (editing)
+                _buildEditHeader(selected, isPrivate)
+              else
+                KeyboardPanelHeader(
+                  backSemanticLabel: 'Close clipboard panel',
+                  onBack: panel.close,
+                  title: 'Clipboard',
+                  children: [
+                    _buildSwitchButton(isEnabled),
+                    if (isEnabled)
+                      KeyboardBarButton(
+                        key: const ValueKey('clipboard-panel-edit'),
+                        icon: KeyboardIcons.edit,
+                        semanticLabel: 'Edit clipboard',
+                        enabled: entries.isNotEmpty,
+                        onPressed: () {
+                          setState(() => _isEditing = true);
+                          _syncBackHandler();
+                        },
+                      ),
+                  ],
+                ),
+              if (isPrivate && isEnabled)
                 Padding(
                   padding: EdgeInsets.symmetric(
                     horizontal: 12.0 * scale,
@@ -223,12 +335,12 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
                     ),
                   ),
                 ),
-              if (actionEntry != null)
-                _buildEntryActions(theme, scale, actionEntry),
               Expanded(
-                child: entries.isEmpty
-                    ? _buildEmpty(theme, scale)
-                    : _buildGrid(theme, scale, entries),
+                child: !isEnabled
+                    ? _buildOff(theme, scale)
+                    : entries.isEmpty
+                    ? _buildEmpty(theme, scale, isPrivate)
+                    : _buildCards(theme, scale, entries, editing),
               ),
             ],
           );
@@ -237,108 +349,218 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     );
   }
 
-  Widget _buildEntryActions(
-    KeyboardTheme theme,
-    double scale,
-    ClipboardEntry entry,
-  ) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 8.0 * scale),
-      child: Row(
-        children: [
-          KeyboardBarButton(
-            key: const ValueKey('clipboard-entry-pin'),
-            label: entry.isPinned ? 'Unpin' : 'Pin',
-            semanticLabel: entry.isPinned
-                ? 'Unpin clipboard entry'
-                : 'Pin clipboard entry',
-            onPressed: () => _pinOrUnpin(entry),
-          ),
-          KeyboardBarButton(
-            key: const ValueKey('clipboard-entry-delete'),
-            label: 'Delete',
-            semanticLabel: 'Delete clipboard entry',
-            onPressed: () {
-              _clipboardController.remove(entry);
-              if (_actionText == entry.text && mounted) {
-                setState(() => _actionText = null);
-              }
-            },
-          ),
-          const Spacer(),
-          KeyboardBarButton(
-            key: const ValueKey('clipboard-entry-close'),
-            icon: KeyboardIcons.close,
-            semanticLabel: 'Close entry actions',
-            onPressed: () => setState(() => _actionText = null),
-          ),
-        ],
-      ),
+  /// The on/off switch of the header, selected while keeping is on.
+  Widget _buildSwitchButton(bool isEnabled) {
+    return KeyboardBarButton(
+      key: const ValueKey('clipboard-panel-switch'),
+      icon: KeyboardIcons.contentPaste,
+      semanticLabel: isEnabled ? 'Turn clipboard off' : 'Turn clipboard on',
+      selected: isEnabled,
+      onPressed: () => _setEnabled(!isEnabled),
     );
   }
 
-  Widget _buildEmpty(KeyboardTheme theme, double scale) {
+  /// The header while selecting: close instead of back, how many are
+  /// selected, and delete, pin or unpin and add on the right.
+  Widget _buildEditHeader(List<ClipboardEntry> selected, bool isPrivate) {
+    final allPinned =
+        selected.isNotEmpty && selected.every((entry) => entry.isPinned);
+    return KeyboardPanelHeader(
+      backIcon: KeyboardIcons.close,
+      backSemanticLabel: 'Close selection',
+      onBack: _exitEditMode,
+      title: selected.isEmpty ? 'Select items' : '${selected.length} selected',
+      children: [
+        KeyboardBarButton(
+          key: const ValueKey('clipboard-panel-delete'),
+          icon: KeyboardIcons.delete,
+          semanticLabel: 'Delete selected items',
+          enabled: selected.isNotEmpty,
+          onPressed: () => _deleteSelected(selected),
+        ),
+        KeyboardBarButton(
+          key: const ValueKey('clipboard-panel-pin'),
+          icon: KeyboardIcons.pushPin,
+          semanticLabel: allPinned
+              ? 'Unpin selected items'
+              : 'Pin selected items',
+          enabled: selected.isNotEmpty,
+          onPressed: () => _pinOrUnpinSelected(selected),
+        ),
+        KeyboardBarButton(
+          key: const ValueKey('clipboard-panel-add'),
+          icon: KeyboardIcons.add,
+          semanticLabel: 'Add from clipboard',
+          enabled: !isPrivate,
+          onPressed: () => unawaited(_addFromSystemClipboard()),
+        ),
+      ],
+    );
+  }
+
+  /// What keeping off shows: what the clipboard does, and turning it on.
+  Widget _buildOff(KeyboardTheme theme, double scale) {
     return Center(
       child: Padding(
         padding: EdgeInsets.all(16.0 * scale),
-        child: Text(
-          'No copied text yet',
-          key: const ValueKey('clipboard-panel-empty'),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            color: theme.hintColor ?? theme.textColor.withValues(alpha: 0.65),
-            fontSize: 14.0 * scale,
-          ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'Keeps what you copy with this keyboard for an hour',
+              key: const ValueKey('clipboard-panel-disabled'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color:
+                    theme.hintColor ?? theme.textColor.withValues(alpha: 0.65),
+                fontSize: 14.0 * scale,
+              ),
+            ),
+            SizedBox(height: 12.0 * scale),
+            KeyboardBarButton(
+              key: const ValueKey('clipboard-panel-turn-on'),
+              label: 'Turn on',
+              semanticLabel: 'Turn on clipboard',
+              isProminent: true,
+              onPressed: () => _setEnabled(true),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildGrid(
+  Widget _buildEmpty(KeyboardTheme theme, double scale, bool isPrivate) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(16.0 * scale),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'No copied text yet',
+              key: const ValueKey('clipboard-panel-empty'),
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color:
+                    theme.hintColor ?? theme.textColor.withValues(alpha: 0.65),
+                fontSize: 14.0 * scale,
+              ),
+            ),
+            SizedBox(height: 12.0 * scale),
+            KeyboardBarButton(
+              key: const ValueKey('clipboard-panel-add'),
+              label: 'Add',
+              semanticLabel: 'Add from clipboard',
+              isProminent: true,
+              enabled: !isPrivate,
+              onPressed: () => unawaited(_addFromSystemClipboard()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The cards in two columns. Each column fills from the top and the next
+  /// card goes to the shorter one, by the height its text needs.
+  Widget _buildCards(
     KeyboardTheme theme,
     double scale,
     List<ClipboardEntry> entries,
+    bool editing,
   ) {
-    final fontSize = 14.0 * scale;
-    // A card holds three lines at the field's text scale, plus its padding,
-    // so large text grows the card instead of overflowing it.
-    final lineHeight = MediaQuery.textScalerOf(context).scale(fontSize) * 1.35;
-    final extent = 16.0 * scale + 3 * lineHeight;
-    return GridView.builder(
-      key: const ValueKey('clipboard-panel-grid'),
-      primary: false,
-      padding: EdgeInsets.all(8.0 * scale),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        mainAxisSpacing: 6.0 * scale,
-        crossAxisSpacing: 6.0 * scale,
-        mainAxisExtent: extent,
-      ),
-      itemCount: entries.length,
-      itemBuilder: (context, index) {
-        final entry = entries[index];
-        return _ClipboardCard(
-          key: ValueKey(entry.text),
-          entry: entry,
-          theme: theme,
-          scale: scale,
-          onTap: () => _insert(entry),
-          onLongPress: () => _showActions(entry),
-          onPinOrUnpin: () => _pinOrUnpin(entry),
-          onDelete: () {
-            _clipboardController.remove(entry);
-            if (_actionText == entry.text && mounted) {
-              setState(() => _actionText = null);
-            }
-          },
+    final spacing = 6.0 * scale;
+    final padding = 8.0 * scale;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columnWidth = (constraints.maxWidth - 2 * padding - spacing) / 2;
+        double heightOf(ClipboardEntry entry) =>
+            _cardHeight(context, entry, columnWidth, scale);
+        final columns = <List<ClipboardEntry>>[[], []];
+        final heights = [0.0, 0.0];
+        for (final entry in entries) {
+          final shorter = heights[0] <= heights[1] ? 0 : 1;
+          columns[shorter].add(entry);
+          heights[shorter] += heightOf(entry) + spacing;
+        }
+        Widget column(List<ClipboardEntry> columnEntries) {
+          return Column(
+            children: [
+              for (var i = 0; i < columnEntries.length; i++) ...[
+                if (i > 0) SizedBox(height: spacing),
+                _buildCard(theme, scale, columnEntries[i], editing),
+              ],
+            ],
+          );
+        }
+
+        return SingleChildScrollView(
+          key: const ValueKey('clipboard-panel-grid'),
+          primary: false,
+          padding: EdgeInsets.all(padding),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: column(columns[0])),
+              SizedBox(width: spacing),
+              Expanded(child: column(columns[1])),
+            ],
+          ),
         );
       },
     );
   }
+
+  Widget _buildCard(
+    KeyboardTheme theme,
+    double scale,
+    ClipboardEntry entry,
+    bool editing,
+  ) {
+    return _ClipboardCard(
+      key: ValueKey(entry.text),
+      entry: entry,
+      theme: theme,
+      scale: scale,
+      isSelected: editing && _selectedTexts.contains(entry.text),
+      onTap: editing ? () => _toggleSelection(entry) : () => _insert(entry),
+      onLongPress: editing ? () => _select(entry) : () => _enterEditMode(entry),
+      onPinOrUnpin: () => _pinOrUnpin(entry),
+      onDelete: () => _clipboardController.remove(entry),
+    );
+  }
+
+  /// The height [entry]'s card takes in a column [width] wide: its text at
+  /// up to five lines, plus the card's padding.
+  double _cardHeight(
+    BuildContext context,
+    ClipboardEntry entry,
+    double width,
+    double scale,
+  ) {
+    final fontSize = 14.0 * scale;
+    var textWidth = width - 16.0 * scale;
+    if (entry.isPinned) textWidth -= 18.0 * scale;
+    if (textWidth <= 0) return 16.0 * scale;
+    final painter = TextPainter(
+      text: TextSpan(
+        text: entry.text,
+        style: TextStyle(fontSize: fontSize, height: 1.35),
+      ),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 5,
+    )..layout(maxWidth: textWidth);
+    final height = painter.height + 16.0 * scale;
+    painter.dispose();
+    return height;
+  }
 }
 
-/// One copied text, which inserts on a tap and offers pinning and deleting
-/// on a long press, as custom semantics actions too.
+/// One copied text. A tap inserts it, or selects it while the panel is
+/// selecting; a long press starts or extends that selection. Pinning and
+/// deleting the one card are custom semantics actions on it too.
 ///
 /// It answers a press and a mouse like a key.
 class _ClipboardCard extends StatefulWidget {
@@ -347,6 +569,7 @@ class _ClipboardCard extends StatefulWidget {
     required this.entry,
     required this.theme,
     required this.scale,
+    required this.isSelected,
     required this.onTap,
     required this.onLongPress,
     required this.onPinOrUnpin,
@@ -356,6 +579,11 @@ class _ClipboardCard extends StatefulWidget {
   final ClipboardEntry entry;
   final KeyboardTheme theme;
   final double scale;
+
+  /// Whether the card is among the selected ones. Shown with the accent
+  /// border and a check mark overlaid, so nothing moves when it changes.
+  final bool isSelected;
+
   final VoidCallback onTap;
   final VoidCallback onLongPress;
   final VoidCallback onPinOrUnpin;
@@ -414,6 +642,16 @@ class _ClipboardCardState extends State<_ClipboardCard> {
     final focusBorder =
         theme.focus?.border ??
         BorderSide(color: theme.textColor, width: 2 * scale);
+    final region = theme.effectiveRegion;
+    final accent = region.accentColor ?? theme.textColor;
+    final onAccent = region.onAccentColor ?? theme.textColor;
+    // The border is always drawn at the same width, transparent until the
+    // card is focused or selected, so selecting never moves a card.
+    final borderColor = _isFocused
+        ? focusBorder.color
+        : widget.isSelected
+        ? accent
+        : const Color(0x00000000);
 
     Widget card = KeyMotion(
       definition: _key,
@@ -428,42 +666,61 @@ class _ClipboardCardState extends State<_ClipboardCard> {
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(10 * scale),
-          border: Border.all(
-            color: _isFocused ? focusBorder.color : const Color(0x00000000),
-            width: focusBorder.width,
-          ),
+          border: Border.all(color: borderColor, width: 2 * scale),
         ),
         alignment: AlignmentDirectional.topStart,
-        child: Padding(
-          padding: EdgeInsets.all(8.0 * scale),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (entry.isPinned) ...[
-                Icon(
-                  KeyboardIcons.pushPin,
-                  size: 14.0 * scale,
-                  color:
-                      theme.hintColor ??
-                      theme.textColor.withValues(alpha: 0.65),
-                ),
-                SizedBox(width: 4.0 * scale),
-              ],
-              Expanded(
-                child: Text(
-                  entry.text,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.start,
-                  style: TextStyle(
-                    color: theme.textColor,
-                    fontSize: 14.0 * scale,
-                    height: 1.35,
+        child: Stack(
+          children: [
+            Padding(
+              padding: EdgeInsets.all(8.0 * scale),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (entry.isPinned) ...[
+                    Icon(
+                      KeyboardIcons.pushPin,
+                      size: 14.0 * scale,
+                      color:
+                          theme.hintColor ??
+                          theme.textColor.withValues(alpha: 0.65),
+                    ),
+                    SizedBox(width: 4.0 * scale),
+                  ],
+                  Expanded(
+                    child: Text(
+                      entry.text,
+                      maxLines: 5,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.start,
+                      style: TextStyle(
+                        color: theme.textColor,
+                        fontSize: 14.0 * scale,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (widget.isSelected)
+              PositionedDirectional(
+                top: 4.0 * scale,
+                end: 4.0 * scale,
+                child: Container(
+                  width: 18.0 * scale,
+                  height: 18.0 * scale,
+                  decoration: BoxDecoration(
+                    color: accent,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    KeyboardIcons.done,
+                    size: 12.0 * scale,
+                    color: onAccent,
                   ),
                 ),
               ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -495,6 +752,7 @@ class _ClipboardCardState extends State<_ClipboardCard> {
 
     return Semantics(
       button: true,
+      selected: widget.isSelected,
       label: entry.text,
       excludeSemantics: true,
       onTap: widget.onTap,

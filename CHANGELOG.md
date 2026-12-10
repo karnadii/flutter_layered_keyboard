@@ -101,8 +101,18 @@
   texts over 10 000 characters are not kept. Nothing is kept while private,
   and the panel says so. `ClipboardPanel.panels` registers the panel, which
   is not built in by default: cards insert on a tap and stay open, pin and
-  delete on a long press and as semantics actions, and "Add" reads the
-  system clipboard once.
+  delete are semantics actions on a card, and "Add" reads the system
+  clipboard once.
+- The clipboard panel can be turned off and can select several entries at
+  once. `ClipboardPanelController.isEnabled` is the switch, saved under
+  `ClipboardPanelController.enabledStoreKey`: while off nothing is kept,
+  `entries` is empty, unpinned entries are dropped at once and pinned
+  ones return when it is on again, and cut, copy and paste through the
+  system clipboard still work. `removeAll`, `pinAll` and `unpinAll` act on
+  a list at once, saving and notifying once each. In the panel, a long
+  press starts selecting, back leaves selecting before closing the panel,
+  and the header's back button is `KeyboardPanelHeader.backIcon`. Cards
+  now take the height of their text, up to five lines, in two columns.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
   switch, and `isPrivate` is that switch or the focused field's wish. A field
   wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its

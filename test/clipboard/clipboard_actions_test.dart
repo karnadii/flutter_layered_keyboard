@@ -366,6 +366,39 @@ void main() {
       await tester.pumpAndSettle();
       expect([for (final e in clipboard.entries) e.text], ['secret']);
     });
+
+    testWidgets('while keeping is off, copy still sets but keeps nothing', (
+      tester,
+    ) async {
+      final mock = _MockClipboard()..install(tester);
+      final clipboard = ClipboardPanelController()..isEnabled = false;
+      addTearDown(clipboard.dispose);
+      late TextInputHandler handler;
+      late TextEditingController field;
+      late LayeredKeyboardController keyboard;
+      final env = await pumpControllerField(
+        tester,
+        clipboard: clipboard,
+        onKey: (event) => handler.applyAndCapitalize(field, keyboard, event),
+      );
+      handler = env.handler;
+      field = env.field;
+      keyboard = env.keyboard;
+
+      field.text = 'secret';
+      field.selection = const TextSelection(baseOffset: 0, extentOffset: 6);
+
+      await tester.tap(find.text('Copy'));
+      await tester.pumpAndSettle();
+      expect(mock.text, 'secret');
+      expect(clipboard.entries, isEmpty);
+
+      // The control case: keeping on, the copy is kept.
+      clipboard.isEnabled = true;
+      await tester.tap(find.text('Copy'));
+      await tester.pumpAndSettle();
+      expect([for (final e in clipboard.entries) e.text], ['secret']);
+    });
   });
 
   group('in an input field', () {

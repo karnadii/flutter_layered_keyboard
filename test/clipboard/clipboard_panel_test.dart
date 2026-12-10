@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
@@ -120,6 +121,35 @@ void main() {
     expect(find.byType(ClipboardPanel), findsOneWidget);
   }
 
+  /// Whether the card for [text] says it is selected.
+  bool? cardSelected(WidgetTester tester, String text) {
+    return tester
+        .widget<Semantics>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.button == true &&
+                widget.properties.label == text,
+          ),
+        )
+        .properties
+        .selected;
+  }
+
+  /// Taps the bar button announced as [label].
+  Future<void> tapBySemanticsLabel(WidgetTester tester, String label) async {
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == label,
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+  }
+
   /// Runs the custom semantics action [label] on the card for [text].
   Future<void> invokeCustomAction(
     WidgetTester tester,
@@ -172,7 +202,9 @@ void main() {
     );
   });
 
-  testWidgets('a long press offers pin and delete', (tester) async {
+  testWidgets('a long press starts selecting; the header pins and deletes', (
+    tester,
+  ) async {
     _MockClipboard().install(tester);
     final clipboard = ClipboardPanelController()
       ..add('keep me')
@@ -183,26 +215,55 @@ void main() {
 
     await tester.longPress(find.text('delete me'));
     await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('clipboard-entry-pin')), findsOneWidget);
+    expect(find.text('1 selected'), findsOneWidget);
     expect(
-      find.byKey(const ValueKey('clipboard-entry-delete')),
+      find.byKey(const ValueKey('clipboard-panel-delete')),
       findsOneWidget,
     );
+    expect(find.byKey(const ValueKey('clipboard-panel-pin')), findsOneWidget);
+    expect(find.byKey(const ValueKey('clipboard-panel-add')), findsOneWidget);
+    expect(cardSelected(tester, 'delete me'), isTrue);
+    expect(cardSelected(tester, 'keep me'), isFalse);
 
-    await tester.tap(find.byKey(const ValueKey('clipboard-entry-pin')));
+    // A tap in selecting mode selects; it does not insert.
+    await tester.tap(find.text('keep me'));
     await tester.pumpAndSettle();
-    expect(
-      clipboard.entries.firstWhere((e) => e.text == 'delete me').isPinned,
-      isTrue,
-    );
-    // The strip now offers the way back.
-    expect(find.text('Unpin'), findsOneWidget);
+    expect(env.field.text, isEmpty);
+    expect(find.text('2 selected'), findsOneWidget);
 
-    await tester.tap(find.byKey(const ValueKey('clipboard-entry-delete')));
+    // Pinning the selection at once, and staying in selecting mode.
+    await tester.tap(find.byKey(const ValueKey('clipboard-panel-pin')));
+    await tester.pumpAndSettle();
+    expect(clipboard.entries.where((e) => e.isPinned), hasLength(2));
+    expect(find.text('Select items'), findsOneWidget);
+    expect(
+      tester
+          .widget<KeyboardBarButton>(
+            find.byKey(const ValueKey('clipboard-panel-delete')),
+          )
+          .enabled,
+      isFalse,
+    );
+
+    // Deleting the last entry leaves selecting mode.
+    await tester.tap(find.text('delete me'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('clipboard-panel-delete')));
     await tester.pumpAndSettle();
     expect([for (final e in clipboard.entries) e.text], ['keep me']);
-    expect(find.text('delete me'), findsNothing);
-    expect(find.byKey(const ValueKey('clipboard-entry-delete')), findsNothing);
+    expect(find.text('Select items'), findsOneWidget);
+
+    await tester.tap(find.text('keep me'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('clipboard-panel-delete')));
+    await tester.pumpAndSettle();
+    expect(clipboard.entries, isEmpty);
+    expect(find.text('Clipboard'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('clipboard-panel-switch')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('clipboard-panel-delete')), findsNothing);
   });
 
   testWidgets('pin and delete are custom semantics actions', (tester) async {
@@ -239,16 +300,64 @@ void main() {
     expect([for (final e in clipboard.entries) e.text], ['from system']);
     expect(find.text('from system'), findsOneWidget);
 
+    // With entries there, Add is in the selecting header, not the normal
+    // one.
+    expect(find.byKey(const ValueKey('clipboard-panel-add')), findsNothing);
+    await tester.longPress(find.text('from system'));
+    await tester.pumpAndSettle();
+
     // A failed read adds nothing and breaks nothing.
     mock.failGet = true;
-    await tester.tap(find.text('Add'));
+    await tester.tap(find.byKey(const ValueKey('clipboard-panel-add')));
     await tester.pumpAndSettle();
     expect(mock.getCalls, 2);
     expect(clipboard.entries, hasLength(1));
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Clear keeps pinned entries', (tester) async {
+  testWidgets('deleting several in selecting mode keeps the rest', (
+    tester,
+  ) async {
+    _MockClipboard().install(tester);
+    final clipboard = ClipboardPanelController()
+      ..add('pinned entry')
+      ..add('plain one')
+      ..add('plain two');
+    clipboard.pin(
+      clipboard.entries.firstWhere((e) => e.text == 'pinned entry'),
+    );
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    await openPanel(tester, env.keyboard);
+
+    await tester.longPress(find.text('plain one'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('plain two'));
+    await tester.pumpAndSettle();
+    expect(find.text('2 selected'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('clipboard-panel-delete')));
+    await tester.pumpAndSettle();
+
+    expect([for (final e in clipboard.entries) e.text], ['pinned entry']);
+    expect(find.text('plain one'), findsNothing);
+    expect(find.text('pinned entry'), findsOneWidget);
+    // Still selecting, now with nothing picked.
+    expect(find.text('Select items'), findsOneWidget);
+
+    // Close leaves selecting mode and keeps the panel open.
+    await tapBySemanticsLabel(tester, 'Close selection');
+    expect(find.text('Clipboard'), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('clipboard-panel-switch')),
+      findsOneWidget,
+    );
+    expect(env.keyboard.topPanelId, ClipboardPanel.defaultPanelId);
+  });
+
+  testWidgets('the switch turns keeping off and on in the panel', (
+    tester,
+  ) async {
     _MockClipboard().install(tester);
     final clipboard = ClipboardPanelController()
       ..add('pinned entry')
@@ -258,12 +367,98 @@ void main() {
     final env = await pumpInput(tester, clipboard: clipboard);
     await openPanel(tester, env.keyboard);
 
-    await tester.tap(find.text('Clear'));
+    final switchKey = const ValueKey('clipboard-panel-switch');
+    expect(
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      isTrue,
+    );
+    expect(find.byKey(const ValueKey('clipboard-panel-edit')), findsOneWidget);
+
+    await tester.tap(find.byKey(switchKey));
+    await tester.pumpAndSettle();
+    expect(clipboard.isEnabled, isFalse);
+    expect(clipboard.entries, isEmpty);
+    expect(find.text('pinned entry'), findsNothing);
+    expect(find.text('plain entry'), findsNothing);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('clipboard-panel-disabled')))
+          .data,
+      contains('Keeps what you copy'),
+    );
+    expect(
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      isFalse,
+    );
+    expect(find.byKey(const ValueKey('clipboard-panel-edit')), findsNothing);
+
+    await tester.tap(find.text('Turn on'));
+    await tester.pumpAndSettle();
+    expect(clipboard.isEnabled, isTrue);
+    // The pinned entry is back; the unpinned one was dropped at once.
+    expect(find.text('pinned entry'), findsOneWidget);
+    expect(find.text('plain entry'), findsNothing);
+    expect(
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      isTrue,
+    );
+  });
+
+  testWidgets('back leaves selecting mode before closing the panel', (
+    tester,
+  ) async {
+    _MockClipboard().install(tester);
+    final clipboard = ClipboardPanelController()..add('entry');
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    await openPanel(tester, env.keyboard);
+
+    await tester.longPress(find.text('entry'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsNothing);
+    expect(find.text('Clipboard'), findsOneWidget);
+    expect(env.keyboard.topPanelId, ClipboardPanel.defaultPanelId);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(ClipboardPanel), findsNothing);
+    expect(find.byType(LayeredKeyboard), findsOneWidget);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+  testWidgets('an entry that expires while selected leaves the selection', (
+    tester,
+  ) async {
+    _MockClipboard().install(tester);
+    var now = DateTime(2026, 1, 1, 12);
+    final clipboard = ClipboardPanelController(clock: () => now)
+      ..add('old entry');
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    await openPanel(tester, env.keyboard);
+
+    await tester.longPress(find.text('old entry'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 selected'), findsOneWidget);
+
+    now = now.add(const Duration(hours: 2));
+    clipboard.add('fresh entry');
     await tester.pumpAndSettle();
 
-    expect([for (final e in clipboard.entries) e.text], ['pinned entry']);
-    expect(find.text('plain entry'), findsNothing);
-    expect(find.text('pinned entry'), findsOneWidget);
+    expect(find.text('old entry'), findsNothing);
+    expect(find.text('fresh entry'), findsOneWidget);
+    expect(find.text('Select items'), findsOneWidget);
+    expect(
+      tester
+          .widget<KeyboardBarButton>(
+            find.byKey(const ValueKey('clipboard-panel-delete')),
+          )
+          .enabled,
+      isFalse,
+    );
   });
 
   testWidgets('while private the panel says so and old entries still work', (
@@ -283,22 +478,42 @@ void main() {
     );
     expect(line.data, contains('Private'));
 
-    await tester.tap(find.text('Add'));
+    // Add lives in the selecting header now, disabled while private.
+    await tester.longPress(find.text('before private'));
+    await tester.pumpAndSettle();
+    expect(
+      tester
+          .widget<KeyboardBarButton>(
+            find.byKey(const ValueKey('clipboard-panel-add')),
+          )
+          .enabled,
+      isFalse,
+    );
+    await tester.tap(find.byKey(const ValueKey('clipboard-panel-add')));
     await tester.pumpAndSettle();
     expect(mock.getCalls, 0, reason: 'nothing is read while private');
     expect([for (final e in clipboard.entries) e.text], ['before private']);
 
+    await tapBySemanticsLabel(tester, 'Close selection');
     await tester.tap(find.text('before private'));
     await tester.pumpAndSettle();
     expect(env.field.text, 'before private');
 
-    // Wiping what was kept is most wanted just now.
-    await tester.tap(find.byKey(const ValueKey('clipboard-panel-clear')));
+    // Wiping what was kept is most wanted just now. (Scoped: the field
+    // now holds the same text.)
+    await tester.longPress(
+      find.descendant(
+        of: find.byType(ClipboardPanel),
+        matching: find.text('before private'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('clipboard-panel-delete')));
     await tester.pumpAndSettle();
     expect(clipboard.entries, isEmpty);
   });
 
-  testWidgets('cards show at most three lines, in their own direction', (
+  testWidgets('cards show at most five lines, in their own direction', (
     tester,
   ) async {
     _MockClipboard().install(tester);
@@ -316,7 +531,7 @@ void main() {
     await openPanel(tester, env.keyboard);
 
     final cardText = tester.widget<Text>(find.text(longText));
-    expect(cardText.maxLines, 3);
+    expect(cardText.maxLines, 5);
     expect(cardText.overflow, TextOverflow.ellipsis);
     expect(cardText.textAlign, TextAlign.start);
 

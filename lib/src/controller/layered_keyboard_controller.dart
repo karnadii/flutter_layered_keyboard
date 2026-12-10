@@ -134,6 +134,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// The panel that redirected key events, and where it sent them.
   String? _redirectedPanelId;
   TextTarget? _redirectedTextTarget;
+  String? _panelBackPanelId;
+  bool Function()? _panelBackHandler;
 
   bool _isShifted = false;
   bool _isShiftAutomatic = false;
@@ -789,6 +791,39 @@ class LayeredKeyboardController extends ChangeNotifier {
     _redirectedTextTarget = target;
   }
 
+  /// Registers [handler] as what back does first for the panel [panelId],
+  /// or clears it when [handler] is null.
+  ///
+  /// A panel in a mode of its own, such as selecting several items, takes
+  /// back for itself before the panel as a whole closes. It does nothing
+  /// when [panelId] is not the top panel, so a panel that is gone or
+  /// covered cannot keep taking back from the one above it. Clearing only
+  /// clears this panel's own handler.
+  @internal
+  void setPanelBackHandler(String panelId, bool Function()? handler) {
+    if (handler == null) {
+      if (_panelBackPanelId == panelId) {
+        _panelBackPanelId = null;
+        _panelBackHandler = null;
+      }
+      return;
+    }
+    if (panelId != topPanelId) return;
+    _panelBackPanelId = panelId;
+    _panelBackHandler = handler;
+  }
+
+  /// Asks the top panel's back handler, if it registered one, to take back.
+  ///
+  /// True means the handler took it and the panel stays open. Back route
+  /// handlers call this before closing the panel.
+  @internal
+  bool handlePanelBack() {
+    final handler = _panelBackHandler;
+    if (handler == null || _panelBackPanelId != topPanelId) return false;
+    return handler();
+  }
+
   bool _pushPanel(String panelId) {
     if (_panelStack.isNotEmpty && _panelStack.last == panelId) return false;
     _panelStack.add(panelId);
@@ -813,6 +848,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   void _clearPanelRedirect() {
     _redirectedPanelId = null;
     _redirectedTextTarget = null;
+    _panelBackPanelId = null;
+    _panelBackHandler = null;
   }
 
   static bool _keepsStickyLayer(KeyboardAction action) =>

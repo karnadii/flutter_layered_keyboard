@@ -712,9 +712,12 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   }
 
   /// Closes the panel on top first, then the keyboard, as back does.
+  ///
+  /// A panel with a mode of its own takes back for itself first, while the
+  /// panel stays open.
   void _handleBack() {
     if (controller.hasOpenPanel) {
-      controller.closePanel();
+      if (!controller.handlePanelBack()) controller.closePanel();
       return;
     }
     hide();
