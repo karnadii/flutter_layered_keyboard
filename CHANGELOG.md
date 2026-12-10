@@ -69,8 +69,14 @@
   types the key's last character, since a host cannot take a letter back.
 - `KeypadTextKeymap` is a 12-key keypad that types words: letter keys cycle
   and end with their digit, which a long press types at once, with `digits`
-  and `symbols` layers behind the `123` and `*` keys. `PhoneKeymap` and the
-  default keymap resolver are unchanged.
+  and `symbols` layers behind the `123` and `*` keys.
+- `PhoneKeymap` is Gboard's dial pad: a digits layer and a symbols
+  layer behind `*#`, left again with `123`. Pause types a comma and
+  Wait a semicolon, `*` and `#` are plain keys on the symbols layer,
+  and `.` is plain on both. On a digit key the big digit stands on
+  the left and its letters on the right, drawn by a label builder
+  (the `+` beside `0` is also its held alternate); `PhoneKeymap.k2`
+  to `k9` are no longer const, as each carries its builder.
 - `KeyboardFeedback.all` runs several feedbacks in order; one that throws does
   not stop the others and is reported through `FlutterError.reportError`.
 - `SystemSoundFeedback` plays the system's click on a press and on a repeat,
