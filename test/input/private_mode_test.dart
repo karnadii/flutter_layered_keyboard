@@ -174,4 +174,43 @@ void main() {
       expect(controller.isPrivate, isFalse);
     });
   });
+
+  testWidgets('removing the keyboard clears the wish of its field', (
+    tester,
+  ) async {
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(controller.dispose);
+
+    // The listener stays when the keyboard goes, as a settings page could.
+    Widget app({required bool hasKeyboard}) => MaterialApp(
+      home: Column(
+        children: [
+          ListenableBuilder(
+            listenable: controller,
+            builder: (context, _) => Text('private: ${controller.isPrivate}'),
+          ),
+          if (hasKeyboard)
+            Expanded(
+              child: LayeredKeyboardInput(
+                controller: controller,
+                child: const Scaffold(
+                  body: TextField(autofocus: true, obscureText: true),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+
+    await tester.pumpWidget(app(hasKeyboard: true));
+    await tester.pumpAndSettle();
+    expect(find.text('private: true'), findsOneWidget);
+
+    await tester.pumpWidget(app(hasKeyboard: false));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('private: false'), findsOneWidget);
+  });
 }

@@ -349,7 +349,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       ..removeListener(_onFocusChanged)
       ..removeEarlyKeyEventHandler(_onEarlyKeyEvent);
     (widget.controller ?? _ownController)?.removeKeyEventListener(_onKeyEvent);
-    (widget.controller ?? _ownController)?.isFieldPrivate = false;
+    _clearFieldPrivateAfterFrame(widget.controller);
     if (identical(_owner, this)) {
       _owner = null;
       TextInput.restorePlatformInputControl();
@@ -563,6 +563,22 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
               _effectiveConfiguration(configuration),
             ));
     controller.isFieldPrivate = value;
+  }
+
+  /// Takes this keyboard's field back from a controller that outlives it.
+  ///
+  /// Others may listen to the controller, and nothing can rebuild while the
+  /// tree is being taken apart.
+  static void _clearFieldPrivateAfterFrame(
+    LayeredKeyboardController? controller,
+  ) {
+    if (controller == null) return;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      final isTakenOver = _mounted.any(
+        (input) => identical(input.controller, controller),
+      );
+      if (!isTakenOver) controller.isFieldPrivate = false;
+    });
   }
 
   /// Recomputes the field's private wish once no build is running.

@@ -140,6 +140,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   bool _isCapsLocked = false;
   bool _isPrivateModeOn = false;
   bool _isFieldPrivate = false;
+  bool _isDisposed = false;
 
   /// Whether Shift was latched by a `ModifierAction(shift)` key. Only that kind
   /// survives a keystroke when [latchModifiers] is set.
@@ -494,7 +495,9 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// [isFieldPrivate].
   @internal
   set isFieldPrivate(bool value) {
-    if (_isFieldPrivate == value) return;
+    // The keyboard clears it after the frame that removed it, when the app
+    // may have disposed the controller already.
+    if (_isDisposed || _isFieldPrivate == value) return;
     _isFieldPrivate = value;
     notifyListeners();
   }
@@ -591,6 +594,7 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _isDisposed = true;
     if (_disposed) return;
     _disposed = true;
     _sensorEngines.dispose();
