@@ -9,6 +9,7 @@ import '../models/keyboard_action.dart';
 import '../models/keyboard_panel.dart';
 import '../widgets/keyboard_bar.dart';
 import '../widgets/layered_keyboard_scope.dart';
+import 'emoji_button.dart';
 import 'emoji_data.dart';
 import 'emoji_panel_controller.dart';
 
@@ -165,21 +166,13 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                                 itemCount: results.length,
                                 itemBuilder: (context, index) {
                                   final entry = results[index];
-                                  return Semantics(
-                                    button: true,
-                                    label: entry.name,
-                                    excludeSemantics: true,
-                                    child: GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => _selectEmoji(entry),
-                                      child: Center(
-                                        child: Text(
-                                          entry.char,
-                                          style: TextStyle(
-                                            fontSize: 22.0 * scale,
-                                          ),
-                                        ),
-                                      ),
+                                  return EmojiButton(
+                                    semanticLabel: entry.name,
+                                    scale: scale,
+                                    onPressed: () => _selectEmoji(entry),
+                                    child: Text(
+                                      entry.char,
+                                      style: TextStyle(fontSize: 22.0 * scale),
                                     ),
                                   );
                                 },

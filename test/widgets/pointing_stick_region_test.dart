@@ -233,6 +233,54 @@ void main() {
       await tester.pump();
     });
 
+    testWidgets('a quick push does not sit out the slowest wait', (
+      tester,
+    ) async {
+      final harness = await _pump(tester);
+      final gesture = await _down(tester, regionCenter(tester, _pad));
+
+      // The finger has barely left the middle when the direction starts, which
+      // is when the wait for the next arrow is the longest.
+      Duration time(int ms) => Duration(milliseconds: ms);
+      await gesture.moveBy(const Offset(5, 0), timeStamp: time(8));
+      expect(harness.keyboard.tappedActionsAfter(0), [
+        const KeyboardAction.arrowRight(),
+      ]);
+      for (var step = 1; step <= 6; step++) {
+        await tester.pump(time(8));
+        await gesture.moveBy(
+          const Offset(10, 0),
+          timeStamp: time(8 + step * 8),
+        );
+      }
+      await tester.pump(time(40));
+      expect(harness.keyboard.repeatedActionsAfter(0), [
+        const KeyboardAction.arrowRight(),
+        const KeyboardAction.arrowRight(),
+      ]);
+
+      await gesture.up();
+      await tester.pump(const Duration(seconds: 1));
+      expect(harness.keyboard.repeatedActionsAfter(0), hasLength(2));
+    });
+
+    testWidgets('a flick without a reported move still presses its arrow', (
+      tester,
+    ) async {
+      final harness = await _pump(tester);
+      final centre = regionCenter(tester, _pad);
+      final pointer = TestPointer(7);
+      await tester.sendEventToBinding(pointer.down(centre));
+      await tester.sendEventToBinding(
+        PointerUpEvent(pointer: 7, position: centre + const Offset(-30, 0)),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      expect(harness.keyboard.tappedActionsAfter(0), [
+        const KeyboardAction.arrowLeft(),
+      ]);
+      expect(harness.keyboard.repeatedActionsAfter(0), isEmpty);
+    });
+
     testWidgets('distances are unscaled across keyboard widths', (
       tester,
     ) async {

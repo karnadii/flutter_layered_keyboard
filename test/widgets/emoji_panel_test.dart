@@ -1,4 +1,6 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/emoji/emoji_button.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -268,6 +270,67 @@ void main() {
       await tester.tap(find.bySemanticsLabel('Close emoji panel'));
       await tester.pumpAndSettle();
       expect(env.keyboard.topPanelId, isNull);
+    });
+
+    group('an emoji or kaomoji', () {
+      Color? surfaceOf(WidgetTester tester, Finder button) =>
+          (tester
+                      .widget<DecoratedBox>(
+                        find
+                            .descendant(
+                              of: button,
+                              matching: find.byType(DecoratedBox),
+                            )
+                            .first,
+                      )
+                      .decoration
+                  as BoxDecoration)
+              .color;
+
+      final smiley = find.byType(EmojiButton).first;
+
+      for (final isKaomoji in [false, true]) {
+        final name = isKaomoji ? 'kaomoji' : 'emoji';
+
+        Future<void> open(WidgetTester tester) async {
+          final env = await pumpWithEmojiPanel(tester);
+          env.keyboard.openPanel('emoji');
+          await tester.pumpAndSettle();
+          if (!isKaomoji) return;
+          await tester.tap(find.byKey(const ValueKey('emoji-mode-kaomoji')));
+          await tester.pumpAndSettle();
+        }
+
+        testWidgets('$name: a quick tap shows as a press', (tester) async {
+          await open(tester);
+          final rest = surfaceOf(tester, smiley);
+          await tester.tap(smiley);
+          await tester.pump();
+          expect(
+            surfaceOf(tester, smiley),
+            KeyboardThemes.gboardDark.keyPressedColor,
+          );
+          await tester.pumpAndSettle();
+          expect(surfaceOf(tester, smiley), rest);
+        });
+
+        testWidgets('$name: the mouse highlights it', (tester) async {
+          await open(tester);
+          final rest = surfaceOf(tester, smiley);
+          final mouse = await tester.createGesture(
+            kind: PointerDeviceKind.mouse,
+          );
+          addTearDown(mouse.removePointer);
+          await mouse.addPointer(location: Offset.zero);
+          await mouse.moveTo(tester.getCenter(smiley));
+          await tester.pumpAndSettle();
+          expect(surfaceOf(tester, smiley), isNot(rest));
+
+          await mouse.moveTo(Offset.zero);
+          await tester.pumpAndSettle();
+          expect(surfaceOf(tester, smiley), rest);
+        });
+      }
     });
 
     group('the bottom bar', () {

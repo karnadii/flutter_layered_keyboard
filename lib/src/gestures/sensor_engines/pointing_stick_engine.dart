@@ -130,6 +130,7 @@ final class PointingStickEngine extends SensorEngine {
                 .toSet(),
       binding,
       environment.feedback,
+      timeStamp: contact.timeStamp,
     );
   }
 
@@ -137,6 +138,11 @@ final class PointingStickEngine extends SensorEngine {
   void onPointerUp(RegionContact contact, {required bool isLast}) {
     if (!isLast) return;
     _lastTimeStamp = contact.timeStamp;
+    // A flick can be over before any move is reported, so the lift is the only
+    // sign of it.
+    if (binding is DirectionBinding && !_hasLeftRest) {
+      onPointerMove(contact, contact);
+    }
     if (!_hasLeftRest &&
         !_isMiddleHeld &&
         maxPointers == 1 &&

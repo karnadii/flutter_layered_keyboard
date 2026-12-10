@@ -65,7 +65,7 @@ planned sibling packages and does not exist yet.
 Add the package:
 
 ```sh
-flutter pub add flutter_layered_keyboard:^0.4.0-dev.1
+flutter pub add flutter_layered_keyboard:^0.4.0-dev.2
 ```
 
 Requires Flutter 3.47 or later. The built-in icons use the Material icon font,
