@@ -124,32 +124,61 @@ abstract final class EmojiCatalog {
     ),
   ];
 
-  /// Built-in text emoticons (kaomoji) shown in the `:-)` tab.
-  static const List<EmojiEntry> defaultKaomoji = [
-    EmojiEntry(':-)', 'Smile', ['happy']),
-    EmojiEntry(':-D', 'Big grin', ['laugh', 'happy']),
-    EmojiEntry(';-)', 'Wink', ['flirt']),
-    EmojiEntry(':-P', 'Tongue out', ['playful']),
-    EmojiEntry(':-O', 'Surprised', ['shock']),
-    EmojiEntry(':-(', 'Sad', ['frown']),
-    EmojiEntry(":'(", 'Crying', ['tears', 'sad']),
-    EmojiEntry(':-/', 'Unsure', ['skeptical']),
-    EmojiEntry(':-*', 'Kiss', ['love']),
-    EmojiEntry('<3', 'Heart', ['love']),
-    EmojiEntry(r'¯\_(ツ)_/¯', 'Shrug', ['whatever', 'idk']),
-    EmojiEntry('(╯°□°）╯︵ ┻━┻', 'Table flip', ['angry', 'rage']),
-    EmojiEntry('┬─┬ノ( º _ ºノ)', 'Put table back', ['calm']),
-    EmojiEntry('(づ｡◕‿‿◕｡)づ', 'Hug', ['cute', 'love']),
-    EmojiEntry('(•_•)', 'Stare', ['neutral']),
-    EmojiEntry('(⌐■_■)', 'Deal with it', ['cool', 'sunglasses']),
-    EmojiEntry('(ง •̀_•́)ง', 'Fighting', ['determined']),
-    EmojiEntry('(☞ﾟヮﾟ)☞', 'Pointing', ['ayy']),
-    EmojiEntry('(ಥ﹏ಥ)', 'Tearing up', ['cry', 'sad']),
-    EmojiEntry('(｡♥‿♥｡)', 'In love', ['heart', 'cute']),
-    EmojiEntry('(ᵔᴥᵔ)', 'Bear smile', ['cute', 'happy']),
-    EmojiEntry('ಠ_ಠ', 'Disapproval', ['look', 'serious']),
-    EmojiEntry('(¬_¬)', 'Side eye', ['annoyed']),
-    EmojiEntry('(^_^)', 'Joyful', ['happy', 'smile']),
+  /// Built-in text emoticons (kaomoji) shown in the `:-)` tab, grouped
+  /// by category for the sections of the kaomoji grid and its text tabs.
+  static const List<EmojiCategory> defaultKaomojiCategories = [
+    EmojiCategory(
+      id: 'classic',
+      label: 'Classic',
+      icon: KeyboardIcons.sentimentSatisfied,
+      emojis: [
+        EmojiEntry(':-)', 'Smile', ['happy']),
+        EmojiEntry(':-D', 'Big grin', ['laugh', 'happy']),
+        EmojiEntry(';-)', 'Wink', ['flirt']),
+        EmojiEntry(':-P', 'Tongue out', ['playful']),
+        EmojiEntry(':-O', 'Surprised', ['shock']),
+        EmojiEntry(':-(', 'Sad', ['frown']),
+        EmojiEntry(":'(", 'Crying', ['tears', 'sad']),
+        EmojiEntry(':-/', 'Unsure', ['skeptical']),
+        EmojiEntry(':-*', 'Kiss', ['love']),
+        EmojiEntry('<3', 'Heart', ['love']),
+      ],
+    ),
+    EmojiCategory(
+      id: 'smiling',
+      label: 'Smiling',
+      icon: KeyboardIcons.emojiEmotions,
+      emojis: [
+        EmojiEntry('(^_^)', 'Joyful', ['happy', 'smile']),
+        EmojiEntry('(ᵔᴥᵔ)', 'Bear smile', ['cute', 'happy']),
+        EmojiEntry('(•_•)', 'Stare', ['neutral']),
+        EmojiEntry('ಠ_ಠ', 'Disapproval', ['look', 'serious']),
+        EmojiEntry('(¬_¬)', 'Side eye', ['annoyed']),
+        EmojiEntry('(⌐■_■)', 'Deal with it', ['cool', 'sunglasses']),
+      ],
+    ),
+    EmojiCategory(
+      id: 'love',
+      label: 'Love',
+      icon: KeyboardIcons.favorite,
+      emojis: [
+        EmojiEntry('(｡♥‿♥｡)', 'In love', ['heart', 'cute']),
+        EmojiEntry('(づ｡◕‿‿◕｡)づ', 'Hug', ['cute', 'love']),
+        EmojiEntry('(ಥ﹏ಥ)', 'Tearing up', ['cry', 'sad']),
+      ],
+    ),
+    EmojiCategory(
+      id: 'gestures',
+      label: 'Gestures',
+      icon: KeyboardIcons.emojiPeople,
+      emojis: [
+        EmojiEntry(r'¯\_(ツ)_/¯', 'Shrug', ['whatever', 'idk']),
+        EmojiEntry('(╯°□°）╯︵ ┻━┻', 'Table flip', ['angry', 'rage']),
+        EmojiEntry('┬─┬ノ( º _ ºノ)', 'Put table back', ['calm']),
+        EmojiEntry('(ง •̀_•́)ง', 'Fighting', ['determined']),
+        EmojiEntry('(☞ﾟヮﾟ)☞', 'Pointing', ['ayy']),
+      ],
+    ),
   ];
 
   /// Searches [categories] for entries matching [query].

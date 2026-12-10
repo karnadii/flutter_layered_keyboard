@@ -45,8 +45,10 @@ class EmojiPanelController extends ChangeNotifier {
         byChar.putIfAbsent(entry.char, () => entry);
       }
     }
-    for (final entry in EmojiCatalog.defaultKaomoji) {
-      byChar.putIfAbsent(entry.char, () => entry);
+    for (final category in EmojiCatalog.defaultKaomojiCategories) {
+      for (final entry in category.emojis) {
+        byChar.putIfAbsent(entry.char, () => entry);
+      }
     }
     return Map<String, EmojiEntry>.unmodifiable(byChar);
   }();

@@ -296,21 +296,45 @@ class _MenuPanelState extends State<MenuPanel> {
                     if (pages.length > 1)
                       Padding(
                         padding: EdgeInsets.only(bottom: 8.0 * scale),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (var i = 0; i < pages.length; i++)
-                              _PageDot(
-                                key: ValueKey('menu-page-dot-$i'),
-                                page: i,
-                                isCurrent: i == _page,
-                                scale: scale,
-                                enableFocusNavigation: LayeredKeyboardScope.of(
-                                  context,
-                                ).enableFocusNavigation,
-                                onPressed: () => _goToPage(i),
-                              ),
-                          ],
+                        child: AnimatedBuilder(
+                          animation: _pageController,
+                          builder: (context, _) {
+                            // The dot of the page being turned to
+                            // widens as the page turns, so the change
+                            // is one motion, not a jump at the end.
+                            final page = _pageController.hasClients
+                                ? (_pageController.page ?? _page.toDouble())
+                                : _page.toDouble();
+                            final current = page.round().clamp(
+                              0,
+                              pages.length - 1,
+                            );
+                            final snap = MediaQuery.disableAnimationsOf(
+                              context,
+                            );
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var i = 0; i < pages.length; i++)
+                                  _PageDot(
+                                    key: ValueKey('menu-page-dot-$i'),
+                                    page: i,
+                                    isCurrent: i == current,
+                                    activation: snap
+                                        ? (i == current ? 1.0 : 0.0)
+                                        : (1 - (page - i).abs()).clamp(
+                                            0.0,
+                                            1.0,
+                                          ),
+                                    scale: scale,
+                                    enableFocusNavigation:
+                                        LayeredKeyboardScope.of(context)
+                                            .enableFocusNavigation,
+                                    onPressed: () => _goToPage(i),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                   ],
@@ -331,6 +355,7 @@ class _PageDot extends StatefulWidget {
     super.key,
     required this.page,
     required this.isCurrent,
+    required this.activation,
     required this.scale,
     required this.enableFocusNavigation,
     required this.onPressed,
@@ -341,6 +366,10 @@ class _PageDot extends StatefulWidget {
 
   /// Whether the menu is showing this page.
   final bool isCurrent;
+
+  /// How much of the way from the neighbouring page to this one the
+  /// menu is, from 0 to 1. Widens and brightens the dot.
+  final double activation;
 
   /// The keyboard's scale.
   final double scale;
@@ -370,11 +399,12 @@ class _PageDotState extends State<_PageDot> {
         height: 24.0 * scale,
         child: Center(
           child: Container(
-            width: (widget.isCurrent ? 22.0 : 8.0) * scale,
+            key: ValueKey('menu-page-dot-visual-${widget.page}'),
+            width: (8.0 + 14.0 * widget.activation) * scale,
             height: 8.0 * scale,
             decoration: BoxDecoration(
               color: theme.textColor.withValues(
-                alpha: widget.isCurrent ? 0.9 : 0.35,
+                alpha: 0.35 + 0.55 * widget.activation,
               ),
               borderRadius: BorderRadius.circular(4.0 * scale),
               border: _isFocused

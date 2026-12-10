@@ -277,6 +277,12 @@ abstract final class KeyboardIcons {
     fontFamily: 'MaterialIcons',
   );
 
+  /// Favorite glyph matching Material's `Icons.favorite`: a heart.
+  static const IconData favorite = IconData(
+    0xe25b,
+    fontFamily: 'MaterialIcons',
+  );
+
   /// Apps glyph matching Material's `Icons.apps`: four squares, for a
   /// menu of panels.
   static const IconData apps = IconData(0xe08f, fontFamily: 'MaterialIcons');

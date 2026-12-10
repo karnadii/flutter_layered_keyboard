@@ -43,6 +43,10 @@
   turn passed at once (one event, not one per detent), and `isObscured` says
   whether the field hides its text. Custom feedback that counted detents now
   reads `count` instead.
+- `EmojiPanel`'s kaomoji are now categories: the `kaomoji:` parameter
+  of `EmojiPanel` and `EmojiPanel.panels` is renamed `kaomojiCategories`
+  and takes `List<EmojiCategory>` (`EmojiCatalog.defaultKaomojiCategories`,
+  replacing `EmojiCatalog.defaultKaomoji`).
 - `KeyboardHapticFeedback.press` defaults to the new
   `KeyboardHapticType.key`: `mediumImpact` on Android, where that is the
   keyboard tap, and `lightImpact` elsewhere. Code that named the old light
@@ -125,7 +129,11 @@
   Private mode switch, with One-handed, Resize, Floating, Theme and
   Font shown disabled until they exist, after everything that works.
   Its items are paged sideways like Gboard's, with dots under the
-  pages.
+  pages that widen smoothly while a page turns.
+- The emoji panel's bottom bar hides on scroll down again on devices
+  that report accessible navigation with no screen reader navigating
+  (a known Android quirk), and its kaomoji mode is now a categorized
+  vertical list with text tabs and no search bar, like Gboard's.
 - `KeyboardToolbar` gained `leadingItems`: buttons at the far leading
   edge, before the tabs, where a panel's close button will be.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's

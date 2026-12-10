@@ -347,7 +347,7 @@ void main() {
       expect(tester.getCenter(emoji), before);
     });
 
-    testWidgets('a category opens its section from the kaomoji tab', (
+    testWidgets('a kaomoji text tab opens its section, with no search', (
       tester,
     ) async {
       final env = await pumpWithEmojiPanel(tester);
@@ -356,14 +356,30 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('emoji-mode-kaomoji')));
       await tester.pumpAndSettle();
 
-      final category = EmojiCatalog.defaultCategories[2];
-      await tester.tap(find.byKey(ValueKey('emoji-category-${category.id}')));
+      // Kaomoji mode has text tabs by category and no search pill.
+      expect(
+        find.byKey(const ValueKey('emoji-panel-search-pill')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const ValueKey('emoji-kaomoji-tab-classic')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('emoji-kaomoji-tab-love')),
+        findsOneWidget,
+      );
+
+      final love = EmojiCatalog.defaultKaomojiCategories.firstWhere(
+        (category) => category.id == 'love',
+      );
+      await tester.tap(find.byKey(const ValueKey('emoji-kaomoji-tab-love')));
       await tester.pumpAndSettle();
 
       final grid = tester.getRect(
-        find.byKey(const ValueKey('emoji-panel-grid')),
+        find.byKey(const ValueKey('emoji-panel-kaomoji-grid')),
       );
-      final first = tester.getRect(find.text(category.emojis.first.char).first);
+      final first = tester.getRect(find.text(love.emojis.first.char).first);
       expect(grid.contains(first.center), isTrue);
     });
 
@@ -510,18 +526,30 @@ void main() {
         expect(backspace.hitTestable(), findsOneWidget);
       });
 
-      testWidgets('stays for screen readers', (tester) async {
-        tester.platformDispatcher.accessibilityFeaturesTestValue =
-            const FakeAccessibilityFeatures(accessibleNavigation: true);
-        addTearDown(
-          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
-        );
-        final env = await pumpWithEmojiPanel(tester);
-        env.keyboard.openPanel('emoji');
-        await tester.pumpAndSettle();
-        await scroll(tester, -300);
-        expect(backspace.hitTestable(), findsOneWidget);
-      });
+      testWidgets(
+        'hides with accessible navigation on, backspace stays reachable',
+        (tester) async {
+          // Some devices report accessibleNavigation with no screen
+          // reader actually navigating (a known Android quirk), which
+          // must not disable hiding. The hidden bar only leaves focus;
+          // its Backspace stays in the semantics tree, and scrolling
+          // up or to the top brings the bar back.
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(accessibleNavigation: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+          final env = await pumpWithEmojiPanel(tester);
+          env.keyboard.openPanel('emoji');
+          await tester.pumpAndSettle();
+          await scroll(tester, -300);
+          expect(backspace.hitTestable(), findsNothing);
+          expect(find.bySemanticsLabel('Backspace'), findsOneWidget);
+
+          await scroll(tester, 80);
+          expect(backspace.hitTestable(), findsOneWidget);
+        },
+      );
 
       testWidgets('never covers the last row', (tester) async {
         final env = await pumpWithEmojiPanel(tester);

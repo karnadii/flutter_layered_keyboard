@@ -24,8 +24,9 @@ enum _EmojiPanelMode { emoji, kaomoji }
 ///
 /// Features a top bar with a back button, a search pill that shrinks to an
 /// icon button as the category strip is scrolled left, a vertically scrollable
-/// categorized emoji grid with recent emojis, an optional kaomoji (`:-)`) tab,
-/// and a bottom bar with `ABC` and repeating Backspace.
+/// categorized emoji grid with recent emojis, an optional kaomoji (`:-)`) mode
+/// with its own categorized grid, text tabs and no search, and a bottom bar
+/// with `ABC` and repeating Backspace that hides while the grid scrolls down.
 ///
 /// Register both the picker and its paired [EmojiSearchPanel] with [panels]:
 ///
@@ -42,7 +43,7 @@ class EmojiPanel extends StatefulWidget {
     required this.panelContext,
     this.controller,
     this.categories = EmojiCatalog.defaultCategories,
-    this.kaomoji = EmojiCatalog.defaultKaomoji,
+    this.kaomojiCategories = EmojiCatalog.defaultKaomojiCategories,
     this.searchPanelId = defaultSearchPanelId,
     this.onEmojiSelected,
     this.showKaomojiTab = true,
@@ -63,7 +64,8 @@ class EmojiPanel extends StatefulWidget {
     double searchHeaderHeight = 172,
     EmojiPanelController? controller,
     List<EmojiCategory> categories = EmojiCatalog.defaultCategories,
-    List<EmojiEntry> kaomoji = EmojiCatalog.defaultKaomoji,
+    List<EmojiCategory> kaomojiCategories =
+        EmojiCatalog.defaultKaomojiCategories,
     ValueChanged<EmojiEntry>? onEmojiSelected,
     bool showKaomojiTab = true,
   }) {
@@ -76,7 +78,7 @@ class EmojiPanel extends StatefulWidget {
           panelContext: panelContext,
           controller: shared,
           categories: categories,
-          kaomoji: kaomoji,
+          kaomojiCategories: kaomojiCategories,
           searchPanelId: searchPanelId,
           onEmojiSelected: onEmojiSelected,
           showKaomojiTab: showKaomojiTab,
@@ -106,8 +108,8 @@ class EmojiPanel extends StatefulWidget {
   /// Emoji categories displayed as sections and top-bar tabs.
   final List<EmojiCategory> categories;
 
-  /// Emoticons shown when the `:-)` tab is active.
-  final List<EmojiEntry> kaomoji;
+  /// Emoticon categories shown as sections when the `:-)` tab is active.
+  final List<EmojiCategory> kaomojiCategories;
 
   /// Panel id opened when the search pill is tapped, or null to hide search.
   final String? searchPanelId;
@@ -140,10 +142,15 @@ class _EmojiPanelState extends State<EmojiPanel> {
   late List<EmojiEntry> _shownRecents;
   final ScrollController _categoryScrollController = ScrollController();
   final ScrollController _gridScrollController = ScrollController();
+  final ScrollController _kaomojiScrollController = ScrollController();
+
+  /// Global keys of the kaomoji text tabs, to reveal the active one.
+  final Map<String, GlobalKey> _kaomojiTabKeys = {};
 
   /// How far the search pill has shrunk to its icon, from 0 to 1.
   double _searchCollapse = 0.0;
   int _activeCategoryIndex = 0;
+  int _activeKaomojiIndex = 0;
   _EmojiPanelMode _mode = _EmojiPanelMode.emoji;
   bool _isProgrammaticScroll = false;
 
@@ -164,6 +171,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
     _shownRecents = List.of(_emojiController.recentEmojis);
     _categoryScrollController.addListener(_onCategoryScroll);
     _gridScrollController.addListener(_onGridScroll);
+    _kaomojiScrollController.addListener(_onKaomojiScroll);
   }
 
   @override
@@ -179,8 +187,10 @@ class _EmojiPanelState extends State<EmojiPanel> {
     _stopBackspaceRepeat();
     _categoryScrollController.removeListener(_onCategoryScroll);
     _gridScrollController.removeListener(_onGridScroll);
+    _kaomojiScrollController.removeListener(_onKaomojiScroll);
     _categoryScrollController.dispose();
     _gridScrollController.dispose();
+    _kaomojiScrollController.dispose();
     _ownedController?.dispose();
     super.dispose();
   }
@@ -263,11 +273,13 @@ class _EmojiPanelState extends State<EmojiPanel> {
 
   /// Hides the bottom bar while the user scrolls down, and shows it again on
   /// the way up and at the top.
+  ///
+  /// This runs for screen reader users too: the bar excludes focus while
+  /// hidden, so a remote cannot land on it, and scrolling up or reaching
+  /// the top always brings it back.
   bool _onGridNotification(ScrollNotification notification) {
     final isHidden = switch (notification) {
-      UserScrollNotification(direction: ScrollDirection.reverse) =>
-        // A screen reader could not reach a hidden Backspace.
-        !MediaQuery.accessibleNavigationOf(context),
+      UserScrollNotification(direction: ScrollDirection.reverse) => true,
       UserScrollNotification(direction: ScrollDirection.forward) => false,
       ScrollUpdateNotification() when notification.metrics.extentBefore <= 0 =>
         false,
@@ -366,6 +378,115 @@ class _EmojiPanelState extends State<EmojiPanel> {
         _gridScrollController.jumpTo(target);
       } else {
         await _gridScrollController.animateTo(
+          target,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    } finally {
+      _isProgrammaticScroll = false;
+    }
+  }
+
+  /// The kaomoji categories that have anything to show.
+  List<EmojiCategory> get _kaomojiSections => [
+    for (final category in widget.kaomojiCategories)
+      if (category.emojis.isNotEmpty) category,
+  ];
+
+  double _lastKaomojiWidth = 390.0;
+
+  /// The height of one kaomoji cell at [width]: three across, the
+  /// height of their text line.
+  double _kaomojiCellHeight(double width, double scale) {
+    final usable = (width - 28.0 * scale).clamp(90.0, double.infinity);
+    return usable / 3 / 2.6;
+  }
+
+  List<double> _kaomojiOffsets(
+    List<EmojiCategory> sections,
+    double cellHeight,
+    double scale,
+  ) {
+    final headerHeight = _sectionHeaderHeight * scale;
+    final spacing = 6.0 * scale;
+    final offsets = <double>[];
+    var y = 0.0;
+    for (final section in sections) {
+      offsets.add(y);
+      final rows = (section.emojis.length + 2) ~/ 3;
+      y += headerHeight + rows * cellHeight + (rows - 1) * spacing;
+    }
+    return offsets;
+  }
+
+  void _onKaomojiScroll() {
+    if (_isProgrammaticScroll || !_kaomojiScrollController.hasClients) {
+      return;
+    }
+    final scale = widget.panelContext.scaleFactor;
+    final sections = _kaomojiSections;
+    if (sections.isEmpty) return;
+
+    final cell = _kaomojiCellHeight(_lastKaomojiWidth, scale);
+    final offsets = _kaomojiOffsets(sections, cell, scale);
+    final scrollY = _kaomojiScrollController.offset + (12.0 * scale);
+
+    var index = 0;
+    for (var i = 0; i < offsets.length; i++) {
+      if (scrollY >= offsets[i]) {
+        index = i;
+      } else {
+        break;
+      }
+    }
+    if (index != _activeKaomojiIndex) {
+      setState(() => _activeKaomojiIndex = index);
+      _revealKaomojiTab(index);
+    }
+  }
+
+  GlobalKey _kaomojiTabKey(String id) =>
+      _kaomojiTabKeys.putIfAbsent(id, () => GlobalKey());
+
+  /// Scrolls the text tabs so that tab [index] is in view.
+  void _revealKaomojiTab(int index) {
+    final sections = _kaomojiSections;
+    if (index < 0 || index >= sections.length) return;
+    final key = _kaomojiTabKeys[sections[index].id];
+    final tabContext = key?.currentContext;
+    if (tabContext == null) return;
+    Scrollable.ensureVisible(
+      tabContext,
+      alignment: 0.5,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      curve: Curves.easeOutCubic,
+    );
+  }
+
+  Future<void> _jumpToKaomojiSection(int index) async {
+    final scale = widget.panelContext.scaleFactor;
+    final sections = _kaomojiSections;
+    if (index < 0 || index >= sections.length) return;
+    setState(() => _activeKaomojiIndex = index);
+    _revealKaomojiTab(index);
+    if (!_kaomojiScrollController.hasClients) return;
+
+    final cell = _kaomojiCellHeight(_lastKaomojiWidth, scale);
+    final offsets = _kaomojiOffsets(sections, cell, scale);
+    final target = offsets[index].clamp(
+      0.0,
+      _kaomojiScrollController.position.maxScrollExtent,
+    );
+
+    _isProgrammaticScroll = true;
+    try {
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _kaomojiScrollController.jumpTo(target);
+      } else {
+        await _kaomojiScrollController.animateTo(
           target,
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOutCubic,
@@ -509,6 +630,41 @@ class _EmojiPanelState extends State<EmojiPanel> {
       LayeredKeyboardScope.of(context),
       placement: KeyboardBarPlacement.panelTop,
     );
+    if (_mode == _EmojiPanelMode.kaomoji) {
+      // Kaomoji have text tabs and no search: the categories by name
+      // instead of the search pill and the icon strip.
+      final kaomojiSections = _kaomojiSections;
+      final active = kaomojiSections.isEmpty
+          ? 0
+          : _activeKaomojiIndex.clamp(0, kaomojiSections.length - 1);
+      return KeyboardPanelHeader(
+        backSemanticLabel: 'Close emoji panel',
+        onBack: widget.panelContext.close,
+        children: [
+          Expanded(
+            child: ListView.builder(
+              key: const ValueKey('emoji-panel-kaomoji-tabs'),
+              scrollDirection: Axis.horizontal,
+              primary: false,
+              itemCount: kaomojiSections.length,
+              itemBuilder: (context, index) {
+                final section = kaomojiSections[index];
+                return KeyedSubtree(
+                  key: _kaomojiTabKey(section.id),
+                  child: KeyboardBarButton(
+                    key: ValueKey('emoji-kaomoji-tab-${section.id}'),
+                    label: section.label,
+                    semanticLabel: section.label,
+                    selected: index == active,
+                    onPressed: () => _jumpToKaomojiSection(index),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      );
+    }
     return KeyboardPanelHeader(
       backSemanticLabel: 'Close emoji panel',
       onBack: widget.panelContext.close,
@@ -623,33 +779,78 @@ class _EmojiPanelState extends State<EmojiPanel> {
     double scale,
     double barHeight,
   ) {
-    return GridView.builder(
-      key: const ValueKey('emoji-panel-kaomoji-grid'),
-      primary: false,
-      padding: EdgeInsets.all(8.0 * scale) + EdgeInsets.only(bottom: barHeight),
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
-        mainAxisSpacing: 6.0 * scale,
-        crossAxisSpacing: 6.0 * scale,
-        childAspectRatio: 2.6,
-      ),
-      itemCount: widget.kaomoji.length,
-      itemBuilder: (context, index) {
-        final entry = widget.kaomoji[index];
-        return EmojiButton(
-          semanticLabel: entry.name,
-          scale: scale,
-          color: theme.keyColor,
-          onPressed: () => _selectEmoji(entry, recordRecent: false),
-          child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 6.0 * scale),
-            child: Text(
-              entry.char,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: theme.textColor, fontSize: 13.0 * scale),
-            ),
-          ),
+    final headerColor =
+        theme.hintColor ?? theme.textColor.withValues(alpha: 0.65);
+    final sections = _kaomojiSections;
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        _lastKaomojiWidth = constraints.maxWidth;
+        final cellHeight = _kaomojiCellHeight(constraints.maxWidth, scale);
+
+        return CustomScrollView(
+          key: const ValueKey('emoji-panel-kaomoji-grid'),
+          controller: _kaomojiScrollController,
+          primary: false,
+          slivers: [
+            for (final section in sections) ...[
+              SliverToBoxAdapter(
+                child: SizedBox(
+                  height: _sectionHeaderHeight * scale,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12.0 * scale),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        section.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: headerColor,
+                          fontSize: 12.0 * scale,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.symmetric(horizontal: 8.0 * scale),
+                sliver: SliverGrid(
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 3,
+                    mainAxisSpacing: 6.0 * scale,
+                    crossAxisSpacing: 6.0 * scale,
+                    mainAxisExtent: cellHeight,
+                  ),
+                  delegate: SliverChildBuilderDelegate((context, i) {
+                    final entry = section.emojis[i];
+                    return EmojiButton(
+                      semanticLabel: entry.name,
+                      scale: scale,
+                      color: theme.keyColor,
+                      onPressed: () => _selectEmoji(entry, recordRecent: false),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 6.0 * scale),
+                        child: Text(
+                          entry.char,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: theme.textColor,
+                            fontSize: 13.0 * scale,
+                          ),
+                        ),
+                      ),
+                    );
+                  }, childCount: section.emojis.length),
+                ),
+              ),
+            ],
+            // The last row can scroll clear of the bar.
+            SliverToBoxAdapter(child: SizedBox(height: barHeight)),
+          ],
         );
       },
     );
@@ -676,7 +877,10 @@ class _EmojiPanelState extends State<EmojiPanel> {
                 selected: _mode == _EmojiPanelMode.emoji,
                 onPressed: () => _showMode(_EmojiPanelMode.emoji),
               ),
-              if (widget.showKaomojiTab && widget.kaomoji.isNotEmpty)
+              if (widget.showKaomojiTab &&
+                  widget.kaomojiCategories.any(
+                    (category) => category.emojis.isNotEmpty,
+                  ))
                 KeyboardBarButton(
                   key: const ValueKey('emoji-mode-kaomoji'),
                   label: ':-)',

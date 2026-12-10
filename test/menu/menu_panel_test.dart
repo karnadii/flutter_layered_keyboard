@@ -257,6 +257,27 @@ void main() {
     expect(keyboard.isPrivateModeOn, isTrue);
   });
 
+  testWidgets('page dots widen smoothly while turning', (tester) async {
+    final env = await pumpInput(tester);
+    await openMenu(tester, env.keyboard);
+
+    double dotWidth(int page) => tester
+        .getSize(find.byKey(ValueKey('menu-page-dot-visual-$page')))
+        .width;
+
+    // At rest the first dot is wide, the second narrow.
+    expect(dotWidth(0), greaterThan(18));
+    expect(dotWidth(1), lessThan(10));
+
+    // Halfway between pages both dots are half-widened together.
+    final pages = tester.widget<PageView>(find.byType(PageView));
+    pages.controller!.jumpTo(pages.controller!.position.maxScrollExtent / 2);
+    await tester.pump();
+    expect(dotWidth(0), inInclusiveRange(10, 21));
+    expect(dotWidth(1), inInclusiveRange(10, 21));
+    expect((dotWidth(0) - dotWidth(1)).abs(), lessThan(2));
+  });
+
   testWidgets('the panel is not built in by default', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1.0;
