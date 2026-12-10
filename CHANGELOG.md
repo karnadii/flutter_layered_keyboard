@@ -58,6 +58,11 @@
   feedback, turns them into feedback with `toFeedback`, and goes to JSON and
   back with `toJson` and `fromJson`. With sensor feedback off, events from a
   sensor are dropped.
+- The companion package `flutter_layered_keyboard_haptics` (in `packages/`,
+  published separately) adds `KeyboardVibrationFeedback`: motor pulses on
+  Android and iOS that follow the phone's touch vibration, always vibrate
+  where the phone allows it, or never play, at a strength from 0 to 1.
+  `VibrationCapabilities.load()` reports what the phone can do.
 
 ## 0.4.0-dev.3
 
