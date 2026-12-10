@@ -37,6 +37,15 @@ class TextInputClientTarget with TextTargetEditing {
   late TextInputConfiguration _configuration;
   late final StreamController<TextEditingValue> _changes;
 
+  /// Whether [configuration] allows personalized learning from its text.
+  ///
+  /// A configuration that hides its text never allows it.
+  /// `LayeredKeyboardInput` uses the same rule to tell whether a field
+  /// forbids learning and is therefore private.
+  @internal
+  static bool isLearningAllowed(TextInputConfiguration configuration) =>
+      !configuration.obscureText && configuration.enableIMEPersonalizedLearning;
+
   // The last value written or reported, to tell echoes and duplicates apart.
   TextEditingValue _lastSeen;
   bool _writing = false;
@@ -49,9 +58,7 @@ class TextInputClientTarget with TextTargetEditing {
   TextTargetHints get hints => TextTargetHints(
     inputType: _configuration.inputType,
     isObscured: _configuration.obscureText,
-    isLearningAllowed:
-        !_configuration.obscureText &&
-        _configuration.enableIMEPersonalizedLearning,
+    isLearningAllowed: TextInputClientTarget.isLearningAllowed(_configuration),
     isAutocorrectEnabled: _configuration.autocorrect,
   );
 

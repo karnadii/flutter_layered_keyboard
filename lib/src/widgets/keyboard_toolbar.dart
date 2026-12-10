@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
+import '../icons/keyboard_icons.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
@@ -78,6 +79,18 @@ class KeyboardToolbarItem {
          'Provide exactly one of action or onPressed',
        );
 
+  /// The private mode switch for [controller].
+  ///
+  /// It is [selected] while [LayeredKeyboardController.isPrivate], and
+  /// [enabled] unless the focused field, not the user, asked for private
+  /// mode. Pressing it turns [LayeredKeyboardController.isPrivateModeOn] on
+  /// or off. The toolbar rebuilds its buttons with the controller, and the
+  /// item reads it again then, so a host may build it once and keep it in
+  /// its items.
+  factory KeyboardToolbarItem.privateMode(
+    LayeredKeyboardController controller,
+  ) => _PrivateModeToolbarItem(controller);
+
   /// Spoken name of the button.
   final String semanticLabel;
 
@@ -105,6 +118,36 @@ class KeyboardToolbarItem {
   /// Keep it for the one main action of the toolbar, such as voice input. The
   /// fill only stands out while the buttons beside it have none.
   final bool isProminent;
+}
+
+/// The item behind [KeyboardToolbarItem.privateMode].
+///
+/// Its [KeyboardToolbarItem.enabled] and [KeyboardToolbarItem.selected]
+/// follow the controller it was made for, so the button the toolbar rebuilds
+/// on every controller change shows the state of that moment however long
+/// ago the host built the item.
+@immutable
+class _PrivateModeToolbarItem extends KeyboardToolbarItem {
+  /// Creates the item for [controller].
+  _PrivateModeToolbarItem(this.controller)
+    : super(
+        semanticLabel: 'Private mode',
+        icon: KeyboardIcons.privateMode,
+        onPressed: () {
+          if (!controller.isFieldPrivate) {
+            controller.isPrivateModeOn = !controller.isPrivateModeOn;
+          }
+        },
+      );
+
+  /// The controller whose private state this item shows and switches.
+  final LayeredKeyboardController controller;
+
+  @override
+  bool get enabled => !controller.isFieldPrivate;
+
+  @override
+  bool get selected => controller.isPrivate;
 }
 
 /// A single compact strip of layout [tabs] and button [items] above the keys.

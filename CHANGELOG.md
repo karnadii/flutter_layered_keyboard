@@ -85,6 +85,17 @@
   Android and iOS that follow the phone's touch vibration, always vibrate
   where the phone allows it, or never play, at a strength from 0 to 1.
   `VibrationCapabilities.load()` reports what the phone can do.
+- Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
+  switch, and `isPrivate` is that switch or the focused field's wish. A field
+  wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its
+  text, or by forbidding learning; a password field whose text the user shows
+  stays private. While private, suggestions still appear but picking one
+  never calls `SuggestionProvider.learn`, and the emoji panels insert without
+  recording a recent or writing to a `KeyboardDataStore` — recents and data
+  from before stay. `KeyboardToolbarItem.privateMode` is the switch as a
+  toolbar item, selected while private and disabled when the field asked for
+  it. The package does not save the switch; an app that wants it kept saves
+  `isPrivateModeOn` itself.
 
 ## 0.4.0-dev.3
 

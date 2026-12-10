@@ -79,7 +79,9 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
       ),
     );
     widget.onEmojiSelected?.call(entry);
-    widget.controller?.record(entry);
+    if (!widget.panelContext.controller.isPrivate) {
+      widget.controller?.record(entry);
+    }
     final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
     if (target != null) {
       target.commitText(entry.char);

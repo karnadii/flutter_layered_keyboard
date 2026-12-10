@@ -460,6 +460,7 @@ class _TypingTabState extends State<_TypingTab> {
             action: const KeyboardAction.redo(),
             enabled: history.canRedo,
           ),
+          KeyboardToolbarItem.privateMode(_keyboardController),
           KeyboardToolbarItem(
             semanticLabel: 'Voice input',
             icon: KeyboardIcons.mic,

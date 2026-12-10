@@ -384,7 +384,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
       ),
     );
     widget.onEmojiSelected?.call(entry);
-    if (recordRecent) {
+    if (recordRecent && !widget.panelContext.controller.isPrivate) {
       _emojiController.record(entry);
     }
     final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
