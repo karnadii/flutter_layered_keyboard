@@ -823,7 +823,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         : SuggestionStrip(
             suggestions: suggestions,
             onSelected: _selectSuggestion,
-            height: toolbar is KeyboardToolbar ? toolbar.height : 40,
+            height: toolbar is KeyboardToolbar
+                ? toolbar.height
+                : KeyboardToolbar.defaultHeight,
           );
 
     // Taps on the keyboard count as taps inside the focused text field, so

@@ -1,9 +1,8 @@
-import 'dart:math' show min;
-
 import 'package:flutter/widgets.dart';
 
 import '../suggestions/suggestion.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_bar.dart';
 import 'layered_keyboard_scope.dart';
 
 /// A row of word suggestions that shares the toolbar slot.
@@ -32,7 +31,7 @@ class SuggestionStrip extends StatelessWidget {
     super.key,
     required this.suggestions,
     required this.onSelected,
-    this.height = 40,
+    this.height = keyboardBarHeight,
     this.theme,
   });
 
@@ -53,14 +52,14 @@ class SuggestionStrip extends StatelessWidget {
     if (suggestions.isEmpty) return const SizedBox.shrink();
     final scope = LayeredKeyboardScope.of(context);
     final style = theme ?? scope.theme.effectiveSuggestion;
-    final scale = min(scope.scaleFactor, 1.0);
+    final metrics = KeyboardBarMetrics.of(scope, height: height);
     final buttons = <Widget>[
       for (var i = 0; i < suggestions.length; i++)
         _SuggestionButton(
           suggestion: suggestions[i],
           emphasized: _isEmphasized(i, suggestions.length),
           theme: style,
-          scale: scale,
+          metrics: metrics,
           onPressed: () => onSelected(suggestions[i]),
         ),
     ];
@@ -77,10 +76,13 @@ class SuggestionStrip extends StatelessWidget {
             ),
           );
     return SizedBox(
-      height: height * scale,
+      height: metrics.height,
       child: ColoredBox(
         color: style.backgroundColor ?? const Color(0x00000000),
-        child: ClipRect(child: row),
+        child: Padding(
+          padding: metrics.padding,
+          child: ClipRect(child: row),
+        ),
       ),
     );
   }
@@ -94,14 +96,14 @@ class _SuggestionButton extends StatefulWidget {
     required this.suggestion,
     required this.emphasized,
     required this.theme,
-    required this.scale,
+    required this.metrics,
     required this.onPressed,
   });
 
   final Suggestion suggestion;
   final bool emphasized;
   final KeyboardSuggestionTheme theme;
-  final double scale;
+  final KeyboardBarMetrics metrics;
   final VoidCallback onPressed;
 
   @override
@@ -118,6 +120,8 @@ class _SuggestionButtonState extends State<_SuggestionButton> {
   @override
   Widget build(BuildContext context) {
     final theme = widget.theme;
+    final metrics = widget.metrics;
+    final scale = metrics.scale;
     final emphasized = widget.emphasized;
     final color = emphasized ? theme.emphasisTextColor : theme.textColor;
     final style =
@@ -128,11 +132,11 @@ class _SuggestionButtonState extends State<_SuggestionButton> {
         ) ??
         TextStyle(
           color: color,
-          fontSize: 14 * widget.scale,
+          fontSize: 14 * scale,
           fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
         );
     final radius =
-        theme.borderRadius ?? BorderRadius.circular(20 * widget.scale);
+        theme.borderRadius ?? BorderRadius.circular(metrics.buttonSize / 2);
     final label = widget.suggestion.displayText;
     final Color? background;
     if (emphasized) {
@@ -156,19 +160,16 @@ class _SuggestionButtonState extends State<_SuggestionButton> {
         onTapCancel: () => _setPressed(false),
         onTap: widget.onPressed,
         child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: 4 * widget.scale,
-            vertical: 4 * widget.scale,
-          ),
+          padding: metrics.buttonMargin,
           child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: 88 * widget.scale),
+            constraints: BoxConstraints(minWidth: 88 * scale),
             child: DecoratedBox(
               decoration: ShapeDecoration(
                 color: background,
                 shape: RoundedRectangleBorder(borderRadius: radius),
               ),
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10 * widget.scale),
+                padding: EdgeInsets.symmetric(horizontal: 10 * scale),
                 child: Center(
                   widthFactor: 1,
                   child: Text(

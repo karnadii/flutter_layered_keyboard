@@ -54,7 +54,8 @@ and look at the new images before committing them.
   `engines/`.
 - `lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
-  layout, scope, toolbar and modifier bar.
+  layout, scope, toolbar and modifier bar. `keyboard_bar.dart` has the sizes and
+  the button that the toolbar, suggestion strip and panel headers share.
 - `lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
   `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver,
   rows-to-layout conversion and the geometry cache.
@@ -101,6 +102,8 @@ and look at the new images before committing them.
   the tests of `LayeredKeyboardInputOptions.system` guard it.
 - The back handling reorders `WidgetsBinding` observers so that it is asked
   before the app pops a page. Keep its tests passing across Flutter upgrades.
+- A fill on a bar button means something: none for ordinary, a tint for
+  selected, filled for prominent, the accent color for prominent and selected.
 - Touch responses go through `KeyboardFeedback`. Do not call `HapticFeedback` or
   play sounds elsewhere.
 - Keys read their controller, theme and settings from `LayeredKeyboardScope`.

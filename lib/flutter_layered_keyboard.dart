@@ -88,6 +88,8 @@ export 'src/popup/popup_types.dart';
 export 'src/suggestions/suggestion.dart';
 export 'src/theme/keyboard_theme.dart';
 export 'src/theme/keyboard_themes.dart';
+export 'src/widgets/keyboard_bar.dart'
+    show KeyboardBarButton, KeyboardPanelHeader;
 export 'src/widgets/keyboard_toolbar.dart';
 export 'src/widgets/layered_keyboard.dart';
 export 'src/widgets/layered_keyboard_key.dart' show LayeredKeyboardKey;

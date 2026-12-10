@@ -39,6 +39,7 @@ void main() {
     double? bodyUnits,
     double width = 800,
     KeyboardTheme? theme,
+    Map<String, KeyboardPanel> panels = const {},
   }) async {
     await tester.pumpWidget(
       WidgetsApp(
@@ -65,6 +66,7 @@ void main() {
                   theme: theme ?? KeyboardThemes.gboardLight,
                   toolbar: toolbar,
                   bodyUnits: bodyUnits,
+                  panels: panels,
                 ),
               ],
             ),
@@ -318,18 +320,148 @@ void main() {
     await mouse.addPointer(location: Offset.zero);
 
     await mouse.moveTo(tester.getCenter(button('?!')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(fill('?!'), isNotNull);
 
     await mouse.moveTo(tester.getCenter(button('ABC')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(fill('?!'), isNull);
     expect(fill('ABC'), isNot(selected));
 
     await mouse.moveTo(tester.getCenter(button('Off')));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(fill('Off'), isNull);
   });
+
+  Color? fillOf(WidgetTester tester, String label) =>
+      (tester
+                  .widget<DecoratedBox>(
+                    find.descendant(
+                      of: button(label),
+                      matching: find.byType(DecoratedBox),
+                    ),
+                  )
+                  .decoration
+              as ShapeDecoration)
+          .color;
+
+  testWidgets('only a prominent button is filled at rest', (tester) async {
+    const theme = KeyboardThemes.gboardLight;
+    Future<void> show({required bool isOn}) async {
+      await pump(
+        tester,
+        theme: theme,
+        toolbar: KeyboardToolbar(
+          items: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Clipboard',
+              icon: KeyboardIcons.undo,
+              selected: isOn,
+              onPressed: () {},
+            ),
+            KeyboardToolbarItem(
+              semanticLabel: 'Voice',
+              icon: KeyboardIcons.mic,
+              isProminent: true,
+              selected: isOn,
+              onPressed: () {},
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await show(isOn: false);
+    expect(fillOf(tester, 'Clipboard'), isNull);
+    expect(fillOf(tester, 'Voice'), theme.actionKeyColor);
+
+    await show(isOn: true);
+    expect(
+      fillOf(tester, 'Clipboard'),
+      theme.primaryKeyColor!.withValues(alpha: 0.18),
+    );
+    expect(fillOf(tester, 'Voice'), theme.primaryKeyColor);
+  });
+
+  testWidgets('icon buttons are round and line up with the outer keys', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      toolbar: KeyboardToolbar(
+        tabs: const [
+          KeyboardToolbarTab.layer(
+            'default',
+            icon: KeyboardIcons.language,
+            semanticLabel: 'Letters',
+          ),
+        ],
+        items: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Voice',
+            icon: KeyboardIcons.mic,
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+    Rect surface(String label) => tester.getRect(
+      find.descendant(of: button(label), matching: find.byType(DecoratedBox)),
+    );
+    final voice = surface('Voice');
+    expect(voice.width, voice.height);
+
+    final key = find.byType(LayeredKeyboardKey).first;
+    final gap = LayeredKeyboardScope.of(tester.element(key))
+        .theme
+        .effectiveHorizontalKeySpacing;
+    final keyboard = tester.getRect(find.byType(LayeredKeyboard));
+    expect(surface('Letters').left - keyboard.left, closeTo(gap, 0.1));
+    expect(keyboard.right - voice.right, closeTo(gap, 0.1));
+  });
+
+  for (final width in [300.0, 390.0, 800.0]) {
+    testWidgets('a panel header takes the place of the toolbar at $width', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        width: width,
+        panels: {
+          'clips': KeyboardPanel(
+            keepsToolbar: false,
+            builder: (context, panel) => Column(
+              children: [
+                KeyboardPanelHeader(onBack: panel.close, title: 'Clipboard'),
+              ],
+            ),
+          ),
+        },
+        toolbar: const KeyboardToolbar(
+          tabs: [
+            KeyboardToolbarTab.layer(
+              'default',
+              icon: KeyboardIcons.language,
+              semanticLabel: 'Letters',
+            ),
+          ],
+        ),
+      );
+      final tab = tester.getRect(button('Letters'));
+      final height = keyboardHeight(tester);
+
+      keyboard.openPanel('clips');
+      await tester.pumpAndSettle();
+
+      expect(tester.getRect(button('Back')), tab);
+      expect(find.text('Clipboard'), findsOneWidget);
+      expect(keyboardHeight(tester), height);
+
+      await press(tester, 'Back');
+      expect(keyboard.topPanelId, isNull);
+    });
+  }
 
   testWidgets('the toolbar takes no height when absent', (tester) async {
     await pump(tester);

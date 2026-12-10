@@ -265,7 +265,7 @@ void main() {
 
       env.keyboard.openPanel(EmojiPanel.defaultPanelId);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const ValueKey('emoji-panel-back')));
+      await tester.tap(find.bySemanticsLabel('Close emoji panel'));
       await tester.pumpAndSettle();
       expect(env.keyboard.topPanelId, isNull);
     });
@@ -327,7 +327,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Search'), findsOneWidget);
 
-        await tester.tap(find.byKey(const ValueKey('emoji-search-back')));
+        await tester.tap(find.bySemanticsLabel('Back to emoji picker'));
         await tester.pumpAndSettle();
         expect(env.keyboard.topPanelId, EmojiPanel.defaultPanelId);
       },
