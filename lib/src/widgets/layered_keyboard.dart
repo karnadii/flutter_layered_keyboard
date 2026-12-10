@@ -80,7 +80,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.dimOnAlternatePopup = true,
     this.enableAlternateSlide = true,
     this.enableSpacebarTrackpad = true,
-    this.enableKeyPressAnimation = false,
+    this.enableKeyPressAnimation = true,
     this.enableFocusNavigation = false,
     this.shapeHitPolicy = KeyShapeHitPolicy.nearest,
     this.longPressDuration = const Duration(milliseconds: 300),
@@ -186,7 +186,10 @@ class LayeredKeyboard extends StatefulWidget {
   /// Whether sliding along the spacebar moves the cursor.
   final bool enableSpacebarTrackpad;
 
-  /// Whether a pressed key shrinks slightly.
+  /// Whether keys move: they sink when pressed and spring back, and sliding
+  /// down on one draws its first alternate into the place of the label.
+  ///
+  /// Keys never move while the system asks for reduced motion.
   final bool enableKeyPressAnimation;
 
   /// Whether keys can take focus, for remotes and D-pads.

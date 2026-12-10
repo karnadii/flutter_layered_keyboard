@@ -39,6 +39,7 @@ Widget _wrap({
                   highlightedIndex,
                   isHovered,
                   isSpacebarTrackpad,
+                  slideProgress,
                 ) {
                   return Container(
                     key: const Key('key-container'),
@@ -75,7 +76,7 @@ Widget _wrapWithKey({
             theme: KeyboardThemes.gboardLight,
             scaleFactor: 1.0,
             isPressedOverride: isPressedOverride,
-            builder: (_, _, _, _, _, _) =>
+            builder: (_, _, _, _, _, _, slideProgress) =>
                 Container(width: 48, height: 48, color: Colors.grey),
           ),
         ),
@@ -113,7 +114,7 @@ Widget _wrapWithParentDrag({
               controller: controller,
               theme: KeyboardThemes.gboardLight,
               scaleFactor: 1.0,
-              builder: (_, _, _, _, _, _) => Container(
+              builder: (_, _, _, _, _, _, slideProgress) => Container(
                 key: const Key('key'),
                 width: 48,
                 height: 48,
@@ -153,7 +154,7 @@ Widget _wrapWithSound({
               controller: controller,
               theme: KeyboardThemes.gboardLight,
               scaleFactor: 1.0,
-              builder: (_, _, _, _, _, _) => Container(
+              builder: (_, _, _, _, _, _, slideProgress) => Container(
                 key: const Key('sound-key'),
                 width: 48,
                 height: 48,
@@ -196,7 +197,7 @@ Widget _wrapWithOwners({
               controller: controller,
               theme: KeyboardThemes.gboardLight,
               scaleFactor: 1.0,
-              builder: (_, _, _, _, _, _) => Container(
+              builder: (_, _, _, _, _, _, slideProgress) => Container(
                 key: const Key('owner-key'),
                 width: 48,
                 height: 48,

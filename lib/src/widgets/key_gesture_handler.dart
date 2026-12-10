@@ -25,6 +25,7 @@ typedef KeyGestureBuilder = Widget Function(
   int highlightedAlternateIndex,
   bool isHovered,
   bool isSpacebarTrackpad,
+  double slideProgress,
 );
 
 /// Test-only view of [KeyGestureHandler]'s internal state.
@@ -375,6 +376,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
             session?.highlightedAlternateIndex ?? -1,
             _isHovered,
             session?.isSpacebarTrackpad ?? false,
+            session?.slideProgress ?? 0,
           ),
         ),
       ),

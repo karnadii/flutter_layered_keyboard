@@ -38,7 +38,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.semanticLabelBuilder,
     this.enableSpacebarTrackpad = true,
     this.enableAlternateSlide = true,
-    this.enableKeyPressAnimation = false,
+    this.enableKeyPressAnimation = true,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.keyPressOwner,
     this.regionPressOwner,

@@ -36,6 +36,7 @@ class PopupOverlayData {
     this.builder,
     this.labelBuilder,
     this.isUpperCase = false,
+    this.isAlternate = false,
   }) : kind = PopupOverlayKind.press,
        alternates = const [],
        highlightedIndex = -1,
@@ -61,6 +62,7 @@ class PopupOverlayData {
     this.orientation = AlternatePopupOrientation.horizontal,
   }) : kind = PopupOverlayKind.alternate,
        label = '',
+       isAlternate = false,
        builder = null,
        labelBuilder = null;
 
@@ -69,6 +71,9 @@ class PopupOverlayData {
 
   /// Text label for a press popup.
   final String label;
+
+  /// Whether a press popup previews an alternate instead of the key.
+  final bool isAlternate;
 
   /// Custom builder for a press popup. Null uses the default [KeyPopup].
   final PressPopupBuilder? builder;
@@ -155,6 +160,7 @@ class PopupOverlayController extends InheritedWidget {
     PressPopupBuilder? builder,
     KeyLabelBuilder? labelBuilder,
     bool isUpperCase = false,
+    bool isAlternate = false,
   }) => managerState.showPressPopup(
     owner: owner,
     label: label,
@@ -165,6 +171,7 @@ class PopupOverlayController extends InheritedWidget {
     builder: builder,
     labelBuilder: labelBuilder,
     isUpperCase: isUpperCase,
+    isAlternate: isAlternate,
   );
 
   /// Hides the press popup only if [owner] currently owns it.
@@ -301,6 +308,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
     PressPopupBuilder? builder,
     KeyLabelBuilder? labelBuilder,
     bool isUpperCase = false,
+    bool isAlternate = false,
   }) {
     if (!mounted) return;
     _pressData = PopupOverlayData.press(
@@ -312,6 +320,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       builder: builder ?? widget.pressPopupBuilder,
       labelBuilder: labelBuilder,
       isUpperCase: isUpperCase,
+      isAlternate: isAlternate,
     );
     _pressOwner = owner;
     _syncEntry();
@@ -569,6 +578,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         keySize: press.size,
         scaleFactor: press.scaleFactor,
         labelBuilder: press.labelBuilder,
+        isAlternate: press.isAlternate,
         isUpperCase: press.isUpperCase,
       );
     }
@@ -701,6 +711,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     this.showKeyCaptions = true,
     this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     this.enableAlternateSlide = true,
+    this.enableKeyPressAnimation = true,
     this.enableFocusNavigation = false,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.pressPopupBuilder,
@@ -738,6 +749,9 @@ class LayeredKeyboardHost extends StatelessWidget {
   /// Whether sliding down on a key with alternates types its first alternate.
   final bool enableAlternateSlide;
 
+  /// Whether keys move when they are pressed and slid on.
+  final bool enableKeyPressAnimation;
+
   /// Whether keys can take focus, for remotes and D-pads.
   final bool enableFocusNavigation;
 
@@ -765,6 +779,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     showKeyCaptions: showKeyCaptions,
     alternatePopupOrientation: alternatePopupOrientation,
     enableAlternateSlide: enableAlternateSlide,
+    enableKeyPressAnimation: enableKeyPressAnimation,
     enableFocusNavigation: enableFocusNavigation,
     longPressDuration: longPressDuration,
     pressPopupBuilder: pressPopupBuilder,

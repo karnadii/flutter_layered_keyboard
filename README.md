@@ -472,6 +472,15 @@ by default and turns it off. Backspace, spacebar, hold-tap and momentary layer
 keys keep their own gestures. With Shift on, a single-character alternate is
 uppercased, as in the popup.
 
+## Motion
+
+Keys sink when pressed and spring back, also after a tap too short to see them
+go down. During a slide down, the alternate follows the finger from the corner
+to the middle of the key as the label drops away, and the press preview rolls
+from one to the other. `LayeredKeyboard.enableKeyPressAnimation` turns the
+motion of the keys off. With the system's reduced motion setting on, nothing
+moves.
+
 ## Layouts
 
 A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`,
@@ -1722,6 +1731,7 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | `dimOnAlternatePopup`   | Whether alternates dim the keyboard              |
 | `alternatePopupOrientation` | Row grid or column for alternates popups    |
 | `enableAlternateSlide`  | Slide down on a key to type its first alternate   |
+| `enableKeyPressAnimation` | Keys sink when pressed and follow a slide       |
 
 ## Limitations
 

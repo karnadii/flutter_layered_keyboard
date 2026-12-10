@@ -492,7 +492,8 @@ void main() {
       await tester.pump();
 
       harness.controller.switchLayer('short');
-      await tester.pumpAndSettle();
+      // Settling would hold the key long enough for a long press.
+      await tester.pump();
 
       await second.up();
       await tester.pump();

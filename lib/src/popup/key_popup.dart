@@ -20,6 +20,7 @@ class KeyPopup extends StatelessWidget {
     this.scaleFactor = 1.0,
     this.labelBuilder,
     this.isUpperCase = false,
+    this.isAlternate = false,
   });
 
   /// The text to display in the popup.
@@ -42,6 +43,9 @@ class KeyPopup extends StatelessWidget {
 
   /// Whether Shift or Caps Lock is active, passed to [labelBuilder].
   final bool isUpperCase;
+
+  /// Whether this previews the alternate that a slide down types.
+  final bool isAlternate;
 
   @override
   Widget build(BuildContext context) {
@@ -91,7 +95,10 @@ class KeyPopup extends StatelessWidget {
       child: SizedBox(
         width: geometry.itemSize,
         height: geometry.itemSize,
-        child: Center(
+        child: _RollingLabel(
+          // Another key's preview appears at once.
+          key: ValueKey(keyGlobalOffset),
+          isAlternate: isAlternate,
           child: builder == null
               ? FittedBox(fit: BoxFit.scaleDown, child: Text(label))
               : ExcludeSemantics(
@@ -109,4 +116,36 @@ class KeyPopup extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Rolls the alternate in from above as the key's label leaves below, and back
+/// again.
+class _RollingLabel extends StatelessWidget {
+  const _RollingLabel({
+    super.key,
+    required this.isAlternate,
+    required this.child,
+  });
+
+  final bool isAlternate;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 130),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      transitionBuilder: (child, animation) => SlideTransition(
+        position: Tween<Offset>(
+          begin: Offset(0, child.key == const ValueKey(true) ? -0.7 : 0.7),
+          end: Offset.zero,
+        ).animate(animation),
+        child: FadeTransition(opacity: animation, child: child),
+      ),
+      child: Center(key: ValueKey(isAlternate), child: child),
+    ),
+  );
 }

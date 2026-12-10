@@ -126,6 +126,10 @@ class KeyPressSession {
   /// recognizer gives up on the press.
   static const double alternateSlideThreshold = 16.0;
 
+  /// How far a finger may drift down before the label starts to move, so that
+  /// an unsteady tap does not stir it.
+  static const double _slideSlack = 4.0;
+
   /// The pointer that started the press.
   final int pointer;
 
@@ -159,6 +163,7 @@ class KeyPressSession {
   bool _isSpacebarTrackpad = false;
   bool _defaultAlternateActive = false;
   bool _slideAlternateEngaged = false;
+  double _slideProgress = 0;
   bool _pressPopupShown = false;
   int _highlightedAlternateIndex = -1;
 
@@ -218,6 +223,12 @@ class KeyPressSession {
   /// The alternate under the finger, or -1.
   int get highlightedAlternateIndex => _highlightedAlternateIndex;
 
+  /// How far the finger has slid toward the default alternate, from 0 to 1.
+  ///
+  /// It is 1 exactly while lifting would type the alternate.
+  double get slideProgress =>
+      _isPressed && !_isLongPressing && !_pressInvalidated ? _slideProgress : 0;
+
   /// Whether a downward slide selected the default alternate.
   bool get isDefaultAlternateActive => _defaultAlternateActive;
 
@@ -269,6 +280,7 @@ class KeyPressSession {
     _lastMoveTimestamp = null;
     _defaultAlternateActive = false;
     _slideAlternateEngaged = false;
+    _slideProgress = 0;
     _pressPopupShown = false;
     _isPressed = true;
     _host?.updateVisuals();
@@ -732,15 +744,25 @@ class KeyPressSession {
   /// threshold.
   void _updateDefaultAlternate(PointerEvent event) {
     if (!_canSlideToDefaultAlternate) {
+      _slideProgress = 0;
       if (_defaultAlternateActive) _setDefaultAlternateActive(false);
       return;
     }
     final start = _pressStartPosition;
     if (start == null) return;
-    final threshold = alternateSlideThreshold * (_host?.scaleFactor ?? 1);
-    final active = event.position.dy - start.dy > threshold;
-    if (active == _defaultAlternateActive) return;
-    _setDefaultAlternateActive(active);
+    final distance = (event.position.dy - start.dy) / (_host?.scaleFactor ?? 1);
+    final active = distance > alternateSlideThreshold;
+    final progress = active
+        ? 1.0
+        : ((distance - _slideSlack) / (alternateSlideThreshold - _slideSlack))
+              .clamp(0.0, 0.99);
+    final hasMoved = progress != _slideProgress;
+    _slideProgress = progress;
+    if (active != _defaultAlternateActive) {
+      _setDefaultAlternateActive(active);
+    } else if (hasMoved) {
+      _host?.updateVisuals();
+    }
   }
 
   void _setDefaultAlternateActive(bool active) {

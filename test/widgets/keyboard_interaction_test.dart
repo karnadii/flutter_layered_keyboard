@@ -766,6 +766,7 @@ void main() {
                       highlightedIndex,
                       isHovered,
                       isSpacebarTrackpad,
+                      slideProgress,
                     ) {
                       return Container(
                         width: 48,
@@ -1358,6 +1359,7 @@ void main() {
                         highlightedIndex,
                         isHovered,
                         isSpacebarTrackpad,
+                        slideProgress,
                       ) {
                         return Container(
                           width: 48,
@@ -1404,6 +1406,7 @@ void main() {
                         highlightedIndex,
                         isHovered,
                         isSpacebarTrackpad,
+                        slideProgress,
                       ) {
                         return Container(
                           width: 48,
