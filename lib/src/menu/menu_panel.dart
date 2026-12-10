@@ -139,6 +139,9 @@ class _MenuPanelState extends State<MenuPanel> {
               listenable: controller,
               builder: (context, _) {
                 final isFieldPrivate = controller.isFieldPrivate;
+                // What works first, in the order it is reached for:
+                // the panels, undo and redo, then the switch. What the
+                // keyboard cannot do yet comes last, on the next page.
                 final items = <_MenuItemData>[
                   _MenuItemData(
                     icon: KeyboardIcons.emojiEmotions,
@@ -147,17 +150,6 @@ class _MenuPanelState extends State<MenuPanel> {
                     onPressed: () =>
                         _openPanel(context, EmojiPanel.defaultPanelId),
                   ),
-                  const _MenuItemData(
-                    icon: KeyboardIcons.stayCurrentPortrait,
-                    label: 'One-handed',
-                  ),
-                  _MenuItemData(
-                    icon: KeyboardIcons.textFields,
-                    label: 'Text editing',
-                    hasSubmenu: true,
-                    onPressed: () =>
-                        _openPanel(context, TextEditingPanel.defaultPanelId),
-                  ),
                   _MenuItemData(
                     icon: KeyboardIcons.assignment,
                     label: 'Clipboard',
@@ -165,21 +157,12 @@ class _MenuPanelState extends State<MenuPanel> {
                     onPressed: () =>
                         _openPanel(context, ClipboardPanel.defaultPanelId),
                   ),
-                  const _MenuItemData(
-                    icon: KeyboardIcons.cropFree,
-                    label: 'Resize',
-                  ),
-                  const _MenuItemData(
-                    icon: KeyboardIcons.pictureInPictureAlt,
-                    label: 'Floating',
-                  ),
-                  const _MenuItemData(
-                    icon: KeyboardIcons.palette,
-                    label: 'Theme',
-                  ),
-                  const _MenuItemData(
-                    icon: KeyboardIcons.fontDownload,
-                    label: 'Font',
+                  _MenuItemData(
+                    icon: KeyboardIcons.textFields,
+                    label: 'Text editing',
+                    hasSubmenu: true,
+                    onPressed: () =>
+                        _openPanel(context, TextEditingPanel.defaultPanelId),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.undo,
@@ -199,6 +182,26 @@ class _MenuPanelState extends State<MenuPanel> {
                     isSelected: controller.isPrivate,
                     isEnabled: !isFieldPrivate,
                     onPressed: () => _togglePrivate(context),
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.stayCurrentPortrait,
+                    label: 'One-handed',
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.cropFree,
+                    label: 'Resize',
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.pictureInPictureAlt,
+                    label: 'Floating',
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.palette,
+                    label: 'Theme',
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.fontDownload,
+                    label: 'Font',
                   ),
                 ];
                 // Six items a page, swiped sideways like Gboard's, with

@@ -139,22 +139,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsOneWidget);
 
-    await tapItem(tester, 'Text editing');
-    expect(find.byType(TextEditingPanel), findsOneWidget);
-    env.keyboard.closePanel();
-    await tester.pumpAndSettle();
-
     await tapItem(tester, 'Clipboard');
     expect(find.byType(ClipboardPanel), findsOneWidget);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsOneWidget);
 
-    // Not built yet: shown, but disabled.
-    for (final label in ['One-handed', 'Resize', 'Floating', 'Theme', 'Font']) {
-      await scrollToLabel(tester, label);
-      expect(itemEnabled(tester, label), isFalse, reason: label);
-    }
+    await tapItem(tester, 'Text editing');
+    expect(find.byType(TextEditingPanel), findsOneWidget);
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuPanel), findsOneWidget);
 
     // Undo and Redo dispatch their actions.
     env.events.clear();
@@ -184,6 +179,13 @@ void main() {
     await tapItem(tester, 'Private mode');
     expect(env.keyboard.isPrivateModeOn, isFalse);
     expect(itemSelected(tester, 'Private mode'), isFalse);
+
+    // Not built yet: they come after everything that works, on the
+    // next page, shown but disabled.
+    for (final label in ['One-handed', 'Resize', 'Floating', 'Theme', 'Font']) {
+      await scrollToLabel(tester, label);
+      expect(itemEnabled(tester, label), isFalse, reason: label);
+    }
   });
 
   testWidgets('the panel is not built in by default', (tester) async {
