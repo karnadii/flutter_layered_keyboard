@@ -50,6 +50,17 @@
 
 ### Added
 
+- `KeyboardAction.multiTap` types the next of its characters on each press of
+  the same key, cycling within `InputComposer.multiTapTimeout` (one second by
+  default, also on `TextInputHandler`). A letter settles when the timeout
+  passes, another key is pressed, `arrowRight` is pressed, the text or cursor
+  changes from outside, another field gets focus, or the composer resets.
+  ArrowRight and Backspace act on the pending letter itself. Output to a host
+  types the key's last character, since a host cannot take a letter back.
+- `KeypadTextKeymap` is a 12-key keypad that types words: letter keys cycle
+  and end with their digit, which a long press types at once, with `digits`
+  and `symbols` layers behind the `123` and `*` keys. `PhoneKeymap` and the
+  default keymap resolver are unchanged.
 - `KeyboardFeedback.all` runs several feedbacks in order; one that throws does
   not stop the others and is reported through `FlutterError.reportError`.
 - `SystemSoundFeedback` plays the system's click on a press and on a repeat,

@@ -38,15 +38,25 @@ class TextInputHandler {
   /// [tabSize] is limited to the range 1 to 8. [clock] replaces
   /// [DateTime.now] for the double-space timing, for tests. [wordComposer]
   /// replaces the default word stage, also when the handler is given to
-  /// `LayeredKeyboardInput`.
+  /// `LayeredKeyboardInput`. [multiTapTimeout] is how long a press of the
+  /// same multi-tap key may follow the previous one and cycle its letter.
   TextInputHandler({
     this.useSpacesForTab = false,
     int tabSize = 4,
     this.enableDoubleSpacePeriod = false,
     this.wordComposer,
+    this.multiTapTimeout = defaultMultiTapTimeout,
     DateTime Function()? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _clock = clock ?? DateTime.now;
+
+  /// How long a letter of a multi-tap key stays open for the same key again.
+  static const Duration defaultMultiTapTimeout =
+      InputComposer.defaultMultiTapTimeout;
+
+  /// How long a press of the same multi-tap key may follow the previous one
+  /// and replace its letter instead of starting a new one.
+  final Duration multiTapTimeout;
 
   /// Whether Tab inserts spaces rather than a tab character.
   final bool useSpacesForTab;
@@ -77,8 +87,20 @@ class TextInputHandler {
     useSpacesForTab: useSpacesForTab,
     tabSize: tabSize,
     wordComposer: wordComposer,
+    multiTapTimeout: multiTapTimeout,
     clock: _clock,
-  );
+  )..onMultiTapTimeoutSettled = _writeSettledLetter;
+
+  /// The controller the last event typed into, for a letter that settles
+  /// without an event.
+  TextEditingController? _typedController;
+
+  void _writeSettledLetter(TextEditingValue before, TextEditingValue after) {
+    final controller = _typedController;
+    if (controller != null && controller.value == before) {
+      controller.value = after;
+    }
+  }
 
   /// The composer that turns events into target edits.
   ///
@@ -94,9 +116,13 @@ class TextInputHandler {
 
   /// Releases the composer's listener on the target it last edited.
   ///
-  /// Call it when the handler is no longer used. `LayeredKeyboardInput` disposes
-  /// the handler it created itself.
-  void dispose() => _composer.dispose();
+  /// Call it when the handler is no longer used, before disposing the
+  /// [TextEditingController] it typed into. `LayeredKeyboardInput` disposes the
+  /// handler it created itself.
+  void dispose() {
+    _typedController = null;
+    _composer.dispose();
+  }
 
   /// The result of typing [event] into [value].
   ///
@@ -130,6 +156,7 @@ class TextInputHandler {
     }
     final value = _processValue(controller.value, event, stateKey: controller);
     if (value != controller.value) controller.value = value;
+    _typedController = controller;
   }
 
   /// Applies [event] to [target] through the composer.
@@ -141,6 +168,7 @@ class TextInputHandler {
     LayeredKeyboardEvent event, {
     TextCapitalization textCapitalization = TextCapitalization.none,
   }) {
+    _typedController = null;
     final before = target.value;
     _composer.handle(event, target, stateKey: target);
     return _composer.shiftFor(
@@ -157,6 +185,7 @@ class TextInputHandler {
     Object? stateKey,
     bool? enableDoubleSpacePeriod,
   }) {
+    _typedController = null;
     if (!typesSomething(event)) return value;
     // A value the handler did not leave means the field changed elsewhere.
     if (_lastProcessed != null && value != _lastProcessed) {
@@ -179,6 +208,13 @@ class TextInputHandler {
         continue;
       }
       if (isCursorMovementAction(action)) {
+        // `arrowRight` with a letter pending only settles it, so two letters
+        // of one key can be typed without waiting. The cursor stays put.
+        if (action is ArrowRightAction &&
+            _composer.settleMultiTapOnArrowRight(_valueTarget)) {
+          current = _valueTarget.value;
+          continue;
+        }
         _composer.handle(step, _valueTarget, stateKey: stateKey);
         current = _moveCursor(current, action);
         continue;

@@ -315,7 +315,9 @@ class KeyPressSession {
     if (!_bypassesRecognizers) {
       final typesCharacter =
           action is CharacterAction ||
-          (action is HoldTapAction && action.tap is CharacterAction);
+          action is MultiTapAction ||
+          (action is HoldTapAction &&
+              (action.tap is CharacterAction || action.tap is MultiTapAction));
       _pressPopupShown = definition.showPressPopup ?? typesCharacter;
       if (_pressPopupShown) {
         _host?.showPressPopup();

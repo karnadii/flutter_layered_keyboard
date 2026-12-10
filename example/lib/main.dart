@@ -8,6 +8,7 @@ import 'fields_example.dart';
 import 'gamepad_example.dart';
 import 'host_typing_example.dart';
 import 'in_memory_suggestion_provider.dart';
+import 'keypad_example.dart';
 import 'knobs_example.dart';
 import 'letters_keymap.dart';
 import 'math_example.dart';
@@ -121,6 +122,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       builder: (_) => const _LayersTab(),
     ),
     _ShowcasePage(
+      label: 'Phone keypad',
+      icon: Icons.dialpad,
+      builder: (_) => const PhoneKeypadExample(),
+    ),
+    _ShowcasePage(
       label: 'Math',
       icon: Icons.functions,
       builder: (_) => const MathExampleView(),
@@ -173,7 +179,10 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
   ];
 
   void _select(int index) {
-    widget.keyboardSettings.isFieldsTabOpen = index == 0;
+    // The fields and phone keypad pages use the app-wide keyboard.
+    final label = _pages[index].label;
+    widget.keyboardSettings.isFieldsTabOpen =
+        label == 'Fields' || label == 'Phone keypad';
     setState(() => _pageIndex = index);
   }
 

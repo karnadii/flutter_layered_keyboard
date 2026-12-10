@@ -744,6 +744,22 @@ void main() {
     );
   });
 
+  for (final (name, theme) in [
+    ('light', KeyboardThemes.gboardLight),
+    ('dark', KeyboardThemes.gboardDark),
+  ]) {
+    testWidgets('phone keypad $name golden', (tester) async {
+      final controller = LayeredKeyboardController(
+        keymap: KeypadTextKeymap.defaultKeymap,
+      );
+      await pumpKeyboard(tester, controller: controller, theme: theme);
+      await expectLater(
+        find.byType(LayeredKeyboard),
+        matchesGoldenFile('../goldens/layered_keyboard_keypad_$name.png'),
+      );
+    });
+  }
+
   testWidgets('gamepad of round keys golden', (tester) async {
     final controller = LayeredKeyboardController(keymap: _gamepadKeymap());
     await pumpKeyboard(
