@@ -412,10 +412,49 @@ void main() {
         find.byKey(const ValueKey('emoji-panel-kaomoji-grid')),
         findsOneWidget,
       );
+      await tester.ensureVisible(find.text(':-D'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(':-D'));
       await tester.pumpAndSettle();
 
       expect(env.field.text, ':-D');
+    });
+
+    testWidgets('a tapped kaomoji becomes a kaomoji recent', (tester) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-mode-kaomoji')));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text(':-D'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(':-D'));
+      await tester.pumpAndSettle();
+      expect(env.field.text, ':-D');
+
+      // Reopening the panel shows it under Recent in kaomoji mode.
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-abc')));
+      await tester.pumpAndSettle();
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-mode-kaomoji')));
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('emoji-kaomoji-tab-kaomoji-recent')),
+        findsOneWidget,
+      );
+      expect(find.text(':-D'), findsWidgets);
+
+      // It does not join the emoji recents.
+      await tester.tap(find.byKey(const ValueKey('emoji-mode-emoji')));
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('emoji-panel-grid')),
+          matching: find.text(':-D'),
+        ),
+        findsNothing,
+      );
     });
 
     testWidgets('ABC and back buttons close the emoji panel', (tester) async {

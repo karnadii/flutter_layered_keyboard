@@ -228,14 +228,27 @@ class _EmojiPanelState extends State<EmojiPanel> {
         _remainingSearchRoom(metrics),
   );
 
+  /// Every kaomoji character the panel knows, to tell recents apart:
+  /// kaomoji recents show in the kaomoji mode, emoji recents in the
+  /// emoji mode, though both come from the one recent list.
+  Set<String> get _kaomojiChars => {
+    for (final category in widget.kaomojiCategories)
+      for (final entry in category.emojis) entry.char,
+  };
+
   List<_EmojiSection> _buildSections() {
+    final kaomojiChars = _kaomojiChars;
+    final recents = [
+      for (final entry in _shownRecents)
+        if (!kaomojiChars.contains(entry.char)) entry,
+    ];
     return [
-      if (_shownRecents.isNotEmpty)
+      if (recents.isNotEmpty)
         _EmojiSection(
           id: 'recent',
           label: 'Recent Emoji',
           icon: KeyboardIcons.schedule,
-          emojis: _shownRecents,
+          emojis: recents,
         ),
       for (final category in widget.categories)
         _EmojiSection(
@@ -388,11 +401,32 @@ class _EmojiPanelState extends State<EmojiPanel> {
     }
   }
 
-  /// The kaomoji categories that have anything to show.
-  List<EmojiCategory> get _kaomojiSections => [
-    for (final category in widget.kaomojiCategories)
-      if (category.emojis.isNotEmpty) category,
-  ];
+  /// The kaomoji sections that have anything to show: recent kaomoji
+  /// first when there are any, then the categories.
+  List<_EmojiSection> get _kaomojiSections {
+    final kaomojiChars = _kaomojiChars;
+    final recents = [
+      for (final entry in _shownRecents)
+        if (kaomojiChars.contains(entry.char)) entry,
+    ];
+    return [
+      if (recents.isNotEmpty)
+        _EmojiSection(
+          id: 'kaomoji-recent',
+          label: 'Recent',
+          icon: KeyboardIcons.schedule,
+          emojis: recents,
+        ),
+      for (final category in widget.kaomojiCategories)
+        if (category.emojis.isNotEmpty)
+          _EmojiSection(
+            id: category.id,
+            label: category.label,
+            icon: category.icon,
+            emojis: category.emojis,
+          ),
+    ];
+  }
 
   double _lastKaomojiWidth = 390.0;
 
@@ -404,7 +438,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
   }
 
   List<double> _kaomojiOffsets(
-    List<EmojiCategory> sections,
+    List<_EmojiSection> sections,
     double cellHeight,
     double scale,
   ) {
@@ -830,7 +864,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                       semanticLabel: entry.name,
                       scale: scale,
                       color: theme.keyColor,
-                      onPressed: () => _selectEmoji(entry, recordRecent: false),
+                      onPressed: () => _selectEmoji(entry),
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6.0 * scale),
                         child: Text(
