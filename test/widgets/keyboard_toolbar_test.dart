@@ -608,6 +608,8 @@ void main() {
     );
 
     double centerX(String label) => tester.getCenter(button(label)).dx;
+    expect(centerX('Menu'), lessThan(40), reason: 'menu at the far left');
+    expect(centerX('Mic'), closeTo(368, 6), reason: 'mic at the far right');
     expect(centerX('Menu'), lessThan(centerX('One')));
     expect(centerX('One'), lessThan(centerX('Two')));
     expect(centerX('Two'), lessThan(centerX('Three')));

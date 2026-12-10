@@ -238,21 +238,17 @@ class KeyboardToolbar extends StatelessWidget {
         builder: (context, _) => KeyboardBar(
           height: height,
           children: [
+            // Content-sized, not flex: a loose Flexible here would be
+            // allocated a share of the free space it does not use, and
+            // the share is not redistributed, leaving dead space
+            // before the trailing items.
             if (leadingItems.isNotEmpty)
-              Flexible(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final item in leadingItems)
-                        KeyboardToolbarButton(
-                          item: item,
-                          controller: controller,
-                        ),
-                    ],
-                  ),
-                ),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final item in leadingItems)
+                    KeyboardToolbarButton(item: item, controller: controller),
+                ],
               ),
             if (tabs.isNotEmpty) ...[
               Expanded(
