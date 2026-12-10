@@ -140,8 +140,11 @@
   that report accessible navigation with no screen reader navigating
   (a known Android quirk), and its kaomoji mode is now a categorized
   vertical list with text tabs and no search bar, like Gboard's.
-- `KeyboardToolbar` gained `leadingItems`: buttons at the far leading
-  edge, before the tabs, where a panel's close button will be.
+- `KeyboardToolbar` gained `leadingItems` and `trailingItems`: buttons
+  at the far edges, before the tabs and after the items. While
+  suggestions show, the ends stay and the middle items make room for
+  the first three suggestions, divided by hairlines; with no tabs the
+  middle items spread evenly between the ends.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
   switch, and `isPrivate` is that switch or the focused field's wish. A field
   wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its
