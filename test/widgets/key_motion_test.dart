@@ -59,6 +59,70 @@ void main() {
     expect(keycapWidth(tester, 'a'), moreOrLessEquals(atRest));
   });
 
+  group('a key that takes the place of another', () {
+    const theme = KeyboardThemes.gboardLight;
+    final keymap = KeyboardKeymap(
+      name: 'swap',
+      defaultLayerName: 'actions',
+      layers: {
+        'actions': KeyboardLayer.rows('actions', [
+          [const KeyBinding.enter(), const KeyBinding.backspace()],
+        ]),
+        'letters': KeyboardLayer.rows('letters', keys),
+      },
+    );
+
+    Color? fill(WidgetTester tester, int index) {
+      final box = tester.widget<DecoratedBox>(
+        find
+            .descendant(
+              of: find.descendant(
+                of: find.byType(LayeredKeyboardKey).at(index),
+                matching: find.byType(AnimatedContainer),
+              ),
+              matching: find.byType(DecoratedBox),
+            )
+            .first,
+      );
+      return (box.decoration as BoxDecoration).color;
+    }
+
+    testWidgets('has its own color at once', (tester) async {
+      final harness = await pumpKeymap(tester, keymap, theme: theme);
+      expect(fill(tester, 0), theme.primaryKeyColor);
+      expect(fill(tester, 1), theme.actionKeyColor);
+
+      harness.controller.switchLayer('letters');
+      await tester.pump();
+      expect(fill(tester, 0), theme.keyColor);
+      expect(fill(tester, 1), theme.keyColor);
+
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(fill(tester, 0), theme.keyColor);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('still fades after a press of its own', (tester) async {
+      await pumpKeymap(
+        tester,
+        keymap.copyWith(defaultLayerName: 'letters'),
+        theme: theme,
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('a')),
+      );
+      await tester.pump();
+      expect(fill(tester, 0), theme.keyPressedColor);
+      await gesture.up();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 40));
+      expect(fill(tester, 0), isNot(theme.keyPressedColor));
+      expect(fill(tester, 0), isNot(theme.keyColor));
+      await tester.pumpAndSettle();
+      expect(fill(tester, 0), theme.keyColor);
+    });
+  });
+
   testWidgets('keys stay still with reduced motion', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);

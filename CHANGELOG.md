@@ -209,7 +209,9 @@
   shortest tap. Sliding down on a key draws its first alternate from the corner
   to the middle as far as the finger has moved, while the label drops and fades,
   and the press preview rolls to it. `enableKeyPressAnimation` is now on by
-  default, and `LayeredKeyboardHost` has it too.
+  default, and `LayeredKeyboardHost` has it too. A key that takes the place of
+  another, as when the focus moves to a password field, has its own color at
+  once, as a fade looked like a press.
 - **Panel transitions.** Opening, changing and closing a panel is animated, and
   the keyboard eases to a panel of another height with its bottom edge fixed.
   A panel without `keepsToolbar` takes the toolbar's room also in a keyboard

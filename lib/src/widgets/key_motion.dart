@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../models/key_binding.dart';
+
 /// Builds a keycap from [slide], how far its first alternate has replaced the
 /// label, from 0 to 1. It is null while the key is not sliding.
 typedef KeyMotionBuilder = Widget Function(
@@ -21,6 +23,7 @@ class KeyMotion extends StatefulWidget {
   /// Creates the motion of one key.
   const KeyMotion({
     super.key,
+    required this.definition,
     required this.isEnabled,
     required this.isPressed,
     required this.slide,
@@ -39,6 +42,9 @@ class KeyMotion extends StatefulWidget {
 
   /// How long the label takes to return after a slide.
   static const Duration slideReturnDuration = Duration(milliseconds: 200);
+
+  /// The key. Another one in its place does not take over a slide.
+  final KeyBinding definition;
 
   /// Whether the key moves at all.
   final bool isEnabled;
@@ -79,6 +85,7 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
       _slide?.value = 0;
       return;
     }
+    if (widget.definition != oldWidget.definition) _slide?.value = 0;
     if (widget.isPressed != oldWidget.isPressed) {
       widget.isPressed ? _moveDown() : _moveUp();
     }
