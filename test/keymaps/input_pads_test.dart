@@ -155,6 +155,46 @@ void main() {
       expect(controller.currentLayerName, 'default');
     });
 
+    test('every key is a stadium and Enter is no primary key', () {
+      List<KeySlot> slotsOf(String layer) {
+        final layout = keymap.layoutFor(keymap.layers[layer]!.layoutId)!;
+        final slots = <KeySlot>[];
+        void walk(LayoutNode node) {
+          if (node is KeySlot) {
+            slots.add(node);
+          } else if (node is ColumnNode) {
+            for (final child in node.children) {
+              walk(child.node);
+            }
+          } else if (node is RowNode) {
+            for (final child in node.children) {
+              walk(child.node);
+            }
+          }
+        }
+
+        walk(layout.root);
+        return slots;
+      }
+
+      for (final layer in keymap.layers.keys) {
+        final slots = slotsOf(layer);
+        expect(slots, hasLength(16), reason: '$layer is 4 by 4');
+        for (final slot in slots) {
+          expect(
+            slot.shape,
+            const KeyShape.stadium(),
+            reason: '$layer ${slot.id} is a pill, as Gboard draws it',
+          );
+        }
+      }
+
+      // The whole right-hand column is action keys: Enter must not take
+      // the theme's primary colour on this pad.
+      expect(rowBindings('default', 3).last.effectiveRole, KeyRole.action);
+      expect(rowBindings('symbols', 3).last.effectiveRole, KeyRole.action);
+    });
+
     testWidgets('the letters stand right of the digit, not under it', (
       tester,
     ) async {
