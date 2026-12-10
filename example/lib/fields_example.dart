@@ -107,7 +107,7 @@ class AppKeyboard extends StatelessWidget {
         items: [
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
-            icon: KeyboardIcons.contentPaste,
+            icon: KeyboardIcons.assignment,
             action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
           ),
           KeyboardToolbarItem.privateMode(details.controller),
