@@ -1168,7 +1168,7 @@ LayeredKeyboardInput(
       items: [
         KeyboardToolbarItem(
           semanticLabel: 'Clipboard',
-          icon: KeyboardIcons.contentPaste,
+          icon: KeyboardIcons.assignment,
           action: const KeyboardAction.openPanel(
             ClipboardPanel.defaultPanelId,
           ),

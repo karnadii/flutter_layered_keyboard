@@ -189,12 +189,13 @@ abstract final class KeyboardIcons {
     fontFamily: 'MaterialIcons',
   );
 
-  /// Visibility-off outline glyph matching Material's
-  /// `Icons.visibility_off_outlined`.
-  static const IconData privateMode = IconData(
-    0xf4a0,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Masks glyph matching Material's `Icons.masks`: a pair of theater
+  /// masks, like a domino mask.
+  static const IconData masks = IconData(0xe3d3, fontFamily: 'MaterialIcons');
+
+  /// Glyph for private mode: the [masks] above, so private reads as
+  /// disguised.
+  static const IconData privateMode = masks;
 
   /// Scissors glyph matching Material's `Icons.content_cut`.
   static const IconData contentCut = IconData(
@@ -212,6 +213,14 @@ abstract final class KeyboardIcons {
   static const IconData contentPaste = IconData(
     0xe192,
     fontFamily: 'MaterialIcons',
+  );
+
+  /// Assignment glyph matching Material's `Icons.assignment`: a clipboard
+  /// page with lines, for a panel of kept texts.
+  static const IconData assignment = IconData(
+    0xe0a5,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
   );
 
   /// Pin glyph matching Material's `Icons.push_pin`.
