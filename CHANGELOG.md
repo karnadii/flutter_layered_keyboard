@@ -113,6 +113,10 @@
   press starts selecting, back leaves selecting before closing the panel,
   and the header's back button is `KeyboardPanelHeader.backIcon`. Cards
   now take the height of their text, up to five lines, in two columns.
+- The clipboard panel now follows Gboard's look: pinned and recent
+  entries under section headers, a circle on each card while selecting
+  (filled with a check on the selected ones), a toggle icon for the
+  switch, filled header buttons, and roomier cards.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
   switch, and `isPrivate` is that switch or the focused field's wish. A field
   wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its

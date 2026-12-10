@@ -225,4 +225,16 @@ abstract final class KeyboardIcons {
 
   /// Add glyph matching Material's `Icons.add`.
   static const IconData add = IconData(0xe047, fontFamily: 'MaterialIcons');
+
+  /// Toggle-on glyph matching Material's `Icons.toggle_on`.
+  static const IconData toggleOn = IconData(
+    0xe66c,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Toggle-off glyph matching Material's `Icons.toggle_off`.
+  static const IconData toggleOff = IconData(
+    0xe66b,
+    fontFamily: 'MaterialIcons',
+  );
 }

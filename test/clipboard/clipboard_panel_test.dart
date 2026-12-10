@@ -224,6 +224,8 @@ void main() {
     expect(find.byKey(const ValueKey('clipboard-panel-add')), findsOneWidget);
     expect(cardSelected(tester, 'delete me'), isTrue);
     expect(cardSelected(tester, 'keep me'), isFalse);
+    // Only the selected card's circle carries a check.
+    expect(find.byIcon(KeyboardIcons.done), findsOneWidget);
 
     // A tap in selecting mode selects; it does not insert.
     await tester.tap(find.text('keep me'));
@@ -236,6 +238,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(clipboard.entries.where((e) => e.isPinned), hasLength(2));
     expect(find.text('Select items'), findsOneWidget);
+    expect(find.byIcon(KeyboardIcons.done), findsNothing);
     expect(
       tester
           .widget<KeyboardBarButton>(
@@ -330,7 +333,14 @@ void main() {
     final env = await pumpInput(tester, clipboard: clipboard);
     await openPanel(tester, env.keyboard);
 
+    expect(find.text('Pinned'), findsOneWidget);
+    expect(find.text('Recent'), findsOneWidget);
+
+    await tester.ensureVisible(find.text('plain one'));
+    await tester.pumpAndSettle();
     await tester.longPress(find.text('plain one'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('plain two'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('plain two'));
     await tester.pumpAndSettle();
@@ -372,6 +382,10 @@ void main() {
       tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
       isTrue,
     );
+    expect(
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).icon,
+      KeyboardIcons.toggleOn,
+    );
     expect(find.byKey(const ValueKey('clipboard-panel-edit')), findsOneWidget);
 
     await tester.tap(find.byKey(switchKey));
@@ -389,6 +403,10 @@ void main() {
     expect(
       tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
       isFalse,
+    );
+    expect(
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).icon,
+      KeyboardIcons.toggleOff,
     );
     expect(find.byKey(const ValueKey('clipboard-panel-edit')), findsNothing);
 
@@ -554,6 +572,8 @@ void main() {
     await openPanel(tester, env.keyboard);
 
     expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.text(longText));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(longText));
     await tester.pumpAndSettle();
     expect(env.field.text, longText);
