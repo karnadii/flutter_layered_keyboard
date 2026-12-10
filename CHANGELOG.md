@@ -126,6 +126,8 @@
   Font shown disabled until they exist, after everything that works.
   Its items are paged sideways like Gboard's, with dots under the
   pages.
+- `KeyboardToolbar` gained `leadingItems`: buttons at the far leading
+  edge, before the tabs, where a panel's close button will be.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
   switch, and `isPrivate` is that switch or the focused field's wish. A field
   wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its

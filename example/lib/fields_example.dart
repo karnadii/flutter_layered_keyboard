@@ -106,12 +106,15 @@ class AppKeyboard extends StatelessWidget {
       panels: _panels,
       footer: footer,
       toolbar: KeyboardToolbar(
-        items: [
-          const KeyboardToolbarItem(
+        // The menu button leads, where a panel's close button will be.
+        leadingItems: const [
+          KeyboardToolbarItem(
             semanticLabel: 'Menu',
             icon: KeyboardIcons.apps,
             action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
+        ],
+        items: [
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
             icon: KeyboardIcons.assignment,

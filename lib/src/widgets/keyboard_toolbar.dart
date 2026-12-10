@@ -178,6 +178,7 @@ class KeyboardToolbar extends StatelessWidget {
   const KeyboardToolbar({
     super.key,
     this.tabs = const [],
+    this.leadingItems = const [],
     this.items = const [],
     this.height = defaultHeight,
   });
@@ -187,6 +188,13 @@ class KeyboardToolbar extends StatelessWidget {
 
   /// Layout tabs at the leading edge.
   final List<KeyboardToolbarTab> tabs;
+
+  /// Buttons before the tabs, at the far leading edge.
+  ///
+  /// For the one button that stays in the same place when a panel
+  /// replaces the toolbar, such as a menu button where the panel's
+  /// close button will be.
+  final List<KeyboardToolbarItem> leadingItems;
 
   /// Buttons at the trailing edge.
   final List<KeyboardToolbarItem> items;
@@ -205,6 +213,22 @@ class KeyboardToolbar extends StatelessWidget {
         builder: (context, _) => KeyboardBar(
           height: height,
           children: [
+            if (leadingItems.isNotEmpty)
+              Flexible(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final item in leadingItems)
+                        KeyboardToolbarButton(
+                          item: item,
+                          controller: controller,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
             Expanded(
               child: SingleChildScrollView(
                 scrollDirection: Axis.horizontal,

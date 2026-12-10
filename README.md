@@ -994,7 +994,9 @@ a `KeyboardDataStore`; and cut or copy puts nothing in the clipboard panel,
 which says so in one line while earlier entries stay usable. Recents and
 stored data from before stay as they are.
 The toolbar item is selected while private and disabled when the field, not
-the user, asked for it.
+the user, asked for it. Buttons that belong at the far left of the toolbar
+go in `leadingItems`, before the tabs, where a panel's close button will be
+when it replaces the toolbar; `items` stay at the trailing edge.
 
 The package does not save the switch. An app that wants it kept between runs
 saves `isPrivateModeOn` itself and sets it again at startup.
