@@ -130,6 +130,12 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     }
   }
 
+  void _showActions(ClipboardEntry entry) {
+    LayeredKeyboardScope.maybeOf(context)?.feedback
+        .perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.longPress));
+    setState(() => _actionText = entry.text);
+  }
+
   void _pinOrUnpin(ClipboardEntry entry) {
     final controller = _clipboardController;
     if (entry.isPinned) {
@@ -192,8 +198,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
                     key: const ValueKey('clipboard-panel-clear'),
                     label: 'Clear',
                     semanticLabel: 'Clear clipboard',
-                    enabled:
-                        !isPrivate && entries.any((entry) => !entry.isPinned),
+                    enabled: entries.any((entry) => !entry.isPinned),
                     onPressed: _clipboardController.clear,
                   ),
                 ],
@@ -207,7 +212,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      'Nothing is copied while private mode is on',
+                      'Private mode is on: copies are not kept here',
                       key: const ValueKey('clipboard-panel-private'),
                       style: TextStyle(
                         color:
@@ -318,7 +323,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           theme: theme,
           scale: scale,
           onTap: () => _insert(entry),
-          onLongPress: () => setState(() => _actionText = entry.text),
+          onLongPress: () => _showActions(entry),
           onPinOrUnpin: () => _pinOrUnpin(entry),
           onDelete: () {
             _clipboardController.remove(entry);

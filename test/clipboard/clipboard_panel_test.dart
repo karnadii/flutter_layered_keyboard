@@ -281,7 +281,7 @@ void main() {
     final line = tester.widget<Text>(
       find.byKey(const ValueKey('clipboard-panel-private')),
     );
-    expect(line.data, contains('private'));
+    expect(line.data, contains('Private'));
 
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
@@ -291,6 +291,11 @@ void main() {
     await tester.tap(find.text('before private'));
     await tester.pumpAndSettle();
     expect(env.field.text, 'before private');
+
+    // Wiping what was kept is most wanted just now.
+    await tester.tap(find.byKey(const ValueKey('clipboard-panel-clear')));
+    await tester.pumpAndSettle();
+    expect(clipboard.entries, isEmpty);
   });
 
   testWidgets('cards show at most three lines, in their own direction', (
