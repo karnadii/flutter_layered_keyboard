@@ -218,7 +218,7 @@ void main() {
       );
       Color keyColor() => (container().decoration! as BoxDecoration).color!;
 
-      expect(find.byIcon(Icons.swap_horiz), findsNothing);
+      expect(find.byIcon(KeyboardIcons.swapHoriz), findsNothing);
       expect(keyColor(), const Color(0xFFEEEEEE));
 
       final gesture = await tester.startGesture(tester.getCenter(key));
@@ -226,13 +226,13 @@ void main() {
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
 
-      expect(find.byIcon(Icons.swap_horiz), findsOneWidget);
+      expect(find.byIcon(KeyboardIcons.swapHoriz), findsOneWidget);
       expect(keyColor(), const Color(0xFF123456));
       expect(tester.getSize(key), initialSize);
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.swap_horiz), findsNothing);
+      expect(find.byIcon(KeyboardIcons.swapHoriz), findsNothing);
     });
   });
 }

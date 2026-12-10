@@ -245,6 +245,68 @@ void main() {
       expect(find.byType(SuggestionStrip), findsNothing);
     });
 
+    testWidgets('permanent ends stay while suggestions replace the middle', (
+      tester,
+    ) async {
+      final target = FakeTextTarget();
+      final provider = RecordingProvider(
+        results: const [
+          Suggestion('one'),
+          Suggestion('two'),
+          Suggestion('three'),
+          Suggestion('four'),
+        ],
+      );
+      await pumpKeyboard(
+        tester,
+        provider: provider,
+        target: target,
+        toolbar: const KeyboardToolbar(
+          leadingItems: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Menu',
+              icon: KeyboardIcons.gridView,
+              action: KeyboardAction.openPanel('menu'),
+            ),
+          ],
+          items: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Clipboard',
+              icon: KeyboardIcons.assignment,
+              action: KeyboardAction.openPanel('clipboard'),
+            ),
+          ],
+          trailingItems: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Voice input',
+              icon: KeyboardIcons.mic,
+              action: KeyboardAction.noop(),
+            ),
+          ],
+        ),
+      );
+
+      // No word yet: the middle item is there.
+      expect(suggestionButton('Clipboard'), findsOneWidget);
+
+      target.emitExternal(composing('hel'));
+      await tester.pumpAndSettle();
+
+      // The ends stay, the middle item makes room for three words
+      // divided by two dividers; the fourth word is not shown.
+      expect(suggestionButton('Menu'), findsOneWidget);
+      expect(suggestionButton('Voice input'), findsOneWidget);
+      expect(suggestionButton('Clipboard'), findsNothing);
+      expect(suggestionButton('one'), findsOneWidget);
+      expect(suggestionButton('two'), findsOneWidget);
+      expect(suggestionButton('three'), findsOneWidget);
+      expect(suggestionButton('four'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('suggestion-divider')),
+        findsNWidgets(2),
+      );
+    });
+
     testWidgets('an open panel hides the strip and keeps its toolbar', (
       tester,
     ) async {

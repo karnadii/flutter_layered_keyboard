@@ -195,6 +195,7 @@ class KeyboardToolbar extends StatelessWidget {
     this.tabs = const [],
     this.leadingItems = const [],
     this.items = const [],
+    this.trailingItems = const [],
     this.height = defaultHeight,
   });
 
@@ -208,11 +209,20 @@ class KeyboardToolbar extends StatelessWidget {
   ///
   /// For the one button that stays in the same place when a panel
   /// replaces the toolbar, such as a menu button where the panel's
-  /// close button will be.
+  /// close button will be. Kept while suggestions replace [items].
   final List<KeyboardToolbarItem> leadingItems;
 
-  /// Buttons at the trailing edge.
+  /// Buttons in the middle, between the permanent ends.
+  ///
+  /// Spread evenly across the middle when there are no [tabs], in a
+  /// trailing cluster after the tabs when there are. While suggestions
+  /// show, they make room for the first three of them.
   final List<KeyboardToolbarItem> items;
+
+  /// Buttons after [items], at the far trailing edge.
+  ///
+  /// Kept while suggestions replace [items], like [leadingItems].
+  final List<KeyboardToolbarItem> trailingItems;
 
   /// Height of the strip. It shrinks with the keyboard on narrow screens but
   /// never grows, to leave the room to the keys.
@@ -244,33 +254,82 @@ class KeyboardToolbar extends StatelessWidget {
                   ),
                 ),
               ),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [for (final tab in tabs) _tab(controller, tab)],
+            if (tabs.isNotEmpty) ...[
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [for (final tab in tabs) _tab(controller, tab)],
+                  ),
                 ),
               ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: constraints.maxWidth * (tabs.isEmpty ? 1 : 0.6),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.6,
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  // Keeps the last button, usually voice input, in view.
+                  reverse: true,
+                  child: Row(
+                    children: [
+                      for (final item in items)
+                        KeyboardToolbarButton(
+                          item: item,
+                          controller: controller,
+                        ),
+                    ],
+                  ),
+                ),
               ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                // Keeps the last button, usually voice input, in view.
-                reverse: true,
+            ] else if (items.isNotEmpty)
+              // No tabs: the middle buttons spread evenly between the
+              // permanent ends.
+              Expanded(
                 child: Row(
                   children: [
                     for (final item in items)
-                      KeyboardToolbarButton(item: item, controller: controller),
+                      Expanded(
+                        child: Center(
+                          child: KeyboardToolbarButton(
+                            item: item,
+                            controller: controller,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ),
+              )
+            else
+              const Expanded(child: SizedBox.shrink()),
+            for (final item in trailingItems)
+              KeyboardToolbarButton(item: item, controller: controller),
           ],
         ),
       ),
+    );
+  }
+
+  /// Builds the bar with [center] between the permanent ends:
+  /// [leadingItems] at the far left, [trailingItems] at the far right,
+  /// and [center] (usually the suggestion strip) in between.
+  ///
+  /// `LayeredKeyboard` uses this while suggestions show, so the ends
+  /// stay in place and only the middle items make room.
+  @internal
+  Widget withCenter({
+    required LayeredKeyboardController controller,
+    required Widget center,
+  }) {
+    return KeyboardBar(
+      height: height,
+      children: [
+        for (final item in leadingItems)
+          KeyboardToolbarButton(item: item, controller: controller),
+        Expanded(child: center),
+        for (final item in trailingItems)
+          KeyboardToolbarButton(item: item, controller: controller),
+      ],
     );
   }
 

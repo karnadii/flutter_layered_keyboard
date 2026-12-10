@@ -115,17 +115,29 @@ class AppKeyboard extends StatelessWidget {
             action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
         ],
+        // The middle buttons spread evenly between the menu button and
+        // voice input, and make room for suggestions when they appear.
         items: [
+          const KeyboardToolbarItem(
+            semanticLabel: 'Undo',
+            icon: KeyboardIcons.undo,
+            action: KeyboardAction.undo(),
+          ),
+          const KeyboardToolbarItem(
+            semanticLabel: 'Redo',
+            icon: KeyboardIcons.redo,
+            action: KeyboardAction.redo(),
+          ),
+          KeyboardToolbarItem.privateMode(details.controller),
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
             icon: KeyboardIcons.assignment,
             action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
           ),
-          KeyboardToolbarItem.privateMode(details.controller),
           const KeyboardToolbarItem(
-            semanticLabel: 'Text editing',
-            icon: KeyboardIcons.textFields,
-            action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
+            semanticLabel: 'Emoji',
+            icon: KeyboardIcons.emojiEmotions,
+            action: KeyboardAction.openPanel(EmojiPanel.defaultPanelId),
           ),
           // Desktops have no footer, so the switch goes above the keys there.
           if (switchToSystem != null && footer == null)
@@ -134,6 +146,15 @@ class AppKeyboard extends StatelessWidget {
               icon: KeyboardIcons.language,
               onPressed: switchToSystem,
             ),
+        ],
+        // Voice input is permanent at the far right, and stays through
+        // suggestions. It does nothing yet: connect a recognizer here.
+        trailingItems: const [
+          KeyboardToolbarItem(
+            semanticLabel: 'Voice input',
+            icon: KeyboardIcons.mic,
+            action: KeyboardAction.noop(),
+          ),
         ],
       ),
     );

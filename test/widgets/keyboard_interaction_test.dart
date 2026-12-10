@@ -388,7 +388,7 @@ void main() {
       await tester.pumpAndSettle();
       // Backspace has an icon and is an action key.
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byIcon(Icons.backspace_outlined).first),
+        tester.getCenter(find.byIcon(KeyboardIcons.backspace).first),
       );
       await tester.pump();
       await gesture.up();
@@ -1816,7 +1816,7 @@ void main() {
       await pumpKeyboard(tester, controller: c, theme: theme);
       await tester.pumpAndSettle();
       final gesture = await tester.startGesture(
-        tester.getCenter(find.byIcon(Icons.backspace_outlined).first),
+        tester.getCenter(find.byIcon(KeyboardIcons.backspace).first),
       );
       await tester.pump();
       await gesture.up();

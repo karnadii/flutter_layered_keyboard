@@ -69,16 +69,39 @@ class SuggestionStrip extends StatelessWidget {
           },
         ),
     ];
+    // A hairline between neighbours, as Gboard divides its words.
+    final divider = Align(
+      alignment: Alignment.center,
+      child: Container(
+        key: const ValueKey('suggestion-divider'),
+        width: metrics.scale,
+        height: metrics.buttonSize * 0.5,
+        color: (style.textColor ?? scope.theme.textColor).withValues(
+          alpha: 0.18,
+        ),
+      ),
+    );
+    final divided = <Widget>[
+      for (var i = 0; i < buttons.length; i++) ...[
+        if (i > 0) divider,
+        buttons[i],
+      ],
+    ];
     final Widget row = suggestions.length <= 3
         ? Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [for (final button in buttons) Expanded(child: button)],
+            children: [
+              for (var i = 0; i < buttons.length; i++) ...[
+                if (i > 0) divider,
+                Expanded(child: buttons[i]),
+              ],
+            ],
           )
         : SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: buttons,
+              children: divided,
             ),
           );
     return SizedBox(

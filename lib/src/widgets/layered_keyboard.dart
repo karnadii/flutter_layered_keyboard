@@ -835,10 +835,15 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final suggestions = _suggestionSession?.suggestions ?? const <Suggestion>[];
     final toolbar = widget.toolbar;
     // The strip takes the toolbar's place and its height, as Gboard does.
+    // A KeyboardToolbar keeps its permanent ends around it (a menu button
+    // first, voice input last) and shows at most three words, divided,
+    // in the middle where the other buttons were.
     final Widget? suggestionStrip = suggestions.isEmpty
         ? null
         : SuggestionStrip(
-            suggestions: suggestions,
+            suggestions: toolbar is KeyboardToolbar
+                ? suggestions.take(3).toList()
+                : suggestions,
             onSelected: _selectSuggestion,
             height: toolbar is KeyboardToolbar
                 ? toolbar.height
@@ -1016,7 +1021,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                               suggestionStrip != null)
                                             KeyedSubtree(
                                               key: _topBarKey,
-                                              child: suggestionStrip,
+                                              child: toolbar is KeyboardToolbar
+                                                  ? toolbar.withCenter(
+                                                      controller:
+                                                          widget.controller,
+                                                      center: suggestionStrip,
+                                                    )
+                                                  : suggestionStrip,
                                             )
                                           else if (widget.toolbar
                                               case final toolbar?

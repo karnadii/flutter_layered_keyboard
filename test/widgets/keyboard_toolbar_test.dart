@@ -565,6 +565,60 @@ void main() {
     );
   });
 
+  testWidgets('without tabs the middle items spread evenly between ends', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      width: 390,
+      toolbar: const KeyboardToolbar(
+        leadingItems: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.gridView,
+            fill: 1,
+            action: KeyboardAction.noop(),
+          ),
+        ],
+        items: [
+          KeyboardToolbarItem(
+            semanticLabel: 'One',
+            icon: KeyboardIcons.undo,
+            action: KeyboardAction.undo(),
+          ),
+          KeyboardToolbarItem(
+            semanticLabel: 'Two',
+            icon: KeyboardIcons.redo,
+            action: KeyboardAction.redo(),
+          ),
+          KeyboardToolbarItem(
+            semanticLabel: 'Three',
+            icon: KeyboardIcons.mic,
+            action: KeyboardAction.noop(),
+          ),
+        ],
+        trailingItems: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Mic',
+            icon: KeyboardIcons.mic,
+            action: KeyboardAction.noop(),
+          ),
+        ],
+      ),
+    );
+
+    double centerX(String label) => tester.getCenter(button(label)).dx;
+    expect(centerX('Menu'), lessThan(centerX('One')));
+    expect(centerX('One'), lessThan(centerX('Two')));
+    expect(centerX('Two'), lessThan(centerX('Three')));
+    expect(centerX('Three'), lessThan(centerX('Mic')));
+    // The middle three are evenly spaced.
+    expect(
+      centerX('Two') - centerX('One'),
+      closeTo(centerX('Three') - centerX('Two'), 1),
+    );
+  });
+
   testWidgets('the toolbar takes no height when absent', (tester) async {
     await pump(tester);
     final plain = keyboardHeight(tester);
