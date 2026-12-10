@@ -865,6 +865,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
   }
 
+  /// What the keycap showed in the last build.
+  KeyBinding? _paintedKey;
+  KeyboardTheme? _paintedTheme;
+
   /// The keycap with everything on it.
   Widget _buildKeycap(
     LayeredKeyboardScope scope, {
@@ -879,7 +883,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final releaseDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : Duration(milliseconds: scope.enableKeyPressAnimation ? 140 : 75);
-    final containerDuration = isPressed ? Duration.zero : releaseDuration;
+    // Another layer or keymap can put another key in this place. Easing from
+    // the colors of the old one would look like a press of the new one.
+    final isSameKey =
+        _paintedKey == null ||
+        (_paintedKey == widget.definition && _paintedTheme == _effectiveTheme);
+    _paintedKey = widget.definition;
+    _paintedTheme = _effectiveTheme;
+    final containerDuration = isPressed || !isSameKey
+        ? Duration.zero
+        : releaseDuration;
 
     Widget keyContent = Padding(
       padding: EdgeInsets.only(
@@ -1120,6 +1133,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                       return Padding(
                         padding: keycapMargin,
                         child: KeyMotion(
+                          definition: widget.definition,
                           isEnabled: isMoving,
                           isPressed: isPressed,
                           slide: slideProgress,
