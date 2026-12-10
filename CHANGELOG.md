@@ -43,6 +43,12 @@
   turn passed at once (one event, not one per detent), and `isObscured` says
   whether the field hides its text. Custom feedback that counted detents now
   reads `count` instead.
+- `KeyboardIcons` are now Material Symbols in the rounded style, from
+  the new `material_symbols_icons` runtime dependency, instead of the
+  Material Icons font glyphs declared directly. The names are unchanged;
+  `Symbols` is re-exported for the outlined and sharp styles and the
+  fill/weight axes. Apps no longer need `uses-material-design` for the
+  built-in icons.
 - `EmojiPanel`'s kaomoji are now categories: the `kaomoji:` parameter
   of `EmojiPanel` and `EmojiPanel.panels` is renamed `kaomojiCategories`
   and takes `List<EmojiCategory>` (`EmojiCatalog.defaultKaomojiCategories`,

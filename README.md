@@ -69,13 +69,11 @@ Add the package:
 flutter pub add flutter_layered_keyboard:^0.5.0-dev.1
 ```
 
-Requires Flutter 3.47 or later. The built-in icons use the Material icon font,
-so your `pubspec.yaml` also needs:
-
-```yaml
-flutter:
-  uses-material-design: true
-```
+Requires Flutter 3.47 or later. The built-in icons are Material Symbols in
+the rounded style, from the `material_symbols_icons` package this package
+depends on; its fonts bundle with the package, so there is nothing extra
+to declare. `Symbols` is re-exported for the outlined and sharp styles
+and the fill, weight, grade and optical-size axes.
 
 ## Quick start
 

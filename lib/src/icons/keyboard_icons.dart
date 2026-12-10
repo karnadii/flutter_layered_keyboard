@@ -1,328 +1,200 @@
 import 'package:flutter/widgets.dart';
+import 'package:material_symbols_icons/symbols.dart';
 
-/// Material icon constants declared directly so the library does not depend
-/// on `package:material_ui` or deprecated `package:flutter/material.dart`.
+/// The keyboard's glyphs, in Material Symbols' rounded style, from
+/// `package:material_symbols_icons`.
+///
+/// The names match the symbols they show; for the outlined or sharp
+/// styles, or the fill/weight axes, use `Symbols` from that package
+/// directly (re-exported by the main library).
 abstract final class KeyboardIcons {
-  /// Backspace outline glyph matching Material's `Icons.backspace_outlined`.
-  static const IconData backspace = IconData(
-    0xeeb5,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Backspace outline glyph matching Material Symbols' `Symbols.backspace_rounded`.
+  static const IconData backspace = Symbols.backspace_rounded;
 
-  /// Return/Enter glyph matching Material's `Icons.keyboard_return`.
-  static const IconData enter = IconData(0xe35a, fontFamily: 'MaterialIcons');
+  /// Return/Enter glyph matching Material Symbols' `Symbols.keyboard_return_rounded`.
+  static const IconData enter = Symbols.keyboard_return_rounded;
 
-  /// Search glyph matching Material's `Icons.search`.
-  static const IconData search = IconData(0xe567, fontFamily: 'MaterialIcons');
+  /// Search glyph matching Material Symbols' `Symbols.search_rounded`.
+  static const IconData search = Symbols.search_rounded;
 
-  /// Send glyph matching Material's `Icons.send`.
-  static const IconData send = IconData(
-    0xe571,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Send glyph matching Material Symbols' `Symbols.send_rounded`.
+  static const IconData send = Symbols.send_rounded;
 
-  /// Done checkmark glyph matching Material's `Icons.done`.
-  static const IconData done = IconData(0xe1f6, fontFamily: 'MaterialIcons');
+  /// Done checkmark glyph matching Material Symbols' `Symbols.done_rounded`.
+  static const IconData done = Symbols.done_rounded;
 
-  /// Go forward arrow glyph matching Material's `Icons.arrow_forward`.
-  static const IconData go = IconData(
-    0xe09b,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Go forward arrow glyph matching Material Symbols' `Symbols.arrow_forward_rounded`.
+  static const IconData go = Symbols.arrow_forward_rounded;
 
-  /// Next field arrow glyph matching Material's `Icons.arrow_forward`.
+  /// Next field arrow glyph matching Material Symbols' `Symbols.arrow_forward_rounded`.
   static const IconData next = go;
 
-  /// Drag handle / equals glyph matching Material's `Icons.drag_handle`.
-  static const IconData dragHandle = IconData(
-    0xe206,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Drag handle / equals glyph matching Material Symbols' `Symbols.drag_handle_rounded`.
+  static const IconData dragHandle = Symbols.drag_handle_rounded;
 
-  /// Horizontal swap glyph matching Material's `Icons.swap_horiz`.
-  static const IconData swapHoriz = IconData(
-    0xe625,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Horizontal swap glyph matching Material Symbols' `Symbols.swap_horiz_rounded`.
+  static const IconData swapHoriz = Symbols.swap_horiz_rounded;
 
-  /// Downward chevron matching Material's `Icons.keyboard_arrow_down`, with
+  /// Downward chevron matching Material Symbols' `Symbols.keyboard_arrow_down_rounded`, with
   /// which Android closes its keyboard.
-  static const IconData arrowDown = IconData(
-    0xe353,
-    fontFamily: 'MaterialIcons',
-  );
+  static const IconData arrowDown = Symbols.keyboard_arrow_down_rounded;
 
-  /// Keyboard hide glyph matching Material's `Icons.keyboard_hide_outlined`.
-  static const IconData hideKeyboard = IconData(
-    0xf143,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Keyboard hide glyph matching Material Symbols' `Symbols.keyboard_hide_rounded`.
+  static const IconData hideKeyboard = Symbols.keyboard_hide_rounded;
 
-  /// Globe / language glyph matching Material's `Icons.language`.
-  static const IconData language = IconData(
-    0xe366,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Globe / language glyph matching Material Symbols' `Symbols.language_rounded`.
+  static const IconData language = Symbols.language_rounded;
 
-  /// Chevron left glyph matching Material's `Icons.chevron_left`.
-  static const IconData chevronLeft = IconData(
-    0xe15e,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Chevron left glyph matching Material Symbols' `Symbols.chevron_left_rounded`.
+  static const IconData chevronLeft = Symbols.chevron_left_rounded;
 
-  /// Chevron right glyph matching Material's `Icons.chevron_right`.
-  static const IconData chevronRight = IconData(
-    0xe15f,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Chevron right glyph matching Material Symbols' `Symbols.chevron_right_rounded`.
+  static const IconData chevronRight = Symbols.chevron_right_rounded;
 
-  /// Chevron up glyph matching Material's `Icons.keyboard_arrow_up`.
-  static const IconData chevronUp = IconData(
-    0xe356,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Chevron up glyph matching Material Symbols' `Symbols.keyboard_arrow_up_rounded`.
+  static const IconData chevronUp = Symbols.keyboard_arrow_up_rounded;
 
   /// Chevron down, the glyph of [arrowDown] under this name.
   static const IconData chevronDown = arrowDown;
 
-  /// First page glyph matching Material's `Icons.first_page`.
-  static const IconData firstPage = IconData(
-    0xe28b,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// First page glyph matching Material Symbols' `Symbols.first_page_rounded`.
+  static const IconData firstPage = Symbols.first_page_rounded;
 
-  /// Last page glyph matching Material's `Icons.last_page`.
-  static const IconData lastPage = IconData(
-    0xe36b,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Last page glyph matching Material Symbols' `Symbols.last_page_rounded`.
+  static const IconData lastPage = Symbols.last_page_rounded;
 
-  /// Text fields glyph matching Material's `Icons.text_fields`: a T over
+  /// Text fields glyph matching Material Symbols' `Symbols.text_fields_rounded`: a T over
   /// editing lines, for a panel that edits text.
-  static const IconData textFields = IconData(
-    0xe649,
-    fontFamily: 'MaterialIcons',
-  );
+  static const IconData textFields = Symbols.text_fields_rounded;
 
-  /// Undo glyph matching Material's `Icons.undo`.
-  static const IconData undo = IconData(
-    0xe68c,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Undo glyph matching Material Symbols' `Symbols.undo_rounded`.
+  static const IconData undo = Symbols.undo_rounded;
 
-  /// Redo glyph matching Material's `Icons.redo`.
-  static const IconData redo = IconData(
-    0xe512,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Redo glyph matching Material Symbols' `Symbols.redo_rounded`.
+  static const IconData redo = Symbols.redo_rounded;
 
-  /// Microphone glyph matching Material's `Icons.mic_none`.
-  static const IconData mic = IconData(0xe3e4, fontFamily: 'MaterialIcons');
+  /// Microphone glyph matching Material Symbols' `Symbols.mic_rounded`.
+  static const IconData mic = Symbols.mic_rounded;
 
-  /// Calculator glyph matching Material's `Icons.calculate_outlined`.
-  static const IconData calculator = IconData(
-    0xef10,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Calculator glyph matching Material Symbols' `Symbols.calculate_rounded`.
+  static const IconData calculator = Symbols.calculate_rounded;
 
-  /// Upward arrow glyph matching Material's `Icons.arrow_upward`.
-  static const IconData arrowUp = IconData(0xe0a0, fontFamily: 'MaterialIcons');
+  /// Upward arrow glyph matching Material Symbols' `Symbols.arrow_upward_rounded`.
+  static const IconData arrowUp = Symbols.arrow_upward_rounded;
 
-  /// Space bar glyph matching Material's `Icons.space_bar`.
-  static const IconData spaceBar = IconData(
-    0xe5d9,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Space bar glyph matching Material Symbols' `Symbols.space_bar_rounded`.
+  static const IconData spaceBar = Symbols.space_bar_rounded;
 
-  /// Back arrow glyph matching Material's `Icons.arrow_back`.
-  static const IconData arrowBack = IconData(
-    0xe092,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  /// Back arrow glyph matching Material Symbols' `Symbols.arrow_back_rounded`.
+  static const IconData arrowBack = Symbols.arrow_back_rounded;
 
-  /// Close glyph matching Material's `Icons.close`.
-  static const IconData close = IconData(0xe16a, fontFamily: 'MaterialIcons');
+  /// Close glyph matching Material Symbols' `Symbols.close_rounded`.
+  static const IconData close = Symbols.close_rounded;
 
-  /// Clock glyph matching Material's `Icons.schedule`, used for recent emojis.
-  static const IconData schedule = IconData(
-    0xe556,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Clock glyph matching Material Symbols' `Symbols.schedule_rounded`, used for recent emojis.
+  static const IconData schedule = Symbols.schedule_rounded;
 
-  /// Smiley glyph matching Material's `Icons.emoji_emotions`.
-  static const IconData emojiEmotions = IconData(
-    0xe22b,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Smiley glyph matching Material Symbols' `Symbols.emoji_emotions_rounded`.
+  static const IconData emojiEmotions = Symbols.emoji_emotions_rounded;
 
-  /// People glyph matching Material's `Icons.emoji_people`.
-  static const IconData emojiPeople = IconData(
-    0xe231,
-    fontFamily: 'MaterialIcons',
-  );
+  /// People glyph matching Material Symbols' `Symbols.emoji_people_rounded`.
+  static const IconData emojiPeople = Symbols.emoji_people_rounded;
 
-  /// Nature glyph matching Material's `Icons.emoji_nature`.
-  static const IconData emojiNature = IconData(
-    0xe22f,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Nature glyph matching Material Symbols' `Symbols.emoji_nature_rounded`.
+  static const IconData emojiNature = Symbols.emoji_nature_rounded;
 
-  /// Food and drink glyph matching Material's `Icons.emoji_food_beverage`.
-  static const IconData emojiFoodBeverage = IconData(
-    0xe22e,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Food and drink glyph matching Material Symbols' `Symbols.emoji_food_beverage_rounded`.
+  static const IconData emojiFoodBeverage = Symbols.emoji_food_beverage_rounded;
 
-  /// Travel and places glyph matching Material's `Icons.emoji_transportation`.
-  static const IconData emojiTransportation = IconData(
-    0xe233,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Travel and places glyph matching Material Symbols' `Symbols.emoji_transportation_rounded`.
+  static const IconData emojiTransportation =
+      Symbols.emoji_transportation_rounded;
 
-  /// Activities glyph matching Material's `Icons.emoji_events`.
-  static const IconData emojiEvents = IconData(
-    0xe22c,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Activities glyph matching Material Symbols' `Symbols.emoji_events_rounded`.
+  static const IconData emojiEvents = Symbols.emoji_events_rounded;
 
-  /// Objects glyph matching Material's `Icons.emoji_objects`.
-  static const IconData emojiObjects = IconData(
-    0xe230,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Objects glyph matching Material Symbols' `Symbols.emoji_objects_rounded`.
+  static const IconData emojiObjects = Symbols.emoji_objects_rounded;
 
-  /// Symbols glyph matching Material's `Icons.emoji_symbols`.
-  static const IconData emojiSymbols = IconData(
-    0xe232,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Symbols glyph matching Material Symbols' `Symbols.emoji_symbols_rounded`.
+  static const IconData emojiSymbols = Symbols.emoji_symbols_rounded;
 
-  /// Flags glyph matching Material's `Icons.emoji_flags`.
-  static const IconData emojiFlags = IconData(
-    0xe22d,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Flags glyph matching Material Symbols' `Symbols.emoji_flags_rounded`.
+  static const IconData emojiFlags = Symbols.emoji_flags_rounded;
 
-  /// Outlined smiley glyph matching Material's `Icons.sentiment_satisfied_alt`.
-  static const IconData sentimentSatisfied = IconData(
-    0xe57b,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Outlined smiley glyph matching Material Symbols' `Symbols.sentiment_satisfied_rounded`.
+  static const IconData sentimentSatisfied =
+      Symbols.sentiment_satisfied_rounded;
 
-  /// Masks glyph matching Material's `Icons.masks`: a pair of theater
+  /// Masks glyph matching Material Symbols' `Symbols.masks_rounded`: a pair of theater
   /// masks, like a domino mask.
-  static const IconData masks = IconData(0xe3d3, fontFamily: 'MaterialIcons');
+  static const IconData masks = Symbols.masks_rounded;
 
   /// Glyph for private mode: the [masks] above, so private reads as
   /// disguised.
   static const IconData privateMode = masks;
 
-  /// Scissors glyph matching Material's `Icons.content_cut`.
-  static const IconData contentCut = IconData(
-    0xe191,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Scissors glyph matching Material Symbols' `Symbols.content_cut_rounded`.
+  static const IconData contentCut = Symbols.content_cut_rounded;
 
-  /// Two pages glyph matching Material's `Icons.content_copy`.
-  static const IconData contentCopy = IconData(
-    0xe190,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Two pages glyph matching Material Symbols' `Symbols.content_copy_rounded`.
+  static const IconData contentCopy = Symbols.content_copy_rounded;
 
-  /// Clipboard glyph matching Material's `Icons.content_paste`.
-  static const IconData contentPaste = IconData(
-    0xe192,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Clipboard glyph matching Material Symbols' `Symbols.content_paste_rounded`.
+  static const IconData contentPaste = Symbols.content_paste_rounded;
 
-  /// Assignment glyph matching Material's `Icons.assignment`: a clipboard
+  /// Assignment glyph matching Material Symbols' `Symbols.assignment_rounded`: a clipboard
   /// page with lines, for a panel of kept texts.
-  static const IconData assignment = IconData(
-    0xe0a5,
-    fontFamily: 'MaterialIcons',
-    matchTextDirection: true,
-  );
+  static const IconData assignment = Symbols.assignment_rounded;
 
-  /// Pin glyph matching Material's `Icons.push_pin`.
-  static const IconData pushPin = IconData(0xe4f4, fontFamily: 'MaterialIcons');
+  /// Pin glyph matching Material Symbols' `Symbols.push_pin_rounded`.
+  static const IconData pushPin = Symbols.push_pin_rounded;
 
-  /// Edit glyph matching Material's `Icons.edit`.
-  static const IconData edit = IconData(0xe21a, fontFamily: 'MaterialIcons');
+  /// Edit glyph matching Material Symbols' `Symbols.edit_rounded`.
+  static const IconData edit = Symbols.edit_rounded;
 
-  /// Delete glyph matching Material's `Icons.delete`.
-  static const IconData delete = IconData(0xe1b9, fontFamily: 'MaterialIcons');
+  /// Delete glyph matching Material Symbols' `Symbols.delete_rounded`.
+  static const IconData delete = Symbols.delete_rounded;
 
-  /// Add glyph matching Material's `Icons.add`.
-  static const IconData add = IconData(0xe047, fontFamily: 'MaterialIcons');
+  /// Add glyph matching Material Symbols' `Symbols.add_rounded`.
+  static const IconData add = Symbols.add_rounded;
 
-  /// Toggle-on glyph matching Material's `Icons.toggle_on`.
-  static const IconData toggleOn = IconData(
-    0xe66c,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Toggle-on glyph matching Material Symbols' `Symbols.toggle_on_rounded`.
+  static const IconData toggleOn = Symbols.toggle_on_rounded;
 
-  /// Toggle-off glyph matching Material's `Icons.toggle_off`.
-  static const IconData toggleOff = IconData(
-    0xe66b,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Toggle-off glyph matching Material Symbols' `Symbols.toggle_off_rounded`.
+  static const IconData toggleOff = Symbols.toggle_off_rounded;
 
-  /// Favorite glyph matching Material's `Icons.favorite`: a heart.
-  static const IconData favorite = IconData(
-    0xe25b,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Favorite glyph matching Material Symbols' `Symbols.favorite_rounded`: a heart.
+  static const IconData favorite = Symbols.favorite_rounded;
 
-  /// Apps glyph matching Material's `Icons.apps`: four squares, for a
+  /// Apps glyph matching Material Symbols' `Symbols.apps_rounded`: four squares, for a
   /// menu of panels.
-  static const IconData apps = IconData(0xe08f, fontFamily: 'MaterialIcons');
+  static const IconData apps = Symbols.apps_rounded;
 
-  /// Grid-view glyph matching Material's `Icons.grid_view`: four filled
+  /// Grid-view glyph matching Material Symbols' `Symbols.grid_view_rounded`: four filled
   /// rounded squares, for a menu of panels.
-  static const IconData gridView = IconData(
-    0xe2ea,
-    fontFamily: 'MaterialIcons',
-  );
+  static const IconData gridView = Symbols.grid_view_rounded;
 
-  /// Stay-current-portrait glyph matching Material's
-  /// `Icons.stay_current_portrait`: a phone outline, for one-handed use.
-  static const IconData stayCurrentPortrait = IconData(
-    0xe602,
-    fontFamily: 'MaterialIcons',
-  );
+  /// Stay-current-portrait glyph matching Material Symbols'
+  /// `Symbols.stay_current_portrait_rounded`: a phone outline, for one-handed use.
+  static const IconData stayCurrentPortrait =
+      Symbols.stay_current_portrait_rounded;
 
-  /// Crop-free glyph matching Material's `Icons.crop_free`: corner
+  /// Crop-free glyph matching Material Symbols' `Symbols.crop_free_rounded`: corner
   /// brackets, for resizing.
-  static const IconData cropFree = IconData(
-    0xe1a9,
-    fontFamily: 'MaterialIcons',
-  );
+  static const IconData cropFree = Symbols.crop_free_rounded;
 
-  /// Picture-in-picture glyph matching Material's
-  /// `Icons.picture_in_picture_alt`: a window in a window, for a
+  /// Picture-in-picture glyph matching Material Symbols'
+  /// `Symbols.picture_in_picture_alt_rounded`: a window in a window, for a
   /// floating keyboard.
-  static const IconData pictureInPictureAlt = IconData(
-    0xe4c2,
-    fontFamily: 'MaterialIcons',
-  );
+  static const IconData pictureInPictureAlt =
+      Symbols.picture_in_picture_alt_rounded;
 
-  /// Palette glyph matching Material's `Icons.palette`, for themes.
-  static const IconData palette = IconData(0xe46b, fontFamily: 'MaterialIcons');
+  /// Palette glyph matching Material Symbols' `Symbols.palette_rounded`, for themes.
+  static const IconData palette = Symbols.palette_rounded;
 
-  /// Font-download glyph matching Material's `Icons.font_download`: a
+  /// Font-download glyph matching Material Symbols' `Symbols.font_download_rounded`: a
   /// letter being fetched, for the keyboard's font.
-  static const IconData fontDownload = IconData(
-    0xe2a8,
-    fontFamily: 'MaterialIcons',
-  );
+  static const IconData fontDownload = Symbols.font_download_rounded;
 }
