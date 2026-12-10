@@ -116,7 +116,8 @@
   key surfaces where. A hint whose corner is
   cut moves to the other one. `UsEnKeymap.withPointingStick` uses it for a
   ThinkPad-style stick between G, H, V and B, or between F, G, C and V with
-  `PointingStickPlacement.fgcv`, in a configurable size.
+  `PointingStickPlacement.fgcv`, or on the edge of G and V with
+  `PointingStickPlacement.gv`, in a configurable size.
 - **Radial menu.** `RadialMenuSensor` opens an arc of `RadialMenuItem`s
   on a flick, drag or hold, and lifting on the highlighted item runs its action
   through the controller like a key tap, so character, layer, panel and custom
@@ -124,7 +125,9 @@
   clamps to stay on screen, and highlights by angle once the finger is past a
   dead zone. The keys dim while it is open and the dim is released when the
   region is removed or the keyboard is disposed. It respects reduced motion and
-  text scaling, and every item is a screen-reader custom action.
+  text scaling, and every item is a screen-reader custom action. Its button fits
+  between keys and in a key's place, with an `icon` or a `label` on the sensor or
+  on a layer's binding.
 - **Suggestion strip.** A provider interface, `SuggestionProvider`, supplies
   candidates for the word being typed, as a `SuggestionQuery` with the word,
   the text before the cursor and the locale, and learns the words the user

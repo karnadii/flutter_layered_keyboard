@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/popup/radial_menu_geometry.dart';
+import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -463,6 +464,86 @@ void main() {
         geometry.highlightedIndex(const Offset(200, 380), deadZone: 16),
         -1,
       );
+    });
+  });
+
+  group('radial menu button', () {
+    RadialMenuButtonPainter button(WidgetTester tester) => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((paint) => paint.painter)
+        .whereType<RadialMenuButtonPainter>()
+        .single;
+
+    testWidgets('shows the icon and label of the sensor', (tester) async {
+      await _pump(
+        tester,
+        region: const Control(
+          RadialMenuSensor(icon: KeyboardIcons.search, label: 'Edit'),
+          RadialMenuBinding(_items),
+        ),
+      );
+
+      expect(button(tester).glyph, (icon: KeyboardIcons.search, label: 'Edit'));
+      expect(button(tester).style, RadialMenuButtonStyle.fan);
+    });
+
+    testWidgets('a binding shows its own label instead', (tester) async {
+      await _pump(
+        tester,
+        region: const Control(
+          RadialMenuSensor(icon: KeyboardIcons.search),
+          RadialMenuBinding(_items, label: 'Fn'),
+        ),
+      );
+
+      expect(button(tester).glyph, (icon: null, label: 'Fn'));
+    });
+
+    testWidgets('opens between two keys and as a key', (tester) async {
+      final places = {
+        RadialMenuButtonStyle.round: UsEnKeymap.defaultKeymap
+            .withFloatingRegion(
+              const FloatingRegion(_pad, between: [KeyId('g'), KeyId('v')]),
+              const RadialMenuSensor(),
+              binding: const RadialMenuBinding(_items),
+            ),
+        RadialMenuButtonStyle.key: KeyboardKeymap(
+          name: 'key',
+          defaultLayerName: 'default',
+          sensors: const {_pad: RadialMenuSensor()},
+          layers: {
+            'default': KeyboardLayer.rows(
+              'default',
+              [
+                [
+                  KeyBinding.char('x'),
+                  const RowRegion(_pad),
+                  KeyBinding.char('y'),
+                ],
+              ],
+              sensorBindings: const {_pad: RadialMenuBinding(_items)},
+            ),
+          },
+        ),
+      };
+      for (final MapEntry(key: style, value: keymap) in places.entries) {
+        final harness = await pumpKeymap(tester, keymap);
+        expect(button(tester).style, style);
+
+        final gesture = await tester.startGesture(regionCenter(tester, _pad));
+        await gesture.moveBy(const Offset(0, -50));
+        await tester.pump();
+        expect(find.byKey(_menuKey), findsOneWidget);
+        await gesture.up();
+        await tester.pumpAndSettle();
+
+        expect(
+          harness.events
+              .where((event) => event.type == LayeredKeyboardEventType.keyTap)
+              .map((event) => event.character),
+          ['b'],
+        );
+      }
     });
   });
 }

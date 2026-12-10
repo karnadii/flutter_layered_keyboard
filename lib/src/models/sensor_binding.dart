@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
+import 'package:flutter/widgets.dart' show IconData;
 
 import '../devices/emulated_gamepad.dart';
 import '../devices/engines/hat_switch_composer.dart';
@@ -473,13 +474,19 @@ final class AxisMotionBinding extends MotionBinding {
 /// A layer replaces the whole menu. A menu that is open keeps its items.
 final class RadialMenuBinding extends SensorBinding {
   /// Creates a menu with [items], from one to [maxItems] in arc order.
-  const RadialMenuBinding(this.items);
+  ///
+  /// [icon] and [label] are drawn on the resting button, the icon when both are
+  /// given. Without either, the button shows what the sensor says.
+  const RadialMenuBinding(this.items, {super.label, this.icon});
 
   /// The most items one radial menu holds.
   static const int maxItems = 8;
 
   /// The choices of the menu, in arc order.
   final List<RadialMenuItem> items;
+
+  /// An icon on the resting button, drawn in place of [label].
+  final IconData? icon;
 
   @override
   Iterable<KeyboardAction> get actions => [
@@ -500,10 +507,14 @@ final class RadialMenuBinding extends SensorBinding {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RadialMenuBinding && listEquals(other.items, items);
+      other is RadialMenuBinding &&
+          listEquals(other.items, items) &&
+          other.label == label &&
+          other.icon == icon;
 
   @override
-  int get hashCode => Object.hash(RadialMenuBinding, Object.hashAll(items));
+  int get hashCode =>
+      Object.hash(RadialMenuBinding, Object.hashAll(items), label, icon);
 
   @override
   String toString() => 'RadialMenuBinding($items)';

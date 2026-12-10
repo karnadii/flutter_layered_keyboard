@@ -17,3 +17,5 @@ flutter run
 | Touchpad       | Touchpad gestures, presets and modes                                |
 | Pointing stick | A pointing stick that moves the emulated mouse                      |
 | Knobs          | A rotary encoder, knobs and sliders, bound per layer                |
+| Radial menu    | Editing actions in a menu between the letters or as a key           |
+| PC typing      | Text typed in the app, on a simulated PC or on both                 |

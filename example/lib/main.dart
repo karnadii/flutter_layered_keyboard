@@ -4,10 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fields_example.dart';
 import 'gamepad_example.dart';
+import 'host_typing_example.dart';
 import 'in_memory_suggestion_provider.dart';
 import 'knobs_example.dart';
 import 'math_example.dart';
 import 'pointing_stick_example.dart';
+import 'radial_menu_example.dart';
 import 'scroll_strip_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
@@ -145,6 +147,16 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       label: 'Knobs',
       icon: Icons.tune,
       builder: (_) => const KnobsExample(),
+    ),
+    _ShowcasePage(
+      label: 'Radial menu',
+      icon: Icons.donut_large,
+      builder: (_) => const RadialMenuExample(),
+    ),
+    _ShowcasePage(
+      label: 'PC typing',
+      icon: Icons.computer,
+      builder: (_) => const HostTypingExample(),
     ),
   ];
 
@@ -569,6 +581,7 @@ class _TypingTabState extends State<_TypingTab> {
                       ('Off', null),
                       ('G H V B', PointingStickPlacement.ghvb),
                       ('F G C V', PointingStickPlacement.fgcv),
+                      ('G V', PointingStickPlacement.gv),
                     ])
                       ChoiceChip(
                         label: Text(label),

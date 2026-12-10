@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
-import 'package:flutter/painting.dart' show Axis;
+import 'package:flutter/widgets.dart' show Axis, IconData;
 
 import '../devices/engines/hat_switch_composer.dart';
 import '../devices/engines/pointing_stick_transfer.dart';
@@ -878,6 +878,10 @@ final class SliderSensor extends ValueSensor {
 /// or with nothing highlighted cancels. While the menu is open the keyboard
 /// dims, and the menu draws above the keys without taking touches.
 ///
+/// The button shows an [icon] or a [label], or else three dots. Between keys it
+/// is a round button, in a key's place it looks like the keys beside it, and a
+/// large region fans out a dot for each item.
+///
 /// Distances are in logical pixels and are multiplied by the keyboard's scale
 /// factor. A screen reader can trigger every item through custom actions, and
 /// the sensor takes no focus.
@@ -888,6 +892,8 @@ final class RadialMenuSensor extends KeyboardSensor {
     this.radius = 96,
     this.deadZone = 16,
     this.openThreshold = 12,
+    this.icon,
+    this.label,
     super.semanticLabel,
   });
 
@@ -903,6 +909,14 @@ final class RadialMenuSensor extends KeyboardSensor {
 
   /// How far the finger must move to open the menu, before scaling.
   final double openThreshold;
+
+  /// An icon on the resting button, drawn in place of [label].
+  ///
+  /// A layer's binding can show another one with [RadialMenuBinding.icon].
+  final IconData? icon;
+
+  @override
+  final String? label;
 
   @override
   String get defaultSemanticLabel => 'Radial menu';
@@ -944,5 +958,7 @@ final class RadialMenuSensor extends KeyboardSensor {
     'radius': radius,
     'deadZone': deadZone,
     'openThreshold': openThreshold,
+    'icon': icon,
+    'label': label,
   };
 }
