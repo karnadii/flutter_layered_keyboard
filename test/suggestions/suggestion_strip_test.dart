@@ -1,12 +1,42 @@
 import 'dart:async';
 
-import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../input/fake_text_target.dart';
 
+class _RecordingFeedback implements KeyboardFeedback {
+  final List<KeyboardFeedbackType> types = [];
+
+  @override
+  void perform(KeyboardFeedbackType type, {KeyBinding? key}) => types.add(type);
+}
+
 void main() {
+  testWidgets('picking a suggestion answers like a key', (tester) async {
+    final feedback = _RecordingFeedback();
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LayeredKeyboard(
+          controller: controller,
+          feedback: feedback,
+          toolbar: SuggestionStrip(
+            suggestions: const [Suggestion('hello')],
+            onSelected: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('hello'));
+    await tester.pumpAndSettle();
+    expect(feedback.types, [KeyboardFeedbackType.press]);
+  });
+
   Future<LayeredKeyboardController> pumpKeyboard(
     WidgetTester tester, {
     required SuggestionProvider provider,

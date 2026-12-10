@@ -18,6 +18,11 @@ final class TriggerEngine extends SensorEngine {
   });
 
   double _value = 0;
+
+  /// How far the trigger has to come back before its end counts again.
+  static const double _endReturn = 0.95;
+
+  bool _isAtEnd = false;
   bool _isPastThreshold = false;
   EmulationTimer? _resetTimer;
   int? _primaryPointer;
@@ -59,9 +64,19 @@ final class TriggerEngine extends SensorEngine {
     _value = value;
     _applyValue();
     _updatePress();
-    if (_value == 1 && sensor.pressKey == null) {
-      environment.feedback.perform(KeyboardFeedbackType.limit);
-    }
+    _updateEnd();
+  }
+
+  /// Reports the end of the travel once, until the trigger has clearly left it.
+  ///
+  /// A thumb trembles at the end, which must not buzz.
+  void _updateEnd() {
+    if (_value < _endReturn) _isAtEnd = false;
+    if (_isAtEnd || _value < 1) return;
+    _isAtEnd = true;
+    // The key under the trigger answers instead.
+    if (_sensor.pressKey != null) return;
+    environment.feedback.perform(KeyboardFeedbackType.limit);
   }
 
   void _applyValue() {
@@ -117,6 +132,7 @@ final class TriggerEngine extends SensorEngine {
   /// Lets the trigger go, with its key up.
   void _releaseTrigger() {
     _isPastThreshold = false;
+    _isAtEnd = false;
     if (!_sensor.isSelfCentering || _value == 0) return;
     _value = 0;
     _applyValue();
@@ -140,6 +156,7 @@ final class TriggerEngine extends SensorEngine {
   void onSequenceEnd() {
     press.cancel();
     _isPastThreshold = false;
+    _isAtEnd = false;
     _primaryPointer = null;
     // Contacts are still held when the keyboard goes away. A normal end has
     // none left, and a trigger that does not self-centre keeps its value.

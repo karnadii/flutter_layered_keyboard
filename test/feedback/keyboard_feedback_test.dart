@@ -54,6 +54,33 @@ void main() {
       );
     });
 
+    test('leaves out detents that follow too fast', () async {
+      var now = Duration.zero;
+      KeyboardHapticFeedback.debugClock = () => now;
+      addTearDown(() => KeyboardHapticFeedback.debugClock = null);
+      void detentAt(int milliseconds) {
+        now = Duration(hours: 1, milliseconds: milliseconds);
+        haptics.perform(KeyboardFeedbackType.wheelDetent);
+      }
+
+      final calls = await recordHaptics(() {
+        detentAt(0);
+        detentAt(0);
+        detentAt(16);
+        detentAt(31);
+        // Keys are never left out.
+        haptics.perform(KeyboardFeedbackType.press, key: _a);
+        haptics.perform(KeyboardFeedbackType.press, key: _a);
+      });
+      const vibrate = 'HapticFeedback.vibrate:HapticFeedbackType';
+      expect(calls, [
+        '$vibrate.selectionClick',
+        '$vibrate.selectionClick',
+        '$vibrate.lightImpact',
+        '$vibrate.lightImpact',
+      ]);
+    });
+
     test('presses modifiers harder and softens a held backspace', () {
       expect(
         haptics.hapticFor(KeyboardFeedbackType.press, key: _shift),

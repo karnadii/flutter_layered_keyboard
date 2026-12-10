@@ -210,6 +210,28 @@ void main() {
       await tester.pumpAndSettle();
     });
 
+    testWidgets('a thumb that trembles at the end reports it once', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const Control(TriggerSensor(), MotionBinding.leftTrigger()),
+      );
+      final rect = tester.getRect(regionBox(_id));
+      final gesture = await tester.startGesture(rect.center);
+      for (var i = 0; i < 4; i++) {
+        await gesture.moveTo(rect.topCenter - const Offset(0, 1));
+        await gesture.moveTo(rect.topCenter + const Offset(0, 2));
+      }
+      expect(feedback.types, [KeyboardFeedbackType.limit]);
+
+      await gesture.moveTo(rect.center);
+      await gesture.moveTo(rect.topCenter - const Offset(0, 1));
+      expect(feedback.types, hasLength(2));
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
     testWidgets('a full pull without a button reports the limit', (
       tester,
     ) async {

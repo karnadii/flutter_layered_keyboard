@@ -66,29 +66,38 @@ In 0.4.0-dev.1:
 
 ## Next
 
-Planned for the version after 0.4.0:
+The 0.4.0 dev releases from here on only fix bugs. Once one has held up in real
+apps it becomes 0.4.0, the first stable version. New features and breaking
+changes wait for 0.5.0.
 
-- **History.** Undo and redo over everything the keyboard types, with words
-  rather than single letters as steps, and one store for recent emoji and
-  recent words that the host can save.
-- **Private mode.** One switch, and a field's own wish, that stops suggestions
-  from learning and recent emoji, words and clipboard entries from being kept.
-  The keyboard shows that it is on.
-- **Clipboard panel.** Recent and pinned entries, built on panels, with cut,
-  copy and paste as actions of their own.
+**0.5.0**, in this order:
+
+1. **Feedback events and the system click.** It changes `KeyboardFeedback`, so it
+   comes first, before more code depends on the old one. Plan:
+   [doc/design/feedback.md](doc/design/feedback.md).
+2. **Letters on a phone keypad.** Multi-tap, as on an old Nokia: 2 pressed twice
+   types `b`. It is a keymap and a step of the composer for text fields, and the
+   dial pad for phone numbers stays. Plan:
+   [doc/design/keypad_input.md](doc/design/keypad_input.md).
+3. **History.** Undo and redo over everything the keyboard types, with words
+   rather than single letters as steps, and one store for recent emoji and
+   recent words that the host can save.
+4. **Private mode.** One switch, and a field's own wish, that stops suggestions
+   from learning and recent emoji, words and clipboard entries from being kept.
+   The keyboard shows that it is on.
+5. **Clipboard panel.** Recent and pinned entries, built on panels, with cut,
+   copy and paste as actions of their own. It needs private mode, to know what
+   it must not keep.
+
+**0.6.0**:
+
 - **Compact one-handed mode.** The keyboard narrows to one side, with a button
   to change sides and one to return.
 - **Voice input.** A panel or toolbar state for listening, with the level of the
   microphone, partial text as it is heard, pause, retry and clear errors.
 
-- **Haptics and sound.** Keys, encoders and stepped controls vibrate already.
-  Next are the gaps (suggestions, touchpad gestures, fast turns, gamepad
-  rumble), key sounds from the system, and then custom sounds and richer
-  haptics in companion packages. Plan: [doc/design/feedback.md](doc/design/feedback.md).
-- **Letters on a phone keypad.** Multi-tap, as on an old Nokia: 2 pressed twice
-  types `b`. It is a keymap and a step of the composer for text fields, and the
-  dial pad for phone numbers stays. Plan:
-  [doc/design/keypad_input.md](doc/design/keypad_input.md).
+**Companion packages**, with versions of their own once 0.5.0 has the feedback
+event: custom key sounds, and richer haptics with gamepad rumble.
 
 ## Wanted
 
@@ -119,17 +128,17 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.5**         | Typing and emoji history                           | M      | Merging with the field's own undo      | text target                |
+| **0.5**         | Feedback event object and system click             | M      | Feel differs between phones            | a few real phones          |
+|                 | Multi-tap keypad                                   | M      | Composing in every kind of field       | composer                   |
+|                 | Typing and emoji history                           | M      | Merging with the field's own undo      | text target                |
 |                 | Private mode                                       | S      | Every store has to obey it             | history                    |
 |                 | Clipboard panel with cut, copy and paste           | M      | Clipboard prompts on iOS and Android   | panels, private mode       |
-|                 | Compact one-handed mode                            | M      | Popups and sensors at the new edges    | layout resolver            |
+| **0.6**         | Compact one-handed mode                            | M      | Popups and sensors at the new edges    | layout resolver            |
 |                 | Voice input interface and UI                       | M      | Permissions, platform gaps             | text target, composing     |
-|                 | Feedback gaps, event object and system click       | M      | Feel differs between phones            | a few real phones          |
-|                 | Multi-tap keypad                                   | M      | Composing in every kind of field       | composer                   |
-| **0.6+**        | Haptics companion package with gamepad rumble      | M      | Motors and platforms differ            | feedback event object      |
-|                 | Background image                                   | S      | Contrast, blur cost                    |                            |
-|                 | Key sounds companion package                       | M      | Latency, sample licences               | feedback event object      |
 |                 | Voice input companion package                      | M      | Permissions, platform gaps             | text target, composing     |
+| **Companions**  | Key sounds companion package                       | M      | Latency, sample licences               | feedback event object      |
+|                 | Haptics companion package with gamepad rumble      | M      | Motors and platforms differ            | feedback event object      |
+| **0.7+**        | Background image                                   | S      | Contrast, blur cost                    |                            |
 |                 | Autocorrect policy with undo                       | M      | Bad corrections are worse than none    | composer, strip            |
 | **Later**       | HID package (pure Dart, sibling package)           | L      | Descriptors on real OS HID stacks      | device emulation           |
 |                 | Android Bluetooth HID transport                    | M–L    | OEM stacks, macOS pairing              | HID package                |

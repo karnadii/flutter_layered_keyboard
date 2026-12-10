@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../feedback/keyboard_feedback.dart';
 import '../suggestions/suggestion.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_bar.dart';
@@ -60,7 +61,10 @@ class SuggestionStrip extends StatelessWidget {
           emphasized: _isEmphasized(i, suggestions.length),
           theme: style,
           metrics: metrics,
-          onPressed: () => onSelected(suggestions[i]),
+          onPressed: () {
+            scope.feedback.perform(KeyboardFeedbackType.press);
+            onSelected(suggestions[i]);
+          },
         ),
     ];
     final Widget row = suggestions.length <= 3

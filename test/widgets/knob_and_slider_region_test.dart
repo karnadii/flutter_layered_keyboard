@@ -219,6 +219,27 @@ void main() {
       await _finish(tester, gesture);
     });
 
+    testWidgets('a finger that trembles at the end reports it once', (
+      tester,
+    ) async {
+      final feedback = _RecordingFeedback();
+      final harness = await _pump(
+        tester,
+        const Control(KnobSensor(initialValue: 0.9)),
+        feedback: feedback,
+      );
+      final gesture = await _turn(tester, 90);
+      for (var i = 0; i < 3; i++) {
+        await gesture.moveBy(const Offset(-2, 0));
+        await gesture.moveBy(const Offset(2, 0));
+        await gesture.moveBy(const Offset(0, -2));
+        await gesture.moveBy(const Offset(0, 2));
+      }
+      expect(harness.value, greaterThan(0.95));
+      expect(feedback.types, [KeyboardFeedbackType.limit]);
+      await _finish(tester, gesture);
+    });
+
     testWidgets('comes back at once after it was pushed past the end', (
       tester,
     ) async {
