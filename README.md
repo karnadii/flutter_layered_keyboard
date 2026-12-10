@@ -1772,6 +1772,13 @@ On Android, haptics and the system click follow the phone's settings. If nothing
 vibrates, turn on touch vibration, also called haptic feedback, in the sound and
 vibration settings of the phone. Desktops have no haptics.
 
+For a switch and a strength of the keyboard's own, add the companion package
+[`flutter_layered_keyboard_haptics`](packages/flutter_layered_keyboard_haptics) (in
+`packages/` in this repo). Its `KeyboardVibrationFeedback` vibrates on Android also
+where touch vibration is off, when your settings say so, and
+`VibrationCapabilities.load()` reports what the phone can do for a settings page.
+On iOS it follows the system, as there is no public way around its switch.
+
 `SystemSound` plays nothing on the web. For your own sounds, play them from
 `perform` with an audio package.
 

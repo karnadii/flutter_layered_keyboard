@@ -71,6 +71,10 @@ and look at the new images before committing them.
   has the behaviour of each sensor (`SensorEngine`) and their host, which the
   controller owns.
 - `lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
+- `packages/flutter_layered_keyboard_haptics/`: the haptics companion
+  plugin. `KeyboardVibrationFeedback` and `VibrationCapabilities`, with
+  Kotlin and Swift behind one method channel. Published separately; the
+  root `.pubignore` keeps it out of this package.
 - `lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
   `SystemSoundFeedback` and `KeyboardFeedbackSettings`.
 - `lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
