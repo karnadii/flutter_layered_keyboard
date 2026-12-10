@@ -81,6 +81,36 @@ abstract final class KeyboardIcons {
     matchTextDirection: true,
   );
 
+  /// Chevron up glyph matching Material's `Icons.keyboard_arrow_up`.
+  static const IconData chevronUp = IconData(
+    0xe356,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Chevron down, the glyph of [arrowDown] under this name.
+  static const IconData chevronDown = arrowDown;
+
+  /// First page glyph matching Material's `Icons.first_page`.
+  static const IconData firstPage = IconData(
+    0xe28b,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Last page glyph matching Material's `Icons.last_page`.
+  static const IconData lastPage = IconData(
+    0xe36b,
+    fontFamily: 'MaterialIcons',
+    matchTextDirection: true,
+  );
+
+  /// Text fields glyph matching Material's `Icons.text_fields`: a T over
+  /// editing lines, for a panel that edits text.
+  static const IconData textFields = IconData(
+    0xe649,
+    fontFamily: 'MaterialIcons',
+  );
+
   /// Undo glyph matching Material's `Icons.undo`.
   static const IconData undo = IconData(
     0xe68c,

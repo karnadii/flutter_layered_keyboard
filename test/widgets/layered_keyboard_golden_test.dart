@@ -872,6 +872,26 @@ void main() {
     }
   }
 
+  for (final (name, theme) in [
+    ('light', KeyboardThemes.gboardLight),
+    ('dark', KeyboardThemes.gboardDark),
+  ]) {
+    testWidgets('text editing panel $name golden', (tester) async {
+      final controller = await pumpKeyboard(
+        tester,
+        theme: theme,
+        height: surfaceSize.height,
+        panels: TextEditingPanel.panels(),
+      );
+      controller.openPanel(TextEditingPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(LayeredKeyboard),
+        matchesGoldenFile('../goldens/layered_keyboard_text_editing_$name.png'),
+      );
+    });
+  }
+
   testWidgets('touchpad region golden', (tester) async {
     final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
     addTearDown(devices.dispose);
