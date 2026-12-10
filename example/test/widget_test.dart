@@ -45,7 +45,9 @@ void main() {
     expect(find.text('Remote and D-pad'), findsOneWidget);
   });
 
-  testWidgets('the letters keymap can get a pointing stick', (tester) async {
+  testWidgets('the letters keymap has a pointing stick that can move', (
+    tester,
+  ) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Typing'));
@@ -54,14 +56,21 @@ void main() {
     final stick = find.byKey(
       const ValueKey('region:${UsEnKeymap.pointingStickId}'),
     );
-    expect(stick, findsNothing);
-    for (final place in ['Own key', 'G H V B', 'F G C V']) {
+    final menu = find.byKey(const ValueKey('region:editMenu'));
+    expect(stick, findsOneWidget);
+    expect(menu, findsOneWidget);
+    for (final (place, hasStick) in [
+      ('Off', false),
+      ('Own key', true),
+      ('G H V B', true),
+      ('F G C V', true),
+    ]) {
       final chip = find.widgetWithText(ChoiceChip, place);
       await tester.ensureVisible(chip);
       await tester.pumpAndSettle();
       await tester.tap(chip);
       await tester.pumpAndSettle();
-      expect(stick, findsOneWidget, reason: place);
+      expect(stick, hasStick ? findsOneWidget : findsNothing, reason: place);
     }
 
     final before = tester.getSize(stick).width;

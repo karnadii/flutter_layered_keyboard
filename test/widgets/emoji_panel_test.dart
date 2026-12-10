@@ -270,6 +270,66 @@ void main() {
       expect(env.keyboard.topPanelId, isNull);
     });
 
+    group('the bottom bar', () {
+      final backspace = find.byKey(const ValueKey('emoji-panel-backspace'));
+      final grid = find.byKey(const ValueKey('emoji-panel-grid'));
+
+      Future<void> scroll(WidgetTester tester, double dy) async {
+        await tester.drag(grid, Offset(0, dy));
+        await tester.pumpAndSettle();
+      }
+
+      testWidgets('hides on the way down and returns on the way up', (
+        tester,
+      ) async {
+        final env = await pumpWithEmojiPanel(tester);
+        env.keyboard.openPanel('emoji');
+        await tester.pumpAndSettle();
+        expect(backspace.hitTestable(), findsOneWidget);
+
+        await scroll(tester, -300);
+        expect(backspace.hitTestable(), findsNothing);
+
+        await scroll(tester, 80);
+        expect(backspace.hitTestable(), findsOneWidget);
+
+        await scroll(tester, -100);
+        expect(backspace.hitTestable(), findsNothing);
+        await tester.tap(find.byKey(const ValueKey('emoji-category-food')));
+        await tester.pumpAndSettle();
+        expect(backspace.hitTestable(), findsOneWidget);
+      });
+
+      testWidgets('stays for screen readers', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(accessibleNavigation: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        final env = await pumpWithEmojiPanel(tester);
+        env.keyboard.openPanel('emoji');
+        await tester.pumpAndSettle();
+        await scroll(tester, -300);
+        expect(backspace.hitTestable(), findsOneWidget);
+      });
+
+      testWidgets('never covers the last row', (tester) async {
+        final env = await pumpWithEmojiPanel(tester);
+        env.keyboard.openPanel('emoji');
+        await tester.pumpAndSettle();
+        for (var i = 0; i < 12; i++) {
+          await scroll(tester, -2000);
+        }
+        final last = find.bySemanticsLabel(
+          EmojiCatalog.defaultCategories.last.emojis.last.name,
+        );
+        expect(
+          tester.getRect(last.last).bottom,
+          lessThanOrEqualTo(tester.getRect(backspace).top),
+        );
+      });
+    });
+
     testWidgets('backspace button deletes backward and repeats on hold', (
       tester,
     ) async {

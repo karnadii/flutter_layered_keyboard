@@ -206,6 +206,9 @@
 - **Growing for more rows.** When a layer or keymap with more or fewer rows
   comes up, the keyboard eases to its height. Keys keep their size and the lower
   rows their place, while the toolbar rises and uncovers the new rows.
+- **Emoji bottom bar.** The bar with the emoji and kaomoji tabs slides away while
+  the grid scrolls down and returns on the way up, at the top and when the
+  category or tab changes. It stays for screen readers.
 - **Footer.** `LayeredKeyboard.footer` is a strip below the keys, and
   `KeyboardFooter.forPlatform` fills it as phones do: close on the left and
   change keyboard on the right on Android, the other way round on iOS, and

@@ -48,6 +48,8 @@ In 0.3.0-dev.1:
 
 In 0.4.0-dev.1:
 
+- One style for the toolbar, panel headers and suggestion strip, a footer to
+  close and change the keyboard, and motion for presses and slides.
 - Emulated keyboard, mouse, gamepad and touchpad devices, with `KeyboardOutput`
   routing and the device key actions.
 - Sensors as hardware with a binding per layer, as ZMK does with encoders:
@@ -62,12 +64,28 @@ In 0.4.0-dev.1:
 - Panels, with an emoji panel and its search built in.
 - Built-in keymaps, themes and popups that follow Gboard.
 
+## Next
+
+Planned for the version after 0.4.0:
+
+- **History.** Undo and redo over everything the keyboard types, with words
+  rather than single letters as steps, and one store for recent emoji and
+  recent words that the host can save.
+- **Private mode.** One switch, and a field's own wish, that stops suggestions
+  from learning and recent emoji, words and clipboard entries from being kept.
+  The keyboard shows that it is on.
+- **Clipboard panel.** Recent and pinned entries, built on panels, with cut,
+  copy and paste as actions of their own.
+- **Compact one-handed mode.** The keyboard narrows to one side, with a button
+  to change sides and one to return.
+- **Voice input.** A panel or toolbar state for listening, with the level of the
+  microphone, partial text as it is heard, pause, retry and clear errors.
+
 ## Wanted
 
 - A pure Dart HID package and transports (Bluetooth, USB gadget, network
   bridge) that send device output to a real computer as HID reports.
 - Autocorrect with undo, and a built-in source of suggestions.
-- Voice to text.
 - Key press sounds and background images.
 - Host keyboard layouts other than US QWERTY, with AltGr and dead keys.
 - Later: GIF and sticker panels.
@@ -92,7 +110,12 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.5+**        | Background image                                   | S      | Contrast, blur cost                    |                            |
+| **0.5**         | Typing and emoji history                           | M      | Merging with the field's own undo      | text target                |
+|                 | Private mode                                       | S      | Every store has to obey it             | history                    |
+|                 | Clipboard panel with cut, copy and paste           | M      | Clipboard prompts on iOS and Android   | panels, private mode       |
+|                 | Compact one-handed mode                            | M      | Popups and sensors at the new edges    | layout resolver            |
+|                 | Voice input interface and UI                       | M      | Permissions, platform gaps             | text target, composing     |
+| **0.6+**        | Background image                                   | S      | Contrast, blur cost                    |                            |
 |                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
 |                 | Voice input companion package                      | M      | Permissions, platform gaps             | text target, composing     |
 |                 | Autocorrect policy with undo                       | M      | Bad corrections are worse than none    | composer, strip            |
@@ -104,7 +127,6 @@ relative estimates.
 |                 | Precision Touchpad descriptors, rumble (PID)       | M each | OS acceptance                          | HID package, a transport   |
 |                 | A correction engine and dictionaries               | XL     | Quality, size, licences, each language | autocorrect                |
 |                 | GIF and sticker panels (host supplies the service) | M      | Third-party terms                      | panels                     |
-|                 | Kaomoji and clipboard panels                       | S each |                                        | panels                     |
 | **Deferred**    | Glide typing                                       | XL     | Needs a decoder                        | engine                     |
 |                 | ISO Enter as a built-in layout                     | S      | Only copies physical keyboards         | shaped keys                |
 | **Not planned** | Firmware key matrix                                |        | Solves nothing here                    |                            |
@@ -177,7 +199,7 @@ Panels are in 0.4.0-dev.1, with `EmojiPanel` as the one built in. They are
 searching shows the letter keys and the panel at the same time. Still to come:
 
 - Skin tones for emoji.
-- GIF, sticker, kaomoji and clipboard panels. Media goes out through an
+- GIF and sticker panels, and the clipboard panel above. Media goes out through an
   `insertContent` callback the host handles.
 
 ## Sounds
