@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../input/layered_keyboard_input.dart';
+import '../input/text_editing_controller_target.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_panel.dart';
@@ -13,7 +14,6 @@ import '../theme/keyboard_theme.dart';
 import '../widgets/key_motion.dart';
 import '../widgets/keyboard_bar.dart';
 import '../widgets/layered_keyboard_scope.dart';
-import 'clipboard_actions.dart';
 import 'clipboard_panel_controller.dart';
 
 /// A panel of the texts cut or copied with the keyboard.
@@ -64,8 +64,12 @@ class ClipboardPanel extends StatefulWidget {
 
   /// Builds a ready-to-register panel map holding [ClipboardPanel] sharing
   /// [controller], or one it creates when left out.
+  ///
+  /// The map also holds the panel behind the Add buttons, above the keys
+  /// of the layer named [keyLayerName], where a preset can be typed.
   static Map<String, KeyboardPanel> panels({
     ClipboardPanelController? controller,
+    String keyLayerName = 'default',
   }) {
     final shared = controller ?? ClipboardPanelController();
     return {
@@ -75,11 +79,25 @@ class ClipboardPanel extends StatefulWidget {
         builder: (context, panelContext) =>
             ClipboardPanel(panelContext: panelContext, controller: shared),
       ),
+      addPanelId: KeyboardPanel(
+        keepsToolbar: false,
+        keyLayerName: keyLayerName,
+        headerHeight: _addHeaderHeight,
+        semanticLabel: 'Add to clipboard',
+        builder: (context, panelContext) =>
+            _ClipboardAddPanel(panelContext: panelContext, controller: shared),
+      ),
     };
   }
 
   /// Default panel id for the clipboard panel.
   static const String defaultPanelId = 'clipboard';
+
+  /// Panel id of the panel behind the Add buttons.
+  static const String addPanelId = 'clipboard-add';
+
+  /// Height of the add panel above the keys, before scaling.
+  static const double _addHeaderHeight = 124;
 
   /// Context provided by `LayeredKeyboard`.
   final KeyboardPanelContext panelContext;
@@ -253,16 +271,11 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     }
   }
 
-  /// Reads the system clipboard once and keeps what it holds.
-  ///
-  /// While private nothing is read or added.
-  Future<void> _addFromSystemClipboard() async {
+  /// Opens the panel above the keys where a preset can be typed and
+  /// saved as a pinned entry, to insert later and again.
+  void _openAddPanel() {
     if (widget.panelContext.controller.isPrivate) return;
-    final text = await readSystemClipboardText();
-    if (!mounted) return;
-    if (widget.panelContext.controller.isPrivate) return;
-    if (text == null || text.isEmpty) return;
-    _clipboardController.add(text);
+    widget.panelContext.controller.openPanel(ClipboardPanel.addPanelId);
   }
 
   @override
@@ -397,7 +410,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           icon: KeyboardIcons.add,
           semanticLabel: 'Add from clipboard',
           enabled: !isPrivate,
-          onPressed: () => unawaited(_addFromSystemClipboard()),
+          onPressed: _openAddPanel,
         ),
       ],
     );
@@ -459,7 +472,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
               semanticLabel: 'Add from clipboard',
               isProminent: true,
               enabled: !isPrivate,
-              onPressed: () => unawaited(_addFromSystemClipboard()),
+              onPressed: _openAddPanel,
             ),
           ],
         ),
@@ -827,6 +840,135 @@ class _ClipboardCardState extends State<_ClipboardCard> {
         onEnter: (_) => _setHovered(true),
         onExit: (_) => _setHovered(false),
         child: card,
+      ),
+    );
+  }
+}
+
+/// The panel behind the Add buttons, above the keys: type a preset text
+/// and save it pinned in the clipboard, for inserting later and again.
+///
+/// Typing on the keyboard below edits the draft through
+/// [KeyboardPanelContext.redirectTextTo] while the focused field keeps
+/// focus, as in the emoji search panel. Saving or closing returns to the
+/// clipboard panel below it in the stack.
+class _ClipboardAddPanel extends StatefulWidget {
+  const _ClipboardAddPanel({
+    required this.panelContext,
+    required this.controller,
+  });
+
+  /// Context provided by `LayeredKeyboard`.
+  final KeyboardPanelContext panelContext;
+
+  /// The controller that receives the saved preset.
+  final ClipboardPanelController controller;
+
+  @override
+  State<_ClipboardAddPanel> createState() => _ClipboardAddPanelState();
+}
+
+class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
+  final TextEditingController _preset = TextEditingController();
+
+  late final TextEditingControllerTarget _target;
+
+  @override
+  void initState() {
+    super.initState();
+    _target = TextEditingControllerTarget(_preset, onAction: (_) => _save());
+    widget.panelContext.redirectTextTo(_target);
+  }
+
+  @override
+  void dispose() {
+    widget.panelContext.redirectTextTo(null);
+    _target.dispose();
+    _preset.dispose();
+    super.dispose();
+  }
+
+  /// Saves the draft as a pinned entry and returns to the clipboard
+  /// panel. While private nothing is saved.
+  void _save() {
+    final text = _preset.text;
+    if (text.trim().isEmpty) return;
+    if (!widget.panelContext.controller.isPrivate) {
+      final clipboard = widget.controller;
+      clipboard.add(text);
+      if (clipboard.isEnabled) {
+        for (final entry in clipboard.entries) {
+          if (entry.text == text && !entry.isPinned) {
+            clipboard.pin(entry);
+            break;
+          }
+        }
+      }
+    }
+    widget.panelContext.close();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final panel = widget.panelContext;
+    final theme = panel.theme;
+    final scale = panel.scaleFactor;
+    final hintColor = theme.hintColor ?? theme.textColor.withValues(alpha: 0.6);
+    return ColoredBox(
+      color: theme.backgroundColor,
+      child: ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _preset,
+        builder: (context, value, _) {
+          final draft = value.text;
+          return Column(
+            children: [
+              KeyboardPanelHeader(
+                backIcon: KeyboardIcons.close,
+                backSemanticLabel: 'Cancel',
+                onBack: panel.close,
+                title: 'Add to clipboard',
+                children: [
+                  KeyboardBarButton(
+                    key: const ValueKey('clipboard-add-save'),
+                    label: 'Save',
+                    semanticLabel: 'Save clipboard entry',
+                    isProminent: true,
+                    enabled: draft.trim().isNotEmpty,
+                    onPressed: _save,
+                  ),
+                ],
+              ),
+              Expanded(
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    12.0 * scale,
+                    4.0 * scale,
+                    12.0 * scale,
+                    12.0 * scale,
+                  ),
+                  child: Container(
+                    alignment: AlignmentDirectional.topStart,
+                    decoration: BoxDecoration(
+                      color: theme.keyColor,
+                      borderRadius: BorderRadius.circular(12.0 * scale),
+                    ),
+                    padding: EdgeInsets.all(12.0 * scale),
+                    child: Text(
+                      draft.isEmpty ? 'Type a preset to keep here' : draft,
+                      key: const ValueKey('clipboard-add-field'),
+                      maxLines: 5,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: draft.isEmpty ? hintColor : theme.textColor,
+                        fontSize: 15.0 * scale,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

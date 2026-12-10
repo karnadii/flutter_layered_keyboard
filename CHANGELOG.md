@@ -101,8 +101,8 @@
   texts over 10 000 characters are not kept. Nothing is kept while private,
   and the panel says so. `ClipboardPanel.panels` registers the panel, which
   is not built in by default: cards insert on a tap and stay open, pin and
-  delete are semantics actions on a card, and "Add" reads the system
-  clipboard once.
+  delete are semantics actions on a card, and "Add" opens a panel above
+  the keys to type a preset, saved pinned.
 - The clipboard panel can be turned off and can select several entries at
   once. `ClipboardPanelController.isEnabled` is the switch, saved under
   `ClipboardPanelController.enabledStoreKey`: while off nothing is kept,

@@ -286,7 +286,7 @@ void main() {
     expect(clipboard.entries, isEmpty);
   });
 
-  testWidgets('Add reads the system clipboard once', (tester) async {
+  testWidgets('Add saves a typed preset as a pinned entry', (tester) async {
     final mock = _MockClipboard()
       ..text = 'from system'
       ..install(tester);
@@ -297,23 +297,67 @@ void main() {
     expect(mock.getCalls, 0);
     expect(find.byKey(const ValueKey('clipboard-panel-empty')), findsOneWidget);
 
+    // Add opens the panel above the keys; it does not read the system
+    // clipboard.
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
-    expect(mock.getCalls, 1);
-    expect([for (final e in clipboard.entries) e.text], ['from system']);
-    expect(find.text('from system'), findsOneWidget);
+    expect(find.text('Add to clipboard'), findsOneWidget);
+    expect(find.text('Type a preset to keep here'), findsOneWidget);
+    expect(mock.getCalls, 0);
+    final field = find.byKey(const ValueKey('clipboard-add-field'));
+    expect(
+      tester
+          .widget<KeyboardBarButton>(
+            find.byKey(const ValueKey('clipboard-add-save')),
+          )
+          .enabled,
+      isFalse,
+      reason: 'nothing typed yet',
+    );
+
+    // The keys below type into the draft, not the field behind the panel.
+    for (final character in 'xyzab'.split('')) {
+      env.keyboard.tapKey(KeyBinding.char(character));
+    }
+    await tester.pumpAndSettle();
+    final draft = tester.widget<Text>(field).data;
+    expect(draft, isNotEmpty);
+    expect(env.field.text, isEmpty);
+    expect(
+      tester
+          .widget<KeyboardBarButton>(
+            find.byKey(const ValueKey('clipboard-add-save')),
+          )
+          .enabled,
+      isTrue,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('clipboard-add-save')));
+    await tester.pumpAndSettle();
+    expect(find.text('Add to clipboard'), findsNothing);
+    expect(find.text('Clipboard'), findsOneWidget);
+    expect([for (final e in clipboard.entries) e.text], [draft]);
+    expect(
+      clipboard.entries.single.isPinned,
+      isTrue,
+      reason: 'a preset is kept for later use',
+    );
+    expect(find.text(draft!), findsOneWidget);
+    expect(find.text('Pinned'), findsOneWidget);
+    expect(mock.getCalls, 0);
 
     // With entries there, Add is in the selecting header, not the normal
-    // one.
+    // one, and cancelling it keeps nothing.
     expect(find.byKey(const ValueKey('clipboard-panel-add')), findsNothing);
-    await tester.longPress(find.text('from system'));
+    await tester.longPress(find.text(draft));
     await tester.pumpAndSettle();
-
-    // A failed read adds nothing and breaks nothing.
-    mock.failGet = true;
     await tester.tap(find.byKey(const ValueKey('clipboard-panel-add')));
     await tester.pumpAndSettle();
-    expect(mock.getCalls, 2);
+    expect(find.text('Add to clipboard'), findsOneWidget);
+    env.keyboard.tapKey(KeyBinding.char('q'));
+    await tester.pumpAndSettle();
+    await tapBySemanticsLabel(tester, 'Cancel');
+    expect(find.text('Add to clipboard'), findsNothing);
     expect(clipboard.entries, hasLength(1));
     expect(tester.takeException(), isNull);
   });
@@ -509,6 +553,7 @@ void main() {
     );
     await tester.tap(find.byKey(const ValueKey('clipboard-panel-add')));
     await tester.pumpAndSettle();
+    expect(find.text('Add to clipboard'), findsNothing);
     expect(mock.getCalls, 0, reason: 'nothing is read while private');
     expect([for (final e in clipboard.entries) e.text], ['before private']);
 
