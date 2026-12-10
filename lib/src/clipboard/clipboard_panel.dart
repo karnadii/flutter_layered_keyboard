@@ -307,6 +307,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
                         key: const ValueKey('clipboard-panel-edit'),
                         icon: KeyboardIcons.edit,
                         semanticLabel: 'Edit clipboard',
+                        isProminent: true,
                         enabled: entries.isNotEmpty,
                         onPressed: () {
                           setState(() => _isEditing = true);
@@ -349,13 +350,15 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     );
   }
 
-  /// The on/off switch of the header, selected while keeping is on.
+  /// The on/off switch of the header, as a toggle. Selected while keeping
+  /// is on, and filled like the other header buttons of this panel.
   Widget _buildSwitchButton(bool isEnabled) {
     return KeyboardBarButton(
       key: const ValueKey('clipboard-panel-switch'),
-      icon: KeyboardIcons.contentPaste,
+      icon: isEnabled ? KeyboardIcons.toggleOn : KeyboardIcons.toggleOff,
       semanticLabel: isEnabled ? 'Turn clipboard off' : 'Turn clipboard on',
       selected: isEnabled,
+      isProminent: true,
       onPressed: () => _setEnabled(!isEnabled),
     );
   }
@@ -375,6 +378,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           key: const ValueKey('clipboard-panel-delete'),
           icon: KeyboardIcons.delete,
           semanticLabel: 'Delete selected items',
+          isProminent: true,
           enabled: selected.isNotEmpty,
           onPressed: () => _deleteSelected(selected),
         ),
@@ -384,6 +388,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           semanticLabel: allPinned
               ? 'Unpin selected items'
               : 'Pin selected items',
+          isProminent: true,
           enabled: selected.isNotEmpty,
           onPressed: () => _pinOrUnpinSelected(selected),
         ),
@@ -462,35 +467,60 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     );
   }
 
-  /// The cards in two columns. Each column fills from the top and the next
-  /// card goes to the shorter one, by the height its text needs.
+  /// The cards under section headers: pinned entries under "Pinned" when
+  /// there are any, the rest under "Recent". Within a section, two
+  /// columns each fill from the top and the next card goes to the shorter
+  /// one, by the height its text needs.
   Widget _buildCards(
     KeyboardTheme theme,
     double scale,
     List<ClipboardEntry> entries,
     bool editing,
   ) {
-    final spacing = 6.0 * scale;
-    final padding = 8.0 * scale;
+    final spacing = 10.0 * scale;
+    final padding = 12.0 * scale;
+    final pinned = [
+      for (final entry in entries)
+        if (entry.isPinned) entry,
+    ];
+    final recent = [
+      for (final entry in entries)
+        if (!entry.isPinned) entry,
+    ];
+    final sections = <(String, List<ClipboardEntry>)>[
+      if (pinned.isNotEmpty) ('Pinned', pinned),
+      if (recent.isNotEmpty) ('Recent', recent),
+    ];
     return LayoutBuilder(
       builder: (context, constraints) {
         final columnWidth = (constraints.maxWidth - 2 * padding - spacing) / 2;
         double heightOf(ClipboardEntry entry) =>
             _cardHeight(context, entry, columnWidth, scale);
-        final columns = <List<ClipboardEntry>>[[], []];
-        final heights = [0.0, 0.0];
-        for (final entry in entries) {
-          final shorter = heights[0] <= heights[1] ? 0 : 1;
-          columns[shorter].add(entry);
-          heights[shorter] += heightOf(entry) + spacing;
-        }
-        Widget column(List<ClipboardEntry> columnEntries) {
-          return Column(
-            children: [
-              for (var i = 0; i < columnEntries.length; i++) ...[
-                if (i > 0) SizedBox(height: spacing),
-                _buildCard(theme, scale, columnEntries[i], editing),
+        Widget masonry(List<ClipboardEntry> sectionEntries) {
+          final columns = <List<ClipboardEntry>>[[], []];
+          final heights = [0.0, 0.0];
+          for (final entry in sectionEntries) {
+            final shorter = heights[0] <= heights[1] ? 0 : 1;
+            columns[shorter].add(entry);
+            heights[shorter] += heightOf(entry) + spacing;
+          }
+          Widget column(List<ClipboardEntry> columnEntries) {
+            return Column(
+              children: [
+                for (var i = 0; i < columnEntries.length; i++) ...[
+                  if (i > 0) SizedBox(height: spacing),
+                  _buildCard(theme, scale, columnEntries[i], editing),
+                ],
               ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: column(columns[0])),
+              SizedBox(width: spacing),
+              Expanded(child: column(columns[1])),
             ],
           );
         }
@@ -499,12 +529,24 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           key: const ValueKey('clipboard-panel-grid'),
           primary: false,
           padding: EdgeInsets.all(padding),
-          child: Row(
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(child: column(columns[0])),
-              SizedBox(width: spacing),
-              Expanded(child: column(columns[1])),
+              for (var i = 0; i < sections.length; i++) ...[
+                if (i > 0) SizedBox(height: 20.0 * scale),
+                Text(
+                  sections[i].$1,
+                  style: TextStyle(
+                    color:
+                        theme.hintColor ??
+                        theme.textColor.withValues(alpha: 0.6),
+                    fontSize: 13.0 * scale,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                SizedBox(height: 8.0 * scale),
+                masonry(sections[i].$2),
+              ],
             ],
           ),
         );
@@ -524,6 +566,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
       theme: theme,
       scale: scale,
       isSelected: editing && _selectedTexts.contains(entry.text),
+      isSelecting: editing,
       onTap: editing ? () => _toggleSelection(entry) : () => _insert(entry),
       onLongPress: editing ? () => _select(entry) : () => _enterEditMode(entry),
       onPinOrUnpin: () => _pinOrUnpin(entry),
@@ -539,10 +582,10 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     double width,
     double scale,
   ) {
-    final fontSize = 14.0 * scale;
-    var textWidth = width - 16.0 * scale;
+    final fontSize = 15.0 * scale;
+    var textWidth = width - 24.0 * scale;
     if (entry.isPinned) textWidth -= 18.0 * scale;
-    if (textWidth <= 0) return 16.0 * scale;
+    if (textWidth <= 0) return 24.0 * scale;
     final painter = TextPainter(
       text: TextSpan(
         text: entry.text,
@@ -552,7 +595,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 5,
     )..layout(maxWidth: textWidth);
-    final height = painter.height + 16.0 * scale;
+    final height = painter.height + 24.0 * scale;
     painter.dispose();
     return height;
   }
@@ -570,6 +613,7 @@ class _ClipboardCard extends StatefulWidget {
     required this.theme,
     required this.scale,
     required this.isSelected,
+    required this.isSelecting,
     required this.onTap,
     required this.onLongPress,
     required this.onPinOrUnpin,
@@ -580,9 +624,14 @@ class _ClipboardCard extends StatefulWidget {
   final KeyboardTheme theme;
   final double scale;
 
-  /// Whether the card is among the selected ones. Shown with the accent
-  /// border and a check mark overlaid, so nothing moves when it changes.
+  /// Whether the card is among the selected ones.
   final bool isSelected;
+
+  /// Whether the panel is selecting. While it is, every card shows a
+  /// circle at its trailing edge: empty, or filled with a check when
+  /// [isSelected]. The circle is overlaid, so nothing moves when the
+  /// selection changes.
+  final bool isSelecting;
 
   final VoidCallback onTap;
   final VoidCallback onLongPress;
@@ -646,11 +695,9 @@ class _ClipboardCardState extends State<_ClipboardCard> {
     final accent = region.accentColor ?? theme.textColor;
     final onAccent = region.onAccentColor ?? theme.textColor;
     // The border is always drawn at the same width, transparent until the
-    // card is focused or selected, so selecting never moves a card.
+    // card is focused, so selecting never moves a card.
     final borderColor = _isFocused
         ? focusBorder.color
-        : widget.isSelected
-        ? accent
         : const Color(0x00000000);
 
     Widget card = KeyMotion(
@@ -665,14 +712,14 @@ class _ClipboardCardState extends State<_ClipboardCard> {
             : const Duration(milliseconds: 140),
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(10 * scale),
+          borderRadius: BorderRadius.circular(14 * scale),
           border: Border.all(color: borderColor, width: 2 * scale),
         ),
         alignment: AlignmentDirectional.topStart,
         child: Stack(
           children: [
             Padding(
-              padding: EdgeInsets.all(8.0 * scale),
+              padding: EdgeInsets.all(12.0 * scale),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -694,7 +741,7 @@ class _ClipboardCardState extends State<_ClipboardCard> {
                       textAlign: TextAlign.start,
                       style: TextStyle(
                         color: theme.textColor,
-                        fontSize: 14.0 * scale,
+                        fontSize: 15.0 * scale,
                         height: 1.35,
                       ),
                     ),
@@ -702,21 +749,34 @@ class _ClipboardCardState extends State<_ClipboardCard> {
                 ],
               ),
             ),
-            if (widget.isSelected)
+            if (widget.isSelecting)
               PositionedDirectional(
-                top: 4.0 * scale,
-                end: 4.0 * scale,
-                child: Container(
-                  width: 18.0 * scale,
-                  height: 18.0 * scale,
-                  decoration: BoxDecoration(
-                    color: accent,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    KeyboardIcons.done,
-                    size: 12.0 * scale,
-                    color: onAccent,
+                top: 0,
+                bottom: 0,
+                end: 10.0 * scale,
+                child: Center(
+                  child: Container(
+                    width: 28.0 * scale,
+                    height: 28.0 * scale,
+                    decoration: BoxDecoration(
+                      color: widget.isSelected
+                          ? accent
+                          : const Color(0x00000000),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: widget.isSelected
+                            ? accent
+                            : theme.textColor.withValues(alpha: 0.45),
+                        width: 2.0 * scale,
+                      ),
+                    ),
+                    child: widget.isSelected
+                        ? Icon(
+                            KeyboardIcons.done,
+                            size: 16.0 * scale,
+                            color: onAccent,
+                          )
+                        : null,
                   ),
                 ),
               ),
