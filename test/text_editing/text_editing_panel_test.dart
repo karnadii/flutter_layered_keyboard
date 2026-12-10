@@ -142,6 +142,10 @@ void main() {
       capOf('Delete previous word').height,
       closeTo(capOf('Select all').height, 0.01),
     );
+    expect(
+      capOf('Move to start of line').width,
+      closeTo(capOf('Move to end of line').width, 0.01),
+    );
 
     // Nothing to copy yet.
     expect(keyEnabled(tester, 'Copy'), isFalse);
