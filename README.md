@@ -810,7 +810,8 @@ A key is named by its slot id, its own id or the character it types. In a
 layout of your own you can also pass it in `KeyboardLayout.floatingRegions`,
 which knows slot ids only, or to `KeyboardLayer.rows`, and give its id a sensor
 like a region slot's. `size` is its diameter as a fraction of the smallest of
-those keys. A hint whose corner is cut moves to the other top corner.
+those keys. A hint whose corner is cut moves to the other top corner, or to the
+middle when both are cut.
 
 `UsEnKeymap.withPointingStick()` is the US English keymap with a
 [pointing stick](#pointing-stick) placed this way between G, H, V and B, as on a
@@ -1701,6 +1702,8 @@ KeyBinding(
 - Screen readers skip custom widgets, so set `semanticLabel`.
 - A keymap compares builders by identity. Build it once, not in `build`.
 - `hintBuilder` draws the corner hint; `hintLabel: ''` hides it.
+  `hintAlignment` puts it on the left, in the center or on the right, for one key
+  or, on `KeyboardTheme`, for all of them.
 - `caption` writes a small name under a label, such as `gamma` under `γ`.
 
 The label stays centered. A hint or caption that would touch it shrinks, and is

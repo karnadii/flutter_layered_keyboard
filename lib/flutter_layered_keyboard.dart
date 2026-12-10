@@ -68,6 +68,7 @@ export 'src/models/key_alternate.dart'
         resolveAlternateDisplayLabel,
         resolveAlternateSemanticLabel;
 export 'src/models/key_binding.dart';
+export 'src/models/key_hint_alignment.dart';
 export 'src/models/key_id.dart';
 export 'src/models/key_label_builder.dart';
 export 'src/models/key_role.dart';

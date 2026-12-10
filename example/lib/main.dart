@@ -9,6 +9,7 @@ import 'gamepad_example.dart';
 import 'host_typing_example.dart';
 import 'in_memory_suggestion_provider.dart';
 import 'knobs_example.dart';
+import 'letters_keymap.dart';
 import 'math_example.dart';
 import 'pointing_stick_example.dart';
 import 'radial_menu_example.dart';
@@ -311,8 +312,9 @@ class _TypingTabState extends State<_TypingTab> {
   /// The letters keymap, with a stick when [_stickPlacement] has one.
   ///
   /// It is kept because the toolbar compares keymaps to find its selected tab.
-  KeyboardKeymap _lettersKeymap = UsEnKeymap.defaultKeymap;
-  PointingStickPlacement? _stickPlacement;
+  KeyboardKeymap _lettersKeymap = lettersKeymap();
+  PointingStickPlacement? _stickPlacement = PointingStickPlacement.ghvb;
+  bool _hasEditMenu = true;
   bool _isStickAKey = false;
   double _stickSize = UsEnKeymap.defaultPointingStickSize;
 
@@ -330,9 +332,11 @@ class _TypingTabState extends State<_TypingTab> {
       _isStickAKey = false;
       _stickPlacement = placement;
       _stickSize = size;
-      _lettersKeymap = placement == null
-          ? UsEnKeymap.defaultKeymap
-          : UsEnKeymap.withPointingStick(placement: placement, size: size);
+      _lettersKeymap = lettersKeymap(
+        stick: placement,
+        stickSize: size,
+        hasEditMenu: _hasEditMenu,
+      );
       _keyboardController.keymap = _lettersKeymap;
     });
   }
@@ -372,6 +376,7 @@ class _TypingTabState extends State<_TypingTab> {
   );
 
   void _handleKeyEvent(LayeredKeyboardEvent event) {
+    if (handleClipboardAction(event, _suggestionTarget)) return;
     _handler.applyAndCapitalize(
       _textController,
       _keyboardController,
@@ -620,6 +625,19 @@ class _TypingTabState extends State<_TypingTab> {
                     onChanged: (size) =>
                         _setPointingStick(_stickPlacement, size),
                   ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Edit menu between the letters'),
+                  subtitle: const Text('Needs a free corner beside the stick'),
+                  value: _hasEditMenu,
+                  onChanged: _isStickAKey
+                      ? null
+                      : (value) {
+                          _hasEditMenu = value;
+                          _setPointingStick(_stickPlacement, _stickSize);
+                        },
+                ),
                 const SizedBox(height: 14),
                 Text(
                   'Enter key',

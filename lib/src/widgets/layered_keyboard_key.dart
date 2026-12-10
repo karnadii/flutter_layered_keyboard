@@ -13,6 +13,7 @@ import '../layout/key_cutout.dart';
 import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
+import '../models/key_hint_alignment.dart';
 import '../models/key_label_builder.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
@@ -531,16 +532,40 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     ];
   }
 
-  /// Whether the hint has to move because a bite takes its corner.
-  bool get _isHintCornerCut {
+  /// Where the hint goes: the key's own choice, or the theme's unless a bite
+  /// takes that place.
+  KeyHintAlignment get _hintAlignment {
+    final chosen = widget.definition.hintAlignment;
+    if (chosen != null) return chosen;
+    final wanted = _effectiveTheme.hintAlignment;
     final cutouts = _localCutouts;
-    if (cutouts.isEmpty) return false;
+    if (cutouts.isEmpty) return wanted;
     final size = widget.geometry!.keycap.size;
     final corner = Size(size.width * 0.4, size.height * 0.3);
-    final left = Offset.zero & corner;
-    final right = left.shift(Offset(size.width - corner.width, 0));
-    return cutouts.any((cutout) => cutout.overlaps(right)) &&
-        !cutouts.any((cutout) => cutout.overlaps(left));
+    bool isFree(KeyHintAlignment place) {
+      final left = switch (place) {
+        KeyHintAlignment.left => 0.0,
+        KeyHintAlignment.center => (size.width - corner.width) / 2,
+        KeyHintAlignment.right => size.width - corner.width,
+      };
+      // Two bites leave the middle narrower than a corner.
+      final area = Offset(left, 0) & corner;
+      return !cutouts.any(
+        (cutout) => cutout.overlaps(
+          place == KeyHintAlignment.center
+              ? area.deflate(corner.width / 4)
+              : area,
+        ),
+      );
+    }
+
+    return [
+          wanted,
+          KeyHintAlignment.right,
+          KeyHintAlignment.left,
+          KeyHintAlignment.center,
+        ].where(isFree).firstOrNull ??
+        wanted;
   }
 
   BorderRadiusGeometry _scaledBorderRadius(double scaleFactor) {
@@ -862,7 +887,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         max(clearance, 2.5 * scaleFactor),
         max(clearance, 1.5 * scaleFactor),
       ),
-      isHintOnLeft: _isHintCornerCut,
+      hintAlignment: _hintAlignment,
       caption: caption,
       incoming: slide == null || _alternates.isEmpty
           ? null

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/widgets.dart';
 
 import '../feedback/keyboard_feedback.dart';
@@ -147,6 +148,9 @@ class _EmojiPanelState extends State<EmojiPanel> {
 
   /// Whether the grid on show replaced another, and so fades in.
   bool _hasChangedMode = false;
+
+  /// Whether the bottom bar is out of the way of a grid scrolled down.
+  bool _isBottomBarHidden = false;
   Timer? _backspaceDelayTimer;
   Timer? _backspaceRepeatTimer;
 
@@ -256,6 +260,24 @@ class _EmojiPanelState extends State<EmojiPanel> {
 
   double _lastGridWidth = 390.0;
 
+  /// Hides the bottom bar while the user scrolls down, and shows it again on
+  /// the way up and at the top.
+  bool _onGridNotification(ScrollNotification notification) {
+    final isHidden = switch (notification) {
+      UserScrollNotification(direction: ScrollDirection.reverse) =>
+        // A screen reader could not reach a hidden Backspace.
+        !MediaQuery.accessibleNavigationOf(context),
+      UserScrollNotification(direction: ScrollDirection.forward) => false,
+      ScrollUpdateNotification() when notification.metrics.extentBefore <= 0 =>
+        false,
+      _ => _isBottomBarHidden,
+    };
+    if (isHidden != _isBottomBarHidden) {
+      setState(() => _isBottomBarHidden = isHidden);
+    }
+    return false;
+  }
+
   void _onGridScroll() {
     if (_isProgrammaticScroll || !_gridScrollController.hasClients) return;
     final scale = widget.panelContext.scaleFactor;
@@ -321,6 +343,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
       _hasChangedMode |= isGridMissing;
       _mode = _EmojiPanelMode.emoji;
       _activeCategoryIndex = index;
+      _isBottomBarHidden = false;
     });
     _revealCategoryTab(index);
     if (isGridMissing) {
@@ -401,6 +424,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
     setState(() {
       _mode = mode;
       _hasChangedMode = true;
+      _isBottomBarHidden = false;
     });
   }
 
@@ -422,21 +446,48 @@ class _EmojiPanelState extends State<EmojiPanel> {
         ? 0
         : _activeCategoryIndex.clamp(0, sections.length - 1);
 
+    final barHeight = KeyboardBarMetrics.of(
+      LayeredKeyboardScope.of(context),
+      placement: KeyboardBarPlacement.panelBottom,
+    ).height;
+
     return ColoredBox(
       color: theme.backgroundColor,
       child: Column(
         children: [
           _buildTopBar(theme, sections, activeIndex),
           Expanded(
-            child: _FadeIn(
-              key: ValueKey(_mode),
-              isEnabled: _hasChangedMode,
-              child: _mode == _EmojiPanelMode.emoji
-                  ? _buildEmojiGrid(theme, scale, sections)
-                  : _buildKaomojiGrid(theme, scale),
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: NotificationListener<ScrollNotification>(
+                      onNotification: _onGridNotification,
+                      child: _FadeIn(
+                        key: ValueKey(_mode),
+                        isEnabled: _hasChangedMode,
+                        child: _mode == _EmojiPanelMode.emoji
+                            ? _buildEmojiGrid(theme, scale, sections, barHeight)
+                            : _buildKaomojiGrid(theme, scale, barHeight),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: _HidingBar(
+                      isHidden: _isBottomBarHidden,
+                      child: ColoredBox(
+                        color: theme.backgroundColor,
+                        child: _buildBottomBar(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-          _buildBottomBar(),
         ],
       ),
     );
@@ -492,6 +543,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
     KeyboardTheme theme,
     double scale,
     List<_EmojiSection> sections,
+    double barHeight,
   ) {
     final headerColor =
         theme.hintColor ?? theme.textColor.withValues(alpha: 0.65);
@@ -557,17 +609,23 @@ class _EmojiPanelState extends State<EmojiPanel> {
                 ),
               ),
             ],
+            // The last row can scroll clear of the bar.
+            SliverToBoxAdapter(child: SizedBox(height: barHeight)),
           ],
         );
       },
     );
   }
 
-  Widget _buildKaomojiGrid(KeyboardTheme theme, double scale) {
+  Widget _buildKaomojiGrid(
+    KeyboardTheme theme,
+    double scale,
+    double barHeight,
+  ) {
     return GridView.builder(
       key: const ValueKey('emoji-panel-kaomoji-grid'),
       primary: false,
-      padding: EdgeInsets.all(8.0 * scale),
+      padding: EdgeInsets.all(8.0 * scale) + EdgeInsets.only(bottom: barHeight),
       gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         mainAxisSpacing: 6.0 * scale,
@@ -689,6 +747,30 @@ class _FadeIn extends StatelessWidget {
     builder: (context, opacity, child) =>
         Opacity(opacity: opacity, child: child),
     child: child,
+  );
+}
+
+/// Slides [child] down out of view while [isHidden].
+class _HidingBar extends StatelessWidget {
+  const _HidingBar({required this.isHidden, required this.child});
+
+  final bool isHidden;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    ignoring: isHidden,
+    child: ExcludeFocus(
+      excluding: isHidden,
+      child: AnimatedSlide(
+        offset: Offset(0, isHidden ? 1 : 0),
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        child: child,
+      ),
+    ),
   );
 }
 

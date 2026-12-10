@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'letters_keymap.dart';
+
 /// When the app-wide keyboard is in use.
 ///
 /// The other tabs drive keyboards of their own, so it is only active while the
@@ -46,9 +48,20 @@ class AppKeyboard extends StatelessWidget {
             ? (value) => settings.useAppKeyboard = value
             : null,
         keyboardBuilder: _buildKeyboard,
+        resolveKeymap: _resolveKeymap,
+        onKey: (event, details) =>
+            handleClipboardAction(event, details.textTarget),
         child: child!,
       ),
     );
+  }
+
+  static final KeyboardKeymap _letters = lettersKeymap();
+
+  /// Adds the stick and the edit menu to fields for ordinary text.
+  static KeyboardKeymap _resolveKeymap(TextInputConfiguration configuration) {
+    final keymap = LayeredKeyboardInput.defaultKeymap(configuration);
+    return identical(keymap, UsEnKeymap.defaultKeymap) ? _letters : keymap;
   }
 
   /// The panels of the keyboard's emoji key, kept here so the recent emoji

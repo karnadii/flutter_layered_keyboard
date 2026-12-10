@@ -30,7 +30,7 @@ import '../models/keyboard_action.dart';
 @immutable
 class FloatingRegion {
   /// Creates a region named [id] in the middle of the keys [between].
-  const FloatingRegion(this.id, {required this.between, this.size = 0.7});
+  const FloatingRegion(this.id, {required this.between, this.size = 0.55});
 
   /// The id of the region and its sensor.
   final String id;

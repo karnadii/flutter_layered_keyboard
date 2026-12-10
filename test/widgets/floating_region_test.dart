@@ -101,6 +101,60 @@ void main() {
       }
     });
 
+    /// Where the hint of [letter] is, from -1 at the left edge to 1.
+    double hintPlace(WidgetTester tester, String letter) {
+      final face = _face(tester, letter);
+      return face.hintRect!.center.dx / (face.size.width / 2) - 1;
+    }
+
+    testWidgets('a hint between two cut corners is centered', (tester) async {
+      await pumpKeymap(
+        tester,
+        UsEnKeymap.withPointingStick().withFloatingRegion(
+          const FloatingRegion(
+            'menu',
+            between: [KeyId('f'), KeyId('g'), KeyId('c'), KeyId('v')],
+          ),
+          const RadialMenuSensor(label: 'M'),
+        ),
+      );
+      expect(hintPlace(tester, 'v'), closeTo(0, 0.05));
+      // Their hints are at the top, away from the bites.
+      expect(hintPlace(tester, 'g'), greaterThan(0.4));
+      expect(hintPlace(tester, 'c'), lessThan(-0.4));
+      expect(hintPlace(tester, 'b'), greaterThan(0.4));
+    });
+
+    testWidgets('the theme and a key can align the hint', (tester) async {
+      const alternates = [
+        KeyAlternate(action: KeyboardAction.character('1'), label: '1'),
+      ];
+      KeyBinding key(String letter, [KeyHintAlignment? alignment]) =>
+          KeyBinding(
+            action: KeyboardAction.character(letter),
+            label: letter,
+            alternates: alternates,
+            hintAlignment: alignment,
+          );
+      await pumpRows(
+        tester,
+        [
+          [
+            key('a'),
+            key('e', KeyHintAlignment.left),
+            key('o', KeyHintAlignment.right),
+            for (final letter in ['u', 'n', 'm', 's', 'r']) key(letter),
+          ],
+        ],
+        theme: KeyboardThemes.gboardLight.copyWith(
+          hintAlignment: KeyHintAlignment.center,
+        ),
+      );
+      expect(hintPlace(tester, 'a'), closeTo(0, 0.05));
+      expect(hintPlace(tester, 'e'), lessThan(-0.4));
+      expect(hintPlace(tester, 'o'), greaterThan(0.4));
+    });
+
     testWidgets('can sit between F, G, C and V', (tester) async {
       await pumpKeymap(
         tester,

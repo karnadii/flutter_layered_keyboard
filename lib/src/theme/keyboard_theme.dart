@@ -1,3 +1,6 @@
+import '../models/key_binding.dart' show KeyBinding;
+import '../models/key_hint_alignment.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
@@ -543,6 +546,7 @@ class KeyboardTheme {
     this.hintColor,
     this.hintFontSize,
     this.hintScalesWithKey = false,
+    this.hintAlignment = KeyHintAlignment.right,
     this.captionColor,
     this.captionFontSize,
     this.modifierActiveColor,
@@ -897,6 +901,12 @@ class KeyboardTheme {
   /// [hintFontSize] (12 when null), so narrow keys stay uncluttered.
   final bool hintScalesWithKey;
 
+  /// Where keys show their hint.
+  ///
+  /// A key whose keycap is cut there by a floating region uses another place,
+  /// and [KeyBinding.hintAlignment] sets it for one key.
+  final KeyHintAlignment hintAlignment;
+
   /// Color of the caption under a key's label.
   ///
   /// Defaults to the key's text color at 62% opacity.
@@ -1103,6 +1113,7 @@ class KeyboardTheme {
     Color? hintColor,
     double? hintFontSize,
     bool? hintScalesWithKey,
+    KeyHintAlignment? hintAlignment,
     Color? captionColor,
     double? captionFontSize,
     Color? modifierActiveColor,
@@ -1153,6 +1164,7 @@ class KeyboardTheme {
       hintColor: hintColor ?? this.hintColor,
       hintFontSize: hintFontSize ?? this.hintFontSize,
       hintScalesWithKey: hintScalesWithKey ?? this.hintScalesWithKey,
+      hintAlignment: hintAlignment ?? this.hintAlignment,
       captionColor: captionColor ?? this.captionColor,
       captionFontSize: captionFontSize ?? this.captionFontSize,
       modifierActiveColor: modifierActiveColor ?? this.modifierActiveColor,
@@ -1203,6 +1215,7 @@ class KeyboardTheme {
           other.hintColor == hintColor &&
           other.hintFontSize == hintFontSize &&
           other.hintScalesWithKey == hintScalesWithKey &&
+          other.hintAlignment == hintAlignment &&
           other.captionColor == captionColor &&
           other.captionFontSize == captionFontSize &&
           other.modifierActiveColor == modifierActiveColor &&
@@ -1249,6 +1262,7 @@ class KeyboardTheme {
     hintColor,
     hintFontSize,
     hintScalesWithKey,
+    hintAlignment,
     captionColor,
     captionFontSize,
     modifierActiveColor,

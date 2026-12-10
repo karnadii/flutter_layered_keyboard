@@ -58,7 +58,7 @@ abstract final class UsEnKeymap {
   static const String pointingStickId = 'pointingStick';
 
   /// The stick size [withPointingStick] uses when none is given.
-  static const double defaultPointingStickSize = 0.7;
+  static const double defaultPointingStickSize = 0.55;
 
   /// The smallest stick [withPointingStick] takes.
   ///
