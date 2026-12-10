@@ -127,12 +127,16 @@ abstract final class KeyboardIcons {
       Symbols.sentiment_satisfied_rounded;
 
   /// Masks glyph matching Material Symbols' `Symbols.masks_rounded`: a pair of theater
-  /// masks, like a domino mask.
+  /// masks.
   static const IconData masks = Symbols.masks_rounded;
 
-  /// Glyph for private mode: the [masks] above, so private reads as
-  /// disguised.
-  static const IconData privateMode = masks;
+  /// Domino mask glyph matching Material Symbols'
+  /// `Symbols.domino_mask_rounded`: a carnival eye mask.
+  static const IconData dominoMask = Symbols.domino_mask_rounded;
+
+  /// Glyph for private mode: the [dominoMask] above, so private reads
+  /// as disguised.
+  static const IconData privateMode = dominoMask;
 
   /// Scissors glyph matching Material Symbols' `Symbols.content_cut_rounded`.
   static const IconData contentCut = Symbols.content_cut_rounded;
