@@ -109,6 +109,21 @@ class _MenuPanelState extends State<MenuPanel> {
     widget.panelContext.controller.openPanel(panelId);
   }
 
+  /// Turns to page [page], as a tap on its dot does.
+  void _goToPage(int page) {
+    if (page == _page) return;
+    _performFeedback(context);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pageController.jumpToPage(page);
+    } else {
+      _pageController.animateToPage(
+        page,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
   /// Turns private mode on or off, unless the field asked for it.
   void _togglePrivate(BuildContext context) {
     final controller = widget.panelContext.controller;
@@ -235,7 +250,9 @@ class _MenuPanelState extends State<MenuPanel> {
                           : extent;
                       return GridView.builder(
                         primary: false,
-                        physics: const NeverScrollableScrollPhysics(),
+                        // Rows shrink to fit above; a page too tall
+                        // even then scrolls instead of cutting its
+                        // last row off.
                         padding: EdgeInsets.fromLTRB(
                           12.0 * scale,
                           12.0 * scale,
@@ -279,27 +296,21 @@ class _MenuPanelState extends State<MenuPanel> {
                     if (pages.length > 1)
                       Padding(
                         padding: EdgeInsets.only(bottom: 8.0 * scale),
-                        child: ExcludeSemantics(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              for (var i = 0; i < pages.length; i++) ...[
-                                if (i > 0) SizedBox(width: 6.0 * scale),
-                                Container(
-                                  width: (i == _page ? 22.0 : 8.0) * scale,
-                                  height: 8.0 * scale,
-                                  decoration: BoxDecoration(
-                                    color: theme.textColor.withValues(
-                                      alpha: i == _page ? 0.9 : 0.35,
-                                    ),
-                                    borderRadius: BorderRadius.circular(
-                                      4.0 * scale,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (var i = 0; i < pages.length; i++)
+                              _PageDot(
+                                key: ValueKey('menu-page-dot-$i'),
+                                page: i,
+                                isCurrent: i == _page,
+                                scale: scale,
+                                enableFocusNavigation: LayeredKeyboardScope.of(
+                                  context,
+                                ).enableFocusNavigation,
+                                onPressed: () => _goToPage(i),
+                              ),
+                          ],
                         ),
                       ),
                   ],
@@ -309,6 +320,91 @@ class _MenuPanelState extends State<MenuPanel> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One dot under the menu pages: a small button that turns to its
+/// page, so a D-pad can reach pages whose items are not built yet.
+class _PageDot extends StatefulWidget {
+  const _PageDot({
+    super.key,
+    required this.page,
+    required this.isCurrent,
+    required this.scale,
+    required this.enableFocusNavigation,
+    required this.onPressed,
+  });
+
+  /// Zero-based page this dot turns to.
+  final int page;
+
+  /// Whether the menu is showing this page.
+  final bool isCurrent;
+
+  /// The keyboard's scale.
+  final double scale;
+
+  /// Whether a remote can focus the dot.
+  final bool enableFocusNavigation;
+
+  /// Called when the dot is pressed.
+  final VoidCallback onPressed;
+
+  @override
+  State<_PageDot> createState() => _PageDotState();
+}
+
+class _PageDotState extends State<_PageDot> {
+  bool _isFocused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = LayeredKeyboardScope.of(context).theme;
+    final scale = widget.scale;
+    Widget dot = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onPressed,
+      child: SizedBox(
+        width: 32.0 * scale,
+        height: 24.0 * scale,
+        child: Center(
+          child: Container(
+            width: (widget.isCurrent ? 22.0 : 8.0) * scale,
+            height: 8.0 * scale,
+            decoration: BoxDecoration(
+              color: theme.textColor.withValues(
+                alpha: widget.isCurrent ? 0.9 : 0.35,
+              ),
+              borderRadius: BorderRadius.circular(4.0 * scale),
+              border: _isFocused
+                  ? Border.all(color: theme.textColor, width: 2.0 * scale)
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (widget.enableFocusNavigation) {
+      dot = FocusableActionDetector(
+        onShowFocusHighlight: (value) => setState(() => _isFocused = value),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => widget.onPressed(),
+          ),
+        },
+        child: dot,
+      );
+    }
+
+    return Semantics(
+      button: true,
+      selected: widget.isCurrent,
+      label: 'Page ${widget.page + 1}',
+      excludeSemantics: true,
+      onTap: widget.onPressed,
+      child: dot,
     );
   }
 }

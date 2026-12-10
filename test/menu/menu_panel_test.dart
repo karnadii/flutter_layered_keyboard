@@ -188,6 +188,75 @@ void main() {
     }
   });
 
+  testWidgets('dots turn pages; compact rows scroll instead of clipping', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(keyboard.dispose);
+
+    // A keyboard 200dp tall: three minimum rows, the header and the
+    // dots do not all fit, so the last row must scroll into reach
+    // instead of being cut off.
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => Align(
+          alignment: Alignment.bottomCenter,
+          child: LayeredKeyboard(
+            controller: keyboard,
+            height: 200,
+            enableFocusNavigation: true,
+            panels: MenuPanel.panels(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openMenu(tester, keyboard);
+
+    // The dots are buttons that turn the page.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == 'Page 2',
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    // Page two is the placeholders; page one, with Private mode, is gone.
+    expect(find.text('One-handed'), findsOneWidget);
+    expect(find.text('Private mode'), findsNothing);
+
+    // Back to page one by its dot.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == 'Page 1',
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Emoji'), findsOneWidget);
+
+    // Private mode's row is clipped by the short panel until scrolled
+    // to, but reachable: scrolling the page reveals it.
+    await tester.ensureVisible(find.text('Private mode'));
+    await tester.pumpAndSettle();
+    await tapItem(tester, 'Private mode');
+    expect(keyboard.isPrivateModeOn, isTrue);
+  });
+
   testWidgets('the panel is not built in by default', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1.0;
