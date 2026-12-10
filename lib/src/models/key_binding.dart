@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import '../icons/keyboard_icons.dart';
 import '../theme/keyboard_theme.dart';
 import 'key_alternate.dart';
+import 'key_hint_alignment.dart';
 import 'key_id.dart';
 import 'key_label_builder.dart';
 import 'key_role.dart';
@@ -196,6 +197,7 @@ class KeyBinding implements RowItem {
     this.shiftedLabel,
     this.shiftedAction,
     this.hintLabel,
+    this.hintAlignment,
     this.labelBuilder,
     this.hintBuilder,
     this.caption,
@@ -223,6 +225,7 @@ class KeyBinding implements RowItem {
       shiftedLabel = null,
       shiftedAction = null,
       hintLabel = null,
+      hintAlignment = null,
       labelBuilder = null,
       hintBuilder = null,
       caption = null,
@@ -245,6 +248,7 @@ class KeyBinding implements RowItem {
       shiftedLabel = null,
       shiftedAction = null,
       hintLabel = null,
+      hintAlignment = null,
       labelBuilder = null,
       hintBuilder = null,
       caption = null,
@@ -268,6 +272,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -291,6 +296,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -314,6 +320,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -331,6 +338,7 @@ class KeyBinding implements RowItem {
     this.themeOverride,
     this.semanticLabel,
     this.hintLabel,
+    this.hintAlignment,
   }) : action = const KeyboardAction.space(),
        icon = null,
        activeIcon = null,
@@ -358,6 +366,7 @@ class KeyBinding implements RowItem {
     String? label,
     String? shifted,
     String? hintLabel,
+    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.role,
@@ -393,6 +402,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -418,6 +428,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -443,6 +454,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -468,6 +480,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -486,6 +499,7 @@ class KeyBinding implements RowItem {
     Duration? tappingTerm,
     this.label,
     this.hintLabel,
+    this.hintAlignment,
     this.icon,
     this.role,
     this.themeOverride,
@@ -523,6 +537,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -548,6 +563,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -572,6 +588,7 @@ class KeyBinding implements RowItem {
        shiftedLabel = null,
        shiftedAction = null,
        hintLabel = null,
+       hintAlignment = null,
        labelBuilder = null,
        hintBuilder = null,
        caption = null,
@@ -631,6 +648,12 @@ class KeyBinding implements RowItem {
   /// A hint that would touch the label shrinks, and is left out if it would
   /// become unreadable.
   final String? hintLabel;
+
+  /// Where the hint is, whatever is in the way.
+  ///
+  /// Null follows [KeyboardTheme.hintAlignment], and moves the hint when a
+  /// floating region takes its place.
+  final KeyHintAlignment? hintAlignment;
 
   /// Draws the key's content in place of [icon] and [label], on the keycap and
   /// in its popups.
@@ -806,6 +829,7 @@ class KeyBinding implements RowItem {
     String? shiftedLabel,
     KeyboardAction? shiftedAction,
     String? hintLabel,
+    KeyHintAlignment? hintAlignment,
     KeyLabelBuilder? labelBuilder,
     KeyLabelBuilder? hintBuilder,
     String? caption,
@@ -829,6 +853,7 @@ class KeyBinding implements RowItem {
       shiftedLabel: shiftedLabel ?? this.shiftedLabel,
       shiftedAction: shiftedAction ?? this.shiftedAction,
       hintLabel: hintLabel ?? this.hintLabel,
+      hintAlignment: hintAlignment ?? this.hintAlignment,
       labelBuilder: labelBuilder ?? this.labelBuilder,
       hintBuilder: hintBuilder ?? this.hintBuilder,
       caption: caption ?? this.caption,
@@ -857,6 +882,7 @@ class KeyBinding implements RowItem {
           other.shiftedLabel == shiftedLabel &&
           other.shiftedAction == shiftedAction &&
           other.hintLabel == hintLabel &&
+          other.hintAlignment == hintAlignment &&
           other.labelBuilder == labelBuilder &&
           other.hintBuilder == hintBuilder &&
           other.caption == caption &&
@@ -887,7 +913,7 @@ class KeyBinding implements RowItem {
     role,
     shiftedLabel,
     shiftedAction,
-    hintLabel,
+    Object.hash(hintLabel, hintAlignment),
     labelBuilder,
     hintBuilder,
     caption,

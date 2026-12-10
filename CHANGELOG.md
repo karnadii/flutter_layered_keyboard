@@ -206,6 +206,10 @@
 - **Growing for more rows.** When a layer or keymap with more or fewer rows
   comes up, the keyboard eases to its height. Keys keep their size and the lower
   rows their place, while the toolbar rises and uncovers the new rows.
+- **Hint alignment.** `KeyHintAlignment` puts a hint at the top left, center or
+  right, for all keys with `KeyboardTheme.hintAlignment` or for one with
+  `KeyBinding.hintAlignment`. A hint that a floating region would cut moves by
+  itself, to the center when both corners are taken.
 - **Emoji bottom bar.** The bar with the emoji and kaomoji tabs slides away while
   the grid scrolls down and returns on the way up, at the top and when the
   category or tab changes. It stays for screen readers.

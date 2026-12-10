@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import '../models/key_hint_alignment.dart';
+
 /// The children of a [KeyFace].
 enum KeyFaceSlot {
   /// The centered content.
@@ -35,7 +37,7 @@ class KeyFace
     required this.scaleFactor,
     this.hint,
     this.hintInset = Offset.zero,
-    this.isHintOnLeft = false,
+    this.hintAlignment = KeyHintAlignment.right,
     this.caption,
     this.incoming,
     this.slide,
@@ -56,8 +58,8 @@ class KeyFace
   /// Distance of [hint] from the side (`dx`) and top (`dy`) of the keycap.
   final Offset hintInset;
 
-  /// Whether [hint] is in the top left corner instead of the top right one.
-  final bool isHintOnLeft;
+  /// Where [hint] is along the top edge.
+  final KeyHintAlignment hintAlignment;
 
   /// The bottom line. It is laid out unconstrained and scaled to fit.
   final Widget? caption;
@@ -84,7 +86,7 @@ class KeyFace
     bleed: bleed,
     scaleFactor: scaleFactor,
     hintInset: hintInset,
-    isHintOnLeft: isHintOnLeft,
+    hintAlignment: hintAlignment,
   )..slide = slide;
 
   @override
@@ -94,7 +96,7 @@ class KeyFace
       bleed: bleed,
       scaleFactor: scaleFactor,
       hintInset: hintInset,
-      isHintOnLeft: isHintOnLeft,
+      hintAlignment: hintAlignment,
     );
   }
 }
@@ -113,7 +115,7 @@ class RenderKeyFace extends RenderBox
     required this._bleed,
     required this._scaleFactor,
     required this._hintInset,
-    this._isHintOnLeft = false,
+    this._hintAlignment = KeyHintAlignment.right,
   });
 
   /// Smallest height a hint is still drawn at.
@@ -125,25 +127,25 @@ class RenderKeyFace extends RenderBox
   EdgeInsets _bleed;
   double _scaleFactor;
   Offset _hintInset;
-  bool _isHintOnLeft;
+  KeyHintAlignment _hintAlignment;
 
   /// Applies new values from the widget.
   void update({
     required EdgeInsets bleed,
     required double scaleFactor,
     required Offset hintInset,
-    required bool isHintOnLeft,
+    required KeyHintAlignment hintAlignment,
   }) {
     if (bleed == _bleed &&
         scaleFactor == _scaleFactor &&
         hintInset == _hintInset &&
-        isHintOnLeft == _isHintOnLeft) {
+        hintAlignment == _hintAlignment) {
       return;
     }
     _bleed = bleed;
     _scaleFactor = scaleFactor;
     _hintInset = hintInset;
-    _isHintOnLeft = isHintOnLeft;
+    _hintAlignment = hintAlignment;
     markNeedsLayout();
   }
 
@@ -348,14 +350,23 @@ class RenderKeyFace extends RenderBox
     if (ink != null) {
       // Clear of the label if it is either beside it or above it. The bottom
       // fifth of a line is below the baseline, where a hint has nothing.
-      final room = _isHintOnLeft ? ink.left - left : right - ink.right;
+      final room = switch (_hintAlignment) {
+        KeyHintAlignment.left => ink.left - left,
+        KeyHintAlignment.center => 0.0,
+        KeyHintAlignment.right => right - ink.right,
+      };
       final beside = (room - _hintGap) / natural.width;
       final above = (ink.top - top - _hintGap) / (natural.height * 0.8);
       scale = math.min(scale, math.max(beside, above));
     }
     final size = _shrink(natural, minHintHeight, scale);
     if (size == null) return null;
-    return Offset(_isHintOnLeft ? left : right - size.width, top) & size;
+    final x = switch (_hintAlignment) {
+      KeyHintAlignment.left => left,
+      KeyHintAlignment.center => keycap.center.dx - size.width / 2,
+      KeyHintAlignment.right => right - size.width,
+    };
+    return Offset(x, top) & size;
   }
 
   Rect? _placeCaption(Rect keycap, Rect ink) {
