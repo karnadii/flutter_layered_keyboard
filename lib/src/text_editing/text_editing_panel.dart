@@ -223,8 +223,10 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                   final rawUnit = (constraints.maxHeight - 3 * gap) / 4;
                   final unit = rawUnit > 0 ? rawUnit : 0.0;
                   // One top-row column unit wide, so the bottom row
-                  // lines up with the columns above it.
+                  // lines up with the columns above it. Home and End
+                  // split what is left of Delete's column equally.
                   final columnUnit = (constraints.maxWidth - 3 * gap) / 19;
+                  final homeEndWidth = 7 * columnUnit + gap / 2;
                   return Column(
                     children: [
                       SizedBox(
@@ -363,7 +365,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                         child: Row(
                           children: [
                             SizedBox(
-                              width: 5 * columnUnit,
+                              width: homeEndWidth,
                               child: key(
                                 icon: KeyboardIcons.firstPage,
                                 label: 'Move to start of line',
@@ -379,7 +381,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                             ),
                             SizedBox(width: gap),
                             SizedBox(
-                              width: 9 * columnUnit + gap,
+                              width: homeEndWidth,
                               child: key(
                                 icon: KeyboardIcons.lastPage,
                                 label: 'Move to end of line',
