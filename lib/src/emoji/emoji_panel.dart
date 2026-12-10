@@ -377,8 +377,12 @@ class _EmojiPanelState extends State<EmojiPanel> {
   }
 
   void _selectEmoji(EmojiEntry entry, {bool recordRecent = true}) {
-    LayeredKeyboardScope.maybeOf(context)?.feedback
-        .perform(KeyboardFeedbackType.press, key: _feedbackSample);
+    LayeredKeyboardScope.maybeOf(context)?.feedback.perform(
+      const KeyboardFeedbackEvent(
+        KeyboardFeedbackType.press,
+        key: _feedbackSample,
+      ),
+    );
     widget.onEmojiSelected?.call(entry);
     if (recordRecent) {
       _emojiController.record(entry);
@@ -398,8 +402,10 @@ class _EmojiPanelState extends State<EmojiPanel> {
 
   void _triggerBackspace({bool isRepeat = false}) {
     LayeredKeyboardScope.maybeOf(context)?.feedback.perform(
-      isRepeat ? KeyboardFeedbackType.repeat : KeyboardFeedbackType.press,
-      key: const KeyBinding.backspace(),
+      KeyboardFeedbackEvent(
+        isRepeat ? KeyboardFeedbackType.repeat : KeyboardFeedbackType.press,
+        key: const KeyBinding.backspace(),
+      ),
     );
     final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
     if (target != null) {

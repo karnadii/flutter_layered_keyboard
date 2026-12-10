@@ -59,6 +59,12 @@ void main() {
       ),
     ];
     const KeyboardFeedback feedback = KeyboardHapticFeedback();
+    const settings = KeyboardFeedbackSettings(enableSounds: true);
+    const soundFeedback = SystemSoundFeedback(playsDetents: true);
+    const feedbackEvent = KeyboardFeedbackEvent(
+      KeyboardFeedbackType.press,
+      key: key,
+    );
 
     final textController = TextEditingController();
     addTearDown(textController.dispose);
@@ -78,6 +84,12 @@ void main() {
 
     expect(widgets, hasLength(6));
     expect(feedback, isNot(KeyboardFeedback.none));
+    expect(KeyboardFeedback.all([feedback]), KeyboardFeedback.all([feedback]));
+    expect(settings.enableSounds, isTrue);
+    expect(settings.toFeedback(), isNot(KeyboardFeedback.none));
+    expect(soundFeedback.playsDetents, isTrue);
+    expect(feedbackEvent.type, KeyboardFeedbackType.press);
+    expect(feedbackEvent.sensorId, isNull);
     expect(controller.pressedKeys.value, isEmpty);
     expect(() => controller.pressedKeys.value.add(key), throwsUnsupportedError);
     expect(const KeyId('space'), const KeyId('space'));

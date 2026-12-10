@@ -106,12 +106,14 @@ final class ValueEngine extends SensorEngine {
     if (value > _endMargin && value < 1 - _endMargin) _isAtEnd = false;
     if (_isAtEnd || (value != 0 && value != 1)) return;
     _isAtEnd = true;
-    environment.feedback.perform(KeyboardFeedbackType.limit);
+    feedback.perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.limit));
   }
 
   void _runSteps(int steps) {
-    for (var i = 0; i < steps.abs(); i++) {
-      environment.feedback.perform(KeyboardFeedbackType.wheelDetent);
+    if (steps != 0) {
+      feedback.perform(
+        KeyboardFeedbackEvent(KeyboardFeedbackType.detent, count: steps.abs()),
+      );
     }
     if (binding case StepBinding(:final increase, :final decrease)) {
       for (var i = 0; i < steps.abs(); i++) {

@@ -54,8 +54,13 @@ final class WheelEngine extends SensorEngine {
 
   void _handleStep(double detents, int crossed) {
     _applyOutput(detents, crossed);
-    for (var i = 0; i < crossed.abs(); i++) {
-      environment.feedback.perform(KeyboardFeedbackType.wheelDetent);
+    if (crossed != 0) {
+      feedback.perform(
+        KeyboardFeedbackEvent(
+          KeyboardFeedbackType.detent,
+          count: crossed.abs(),
+        ),
+      );
     }
   }
 
@@ -76,7 +81,7 @@ final class WheelEngine extends SensorEngine {
 
   void _emitDetent(int direction) {
     _applyOutput(direction.toDouble(), direction);
-    environment.feedback.perform(KeyboardFeedbackType.wheelDetent);
+    feedback.perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.detent));
     _travel += direction;
     notifyListeners();
   }

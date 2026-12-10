@@ -413,7 +413,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     if (!mounted) return;
     final definition = widget.definition;
     final feedback = _scope.feedback;
-    feedback.perform(KeyboardFeedbackType.press, key: definition);
+    feedback.perform(
+      KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: definition),
+    );
     if (_controller.isDeviceKey(definition)) {
       _controller.activateDeviceKey(definition);
     } else {
@@ -421,7 +423,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       _controller.tapKey(definition);
       _controller.releaseKey(definition);
     }
-    feedback.perform(KeyboardFeedbackType.release, key: definition);
+    feedback.perform(
+      KeyboardFeedbackEvent(KeyboardFeedbackType.release, key: definition),
+    );
   }
 
   EdgeInsets get _keycapMargin => EdgeInsets.symmetric(

@@ -552,7 +552,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       configuration: configuration,
       options: _options,
       hide: hide,
-      feedback: widget.feedback,
+      feedback: _ObscuredFeedback(widget.feedback, configuration.obscureText),
       textTarget: _textTarget.value,
       suggestionProvider: widget.suggestionProvider,
       switchToSystemKeyboard: onEnabledChanged == null
@@ -896,6 +896,34 @@ class _PlainTextStyle extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// Sets [KeyboardFeedbackEvent.isObscured] while the field hides its text.
+///
+/// It compares by what it wraps, so a rebuild that changes neither the
+/// feedback nor the field does not rebuild the keys.
+class _ObscuredFeedback implements KeyboardFeedback {
+  const _ObscuredFeedback(this._wrapped, this.isObscured);
+
+  final KeyboardFeedback _wrapped;
+
+  /// Whether the field hides its text.
+  final bool isObscured;
+
+  @override
+  void perform(KeyboardFeedbackEvent event) {
+    _wrapped.perform(event.copyWith(isObscured: isObscured));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _ObscuredFeedback &&
+          other._wrapped == _wrapped &&
+          other.isObscured == isObscured;
+
+  @override
+  int get hashCode => Object.hash(_wrapped, isObscured);
 }
 
 /// Forwards the framework's text input messages to the state.

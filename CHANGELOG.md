@@ -1,3 +1,64 @@
+## 0.5.0-dev.1
+
+### Breaking
+
+- `KeyboardFeedback.perform` now takes one `KeyboardFeedbackEvent` instead of
+  a type and an optional key, and `KeyboardHapticFeedback.hapticFor` takes the
+  event too. A custom `KeyboardFeedback` migrates like this:
+
+  ```dart
+  // Before.
+  class ClickFeedback implements KeyboardFeedback {
+    const ClickFeedback();
+
+    @override
+    void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
+      const KeyboardHapticFeedback().perform(type, key: key);
+      if (type == KeyboardFeedbackType.press) {
+        SystemSound.play(SystemSoundType.click);
+      }
+    }
+  }
+
+  // After.
+  class ClickFeedback implements KeyboardFeedback {
+    const ClickFeedback();
+
+    @override
+    void perform(KeyboardFeedbackEvent event) {
+      const KeyboardHapticFeedback().perform(event);
+      if (event.type == KeyboardFeedbackType.press) {
+        SystemSound.play(SystemSoundType.click);
+      }
+    }
+  }
+  ```
+
+- `KeyboardFeedbackType.wheelDetent` is renamed `detent`, and `gesture` is
+  new: a touchpad gesture was recognised, or a drag was locked. Exhaustive
+  switches must handle it. `KeyboardHapticFeedback.wheelDetent` is renamed
+  `detent` likewise, and `gesture` is its new medium pulse.
+- The event carries more than the type and the key: `sensorId` and `sensor`
+  name the sensor a moment came from, `count` says how many detents a fast
+  turn passed at once (one event, not one per detent), and `isObscured` says
+  whether the field hides its text. Custom feedback that counted detents now
+  reads `count` instead.
+- `KeyboardHapticFeedback.press` defaults to the new
+  `KeyboardHapticType.key`: `mediumImpact` on Android, where that is the
+  keyboard tap, and `lightImpact` elsewhere. Code that named the old light
+  default explicitly is unaffected.
+
+### Added
+
+- `KeyboardFeedback.all` runs several feedbacks in order; one that throws does
+  not stop the others and is reported through `FlutterError.reportError`.
+- `SystemSoundFeedback` plays the system's click on a press and on a repeat,
+  and with `playsDetents` a tick on a detent.
+- `KeyboardFeedbackSettings` holds switches for haptics, sounds and sensor
+  feedback, turns them into feedback with `toFeedback`, and goes to JSON and
+  back with `toJson` and `fromJson`. With sensor feedback off, events from a
+  sensor are dropped.
+
 ## 0.4.0-dev.3
 
 ### Fixed

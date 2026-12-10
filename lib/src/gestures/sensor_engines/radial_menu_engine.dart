@@ -124,7 +124,7 @@ final class RadialMenuEngine extends SensorEngine {
   }
 
   void _performFeedback(KeyboardFeedbackType type, KeyBinding key) {
-    environment.feedback.perform(type, key: key);
+    feedback.perform(KeyboardFeedbackEvent(type, key: key));
   }
 
   @override

@@ -226,10 +226,19 @@ abstract class SensorEngine extends ChangeNotifier {
   @protected
   bool canSwitch(SensorBinding? from, SensorBinding? to) => false;
 
+  /// Feedback that names this sensor on every event it sends.
+  ///
+  /// Engines answer through this, and pass it to [SensorKeyPress] and
+  /// `DirectionOutput`, so every event of a touch says which sensor it came
+  /// from, a step of a knob as much as the press of the switch under it.
+  @protected
+  KeyboardFeedback get feedback =>
+      _SensorFeedback(environment.feedback, sensorId, sensor);
+
   /// Taps the sensor's key, if an active layer binds one.
   void tapPressKey() {
     final key = pressKey;
-    if (key != null) press.tap(key, environment.feedback);
+    if (key != null) press.tap(key, feedback);
   }
 
   /// Runs [action] once, as a short press of a key does.
@@ -458,4 +467,33 @@ abstract class SensorEngine extends ChangeNotifier {
     onDispose();
     super.dispose();
   }
+}
+
+/// Fills in the sensor on every event, and compares by what it wraps.
+class _SensorFeedback implements KeyboardFeedback {
+  const _SensorFeedback(this._wrapped, this.sensorId, this.sensor);
+
+  final KeyboardFeedback _wrapped;
+
+  /// The id of the sensor.
+  final String sensorId;
+
+  /// The sensor.
+  final KeyboardSensor sensor;
+
+  @override
+  void perform(KeyboardFeedbackEvent event) {
+    _wrapped.perform(event.copyWith(sensorId: sensorId, sensor: sensor));
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _SensorFeedback &&
+          other._wrapped == _wrapped &&
+          other.sensorId == sensorId &&
+          other.sensor == sensor;
+
+  @override
+  int get hashCode => Object.hash(_wrapped, sensorId, sensor);
 }

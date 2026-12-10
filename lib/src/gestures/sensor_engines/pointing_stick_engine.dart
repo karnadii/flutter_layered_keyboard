@@ -129,7 +129,7 @@ final class PointingStickEngine extends SensorEngine {
                 .map(RegionDirection.ofDPad)
                 .toSet(),
       binding,
-      environment.feedback,
+      feedback,
       timeStamp: contact.timeStamp,
     );
   }
@@ -173,7 +173,7 @@ final class PointingStickEngine extends SensorEngine {
 
   @override
   void onAttach() {
-    _output.resume(environment.feedback);
+    _output.resume(feedback);
     _syncDim();
   }
 

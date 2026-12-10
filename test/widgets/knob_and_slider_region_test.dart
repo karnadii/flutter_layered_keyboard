@@ -20,10 +20,12 @@ const _down = KeyboardAction.key(ConsumerKeys.volumeDown);
 const _mute = KeyboardAction.key(ConsumerKeys.mute);
 
 class _RecordingFeedback implements KeyboardFeedback {
-  final List<KeyboardFeedbackType> types = [];
+  final List<KeyboardFeedbackEvent> events = [];
+
+  List<KeyboardFeedbackType> get types => [for (final e in events) e.type];
 
   @override
-  void perform(KeyboardFeedbackType type, {KeyBinding? key}) => types.add(type);
+  void perform(KeyboardFeedbackEvent event) => events.add(event);
 }
 
 class _Harness {
@@ -131,7 +133,16 @@ void main() {
       final harness = await _pump(tester, encoder, feedback: feedback);
       final gesture = await _turn(tester, 50);
       expect(harness.taps, [_up, _up, _up]);
-      expect(feedback.types, List.filled(3, KeyboardFeedbackType.wheelDetent));
+      expect(feedback.types, everyElement(KeyboardFeedbackType.detent));
+      final detents = feedback.events
+          .where((event) => event.type == KeyboardFeedbackType.detent)
+          .toList();
+      expect(detents.fold<int>(0, (sum, event) => sum + event.count), 3);
+      expect(detents.every((event) => event.sensorId == _id), isTrue);
+      expect(
+        detents.every((event) => event.sensor is RotaryEncoderSensor),
+        isTrue,
+      );
       expect(
         harness.events,
         List.filled(3, const SensorStepEvent(_id, steps: 1)),
@@ -140,6 +151,53 @@ void main() {
       await _finish(tester, gesture);
       expect(harness.taps.where((action) => action == _down), hasLength(3));
       expect(harness.taps, isNot(contains(_mute)));
+    });
+
+    testWidgets('a fast turn fires one detent event with count and sensor', (
+      tester,
+    ) async {
+      final feedback = _RecordingFeedback();
+      await _pump(tester, encoder, feedback: feedback);
+      final center = regionCenter(tester, _id);
+      Offset at(double angle) =>
+          center +
+          Offset.fromDirection(angle * math.pi / 180 - math.pi / 2, 80);
+      final gesture = await tester.startGesture(at(0));
+      await tester.pump();
+      await gesture.moveTo(at(50));
+      await tester.pump();
+      final detents = feedback.events
+          .where((event) => event.type == KeyboardFeedbackType.detent)
+          .toList();
+      expect(detents, hasLength(1));
+      expect(detents.single.count, 3);
+      expect(detents.single.sensorId, _id);
+      expect(detents.single.sensor, isA<RotaryEncoderSensor>());
+      await _finish(tester, gesture);
+    });
+
+    testWidgets('sensor feedback can be turned off in the settings', (
+      tester,
+    ) async {
+      final silent = _RecordingFeedback();
+      const off = KeyboardFeedbackSettings(enableSensorFeedback: false);
+      await _pump(tester, encoder, feedback: off.toFeedback(haptics: silent));
+      await _finish(tester, await _turn(tester, 50));
+      expect(silent.events, isEmpty);
+
+      final heard = _RecordingFeedback();
+      await _pump(
+        tester,
+        encoder,
+        feedback: const KeyboardFeedbackSettings().toFeedback(haptics: heard),
+      );
+      await _finish(tester, await _turn(tester, 50));
+      expect(
+        heard.events.where(
+          (event) => event.type == KeyboardFeedbackType.detent,
+        ),
+        isNotEmpty,
+      );
     });
 
     testWidgets('turns on past a full turn', (tester) async {

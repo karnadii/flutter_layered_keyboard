@@ -114,7 +114,7 @@ final class JoystickEngine extends SensorEngine {
     _isAtRim = true;
     // Directions answer each push instead.
     if (binding is! MotionBinding) return;
-    environment.feedback.perform(KeyboardFeedbackType.limit);
+    feedback.perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.limit));
   }
 
   void _applyVector() {
@@ -124,7 +124,7 @@ final class JoystickEngine extends SensorEngine {
             .resolve(_vector.dx, _vector.dy)
             .map(RegionDirection.ofDPad)
             .toSet();
-        _output.update(directions, binding, environment.feedback);
+        _output.update(directions, binding, feedback);
       case LeftStickMotionBinding() ||
           RightStickMotionBinding() ||
           AxesMotionBinding():
@@ -229,7 +229,7 @@ final class JoystickEngine extends SensorEngine {
   void onDetach() => _output.pause();
 
   @override
-  void onAttach() => _output.resume(environment.feedback);
+  void onAttach() => _output.resume(feedback);
 
   @override
   void releaseAll() {

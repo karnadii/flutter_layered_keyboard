@@ -13,10 +13,12 @@ const _layout = KeyboardLayout(
 );
 
 class _RecordingFeedback implements KeyboardFeedback {
-  final List<KeyboardFeedbackType> types = [];
+  final List<KeyboardFeedbackEvent> events = [];
+
+  List<KeyboardFeedbackType> get types => [for (final e in events) e.type];
 
   @override
-  void perform(KeyboardFeedbackType type, {KeyBinding? key}) => types.add(type);
+  void perform(KeyboardFeedbackEvent event) => events.add(event);
 }
 
 void main() {

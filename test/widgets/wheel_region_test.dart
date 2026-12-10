@@ -15,10 +15,12 @@ const _layout = KeyboardLayout(
 );
 
 class _RecordingFeedback implements KeyboardFeedback {
-  final List<KeyboardFeedbackType> types = [];
+  final List<KeyboardFeedbackEvent> events = [];
+
+  List<KeyboardFeedbackType> get types => [for (final e in events) e.type];
 
   @override
-  void perform(KeyboardFeedbackType type, {KeyBinding? key}) => types.add(type);
+  void perform(KeyboardFeedbackEvent event) => events.add(event);
 }
 
 class _Harness {
@@ -183,7 +185,7 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('a wheel detent fires feedback on every crossing', (
+    testWidgets('a fast turn fires one detent event with the count', (
       tester,
     ) async {
       final feedback = _RecordingFeedback();
@@ -194,12 +196,13 @@ void main() {
 
       await gesture.moveBy(const Offset(0, -30));
       await tester.pump();
-      expect(
-        feedback.types.where(
-          (type) => type == KeyboardFeedbackType.wheelDetent,
-        ),
-        hasLength(2),
-      );
+      final detents = feedback.events
+          .where((event) => event.type == KeyboardFeedbackType.detent)
+          .toList();
+      expect(detents, hasLength(1));
+      expect(detents.single.count, 2);
+      expect(detents.single.sensorId, _pad);
+      expect(detents.single.sensor, isA<WheelSensor>());
 
       await gesture.up();
       await tester.pump();

@@ -36,7 +36,9 @@ class SensorKeyPress {
   }) {
     cancel();
     _key = key;
-    feedback.perform(KeyboardFeedbackType.press, key: key);
+    feedback.perform(
+      KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
+    );
     controller.pressKey(key);
     if (key.action case HoldTapAction(:final tappingTerm)) {
       if (isHeldAlready) {
@@ -63,7 +65,9 @@ class SensorKeyPress {
     if (key == null) return;
     if (isTap && !_isHoldActive) _tapText(key);
     _release(key);
-    feedback.perform(KeyboardFeedbackType.release, key: key);
+    feedback.perform(
+      KeyboardFeedbackEvent(KeyboardFeedbackType.release, key: key),
+    );
   }
 
   /// Releases the key without a tap.
@@ -74,7 +78,9 @@ class SensorKeyPress {
 
   /// Presses and releases [key] as a short touch does.
   void tap(KeyBinding key, KeyboardFeedback feedback) {
-    feedback.perform(KeyboardFeedbackType.press, key: key);
+    feedback.perform(
+      KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
+    );
     controller.tapKeyForOutput(key);
   }
 

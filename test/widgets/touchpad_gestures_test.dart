@@ -145,16 +145,19 @@ List<Offset> _row(int count, double gap, [Offset shift = Offset.zero]) => [
 ];
 
 class _RecordingFeedback implements KeyboardFeedback {
-  final List<KeyboardFeedbackType> types = [];
+  final List<KeyboardFeedbackEvent> events = [];
+
+  List<KeyboardFeedbackType> get types => [for (final e in events) e.type];
 
   @override
-  void perform(KeyboardFeedbackType type, {KeyBinding? key}) => types.add(type);
+  void perform(KeyboardFeedbackEvent event) => events.add(event);
 }
 
 void main() {
   group('feedback', () {
     const press = KeyboardFeedbackType.press;
-    const detent = KeyboardFeedbackType.wheelDetent;
+    const detent = KeyboardFeedbackType.detent;
+    const gesture = KeyboardFeedbackType.gesture;
 
     testWidgets('a swipe that runs an action answers once', (tester) async {
       final feedback = _RecordingFeedback();
@@ -167,7 +170,8 @@ void main() {
         tester,
         await _drag(tester, _row(2, 40), _row(2, 40, const Offset(-110, 0))),
       );
-      expect(feedback.types, [press]);
+      // Recognising the swipe answers once, and running its action once more.
+      expect(feedback.types, [gesture, press]);
     });
 
     testWidgets('zooming in steps ticks for each', (tester) async {
@@ -185,7 +189,14 @@ void main() {
       );
       await _lift(tester, await _drag(tester, _row(2, 60), _row(2, 240)));
       expect(harness.taps, isNotEmpty);
-      expect(feedback.types, List.filled(harness.taps.length, detent));
+      expect(feedback.types.first, gesture);
+      final ticks = feedback.events
+          .where((event) => event.type == detent)
+          .toList();
+      expect(
+        ticks.fold<int>(0, (sum, event) => sum + event.count),
+        harness.taps.length,
+      );
     });
 
     testWidgets('scrolling sideways ticks like scrolling up', (tester) async {
@@ -200,7 +211,9 @@ void main() {
       expect(feedback.types.toSet(), {detent});
     });
 
-    testWidgets('a pinch that only the app hears of is silent', (tester) async {
+    testWidgets('a pinch recognised answers once, with no action to run', (
+      tester,
+    ) async {
       final feedback = _RecordingFeedback();
       await _pump(
         tester,
@@ -208,7 +221,7 @@ void main() {
         binding: const TouchpadBinding(zoom: TouchpadZoom.none()),
       );
       await _lift(tester, await _drag(tester, _row(2, 60), _row(2, 240)));
-      expect(feedback.types, isEmpty);
+      expect(feedback.types, [gesture]);
     });
   });
 
