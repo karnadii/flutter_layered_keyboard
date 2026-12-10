@@ -75,17 +75,21 @@ changes wait for 0.5.0.
 1. **Feedback events and the system click.** It changes `KeyboardFeedback`, so it
    comes first, before more code depends on the old one. Plan:
    [doc/design/feedback.md](doc/design/feedback.md).
-2. **Letters on a phone keypad.** Multi-tap, as on an old Nokia: 2 pressed twice
+2. **A vibration switch of the keyboard's own.** Flutter's haptics stay silent
+   while the phone's touch vibration is off, and other keyboards do not. A
+   companion package drives the motor itself, with a strength, when the user
+   turns it on. Following the phone stays the default.
+3. **Letters on a phone keypad.** Multi-tap, as on an old Nokia: 2 pressed twice
    types `b`. It is a keymap and a step of the composer for text fields, and the
    dial pad for phone numbers stays. Plan:
    [doc/design/keypad_input.md](doc/design/keypad_input.md).
-3. **History.** Undo and redo over everything the keyboard types, with words
+4. **History.** Undo and redo over everything the keyboard types, with words
    rather than single letters as steps, and one store for recent emoji and
    recent words that the host can save.
-4. **Private mode.** One switch, and a field's own wish, that stops suggestions
+5. **Private mode.** One switch, and a field's own wish, that stops suggestions
    from learning and recent emoji, words and clipboard entries from being kept.
    The keyboard shows that it is on.
-5. **Clipboard panel.** Recent and pinned entries, built on panels, with cut,
+6. **Clipboard panel.** Recent and pinned entries, built on panels, with cut,
    copy and paste as actions of their own. It needs private mode, to know what
    it must not keep.
 
@@ -96,8 +100,9 @@ changes wait for 0.5.0.
 - **Voice input.** A panel or toolbar state for listening, with the level of the
   microphone, partial text as it is heard, pause, retry and clear errors.
 
-**Companion packages**, with versions of their own once 0.5.0 has the feedback
-event: custom key sounds, and richer haptics with gamepad rumble.
+**Companion packages** have versions of their own. The haptics one starts with
+0.5.0 and later gets gamepad rumble and richer patterns. Custom key sounds
+follow.
 
 ## Wanted
 

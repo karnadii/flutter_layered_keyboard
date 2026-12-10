@@ -1674,6 +1674,10 @@ class ClickFeedback implements KeyboardFeedback {
 LayeredKeyboardInput(feedback: const ClickFeedback(), child: child);
 ```
 
+On Android, haptics and the system click follow the phone's settings. If nothing
+vibrates, turn on touch vibration, also called haptic feedback, in the sound and
+vibration settings of the phone. Desktops have no haptics.
+
 `SystemSound` plays nothing on the web. For your own sounds, play them from
 `perform` with an audio package.
 

@@ -44,6 +44,11 @@ Read from the engine of Flutter 3.50.2, `HapticFeedback` and `SystemSound`:
 
 What follows from it:
 
+- **On Android, Flutter's haptics obey the phone's touch vibration setting.** With
+  it off nothing vibrates, also when the phone vibrates for calls, and nothing
+  tells the app. Keyboards such as Gboard have a vibration switch of their own,
+  so users expect a keyboard to vibrate anyway. Only a plugin with the `VIBRATE`
+  permission can do that.
 - **Names of strengths do not carry over.** On Android `lightImpact` is the
   virtual key effect, `mediumImpact` the *keyboard tap* and `heavyImpact` a
   context click, which need not feel stronger. A key should use the effect the
@@ -69,9 +74,10 @@ with sound only. Nothing throws where a platform has no answer.
    a limit gives one pulse, the most important one.
 3. **Ticks are lighter than presses, and continuous motion is silent.** A pointer
    that buzzes while it moves is noise, and drains the battery.
-4. **The user's settings win.** System effects follow the system's touch
-   vibration and touch sound settings on their own. A custom sample or pattern
-   does not, so it must ask first.
+4. **The user's settings win, and the keyboard's own come first.** Following the
+   phone is the default. A user who turns vibration on for the keyboard gets it
+   even where the phone's touch vibration is off. That has to be their choice in
+   the app, never the package's.
 5. **Feedback comes on touch down.** A late click is worse than none. It must
    never delay or fail a key press.
 6. **Never from the host's side of a password.** A hidden field gets the same
@@ -149,8 +155,8 @@ abstract interface class KeyboardFeedback {
   keyboard effect, a detent its tick.
 - **`SystemSoundFeedback`** plays Flutter's click, off by default as on phones.
   It answers on Android and iOS only, and needs no plugin.
-- `KeyboardFeedbackSettings` holds what a settings page offers: haptics on or
-  off, sound on or off, volume, and a separate switch for sensors.
+- `KeyboardFeedbackSettings` holds what a settings page offers: haptics that
+  follow the phone, are on with a strength, or off, sound on or off, volume, and a separate switch for sensors.
 - A **per-key override**, `KeyBinding.feedback`, can silence or change one key.
 - Changing the interface is a breaking change, made once, in 0.5.0.
 
@@ -173,6 +179,8 @@ The core keeps `flutter` and `collection` as its only dependencies.
 
 **`flutter_layered_keyboard_haptics`**: richer haptics for Android and iOS.
 
+- On Android it can vibrate where the phone's touch vibration is off, when the
+  settings of §5 say so. The core can only follow the phone.
 - Android: the keyboard and segment effects, then `VibrationEffect` with
   amplitude where `hasAmplitudeControl` says so, then on and off.
 - iOS: Core Haptics patterns with intensity and sharpness, and the feedback
@@ -189,8 +197,8 @@ The core keeps `flutter` and `collection` as its only dependencies.
 | - | ----------------------------------------------------------------- | ---- |
 | 1 | Fix the faults the audit found (done in 0.4.0-dev.3)              | S    |
 | 2 | Event object, limiter, choosing by meaning, settings, system click | M   |
-| 3 | Sounds package with one click set                                 | M    |
-| 4 | Haptics package and phone rumble                                  | M    |
+| 3 | Haptics package: own switch and strength, then phone rumble       | M    |
+| 4 | Sounds package with one click set                                 | M    |
 | 5 | Mechanical sound packs, per-app pack files                        | S    |
 
 Phase 1 and 2 need real phones: one with a good motor, one with a cheap one, and
