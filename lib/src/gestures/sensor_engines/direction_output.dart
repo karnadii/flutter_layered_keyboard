@@ -67,18 +67,32 @@ class DirectionOutput {
   KeyRepeatScheduler? _scheduler;
   EmulationTimer? _pulseTimer;
   int _pulseCount = 0;
+
+  // Times are those of pointer events, as a keyboard without devices has no
+  // other clock that tests can control.
+  Duration _pulseStart = Duration.zero;
+  Duration _pulseWait = Duration.zero;
   bool _usesPulseInterval = false;
 
   /// The directions held now.
   Set<RegionDirection> get directions => _directions;
 
   /// Replaces the held directions, pressing the new ones' keys of [binding].
+  ///
+  /// [timeStamp] is the time of the pointer event behind it. The same
+  /// directions again only shorten or stretch the wait for the next pulse to
+  /// what [pulseInterval] says now.
   void update(
     Set<RegionDirection> directions,
     DirectionBinding? binding,
-    KeyboardFeedback feedback,
-  ) {
-    if (setEquals(directions, _directions)) return;
+    KeyboardFeedback feedback, {
+    Duration timeStamp = Duration.zero,
+  }) {
+    if (setEquals(directions, _directions)) {
+      _retimePulse(feedback, timeStamp);
+      return;
+    }
+    _pulseStart = timeStamp;
     _directions = Set.of(directions);
     final wanted = _partsOf(directions, binding);
     for (final part in _keys.keys.toList()) {
@@ -206,18 +220,48 @@ class DirectionOutput {
   }
 
   void _schedulePulse(KeyboardFeedback feedback) {
-    final interval = pulseInterval!();
+    _pulseWait = pulseInterval!();
+    _startPulseTimer(_pulseWait, feedback);
+  }
+
+  void _startPulseTimer(Duration wait, KeyboardFeedback feedback) {
     void pulse() {
-      _pulseTimer = null;
-      _pulseCount++;
-      _repeatAll(_pulseCount, feedback);
-      _schedulePulse(feedback);
+      _pulseStart += _pulseWait;
+      _pulse(feedback);
     }
 
+    _pulseTimer?.cancel();
     // Without devices there is no emulation time, so an ordinary timer does.
     _pulseTimer =
-        controller.devices?.scheduler.schedule(interval, pulse) ??
-        _PlainTimer(Timer(interval, pulse));
+        controller.devices?.scheduler.schedule(wait, pulse) ??
+        _PlainTimer(Timer(wait, pulse));
+  }
+
+  void _pulse(KeyboardFeedback feedback) {
+    _pulseTimer?.cancel();
+    _pulseTimer = null;
+    _pulseCount++;
+    _repeatAll(_pulseCount, feedback);
+    _schedulePulse(feedback);
+  }
+
+  /// Fits the running wait to how far the stick leans now.
+  ///
+  /// The wait began when the finger had barely left the middle, so a quick
+  /// push would otherwise sit out the slowest one.
+  void _retimePulse(KeyboardFeedback feedback, Duration now) {
+    if (_pulseTimer == null) return;
+    final wait = pulseInterval!();
+    if (wait == _pulseWait) return;
+    final elapsed = now - _pulseStart;
+    final remaining = elapsed.isNegative ? wait : wait - elapsed;
+    if (remaining <= Duration.zero) {
+      _pulseStart = now;
+      _pulse(feedback);
+      return;
+    }
+    _pulseWait = wait;
+    _startPulseTimer(remaining, feedback);
   }
 
   void _repeatAll(int tickCount, KeyboardFeedback feedback) {

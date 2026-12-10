@@ -1,3 +1,17 @@
+## 0.4.0-dev.2
+
+### Fixed
+
+- A quick push on a pointing stick that presses arrows no longer waits for the
+  slowest repeat. The wait for the next arrow follows the finger as it moves,
+  instead of staying at what it was when the finger left the middle. A flick
+  that ends before any move is reported presses its arrow too.
+
+### Added
+
+- Emoji and kaomoji answer a press like a key, in the picker and in the search,
+  and highlight under a mouse.
+
 ## 0.4.0-dev.1
 
 ### Breaking
