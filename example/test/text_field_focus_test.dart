@@ -58,4 +58,35 @@ void main() {
     expect(caret.top, greaterThanOrEqualTo(0));
     expect(caret.bottom, lessThanOrEqualTo(editable.size.height + 1));
   });
+
+  testWidgets('the fields page toolbar toggles private mode', (tester) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+
+    // The default page is Fields, whose keyboard has the private mode
+    // button next to the clipboard one.
+    await tester.tap(
+      find.byType(TextField).first,
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    final keyboard = tester.widget<LayeredKeyboard>(
+      find.byType(LayeredKeyboard),
+    );
+    expect(keyboard.controller.isPrivateModeOn, isFalse);
+
+    await tester.tap(
+      find.byIcon(KeyboardIcons.privateMode),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(keyboard.controller.isPrivateModeOn, isTrue);
+
+    await tester.tap(
+      find.byIcon(KeyboardIcons.privateMode),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(keyboard.controller.isPrivateModeOn, isFalse);
+  });
 }
