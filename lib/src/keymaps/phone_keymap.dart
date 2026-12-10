@@ -1,10 +1,8 @@
-import '../icons/keyboard_icons.dart';
 import '../layout/key_shape.dart';
+import 'dial_pad.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
-import '../models/key_id.dart';
 import '../models/key_label_builder.dart';
-import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
@@ -16,10 +14,10 @@ import '../models/keyboard_layer.dart';
 /// and `symbols` behind the `*#` key, left again with `123`. Pause types
 /// a comma and Wait a semicolon, as they do in a dialled number, and the
 /// right-hand column of `-`, space, Backspace and Enter is the same on
-/// both. Holding `0` types `+` at once. Every key is a stadium, as
-/// Gboard draws its dial pad, Enter is an action key here rather than
-/// a primary one, so the whole right-hand column stays one colour,
-/// and no key shows a press popup.
+/// both. Holding `0` types `+` at once. Every key is a square with a
+/// small corner radius, Enter takes the theme's primary colour, and
+/// no key shows a press popup. The digits layer is the shared
+/// dial-pad layout the date, decimal and signed pads also use.
 abstract final class PhoneKeymap {
   /// The phone keymap.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
@@ -28,46 +26,27 @@ abstract final class PhoneKeymap {
     layers: {'default': _defaultLayer, 'symbols': _symbolsLayer},
   );
 
-  static final KeyboardLayer _defaultLayer = KeyboardLayer.rows('default', [
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('1'),
-        label: '1',
-      ),
-      k2,
-      k3,
-      _minus,
-    ],
-    [k4, k5, k6, _space],
-    [k7, k8, k9, const KeyBinding.backspace()],
-    [_toSymbols, _k0, _dot, _enter],
-  ]).withSlotShape(const KeyShape.stadium());
+  static final KeyboardLayer _defaultLayer = dialPadLayer(
+    name: 'default',
+    digits: [_k0, _one, k2, k3, k4, k5, k6, k7, k8, k9],
+    bottomLeft: _toSymbols,
+  );
 
-  static final KeyboardLayer _symbolsLayer = KeyboardLayer.rows('symbols', [
-    [_symbol('('), _symbol('/'), _symbol(')'), _minus],
-    [_symbol('N'), _pause, _symbol(','), _space],
-    [_symbol('*'), _wait, _symbol('#'), const KeyBinding.backspace()],
-    [_toDigits, _symbol('+'), _dot, _enter],
-  ]).withSlotShape(const KeyShape.stadium());
-
-  // An action key, not a primary one: Gboard colours the whole column.
-  static const KeyBinding _enter = KeyBinding.enter(role: KeyRole.action);
-
-  static const KeyBinding _minus = KeyBinding(
+  static const KeyBinding _one = KeyBinding(
     showPressPopup: false,
-    action: KeyboardAction.character('-'),
-    label: '-',
-    role: KeyRole.action,
+    action: KeyboardAction.character('1'),
+    label: '1',
   );
 
-  static const KeyBinding _space = KeyBinding(
-    action: KeyboardAction.space(),
-    icon: KeyboardIcons.spaceBar,
-    role: KeyRole.action,
-    semanticLabel: 'Space',
-    id: KeyId('space'),
-  );
+  static final KeyboardLayer _symbolsLayer =
+      KeyboardLayer.rows('symbols', [
+        [_symbol('('), _symbol('/'), _symbol(')'), dialMinusKey],
+        [_symbol('N'), _pause, _symbol(','), dialSpaceKey],
+        [_symbol('*'), _wait, _symbol('#'), const KeyBinding.backspace()],
+        [_toDigits, _symbol('+'), dialDotKey, dialEnterKey],
+      ]).withSlotShape(
+        const KeyShape.roundedRectangle(radius: numberPadCornerRadius),
+      );
 
   static const KeyBinding _toSymbols = KeyBinding(
     action: KeyboardAction.layerTo('symbols'),
@@ -79,12 +58,6 @@ abstract final class PhoneKeymap {
     action: KeyboardAction.layerTo('default'),
     label: '123',
     semanticLabel: 'Digits',
-  );
-
-  static const KeyBinding _dot = KeyBinding(
-    showPressPopup: false,
-    action: KeyboardAction.character('.'),
-    label: '.',
   );
 
   // The builder shows the + beside the 0, so the corner hint stays

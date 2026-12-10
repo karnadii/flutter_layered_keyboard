@@ -6,11 +6,15 @@ import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
+import 'dial_pad.dart';
 
 /// Numeric keypad layouts for general, decimal and signed numeric input.
 ///
-/// Every key is a stadium and Enter is an action key rather than a
-/// primary one, as on the phone pad. No key shows a press popup.
+/// Every key is a square with a small corner radius and Enter takes
+/// the theme's primary colour, as on the phone pad. No key shows a
+/// press popup. The
+/// decimal and signed pads are variants of the shared dial-pad layout
+/// the phone and date pads use; the general pad keeps calculator order.
 abstract final class NumericKeymap {
   /// The default numeric keyboard keymap.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
@@ -19,103 +23,106 @@ abstract final class NumericKeymap {
     layers: {'default': _defaultLayer},
   );
 
-  static final KeyboardLayer _defaultLayer = KeyboardLayer.rows('default', [
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('7'),
-        label: '7',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('8'),
-        label: '8',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('9'),
-        label: '9',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('/'),
-        label: '/',
-        role: KeyRole.action,
-      ),
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('4'),
-        label: '4',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('5'),
-        label: '5',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('6'),
-        label: '6',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('*'),
-        label: '*',
-        role: KeyRole.action,
-      ),
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('1'),
-        label: '1',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('2'),
-        label: '2',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('3'),
-        label: '3',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('-'),
-        label: '-',
-        role: KeyRole.action,
-      ),
-    ],
-    [
-      const RowSpan(
-        KeyBinding(
-          showPressPopup: false,
-          action: KeyboardAction.character('0'),
-          label: '0',
-        ),
-        2,
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('.'),
-        label: '.',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('+'),
-        label: '+',
-        role: KeyRole.action,
-      ),
-    ],
-    [
-      const RowSpan(KeyBinding.space(), 2),
-      const KeyBinding.backspace(),
-      _enter,
-    ],
-  ]).withSlotShape(const KeyShape.stadium());
+  static final KeyboardLayer _defaultLayer =
+      KeyboardLayer.rows('default', [
+        [
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('7'),
+            label: '7',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('8'),
+            label: '8',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('9'),
+            label: '9',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('/'),
+            label: '/',
+            role: KeyRole.action,
+          ),
+        ],
+        [
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('4'),
+            label: '4',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('5'),
+            label: '5',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('6'),
+            label: '6',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('*'),
+            label: '*',
+            role: KeyRole.action,
+          ),
+        ],
+        [
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('1'),
+            label: '1',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('2'),
+            label: '2',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('3'),
+            label: '3',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('-'),
+            label: '-',
+            role: KeyRole.action,
+          ),
+        ],
+        [
+          const RowSpan(
+            KeyBinding(
+              showPressPopup: false,
+              action: KeyboardAction.character('0'),
+              label: '0',
+            ),
+            2,
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('.'),
+            label: '.',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('+'),
+            label: '+',
+            role: KeyRole.action,
+          ),
+        ],
+        [
+          const RowSpan(KeyBinding.space(), 2),
+          const KeyBinding.backspace(),
+          _enter,
+        ],
+      ]).withSlotShape(
+        const KeyShape.roundedRectangle(radius: numberPadCornerRadius),
+      );
 
   /// A 4×4 pad for decimal numbers with aligned columns and `.` / `,` keys.
   static final KeyboardKeymap decimalKeymap = KeyboardKeymap(
@@ -131,8 +138,7 @@ abstract final class NumericKeymap {
     layers: {'default': _signedLayer},
   );
 
-  // An action key, not a primary one: the column it ends stays one colour.
-  static const KeyBinding _enter = KeyBinding.enter(role: KeyRole.action);
+  static const KeyBinding _enter = KeyBinding.enter();
 
   static const KeyBinding _spaceActionKey = KeyBinding(
     action: KeyboardAction.space(),
@@ -142,164 +148,29 @@ abstract final class NumericKeymap {
     id: KeyId('space'),
   );
 
-  static final KeyboardLayer _decimalLayer = KeyboardLayer.rows('default', [
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('1'),
-        label: '1',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('2'),
-        label: '2',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('3'),
-        label: '3',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('-'),
-        label: '-',
-        role: KeyRole.action,
-      ),
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('4'),
-        label: '4',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('5'),
-        label: '5',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('6'),
-        label: '6',
-      ),
-      _spaceActionKey,
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('7'),
-        label: '7',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('8'),
-        label: '8',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('9'),
-        label: '9',
-      ),
-      const KeyBinding.backspace(),
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character(','),
-        label: ',',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('0'),
-        label: '0',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('.'),
-        label: '.',
-      ),
-      _enter,
-    ],
-  ]).withSlotShape(const KeyShape.stadium());
+  static final KeyboardLayer _decimalLayer = dialPadLayer(
+    name: 'default',
+    digits: plainDialDigits(),
+    bottomLeft: _comma,
+  );
 
-  static final KeyboardLayer _signedLayer = KeyboardLayer.rows('default', [
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('1'),
-        label: '1',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('2'),
-        label: '2',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('3'),
-        label: '3',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('-'),
-        label: '-',
-        role: KeyRole.action,
-      ),
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('4'),
-        label: '4',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('5'),
-        label: '5',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('6'),
-        label: '6',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('+'),
-        label: '+',
-        role: KeyRole.action,
-      ),
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('7'),
-        label: '7',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('8'),
-        label: '8',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('9'),
-        label: '9',
-      ),
-      const KeyBinding.backspace(),
-    ],
-    [
-      _spaceActionKey,
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('0'),
-        label: '0',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('.'),
-        label: '.',
-      ),
-      _enter,
-    ],
-  ]).withSlotShape(const KeyShape.stadium());
+  static const KeyBinding _comma = KeyBinding(
+    showPressPopup: false,
+    action: KeyboardAction.character(','),
+    label: ',',
+  );
+
+  static final KeyboardLayer _signedLayer = dialPadLayer(
+    name: 'default',
+    digits: plainDialDigits(),
+    bottomLeft: _spaceActionKey,
+    secondRowAction: _plus,
+  );
+
+  static const KeyBinding _plus = KeyBinding(
+    showPressPopup: false,
+    action: KeyboardAction.character('+'),
+    label: '+',
+    role: KeyRole.action,
+  );
 }

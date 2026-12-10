@@ -93,18 +93,18 @@ void main() {
       return slots;
     }
 
-    test('every key is a stadium and Enter is no primary key', () {
+    test('every key is squared and Enter is the primary key', () {
       for (final entry in numericPads.entries) {
         for (final slot in slotsOf(entry.value)) {
           expect(
             slot.shape,
-            const KeyShape.stadium(),
-            reason: '${entry.key} ${slot.id} is a pill',
+            const KeyShape.roundedRectangle(radius: 0.15),
+            reason: '${entry.key} ${slot.id} is squared',
           );
         }
         final enter = entry.value.layers['default']!.bindings.values
             .singleWhere((key) => key.action is EnterAction);
-        expect(enter.effectiveRole, KeyRole.action, reason: entry.key);
+        expect(enter.effectiveRole, KeyRole.primary, reason: entry.key);
       }
     });
 
@@ -119,6 +119,25 @@ void main() {
         decimal.values.singleWhere((key) => key.label == ',').effectiveRole,
         KeyRole.character,
       );
+    });
+
+    test('digit pad and calculator keys are squared too', () {
+      for (final keymap in [
+        DigitPadKeymap.defaultKeymap,
+        CalculatorKeymap.defaultKeymap,
+      ]) {
+        for (final slot in slotsOf(keymap)) {
+          expect(
+            slot.shape,
+            const KeyShape.roundedRectangle(radius: 0.15),
+            reason: '${keymap.name} ${slot.id}',
+          );
+        }
+        final enter = keymap.layers['default']!.bindings.values.singleWhere(
+          (key) => key.action is EnterAction,
+        );
+        expect(enter.effectiveRole, KeyRole.primary, reason: keymap.name);
+      }
     });
   });
 
@@ -232,7 +251,7 @@ void main() {
       expect(controller.currentLayerName, 'default');
     });
 
-    test('every key is a stadium and Enter is no primary key', () {
+    test('every key is squared and Enter is the primary key', () {
       List<KeySlot> slotsOf(String layer) {
         final layout = keymap.layoutFor(keymap.layers[layer]!.layoutId)!;
         final slots = <KeySlot>[];
@@ -260,16 +279,16 @@ void main() {
         for (final slot in slots) {
           expect(
             slot.shape,
-            const KeyShape.stadium(),
-            reason: '$layer ${slot.id} is a pill, as Gboard draws it',
+            const KeyShape.roundedRectangle(radius: 0.15),
+            reason: '$layer ${slot.id} is squared',
           );
         }
       }
 
       // The whole right-hand column is action keys: Enter must not take
       // the theme's primary colour on this pad.
-      expect(rowBindings('default', 3).last.effectiveRole, KeyRole.action);
-      expect(rowBindings('symbols', 3).last.effectiveRole, KeyRole.action);
+      expect(rowBindings('default', 3).last.effectiveRole, KeyRole.primary);
+      expect(rowBindings('symbols', 3).last.effectiveRole, KeyRole.primary);
     });
 
     testWidgets('the letters stand right of the digit, not under it', (
@@ -381,7 +400,7 @@ void main() {
       );
     });
 
-    test('every key is a stadium and Enter is no primary key', () {
+    test('every key is squared and Enter is the primary key', () {
       final layout = keymap.layoutFor(keymap.layers['default']!.layoutId)!;
       final slots = <KeySlot>[];
       void walk(LayoutNode node) {
@@ -401,11 +420,15 @@ void main() {
       walk(layout.root);
       expect(slots, hasLength(16));
       for (final slot in slots) {
-        expect(slot.shape, const KeyShape.stadium(), reason: '${slot.id}');
+        expect(
+          slot.shape,
+          const KeyShape.roundedRectangle(radius: 0.15),
+          reason: '${slot.id}',
+        );
       }
       expect(
         bindings.singleWhere((key) => key.action is EnterAction).effectiveRole,
-        KeyRole.action,
+        KeyRole.primary,
       );
       expect(bindings.map((key) => key.action), contains(isA<SpaceAction>()));
     });

@@ -73,9 +73,9 @@
 - `PhoneKeymap` is Gboard's dial pad: a digits layer and a symbols
   layer behind `*#`, left again with `123`. Pause types a comma and
   Wait a semicolon, `*` and `#` are plain keys on the symbols layer,
-  and `.` is plain on both. Every key is a stadium, and Enter is an
-  action key rather than a primary-coloured one, so the right-hand
-  column is one colour. On a digit key the big digit stands on the
+  and `.` is plain on both. Every key is a square with a small corner
+  radius, and Enter takes the theme's primary colour. On a digit key
+  the big digit stands on the
   left and its letters on the right, drawn by a label builder (the
   `+` beside `0` is also its held alternate); `PhoneKeymap.k2` to
   `k9` are no longer const, as each carries its builder.
@@ -83,10 +83,13 @@
   slash on tap and a colon when held, a hold-tap rather than an
   alternate, with both glyphs on its face; `.` offers AM and PM on
   long press with no hint shown, as `-` does for `.` and `,`; every
-  key is a stadium and Enter is an action key, as on the phone pad.
+  key is a square with a small corner radius and Enter takes the
+  primary colour, as on the phone pad.
 - The numeric pads (`NumericKeymap` in its general, decimal and
-  signed forms) are stadiums with Enter as an action key, and the
-  decimal separators sit in the digit tone. No built-in number pad
+  signed forms) are squares with a small corner radius and a
+  primary-coloured Enter, and the decimal separators sit in the
+  digit tone. Phone, date and time, decimal and signed are variants
+  of one shared dial-pad layout. No built-in number pad
   — phone, date and time, numeric, digit pad or calculator — shows
   a press-preview popup on its keys any more; long-press choice
   popups are unchanged.

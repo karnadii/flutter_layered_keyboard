@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
 
+import '../layout/key_shape.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
+import 'dial_pad.dart';
 
 /// A compact grid of digits for numeric fields, PINs and one-time codes.
 ///
@@ -17,66 +19,69 @@ abstract final class DigitPadKeymap {
     layers: {'default': _defaultLayer},
   );
 
-  static final KeyboardLayer _defaultLayer = KeyboardLayer.rows('default', [
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('1'),
-        label: '1',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('2'),
-        label: '2',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('3'),
-        label: '3',
-      ),
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('4'),
-        label: '4',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('5'),
-        label: '5',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('6'),
-        label: '6',
-      ),
-    ],
-    [
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('7'),
-        label: '7',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('8'),
-        label: '8',
-      ),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('9'),
-        label: '9',
-      ),
-    ],
-    [
-      const KeyBinding.backspace(),
-      const KeyBinding(
-        showPressPopup: false,
-        action: KeyboardAction.character('0'),
-        label: '0',
-      ),
-      const KeyBinding.enter(),
-    ],
-  ]);
+  static final KeyboardLayer _defaultLayer =
+      KeyboardLayer.rows('default', [
+        [
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('1'),
+            label: '1',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('2'),
+            label: '2',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('3'),
+            label: '3',
+          ),
+        ],
+        [
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('4'),
+            label: '4',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('5'),
+            label: '5',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('6'),
+            label: '6',
+          ),
+        ],
+        [
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('7'),
+            label: '7',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('8'),
+            label: '8',
+          ),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('9'),
+            label: '9',
+          ),
+        ],
+        [
+          const KeyBinding.backspace(),
+          const KeyBinding(
+            showPressPopup: false,
+            action: KeyboardAction.character('0'),
+            label: '0',
+          ),
+          const KeyBinding.enter(),
+        ],
+      ]).withSlotShape(
+        const KeyShape.roundedRectangle(radius: numberPadCornerRadius),
+      );
 }
