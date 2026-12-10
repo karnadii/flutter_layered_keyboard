@@ -33,6 +33,7 @@ void main() {
     required KeyBinding key,
     bool enableAlternateSlide = true,
     bool showPressPopups = false,
+    bool enableKeyPressAnimation = true,
     Map<String, KeyboardLayer> extraLayers = const {},
   }) async {
     final events = <LayeredKeyboardEvent>[];
@@ -64,6 +65,7 @@ void main() {
                 feedback: KeyboardFeedback.none,
                 showPressPopups: showPressPopups,
                 enableAlternateSlide: enableAlternateSlide,
+                enableKeyPressAnimation: enableKeyPressAnimation,
               ),
             ),
           ),
@@ -194,10 +196,101 @@ void main() {
     expect(find.text('é'), findsOneWidget);
 
     await gesture.moveBy(const Offset(0, -(threshold + 4)));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(find.text('é'), findsNothing);
     await gesture.up();
     await tester.pumpAndSettle();
+  });
+
+  group('the alternate on the key face', () {
+    // Without a hint, a second text can only be the incoming one.
+    final key = charKey(hintLabel: '');
+    final keyFinder = find.byType(LayeredKeyboardKey);
+
+    testWidgets('follows the finger into the middle', (tester) async {
+      await pumpKeyboard(tester, key: key);
+      final middle = tester.getCenter(keyFinder).dy;
+      final labelAtRest = tester.getCenter(find.text('e')).dy;
+      final gesture = await tester.startGesture(tester.getCenter(keyFinder));
+      await tester.pump();
+
+      // Settling would hold the key long enough for a long press.
+      const aMoment = Duration(milliseconds: 75);
+      await gesture.moveBy(const Offset(0, 3));
+      await tester.pump();
+      await tester.pump(aMoment);
+      expect(find.text('é'), findsNothing, reason: 'a tap may drift');
+
+      await gesture.moveBy(const Offset(0, 6));
+      await tester.pump();
+      await tester.pump(aMoment);
+      final onTheWay = tester.getCenter(find.text('é')).dy;
+      expect(onTheWay, lessThan(middle - 1));
+      expect(tester.getCenter(find.text('e')).dy, greaterThan(labelAtRest));
+
+      await gesture.moveBy(const Offset(0, threshold));
+      await tester.pump();
+      await tester.pump(aMoment);
+      expect(
+        tester.getCenter(find.text('é')).dy,
+        moreOrLessEquals(middle, epsilon: 1),
+      );
+
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.text('é'), findsNothing);
+      expect(
+        tester.getCenter(find.text('e')).dy,
+        moreOrLessEquals(labelAtRest, epsilon: 0.01),
+      );
+    });
+
+    testWidgets('still arrives after a quick flick', (tester) async {
+      await pumpKeyboard(tester, key: key);
+      final middle = tester.getCenter(keyFinder).dy;
+      final gesture = await pressAndSlide(tester);
+      await gesture.up();
+      await tester.pump();
+
+      var nearest = double.infinity;
+      for (var frame = 0; frame < 30; frame++) {
+        await tester.pump(const Duration(milliseconds: 10));
+        final alternate = find.text('é');
+        if (alternate.evaluate().isEmpty) break;
+        final distance = (tester.getCenter(alternate).dy - middle).abs();
+        if (distance < nearest) nearest = distance;
+      }
+      expect(nearest, lessThan(1.5));
+      await tester.pumpAndSettle();
+      expect(find.text('é'), findsNothing);
+    });
+
+    for (final (name, isReduced) in [
+      ('with the animation off', false),
+      ('with reduced motion', true),
+    ]) {
+      testWidgets('swaps at once $name', (tester) async {
+        if (isReduced) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(disableAnimations: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
+        await pumpKeyboard(
+          tester,
+          key: key,
+          enableKeyPressAnimation: isReduced,
+        );
+        final gesture = await pressAndSlide(tester);
+        expect(find.text('é'), findsOneWidget);
+        expect(find.text('e'), findsNothing);
+        await gesture.up();
+        await tester.pump();
+        expect(find.text('é'), findsNothing);
+        await tester.pumpAndSettle();
+      });
+    }
   });
 
   testWidgets('the press preview follows the alternate and back', (
@@ -212,14 +305,14 @@ void main() {
     );
 
     await gesture.moveBy(const Offset(0, threshold + 4));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
       find.descendant(of: find.byType(KeyPopup), matching: find.text('é')),
       findsOneWidget,
     );
 
     await gesture.moveBy(const Offset(0, -(threshold + 4)));
-    await tester.pump();
+    await tester.pumpAndSettle();
     expect(
       find.descendant(of: find.byType(KeyPopup), matching: find.text('e')),
       findsOneWidget,

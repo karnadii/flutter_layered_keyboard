@@ -339,7 +339,7 @@ class _TypingTabState extends State<_TypingTab> {
   bool _verticalAlternates = false;
   bool _alternateSlide = true;
   bool _feedback = true;
-  bool _pressAnimation = false;
+  bool _pressAnimation = true;
   String _lastEventLabel = 'Tap a key or slide on the spacebar';
 
   @override

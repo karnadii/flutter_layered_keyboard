@@ -240,7 +240,7 @@ void main() {
                 controller: controller,
                 theme: KeyboardThemes.gboardLight,
                 scaleFactor: 1.0,
-                builder: (_, _, _, _, _, _) => Container(
+                builder: (_, _, _, _, _, _, slideProgress) => Container(
                   key: const Key('geometry-key'),
                   width: 48,
                   height: 48,

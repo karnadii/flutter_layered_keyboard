@@ -13,12 +13,18 @@ enum KeyFaceSlot {
 
   /// The line at the bottom.
   caption,
+
+  /// What takes the label's place during a slide.
+  incoming,
 }
 
 /// Centers [label], and fits [hint] and [caption] around it.
 ///
 /// The label sits exactly where a `Center` would put it. A badge that would
 /// touch it shrinks, and is left out if it would become unreadable.
+///
+/// While [slide] runs to 1, [incoming] travels from the hint's corner to the
+/// middle and grows, and the label drops and fades.
 class KeyFace
     extends SlottedMultiChildRenderObjectWidget<KeyFaceSlot, RenderBox> {
   /// Creates a key face.
@@ -31,6 +37,8 @@ class KeyFace
     this.hintInset = Offset.zero,
     this.isHintOnLeft = false,
     this.caption,
+    this.incoming,
+    this.slide,
   });
 
   /// The centered content.
@@ -54,6 +62,12 @@ class KeyFace
   /// The bottom line. It is laid out unconstrained and scaled to fit.
   final Widget? caption;
 
+  /// What takes the place of [label] as [slide] goes from 0 to 1.
+  final Widget? incoming;
+
+  /// How far [incoming] has come, or null without one.
+  final Animation<double>? slide;
+
   @override
   Iterable<KeyFaceSlot> get slots => KeyFaceSlot.values;
 
@@ -62,6 +76,7 @@ class KeyFace
     KeyFaceSlot.label => label,
     KeyFaceSlot.hint => hint,
     KeyFaceSlot.caption => caption,
+    KeyFaceSlot.incoming => incoming,
   };
 
   @override
@@ -70,10 +85,11 @@ class KeyFace
     scaleFactor: scaleFactor,
     hintInset: hintInset,
     isHintOnLeft: isHintOnLeft,
-  );
+  )..slide = slide;
 
   @override
   void updateRenderObject(BuildContext context, RenderKeyFace renderObject) {
+    renderObject.slide = slide;
     renderObject.update(
       bleed: bleed,
       scaleFactor: scaleFactor,
@@ -131,6 +147,47 @@ class RenderKeyFace extends RenderBox
     markNeedsLayout();
   }
 
+  Animation<double>? _slide;
+
+  /// How far the incoming content has come, or null without any.
+  set slide(Animation<double>? value) {
+    if (identical(value, _slide)) return;
+    if (attached) _slide?.removeListener(_handleSlide);
+    _slide = value;
+    if (attached) value?.addListener(_handleSlide);
+    _handleSlide();
+  }
+
+  bool _isSliding = false;
+
+  double get _slideValue =>
+      childForSlot(KeyFaceSlot.incoming) == null ? 0 : _slide?.value ?? 0;
+
+  void _handleSlide() {
+    final isSliding = (_slide?.value ?? 0) > 0;
+    if (isSliding != _isSliding) {
+      _isSliding = isSliding;
+      markNeedsCompositingBitsUpdate();
+    }
+    markNeedsPaint();
+  }
+
+  // The contents fade through opacity layers during a slide.
+  @override
+  bool get alwaysNeedsCompositing => _isSliding;
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _slide?.addListener(_handleSlide);
+  }
+
+  @override
+  void detach() {
+    _slide?.removeListener(_handleSlide);
+    super.detach();
+  }
+
   _Arrangement? _arrangement;
 
   _Arrangement get _arranged => _arrangement ??= _arrange();
@@ -172,6 +229,8 @@ class RenderKeyFace extends RenderBox
     for (final slot in [KeyFaceSlot.hint, KeyFaceSlot.caption]) {
       childForSlot(slot)?.layout(const BoxConstraints(), parentUsesSize: true);
     }
+    childForSlot(KeyFaceSlot.incoming)
+        ?.layout(constraints.loosen(), parentUsesSize: true);
     _arrangement = null;
   }
 
@@ -324,19 +383,87 @@ class RenderKeyFace extends RenderBox
       ..scaleByDouble(scale, scale, 1, 1);
   }
 
+  /// How far the label drops during a slide, as a share of the key's height.
+  static const double _labelDrop = 0.4;
+
+  Offset get _labelShift {
+    final progress = Curves.easeIn.transform(_slideValue.clamp(0.0, 1.0));
+    return Offset(0, size.height * _labelDrop * progress);
+  }
+
+  /// Moves [incoming] between the hint's place and the middle.
+  ///
+  /// Without a hint it comes from above the middle.
+  Matrix4 _incomingTransform(RenderBox incoming) {
+    final progress = Curves.easeOut.transform(_slideValue.clamp(0.0, 1.0));
+    final middle = size.center(Offset.zero);
+    final hint = hintRect;
+    final start = hint?.center ?? Offset(middle.dx, size.height * 0.05);
+    final startScale = hint == null || incoming.size.height == 0
+        ? 0.6
+        // A hint's line is only as tall as its glyphs.
+        : math.min(1.0, hint.height * 1.17 / incoming.size.height);
+    final center = Offset.lerp(start, middle, progress)!;
+    final scale = startScale + (1 - startScale) * progress;
+    return Matrix4.identity()
+      ..translateByDouble(
+        center.dx - incoming.size.width * scale / 2,
+        center.dy - incoming.size.height * scale / 2,
+        0,
+        1,
+      )
+      ..scaleByDouble(scale, scale, 1, 1);
+  }
+
+  /// The slide replaces the hint and the label by what is incoming.
+  void _paintSlide(PaintingContext context, Offset offset, RenderBox incoming) {
+    final progress = _slideValue;
+    final labelOpacity = (1 - progress * 1.6).clamp(0.0, 1.0);
+    if (labelOpacity > 0) {
+      context.pushOpacity(
+        offset + _labelShift,
+        (labelOpacity * 255).round(),
+        (context, offset) =>
+            context.paintChild(_label, offset + _offsetOf(_label)),
+      );
+    }
+    final startOpacity = hintRect == null ? 0.0 : 0.62;
+    context.pushOpacity(
+      offset,
+      ((startOpacity + (1 - startOpacity) * progress) * 255).round(),
+      (context, offset) => context.pushTransform(
+        true,
+        offset,
+        _incomingTransform(incoming),
+        (context, offset) => context.paintChild(incoming, offset),
+      ),
+    );
+  }
+
   Rect? _badgeRect(RenderObject child) {
     if (child == childForSlot(KeyFaceSlot.hint)) return hintRect;
     return captionRect;
   }
 
   @override
-  bool paintsChild(RenderBox child) =>
-      child == _label || _badgeRect(child) != null;
+  bool paintsChild(RenderBox child) {
+    if (child == _label) return true;
+    final isSliding = _slideValue > 0;
+    if (child == childForSlot(KeyFaceSlot.incoming)) return isSliding;
+    if (isSliding && child == childForSlot(KeyFaceSlot.hint)) return false;
+    return _badgeRect(child) != null;
+  }
 
   @override
   void applyPaintTransform(RenderBox child, Matrix4 transform) {
     if (child == _label) {
+      final shift = _labelShift;
+      transform.translateByDouble(shift.dx, shift.dy, 0, 1);
       super.applyPaintTransform(child, transform);
+      return;
+    }
+    if (child == childForSlot(KeyFaceSlot.incoming)) {
+      transform.multiply(_incomingTransform(child));
       return;
     }
     final rect = _badgeRect(child);
@@ -351,8 +478,17 @@ class RenderKeyFace extends RenderBox
   void paint(PaintingContext context, Offset offset) {
     // The label may have changed inside without this being laid out again.
     _arrangement = _arrange();
-    context.paintChild(_label, offset + _offsetOf(_label));
-    for (final slot in [KeyFaceSlot.hint, KeyFaceSlot.caption]) {
+    final incoming = childForSlot(KeyFaceSlot.incoming);
+    final isSliding = incoming != null && _slideValue > 0;
+    if (isSliding) {
+      _paintSlide(context, offset, incoming);
+    } else {
+      context.paintChild(_label, offset + _offsetOf(_label));
+    }
+    for (final slot in [
+      if (!isSliding) KeyFaceSlot.hint,
+      KeyFaceSlot.caption,
+    ]) {
       final badge = childForSlot(slot);
       if (badge == null) continue;
       final rect = _badgeRect(badge);

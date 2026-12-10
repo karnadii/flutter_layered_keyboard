@@ -86,7 +86,8 @@ and look at the new images before committing them.
   A press preview never takes touches.
 - Layouts and the alternates grid are physical positions and stay left to right
   in right-to-left apps.
-- A hint or caption never moves or resizes the label.
+- A hint or caption never moves or resizes the label. Only a slide down does,
+  and every motion of a key is paint, never layout.
 - A floating region cuts the keycaps around it. It never moves a key or its
   touch area.
 - A keymap's sensors are hardware, the same on every layer. What one does is in

@@ -205,6 +205,11 @@
 - **Growing for more rows.** When a layer or keymap with more or fewer rows
   comes up, the keyboard eases to its height. Keys keep their size and the lower
   rows their place, while the toolbar rises and uncovers the new rows.
+- **Key motion.** Keys sink when pressed and spring back, also after the
+  shortest tap. Sliding down on a key draws its first alternate from the corner
+  to the middle as far as the finger has moved, while the label drops and fades,
+  and the press preview rolls to it. `enableKeyPressAnimation` is now on by
+  default, and `LayeredKeyboardHost` has it too.
 - **Panel transitions.** Opening, changing and closing a panel is animated, and
   the keyboard eases to a panel of another height with its bottom edge fixed.
   A panel without `keepsToolbar` takes the toolbar's room also in a keyboard

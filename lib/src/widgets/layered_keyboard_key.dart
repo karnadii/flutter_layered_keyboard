@@ -22,6 +22,7 @@ import 'custom_key_label.dart';
 import 'key_face.dart';
 import 'keycap_shadows.dart';
 import 'key_gesture_handler.dart';
+import 'key_motion.dart';
 import 'layered_keyboard_scope.dart';
 
 /// The top-right corner radius of [radius], defaulting to 8.
@@ -494,6 +495,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           ? alternate.labelBuilder
           : widget.definition.labelBuilder,
       isUpperCase: isUpperCase,
+      isAlternate: alternate != null,
     );
   }
 
@@ -700,12 +702,46 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
   }
 
+  /// [alternate] as large as the label, with the same Shift casing as in the
+  /// popup.
+  Widget _buildAlternateLabel(
+    KeyAlternate alternate,
+    LayeredKeyboardScope scope,
+    TextStyle style,
+  ) {
+    final builder = alternate.labelBuilder;
+    if (builder != null) {
+      return CustomKeyLabel(
+        builder: builder,
+        info: _labelInfo(_foregroundColor, scope),
+      );
+    }
+    if (alternate.icon != null) {
+      return Icon(
+        alternate.icon,
+        color: _foregroundColor,
+        size: 20 * scope.scaleFactor,
+      );
+    }
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        resolveAlternateDisplayLabel(
+          alternate,
+          isUpperCase: _controller.isUpperCase,
+        ),
+        style: style,
+      ),
+    );
+  }
+
   Widget _buildKeyContent(
     double scaleFactor,
     bool isFocused,
     LayeredKeyboardScope scope,
     bool isSpacebarTrackpad,
     KeyAlternate? alternatePreview,
+    Animation<double>? slide,
   ) {
     final theme = _effectiveTheme;
     final fgColor = _foregroundColor;
@@ -739,31 +775,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final Widget mainLabel;
     if (alternatePreview != null) {
       // The finger slid down to the default alternate: the key face shows what
-      // lifting would type, with the same Shift casing as the popup.
-      final alternateBuilder = alternatePreview.labelBuilder;
-      if (alternateBuilder != null) {
-        mainLabel = CustomKeyLabel(
-          builder: alternateBuilder,
-          info: _labelInfo(fgColor, scope),
-        );
-      } else if (alternatePreview.icon != null) {
-        mainLabel = Icon(
-          alternatePreview.icon,
-          color: fgColor,
-          size: 20 * scaleFactor,
-        );
-      } else {
-        mainLabel = FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            resolveAlternateDisplayLabel(
-              alternatePreview,
-              isUpperCase: _controller.isUpperCase,
-            ),
-            style: mergedStyle,
-          ),
-        );
-      }
+      // lifting would type.
+      mainLabel = _buildAlternateLabel(alternatePreview, scope, mergedStyle);
     } else if (labelBuilder != null) {
       mainLabel = CustomKeyLabel(
         builder: labelBuilder,
@@ -815,7 +828,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final hasHint =
         (scope.showKeyHints && widget.definition.hintBuilder != null) ||
         (_resolveCornerHint(scope) ?? '').isNotEmpty;
-    if (!hasHint && caption == null) return Center(child: mainLabel);
+    // A key that can slide always has the same tree, so the slide does not
+    // rebuild its label from scratch.
+    if (!hasHint && caption == null && _alternates.isEmpty) {
+      return Center(child: mainLabel);
+    }
 
     final padding = theme.keyPadding;
     final clearance = _cornerClearance(theme.keyBorderRadius, scaleFactor);
@@ -830,6 +847,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       ),
       isHintOnLeft: _isHintCornerCut,
       caption: caption,
+      incoming: slide == null || _alternates.isEmpty
+          ? null
+          : _buildAlternateLabel(_alternates.first, scope, mergedStyle),
+      slide: slide,
     );
 
     if (!hasHint) return face(null);
@@ -841,6 +862,109 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           constraints.maxWidth + padding.horizontal * scaleFactor,
         ),
       ),
+    );
+  }
+
+  /// The keycap with everything on it.
+  Widget _buildKeycap(
+    LayeredKeyboardScope scope, {
+    required bool isPressed,
+    required bool isHovered,
+    required bool isSpacebarTrackpad,
+    required KeyAlternate? alternatePreview,
+    required Animation<double>? slide,
+  }) {
+    final focusBorder = _effectiveTheme.effectiveFocus.border;
+    final inset = _effectiveTheme.keyPadding;
+    final releaseDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : Duration(milliseconds: scope.enableKeyPressAnimation ? 140 : 75);
+    final containerDuration = isPressed ? Duration.zero : releaseDuration;
+
+    Widget keyContent = Padding(
+      padding: EdgeInsets.only(
+        left: inset.left * _scaleFactor,
+        top: inset.top * _scaleFactor,
+        right: inset.right * _scaleFactor,
+        bottom: inset.bottom * _scaleFactor,
+      ),
+      child: _buildKeyContent(
+        _scaleFactor,
+        _isFocused,
+        scope,
+        isSpacebarTrackpad,
+        alternatePreview,
+        slide,
+      ),
+    );
+    if (isSpacebarTrackpad) {
+      keyContent = Stack(
+        children: [
+          keyContent,
+          Positioned.fill(
+            child: Center(
+              child: Icon(
+                KeyboardIcons.swapHoriz,
+                color: (_effectiveTheme.actionIconColor ?? _foregroundColor)
+                    .withValues(alpha: 0.85),
+                size: 20 * _scaleFactor,
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    final KeyShape? shape = widget.geometry?.shape;
+    final usesShape = shape != null && shape is! RectangleKeyShape;
+    final List<KeyCutout> cutouts = _localCutouts;
+    final BorderSide? border = _isFocused && focusBorder != null
+        ? focusBorder
+        : _effectiveTheme.keyBorder;
+    final keyColor = isSpacebarTrackpad
+        ? (_effectiveTheme.actionKeyPressedColor ??
+              _effectiveTheme.keyPressedColor)
+        : _getKeyColor(isPressed, isHovered, _isFocused);
+    final shadows = _buildShadows(isPressed, _scaleFactor, _isFocused);
+    return AnimatedContainer(
+      duration: containerDuration,
+      curve: Curves.easeOutCubic,
+      decoration: cutouts.isNotEmpty
+          ? ShapeDecoration(
+              color: keyColor,
+              shape: _CutKeycapBorder(
+                base: usesShape
+                    ? _KeyShapeBorder(shape: shape, side: BorderSide.none)
+                    : RoundedRectangleBorder(
+                        borderRadius: _scaledBorderRadius(_scaleFactor),
+                      ),
+                cutouts: cutouts,
+                side: border ?? BorderSide.none,
+              ),
+              shadows: shadows,
+            )
+          : usesShape
+          ? ShapeDecoration(
+              color: keyColor,
+              shape: _KeyShapeBorder(
+                shape: shape,
+                side: border ?? BorderSide.none,
+              ),
+              shadows: shadows,
+            )
+          : BoxDecoration(
+              color: keyColor,
+              borderRadius: _scaledBorderRadius(_scaleFactor),
+              border: border == null ? null : Border.fromBorderSide(border),
+              boxShadow: shadows,
+            ),
+      child: usesShape
+          ? ClipPath(
+              clipper: ShapeBorderClipper(
+                shape: _KeyShapeBorder(shape: shape, side: BorderSide.none),
+              ),
+              child: keyContent,
+            )
+          : keyContent,
     );
   }
 
@@ -981,136 +1105,37 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                       highlightedIndex,
                       isHovered,
                       isSpacebarTrackpad,
+                      slideProgress,
                     ) {
-                      final focusBorder = _effectiveTheme.effectiveFocus.border;
-                      final inset = _effectiveTheme.keyPadding;
-                      final releaseDuration = animationsDisabled
-                          ? Duration.zero
-                          : const Duration(milliseconds: 75);
-                      final containerDuration = isPressed
-                          ? Duration.zero
-                          : releaseDuration;
-
                       final previewAlternate =
                           !isLongPressing &&
                               highlightedIndex >= 0 &&
                               highlightedIndex < _alternates.length
                           ? _alternates[highlightedIndex]
                           : null;
-                      Widget keyContent = Padding(
-                        padding: EdgeInsets.only(
-                          left: inset.left * _scaleFactor,
-                          top: inset.top * _scaleFactor,
-                          right: inset.right * _scaleFactor,
-                          bottom: inset.bottom * _scaleFactor,
-                        ),
-                        child: _buildKeyContent(
-                          _scaleFactor,
-                          _isFocused,
-                          scope,
-                          isSpacebarTrackpad,
-                          previewAlternate,
-                        ),
-                      );
-                      if (isSpacebarTrackpad) {
-                        keyContent = Stack(
-                          children: [
-                            keyContent,
-                            Positioned.fill(
-                              child: Center(
-                                child: Icon(
-                                  KeyboardIcons.swapHoriz,
-                                  color:
-                                      (_effectiveTheme.actionIconColor ??
-                                              _foregroundColor)
-                                          .withValues(alpha: 0.85),
-                                  size: 20 * _scaleFactor,
-                                ),
-                              ),
-                            ),
-                          ],
-                        );
-                      }
-                      final KeyShape? shape = widget.geometry?.shape;
-                      final usesShape =
-                          shape != null && shape is! RectangleKeyShape;
-                      final List<KeyCutout> cutouts = _localCutouts;
-                      final BorderSide? border =
-                          _isFocused && focusBorder != null
-                          ? focusBorder
-                          : _effectiveTheme.keyBorder;
-                      final keyColor = isSpacebarTrackpad
-                          ? (_effectiveTheme.actionKeyPressedColor ??
-                                _effectiveTheme.keyPressedColor)
-                          : _getKeyColor(isPressed, isHovered, _isFocused);
-                      final shadows = _buildShadows(
-                        isPressed,
-                        _scaleFactor,
-                        _isFocused,
-                      );
-                      final keyBox = AnimatedContainer(
-                        duration: containerDuration,
-                        curve: Curves.easeOutCubic,
-                        decoration: cutouts.isNotEmpty
-                            ? ShapeDecoration(
-                                color: keyColor,
-                                shape: _CutKeycapBorder(
-                                  base: usesShape
-                                      ? _KeyShapeBorder(
-                                          shape: shape,
-                                          side: BorderSide.none,
-                                        )
-                                      : RoundedRectangleBorder(
-                                          borderRadius: _scaledBorderRadius(
-                                            _scaleFactor,
-                                          ),
-                                        ),
-                                  cutouts: cutouts,
-                                  side: border ?? BorderSide.none,
-                                ),
-                                shadows: shadows,
-                              )
-                            : usesShape
-                            ? ShapeDecoration(
-                                color: keyColor,
-                                shape: _KeyShapeBorder(
-                                  shape: shape,
-                                  side: border ?? BorderSide.none,
-                                ),
-                                shadows: shadows,
-                              )
-                            : BoxDecoration(
-                                color: keyColor,
-                                borderRadius: _scaledBorderRadius(_scaleFactor),
-                                border: border == null
-                                    ? null
-                                    : Border.fromBorderSide(border),
-                                boxShadow: shadows,
-                              ),
-                        child: usesShape
-                            ? ClipPath(
-                                clipper: ShapeBorderClipper(
-                                  shape: _KeyShapeBorder(
-                                    shape: shape,
-                                    side: BorderSide.none,
-                                  ),
-                                ),
-                                child: keyContent,
-                              )
-                            : keyContent,
-                      );
-                      final Widget keycap = scope.enableKeyPressAnimation
-                          ? AnimatedScale(
-                              scale: isPressed ? 0.93 : 1.0,
-                              duration: containerDuration,
-                              curve: Curves.easeOutBack,
-                              child: keyBox,
-                            )
-                          : keyBox;
-
+                      final isMoving =
+                          scope.enableKeyPressAnimation && !animationsDisabled;
                       // Visual margin lives INSIDE the gesture handler so the
                       // entire flex cell stays tappable edge-to-edge.
-                      return Padding(padding: keycapMargin, child: keycap);
+                      return Padding(
+                        padding: keycapMargin,
+                        child: KeyMotion(
+                          isEnabled: isMoving,
+                          isPressed: isPressed,
+                          slide: slideProgress,
+                          depth: 1.5 * _scaleFactor,
+                          builder: (context, slide) => _buildKeycap(
+                            scope,
+                            isPressed: isPressed,
+                            isHovered: isHovered,
+                            isSpacebarTrackpad: isSpacebarTrackpad,
+                            alternatePreview: isMoving
+                                ? null
+                                : previewAlternate,
+                            slide: slide,
+                          ),
+                        ),
+                      );
                     },
               ),
             ),
