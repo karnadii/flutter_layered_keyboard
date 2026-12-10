@@ -302,8 +302,11 @@ class _TypingTabState extends State<_TypingTab> {
       InMemorySuggestionProvider();
   final ClipboardPanelController _clipboardController =
       ClipboardPanelController();
-  late final Map<String, KeyboardPanel> _clipboardPanels =
-      ClipboardPanel.panels(controller: _clipboardController);
+  late final Map<String, KeyboardPanel> _clipboardPanels = {
+    ...ClipboardPanel.panels(controller: _clipboardController),
+    ...TextEditingPanel.panels(),
+    ...MenuPanel.panels(),
+  };
   late final TextEditingControllerTarget _suggestionTarget =
       TextEditingControllerTarget(_textController);
   late TextInputHandler _handler;
@@ -473,6 +476,16 @@ class _TypingTabState extends State<_TypingTab> {
             action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
           ),
           KeyboardToolbarItem.privateMode(_keyboardController),
+          const KeyboardToolbarItem(
+            semanticLabel: 'Text editing',
+            icon: KeyboardIcons.textFields,
+            action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
+          ),
+          const KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.apps,
+            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+          ),
           KeyboardToolbarItem(
             semanticLabel: 'Voice input',
             icon: KeyboardIcons.mic,

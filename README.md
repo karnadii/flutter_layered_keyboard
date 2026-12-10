@@ -1212,6 +1212,41 @@ kept. A `TextInputHandler` used on its own takes the same `clipboard:`, and
 `applyEventToController` its `isPrivate:` for a switch of your own, which
 `applyAndCapitalize` fills in from the keyboard.
 
+### Text editing panel
+
+`TextEditingPanel` (id `TextEditingPanel.defaultPanelId`) is like
+Gboard's: tall left and right keys move the cursor (holding one keeps
+moving), ^ and ⌄ move between lines, **Select** toggles a mode where
+the arrows extend the selection instead, and the side column selects
+all, copies and pastes. The bottom row jumps to the start or end of
+the line and deletes the previous word. Copy is dimmed while nothing
+is selected, and disabled in obscured fields.
+
+It is not built in by default; register it as above with
+`panels: TextEditingPanel.panels()` and open it from a key or a toolbar
+item (`KeyboardAction.openPanel(TextEditingPanel.defaultPanelId)`,
+for example with `KeyboardIcons.textFields`). Every key dispatches
+the matching `KeyboardAction`, so it works in `LayeredKeyboardInput`
+fields, through a `TextInputHandler`, and as events for a host of its
+own. Extending a selection uses the focused field's own selection
+actions where it has one; elsewhere the same keys move the cursor.
+
+### Menu panel
+
+`MenuPanel` (id `MenuPanel.defaultPanelId`) lists what the keyboard
+can open, in two columns of pill rows like Gboard's features menu:
+Emoji, Text editing and Clipboard open their panels (register those
+the same way; opening one that is not registered does nothing), Undo
+and Redo dispatch their actions, and Private mode toggles the
+controller's switch. One-handed, Resize, Floating, Theme and Font
+have no behaviour yet, so they are shown dimmed and disabled.
+
+Register it with `panels: MenuPanel.panels()` alongside the panels it
+opens, and open it from a key or a toolbar item
+(`KeyboardAction.openPanel(MenuPanel.defaultPanelId)`, for example
+with `KeyboardIcons.apps`). Back from a panel it opened returns to
+the menu.
+
 ### Typing into a panel
 
 By default keys still type into the focused field while a panel is open. A

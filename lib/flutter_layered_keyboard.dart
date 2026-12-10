@@ -14,6 +14,8 @@ import 'src/widgets/layered_keyboard.dart';
 
 export 'src/clipboard/clipboard_panel.dart';
 export 'src/clipboard/clipboard_panel_controller.dart';
+export 'src/text_editing/text_editing_panel.dart';
+export 'src/menu/menu_panel.dart';
 export 'src/controller/layered_keyboard_controller.dart';
 export 'src/controller/text_input_handler.dart';
 export 'src/composer/input_composer.dart';

@@ -92,7 +92,9 @@ changes wait for 0.6.0.
 3. **Text of the keyboard itself in other languages.** "Search emoji", "Clipboard"
    and the spoken labels are English today.
 4. **Number row** above the letters, as an option.
-5. **A README that starts with the task.** Which widget for which job, then short
+5. **Theme picker.** The built-in themes as a choice in the menu, instead of
+   only a theme in code.
+6. **A README that starts with the task.** Which widget for which job, then short
    recipes: every field of the app, one field, a PIN, a kiosk, a TV, a PC remote.
 
 **0.7.0**, for other shapes of keyboard. All are one setting, `KeyboardPlacement`:
@@ -145,11 +147,12 @@ relative estimates.
 |                 | Languages, registry and picker                     | L      | Each needs someone who types in it     |                            |
 |                 | Translated text and spoken labels                  | S      | Many small strings                     | languages                  |
 |                 | Number row option                                  | S      | Height on small phones                 |                            |
+|                 | Theme picker in the menu                           | S      | Saved choice per app                   |                            |
 |                 | README by task                                     | S      |                                        |                            |
-| **0.7**         | One-handed, floating and split placement           | L      | Popups and sensors at the new edges    | layout resolver            |
+| **0.7**         | One-handed, floating (with resize) and split       | L      | Popups and sensors at the new edges    | layout resolver            |
 |                 | D-pad typing through LayeredKeyboardInput          | M      | The field has to keep its focus        |                            |
 |                 | Shuffled digits for PIN pads                       | S      | Screen readers and muscle memory       |                            |
-|                 | Emoji text style, for fonts of the app             | S      | Font size on the web                   |                            |
+|                 | Emoji and key text styles (Font in the menu)       | S      | Font size on the web                   |                            |
 |                 | Voice input interface and UI                       | M      | Permissions, platform gaps             | text target, composing     |
 |                 | Voice input companion package                      | M      | Permissions, platform gaps             | voice interface            |
 | **Companions**  | Key sounds companion package                       | M      | Latency, sample licences               | feedback event object      |
