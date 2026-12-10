@@ -1150,8 +1150,8 @@ Cut, copy and paste still use the system clipboard on their own.
 
 Give the input or the handler a `ClipboardPanelController` and what the
 keyboard cuts or copies is kept there too, unless typing is private. Only
-that is kept: the system clipboard is read only when the user pastes or
-presses "Add" in the panel, never on its own, because iOS asks the user and
+that is kept: the system clipboard is read only when the user pastes,
+never on its own, because iOS asks the user and
 Android shows a message on every read.
 
 ```dart
@@ -1186,13 +1186,15 @@ card as tall as its text, showing at most five lines. Tapping a card
 inserts its text into the focused field and leaves the panel open. A long
 press starts selecting cards: in that mode a tap selects or deselects —
 each card shows a circle at its trailing edge, filled with a check on the
-selected ones — back or the close button
-leaves the mode with the panel open, and the header deletes or pins the
+selected ones — back or the close button leaves the mode with the panel
+open, and the header deletes or pins the
 selection at once — `removeAll`, `pinAll` and `unpinAll` on the controller
 do the same for lists of your own, each saving and notifying once.
 Pinning and deleting one card are custom semantics actions on the card too.
 "Add", in the selecting header and under the empty text when there are no
-entries, reads the system clipboard once and keeps what it holds.
+entries, opens a panel above the keys where a preset text can be typed;
+saving it keeps the text pinned in the panel, for inserting later and
+again.
 
 The header switch turns keeping off (`ClipboardPanelController.isEnabled`).
 While off, nothing is kept and the panel shows what the clipboard does
