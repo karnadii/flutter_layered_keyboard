@@ -98,22 +98,17 @@ void main() {
         .selected;
   }
 
-  /// Scrolls the menu until [label] is built and visible.
+  /// Turns the menu's pages until [label] is built and visible.
   Future<void> scrollToLabel(WidgetTester tester, String label) async {
     final finder = find.text(label);
     if (finder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        finder,
-        120,
-        scrollable: find.descendant(
-          of: find.byType(MenuPanel),
-          matching: find.byType(Scrollable),
-        ),
-      );
-    } else {
-      await tester.ensureVisible(finder);
+      await tester.fling(find.byType(PageView), const Offset(-400, 0), 1200);
+      await tester.pumpAndSettle();
     }
-    await tester.pumpAndSettle();
+    if (finder.evaluate().isNotEmpty) {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+    }
   }
 
   /// Taps the menu item announced as [label], scrolling it into view.
@@ -144,22 +139,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsOneWidget);
 
-    await tapItem(tester, 'Text editing');
-    expect(find.byType(TextEditingPanel), findsOneWidget);
-    env.keyboard.closePanel();
-    await tester.pumpAndSettle();
-
     await tapItem(tester, 'Clipboard');
     expect(find.byType(ClipboardPanel), findsOneWidget);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsOneWidget);
 
-    // Not built yet: shown, but disabled.
-    for (final label in ['One-handed', 'Resize', 'Floating', 'Theme', 'Font']) {
-      await scrollToLabel(tester, label);
-      expect(itemEnabled(tester, label), isFalse, reason: label);
-    }
+    await tapItem(tester, 'Text editing');
+    expect(find.byType(TextEditingPanel), findsOneWidget);
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuPanel), findsOneWidget);
 
     // Undo and Redo dispatch their actions.
     env.events.clear();
@@ -189,6 +179,82 @@ void main() {
     await tapItem(tester, 'Private mode');
     expect(env.keyboard.isPrivateModeOn, isFalse);
     expect(itemSelected(tester, 'Private mode'), isFalse);
+
+    // Not built yet: they come after everything that works, on the
+    // next page, shown but disabled.
+    for (final label in ['One-handed', 'Resize', 'Floating', 'Theme', 'Font']) {
+      await scrollToLabel(tester, label);
+      expect(itemEnabled(tester, label), isFalse, reason: label);
+    }
+  });
+
+  testWidgets('dots turn pages; compact rows scroll instead of clipping', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(keyboard.dispose);
+
+    // A keyboard 200dp tall: three minimum rows, the header and the
+    // dots do not all fit, so the last row must scroll into reach
+    // instead of being cut off.
+    await tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => Align(
+          alignment: Alignment.bottomCenter,
+          child: LayeredKeyboard(
+            controller: keyboard,
+            height: 200,
+            enableFocusNavigation: true,
+            panels: MenuPanel.panels(),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await openMenu(tester, keyboard);
+
+    // The dots are buttons that turn the page.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == 'Page 2',
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    // Page two is the placeholders; page one, with Private mode, is gone.
+    expect(find.text('One-handed'), findsOneWidget);
+    expect(find.text('Private mode'), findsNothing);
+
+    // Back to page one by its dot.
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == 'Page 1',
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Emoji'), findsOneWidget);
+
+    // Private mode's row is clipped by the short panel until scrolled
+    // to, but reachable: scrolling the page reveals it.
+    await tester.ensureVisible(find.text('Private mode'));
+    await tester.pumpAndSettle();
+    await tapItem(tester, 'Private mode');
+    expect(keyboard.isPrivateModeOn, isTrue);
   });
 
   testWidgets('the panel is not built in by default', (tester) async {

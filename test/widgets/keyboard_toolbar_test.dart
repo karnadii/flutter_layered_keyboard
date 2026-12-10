@@ -519,6 +519,41 @@ void main() {
     expect(enabled(), isTrue);
   });
 
+  testWidgets('leading items sit before the tabs at the far left', (
+    tester,
+  ) async {
+    var presses = 0;
+    await pump(
+      tester,
+      toolbar: KeyboardToolbar(
+        leadingItems: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.apps,
+            onPressed: () => presses++,
+          ),
+        ],
+        tabs: const [KeyboardToolbarTab.layer('default', label: 'ABC')],
+        items: const [
+          KeyboardToolbarItem(
+            semanticLabel: 'Trail',
+            icon: KeyboardIcons.undo,
+            action: KeyboardAction.undo(),
+          ),
+        ],
+      ),
+    );
+
+    final leadX = tester.getCenter(button('Menu')).dx;
+    final tabX = tester.getCenter(button('ABC')).dx;
+    final trailX = tester.getCenter(button('Trail')).dx;
+    expect(leadX, lessThan(tabX));
+    expect(tabX, lessThan(trailX));
+
+    await press(tester, 'Menu');
+    expect(presses, 1);
+  });
+
   testWidgets('the toolbar takes no height when absent', (tester) async {
     await pump(tester);
     final plain = keyboardHeight(tester);

@@ -994,7 +994,9 @@ a `KeyboardDataStore`; and cut or copy puts nothing in the clipboard panel,
 which says so in one line while earlier entries stay usable. Recents and
 stored data from before stay as they are.
 The toolbar item is selected while private and disabled when the field, not
-the user, asked for it.
+the user, asked for it. Buttons that belong at the far left of the toolbar
+go in `leadingItems`, before the tabs, where a panel's close button will be
+when it replaces the toolbar; `items` stay at the trailing edge.
 
 The package does not save the switch. An app that wants it kept between runs
 saves `isPrivateModeOn` itself and sets it again at startup.
@@ -1239,7 +1241,9 @@ Emoji, Text editing and Clipboard open their panels (register those
 the same way; opening one that is not registered does nothing), Undo
 and Redo dispatch their actions, and Private mode toggles the
 controller's switch. One-handed, Resize, Floating, Theme and Font
-have no behaviour yet, so they are shown dimmed and disabled.
+have no behaviour yet, so they are shown dimmed and disabled, after
+everything that works. The items are split over pages that swipe
+sideways, with dots under them.
 
 Register it with `panels: MenuPanel.panels()` alongside the panels it
 opens, and open it from a key or a toolbar item

@@ -912,6 +912,23 @@ void main() {
     });
   }
 
+  testWidgets('menu panel short height golden', (tester) async {
+    // A short keyboard cuts nothing: rows shrink to the height the
+    // panel actually has, dots included.
+    final controller = await pumpKeyboard(
+      tester,
+      theme: KeyboardThemes.gboardDark,
+      height: 260,
+      panels: MenuPanel.panels(),
+    );
+    controller.openPanel(MenuPanel.defaultPanelId);
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_menu_short.png'),
+    );
+  });
+
   testWidgets('touchpad region golden', (tester) async {
     final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
     addTearDown(devices.dispose);

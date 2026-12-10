@@ -458,6 +458,11 @@ class _TypingTabState extends State<_TypingTab> {
           ),
         ],
         items: [
+          const KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.apps,
+            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+          ),
           KeyboardToolbarItem(
             semanticLabel: 'Undo',
             icon: KeyboardIcons.undo,
@@ -480,11 +485,6 @@ class _TypingTabState extends State<_TypingTab> {
             semanticLabel: 'Text editing',
             icon: KeyboardIcons.textFields,
             action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
-          ),
-          const KeyboardToolbarItem(
-            semanticLabel: 'Menu',
-            icon: KeyboardIcons.apps,
-            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
           KeyboardToolbarItem(
             semanticLabel: 'Voice input',

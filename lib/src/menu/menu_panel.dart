@@ -47,8 +47,10 @@ import '../widgets/layered_keyboard_scope.dart';
 /// nothing. Undo and Redo dispatch their actions, and Private mode
 /// toggles the keyboard controller's switch. One-handed, Resize,
 /// Floating, Theme and Font have no keyboard behaviour yet, so their
-/// items are shown dimmed and disabled until they do.
-class MenuPanel extends StatelessWidget {
+/// items are shown dimmed and disabled until they do. The items are
+/// split over pages that swipe sideways, like Gboard's, with dots
+/// under them.
+class MenuPanel extends StatefulWidget {
   /// Creates a menu panel.
   const MenuPanel({super.key, required this.panelContext});
 
@@ -70,6 +72,20 @@ class MenuPanel extends StatelessWidget {
   /// Context provided by `LayeredKeyboard`.
   final KeyboardPanelContext panelContext;
 
+  @override
+  State<MenuPanel> createState() => _MenuPanelState();
+}
+
+class _MenuPanelState extends State<MenuPanel> {
+  final PageController _pageController = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
   void _performFeedback(BuildContext context) {
     LayeredKeyboardScope.maybeOf(context)?.feedback.perform(
       const KeyboardFeedbackEvent(
@@ -82,18 +98,35 @@ class MenuPanel extends StatelessWidget {
   /// Dispatches [action] to the keyboard, as a key press would.
   void _dispatch(BuildContext context, KeyboardAction action) {
     _performFeedback(context);
-    panelContext.controller.tapKey(KeyBinding(action: action, label: ''));
+    widget.panelContext.controller.tapKey(
+      KeyBinding(action: action, label: ''),
+    );
   }
 
   /// Opens the panel [panelId] over this menu.
   void _openPanel(BuildContext context, String panelId) {
     _performFeedback(context);
-    panelContext.controller.openPanel(panelId);
+    widget.panelContext.controller.openPanel(panelId);
+  }
+
+  /// Turns to page [page], as a tap on its dot does.
+  void _goToPage(int page) {
+    if (page == _page) return;
+    _performFeedback(context);
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pageController.jumpToPage(page);
+    } else {
+      _pageController.animateToPage(
+        page,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
   }
 
   /// Turns private mode on or off, unless the field asked for it.
   void _togglePrivate(BuildContext context) {
-    final controller = panelContext.controller;
+    final controller = widget.panelContext.controller;
     if (controller.isFieldPrivate) return;
     _performFeedback(context);
     controller.isPrivateModeOn = !controller.isPrivateModeOn;
@@ -101,7 +134,7 @@ class MenuPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final panel = panelContext;
+    final panel = widget.panelContext;
     final theme = panel.theme;
     final scale = panel.scaleFactor;
     final controller = panel.controller;
@@ -121,6 +154,9 @@ class MenuPanel extends StatelessWidget {
               listenable: controller,
               builder: (context, _) {
                 final isFieldPrivate = controller.isFieldPrivate;
+                // What works first, in the order it is reached for:
+                // the panels, undo and redo, then the switch. What the
+                // keyboard cannot do yet comes last, on the next page.
                 final items = <_MenuItemData>[
                   _MenuItemData(
                     icon: KeyboardIcons.emojiEmotions,
@@ -129,9 +165,12 @@ class MenuPanel extends StatelessWidget {
                     onPressed: () =>
                         _openPanel(context, EmojiPanel.defaultPanelId),
                   ),
-                  const _MenuItemData(
-                    icon: KeyboardIcons.stayCurrentPortrait,
-                    label: 'One-handed',
+                  _MenuItemData(
+                    icon: KeyboardIcons.assignment,
+                    label: 'Clipboard',
+                    hasSubmenu: true,
+                    onPressed: () =>
+                        _openPanel(context, ClipboardPanel.defaultPanelId),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.textFields,
@@ -139,6 +178,29 @@ class MenuPanel extends StatelessWidget {
                     hasSubmenu: true,
                     onPressed: () =>
                         _openPanel(context, TextEditingPanel.defaultPanelId),
+                  ),
+                  _MenuItemData(
+                    icon: KeyboardIcons.undo,
+                    label: 'Undo',
+                    onPressed: () =>
+                        _dispatch(context, const KeyboardAction.undo()),
+                  ),
+                  _MenuItemData(
+                    icon: KeyboardIcons.redo,
+                    label: 'Redo',
+                    onPressed: () =>
+                        _dispatch(context, const KeyboardAction.redo()),
+                  ),
+                  _MenuItemData(
+                    icon: KeyboardIcons.privateMode,
+                    label: 'Private mode',
+                    isSelected: controller.isPrivate,
+                    isEnabled: !isFieldPrivate,
+                    onPressed: () => _togglePrivate(context),
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.stayCurrentPortrait,
+                    label: 'One-handed',
                   ),
                   const _MenuItemData(
                     icon: KeyboardIcons.cropFree,
@@ -156,62 +218,193 @@ class MenuPanel extends StatelessWidget {
                     icon: KeyboardIcons.fontDownload,
                     label: 'Font',
                   ),
-                  _MenuItemData(
-                    icon: KeyboardIcons.undo,
-                    label: 'Undo',
-                    onPressed: () =>
-                        _dispatch(context, const KeyboardAction.undo()),
-                  ),
-                  _MenuItemData(
-                    icon: KeyboardIcons.redo,
-                    label: 'Redo',
-                    onPressed: () =>
-                        _dispatch(context, const KeyboardAction.redo()),
-                  ),
-                  _MenuItemData(
-                    icon: KeyboardIcons.assignment,
-                    label: 'Clipboard',
-                    hasSubmenu: true,
-                    onPressed: () =>
-                        _openPanel(context, ClipboardPanel.defaultPanelId),
-                  ),
-                  _MenuItemData(
-                    icon: KeyboardIcons.privateMode,
-                    label: 'Private mode',
-                    isSelected: controller.isPrivate,
-                    isEnabled: !isFieldPrivate,
-                    onPressed: () => _togglePrivate(context),
-                  ),
                 ];
-                return GridView.builder(
-                  key: const ValueKey('menu-panel-grid'),
-                  primary: false,
-                  padding: EdgeInsets.all(12.0 * scale),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 10.0 * scale,
-                    mainAxisSpacing: 10.0 * scale,
-                    mainAxisExtent: 56.0 * scale,
-                  ),
-                  itemCount: items.length,
-                  itemBuilder: (context, index) {
-                    final item = items[index];
-                    return _MenuItem(
-                      key: ValueKey('menu-item-${item.label}'),
-                      icon: item.icon,
-                      label: item.label,
-                      hasSubmenu: item.hasSubmenu,
-                      isSelected: item.isSelected,
-                      isEnabled: item.isEnabled,
-                      onPressed: item.onPressed,
-                    );
-                  },
+                // Six items a page, swiped sideways like Gboard's, with
+                // dots under the pages.
+                const perPage = 6;
+                final pages = <List<_MenuItemData>>[
+                  for (var i = 0; i < items.length; i += perPage)
+                    items.sublist(
+                      i,
+                      i + perPage > items.length ? items.length : i + perPage,
+                    ),
+                ];
+                Widget pageOf(List<_MenuItemData> pageItems) {
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Rows shrink to the height the panel actually
+                      // has, so a short keyboard cuts nothing: three
+                      // rows of the usual height may not fit under the
+                      // header and the dots.
+                      final spacing = 10.0 * scale;
+                      final rows = (pageItems.length + 1) ~/ 2;
+                      final available =
+                          constraints.maxHeight -
+                          16.0 * scale -
+                          spacing * (rows - 1);
+                      final extent = available / rows;
+                      final rowExtent = extent < 40.0 * scale
+                          ? 40.0 * scale
+                          : extent > 56.0 * scale
+                          ? 56.0 * scale
+                          : extent;
+                      return GridView.builder(
+                        primary: false,
+                        // Rows shrink to fit above; a page too tall
+                        // even then scrolls instead of cutting its
+                        // last row off.
+                        padding: EdgeInsets.fromLTRB(
+                          12.0 * scale,
+                          12.0 * scale,
+                          12.0 * scale,
+                          4.0 * scale,
+                        ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: spacing,
+                          mainAxisSpacing: spacing,
+                          mainAxisExtent: rowExtent,
+                        ),
+                        itemCount: pageItems.length,
+                        itemBuilder: (context, index) {
+                          final item = pageItems[index];
+                          return _MenuItem(
+                            key: ValueKey('menu-item-${item.label}'),
+                            icon: item.icon,
+                            label: item.label,
+                            hasSubmenu: item.hasSubmenu,
+                            isSelected: item.isSelected,
+                            isEnabled: item.isEnabled,
+                            onPressed: item.onPressed,
+                          );
+                        },
+                      );
+                    },
+                  );
+                }
+
+                return Column(
+                  children: [
+                    Expanded(
+                      child: PageView(
+                        key: const ValueKey('menu-panel-pages'),
+                        controller: _pageController,
+                        onPageChanged: (page) => setState(() => _page = page),
+                        children: [for (final page in pages) pageOf(page)],
+                      ),
+                    ),
+                    if (pages.length > 1)
+                      Padding(
+                        padding: EdgeInsets.only(bottom: 8.0 * scale),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (var i = 0; i < pages.length; i++)
+                              _PageDot(
+                                key: ValueKey('menu-page-dot-$i'),
+                                page: i,
+                                isCurrent: i == _page,
+                                scale: scale,
+                                enableFocusNavigation: LayeredKeyboardScope.of(
+                                  context,
+                                ).enableFocusNavigation,
+                                onPressed: () => _goToPage(i),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
                 );
               },
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// One dot under the menu pages: a small button that turns to its
+/// page, so a D-pad can reach pages whose items are not built yet.
+class _PageDot extends StatefulWidget {
+  const _PageDot({
+    super.key,
+    required this.page,
+    required this.isCurrent,
+    required this.scale,
+    required this.enableFocusNavigation,
+    required this.onPressed,
+  });
+
+  /// Zero-based page this dot turns to.
+  final int page;
+
+  /// Whether the menu is showing this page.
+  final bool isCurrent;
+
+  /// The keyboard's scale.
+  final double scale;
+
+  /// Whether a remote can focus the dot.
+  final bool enableFocusNavigation;
+
+  /// Called when the dot is pressed.
+  final VoidCallback onPressed;
+
+  @override
+  State<_PageDot> createState() => _PageDotState();
+}
+
+class _PageDotState extends State<_PageDot> {
+  bool _isFocused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = LayeredKeyboardScope.of(context).theme;
+    final scale = widget.scale;
+    Widget dot = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onPressed,
+      child: SizedBox(
+        width: 32.0 * scale,
+        height: 24.0 * scale,
+        child: Center(
+          child: Container(
+            width: (widget.isCurrent ? 22.0 : 8.0) * scale,
+            height: 8.0 * scale,
+            decoration: BoxDecoration(
+              color: theme.textColor.withValues(
+                alpha: widget.isCurrent ? 0.9 : 0.35,
+              ),
+              borderRadius: BorderRadius.circular(4.0 * scale),
+              border: _isFocused
+                  ? Border.all(color: theme.textColor, width: 2.0 * scale)
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (widget.enableFocusNavigation) {
+      dot = FocusableActionDetector(
+        onShowFocusHighlight: (value) => setState(() => _isFocused = value),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => widget.onPressed(),
+          ),
+        },
+        child: dot,
+      );
+    }
+
+    return Semantics(
+      button: true,
+      selected: widget.isCurrent,
+      label: 'Page ${widget.page + 1}',
+      excludeSemantics: true,
+      onTap: widget.onPressed,
+      child: dot,
     );
   }
 }

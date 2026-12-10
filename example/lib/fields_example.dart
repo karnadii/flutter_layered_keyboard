@@ -106,6 +106,14 @@ class AppKeyboard extends StatelessWidget {
       panels: _panels,
       footer: footer,
       toolbar: KeyboardToolbar(
+        // The menu button leads, where a panel's close button will be.
+        leadingItems: const [
+          KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.apps,
+            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+          ),
+        ],
         items: [
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
@@ -117,11 +125,6 @@ class AppKeyboard extends StatelessWidget {
             semanticLabel: 'Text editing',
             icon: KeyboardIcons.textFields,
             action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
-          ),
-          const KeyboardToolbarItem(
-            semanticLabel: 'Menu',
-            icon: KeyboardIcons.apps,
-            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
           // Desktops have no footer, so the switch goes above the keys there.
           if (switchToSystem != null && footer == null)
