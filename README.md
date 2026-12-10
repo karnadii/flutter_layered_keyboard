@@ -800,7 +800,7 @@ those keys. A hint whose corner is cut moves to the other top corner.
 `UsEnKeymap.withPointingStick()` is the US English keymap with a
 [pointing stick](#pointing-stick) placed this way between G, H, V and B, as on a
 ThinkPad. `placement: PointingStickPlacement.fgcv` puts it one key further left,
-and `size` goes from 0.5 to 0.9 of a key. A touch that starts on the stick never
+`PointingStickPlacement.gv` on the edge between G and V, and `size` goes from 0.5 to 0.9 of a key. A touch that starts on the stick never
 types a letter.
 
 `UsEnKeymap.withPointingStickKey()` gives the stick a key of its own between G
@@ -1507,6 +1507,22 @@ through the controller like a key tap, so character, layer, panel and custom
 actions need no host code. Lifting in the centre cancels. The keys dim while it
 is open, it respects reduced motion and text scaling, and each item is a
 screen-reader custom action.
+
+The button can sit among the letters, as a [region between
+keys](#regions-between-keys) or in a key's place with `RowRegion`, where it is as
+large as the keys beside it. Give it an `icon` or a `label` to show what it
+opens; without one it has three dots. A layer's binding can show another one:
+
+```dart
+final keymap = UsEnKeymap.defaultKeymap.withFloatingRegion(
+  const FloatingRegion('edit', between: [KeyId('g'), KeyId('v')], size: 0.8),
+  const RadialMenuSensor(icon: Icons.edit, semanticLabel: 'Edit actions'),
+  binding: const RadialMenuBinding([
+    RadialMenuItem(action: KeyboardAction.undo(), label: 'Undo'),
+    RadialMenuItem(action: KeyboardAction.redo(), label: 'Redo'),
+  ]),
+);
+```
 
 #### Accessibility
 

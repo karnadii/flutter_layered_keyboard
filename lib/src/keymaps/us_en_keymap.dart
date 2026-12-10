@@ -17,14 +17,20 @@ import '../models/sensor_binding.dart';
 
 /// Where [UsEnKeymap.withPointingStick] puts the stick.
 ///
-/// Each is a corner that four letter keys share, so every keycap loses only a
-/// corner.
+/// Each is named after the letters around the stick. A corner that four keys
+/// share suits it best, as every keycap then loses only a corner.
 enum PointingStickPlacement {
   /// Between G, H, V and B, as on a ThinkPad.
   ghvb,
 
   /// Between F, G, C and V, one key further left.
   fgcv,
+
+  /// On the edge between G and V, above one another in the middle.
+  ///
+  /// Both keycaps lose a bite from their middle, so a large stick comes close
+  /// to their letters.
+  gv,
 }
 
 /// A US English phone layout with `default`, `symbols`, `symbolsAlt` and
@@ -70,8 +76,8 @@ abstract final class UsEnKeymap {
   /// [withPointingStickKey] gives the stick a key's place instead.
   /// [KeyboardKeymap.withFloatingRegion] puts one between any other keys.
   ///
-  /// [placement] is the corner of four keys it sits on, whose keycaps are cut
-  /// around it. No key moves. [size] is its diameter as a fraction of a letter
+  /// [placement] is the corner or edge of the keys it sits on, whose keycaps
+  /// are cut around it. No key moves. [size] is its diameter as a fraction of a letter
   /// key's shorter side, from [minPointingStickSize] to [maxPointingStickSize].
   /// A larger stick is easier to hit, and takes more of the keys' touch area.
   ///

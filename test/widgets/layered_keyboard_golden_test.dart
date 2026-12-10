@@ -996,6 +996,103 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  group('radial menu button among the keys', () {
+    const binding = RadialMenuBinding([
+      RadialMenuItem(action: KeyboardAction.undo(), label: 'Undo'),
+      RadialMenuItem(action: KeyboardAction.redo(), label: 'Redo'),
+    ]);
+
+    KeyboardKeymap between(
+      List<String> letters,
+      RadialMenuSensor sensor, [
+      KeyboardKeymap? keymap,
+    ]) => (keymap ?? UsEnKeymap.defaultKeymap).withFloatingRegion(
+      FloatingRegion(
+        letters.join(),
+        between: [for (final letter in letters) KeyId(letter)],
+        size: 0.8,
+      ),
+      sensor,
+      binding: binding,
+    );
+
+    for (final (name, theme) in [
+      ('light', KeyboardThemes.gboardLight),
+      ('dark', KeyboardThemes.gboardDark),
+    ]) {
+      testWidgets('between keys golden, $name', (tester) async {
+        // Three dots, an icon and a label, on a corner and on an edge.
+        final keymap = between(
+          ['j', 'm'],
+          const RadialMenuSensor(label: 'Fn'),
+          between(
+            ['f', 'g', 'c', 'v'],
+            const RadialMenuSensor(icon: KeyboardIcons.language),
+            between(['a', 's', 'z'], const RadialMenuSensor()),
+          ),
+        );
+        await pumpKeyboard(
+          tester,
+          controller: LayeredKeyboardController(keymap: keymap),
+          theme: theme,
+        );
+        await expectLater(
+          find.byType(LayeredKeyboard),
+          matchesGoldenFile(
+            '../goldens/layered_keyboard_radial_between_$name.png',
+          ),
+        );
+      });
+
+      testWidgets('as keys golden, $name', (tester) async {
+        final keymap = KeyboardKeymap(
+          name: 'radial-keys',
+          defaultLayerName: 'default',
+          sensors: const {
+            'dots': RadialMenuSensor(),
+            'icon': RadialMenuSensor(icon: KeyboardIcons.language),
+            'label': RadialMenuSensor(label: 'Fn'),
+          },
+          layers: {
+            'default': KeyboardLayer.rows(
+              'default',
+              [
+                [
+                  KeyBinding.char('a'),
+                  const RowRegion('dots'),
+                  const KeyBinding(
+                    action: KeyboardAction.backspace(),
+                    icon: KeyboardIcons.backspace,
+                  ),
+                  const RowRegion('icon'),
+                  KeyBinding.char('b'),
+                  const RowRegion('label'),
+                  KeyBinding.char('c'),
+                ],
+              ],
+              sensorBindings: const {
+                'dots': binding,
+                'icon': binding,
+                'label': binding,
+              },
+            ),
+          },
+        );
+        await pumpKeyboard(
+          tester,
+          controller: LayeredKeyboardController(keymap: keymap),
+          theme: theme,
+        );
+        await expectLater(
+          find.byType(LayeredKeyboard),
+          matchesGoldenFile(
+            '../goldens/layered_keyboard_radial_keys_$name.png',
+          ),
+        );
+      });
+    }
+  });
+
   testWidgets('suggestion strip golden', (tester) async {
     final text = TextEditingController(text: 'hel')
       ..selection = const TextSelection.collapsed(offset: 3);

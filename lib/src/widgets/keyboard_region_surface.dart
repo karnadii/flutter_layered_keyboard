@@ -466,7 +466,12 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
               theme: regionTheme,
               labelStyle: _labelStyle(scope),
               scaleFactor: scope.scaleFactor,
+              iconColor:
+                  scope.theme.actionIconColor ??
+                  scope.theme.iconColor ??
+                  scope.theme.textColor,
               isFloating: widget.geometry.isFloating,
+              isKeySized: _isKeySized,
               shadows: _isKeySized
                   ? keycapShadows(
                       scope.theme,

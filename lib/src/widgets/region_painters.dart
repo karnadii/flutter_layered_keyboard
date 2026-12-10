@@ -1731,11 +1731,30 @@ class PointingStickPadPainter extends CustomPainter {
       oldDelegate.palette != palette;
 }
 
-/// Paints a resting radial menu: a button with its items fanned out above it.
-class RadialMenuHintPainter extends CustomPainter {
+/// How the button of a radial menu looks.
+enum RadialMenuButtonStyle {
+  /// A round button in the region's middle, with its items fanned out above it.
+  fan,
+
+  /// A round button that fills a region between keys.
+  round,
+
+  /// Only the icon, on a plate that looks like a key.
+  key,
+}
+
+/// Paints the resting button of a radial menu.
+class RadialMenuButtonPainter extends CustomPainter {
   /// Creates a painter for a menu of [itemCount] items.
-  const RadialMenuHintPainter({
+  const RadialMenuButtonPainter({
     required this.palette,
+    required this.style,
+    required this.glyph,
+    required this.iconColor,
+    required this.labelStyle,
+    required this.textScaler,
+    required this.textDirection,
+    required this.scaleFactor,
     required this.itemCount,
     required this.sweepAngle,
     required this.press,
@@ -1743,6 +1762,27 @@ class RadialMenuHintPainter extends CustomPainter {
 
   /// The region's colours.
   final RegionPalette palette;
+
+  /// How the button looks.
+  final RadialMenuButtonStyle style;
+
+  /// What the button shows: the icon, or else the label, or else three dots.
+  final ({IconData? icon, String? label}) glyph;
+
+  /// The colour of the resting glyph in [RadialMenuButtonStyle.key].
+  final Color iconColor;
+
+  /// The style of a label, without a colour or size.
+  final TextStyle labelStyle;
+
+  /// Scales a label.
+  final TextScaler textScaler;
+
+  /// Which way an icon that follows the text direction points.
+  final TextDirection textDirection;
+
+  /// The keyboard's scale.
+  final double scaleFactor;
 
   /// How many items the menu has.
   final int itemCount;
@@ -1757,39 +1797,129 @@ class RadialMenuHintPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final radius = math.min(size.width, size.height) / 2;
     if (radius <= 0) return;
-    final centre = Offset(size.width / 2, size.height / 2 + radius * 0.22);
-    final button = radius * (0.36 - 0.03 * press);
+    final centre = size.center(Offset.zero);
+    switch (style) {
+      case RadialMenuButtonStyle.fan:
+        final button = centre + Offset(0, radius * 0.22);
+        _paintItems(canvas, button, radius);
+        _paintButton(canvas, button, radius * (0.36 - 0.03 * press));
+      case RadialMenuButtonStyle.round:
+        _paintButton(canvas, centre, radius * (0.9 - 0.04 * press));
+      case RadialMenuButtonStyle.key:
+        _paintGlyph(
+          canvas,
+          centre,
+          Color.lerp(iconColor, palette.accent, press)!,
+          // As large as the icon of a key, unless the key is tiny.
+          iconSize: math.min(20 * scaleFactor, radius * 1.4),
+          labelBounds: size * 0.8,
+        );
+    }
+  }
+
+  void _paintItems(Canvas canvas, Offset button, double radius) {
+    final color = Color.lerp(palette.mark, palette.accent, press)!;
     final dots = math.min(itemCount, 7);
     for (var i = 0; i < dots; i++) {
       final angle =
           -math.pi / 2 +
           (dots == 1 ? 0 : (i / (dots - 1) - 0.5) * math.min(sweepAngle, 5));
       canvas.drawCircle(
-        centre + Offset.fromDirection(angle, radius * (0.68 + 0.06 * press)),
+        button + Offset.fromDirection(angle, radius * (0.68 + 0.06 * press)),
         radius * 0.08,
-        Paint()..color = Color.lerp(palette.mark, palette.accent, press)!,
-      );
-    }
-    _paintRaised(
-      canvas,
-      Path()..addOval(Rect.fromCircle(center: centre, radius: button)),
-      Color.lerp(palette.control, palette.accent, press)!,
-      radius * 0.1,
-    );
-    final glyph = Paint()
-      ..color = Color.lerp(palette.mark, palette.onAccent, press)!;
-    for (var i = -1; i <= 1; i++) {
-      canvas.drawCircle(
-        centre + Offset(i * button * 0.42, 0),
-        button * 0.12,
-        glyph,
+        Paint()..color = color,
       );
     }
   }
 
+  void _paintButton(Canvas canvas, Offset centre, double radius) {
+    _paintRaised(
+      canvas,
+      Path()..addOval(Rect.fromCircle(center: centre, radius: radius)),
+      Color.lerp(palette.control, palette.accent, press)!,
+      radius * 0.2,
+    );
+    _paintGlyph(
+      canvas,
+      centre,
+      Color.lerp(palette.mark, palette.onAccent, press)!,
+      iconSize: radius * 1.2,
+      labelBounds: Size(radius * 1.5, radius * 1.2),
+    );
+  }
+
+  void _paintGlyph(
+    Canvas canvas,
+    Offset centre,
+    Color color, {
+    required double iconSize,
+    required Size labelBounds,
+  }) {
+    final (:icon, :label) = glyph;
+    if (icon != null) {
+      _paintIcon(canvas, icon, centre, iconSize, color);
+    } else if (label != null && label.isNotEmpty) {
+      _paintLabel(
+        canvas,
+        label,
+        labelStyle.copyWith(color: color, fontSize: iconSize * 0.8),
+        textScaler,
+        centre,
+        labelBounds,
+      );
+    } else {
+      final dots = Paint()..color = color;
+      for (var i = -1; i <= 1; i++) {
+        canvas.drawCircle(
+          centre + Offset(i * iconSize * 0.3, 0),
+          iconSize * 0.1,
+          dots,
+        );
+      }
+    }
+  }
+
+  void _paintIcon(
+    Canvas canvas,
+    IconData icon,
+    Offset centre,
+    double size,
+    Color color,
+  ) {
+    canvas
+      ..save()
+      ..translate(centre.dx, centre.dy);
+    if (icon.matchTextDirection && textDirection == TextDirection.rtl) {
+      canvas.scale(-1, 1);
+    }
+    _paintLabel(
+      canvas,
+      String.fromCharCode(icon.codePoint),
+      TextStyle(
+        color: color,
+        fontSize: size,
+        height: 1,
+        fontFamily: icon.fontFamily,
+        package: icon.fontPackage,
+        fontFamilyFallback: icon.fontFamilyFallback,
+      ),
+      TextScaler.noScaling,
+      Offset.zero,
+      Size.square(size),
+    );
+    canvas.restore();
+  }
+
   @override
-  bool shouldRepaint(RadialMenuHintPainter oldDelegate) =>
+  bool shouldRepaint(RadialMenuButtonPainter oldDelegate) =>
       oldDelegate.press != press ||
+      oldDelegate.style != style ||
+      oldDelegate.glyph != glyph ||
+      oldDelegate.iconColor != iconColor ||
+      oldDelegate.labelStyle != labelStyle ||
+      oldDelegate.textScaler != textScaler ||
+      oldDelegate.textDirection != textDirection ||
+      oldDelegate.scaleFactor != scaleFactor ||
       oldDelegate.itemCount != itemCount ||
       oldDelegate.sweepAngle != sweepAngle ||
       oldDelegate.palette != palette;

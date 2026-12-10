@@ -27,7 +27,9 @@ class RegionFace extends StatelessWidget {
     required this.theme,
     required this.labelStyle,
     required this.scaleFactor,
+    this.iconColor,
     this.isFloating = false,
+    this.isKeySized = false,
     this.shadows = const [],
   });
 
@@ -58,8 +60,15 @@ class RegionFace extends StatelessWidget {
   /// The keyboard's scale.
   final double scaleFactor;
 
+  /// The colour of an icon that stands on the plate like on a key, or null for
+  /// the colour of resting marks.
+  final Color? iconColor;
+
   /// Whether the region sits between keys that are cut around it.
   final bool isFloating;
+
+  /// Whether the region takes the place of a key.
+  final bool isKeySized;
 
   /// The shadows below the plate of a region that stands among keys.
   final List<BoxShadow> shadows;
@@ -73,8 +82,10 @@ class RegionFace extends StatelessWidget {
       duration: Duration(milliseconds: isPressed ? 90 : 240),
       createTween: _doubleTween,
       builder: (context, press) => CustomPaint(
-        // A nub between keys stands on the keyboard itself.
-        painter: isFloating && sensor is PointingStickSensor
+        // A round button between keys stands on the keyboard itself.
+        painter:
+            isFloating &&
+                (sensor is PointingStickSensor || sensor is RadialMenuSensor)
             ? null
             : RegionPlatePainter(
                 outline: outline,
@@ -87,6 +98,17 @@ class RegionFace extends StatelessWidget {
       ),
     );
   }
+
+  /// What the layer's binding shows, or else the sensor.
+  static ({IconData? icon, String? label}) _radialMenuGlyphOf(
+    RadialMenuSensor sensor,
+    SensorBinding? binding,
+  ) => switch (binding) {
+    RadialMenuBinding(:final icon, :final label)
+        when icon != null || label != null =>
+      (icon: icon, label: label),
+    _ => (icon: sensor.icon, label: sensor.label),
+  };
 
   TouchpadMotion? get _touchpadMotion => switch (binding) {
     TouchpadBinding(:final motion) => motion,
@@ -280,14 +302,25 @@ class RegionFace extends StatelessWidget {
           ),
         ),
       ),
-      RadialMenuSensor(:final sweepAngle) => CustomPaint(
-        painter: RadialMenuHintPainter(
+      final RadialMenuSensor sensor => CustomPaint(
+        painter: RadialMenuButtonPainter(
           palette: palette,
+          style: isFloating
+              ? RadialMenuButtonStyle.round
+              : isKeySized
+              ? RadialMenuButtonStyle.key
+              : RadialMenuButtonStyle.fan,
+          glyph: _radialMenuGlyphOf(sensor, binding),
+          iconColor: iconColor ?? palette.mark,
+          labelStyle: labelStyle,
+          textScaler: textScaler,
+          textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+          scaleFactor: scaleFactor,
           itemCount: switch (binding) {
             RadialMenuBinding(:final items) => items.length,
             _ => 0,
           },
-          sweepAngle: sweepAngle,
+          sweepAngle: sensor.sweepAngle,
           press: press,
         ),
       ),
