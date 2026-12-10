@@ -42,10 +42,12 @@ A dark Material-style theme is also included:
   auto-capitalization and a pluggable word stage.
 - Themes modelled on Gboard, iOS, Windows and Material 3.
 - Toolbar with layout tabs and buttons.
-- Panels above the keys, for emoji, GIF, sticker or symbol pickers, with text
+- Panels in place of the keys, for GIF, sticker or symbol pickers, with text
   hand-off to a panel's search box.
 - Emulated keyboard, mouse, gamepad and touchpad output, driven by device keys
-  and touch regions.
+  and by sensors: joystick, D-pad, trigger, wheel, touchpad, pointing stick,
+  radial menu, rotary encoder, knob and slider.
+- A suggestion strip for your own suggestions, and an emoji panel.
 - Any widget as a key label.
 - Screen reader labels and D-pad focus navigation.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
@@ -54,7 +56,7 @@ A dark Material-style theme is also included:
 
 What you can build with it: a phone that stands in for a gamepad, keyboard or
 touchpad; an emergency keyboard or touchpad when the real one breaks; a remote
-control for a media centre or an RC car. Inside the app, keys and regions drive
+control for a media centre or an RC car. Inside the app, keys and sensors drive
 emulated devices that the host reads. Sending HID to another computer needs the
 planned sibling packages and does not exist yet.
 
@@ -1666,8 +1668,9 @@ ValueListenableBuilder<Set<KeyBinding>>(
   A `WordComposer` can add its own suggestions or corrections.
 - `LayeredKeyboardInput` works with Flutter text fields and other
   `TextInputClient`s. Its keys cannot be focused with a remote or D-pad.
-- On Android, the keyboard behaviour of `LayeredKeyboardInput` is covered by
-  widget tests only; it has not been tried on a device.
+- The example has been run on an Android phone, but how `LayeredKeyboardInput`
+  hides the device keyboard and handles back there is covered by widget tests
+  only.
 - The only language layout included is US English.
 - Built-in key names and screen reader announcements are in English.
   `semanticLabelBuilder` renames keys, but not announcements such as "Caps Lock
@@ -1682,13 +1685,14 @@ ValueListenableBuilder<Set<KeyBinding>>(
 
 ## Roadmap
 
-Planned work, including suggestions, emoji and irregular layouts, is in
-[ROADMAP.md](ROADMAP.md). It lists what shipped and what is still planned.
+[ROADMAP.md](ROADMAP.md) lists what shipped and what is planned, such as HID
+transports, autocorrect and more panels.
 
 ## Example
 
-[`example/`](example) shows ordinary text fields, typing with your own wiring, ZMK-style layers, a math
-keyboard and D-pad navigation.
+[`example/`](example) shows ordinary text fields, typing with your own wiring,
+ZMK-style layers, a math keyboard, D-pad navigation and the emulated devices
+with their sensors.
 
 ## License
 

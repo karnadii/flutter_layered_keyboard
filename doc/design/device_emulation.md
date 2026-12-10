@@ -9,13 +9,13 @@ Names and signatures may still change before 1.0.
 
 ## 0. Scope and use cases
 
-- **Covers `flutter_layered_keyboard` only.** Its keys, regions and
+- **Covers `flutter_layered_keyboard` only.** Its keys, sensors and
   controller drive device models that behave like real hardware and map 1:1
   onto HID later.
 - **Later, as sibling packages in the same pub workspace:** a pure Dart HID
   package and the transport packages. These appear in ROADMAP.md only (§8).
-- **No backward compatibility.** The 0.4 region API is replaced.
-  0.4.0-dev.1 is held until this lands.
+- **No backward compatibility** with earlier versions is needed for regions:
+  no published version has them.
 
 **Target use cases:**
 - A phone app that acts as a gamepad, keyboard, mouse or touchpad for a PC,
@@ -35,9 +35,9 @@ Names and signatures may still change before 1.0.
      recognise a simulated device, we do it on the device, document it, and
      offer a raw mode. TrackPoint middle-button scrolling is the main case.
 2. **Device state is the truth.**
-   - Keys and regions drive device models.
+   - Keys and sensors drive device models.
    - Apps and future adapters read device snapshots and events.
-   - No region-specific events.
+   - Sensor events report only what no device has: steps, values and gestures.
 3. **Portable engines.**
    - **Allowed imports:** `lib/src/devices/engines/` imports only
      `dart:core`, `dart:math`, `dart:async` and `package:collection`.
@@ -64,7 +64,6 @@ Names and signatures may still change before 1.0.
      - `detentPixels`
      - TrackPoint displacement
      - touchpad distances
-   - This changes today's pointing stick region, whose distances are scaled.
 
 ## 2. Device model (`lib/src/devices/`)
 
@@ -219,8 +218,8 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
 - **Explicit device actions always go to the device.** They fail validation
   when `EmulatedDevices` lacks that device.
 - **`controller.output` (`KeyboardOutput`) (`textInput`, `emulatedDevices` or `both`)** decides only where
-  text-capable actions go. It defaults to `text` without emulated devices and `device`
-  with one.
+  text-capable actions go. It defaults to `textInput` without emulated devices and
+  to `emulatedDevices` with them.
 - **Emulated-device output:**
   - **A fixed table maps structural actions:**
     - enter, backspace, tab, space
@@ -302,8 +301,7 @@ KeyboardAction.touchpadClick()     // clickpad: left, or right in soft zone
     clickpad zone, because the button can be pressed before the region is
     touched.
 - **`RegionPressSession` only captures and routes pointers.**
-  - It forwards **every** finger's down, move, up and cancel, which fixes
-    today's dropped individual lifts.
+  - It forwards **every** finger's down, move, up and cancel.
   - Each event carries position, timestamp, pressure with min and max, and
     radius.
 - **A sensor is hardware, a binding is what a layer makes of it**, as with the
@@ -361,7 +359,7 @@ DirectionBinding.hat()      // .arrows() | .wasd() | any actions
   - Type and repeat in text mode.
   - A diagonal holds two, or runs its own action.
 
-### TriggerSensor (new)
+### TriggerSensor
 
 ```dart
 TriggerSensor(axis: Axis.vertical, pressThreshold: 0.5, hysteresis: 0.05,
@@ -373,7 +371,7 @@ MotionBinding.leftTrigger() // .rightTrigger() | .axis(AuxiliaryAxis.throttle)
 - A throttle combines `isSelfCentering: false` behaviour with a 1D extra
   axis.
 
-### WheelSensor (new)
+### WheelSensor
 
 ```dart
 WheelSensor(axis: Axis.vertical, detentPixels: 12, isNotched: false)
@@ -417,6 +415,8 @@ The pad's options are on the sensor, its gestures in `TouchpadBinding`.
     usually a `keyChord`.
   - Unbound by default.
   - Presets: `TouchpadBinding.windows`, `.macos` and `.gnome`.
+- **Pinch and turn:** a two-finger pinch zooms with Ctrl and the wheel by
+  default. A turn and the gestures of four fingers bind to actions.
 - **Clickpad:** `touchpadClick()` gives a right click when a finger rests in
   the optional bottom-right zone. Motion inside the zone is suppressed.
 
@@ -425,6 +425,13 @@ detents, with the same axis lock and natural-scrolling option. Taps and the
 gestures of more fingers stay.
 
 **`TouchpadMotion.multiTouch`** feeds the touchpad contacts device.
+
+### RotaryEncoderSensor, KnobSensor and SliderSensor
+
+- **`RotaryEncoderSensor`** is an endless knob with detents. It takes the
+  bindings of a wheel and can be pressed.
+- **`KnobSensor` and `SliderSensor`** are a rotary and a linear potentiometer
+  with a value from 0 to 1, smooth or in `steps`.
 
 ### PointingStickSensor
 
@@ -451,8 +458,8 @@ DirectionBinding.arrows(repeat: DirectionRepeat.pulsed)     // or .hold
 ### Unchanged and removed
 
 - **`RadialMenuSensor`** stays an app-level control that runs actions.
-- **The old region event channel is removed in phase 4,** together with the
-  old trackpad.
+- **There is no event channel for regions.** Devices report what sensors do to
+  them, and `addSensorEventListener` the steps, values and gestures.
 
 ## 5. Layout of the code
 
@@ -490,7 +497,13 @@ DirectionBinding.arrows(repeat: DirectionRepeat.pulsed)     // or .hold
 | 3B | Gamepad and wheel regions: Joystick, DPad, Trigger, ScrollWheel, semantics, gamepad demos switched to device state | Done (#35) | M |
 | 4 | Touchpad: mouse, scroll and multi-touch modes, clickpad, swipe presets; the old trackpad and region events removed; demo | Done (#37) | M–L |
 | 5 | TrackPoint: mouse output, curve, negative inertia, press-to-select, middle-button modes, arrow outputs; ThinkPad-style demo | Done (#38) | M |
-| 6 | Docs, ROADMAP, CHANGELOG, release prep for 0.4.0-dev.1 | Done | S |
+| 6 | Docs, ROADMAP, CHANGELOG, release prep for 0.4.0-dev.1 | Done (#39) | S |
+| 7 | Redesigned controls: caps, wells, sliding grips and feedback at the limits | Done (#41) | M |
+| 8 | Regions as keys and between keys, with the pointing stick inside `UsEnKeymap` | Done (#42) | M |
+| 9 | Touchpad gestures: pinch, turn, edge swipe and four fingers | Done (#43) | M |
+| 10 | Rotary encoder, knob and slider, and sensor events | Done (#44) | M |
+| 11 | Sensors with a binding per layer, replacing the region bindings of phases 3A to 10 | Done (#45) | L |
+| 12 | `HostKeyboardLayout`: characters and macros as key strokes | Done (#46) | M |
 
 ## 8. ROADMAP additions (later, sibling packages)
 
