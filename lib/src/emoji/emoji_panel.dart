@@ -58,7 +58,7 @@ class EmojiPanel extends StatefulWidget {
     String emojiPanelId = defaultPanelId,
     String searchPanelId = defaultSearchPanelId,
     String searchKeyLayerName = 'default',
-    double searchHeaderHeight = 168,
+    double searchHeaderHeight = 172,
     EmojiPanelController? controller,
     List<EmojiCategory> categories = EmojiCatalog.defaultCategories,
     List<EmojiEntry> kaomoji = EmojiCatalog.defaultKaomoji,
@@ -183,7 +183,10 @@ class _EmojiPanelState extends State<EmojiPanel> {
   void _onCategoryScroll() {
     if (!_categoryScrollController.hasClients) return;
     final offset = _categoryScrollController.offset;
-    final metrics = KeyboardBarMetrics.of(LayeredKeyboardScope.of(context));
+    final metrics = KeyboardBarMetrics.of(
+      LayeredKeyboardScope.of(context),
+      placement: KeyboardBarPlacement.panelTop,
+    );
     // A strip with little to scroll still shrinks the pill to its icon at the
     // end. The lower limit keeps the pill from jumping there.
     final distance = _collapsedScrollExtent(metrics).clamp(
@@ -284,7 +287,10 @@ class _EmojiPanelState extends State<EmojiPanel> {
   /// stop short.
   void _revealCategoryTab(int index) {
     if (!_categoryScrollController.hasClients) return;
-    final metrics = KeyboardBarMetrics.of(LayeredKeyboardScope.of(context));
+    final metrics = KeyboardBarMetrics.of(
+      LayeredKeyboardScope.of(context),
+      placement: KeyboardBarPlacement.panelTop,
+    );
     final tabWidth = metrics.buttonSize + metrics.buttonMargin.horizontal;
     final position = _categoryScrollController.position;
     final viewport = position.viewportDimension + _remainingSearchRoom(metrics);
@@ -441,7 +447,10 @@ class _EmojiPanelState extends State<EmojiPanel> {
     List<_EmojiSection> sections,
     int activeIndex,
   ) {
-    final metrics = KeyboardBarMetrics.of(LayeredKeyboardScope.of(context));
+    final metrics = KeyboardBarMetrics.of(
+      LayeredKeyboardScope.of(context),
+      placement: KeyboardBarPlacement.panelTop,
+    );
     return KeyboardPanelHeader(
       backSemanticLabel: 'Close emoji panel',
       onBack: widget.panelContext.close,
@@ -603,7 +612,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
 
   Widget _buildBottomBar() {
     return KeyboardBar(
-      isAboveKeys: false,
+      placement: KeyboardBarPlacement.panelBottom,
       children: [
         KeyboardBarButton(
           key: const ValueKey('emoji-panel-abc'),

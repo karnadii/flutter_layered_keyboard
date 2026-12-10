@@ -195,8 +195,9 @@
   beside the outer keys is now one key gap instead of one and a half, so the
   keys are slightly wider.
 - **One style for the toolbar and panels.** The toolbar, the suggestion strip
-  and the headers of panels share one height, `KeyboardToolbar.defaultHeight`
-  (44, was 40), one gap to the keys and one button. Icon buttons are round,
+  and the headers of panels have their buttons in one place, with the same gap
+  above and below. The toolbar is now 44 tall (`KeyboardToolbar.defaultHeight`),
+  from 40. Icon buttons are round,
   labels are pills, and the outer ones line up with the outer keys. An ordinary
   button has a fill only while pressed, hovered or selected.
   `KeyboardToolbarItem.isProminent` gives the main action, such as voice input,

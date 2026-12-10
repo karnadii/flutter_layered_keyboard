@@ -138,7 +138,7 @@ class KeyboardToolbar extends StatelessWidget {
     this.height = defaultHeight,
   });
 
-  /// Height that the suggestion strip and the headers of panels share.
+  /// Height that the suggestion strip shares.
   static const double defaultHeight = keyboardBarHeight;
 
   /// Layout tabs at the leading edge.

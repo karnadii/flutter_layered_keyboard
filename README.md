@@ -872,10 +872,11 @@ The fill of a button says what it is:
 Icons are round and labels are pills. Give `isProminent` to one item at most: a
 fill only stands out while the buttons beside it have none.
 
-The toolbar, the suggestion strip and the header of a panel are all
-`KeyboardToolbar.defaultHeight` tall, so one takes the place of another without
-a jump. Buttons have the same gap to the keys as to the edge above them, and
-the outer ones line up with the outer keys.
+The toolbar and the suggestion strip are both `KeyboardToolbar.defaultHeight`
+tall, and the buttons of a panel's header are in the same place, so one takes
+the place of another without a jump. The header adds the gap below its buttons
+that the keys would have. Buttons have the same gap to the keys as to the edge
+above them, and the outer ones line up with the outer keys.
 
 ## Suggestions
 
