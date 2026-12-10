@@ -64,34 +64,22 @@ In 0.4.0-dev.1:
 - Panels, with an emoji panel and its search built in.
 - Built-in keymaps, themes and popups that follow Gboard.
 
+In 0.5.0-dev.1:
+
+- Feedback as events that name the sensor and count detents, the system click,
+  and settings for a page of the app.
+- `flutter_layered_keyboard_haptics`, a package with a vibration switch and a
+  strength of the keyboard's own.
+- Multi-tap typing on a phone keypad.
+- A store of the app's own for recent emoji and clipboard entries.
+- Private mode.
+- Cut, copy and paste as actions, with a clipboard panel.
+
 ## Next
 
-The 0.4.0 dev releases from here on only fix bugs. Once one has held up in real
-apps it becomes 0.4.0, the first stable version. New features and breaking
-changes wait for 0.5.0.
-
-**0.5.0**, in this order. The spec with its exit gates is in
-[doc/design/0.5.0.md](doc/design/0.5.0.md):
-
-1. **Feedback events and the system click.** It changes `KeyboardFeedback`, so it
-   comes first, before more code depends on the old one. Plan:
-   [doc/design/feedback.md](doc/design/feedback.md).
-2. **A vibration switch of the keyboard's own.** Flutter's haptics stay silent
-   while the phone's touch vibration is off, and other keyboards do not. A
-   companion package drives the motor itself, with a strength, when the user
-   turns it on. Following the phone stays the default.
-3. **Letters on a phone keypad.** Multi-tap, as on an old Nokia: 2 pressed twice
-   types `b`. It is a keymap and a step of the composer for text fields, and the
-   dial pad for phone numbers stays. Plan:
-   [doc/design/keypad_input.md](doc/design/keypad_input.md).
-4. **A store for recents.** One interface the app implements, for recent emoji and
-   clipboard entries. Undo and redo stay Flutter's own.
-5. **Private mode.** One switch, and a field's own wish, that stops suggestions
-   from learning and recent emoji, words and clipboard entries from being kept.
-   The keyboard shows that it is on.
-6. **Clipboard panel.** Recent and pinned entries, built on panels, with cut,
-   copy and paste as actions of their own. It needs private mode, to know what
-   it must not keep.
+The 0.5.0 dev releases from here on only fix bugs. Once one has held up in real
+apps it becomes 0.5.0, the first stable version. New features and breaking
+changes wait for 0.6.0.
 
 **0.6.0**:
 
@@ -100,9 +88,8 @@ changes wait for 0.5.0.
 - **Voice input.** A panel or toolbar state for listening, with the level of the
   microphone, partial text as it is heard, pause, retry and clear errors.
 
-**Companion packages** have versions of their own. The haptics one starts with
-0.5.0 and later gets gamepad rumble and richer patterns. Custom key sounds
-follow.
+**Companion packages** have versions of their own. The haptics one gets gamepad
+rumble and richer patterns, and one for custom key sounds follows.
 
 ## Wanted
 
@@ -133,11 +120,6 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.5**         | Feedback event object and system click             | M      | Feel differs between phones            | a few real phones          |
-|                 | Multi-tap keypad                                   | M      | Composing in every kind of field       | composer                   |
-|                 | Data store for recents                             | S      | Loading while the user types           |                            |
-|                 | Private mode                                       | S      | Every store has to obey it             | history                    |
-|                 | Clipboard panel with cut, copy and paste           | M      | Clipboard prompts on iOS and Android   | panels, private mode       |
 | **0.6**         | Compact one-handed mode                            | M      | Popups and sensors at the new edges    | layout resolver            |
 |                 | Voice input interface and UI                       | M      | Permissions, platform gaps             | text target, composing     |
 |                 | Voice input companion package                      | M      | Permissions, platform gaps             | text target, composing     |
