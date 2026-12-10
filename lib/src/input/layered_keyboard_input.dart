@@ -120,7 +120,8 @@ class LayeredKeyboardInput extends StatefulWidget {
   ///
   /// Suggestions are never queried, shown or learned for obscured fields, when
   /// the field forbids learning, or for email, URL, number, phone, date and
-  /// password input.
+  /// password input. While the controller is private they still appear, but
+  /// picking one teaches the provider nothing.
   final SuggestionProvider? suggestionProvider;
 
   /// Whether a strip above the device keyboard offers to switch back, while
@@ -320,11 +321,16 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     super.didUpdateWidget(oldWidget);
     _syncDuration();
     if (oldWidget.controller != widget.controller) {
-      (oldWidget.controller ?? _ownController)?.removeKeyEventListener(
-        _onKeyEvent,
-      );
+      final previousController = oldWidget.controller ?? _ownController;
+      previousController?.removeKeyEventListener(_onKeyEvent);
       controller.addKeyEventListener(_onKeyEvent);
       _fieldKeymap = null;
+      _whenIdle(() {
+        if (!identical(previousController, controller)) {
+          previousController?.isFieldPrivate = false;
+        }
+        _syncFieldPrivate();
+      });
     }
     if (oldWidget.textInputHandler != widget.textInputHandler) {
       _ownedHandler?.dispose();
@@ -343,6 +349,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       ..removeListener(_onFocusChanged)
       ..removeEarlyKeyEventHandler(_onEarlyKeyEvent);
     (widget.controller ?? _ownController)?.removeKeyEventListener(_onKeyEvent);
+    (widget.controller ?? _ownController)?.isFieldPrivate = false;
     if (identical(_owner, this)) {
       _owner = null;
       TextInput.restorePlatformInputControl();
@@ -406,6 +413,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     // A removed control hears nothing more, so let go of the field here.
     _client = null;
     _setClientTarget(null);
+    _scheduleFieldPrivateSync();
     _wanted = false;
     TextInput.restorePlatformInputControl();
     _whenIdle(_refreshVisibility);
@@ -450,11 +458,15 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         return;
       }
       _syncControl();
-      if (_client == null) return;
+      if (_client == null) {
+        _syncFieldPrivate();
+        return;
+      }
       setState(() {
         _options = _focusedOptions();
         _applyKeymap(newField: false);
       });
+      _syncFieldPrivate();
     });
   }
 
@@ -477,6 +489,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         _options = _focusedOptions();
         _applyKeymap(newField: true);
       });
+      _syncFieldPrivate();
       _syncCapitalization();
       _refreshVisibility();
     });
@@ -487,6 +500,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     if (!identical(_client, client)) return;
     _client = null;
     _setClientTarget(null);
+    _scheduleFieldPrivateSync();
   }
 
   void _updateConfiguration(TextInputConfiguration configuration) {
@@ -495,6 +509,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _clientTarget?.updateConfiguration(configuration);
     _whenIdle(() {
       setState(() => _applyKeymap(newField: false));
+      _syncFieldPrivate();
       _syncCapitalization();
     });
   }
@@ -531,6 +546,30 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     if (newField || keymap != _fieldKeymap) controller.keymap = keymap;
     _fieldKeymap = keymap;
   }
+
+  /// Follows the attached field's wish for private mode.
+  ///
+  /// The field is private when its options ask for it or when it forbids
+  /// learning, which also covers hiding its text. The effective
+  /// configuration is used, so a password field whose text the user shows
+  /// stays private. With no field attached the field's part is cleared.
+  void _syncFieldPrivate() {
+    final configuration = _configuration;
+    final value =
+        configuration != null &&
+        _client != null &&
+        ((_options?.isPrivate ?? false) ||
+            !TextInputClientTarget.isLearningAllowed(
+              _effectiveConfiguration(configuration),
+            ));
+    controller.isFieldPrivate = value;
+  }
+
+  /// Recomputes the field's private wish once no build is running.
+  ///
+  /// The recompute reads the field attached when it runs, so a field that
+  /// attached in the meantime is the one counted.
+  void _scheduleFieldPrivateSync() => _whenIdle(_syncFieldPrivate);
 
   void _syncCapitalization() {
     final client = _client;
@@ -978,17 +1017,29 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
   const LayeredKeyboardInputOptions({
     super.key,
     this.keymap,
+    this.isPrivate = false,
     required this.child,
   }) : useSystemKeyboard = false;
 
   /// Gives the fields below the device keyboard.
-  const LayeredKeyboardInputOptions.system({super.key, required this.child})
-    : keymap = null,
-      useSystemKeyboard = true;
+  const LayeredKeyboardInputOptions.system({
+    super.key,
+    this.isPrivate = false,
+    required this.child,
+  }) : keymap = null,
+       useSystemKeyboard = true;
 
   /// The keymap of the fields below. Null leaves the choice to
   /// [LayeredKeyboardInput.resolveKeymap].
   final KeyboardKeymap? keymap;
+
+  /// Whether the fields below are private.
+  ///
+  /// While a field is private, suggestions still appear but nothing is
+  /// learned from them, and emoji picked in it are not kept as recents.
+  /// Obscured fields and fields that forbid learning are private whether
+  /// this is set or not.
+  final bool isPrivate;
 
   /// Whether the fields below use the device keyboard.
   final bool useSystemKeyboard;
@@ -1016,7 +1067,9 @@ class _LayeredKeyboardInputOptionsState
     super.didUpdateWidget(oldWidget);
     final keyboardChanged =
         oldWidget.useSystemKeyboard != widget.useSystemKeyboard;
-    if (keyboardChanged || oldWidget.keymap != widget.keymap) {
+    if (keyboardChanged ||
+        oldWidget.keymap != widget.keymap ||
+        oldWidget.isPrivate != widget.isPrivate) {
       _input?._optionsChanged(keyboardChanged: keyboardChanged);
     }
   }

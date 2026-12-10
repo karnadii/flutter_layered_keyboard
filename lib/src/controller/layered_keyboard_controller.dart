@@ -138,6 +138,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   bool _isShifted = false;
   bool _isShiftAutomatic = false;
   bool _isCapsLocked = false;
+  bool _isPrivateModeOn = false;
+  bool _isFieldPrivate = false;
 
   /// Whether Shift was latched by a `ModifierAction(shift)` key. Only that kind
   /// survives a keystroke when [latchModifiers] is set.
@@ -460,6 +462,42 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Whether Caps Lock is on.
   bool get isCapsLocked => _isCapsLocked;
+
+  /// Whether typing is private: nothing is learned from it or kept.
+  ///
+  /// It is the user's switch ([isPrivateModeOn]) or the focused field's wish:
+  /// the field's options ask for it, the field hides its text, or the field
+  /// forbids learning. Listeners are notified when either part changes.
+  bool get isPrivate => _isPrivateModeOn || _isFieldPrivate;
+
+  /// The user's own private switch.
+  ///
+  /// The package does not save it. An app that wants it kept between runs
+  /// saves this value itself and sets it again when it starts.
+  bool get isPrivateModeOn => _isPrivateModeOn;
+
+  /// Turns the user's private switch on or off.
+  set isPrivateModeOn(bool value) {
+    if (_isPrivateModeOn == value) return;
+    _isPrivateModeOn = value;
+    notifyListeners();
+  }
+
+  /// Whether the focused field asked for private mode.
+  ///
+  /// Only `LayeredKeyboardInput` sets it: when a field attaches, and cleared
+  /// when none is attached.
+  @internal
+  bool get isFieldPrivate => _isFieldPrivate;
+
+  /// Sets whether the focused field asked for private mode. See
+  /// [isFieldPrivate].
+  @internal
+  set isFieldPrivate(bool value) {
+    if (_isFieldPrivate == value) return;
+    _isFieldPrivate = value;
+    notifyListeners();
+  }
 
   /// The emulated devices this controller drives, or null when it has none.
   EmulatedDevices? get devices => _devices;

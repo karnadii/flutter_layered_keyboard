@@ -251,7 +251,8 @@ class LayeredKeyboard extends StatefulWidget {
   ///
   /// Suggestions are never queried, shown or learned for obscured fields, when
   /// the field forbids learning, or for email, URL, number, phone, date and
-  /// password input. See [SuggestionProvider].
+  /// password input. While the controller is private they still appear, but
+  /// picking one teaches the provider nothing. See [SuggestionProvider].
   final SuggestionProvider? suggestionProvider;
 
   /// The field the suggestion strip reads and edits.
@@ -761,7 +762,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         ? suggestion.text
         : '${suggestion.text} ';
     target.replaceRange(range, insert);
-    if (hints.isLearningAllowed) _suggestionSession?.learn(suggestion.text);
+    if (hints.isLearningAllowed && !widget.controller.isPrivate) {
+      _suggestionSession?.learn(suggestion.text);
+    }
     _suggestionSession?.update(null);
   }
 

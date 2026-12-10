@@ -477,6 +477,48 @@ void main() {
     });
   }
 
+  testWidgets('the private mode item shows the switch state', (tester) async {
+    // The item is built once, as a host would, and kept in the toolbar.
+    final item = KeyboardToolbarItem.privateMode(keyboard);
+    expect(item.semanticLabel, 'Private mode');
+    expect(item.icon, KeyboardIcons.privateMode);
+    expect(item.isProminent, isFalse);
+    await pump(tester, toolbar: KeyboardToolbar(items: [item]));
+
+    bool? enabled() =>
+        tester.widget<Semantics>(button('Private mode')).properties.enabled;
+    expect(button('Private mode'), findsOneWidget);
+    expect(isSelected(tester, 'Private mode'), isFalse);
+    expect(enabled(), isTrue);
+
+    await press(tester, 'Private mode');
+    expect(keyboard.isPrivateModeOn, isTrue);
+    expect(keyboard.isPrivate, isTrue);
+    expect(isSelected(tester, 'Private mode'), isTrue);
+    expect(enabled(), isTrue);
+
+    await press(tester, 'Private mode');
+    expect(keyboard.isPrivateModeOn, isFalse);
+    expect(isSelected(tester, 'Private mode'), isFalse);
+    expect(enabled(), isTrue);
+
+    // The field's wish selects it and turns it off for touches.
+    keyboard.isFieldPrivate = true;
+    await tester.pumpAndSettle();
+    expect(isSelected(tester, 'Private mode'), isTrue);
+    expect(enabled(), isFalse);
+
+    await press(tester, 'Private mode');
+    expect(keyboard.isPrivateModeOn, isFalse);
+    expect(keyboard.isPrivate, isTrue);
+    expect(focus.hasFocus, isTrue);
+
+    keyboard.isFieldPrivate = false;
+    await tester.pumpAndSettle();
+    expect(isSelected(tester, 'Private mode'), isFalse);
+    expect(enabled(), isTrue);
+  });
+
   testWidgets('the toolbar takes no height when absent', (tester) async {
     await pump(tester);
     final plain = keyboardHeight(tester);

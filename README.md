@@ -967,6 +967,35 @@ URL, number, phone, date and password input.
 The strip follows `KeyboardTheme`: set `KeyboardSuggestionTheme` on the theme,
 or with `KeyboardTheme.effectiveSuggestion` for the resolved defaults. There is
 no built-in engine or dictionary yet; that is a later companion package.
+
+## Private mode
+
+Private mode keeps what is typed out of learning and recents. Turn the user's
+switch on with `isPrivateModeOn`; `isPrivate` also reads the focused field, and
+is true when either part is on:
+
+```dart
+keyboard.isPrivateModeOn = true;
+
+KeyboardToolbar(
+  items: [KeyboardToolbarItem.privateMode(keyboard)],
+);
+```
+
+A field asks for it with `LayeredKeyboardInputOptions(isPrivate: true, ...)`.
+Obscured fields, fields that forbid learning
+(`enableIMEPersonalizedLearning: false`) and a password field whose text the
+user shows are private too, and moving to an ordinary field clears that part.
+
+While private, suggestions still appear, but `learn` is never called for a
+pick; the emoji panels still insert, but record no recent and write nothing to
+a `KeyboardDataStore`. Recents and stored data from before stay as they are.
+The toolbar item is selected while private and disabled when the field, not
+the user, asked for it.
+
+The package does not save the switch. An app that wants it kept between runs
+saves `isPrivateModeOn` itself and sets it again at startup.
+
 ## Panels
 
 A panel is a widget shown in the key area: an emoji picker, a GIF or sticker

@@ -154,6 +154,82 @@ void main() {
       expect(await store.read(EmojiPanelController.storeKey), ['😀']);
     });
 
+    testWidgets(
+      'while private, an emoji is picked but not recorded or written',
+      (tester) async {
+        final store = InMemoryKeyboardDataStore();
+        await store.write(EmojiPanelController.storeKey, ['🔥']);
+        final env = await pumpWithEmojiPanel(tester, store: store);
+        await env.emoji.ready;
+
+        env.keyboard.isPrivateModeOn = true;
+        env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+        await tester.pumpAndSettle();
+
+        // Recents from before private mode stay visible.
+        expect(find.text('Recent Emoji'), findsOneWidget);
+
+        // The smiley row sits under the bottom bar until the grid moves.
+        await tester.drag(
+          find.byKey(const ValueKey('emoji-panel-grid')),
+          const Offset(0, -80),
+        );
+        await tester.pumpAndSettle();
+        final grin = find.descendant(
+          of: find.byKey(const ValueKey('emoji-panel-grid')),
+          matching: find.text('😀'),
+        );
+        await tester.tap(grin.first);
+        await tester.pumpAndSettle();
+
+        expect(env.field.text, '😀');
+        expect(
+          [for (final entry in env.emoji.recentEmojis) entry.char],
+          ['🔥'],
+        );
+        expect(await store.read(EmojiPanelController.storeKey), ['🔥']);
+
+        // The control case: with private mode off, the pick is recorded
+        // and written to the store.
+        env.keyboard.isPrivateModeOn = false;
+        await tester.tap(grin.first);
+        await tester.pumpAndSettle();
+
+        expect(env.field.text, '😀😀');
+        expect(env.emoji.recentEmojis.first.char, '😀');
+        expect(await store.read(EmojiPanelController.storeKey), ['😀', '🔥']);
+      },
+    );
+
+    testWidgets('searching while private picks but does not record', (
+      tester,
+    ) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.isPrivateModeOn = true;
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+      await tester.pumpAndSettle();
+
+      final grin = find.descendant(
+        of: find.byKey(const ValueKey('emoji-search-results')),
+        matching: find.text('😀'),
+      );
+      await tester.tap(grin.first);
+      await tester.pumpAndSettle();
+
+      expect(env.field.text, '😀');
+      expect(env.emoji.recentEmojis, isEmpty);
+
+      // The control case: with private mode off, the pick is recorded.
+      env.keyboard.isPrivateModeOn = false;
+      await tester.tap(grin.first);
+      await tester.pumpAndSettle();
+
+      expect(env.field.text, '😀😀');
+      expect(env.emoji.recentEmojis.first.char, '😀');
+    });
+
     testWidgets('the panel opens with recents loaded from the store', (
       tester,
     ) async {

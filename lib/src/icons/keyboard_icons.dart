@@ -188,4 +188,11 @@ abstract final class KeyboardIcons {
     0xe57b,
     fontFamily: 'MaterialIcons',
   );
+
+  /// Visibility-off outline glyph matching Material's
+  /// `Icons.visibility_off_outlined`.
+  static const IconData privateMode = IconData(
+    0xf4a0,
+    fontFamily: 'MaterialIcons',
+  );
 }

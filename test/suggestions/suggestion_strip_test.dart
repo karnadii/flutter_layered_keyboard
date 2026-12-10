@@ -394,6 +394,41 @@ void main() {
 
       expect(provider.queries, hasLength(1));
     });
+
+    testWidgets('while private, suggestions appear but nothing is learned', (
+      tester,
+    ) async {
+      final target = FakeTextTarget();
+      final provider = RecordingProvider(results: const [Suggestion('hello')]);
+      final controller = await pumpKeyboard(
+        tester,
+        provider: provider,
+        target: target,
+      );
+
+      controller.isPrivateModeOn = true;
+      target.emitExternal(composing('hel'));
+      await tester.pumpAndSettle();
+
+      expect(provider.queries, hasLength(1));
+      expect(find.byType(SuggestionStrip), findsOneWidget);
+      expect(find.text('hello'), findsOneWidget);
+
+      await tester.tap(suggestionButton('hello'));
+      await tester.pumpAndSettle();
+
+      expect(target.calls, contains('replaceRange(0, 3, hello )'));
+      expect(provider.learned, isEmpty);
+
+      // The control case: with private mode off, the same pick is learned.
+      controller.isPrivateModeOn = false;
+      target.emitExternal(composing('hel'));
+      await tester.pumpAndSettle();
+      await tester.tap(suggestionButton('hello'));
+      await tester.pumpAndSettle();
+
+      expect(provider.learned, ['hello']);
+    });
   });
 
   group('semantics', () {
