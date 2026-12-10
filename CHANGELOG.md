@@ -80,6 +80,11 @@
   Emoji recorded while loading stay first and the loaded ones follow;
   characters the built-in catalog does not know are dropped on load.
   `initialRecents` and `onRecentsChanged` keep working.
+- The companion package `flutter_layered_keyboard_haptics` (in `packages/`,
+  published separately) adds `KeyboardVibrationFeedback`: motor pulses on
+  Android and iOS that follow the phone's touch vibration, always vibrate
+  where the phone allows it, or never play, at a strength from 0 to 1.
+  `VibrationCapabilities.load()` reports what the phone can do.
 
 ## 0.4.0-dev.3
 
