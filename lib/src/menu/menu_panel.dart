@@ -212,32 +212,52 @@ class _MenuPanelState extends State<MenuPanel> {
                     ),
                 ];
                 Widget pageOf(List<_MenuItemData> pageItems) {
-                  return GridView.builder(
-                    primary: false,
-                    physics: const NeverScrollableScrollPhysics(),
-                    padding: EdgeInsets.fromLTRB(
-                      12.0 * scale,
-                      12.0 * scale,
-                      12.0 * scale,
-                      4.0 * scale,
-                    ),
-                    gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      crossAxisSpacing: 10.0 * scale,
-                      mainAxisSpacing: 10.0 * scale,
-                      mainAxisExtent: 56.0 * scale,
-                    ),
-                    itemCount: pageItems.length,
-                    itemBuilder: (context, index) {
-                      final item = pageItems[index];
-                      return _MenuItem(
-                        key: ValueKey('menu-item-${item.label}'),
-                        icon: item.icon,
-                        label: item.label,
-                        hasSubmenu: item.hasSubmenu,
-                        isSelected: item.isSelected,
-                        isEnabled: item.isEnabled,
-                        onPressed: item.onPressed,
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      // Rows shrink to the height the panel actually
+                      // has, so a short keyboard cuts nothing: three
+                      // rows of the usual height may not fit under the
+                      // header and the dots.
+                      final spacing = 10.0 * scale;
+                      final rows = (pageItems.length + 1) ~/ 2;
+                      final available =
+                          constraints.maxHeight -
+                          16.0 * scale -
+                          spacing * (rows - 1);
+                      final extent = available / rows;
+                      final rowExtent = extent < 40.0 * scale
+                          ? 40.0 * scale
+                          : extent > 56.0 * scale
+                          ? 56.0 * scale
+                          : extent;
+                      return GridView.builder(
+                        primary: false,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: EdgeInsets.fromLTRB(
+                          12.0 * scale,
+                          12.0 * scale,
+                          12.0 * scale,
+                          4.0 * scale,
+                        ),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          crossAxisSpacing: spacing,
+                          mainAxisSpacing: spacing,
+                          mainAxisExtent: rowExtent,
+                        ),
+                        itemCount: pageItems.length,
+                        itemBuilder: (context, index) {
+                          final item = pageItems[index];
+                          return _MenuItem(
+                            key: ValueKey('menu-item-${item.label}'),
+                            icon: item.icon,
+                            label: item.label,
+                            hasSubmenu: item.hasSubmenu,
+                            isSelected: item.isSelected,
+                            isEnabled: item.isEnabled,
+                            onPressed: item.onPressed,
+                          );
+                        },
                       );
                     },
                   );
