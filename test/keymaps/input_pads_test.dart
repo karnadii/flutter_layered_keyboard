@@ -45,6 +45,83 @@ void main() {
     });
   }
 
+  test('number pads show no press popup on their keys', () {
+    for (final entry in pads.entries) {
+      for (final layer in entry.value.layers.values) {
+        for (final key in layer.bindings.values) {
+          final typesCharacter = switch (key.action) {
+            CharacterAction() => true,
+            HoldTapAction(:final tap) => tap is CharacterAction,
+            _ => false,
+          };
+          if (!typesCharacter) continue;
+          expect(
+            key.showPressPopup,
+            isFalse,
+            reason: '${entry.key} "${key.label}"',
+          );
+        }
+      }
+    }
+  });
+
+  group('the numeric pads', () {
+    final numericPads = <String, KeyboardKeymap>{
+      'numeric': NumericKeymap.defaultKeymap,
+      'decimal': NumericKeymap.decimalKeymap,
+      'signed': NumericKeymap.signedKeymap,
+    };
+
+    List<KeySlot> slotsOf(KeyboardKeymap keymap) {
+      final layout = keymap.layoutFor(keymap.layers['default']!.layoutId)!;
+      final slots = <KeySlot>[];
+      void walk(LayoutNode node) {
+        if (node is KeySlot) {
+          slots.add(node);
+        } else if (node is ColumnNode) {
+          for (final child in node.children) {
+            walk(child.node);
+          }
+        } else if (node is RowNode) {
+          for (final child in node.children) {
+            walk(child.node);
+          }
+        }
+      }
+
+      walk(layout.root);
+      return slots;
+    }
+
+    test('every key is a stadium and Enter is no primary key', () {
+      for (final entry in numericPads.entries) {
+        for (final slot in slotsOf(entry.value)) {
+          expect(
+            slot.shape,
+            const KeyShape.stadium(),
+            reason: '${entry.key} ${slot.id} is a pill',
+          );
+        }
+        final enter = entry.value.layers['default']!.bindings.values
+            .singleWhere((key) => key.action is EnterAction);
+        expect(enter.effectiveRole, KeyRole.action, reason: entry.key);
+      }
+    });
+
+    test('decimal separators sit in the digit tone, not the dark one', () {
+      for (final name in ['decimal', 'signed']) {
+        final bindings = numericPads[name]!.layers['default']!.bindings;
+        final dot = bindings.values.singleWhere((key) => key.label == '.');
+        expect(dot.effectiveRole, KeyRole.character, reason: name);
+      }
+      final decimal = numericPads['decimal']!.layers['default']!.bindings;
+      expect(
+        decimal.values.singleWhere((key) => key.label == ',').effectiveRole,
+        KeyRole.character,
+      );
+    });
+  });
+
   group('the phone pad', () {
     final keymap = PhoneKeymap.defaultKeymap;
 

@@ -17,8 +17,9 @@ import '../models/keyboard_layer.dart';
 /// a comma and Wait a semicolon, as they do in a dialled number, and the
 /// right-hand column of `-`, space, Backspace and Enter is the same on
 /// both. Holding `0` types `+` at once. Every key is a stadium, as
-/// Gboard draws its dial pad, and Enter is an action key here rather
-/// than a primary one, so the whole right-hand column stays one colour.
+/// Gboard draws its dial pad, Enter is an action key here rather than
+/// a primary one, so the whole right-hand column stays one colour,
+/// and no key shows a press popup.
 abstract final class PhoneKeymap {
   /// The phone keymap.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
@@ -29,7 +30,11 @@ abstract final class PhoneKeymap {
 
   static final KeyboardLayer _defaultLayer = KeyboardLayer.rows('default', [
     [
-      const KeyBinding(action: KeyboardAction.character('1'), label: '1'),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('1'),
+        label: '1',
+      ),
       k2,
       k3,
       _minus,
@@ -50,6 +55,7 @@ abstract final class PhoneKeymap {
   static const KeyBinding _enter = KeyBinding.enter(role: KeyRole.action);
 
   static const KeyBinding _minus = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.character('-'),
     label: '-',
     role: KeyRole.action,
@@ -76,6 +82,7 @@ abstract final class PhoneKeymap {
   );
 
   static const KeyBinding _dot = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.character('.'),
     label: '.',
   );
@@ -83,6 +90,7 @@ abstract final class PhoneKeymap {
   // The builder shows the + beside the 0, so the corner hint stays
   // empty: with an alternate the hint would repeat it.
   static final KeyBinding _k0 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('0'),
     label: '0',
     hintLabel: '',
@@ -94,22 +102,28 @@ abstract final class PhoneKeymap {
   );
 
   static const KeyBinding _pause = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.character(','),
     label: 'Pause',
     semanticLabel: 'Pause, comma',
   );
 
   static const KeyBinding _wait = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.character(';'),
     label: 'Wait',
     semanticLabel: 'Wait, semicolon',
   );
 
-  static KeyBinding _symbol(String value) =>
-      KeyBinding(action: KeyboardAction.character(value), label: value);
+  static KeyBinding _symbol(String value) => KeyBinding(
+    showPressPopup: false,
+    action: KeyboardAction.character(value),
+    label: value,
+  );
 
   /// The `2` key, with ABC beside the digit.
   static final KeyBinding k2 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('2'),
     label: '2',
     semanticLabel: '2, ABC',
@@ -118,6 +132,7 @@ abstract final class PhoneKeymap {
 
   /// The `3` key, with DEF beside the digit.
   static final KeyBinding k3 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('3'),
     label: '3',
     semanticLabel: '3, DEF',
@@ -126,6 +141,7 @@ abstract final class PhoneKeymap {
 
   /// The `4` key, with GHI beside the digit.
   static final KeyBinding k4 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('4'),
     label: '4',
     semanticLabel: '4, GHI',
@@ -134,6 +150,7 @@ abstract final class PhoneKeymap {
 
   /// The `5` key, with JKL beside the digit.
   static final KeyBinding k5 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('5'),
     label: '5',
     semanticLabel: '5, JKL',
@@ -142,6 +159,7 @@ abstract final class PhoneKeymap {
 
   /// The `6` key, with MNO beside the digit.
   static final KeyBinding k6 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('6'),
     label: '6',
     semanticLabel: '6, MNO',
@@ -150,6 +168,7 @@ abstract final class PhoneKeymap {
 
   /// The `7` key, with PQRS beside the digit.
   static final KeyBinding k7 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('7'),
     label: '7',
     semanticLabel: '7, PQRS',
@@ -158,6 +177,7 @@ abstract final class PhoneKeymap {
 
   /// The `8` key, with TUV beside the digit.
   static final KeyBinding k8 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('8'),
     label: '8',
     semanticLabel: '8, TUV',
@@ -166,6 +186,7 @@ abstract final class PhoneKeymap {
 
   /// The `9` key, with WXYZ beside the digit.
   static final KeyBinding k9 = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.character('9'),
     label: '9',
     semanticLabel: '9, WXYZ',

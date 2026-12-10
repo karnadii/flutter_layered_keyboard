@@ -84,6 +84,12 @@
   alternate, with both glyphs on its face; `.` offers AM and PM on
   long press with no hint shown, as `-` does for `.` and `,`; every
   key is a stadium and Enter is an action key, as on the phone pad.
+- The numeric pads (`NumericKeymap` in its general, decimal and
+  signed forms) are stadiums with Enter as an action key, and the
+  decimal separators sit in the digit tone. No built-in number pad
+  — phone, date and time, numeric, digit pad or calculator — shows
+  a press-preview popup on its keys any more; long-press choice
+  popups are unchanged.
 - `KeyboardFeedback.all` runs several feedbacks in order; one that throws does
   not stop the others and is reported through `FlutterError.reportError`.
 - `SystemSoundFeedback` plays the system's click on a press and on a repeat,

@@ -23,54 +23,104 @@ abstract final class CalculatorKeymap {
         role: KeyRole.action,
       ),
       const KeyBinding(
+        showPressPopup: false,
         action: KeyboardAction.character('('),
         label: '(',
         role: KeyRole.action,
       ),
       const KeyBinding(
+        showPressPopup: false,
         action: KeyboardAction.character(')'),
         label: ')',
         role: KeyRole.action,
       ),
       const KeyBinding(
+        showPressPopup: false,
         action: KeyboardAction.character('/'),
         label: '÷',
         role: KeyRole.action,
       ),
     ],
     [
-      const KeyBinding(action: KeyboardAction.character('7'), label: '7'),
-      const KeyBinding(action: KeyboardAction.character('8'), label: '8'),
-      const KeyBinding(action: KeyboardAction.character('9'), label: '9'),
       const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('7'),
+        label: '7',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('8'),
+        label: '8',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('9'),
+        label: '9',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
         action: KeyboardAction.character('*'),
         label: '×',
         role: KeyRole.action,
       ),
     ],
     [
-      const KeyBinding(action: KeyboardAction.character('4'), label: '4'),
-      const KeyBinding(action: KeyboardAction.character('5'), label: '5'),
-      const KeyBinding(action: KeyboardAction.character('6'), label: '6'),
       const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('4'),
+        label: '4',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('5'),
+        label: '5',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('6'),
+        label: '6',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
         action: KeyboardAction.character('-'),
         label: '-',
         role: KeyRole.action,
       ),
     ],
     [
-      const KeyBinding(action: KeyboardAction.character('1'), label: '1'),
-      const KeyBinding(action: KeyboardAction.character('2'), label: '2'),
-      const KeyBinding(action: KeyboardAction.character('3'), label: '3'),
       const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('1'),
+        label: '1',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('2'),
+        label: '2',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('3'),
+        label: '3',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
         action: KeyboardAction.character('+'),
         label: '+',
         role: KeyRole.action,
       ),
     ],
     [
-      const KeyBinding(action: KeyboardAction.character('0'), label: '0'),
-      const KeyBinding(action: KeyboardAction.character('.'), label: '.'),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('0'),
+        label: '0',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('.'),
+        label: '.',
+      ),
       const KeyBinding(
         action: KeyboardAction.enter(),
         label: '=',

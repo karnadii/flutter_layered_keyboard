@@ -15,9 +15,9 @@ import '../models/keyboard_layer.dart';
 /// long-press choice — and its face shows both, the slash big and the
 /// colon small beside it. The `.` key offers AM and PM on long press
 /// with no hint shown, as does `-` for `.` and `,`. Space goes between
-/// a date and a time. Every key is a stadium, and Enter is an action
-/// key rather than a primary one, so the right-hand column is one
-/// colour.
+/// a date and a time. Every key is a stadium, Enter is an action key
+/// rather than a primary one, so the right-hand column is one colour,
+/// and no key shows a press popup.
 abstract final class DateTimeKeymap {
   /// The date and time keymap.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
@@ -28,10 +28,23 @@ abstract final class DateTimeKeymap {
 
   static final KeyboardLayer _defaultLayer = KeyboardLayer.rows('default', [
     [
-      const KeyBinding(action: KeyboardAction.character('1'), label: '1'),
-      const KeyBinding(action: KeyboardAction.character('2'), label: '2'),
-      const KeyBinding(action: KeyboardAction.character('3'), label: '3'),
       const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('1'),
+        label: '1',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('2'),
+        label: '2',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('3'),
+        label: '3',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
         action: KeyboardAction.character('-'),
         label: '-',
         // No corner hint, as Gboard shows none on this pad.
@@ -44,9 +57,21 @@ abstract final class DateTimeKeymap {
       ),
     ],
     [
-      const KeyBinding(action: KeyboardAction.character('4'), label: '4'),
-      const KeyBinding(action: KeyboardAction.character('5'), label: '5'),
-      const KeyBinding(action: KeyboardAction.character('6'), label: '6'),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('4'),
+        label: '4',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('5'),
+        label: '5',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('6'),
+        label: '6',
+      ),
       const KeyBinding(
         action: KeyboardAction.space(),
         icon: KeyboardIcons.spaceBar,
@@ -56,15 +81,32 @@ abstract final class DateTimeKeymap {
       ),
     ],
     [
-      const KeyBinding(action: KeyboardAction.character('7'), label: '7'),
-      const KeyBinding(action: KeyboardAction.character('8'), label: '8'),
-      const KeyBinding(action: KeyboardAction.character('9'), label: '9'),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('7'),
+        label: '7',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('8'),
+        label: '8',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('9'),
+        label: '9',
+      ),
       const KeyBinding.backspace(),
     ],
     [
       _slashColon,
-      const KeyBinding(action: KeyboardAction.character('0'), label: '0'),
       const KeyBinding(
+        showPressPopup: false,
+        action: KeyboardAction.character('0'),
+        label: '0',
+      ),
+      const KeyBinding(
+        showPressPopup: false,
         action: KeyboardAction.character('.'),
         label: '.',
         // AM and PM are offered on long press, with no hint shown.
@@ -79,6 +121,7 @@ abstract final class DateTimeKeymap {
   ]).withSlotShape(const KeyShape.stadium());
 
   static final KeyBinding _slashColon = KeyBinding(
+    showPressPopup: false,
     action: const KeyboardAction.holdTap(
       tap: KeyboardAction.character('/'),
       hold: KeyboardAction.character(':'),
