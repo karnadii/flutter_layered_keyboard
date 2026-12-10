@@ -300,6 +300,10 @@ class _TypingTabState extends State<_TypingTab> {
   final UndoHistoryController _undoController = UndoHistoryController();
   final InMemorySuggestionProvider _suggestionProvider =
       InMemorySuggestionProvider();
+  final ClipboardPanelController _clipboardController =
+      ClipboardPanelController();
+  late final Map<String, KeyboardPanel> _clipboardPanels =
+      ClipboardPanel.panels(controller: _clipboardController);
   late final TextEditingControllerTarget _suggestionTarget =
       TextEditingControllerTarget(_textController);
   late TextInputHandler _handler;
@@ -358,7 +362,10 @@ class _TypingTabState extends State<_TypingTab> {
   @override
   void initState() {
     super.initState();
-    _handler = TextInputHandler(enableDoubleSpacePeriod: _doubleSpacePeriod);
+    _handler = TextInputHandler(
+      enableDoubleSpacePeriod: _doubleSpacePeriod,
+      clipboard: _clipboardController,
+    );
     _keyboardController = LayeredKeyboardController(
       keymap: _lettersKeymap,
       returnToDefaultLayerOnSpace: _autoReturnOnSpace,
@@ -374,7 +381,6 @@ class _TypingTabState extends State<_TypingTab> {
   );
 
   void _handleKeyEvent(LayeredKeyboardEvent event) {
-    if (handleClipboardAction(event, _suggestionTarget)) return;
     _handler.applyAndCapitalize(
       _textController,
       _keyboardController,
@@ -395,6 +401,7 @@ class _TypingTabState extends State<_TypingTab> {
   @override
   void dispose() {
     _handler.dispose();
+    _clipboardController.dispose();
     _keyboardController.dispose();
     _suggestionTarget.dispose();
     _textController.dispose();
@@ -459,6 +466,11 @@ class _TypingTabState extends State<_TypingTab> {
             icon: KeyboardIcons.redo,
             action: const KeyboardAction.redo(),
             enabled: history.canRedo,
+          ),
+          const KeyboardToolbarItem(
+            semanticLabel: 'Clipboard',
+            icon: KeyboardIcons.contentPaste,
+            action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
           ),
           KeyboardToolbarItem.privateMode(_keyboardController),
           KeyboardToolbarItem(
@@ -686,7 +698,10 @@ class _TypingTabState extends State<_TypingTab> {
                     setState(() {
                       _doubleSpacePeriod = v;
                       _handler.dispose();
-                      _handler = TextInputHandler(enableDoubleSpacePeriod: v);
+                      _handler = TextInputHandler(
+                        enableDoubleSpacePeriod: v,
+                        clipboard: _clipboardController,
+                      );
                     });
                   },
                 ),
@@ -789,6 +804,7 @@ class _TypingTabState extends State<_TypingTab> {
           // Shorter keymaps keep this height, and 5-row ones grow.
           bodyUnits: 4,
           toolbar: _buildToolbar(),
+          panels: _clipboardPanels,
           suggestionProvider: _suggestionProvider,
           suggestionTarget: _suggestionTarget,
           modifierBar: _showModifierBar

@@ -1,6 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../clipboard/clipboard_actions.dart';
+import '../clipboard/clipboard_panel_controller.dart';
 import '../composer/macro_expansion.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../controller/text_input_handler.dart';
@@ -8,6 +12,7 @@ import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'text_editing_delta.dart';
 import 'text_input_client_target.dart';
+import 'text_target_edits.dart';
 
 export 'text_editing_delta.dart' show textEditingDelta;
 
@@ -15,22 +20,37 @@ export 'text_editing_delta.dart' show textEditingDelta;
 /// keyboard would, so that the field's formatters and callbacks run.
 class InputClientEditor {
   /// Creates an editor that computes text changes with [handler].
-  InputClientEditor(this.handler);
+  ///
+  /// [clipboard] keeps what cut or copy takes from the field, unless typing
+  /// is private. Without it the handler's own clipboard is used, and
+  /// without either the actions still use the system clipboard.
+  InputClientEditor(this.handler, {this.clipboard});
 
   /// How keys change text.
   TextInputHandler handler;
+
+  /// Where texts cut or copied in the field are also kept.
+  ClipboardPanelController? clipboard;
+
+  ClipboardPanelController? get _effectiveClipboard =>
+      clipboard ?? handler.clipboard;
 
   /// Applies [event] to [client], which was attached with [configuration].
   ///
   /// [controller] has its Shift updated for the field's capitalization. When
   /// [target] is given, text edits are written through it so that its value and
   /// external changes stay in step.
+  ///
+  /// Paste reads the system clipboard asynchronously and lands in the field
+  /// when the read finishes, unless [isStillAttached] says the same client
+  /// and target are no longer attached by then.
   void apply({
     required TextInputClient client,
     required TextInputConfiguration configuration,
     required LayeredKeyboardController controller,
     required LayeredKeyboardEvent event,
     TextInputClientTarget? target,
+    bool Function()? isStillAttached,
   }) {
     if (event.type != LayeredKeyboardEventType.keyTap &&
         event.type != LayeredKeyboardEventType.keyRepeat) {
@@ -49,12 +69,26 @@ class InputClientEditor {
     if (target != null && steps.every(_isPlainTextStep)) {
       target.batch(() {
         for (final step in steps) {
-          _perform(client, configuration, step, target: target);
+          _perform(
+            client,
+            configuration,
+            controller,
+            step,
+            target: target,
+            isStillAttached: isStillAttached,
+          );
         }
       });
     } else {
       for (final step in steps) {
-        _perform(client, configuration, step, target: target);
+        _perform(
+          client,
+          configuration,
+          controller,
+          step,
+          target: target,
+          isStillAttached: isStillAttached,
+        );
       }
     }
     _capitalize(client, configuration, controller, before, event);
@@ -78,8 +112,10 @@ class InputClientEditor {
   void _perform(
     TextInputClient client,
     TextInputConfiguration configuration,
+    LayeredKeyboardController controller,
     LayeredKeyboardEvent event, {
     TextInputClientTarget? target,
+    bool Function()? isStillAttached,
   }) {
     final action = event.effectiveAction;
     switch (action) {
@@ -106,6 +142,11 @@ class InputClientEditor {
         )) {
           _edit(client, configuration, event, target, throughComposer: false);
         }
+      case CutAction():
+      case CopyAction():
+        _cutOrCopy(client, configuration, controller, event, target);
+      case PasteAction():
+        _paste(client, configuration, event, target, isStillAttached);
       default:
         final intent = _movementIntent(action);
         if (intent != null) {
@@ -133,12 +174,127 @@ class InputClientEditor {
     }
   }
 
+  /// Cuts or copies the field's selection to the system clipboard.
+  ///
+  /// A pending multi-tap letter settles first. Nothing is taken from an
+  /// obscured field (the effective configuration, so a password field
+  /// whose text is shown too), or without a selection.
+  void _cutOrCopy(
+    TextInputClient client,
+    TextInputConfiguration configuration,
+    LayeredKeyboardController controller,
+    LayeredKeyboardEvent event,
+    TextInputClientTarget? target,
+  ) {
+    final isCut = event.effectiveAction is CutAction;
+    if (target == null) {
+      // The handler's value path settles a pending letter itself.
+      final before = client.currentTextEditingValue;
+      if (before == null) return;
+      final after = handler.applyClipboardToValue(
+        before,
+        event,
+        clipboard: _effectiveClipboard,
+        isPrivate: controller.isPrivate,
+        isObscured: configuration.obscureText,
+      );
+      if (after != before) _writeValue(client, configuration, before, after);
+      return;
+    }
+    handler.composer.settlePendingMultiTap(target);
+    handler.composer.reset();
+    if (configuration.obscureText) return;
+    final value = client.currentTextEditingValue;
+    if (value == null) return;
+    final text = selectedClipboardText(value);
+    if (text == null) return;
+    setSystemClipboardText(text);
+    if (!controller.isPrivate) _effectiveClipboard?.add(text);
+    if (isCut) {
+      target.replaceRange(_selectionRange(value), '');
+    }
+  }
+
+  /// Pastes the system clipboard into the field once it is read.
+  ///
+  /// A pending multi-tap letter settles first. The text lands only while
+  /// [isStillAttached] still holds, so a field the user left in between
+  /// keeps it out.
+  void _paste(
+    TextInputClient client,
+    TextInputConfiguration configuration,
+    LayeredKeyboardEvent event,
+    TextInputClientTarget? target,
+    bool Function()? isStillAttached,
+  ) {
+    if (target != null) {
+      handler.composer.settlePendingMultiTap(target);
+      handler.composer.reset();
+    } else {
+      // Settle a pending letter through the value path, as cut does.
+      _edit(client, configuration, event, target);
+    }
+    unawaited(_pasteWhenRead(client, configuration, target, isStillAttached));
+  }
+
+  Future<void> _pasteWhenRead(
+    TextInputClient client,
+    TextInputConfiguration configuration,
+    TextInputClientTarget? target,
+    bool Function()? isStillAttached,
+  ) async {
+    final text = await readSystemClipboardText();
+    if (text == null || text.isEmpty) return;
+    if (isStillAttached != null && !isStillAttached()) return;
+    if (target != null) {
+      // Through the target, so the field's formatters and callbacks run.
+      // A disposed target ignores the edit.
+      target.commitText(text);
+      return;
+    }
+    final before = client.currentTextEditingValue;
+    if (before == null) return;
+    final range = hasComposing(before) ? before.composing : editingSpan(before);
+    _writeValue(
+      client,
+      configuration,
+      before,
+      replaceText(before, range, text),
+    );
+  }
+
+  static TextRange _selectionRange(TextEditingValue value) {
+    final selection = value.selection;
+    final length = value.text.length;
+    final start = selection.isValid ? selection.start.clamp(0, length) : length;
+    final end = selection.isValid ? selection.end.clamp(0, length) : length;
+    return TextRange(start: start, end: end);
+  }
+
+  /// Writes [after] for [before] to [client] the way a platform keyboard
+  /// would.
+  static void _writeValue(
+    TextInputClient client,
+    TextInputConfiguration configuration,
+    TextEditingValue before,
+    TextEditingValue after,
+  ) {
+    if (configuration.enableDeltaModel && client is DeltaTextInputClient) {
+      client.updateEditingValueWithDeltas([textEditingDelta(before, after)]);
+    } else {
+      TextInput.updateEditingValue(after);
+    }
+  }
+
   static bool _isPlainTextStep(LayeredKeyboardEvent event) {
     final action = event.effectiveAction;
     return action is! EnterAction &&
         action is! UndoAction &&
         action is! RedoAction &&
         action is! SelectAllAction &&
+        action is! CutAction &&
+        action is! CopyAction &&
+        action is! PasteAction &&
         action is! PageUpAction &&
         action is! PageDownAction &&
         _movementIntent(action) == null;
@@ -216,11 +372,7 @@ class InputClientEditor {
       target.applyValue(after);
       return;
     }
-    if (configuration.enableDeltaModel && client is DeltaTextInputClient) {
-      client.updateEditingValueWithDeltas([textEditingDelta(before, after)]);
-    } else {
-      TextInput.updateEditingValue(after);
-    }
+    _writeValue(client, configuration, before, after);
   }
 
   void _capitalize(

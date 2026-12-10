@@ -144,6 +144,17 @@ sealed class KeyboardAction {
   /// `TextInputHandler` applies this through an `UndoHistoryController`.
   const factory KeyboardAction.redo() = RedoAction._;
 
+  /// Cuts the selected text to the system clipboard, deleting it from the
+  /// field. Does nothing without a selection or in an obscured field.
+  const factory KeyboardAction.cut() = CutAction._;
+
+  /// Copies the selected text to the system clipboard. Does nothing without
+  /// a selection or in an obscured field.
+  const factory KeyboardAction.copy() = CopyAction._;
+
+  /// Pastes the system clipboard's text in place of the selection.
+  const factory KeyboardAction.paste() = PasteAction._;
+
   /// Clears all text.
   const factory KeyboardAction.clear() = ClearAction._;
 
@@ -253,6 +264,9 @@ sealed class KeyboardAction {
     SelectAllAction() => 'Sel All',
     UndoAction() => '↶',
     RedoAction() => '↷',
+    CutAction() => 'Cut',
+    CopyAction() => 'Copy',
+    PasteAction() => 'Paste',
     ClearAction() => 'Clear',
     DismissKeyboardAction() => 'Dismiss',
     OpenPanelAction(:final panelId) => panelId,
@@ -309,6 +323,9 @@ sealed class KeyboardAction {
     SelectAllAction() => 'Select all',
     UndoAction() => 'Undo',
     RedoAction() => 'Redo',
+    CutAction() => 'Cut',
+    CopyAction() => 'Copy',
+    PasteAction() => 'Paste',
     ClearAction() => 'Clear',
     DismissKeyboardAction() => 'Dismiss keyboard',
     OpenPanelAction(:final panelId) => 'Open $panelId panel',
@@ -668,6 +685,21 @@ final class RedoAction extends KeyboardAction {
 /// Selects all text.
 final class SelectAllAction extends KeyboardAction {
   const SelectAllAction._();
+}
+
+/// Cuts the selected text to the system clipboard.
+final class CutAction extends KeyboardAction {
+  const CutAction._();
+}
+
+/// Copies the selected text to the system clipboard.
+final class CopyAction extends KeyboardAction {
+  const CopyAction._();
+}
+
+/// Pastes the system clipboard's text.
+final class PasteAction extends KeyboardAction {
+  const PasteAction._();
 }
 
 /// Clears all text.

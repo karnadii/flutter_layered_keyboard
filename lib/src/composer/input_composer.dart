@@ -509,6 +509,9 @@ class InputComposer {
       case SelectAllAction():
       case UndoAction():
       case RedoAction():
+      case CutAction():
+      case CopyAction():
+      case PasteAction():
       case DismissKeyboardAction():
       case OpenPanelAction():
       case ClosePanelAction():

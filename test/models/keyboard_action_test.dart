@@ -35,6 +35,9 @@ void main() {
       'PageDownAction': () => KeyboardAction.pageDown(),
       'TabAction': () => KeyboardAction.tab(),
       'SelectAllAction': () => KeyboardAction.selectAll(),
+      'CutAction': () => KeyboardAction.cut(),
+      'CopyAction': () => KeyboardAction.copy(),
+      'PasteAction': () => KeyboardAction.paste(),
       'ClearAction': () => KeyboardAction.clear(),
       'DismissKeyboardAction': () => KeyboardAction.dismiss(),
     };

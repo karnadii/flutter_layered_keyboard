@@ -77,6 +77,9 @@ and look at the new images before committing them.
   root `.pubignore` keeps it out of this package.
 - `lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
   `SystemSoundFeedback` and `KeyboardFeedbackSettings`.
+- `lib/src/clipboard/`: `ClipboardPanelController` and `ClipboardEntry`, the
+  clipboard panel that shows them, and the internal system-clipboard reads
+  and writes that cut, copy and paste share.
 - `lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
   the stores a host implements to keep small lists between runs, and the
   `@internal` `StoredListSync` that loads one list once and saves it after

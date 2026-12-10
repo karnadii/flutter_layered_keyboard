@@ -85,6 +85,24 @@
   Android and iOS that follow the phone's touch vibration, always vibrate
   where the phone allows it, or never play, at a strength from 0 to 1.
   `VibrationCapabilities.load()` reports what the phone can do.
+- `KeyboardAction.cut`, `copy` and `paste` work in `LayeredKeyboardInput`
+  fields and through `TextInputHandler` for every `TextTarget`. Cut and copy
+  need a selection and never work in an obscured field; paste goes through
+  the field's formatters, and lands only if the same field is still attached
+  when the clipboard read finishes. In device output they are the Ctrl+X,
+  Ctrl+C and Ctrl+V chords. A pending multi-tap letter settles before any of
+  the three. Without a clipboard controller they still use the system
+  clipboard, which is read only to paste, never on its own.
+- `ClipboardPanelController` keeps what the keyboard cuts or copies: newest
+  first, pinned first, saved to a `KeyboardDataStore` as one JSON string per
+  entry under `ClipboardPanelController.storeKey`. Copying the same text
+  again moves it to the top and keeps its pin. Unpinned entries expire after
+  `maxAge` and are capped at `maxEntries`, pinned entries are neither;
+  texts over 10 000 characters are not kept. Nothing is kept while private,
+  and the panel says so. `ClipboardPanel.panels` registers the panel, which
+  is not built in by default: cards insert on a tap and stay open, pin and
+  delete on a long press and as semantics actions, and "Add" reads the
+  system clipboard once.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
   switch, and `isPrivate` is that switch or the focused field's wish. A field
   wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its

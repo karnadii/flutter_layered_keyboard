@@ -2,7 +2,7 @@ name: flutter_layered_keyboard
 description: >-
   An on-screen keyboard widget with ZMK-style layers, hold-tap and macros,
   long-press alternates, themes and custom key widgets.
-version: 0.4.0-dev.3
+version: 0.5.0-dev.1
 repository: https://github.com/karnadii/flutter_layered_keyboard
 homepage: https://karnadii.github.io/flutter_layered_keyboard/
 issue_tracker: https://github.com/karnadii/flutter_layered_keyboard/issues

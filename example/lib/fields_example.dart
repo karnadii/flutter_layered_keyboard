@@ -49,8 +49,7 @@ class AppKeyboard extends StatelessWidget {
             : null,
         keyboardBuilder: _buildKeyboard,
         resolveKeymap: _resolveKeymap,
-        onKey: (event, details) =>
-            handleClipboardAction(event, details.textTarget),
+        clipboard: _clipboardController,
         child: child!,
       ),
     );
@@ -67,6 +66,17 @@ class AppKeyboard extends StatelessWidget {
   /// The panels of the keyboard's emoji key, kept here so the recent emoji
   /// outlive one keyboard.
   static final Map<String, KeyboardPanel> _emojiPanels = EmojiPanel.panels();
+
+  /// What the keyboard cuts or copies, kept for the clipboard panel and
+  /// the input's clipboard actions.
+  static final ClipboardPanelController _clipboardController =
+      ClipboardPanelController();
+
+  /// The emoji and clipboard panels of every keyboard this builds.
+  static final Map<String, KeyboardPanel> _panels = {
+    ..._emojiPanels,
+    ...ClipboardPanel.panels(controller: _clipboardController),
+  };
 
   /// The default keyboard, with a toolbar that switches to the device's own.
   static Widget _buildKeyboard(
@@ -91,20 +101,24 @@ class AppKeyboard extends StatelessWidget {
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
       showPressPopups: !configuration.obscureText,
-      panels: _emojiPanels,
+      panels: _panels,
       footer: footer,
-      // Desktops have no footer, so the switch goes above the keys there.
-      toolbar: switchToSystem == null || footer != null
-          ? null
-          : KeyboardToolbar(
-              items: [
-                KeyboardToolbarItem(
-                  semanticLabel: 'Use device keyboard',
-                  icon: KeyboardIcons.language,
-                  onPressed: switchToSystem,
-                ),
-              ],
+      toolbar: KeyboardToolbar(
+        items: [
+          const KeyboardToolbarItem(
+            semanticLabel: 'Clipboard',
+            icon: KeyboardIcons.contentPaste,
+            action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
+          ),
+          // Desktops have no footer, so the switch goes above the keys there.
+          if (switchToSystem != null && footer == null)
+            KeyboardToolbarItem(
+              semanticLabel: 'Use device keyboard',
+              icon: KeyboardIcons.language,
+              onPressed: switchToSystem,
             ),
+        ],
+      ),
     );
   }
 }

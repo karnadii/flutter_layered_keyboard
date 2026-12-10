@@ -1,13 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The region id of the edit menu in [lettersKeymap].
 const editMenuId = 'editMenu';
-
-const _cut = KeyboardAction.custom('cut');
-const _copy = KeyboardAction.custom('copy');
-const _paste = KeyboardAction.custom('paste');
 
 /// The letters with a pointing stick that moves the cursor, and a radial menu
 /// for editing.
@@ -44,17 +39,17 @@ KeyboardKeymap lettersKeymap({
         semanticLabel: 'Undo',
       ),
       RadialMenuItem(
-        action: _cut,
+        action: KeyboardAction.cut(),
         icon: Icons.content_cut,
         semanticLabel: 'Cut',
       ),
       RadialMenuItem(
-        action: _copy,
+        action: KeyboardAction.copy(),
         icon: Icons.content_copy,
         semanticLabel: 'Copy',
       ),
       RadialMenuItem(
-        action: _paste,
+        action: KeyboardAction.paste(),
         icon: Icons.content_paste,
         semanticLabel: 'Paste',
       ),
@@ -65,34 +60,4 @@ KeyboardKeymap lettersKeymap({
       ),
     ]),
   );
-}
-
-/// Cuts, copies or pastes in [target], and says whether [event] asked for it.
-///
-/// The clipboard belongs to the app, so the keyboard only reports these as
-/// custom actions.
-bool handleClipboardAction(LayeredKeyboardEvent event, TextTarget? target) {
-  final action = event.effectiveAction;
-  if (action != _cut && action != _copy && action != _paste) return false;
-  if (event.type != LayeredKeyboardEventType.keyTap || target == null) {
-    return true;
-  }
-  if (action == _paste) {
-    _pasteInto(target);
-    return true;
-  }
-  final TextEditingValue(:selection, :text) = target.value;
-  if (!selection.isValid || selection.isCollapsed || target.hints.isObscured) {
-    return true;
-  }
-  Clipboard.setData(ClipboardData(text: selection.textInside(text)));
-  if (action == _cut) target.replaceRange(selection, '');
-  return true;
-}
-
-Future<void> _pasteInto(TextTarget target) async {
-  final data = await Clipboard.getData(Clipboard.kTextPlain);
-  if (data?.text case final text? when text.isNotEmpty) {
-    target.commitText(text);
-  }
 }
