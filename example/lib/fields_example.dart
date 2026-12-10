@@ -110,6 +110,7 @@ class AppKeyboard extends StatelessWidget {
             icon: KeyboardIcons.contentPaste,
             action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
           ),
+          KeyboardToolbarItem.privateMode(details.controller),
           // Desktops have no footer, so the switch goes above the keys there.
           if (switchToSystem != null && footer == null)
             KeyboardToolbarItem(
