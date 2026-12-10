@@ -1048,7 +1048,9 @@ KeyboardPanel(
 ```
 
 `KeyboardPanelHeader` is a top strip that matches the toolbar, with a back
-button and a title or widgets of your own. `KeyboardBarButton` is the toolbar's
+button and a title or widgets of your own. The back button's icon is
+`backIcon`, arrow back by default; a panel with a mode of its own puts a
+close icon there while the mode is on. `KeyboardBarButton` is the toolbar's
 button, for use in a header:
 
 ```dart
@@ -1179,14 +1181,26 @@ LayeredKeyboardInput(
 ```
 
 The panel is not built in by default; register it as above. It shows the
-entries as cards in two columns, pinned first, each showing at most three
-lines. Tapping a card inserts its text into the focused field and leaves the
-panel open. A long press offers pinning and deleting, and both are custom
-semantics actions on the card too. "Add" reads the system clipboard once and
-keeps what it holds; "Clear" removes every unpinned entry.
+entries as cards in two columns, pinned first, each card as tall as its
+text, showing at most five lines. Tapping a card inserts its text into the
+focused field and leaves the panel open. A long press starts selecting
+cards: in that mode a tap selects or deselects, back or the close button
+leaves the mode with the panel open, and the header deletes or pins the
+selection at once — `removeAll`, `pinAll` and `unpinAll` on the controller
+do the same for lists of your own, each saving and notifying once.
+Pinning and deleting one card are custom semantics actions on the card too.
+"Add", in the selecting header and under the empty text when there are no
+entries, reads the system clipboard once and keeps what it holds.
+
+The header switch turns keeping off (`ClipboardPanelController.isEnabled`).
+While off, nothing is kept and the panel shows what the clipboard does
+with a button to turn it on again; pinned entries are kept and come back
+when it is on. Cut, copy and paste through the system clipboard still
+work. `clear()` stays on the controller, removing every unpinned entry.
 
 Entries are stored as one JSON string each under
-`ClipboardPanelController.storeKey`. Copying the same text again moves its
+`ClipboardPanelController.storeKey`, and the on/off choice under
+`ClipboardPanelController.enabledStoreKey`. Copying the same text again moves its
 entry to the top and keeps its pin. Unpinned entries expire after
 `maxAge` (one hour by default) and are capped at `maxEntries` (20), neither
 of which applies to pinned entries. Texts over 10 000 characters are not

@@ -81,12 +81,33 @@ The 0.5.0 dev releases from here on only fix bugs. Once one has held up in real
 apps it becomes 0.5.0, the first stable version. New features and breaking
 changes wait for 0.6.0.
 
-**0.6.0**:
+**0.6.0**, for reaching more people:
 
-- **Compact one-handed mode.** The keyboard narrows to one side, with a button
-  to change sides and one to return.
-- **Voice input.** A panel or toolbar state for listening, with the level of the
-  microphone, partial text as it is heard, pause, retry and clear errors.
+1. **Older Flutter versions.** The package asks for Flutter 3.47 by choice, not by
+   need. Find the lowest version that passes the tests, and test it in CI.
+2. **Languages.** A `KeyboardLanguage` with a name, a direction, letters and
+   accents, a registry apps can add to, and a language picker on a long press of
+   the spacebar. Indonesian, Spanish, French, German, Portuguese and Arabic come
+   first, as they cover extra letters, another letter order and right-to-left.
+3. **Text of the keyboard itself in other languages.** "Search emoji", "Clipboard"
+   and the spoken labels are English today.
+4. **Number row** above the letters, as an option.
+5. **A README that starts with the task.** Which widget for which job, then short
+   recipes: every field of the app, one field, a PIN, a kiosk, a TV, a PC remote.
+
+**0.7.0**, for other shapes of keyboard. All are one setting, `KeyboardPlacement`:
+
+| Placement | Phone | Tablet and desktop |
+| --------- | ----- | ------------------ |
+| Docked | Full width, as now | Full width |
+| One-handed, left or right | Narrow at one side, with buttons to change sides and to return | Same |
+| Floating | A small panel that can be dragged and resized, and docks at the bottom | Same |
+| Split | No | Half of the keys at each side, for the thumbs |
+
+The user changes it from the toolbar, and the app can save the choice.
+
+**Also planned:** voice input, with the level of the microphone, partial text as it
+is heard, pause, retry and clear errors.
 
 **Companion packages** have versions of their own. The haptics one gets gamepad
 rumble and richer patterns, and one for custom key sounds follows.
@@ -120,9 +141,17 @@ relative estimates.
 
 | Phase           | Item                                               | Size   | Main risk                              | Needs                      |
 | --------------- | -------------------------------------------------- | ------ | -------------------------------------- | -------------------------- |
-| **0.6**         | Compact one-handed mode                            | M      | Popups and sensors at the new edges    | layout resolver            |
+| **0.6**         | Lower the Flutter version it needs                 | S      | New syntax and widgets in use          |                            |
+|                 | Languages, registry and picker                     | L      | Each needs someone who types in it     |                            |
+|                 | Translated text and spoken labels                  | S      | Many small strings                     | languages                  |
+|                 | Number row option                                  | S      | Height on small phones                 |                            |
+|                 | README by task                                     | S      |                                        |                            |
+| **0.7**         | One-handed, floating and split placement           | L      | Popups and sensors at the new edges    | layout resolver            |
+|                 | D-pad typing through LayeredKeyboardInput          | M      | The field has to keep its focus        |                            |
+|                 | Shuffled digits for PIN pads                       | S      | Screen readers and muscle memory       |                            |
+|                 | Emoji text style, for fonts of the app             | S      | Font size on the web                   |                            |
 |                 | Voice input interface and UI                       | M      | Permissions, platform gaps             | text target, composing     |
-|                 | Voice input companion package                      | M      | Permissions, platform gaps             | text target, composing     |
+|                 | Voice input companion package                      | M      | Permissions, platform gaps             | voice interface            |
 | **Companions**  | Key sounds companion package                       | M      | Latency, sample licences               | feedback event object      |
 |                 | Haptics companion package with gamepad rumble      | M      | Motors and platforms differ            | feedback event object      |
 | **0.7+**        | Background image                                   | S      | Contrast, blur cost                    |                            |

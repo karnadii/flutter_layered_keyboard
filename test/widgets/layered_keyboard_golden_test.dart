@@ -839,27 +839,37 @@ void main() {
     ('light', KeyboardThemes.gboardLight),
     ('dark', KeyboardThemes.gboardDark),
   ]) {
-    testWidgets('clipboard panel $name golden', (tester) async {
-      final clipboard = ClipboardPanelController()
-        ..add('A pinned note about the trip')
-        ..add('first line\nsecond line\nthird line\nfourth line')
-        ..add('short');
-      addTearDown(clipboard.dispose);
-      clipboard.pin(clipboard.entries.last);
+    for (final mode in ['normal', 'edit', 'off']) {
+      testWidgets('clipboard panel $name $mode golden', (tester) async {
+        final clipboard = ClipboardPanelController()
+          ..add('A pinned note about the trip')
+          ..add('first line\nsecond line\nthird line\nfourth line')
+          ..add('short');
+        addTearDown(clipboard.dispose);
+        clipboard.pin(clipboard.entries.last);
+        if (mode == 'off') clipboard.isEnabled = false;
 
-      final controller = await pumpKeyboard(
-        tester,
-        theme: theme,
-        height: surfaceSize.height,
-        panels: ClipboardPanel.panels(controller: clipboard),
-      );
-      controller.openPanel(ClipboardPanel.defaultPanelId);
-      await tester.pumpAndSettle();
-      await expectLater(
-        find.byType(LayeredKeyboard),
-        matchesGoldenFile('../goldens/layered_keyboard_clipboard_$name.png'),
-      );
-    });
+        final controller = await pumpKeyboard(
+          tester,
+          theme: theme,
+          height: surfaceSize.height,
+          panels: ClipboardPanel.panels(controller: clipboard),
+        );
+        controller.openPanel(ClipboardPanel.defaultPanelId);
+        await tester.pumpAndSettle();
+        if (mode == 'edit') {
+          await tester.longPress(find.text('short'));
+          await tester.pumpAndSettle();
+        }
+        final suffix = mode == 'normal' ? '' : '_$mode';
+        await expectLater(
+          find.byType(LayeredKeyboard),
+          matchesGoldenFile(
+            '../goldens/layered_keyboard_clipboard_$name$suffix.png',
+          ),
+        );
+      });
+    }
   }
 
   testWidgets('touchpad region golden', (tester) async {

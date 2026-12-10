@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -282,6 +283,204 @@ void main() {
       expect(storedTexts(store.writes.last), ['pinned stored']);
     });
 
+    test('turning keeping off drops unpinned, hides pinned, blocks adds', () {
+      final controller = ClipboardPanelController(clock: () => base);
+      addTearDown(controller.dispose);
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      controller.add('pinned');
+      controller.pin(controller.entries.single);
+      controller.add('plain');
+      expect(notifications, 3);
+
+      controller.isEnabled = false;
+      expect(controller.isEnabled, isFalse);
+      expect(controller.entries, isEmpty);
+      expect(notifications, 4);
+
+      controller.add('while off');
+      expect(controller.entries, isEmpty);
+      expect(notifications, 4);
+
+      controller.isEnabled = false; // No change, no second word.
+      expect(notifications, 4);
+
+      controller.isEnabled = true;
+      expect(notifications, 5);
+      // The pinned entry is back; the unpinned one was dropped at once.
+      expect([for (final e in controller.entries) e.text], ['pinned']);
+      expect(controller.entries.single.isPinned, isTrue);
+    });
+
+    test('the off choice is saved and loaded', () async {
+      final store = InMemoryKeyboardDataStore();
+      final first = ClipboardPanelController(store: store, clock: () => base);
+      addTearDown(first.dispose);
+      await first.ready;
+
+      first.add('pinned');
+      first.pin(first.entries.single);
+      first.add('plain');
+      first.isEnabled = false;
+      await settleWrites();
+      expect(await store.read(ClipboardPanelController.enabledStoreKey), [
+        'false',
+      ]);
+      expect(storedTexts(await store.read(ClipboardPanelController.storeKey)), [
+        'pinned',
+      ]);
+      first.dispose();
+
+      final second = ClipboardPanelController(
+        store: store,
+        clock: () => base.add(const Duration(minutes: 10)),
+      );
+      addTearDown(second.dispose);
+      await second.ready;
+
+      expect(second.isEnabled, isFalse);
+      expect(second.entries, isEmpty);
+      second.isEnabled = true;
+      expect([for (final e in second.entries) e.text], ['pinned']);
+    });
+
+    test('a saved off choice that loads late drops unpinned entries', () async {
+      final store = _PendingReadStore(
+        [
+          encode('pinned stored', base, isPinned: true),
+          encode('plain stored', base),
+        ],
+        enabledStored: ['false'],
+      );
+      final controller = ClipboardPanelController(
+        store: store,
+        clock: () => base,
+      );
+      addTearDown(controller.dispose);
+
+      controller.add('local plain');
+      store.completeRead();
+      await controller.ready;
+      await settleWrites();
+
+      expect(controller.isEnabled, isFalse);
+      expect(controller.entries, isEmpty);
+      expect(storedTexts(store.writes.isEmpty ? null : store.writes.last), [
+        'pinned stored',
+      ]);
+
+      controller.isEnabled = true;
+      expect([for (final e in controller.entries) e.text], ['pinned stored']);
+    });
+
+    test('a choice made while the saved one loads wins', () async {
+      final store = _PendingReadStore(
+        [encode('stored', base)],
+        enabledStored: ['false'],
+      );
+      final controller = ClipboardPanelController(
+        store: store,
+        clock: () => base,
+      );
+      addTearDown(controller.dispose);
+
+      // On is the starting value, but pressing it while the saved off is
+      // still loading must count as the user's choice.
+      controller.isEnabled = true;
+      store.completeRead();
+      await controller.ready;
+      await settleWrites();
+
+      expect(controller.isEnabled, isTrue);
+      expect([for (final e in controller.entries) e.text], ['stored']);
+      expect(store.enabledWrites, [
+        ['true'],
+      ]);
+    });
+
+    test('a throwing store leaves keeping on and entries working', () async {
+      final errors = <FlutterErrorDetails>[];
+      final previous = FlutterError.onError;
+      FlutterError.onError = errors.add;
+      addTearDown(() => FlutterError.onError = previous);
+
+      final controller = ClipboardPanelController(
+        store: _ThrowingStore(),
+        clock: () => base,
+      );
+      addTearDown(controller.dispose);
+
+      await controller.ready; // Completes despite the errors.
+      expect(controller.isEnabled, isTrue);
+      expect(errors, isNotEmpty);
+
+      controller.add('kept in memory');
+      expect([for (final e in controller.entries) e.text], ['kept in memory']);
+      await settleWrites(); // The failed save breaks nothing.
+      expect(controller.entries.single.text, 'kept in memory');
+    });
+
+    test('pinAll, unpinAll and removeAll save and notify once', () async {
+      final store = _PendingReadStore([]);
+      final controller = ClipboardPanelController(
+        store: store,
+        clock: () => base,
+      );
+      addTearDown(controller.dispose);
+      store.completeRead();
+      await controller.ready;
+
+      controller.add('a');
+      controller.add('b');
+      controller.add('c');
+      await settleWrites();
+      final writesBefore = store.writes.length;
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      final byText = {for (final e in controller.entries) e.text: e};
+      controller.pinAll([byText['a']!, byText['b']!]);
+      expect(notifications, 1);
+      await settleWrites();
+      expect(store.writes, hasLength(writesBefore + 1));
+      expect([
+        for (final e in controller.entries)
+          if (e.isPinned) e.text,
+      ], containsAll(['a', 'b']));
+
+      controller.pinAll([byText['a']!]); // Already pinned: no word, no write.
+      expect(notifications, 1);
+      await settleWrites();
+      expect(store.writes, hasLength(writesBefore + 1));
+
+      controller.unpinAll(controller.entries.where((e) => e.isPinned).toList());
+      expect(notifications, 2);
+      expect(controller.entries.every((e) => !e.isPinned), isTrue);
+
+      controller.removeAll([
+        controller.entries.firstWhere((e) => e.text == 'c'),
+        ClipboardEntry(text: 'gone', time: base),
+      ]);
+      expect(notifications, 3);
+      expect([for (final e in controller.entries) e.text], ['b', 'a']);
+    });
+
+    test('unpinAll past the limit drops the oldest unpinned', () {
+      final controller = ClipboardPanelController(
+        maxEntries: 1,
+        clock: () => base,
+      );
+      addTearDown(controller.dispose);
+
+      controller.add('old');
+      controller.pin(controller.entries.single);
+      controller.add('new');
+      controller.unpinAll(controller.entries.toList());
+
+      expect([for (final e in controller.entries) e.text], ['new']);
+    });
+
     test('disposing while loading drops the load', () async {
       final store = _PendingReadStore([encode('stored', base)]);
       final controller = ClipboardPanelController(
@@ -299,34 +498,76 @@ void main() {
   });
 }
 
-/// A store whose read completes only when [completeRead] is called.
+/// A store whose reads complete only when [completeRead] is called.
+///
+/// The controller reads the entries and the on/off choice under two
+/// keys, so a read is held per key: [completeRead] answers the entries
+/// read with [stored] and the choice read with [enabledStored].
 class _PendingReadStore implements KeyboardDataStore {
-  _PendingReadStore(this.stored);
+  _PendingReadStore(this.stored, {this.enabledStored});
 
   final List<String> stored;
 
-  /// Every write attempted, oldest first.
+  /// What the read of the on/off choice answers, or null for no choice.
+  final List<String>? enabledStored;
+
+  /// Every write of the entries attempted, oldest first.
   final List<List<String>> writes = [];
 
-  Completer<List<String>?>? _pendingRead;
+  /// Every write of the on/off choice attempted, oldest first.
+  final List<List<String>> enabledWrites = [];
 
-  /// Completes the held read with [stored].
+  final Map<String, Completer<List<String>?>> _pendingReads = {};
+
+  /// Completes every held read.
   void completeRead() {
-    _pendingRead?.complete(List<String>.of(stored));
-    _pendingRead = null;
+    final pending = Map<String, Completer<List<String>?>>.of(_pendingReads);
+    _pendingReads.clear();
+    for (final entry in pending.entries) {
+      entry.value.complete(
+        entry.key == ClipboardPanelController.enabledStoreKey
+            ? enabledStored == null
+                  ? null
+                  : List<String>.of(enabledStored!)
+            : List<String>.of(stored),
+      );
+    }
   }
 
   @override
   Future<List<String>?> read(String key) {
-    _pendingRead = Completer<List<String>?>();
-    return _pendingRead!.future;
+    final completer = Completer<List<String>?>();
+    _pendingReads[key] = completer;
+    return completer.future;
   }
 
   @override
   Future<void> write(String key, List<String> values) async {
-    writes.add(List<String>.of(values));
+    if (key == ClipboardPanelController.enabledStoreKey) {
+      enabledWrites.add(List<String>.of(values));
+    } else {
+      writes.add(List<String>.of(values));
+    }
   }
 
   @override
   Future<void> delete(String key) async {}
+}
+
+/// A store that throws on every read and write.
+class _ThrowingStore implements KeyboardDataStore {
+  @override
+  Future<List<String>?> read(String key) async {
+    throw StateError('read boom');
+  }
+
+  @override
+  Future<void> write(String key, List<String> values) async {
+    throw StateError('write boom');
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    throw StateError('delete boom');
+  }
 }

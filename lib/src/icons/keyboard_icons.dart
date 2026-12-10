@@ -216,4 +216,13 @@ abstract final class KeyboardIcons {
 
   /// Pin glyph matching Material's `Icons.push_pin`.
   static const IconData pushPin = IconData(0xe4f4, fontFamily: 'MaterialIcons');
+
+  /// Edit glyph matching Material's `Icons.edit`.
+  static const IconData edit = IconData(0xe21a, fontFamily: 'MaterialIcons');
+
+  /// Delete glyph matching Material's `Icons.delete`.
+  static const IconData delete = IconData(0xe1b9, fontFamily: 'MaterialIcons');
+
+  /// Add glyph matching Material's `Icons.add`.
+  static const IconData add = IconData(0xe047, fontFamily: 'MaterialIcons');
 }

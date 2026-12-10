@@ -187,6 +187,7 @@ class KeyboardPanelHeader extends StatelessWidget {
     super.key,
     required this.onBack,
     this.backSemanticLabel = 'Back',
+    this.backIcon = KeyboardIcons.arrowBack,
     this.title,
     this.children = const [],
   });
@@ -197,6 +198,10 @@ class KeyboardPanelHeader extends StatelessWidget {
 
   /// Spoken name of the back button.
   final String backSemanticLabel;
+
+  /// Icon of the back button. [KeyboardIcons.arrowBack] by default; a panel
+  /// in a mode of its own uses [KeyboardIcons.close] there instead.
+  final IconData backIcon;
 
   /// Text after the back button. It pushes [children] to the trailing edge.
   final String? title;
@@ -214,7 +219,7 @@ class KeyboardPanelHeader extends StatelessWidget {
       placement: placement,
       children: [
         KeyboardBarButton(
-          icon: KeyboardIcons.arrowBack,
+          icon: backIcon,
           semanticLabel: backSemanticLabel,
           isProminent: true,
           onPressed: onBack,
