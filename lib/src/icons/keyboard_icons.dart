@@ -195,4 +195,25 @@ abstract final class KeyboardIcons {
     0xf4a0,
     fontFamily: 'MaterialIcons',
   );
+
+  /// Scissors glyph matching Material's `Icons.content_cut`.
+  static const IconData contentCut = IconData(
+    0xe191,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Two pages glyph matching Material's `Icons.content_copy`.
+  static const IconData contentCopy = IconData(
+    0xe190,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Clipboard glyph matching Material's `Icons.content_paste`.
+  static const IconData contentPaste = IconData(
+    0xe192,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Pin glyph matching Material's `Icons.push_pin`.
+  static const IconData pushPin = IconData(0xe4f4, fontFamily: 'MaterialIcons');
 }

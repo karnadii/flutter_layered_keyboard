@@ -47,7 +47,8 @@ A dark Material-style theme is also included:
 - Emulated keyboard, mouse, gamepad and touchpad output, driven by device keys
   and by sensors: joystick, D-pad, trigger, wheel, touchpad, pointing stick,
   radial menu, rotary encoder, knob and slider.
-- A suggestion strip for your own suggestions, and an emoji panel.
+- A suggestion strip for your own suggestions, an emoji panel, and cut, copy
+  and paste actions with a clipboard panel for what they took.
 - Any widget as a key label.
 - Screen reader labels and D-pad focus navigation.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
@@ -989,7 +990,9 @@ user shows are private too, and moving to an ordinary field clears that part.
 
 While private, suggestions still appear, but `learn` is never called for a
 pick; the emoji panels still insert, but record no recent and write nothing to
-a `KeyboardDataStore`. Recents and stored data from before stay as they are.
+a `KeyboardDataStore`; and cut or copy puts nothing in the clipboard panel,
+which says so in one line while earlier entries stay usable. Recents and
+stored data from before stay as they are.
 The toolbar item is selected while private and disabled when the field, not
 the user, asked for it.
 
@@ -1133,6 +1136,63 @@ LayeredKeyboard(controller: controller, panels: emojiPanels);
 
 // Optional: await emojiController.ready to know the recents have loaded.
 ```
+
+### Clipboard panel
+
+`KeyboardAction.cut()`, `copy()` and `paste()` work in the fields of
+`LayeredKeyboardInput` and through `TextInputHandler` for every
+`TextTarget`. Cut and copy need a selection and never work in an obscured
+field, also while its text is shown; paste goes through the field's
+formatters. In device output the three are Ctrl+X, Ctrl+C and Ctrl+V chords.
+Cut, copy and paste still use the system clipboard on their own.
+
+Give the input or the handler a `ClipboardPanelController` and what the
+keyboard cuts or copies is kept there too, unless typing is private. Only
+that is kept: the system clipboard is read only when the user pastes or
+presses "Add" in the panel, never on its own, because iOS asks the user and
+Android shows a message on every read.
+
+```dart
+// Keep the controller and the map out of `build`.
+final clipboard = ClipboardPanelController(store: SharedPreferencesDataStore());
+final clipboardPanels = ClipboardPanel.panels(controller: clipboard);
+
+LayeredKeyboardInput(
+  clipboard: clipboard,
+  keyboardBuilder: (context, details) => LayeredKeyboard(
+    controller: details.controller,
+    panels: clipboardPanels,
+    toolbar: KeyboardToolbar(
+      items: [
+        KeyboardToolbarItem(
+          semanticLabel: 'Clipboard',
+          icon: KeyboardIcons.contentPaste,
+          action: const KeyboardAction.openPanel(
+            ClipboardPanel.defaultPanelId,
+          ),
+        ),
+      ],
+    ),
+  ),
+  child: child,
+);
+```
+
+The panel is not built in by default; register it as above. It shows the
+entries as cards in two columns, pinned first, each showing at most three
+lines. Tapping a card inserts its text into the focused field and leaves the
+panel open. A long press offers pinning and deleting, and both are custom
+semantics actions on the card too. "Add" reads the system clipboard once and
+keeps what it holds; "Clear" removes every unpinned entry.
+
+Entries are stored as one JSON string each under
+`ClipboardPanelController.storeKey`. Copying the same text again moves its
+entry to the top and keeps its pin. Unpinned entries expire after
+`maxAge` (one hour by default) and are capped at `maxEntries` (20), neither
+of which applies to pinned entries. Texts over 10 000 characters are not
+kept. A `TextInputHandler` used on its own takes the same `clipboard:`, and
+`applyEventToController` its `isPrivate:` for a switch of your own, which
+`applyAndCapitalize` fills in from the keyboard.
 
 ### Typing into a panel
 

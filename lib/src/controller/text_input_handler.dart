@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../clipboard/clipboard_actions.dart';
+import '../clipboard/clipboard_panel_controller.dart';
 import '../composer/composer_rules.dart';
 import '../composer/input_composer.dart';
 import '../composer/macro_expansion.dart';
 import '../composer/word_composer.dart';
 import '../input/text_target.dart';
 import '../input/text_target_editing.dart';
+import '../input/text_target_edits.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'layered_keyboard_controller.dart';
@@ -40,12 +45,16 @@ class TextInputHandler {
   /// replaces the default word stage, also when the handler is given to
   /// `LayeredKeyboardInput`. [multiTapTimeout] is how long a press of the
   /// same multi-tap key may follow the previous one and cycle its letter.
+  /// [clipboard] also keeps what the keyboard cuts or copies, unless the
+  /// typing is private; without it the actions still use the system
+  /// clipboard.
   TextInputHandler({
     this.useSpacesForTab = false,
     int tabSize = 4,
     this.enableDoubleSpacePeriod = false,
     this.wordComposer,
     this.multiTapTimeout = defaultMultiTapTimeout,
+    this.clipboard,
     DateTime Function()? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _clock = clock ?? DateTime.now;
@@ -73,6 +82,10 @@ class TextInputHandler {
   /// ends. See [WordComposer].
   final WordComposer? wordComposer;
 
+  /// Where texts cut or copied with the keyboard are also kept, for a
+  /// clipboard panel. Null keeps them only on the system clipboard.
+  final ClipboardPanelController? clipboard;
+
   final DateTime Function() _clock;
 
   // One target for every value-only call, so the composer keeps its pending
@@ -94,6 +107,10 @@ class TextInputHandler {
   /// The controller the last event typed into, for a letter that settles
   /// without an event.
   TextEditingController? _typedController;
+
+  /// The target the last event typed into, so a paste that finishes late
+  /// lands only while this is still the target it was asked for.
+  TextTarget? _lastTarget;
 
   void _writeSettledLetter(TextEditingValue before, TextEditingValue after) {
     final controller = _typedController;
@@ -121,13 +138,17 @@ class TextInputHandler {
   /// handler it created itself.
   void dispose() {
     _typedController = null;
+    _lastTarget = null;
     _composer.dispose();
   }
 
   /// The result of typing [event] into [value].
   ///
   /// Only taps and repeats change anything. Undo and redo need a history, so
-  /// they leave [value] as it is; see [applyEventToController].
+  /// they leave [value] as it is; see [applyEventToController]. Cut and copy
+  /// apply to the value, but paste cannot: reading the system clipboard is
+  /// asynchronous and a value has nowhere to land later, so it leaves
+  /// [value] as it is; see [applyEventToController].
   TextEditingValue applyEventToValue(
     TextEditingValue value,
     LayeredKeyboardEvent event, {
@@ -138,14 +159,38 @@ class TextInputHandler {
     enableDoubleSpacePeriod: enableDoubleSpacePeriod,
   );
 
+  /// Types a clipboard action into [value] with the caller's clipboard,
+  /// privacy and obscured state, for `InputClientEditor` writing to a
+  /// client that has no target.
+  @internal
+  TextEditingValue applyClipboardToValue(
+    TextEditingValue value,
+    LayeredKeyboardEvent event, {
+    ClipboardPanelController? clipboard,
+    bool isPrivate = false,
+    bool isObscured = false,
+  }) => _processValue(
+    value,
+    event,
+    isPrivate: isPrivate,
+    isObscured: isObscured,
+    clipboardOverride: clipboard,
+  );
+
   /// Types [event] into [controller].
   ///
   /// Undo and redo keys go to [undoController], which should be the one given
-  /// to the text field. Without it they do nothing.
+  /// to the text field. Without it they do nothing. [isPrivate] says the
+  /// typing is private, so what is cut or copied is not kept in [clipboard];
+  /// it still goes to the system clipboard. Paste reads the system
+  /// clipboard and lands in [controller] when the read finishes, unless
+  /// this handler has typed into another controller or been disposed by
+  /// then.
   void applyEventToController(
     TextEditingController controller,
     LayeredKeyboardEvent event, {
     UndoHistoryController? undoController,
+    bool isPrivate = false,
   }) {
     final action = event.effectiveAction;
     if (typesSomething(event) &&
@@ -154,22 +199,96 @@ class TextInputHandler {
       action is UndoAction ? undoController?.undo() : undoController?.redo();
       return;
     }
-    final value = _processValue(controller.value, event, stateKey: controller);
+    final value = _processValue(
+      controller.value,
+      event,
+      stateKey: controller,
+      isPrivate: isPrivate,
+      onPaste: () => unawaited(_pasteIntoController(controller)),
+    );
     if (value != controller.value) controller.value = value;
     _typedController = controller;
+  }
+
+  /// Pastes the system clipboard into [controller] once it is read, if it
+  /// is still the controller this handler last typed into.
+  Future<void> _pasteIntoController(TextEditingController controller) async {
+    final text = await readSystemClipboardText();
+    if (text == null || text.isEmpty) return;
+    if (!identical(_typedController, controller)) return;
+    try {
+      final value = controller.value;
+      final range = hasComposing(value) ? value.composing : editingSpan(value);
+      controller.value = replaceText(value, range, text);
+      _lastProcessed = controller.value;
+    } catch (_) {
+      // The controller went away while the clipboard was being read.
+    }
   }
 
   /// Applies [event] to [target] through the composer.
   ///
   /// Returns the Shift hint, or null when Shift should be left alone.
+  ///
+  /// Cut, copy and paste run here against [target]: cut and copy never work
+  /// in an obscured target, and what they take is kept in [clipboard]
+  /// unless [isPrivate] or the [clipboard] given here replaces it. Paste
+  /// reads the system clipboard and lands in [target] when the read
+  /// finishes, unless [target] is no longer this handler's last target (or
+  /// [isStillAttached] says it went away) by then.
   @internal
   bool? applyEventToTarget(
     TextTarget target,
     LayeredKeyboardEvent event, {
     TextCapitalization textCapitalization = TextCapitalization.none,
+    ClipboardPanelController? clipboard,
+    bool isPrivate = false,
+    bool Function()? isStillAttached,
   }) {
     _typedController = null;
+    _lastTarget = target;
     final before = target.value;
+    final action = event.effectiveAction;
+    if (typesSomething(event) &&
+        (action is CutAction ||
+            action is CopyAction ||
+            action is PasteAction)) {
+      // A pending multi-tap letter settles before the clipboard action, so
+      // the selection it leaves is the one the action sees.
+      _composer.settlePendingMultiTap(target);
+      _composer.reset();
+      if (action is PasteAction) {
+        unawaited(_pasteIntoTarget(target, isStillAttached: isStillAttached));
+      } else {
+        final text = target.hints.isObscured
+            ? null
+            : selectedClipboardText(target.value);
+        if (text != null) {
+          setSystemClipboardText(text);
+          if (!isPrivate) {
+            (clipboard ?? this.clipboard)?.add(text);
+          }
+          if (action is CutAction) {
+            final value = target.value;
+            final selection = value.selection;
+            final length = value.text.length;
+            target.replaceRange(
+              TextRange(
+                start: selection.start.clamp(0, length),
+                end: selection.end.clamp(0, length),
+              ),
+              '',
+            );
+          }
+        }
+      }
+      return _composer.shiftFor(
+        event,
+        before: before,
+        after: target.value,
+        textCapitalization: textCapitalization,
+      );
+    }
     _composer.handle(event, target, stateKey: target);
     return _composer.shiftFor(
       event,
@@ -179,11 +298,28 @@ class TextInputHandler {
     );
   }
 
+  /// Pastes the system clipboard into [target] once it is read, if it is
+  /// still the target asked for.
+  Future<void> _pasteIntoTarget(
+    TextTarget target, {
+    bool Function()? isStillAttached,
+  }) async {
+    final text = await readSystemClipboardText();
+    if (text == null || text.isEmpty) return;
+    if (isStillAttached != null && !isStillAttached()) return;
+    if (!identical(_lastTarget, target)) return;
+    target.commitText(text);
+  }
+
   TextEditingValue _processValue(
     TextEditingValue value,
     LayeredKeyboardEvent event, {
     Object? stateKey,
     bool? enableDoubleSpacePeriod,
+    bool isPrivate = false,
+    bool isObscured = false,
+    ClipboardPanelController? clipboardOverride,
+    VoidCallback? onPaste,
   }) {
     _typedController = null;
     if (!typesSomething(event)) return value;
@@ -205,6 +341,39 @@ class TextInputHandler {
             extentOffset: current.text.length,
           ),
         );
+        continue;
+      }
+      if (action is CutAction || action is CopyAction) {
+        // The composer settles a pending multi-tap letter first, so the
+        // selection it leaves is the one cut or copied here.
+        _composer.handle(step, _valueTarget, stateKey: stateKey);
+        current = _valueTarget.value;
+        final text = isObscured ? null : selectedClipboardText(current);
+        if (text != null) {
+          setSystemClipboardText(text);
+          if (!isPrivate) (clipboardOverride ?? clipboard)?.add(text);
+          if (action is CutAction) {
+            final selection = current.selection;
+            final length = current.text.length;
+            current = replaceText(
+              current,
+              TextRange(
+                start: selection.start.clamp(0, length),
+                end: selection.end.clamp(0, length),
+              ),
+              '',
+            );
+          }
+        }
+        continue;
+      }
+      if (action is PasteAction) {
+        _composer.handle(step, _valueTarget, stateKey: stateKey);
+        current = _valueTarget.value;
+        // Reading the clipboard is asynchronous: the caller with a real
+        // field lands the text when it arrives. A bare value has nowhere
+        // for it to land, so paste leaves the value as settled.
+        onPaste?.call();
         continue;
       }
       if (isCursorMovementAction(action)) {
@@ -278,6 +447,7 @@ class TextInputHandler {
       textController,
       event,
       undoController: undoController,
+      isPrivate: keyboardController.isPrivate,
     );
     final shift = _composer.shiftFor(
       event,

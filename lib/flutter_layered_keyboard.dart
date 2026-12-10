@@ -12,6 +12,8 @@ import 'src/models/keyboard_keymap.dart';
 import 'src/models/layered_keyboard_event.dart';
 import 'src/widgets/layered_keyboard.dart';
 
+export 'src/clipboard/clipboard_panel.dart';
+export 'src/clipboard/clipboard_panel_controller.dart';
 export 'src/controller/layered_keyboard_controller.dart';
 export 'src/controller/text_input_handler.dart';
 export 'src/composer/input_composer.dart';

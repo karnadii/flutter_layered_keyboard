@@ -1,0 +1,450 @@
+import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Records every system clipboard read, so tests can prove opening the
+/// panel reads nothing.
+class _MockClipboard {
+  String? text;
+  int getCalls = 0;
+  bool failGet = false;
+
+  void install(WidgetTester tester) {
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.getData') {
+          getCalls++;
+          if (failGet) {
+            throw PlatformException(code: 'unavailable');
+          }
+          return {'text': text};
+        }
+        return null;
+      },
+    );
+    addTearDown(() {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      );
+    });
+  }
+}
+
+/// A feedback that records the events it is given.
+class _RecordingFeedback implements KeyboardFeedback {
+  final List<KeyboardFeedbackEvent> events = [];
+
+  @override
+  void perform(KeyboardFeedbackEvent event) => events.add(event);
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<
+    ({
+      LayeredKeyboardController keyboard,
+      ClipboardPanelController clipboard,
+      TextEditingController field,
+      _RecordingFeedback feedback,
+    })
+  >
+  pumpInput(
+    WidgetTester tester, {
+    required ClipboardPanelController clipboard,
+    bool enableFocusNavigation = false,
+    TextScaler? textScaler,
+    bool disableAnimations = false,
+    TextDirection textDirection = TextDirection.ltr,
+  }) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    final field = TextEditingController();
+    final feedback = _RecordingFeedback();
+    addTearDown(keyboard.dispose);
+    addTearDown(field.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: textDirection,
+          child: MediaQuery(
+            data: MediaQueryData(
+              textScaler: textScaler ?? TextScaler.noScaling,
+              disableAnimations: disableAnimations,
+            ),
+            child: LayeredKeyboardInput(
+              controller: keyboard,
+              clipboard: clipboard,
+              feedback: feedback,
+              keyboardBuilder: (context, details) => LayeredKeyboard(
+                controller: details.controller,
+                theme: KeyboardThemes.gboardDark,
+                feedback: details.feedback,
+                enableFocusNavigation: enableFocusNavigation,
+                panels: ClipboardPanel.panels(controller: clipboard),
+              ),
+              child: Scaffold(
+                body: TextField(controller: field, autofocus: true),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (
+      keyboard: keyboard,
+      clipboard: clipboard,
+      field: field,
+      feedback: feedback,
+    );
+  }
+
+  Future<void> openPanel(
+    WidgetTester tester,
+    LayeredKeyboardController keyboard,
+  ) async {
+    keyboard.openPanel(ClipboardPanel.defaultPanelId);
+    await tester.pumpAndSettle();
+    expect(find.byType(ClipboardPanel), findsOneWidget);
+  }
+
+  /// Runs the custom semantics action [label] on the card for [text].
+  Future<void> invokeCustomAction(
+    WidgetTester tester,
+    String text,
+    String label,
+  ) async {
+    final handle = tester.ensureSemantics();
+    final node = tester.getSemantics(find.bySemanticsLabel(text));
+    final data = node.getSemanticsData();
+    final ids = data.customSemanticsActionIds ?? const <int>[];
+    final id = ids.firstWhere(
+      (id) => CustomSemanticsAction.getAction(id)?.label == label,
+    );
+    tester.binding.renderViews.first.owner!.semanticsOwner!.performAction(
+      node.id,
+      SemanticsAction.customAction,
+      id,
+    );
+    await tester.pumpAndSettle();
+    handle.dispose();
+  }
+
+  testWidgets('opening reads nothing, tapping inserts and stays open', (
+    tester,
+  ) async {
+    final mock = _MockClipboard()..install(tester);
+    final clipboard = ClipboardPanelController()
+      ..add('first entry')
+      ..add('second entry');
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+
+    await openPanel(tester, env.keyboard);
+    expect(mock.getCalls, 0);
+    expect(find.text('second entry'), findsOneWidget);
+    expect(find.text('first entry'), findsOneWidget);
+
+    env.feedback.events.clear();
+    await tester.tap(find.text('first entry'));
+    await tester.pumpAndSettle();
+
+    expect(env.field.text, 'first entry');
+    expect(env.keyboard.topPanelId, ClipboardPanel.defaultPanelId);
+    expect(
+      env.feedback.events.where(
+        (event) => event.type == KeyboardFeedbackType.press,
+      ),
+      isNotEmpty,
+      reason: 'tapping a card gives feedback like a key',
+    );
+  });
+
+  testWidgets('a long press offers pin and delete', (tester) async {
+    _MockClipboard().install(tester);
+    final clipboard = ClipboardPanelController()
+      ..add('keep me')
+      ..add('delete me');
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    await openPanel(tester, env.keyboard);
+
+    await tester.longPress(find.text('delete me'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('clipboard-entry-pin')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('clipboard-entry-delete')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const ValueKey('clipboard-entry-pin')));
+    await tester.pumpAndSettle();
+    expect(
+      clipboard.entries.firstWhere((e) => e.text == 'delete me').isPinned,
+      isTrue,
+    );
+    // The strip now offers the way back.
+    expect(find.text('Unpin'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey('clipboard-entry-delete')));
+    await tester.pumpAndSettle();
+    expect([for (final e in clipboard.entries) e.text], ['keep me']);
+    expect(find.text('delete me'), findsNothing);
+    expect(find.byKey(const ValueKey('clipboard-entry-delete')), findsNothing);
+  });
+
+  testWidgets('pin and delete are custom semantics actions', (tester) async {
+    _MockClipboard().install(tester);
+    final clipboard = ClipboardPanelController()..add('semantics entry');
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    await openPanel(tester, env.keyboard);
+
+    await invokeCustomAction(tester, 'semantics entry', 'Pin');
+    expect(clipboard.entries.single.isPinned, isTrue);
+
+    await invokeCustomAction(tester, 'semantics entry', 'Unpin');
+    expect(clipboard.entries.single.isPinned, isFalse);
+
+    await invokeCustomAction(tester, 'semantics entry', 'Delete');
+    expect(clipboard.entries, isEmpty);
+  });
+
+  testWidgets('Add reads the system clipboard once', (tester) async {
+    final mock = _MockClipboard()
+      ..text = 'from system'
+      ..install(tester);
+    final clipboard = ClipboardPanelController();
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    await openPanel(tester, env.keyboard);
+    expect(mock.getCalls, 0);
+    expect(find.byKey(const ValueKey('clipboard-panel-empty')), findsOneWidget);
+
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(mock.getCalls, 1);
+    expect([for (final e in clipboard.entries) e.text], ['from system']);
+    expect(find.text('from system'), findsOneWidget);
+
+    // A failed read adds nothing and breaks nothing.
+    mock.failGet = true;
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(mock.getCalls, 2);
+    expect(clipboard.entries, hasLength(1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Clear keeps pinned entries', (tester) async {
+    _MockClipboard().install(tester);
+    final clipboard = ClipboardPanelController()
+      ..add('pinned entry')
+      ..add('plain entry');
+    clipboard.pin(clipboard.entries.last);
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    await openPanel(tester, env.keyboard);
+
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    expect([for (final e in clipboard.entries) e.text], ['pinned entry']);
+    expect(find.text('plain entry'), findsNothing);
+    expect(find.text('pinned entry'), findsOneWidget);
+  });
+
+  testWidgets('while private the panel says so and old entries still work', (
+    tester,
+  ) async {
+    final mock = _MockClipboard()
+      ..text = 'should not be read'
+      ..install(tester);
+    final clipboard = ClipboardPanelController()..add('before private');
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    env.keyboard.isPrivateModeOn = true;
+
+    await openPanel(tester, env.keyboard);
+    final line = tester.widget<Text>(
+      find.byKey(const ValueKey('clipboard-panel-private')),
+    );
+    expect(line.data, contains('private'));
+
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+    expect(mock.getCalls, 0, reason: 'nothing is read while private');
+    expect([for (final e in clipboard.entries) e.text], ['before private']);
+
+    await tester.tap(find.text('before private'));
+    await tester.pumpAndSettle();
+    expect(env.field.text, 'before private');
+  });
+
+  testWidgets('cards show at most three lines, in their own direction', (
+    tester,
+  ) async {
+    _MockClipboard().install(tester);
+    const longText = 'one\ntwo\nthree\nfour\nfive';
+    const arabic = 'مرحبا بالعالم';
+    final clipboard = ClipboardPanelController()
+      ..add(longText)
+      ..add(arabic);
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(
+      tester,
+      clipboard: clipboard,
+      textDirection: TextDirection.rtl,
+    );
+    await openPanel(tester, env.keyboard);
+
+    final cardText = tester.widget<Text>(find.text(longText));
+    expect(cardText.maxLines, 3);
+    expect(cardText.overflow, TextOverflow.ellipsis);
+    expect(cardText.textAlign, TextAlign.start);
+
+    await tester.tap(find.text(arabic));
+    await tester.pumpAndSettle();
+    expect(env.field.text, arabic);
+  });
+
+  testWidgets('large text and reduced motion still insert', (tester) async {
+    _MockClipboard().install(tester);
+    const longText = 'a long entry that needs three lines at least';
+    final clipboard = ClipboardPanelController()..add(longText);
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(
+      tester,
+      clipboard: clipboard,
+      textScaler: const TextScaler.linear(2),
+      disableAnimations: true,
+    );
+    await openPanel(tester, env.keyboard);
+
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text(longText));
+    await tester.pumpAndSettle();
+    expect(env.field.text, longText);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('cards take focus and activate from the keyboard', (
+    tester,
+  ) async {
+    // Outside `LayeredKeyboardInput`, which excludes focus from its
+    // keyboard subtree, cards focus and activate like keys and bar buttons.
+    _MockClipboard().install(tester);
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final clipboard = ClipboardPanelController()..add('focusable entry');
+    addTearDown(clipboard.dispose);
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(keyboard.dispose);
+    final events = <LayeredKeyboardEvent>[];
+    keyboard.addKeyEventListener(events.add);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.bottomCenter,
+          child: LayeredKeyboard(
+            controller: keyboard,
+            enableFocusNavigation: true,
+            panels: ClipboardPanel.panels(controller: clipboard),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    keyboard.openPanel(ClipboardPanel.defaultPanelId);
+    await tester.pumpAndSettle();
+
+    Focus.of(tester.element(find.text('focusable entry'))).requestFocus();
+    await tester.pump();
+    events.clear();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(
+      events.any(
+        (event) =>
+            event.effectiveAction ==
+                const KeyboardAction.character('focusable entry') &&
+            event.type == LayeredKeyboardEventType.keyTap,
+      ),
+      isTrue,
+    );
+  });
+
+  testWidgets('the panel is not built in by default', (tester) async {
+    _MockClipboard().install(tester);
+    final clipboard = ClipboardPanelController()..add('entry');
+    addTearDown(clipboard.dispose);
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(keyboard.dispose);
+    final events = <LayeredKeyboardEvent>[];
+    keyboard.addKeyEventListener(events.add);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.bottomCenter,
+          child: LayeredKeyboard(controller: keyboard),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    keyboard.openPanel(ClipboardPanel.defaultPanelId);
+    await tester.pumpAndSettle();
+    expect(find.byType(ClipboardPanel), findsNothing);
+
+    // Registered by the app, a tap with no field types the text as a key.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.bottomCenter,
+          child: LayeredKeyboard(
+            controller: keyboard,
+            panels: ClipboardPanel.panels(controller: clipboard),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    keyboard.openPanel(ClipboardPanel.defaultPanelId);
+    await tester.pumpAndSettle();
+    expect(find.byType(ClipboardPanel), findsOneWidget);
+
+    events.clear();
+    await tester.tap(find.text('entry'));
+    await tester.pumpAndSettle();
+    expect(
+      events.any(
+        (event) =>
+            event.effectiveAction == const KeyboardAction.character('entry') &&
+            event.type == LayeredKeyboardEventType.keyTap,
+      ),
+      isTrue,
+    );
+  });
+}

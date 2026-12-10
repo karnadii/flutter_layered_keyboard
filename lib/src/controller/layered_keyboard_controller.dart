@@ -972,6 +972,9 @@ class LayeredKeyboardController extends ChangeNotifier {
       case SelectAllAction():
       case UndoAction():
       case RedoAction():
+      case CutAction():
+      case CopyAction():
+      case PasteAction():
       case ClearAction():
       case DismissKeyboardAction():
       case OpenPanelAction():
@@ -1769,6 +1772,24 @@ class LayeredKeyboardController extends ChangeNotifier {
         const _ChordInput([
           PhysicalKeyboardKey.controlLeft,
           PhysicalKeyboardKey.keyY,
+        ]),
+      ],
+      CutAction() => [
+        const _ChordInput([
+          PhysicalKeyboardKey.controlLeft,
+          PhysicalKeyboardKey.keyX,
+        ]),
+      ],
+      CopyAction() => [
+        const _ChordInput([
+          PhysicalKeyboardKey.controlLeft,
+          PhysicalKeyboardKey.keyC,
+        ]),
+      ],
+      PasteAction() => [
+        const _ChordInput([
+          PhysicalKeyboardKey.controlLeft,
+          PhysicalKeyboardKey.keyV,
         ]),
       ],
       _ => null,

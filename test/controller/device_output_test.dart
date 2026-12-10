@@ -280,6 +280,27 @@ void main() {
       ]);
     });
 
+    test('maps cut, copy and paste as Ctrl chords', () async {
+      expect(await edgesFor(const KeyboardAction.cut()), [
+        'down e0',
+        'down 1b',
+        'up 1b',
+        'up e0',
+      ]);
+      expect(await edgesFor(const KeyboardAction.copy()), [
+        'down e0',
+        'down 6',
+        'up 6',
+        'up e0',
+      ]);
+      expect(await edgesFor(const KeyboardAction.paste()), [
+        'down e0',
+        'down 19',
+        'up 19',
+        'up e0',
+      ]);
+    });
+
     test('maps Shift and modifiers to the left keys', () async {
       expect(await edgesFor(const KeyboardAction.shift()), [
         'down e1',

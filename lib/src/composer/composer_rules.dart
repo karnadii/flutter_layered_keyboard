@@ -35,6 +35,9 @@ bool isNonEditingAction(KeyboardAction action) =>
     action is CustomAction ||
     action is UndoAction ||
     action is RedoAction ||
+    action is CutAction ||
+    action is CopyAction ||
+    action is PasteAction ||
     action is OpenPanelAction ||
     action is ClosePanelAction ||
     action is DismissKeyboardAction;

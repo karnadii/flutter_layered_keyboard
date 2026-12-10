@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../clipboard/clipboard_panel_controller.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../controller/text_input_handler.dart';
 import '../feedback/keyboard_feedback.dart';
@@ -62,6 +63,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.onKey,
     this.controller,
     this.textInputHandler,
+    this.clipboard,
     this.feedback = const KeyboardHapticFeedback(),
     this.suggestionProvider,
     this.showSwitchBar = true,
@@ -103,6 +105,12 @@ class LayeredKeyboardInput extends StatefulWidget {
 
   /// How keys change text, for example with a double-space period.
   final TextInputHandler? textInputHandler;
+
+  /// Where texts cut or copied with the keyboard are also kept, for a
+  /// clipboard panel, unless the field is private. Without it the handler's
+  /// own clipboard is used, and without either cut, copy and paste still
+  /// use the system clipboard.
+  final ClipboardPanelController? clipboard;
 
   /// Haptics and sounds. Use [KeyboardFeedback.none] to turn them off.
   ///
@@ -236,6 +244,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   final ValueNotifier<double> _height = ValueNotifier<double>(0);
   late final InputClientEditor _editor = InputClientEditor(
     _handlerFor(widget.textInputHandler),
+    clipboard: widget.clipboard,
   );
   TextInputHandler? _ownedHandler;
   LayeredKeyboardController? _ownController;
@@ -336,6 +345,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _ownedHandler?.dispose();
       _ownedHandler = null;
       _editor.handler = _handlerFor(widget.textInputHandler);
+    }
+    if (oldWidget.clipboard != widget.clipboard) {
+      _editor.clipboard = widget.clipboard;
     }
     if (oldWidget.enabled != widget.enabled) {
       _afterFrame(_switchKeyboards);
@@ -636,6 +648,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     // In device output the keys are another computer's, so they must not edit
     // this field as well. `both` types in the field too.
     if (controller.output == KeyboardOutput.emulatedDevices) return;
+    final target = _clientTarget;
     _applying = true;
     try {
       _editor.apply(
@@ -643,7 +656,12 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         configuration: configuration,
         controller: controller,
         event: event,
-        target: _clientTarget,
+        target: target,
+        // A paste lands only while this field is still the attached one:
+        // reading the clipboard takes a moment, and the user may have
+        // moved to another field or away entirely by then.
+        isStillAttached: () =>
+            identical(_client, client) && identical(_clientTarget, target),
       );
     } finally {
       _applying = false;
@@ -675,6 +693,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         target,
         event,
         textCapitalization: TextCapitalization.none,
+        clipboard: widget.clipboard,
+        isPrivate: controller.isPrivate,
+        isStillAttached: () =>
+            identical(controller.redirectedTextTarget, target),
       );
     } finally {
       _applying = false;
