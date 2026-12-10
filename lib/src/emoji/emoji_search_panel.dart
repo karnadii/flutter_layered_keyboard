@@ -72,8 +72,12 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
   }
 
   void _selectEmoji(EmojiEntry entry) {
-    LayeredKeyboardScope.maybeOf(context)?.feedback
-        .perform(KeyboardFeedbackType.press, key: _feedbackSample);
+    LayeredKeyboardScope.maybeOf(context)?.feedback.perform(
+      const KeyboardFeedbackEvent(
+        KeyboardFeedbackType.press,
+        key: _feedbackSample,
+      ),
+    );
     widget.onEmojiSelected?.call(entry);
     widget.controller?.record(entry);
     final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;

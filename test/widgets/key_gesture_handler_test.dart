@@ -142,7 +142,7 @@ Widget _wrapWithSound({
         child: LayeredKeyboardScope(
           controller: controller,
           theme: KeyboardThemes.gboardLight,
-          feedback: RecordingFeedback((type, _) => onFeedback(type)),
+          feedback: RecordingFeedback((event) => onFeedback(event.type)),
           showPressPopups: false,
           enableFocusNavigation: false,
           scaleFactor: 1.0,

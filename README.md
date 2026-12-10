@@ -1648,24 +1648,38 @@ as `L` or `LT`.
 
 A D-pad or hat direction, a trigger's press key and a touchpad tap give the
 `press` feedback, as does a press on an encoder. A detent of a wheel or an
-encoder and a step of a knob or a slider give `wheelDetent`, and a stick, a
-trigger without a button, or a knob or slider without steps gives `limit` at the
-end of its travel.
+encoder and a step of a knob or a slider give `detent`, one event with a
+`count` for a fast turn, and a stick, a trigger without a button, or a knob or
+slider without steps gives `limit` at the end of its travel. A touchpad
+gesture that is recognised, and a drag that locks, give `gesture`. Where a
+sensor made the moment, the event names it in `sensorId` and `sensor`; a key
+leaves both null. While a field hides its text, `isObscured` is true.
 
 ## Haptics and sound
 
 `feedback` on `LayeredKeyboardInput` or `LayeredKeyboard` receives every touch
-interaction. The default is a haptic pulse; `KeyboardFeedback.none` does
-nothing. The package ships no audio. To add sound, implement `KeyboardFeedback`:
+interaction as a `KeyboardFeedbackEvent`. The default is a haptic pulse, whose
+key press uses the platform's own key effect; `KeyboardFeedback.none` does
+nothing. `KeyboardFeedback.all` runs several answers in order. To add the
+system's click to the haptics:
+
+```dart
+LayeredKeyboardInput(
+  feedback: const KeyboardFeedbackSettings(enableSounds: true).toFeedback(),
+  child: child,
+);
+```
+
+Or implement `KeyboardFeedback` yourself:
 
 ```dart
 class ClickFeedback implements KeyboardFeedback {
   const ClickFeedback();
 
   @override
-  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
-    const KeyboardHapticFeedback().perform(type, key: key);
-    if (type == KeyboardFeedbackType.press) {
+  void perform(KeyboardFeedbackEvent event) {
+    const KeyboardHapticFeedback().perform(event);
+    if (event.type == KeyboardFeedbackType.press) {
       SystemSound.play(SystemSoundType.click);
     }
   }
@@ -1673,6 +1687,12 @@ class ClickFeedback implements KeyboardFeedback {
 
 LayeredKeyboardInput(feedback: const ClickFeedback(), child: child);
 ```
+
+`KeyboardFeedbackSettings` holds the switches a settings page offers, for
+haptics, sounds and sensors, and turns them into feedback with `toFeedback`.
+With sensor feedback off, events from a sensor are dropped. The key pulse is
+`mediumImpact` on Android, where that is the keyboard tap, and `lightImpact`
+elsewhere.
 
 On Android, haptics and the system click follow the phone's settings. If nothing
 vibrates, turn on touch vibration, also called haptic feedback, in the sound and

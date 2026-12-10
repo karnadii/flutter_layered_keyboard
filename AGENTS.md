@@ -70,7 +70,8 @@ and look at the new images before committing them.
   has the behaviour of each sensor (`SensorEngine`) and their host, which the
   controller owns.
 - `lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
-- `lib/src/feedback/`: `KeyboardFeedback` and the haptic default.
+- `lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
+  `SystemSoundFeedback` and `KeyboardFeedbackSettings`.
 - `lib/src/keymaps/`: built-in keymaps.
 - `lib/src/icons/`: `KeyboardIcons`, glyphs of the Material icon font.
 

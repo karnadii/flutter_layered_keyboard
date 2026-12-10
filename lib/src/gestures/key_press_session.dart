@@ -631,13 +631,13 @@ class KeyPressSession {
     if (_holdTapActivated && action is HoldTapAction) {
       controller.releaseHold(definition, action.hold);
     }
-    _feedback.perform(KeyboardFeedbackType.release, key: definition);
+    _perform(KeyboardFeedbackType.release);
     controller.releaseKey(definition);
     _finishSession();
   }
 
   void _perform(KeyboardFeedbackType type) {
-    _feedback.perform(type, key: definition);
+    _feedback.perform(KeyboardFeedbackEvent(type, key: definition));
   }
 
   void _cancelHoldTapTimer() {

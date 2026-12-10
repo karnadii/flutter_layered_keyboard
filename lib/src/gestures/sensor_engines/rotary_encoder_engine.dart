@@ -59,7 +59,7 @@ final class RotaryEncoderEngine extends SensorEngine {
     _restTimer = null;
     final key = pressKey;
     if (key == null) return;
-    press.down(key, environment.feedback, isHeldAlready: true);
+    press.down(key, feedback, isHeldAlready: true);
     notifyListeners();
   }
 
@@ -99,9 +99,9 @@ final class RotaryEncoderEngine extends SensorEngine {
       detents: -detents.toDouble(),
       crossed: detents,
     );
-    for (var i = 0; i < detents.abs(); i++) {
-      environment.feedback.perform(KeyboardFeedbackType.wheelDetent);
-    }
+    feedback.perform(
+      KeyboardFeedbackEvent(KeyboardFeedbackType.detent, count: detents.abs()),
+    );
   }
 
   @override
@@ -109,7 +109,7 @@ final class RotaryEncoderEngine extends SensorEngine {
     if (!isLast) return;
     if (press.isDown) {
       // A key that was held to turn the knob did its work already.
-      press.up(environment.feedback, isTap: !_hasTurned);
+      press.up(feedback, isTap: !_hasTurned);
     } else if (!_hasTurned && !hasMoved && maxPointers == 1) {
       tapPressKey();
     }

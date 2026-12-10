@@ -36,7 +36,7 @@ final class DPadEngine extends SensorEngine {
     _primaryPointer = contact.pointer;
     _update(contact);
     final key = pressKey;
-    if (_isInCenter && key != null) press.down(key, environment.feedback);
+    if (_isInCenter && key != null) press.down(key, feedback);
   }
 
   @override
@@ -70,14 +70,14 @@ final class DPadEngine extends SensorEngine {
     _output.update(directions, switch (binding) {
       DirectionBinding binding => binding,
       _ => null,
-    }, environment.feedback);
+    }, feedback);
   }
 
   @override
   void onPointerUp(RegionContact contact, {required bool isLast}) {
     if (!isLast) return;
     if (press.isDown) {
-      press.up(environment.feedback);
+      press.up(feedback);
     } else if (_isInCenter) {
       tapPressKey();
     }
@@ -96,7 +96,7 @@ final class DPadEngine extends SensorEngine {
   void onDetach() => _output.pause();
 
   @override
-  void onAttach() => _output.resume(environment.feedback);
+  void onAttach() => _output.resume(feedback);
 
   @override
   void onDispose() => _output.stop();

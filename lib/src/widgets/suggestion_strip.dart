@@ -62,7 +62,9 @@ class SuggestionStrip extends StatelessWidget {
           theme: style,
           metrics: metrics,
           onPressed: () {
-            scope.feedback.perform(KeyboardFeedbackType.press);
+            scope.feedback.perform(
+              const KeyboardFeedbackEvent(KeyboardFeedbackType.press),
+            );
             onSelected(suggestions[i]);
           },
         ),

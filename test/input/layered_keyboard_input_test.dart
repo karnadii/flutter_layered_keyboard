@@ -293,6 +293,38 @@ void main() {
       expect(first.pressed, 1);
       expect(second.pressed, 1);
     });
+
+    testWidgets(
+      'marks events from an obscured field, and not the next plain one',
+      (tester) async {
+        final feedback = _RecordingFeedback();
+        await tester.pumpWidget(
+          inputApp(
+            feedback: feedback,
+            body: const Column(
+              children: [TextField(obscureText: true), TextField()],
+            ),
+          ),
+        );
+
+        await focusField(tester, find.byType(TextField).first);
+        await press(tester, charKey('a'));
+        final obscured = feedback.events
+            .where((event) => event.type == KeyboardFeedbackType.press)
+            .toList();
+        expect(obscured, isNotEmpty);
+        expect(obscured.every((event) => event.isObscured), isTrue);
+
+        feedback.events.clear();
+        await focusField(tester, find.byType(TextField).last);
+        await press(tester, charKey('b'));
+        final plain = feedback.events
+            .where((event) => event.type == KeyboardFeedbackType.press)
+            .toList();
+        expect(plain, isNotEmpty);
+        expect(plain.every((event) => !event.isObscured), isTrue);
+      },
+    );
   });
 
   group('per field', () {
@@ -620,8 +652,11 @@ void main() {
 class _RecordingFeedback implements KeyboardFeedback {
   int pressed = 0;
 
+  final List<KeyboardFeedbackEvent> events = [];
+
   @override
-  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
-    if (type == KeyboardFeedbackType.press) pressed++;
+  void perform(KeyboardFeedbackEvent event) {
+    events.add(event);
+    if (event.type == KeyboardFeedbackType.press) pressed++;
   }
 }

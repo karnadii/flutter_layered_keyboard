@@ -279,19 +279,6 @@ class _PageList extends StatelessWidget {
   }
 }
 
-/// The default haptics, plus the system click.
-class _ClickFeedback implements KeyboardFeedback {
-  const _ClickFeedback();
-
-  @override
-  void perform(KeyboardFeedbackType type, {KeyBinding? key}) {
-    const KeyboardHapticFeedback().perform(type, key: key);
-    if (type == KeyboardFeedbackType.press) {
-      SystemSound.play(SystemSoundType.click);
-    }
-  }
-}
-
 class _TypingTab extends StatefulWidget {
   const _TypingTab();
 
@@ -353,7 +340,9 @@ class _TypingTabState extends State<_TypingTab> {
   bool _spacebarTrackpad = true;
   bool _verticalAlternates = false;
   bool _alternateSlide = true;
-  bool _feedback = true;
+  KeyboardFeedbackSettings _feedbackSettings = const KeyboardFeedbackSettings(
+    enableSounds: true,
+  );
   bool _pressAnimation = true;
   String _lastEventLabel = 'Tap a key or slide on the spacebar';
 
@@ -741,9 +730,35 @@ class _TypingTabState extends State<_TypingTab> {
                 SwitchListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Haptics and click sound'),
-                  value: _feedback,
-                  onChanged: (v) => setState(() => _feedback = v),
+                  title: const Text('Haptics'),
+                  value: _feedbackSettings.enableHaptics,
+                  onChanged: (v) => setState(
+                    () => _feedbackSettings = _feedbackSettings.copyWith(
+                      enableHaptics: v,
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Click sounds'),
+                  value: _feedbackSettings.enableSounds,
+                  onChanged: (v) => setState(
+                    () => _feedbackSettings = _feedbackSettings.copyWith(
+                      enableSounds: v,
+                    ),
+                  ),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Sensor feedback'),
+                  value: _feedbackSettings.enableSensorFeedback,
+                  onChanged: (v) => setState(
+                    () => _feedbackSettings = _feedbackSettings.copyWith(
+                      enableSensorFeedback: v,
+                    ),
+                  ),
                 ),
                 SwitchListTile(
                   dense: true,
@@ -776,7 +791,7 @@ class _TypingTabState extends State<_TypingTab> {
           enableAlternateSlide: _alternateSlide,
           enableSpacebarTrackpad: _spacebarTrackpad,
           enableKeyPressAnimation: _pressAnimation,
-          feedback: _feedback ? const _ClickFeedback() : KeyboardFeedback.none,
+          feedback: _feedbackSettings.toFeedback(),
         ),
       ],
     );

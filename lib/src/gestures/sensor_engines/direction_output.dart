@@ -116,7 +116,9 @@ class DirectionOutput {
     }
     // A diagonal adds two directions with one push, which answers once.
     if (pressed != null) {
-      feedback.perform(KeyboardFeedbackType.press, key: pressed);
+      feedback.perform(
+        KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: pressed),
+      );
     }
     _startRepeat(feedback);
   }
@@ -271,7 +273,9 @@ class DirectionOutput {
         controller.tapDeviceAction(pressed.key.action);
       }
       if (tickCount % 3 == 0) {
-        feedback.perform(KeyboardFeedbackType.repeat, key: pressed.key);
+        feedback.perform(
+          KeyboardFeedbackEvent(KeyboardFeedbackType.repeat, key: pressed.key),
+        );
       }
     }
   }

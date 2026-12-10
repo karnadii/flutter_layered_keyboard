@@ -70,6 +70,9 @@ class LayeredKeyboardInputDetails {
   final VoidCallback? switchToSystemKeyboard;
 
   /// The [LayeredKeyboardInput.feedback] to build the keyboard with.
+  ///
+  /// Its events say through [KeyboardFeedbackEvent.isObscured] whether the
+  /// field hides its text.
   final KeyboardFeedback feedback;
 
   /// The focused field's target, for a keyboard that suggests or composes.

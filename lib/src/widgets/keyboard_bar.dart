@@ -315,8 +315,12 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
   void _press() {
     if (!widget.enabled) return;
     if (widget.onHoldChanged == null) {
-      LayeredKeyboardScope.of(context).feedback
-          .perform(KeyboardFeedbackType.press, key: widget.feedbackKey);
+      LayeredKeyboardScope.of(context).feedback.perform(
+        KeyboardFeedbackEvent(
+          KeyboardFeedbackType.press,
+          key: widget.feedbackKey,
+        ),
+      );
     }
     widget.onPressed();
   }

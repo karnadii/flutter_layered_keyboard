@@ -76,7 +76,7 @@ final class TriggerEngine extends SensorEngine {
     _isAtEnd = true;
     // The key under the trigger answers instead.
     if (_sensor.pressKey != null) return;
-    environment.feedback.perform(KeyboardFeedbackType.limit);
+    feedback.perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.limit));
   }
 
   void _applyValue() {
@@ -123,9 +123,9 @@ final class TriggerEngine extends SensorEngine {
     _isPastThreshold = isPast;
     final key = pressKey;
     if (!isPast) {
-      press.up(environment.feedback);
+      press.up(feedback);
     } else if (key != null) {
-      press.down(key, environment.feedback);
+      press.down(key, feedback);
     }
   }
 
@@ -141,7 +141,7 @@ final class TriggerEngine extends SensorEngine {
   @override
   void onPointerUp(RegionContact contact, {required bool isLast}) {
     if (!isLast) return;
-    press.up(environment.feedback);
+    press.up(feedback);
     _releaseTrigger();
   }
 
@@ -196,7 +196,7 @@ final class TriggerEngine extends SensorEngine {
         () {
           _resetTimer = null;
           if (isSequenceActive) return;
-          press.up(environment.feedback);
+          press.up(feedback);
           _releaseTrigger();
           notifyListeners();
         },
