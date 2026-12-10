@@ -86,6 +86,7 @@ export 'src/models/sensor_event.dart';
 export 'src/models/touchpad_options.dart';
 export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardHost;
 export 'src/popup/popup_types.dart';
+export 'src/storage/keyboard_data_store.dart';
 export 'src/suggestions/suggestion.dart';
 export 'src/theme/keyboard_theme.dart';
 export 'src/theme/keyboard_themes.dart';
