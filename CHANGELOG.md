@@ -135,7 +135,10 @@
   Private mode switch, with One-handed, Resize, Floating, Theme and
   Font shown disabled until they exist, after everything that works.
   Its items are paged sideways like Gboard's, with dots under the
-  pages that widen smoothly while a page turns.
+  pages that widen smoothly while a page turns. A panel opened from
+  the menu takes the menu's place: closing it returns to the keyboard,
+  not to the menu, while a panel's own panels still stack over it
+  (emoji search over emoji).
 - The emoji panel's bottom bar hides on scroll down again on devices
   that report accessible navigation with no screen reader navigating
   (a known Android quirk), and its kaomoji mode is now a categorized

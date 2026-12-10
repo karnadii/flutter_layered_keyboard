@@ -775,6 +775,18 @@ class LayeredKeyboardController extends ChangeNotifier {
     if (_clearPanels()) notifyListeners();
   }
 
+  /// Replaces the panel on top with [panelId], keeping any panel below it.
+  ///
+  /// The menu opens its panels this way: the panel takes the menu's place,
+  /// so closing it returns to what was below the menu instead of reopening
+  /// the menu. A panel opened over another in the usual way still stacks,
+  /// so closing it returns to the panel below. With no panel open this is
+  /// [openPanel]; replacing the panel on top with itself does nothing.
+  @internal
+  void replaceTopPanel(String panelId) {
+    if (_replaceTopPanel(panelId)) notifyListeners();
+  }
+
   /// Points keys at [target] for the panel [panelId], or clears it.
   ///
   /// `KeyboardPanelContext.redirectTextTo` is the public way in. It does
@@ -827,6 +839,18 @@ class LayeredKeyboardController extends ChangeNotifier {
   bool _pushPanel(String panelId) {
     if (_panelStack.isNotEmpty && _panelStack.last == panelId) return false;
     _panelStack.add(panelId);
+    _clearPanelRedirect();
+    return true;
+  }
+
+  bool _replaceTopPanel(String panelId) {
+    if (_panelStack.isEmpty) {
+      _panelStack.add(panelId);
+    } else if (_panelStack.last == panelId) {
+      return false;
+    } else {
+      _panelStack[_panelStack.length - 1] = panelId;
+    }
     _clearPanelRedirect();
     return true;
   }

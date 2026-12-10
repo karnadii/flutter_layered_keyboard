@@ -138,24 +138,33 @@ void main() {
       closeTo(tester.getCenter(find.text('Redo')).dy, 1),
     );
 
-    // Emoji opens over the menu; closing it returns to the menu.
+    // Emoji opens in place of the menu; closing it returns to the
+    // keyboard, not to the menu.
     await tapItem(tester, 'Emoji');
     expect(find.byType(EmojiPanel), findsOneWidget);
+    expect(env.keyboard.panelStack, [EmojiPanel.defaultPanelId]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
-    expect(find.byType(MenuPanel), findsOneWidget);
+    expect(find.byType(MenuPanel), findsNothing);
+    expect(env.keyboard.panelStack, isEmpty);
 
+    await openMenu(tester, env.keyboard);
     await tapItem(tester, 'Clipboard');
     expect(find.byType(ClipboardPanel), findsOneWidget);
+    expect(env.keyboard.panelStack, [ClipboardPanel.defaultPanelId]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
-    expect(find.byType(MenuPanel), findsOneWidget);
+    expect(find.byType(MenuPanel), findsNothing);
 
+    await openMenu(tester, env.keyboard);
     await tapItem(tester, 'Text editing');
     expect(find.byType(TextEditingPanel), findsOneWidget);
+    expect(env.keyboard.panelStack, [TextEditingPanel.defaultPanelId]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
-    expect(find.byType(MenuPanel), findsOneWidget);
+    expect(find.byType(MenuPanel), findsNothing);
+
+    await openMenu(tester, env.keyboard);
 
     // Undo and Redo dispatch their actions.
     env.events.clear();
@@ -208,6 +217,35 @@ void main() {
       await scrollToLabel(tester, label);
       expect(itemEnabled(tester, label), isFalse, reason: label);
     }
+  });
+
+  testWidgets('emoji search still stacks over emoji opened from the menu', (
+    tester,
+  ) async {
+    final env = await pumpInput(tester);
+    await openMenu(tester, env.keyboard);
+
+    await tapItem(tester, 'Emoji');
+    expect(env.keyboard.panelStack, [EmojiPanel.defaultPanelId]);
+
+    await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+    await tester.pumpAndSettle();
+    expect(env.keyboard.panelStack, [
+      EmojiPanel.defaultPanelId,
+      EmojiPanel.defaultSearchPanelId,
+    ]);
+
+    // Closing search returns to emoji; closing emoji returns to the
+    // keyboard. The menu is not reopened either way.
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+    expect(find.byType(EmojiPanel), findsOneWidget);
+
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+    expect(find.byType(EmojiPanel), findsNothing);
+    expect(find.byType(MenuPanel), findsNothing);
+    expect(env.keyboard.panelStack, isEmpty);
   });
 
   testWidgets('dots turn pages; compact rows scroll instead of clipping', (

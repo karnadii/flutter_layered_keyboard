@@ -69,6 +69,50 @@ void main() {
       expect(notifications, 4, reason: 'nothing left to close');
     });
 
+    test('replacing the top panel swaps it without stacking', () {
+      final controller = createController();
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      controller.openPanel('menu');
+      final text = TextEditingController();
+      addTearDown(text.dispose);
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
+      controller.redirectPanelText('menu', target);
+      expect(controller.redirectedTextTarget, same(target));
+
+      controller.replaceTopPanel('text_editing');
+      expect(controller.panelStack, ['text_editing']);
+      expect(
+        controller.redirectedTextTarget,
+        isNull,
+        reason: 'a replaced panel must not keep the keys',
+      );
+      expect(notifications, 2, reason: 'one notification for the swap');
+
+      controller.replaceTopPanel('text_editing');
+      expect(
+        notifications,
+        2,
+        reason: 'replacing the top with itself is a no-op',
+      );
+
+      controller.closePanel();
+      expect(
+        controller.panelStack,
+        isEmpty,
+        reason: 'closing returns to the keyboard, not the menu',
+      );
+    });
+
+    test('replacing with nothing open opens the panel', () {
+      final controller = createController();
+
+      controller.replaceTopPanel('emoji');
+      expect(controller.panelStack, ['emoji']);
+    });
+
     test('the stack is read-only', () {
       final controller = createController()..openPanel('emoji');
       expect(
