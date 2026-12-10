@@ -495,17 +495,20 @@ void main() {
     expect(keyboard.isPrivateModeOn, isTrue);
     expect(keyboard.isPrivate, isTrue);
     expect(isSelected(tester, 'Private mode'), isTrue);
+    expect(item.isProminent, isTrue, reason: 'filled while private');
     expect(enabled(), isTrue);
 
     await press(tester, 'Private mode');
     expect(keyboard.isPrivateModeOn, isFalse);
     expect(isSelected(tester, 'Private mode'), isFalse);
+    expect(item.isProminent, isFalse);
     expect(enabled(), isTrue);
 
     // The field's wish selects it and turns it off for touches.
     keyboard.isFieldPrivate = true;
     await tester.pumpAndSettle();
     expect(isSelected(tester, 'Private mode'), isTrue);
+    expect(item.isProminent, isTrue);
     expect(enabled(), isFalse);
 
     await press(tester, 'Private mode');

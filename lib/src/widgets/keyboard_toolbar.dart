@@ -148,6 +148,11 @@ class _PrivateModeToolbarItem extends KeyboardToolbarItem {
 
   @override
   bool get selected => controller.isPrivate;
+
+  /// Filled with the accent while private, so the on state reads at a
+  /// glance and never looks like the neighbouring buttons.
+  @override
+  bool get isProminent => controller.isPrivate;
 }
 
 /// A single compact strip of layout [tabs] and button [items] above the keys.

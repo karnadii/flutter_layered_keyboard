@@ -529,15 +529,19 @@ class _MenuItemState extends State<_MenuItem> {
     if (_isPressed && _isEnabled) {
       color = theme.keyPressedColor;
     } else if (widget.isSelected) {
-      color =
-          theme.primaryKeyColor?.withValues(alpha: 0.18) ??
-          theme.keyPressedColor;
+      // Solid accent, not a tint: a switched-on row (private mode is
+      // the one that selects) must read at a glance.
+      color = theme.primaryKeyColor ?? theme.keyPressedColor;
     } else if (_isHovered && _isEnabled) {
       color = Color.alphaBlend(theme.textColor.withValues(alpha: 0.08), rest);
     } else {
       color = rest;
     }
-    final foreground = _isEnabled
+    final foreground = widget.isSelected
+        ? (theme.primaryKeyTextColor ?? theme.textColor).withValues(
+            alpha: _isEnabled ? 1 : 0.4,
+          )
+        : _isEnabled
         ? theme.actionIconColor ?? theme.textColor
         : theme.textColor.withValues(alpha: 0.4);
 
@@ -585,7 +589,9 @@ class _MenuItemState extends State<_MenuItem> {
                 KeyboardIcons.chevronRight,
                 size: 20.0 * scale,
                 color: foreground,
-              ),
+              )
+            else if (widget.isSelected)
+              Icon(KeyboardIcons.done, size: 20.0 * scale, color: foreground),
           ],
         ),
       ),

@@ -182,9 +182,15 @@ void main() {
     await tapItem(tester, 'Private mode');
     expect(env.keyboard.isPrivateModeOn, isTrue);
     expect(itemSelected(tester, 'Private mode'), isTrue);
+    expect(
+      find.byIcon(KeyboardIcons.done),
+      findsOneWidget,
+      reason: 'the switched-on row carries a check',
+    );
     await tapItem(tester, 'Private mode');
     expect(env.keyboard.isPrivateModeOn, isFalse);
     expect(itemSelected(tester, 'Private mode'), isFalse);
+    expect(find.byIcon(KeyboardIcons.done), findsNothing);
 
     // Not built yet: they come after everything that works, on the
     // next page, shown but disabled.
