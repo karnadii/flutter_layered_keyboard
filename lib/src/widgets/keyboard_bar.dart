@@ -10,13 +10,27 @@ import '../models/keyboard_action.dart';
 import '../theme/keyboard_theme.dart';
 import 'layered_keyboard_scope.dart';
 
-/// Height of the toolbar, the suggestion strip and the headers of panels,
-/// before the keyboard's scale factor.
+/// Height of the toolbar and the suggestion strip, before the keyboard's scale
+/// factor. The header of a panel adds the gap to its content.
 @internal
 const double keyboardBarHeight = 44;
 
 /// How long the surface of a bar button takes to change.
 const Duration _changeDuration = Duration(milliseconds: 160);
+
+/// Where a bar is, which decides the room around its buttons.
+@internal
+enum KeyboardBarPlacement {
+  /// Right above the keys, whose own spacing is part of the gap below.
+  aboveKeys,
+
+  /// At the top of a panel. The buttons are where they are above the keys, and
+  /// the bar is taller by the gap that the keys would add.
+  panelTop,
+
+  /// At the bottom of a panel, with the buttons in the middle.
+  panelBottom,
+}
 
 /// The sizes that the strips above the keys share, so that one can take the
 /// place of another without anything moving.
@@ -26,12 +40,12 @@ class KeyboardBarMetrics {
   /// The sizes of a strip that is [height] tall before scaling.
   ///
   /// Strips shrink with the keyboard on narrow screens but never grow, to leave
-  /// the room to the keys. [isAboveKeys] moves the buttons up, so that the gap
-  /// above them matches the one to the keycaps.
+  /// the room to the keys. The gap above the buttons matches the one to the
+  /// keycaps or the panel's content.
   factory KeyboardBarMetrics.of(
     LayeredKeyboardScope scope, {
     double height = keyboardBarHeight,
-    bool isAboveKeys = true,
+    KeyboardBarPlacement placement = KeyboardBarPlacement.aboveKeys,
   }) {
     final theme = scope.theme;
     final scale = min(scope.scaleFactor, 1.0);
@@ -40,14 +54,20 @@ class KeyboardBarMetrics {
     final gapToKeys =
         theme.effectiveVerticalKeySpacing / 2 +
         theme.keyboardPadding.top * scope.scaleFactor;
-    final top = isAboveKeys ? min((space + gapToKeys) / 2, space) : space / 2;
+    final gap = min((space + gapToKeys) / 2, space);
+    final (top, bottom) = switch (placement) {
+      KeyboardBarPlacement.aboveKeys => (gap, space - gap),
+      KeyboardBarPlacement.panelTop => (gap, gap),
+      KeyboardBarPlacement.panelBottom => (space / 2, space / 2),
+    };
+    final buttonSize = height * scale - space;
     final side = _buttonGap / 2 * scale;
     final insets = keycapInsets(scope);
     return KeyboardBarMetrics._(
       scale: scale,
-      height: height * scale,
-      buttonSize: height * scale - space,
-      buttonMargin: EdgeInsets.fromLTRB(side, top, side, space - top),
+      height: buttonSize + top + bottom,
+      buttonSize: buttonSize,
+      buttonMargin: EdgeInsets.fromLTRB(side, top, side, bottom),
       padding: EdgeInsets.only(
         left: max(insets.left - side, 0),
         right: max(insets.right - side, 0),
@@ -101,7 +121,7 @@ class KeyboardBar extends StatelessWidget {
     super.key,
     required this.children,
     this.height = keyboardBarHeight,
-    this.isAboveKeys = true,
+    this.placement = KeyboardBarPlacement.aboveKeys,
   });
 
   /// What the strip shows, from the leading to the trailing edge.
@@ -110,15 +130,15 @@ class KeyboardBar extends StatelessWidget {
   /// Height before the keyboard's scale factor.
   final double height;
 
-  /// Whether the strip is above the keys or takes the place of one that is.
-  final bool isAboveKeys;
+  /// Where the strip is.
+  final KeyboardBarPlacement placement;
 
   @override
   Widget build(BuildContext context) {
     final metrics = KeyboardBarMetrics.of(
       LayeredKeyboardScope.of(context),
       height: height,
-      isAboveKeys: isAboveKeys,
+      placement: placement,
     );
     return _KeyboardBarScope(
       metrics: metrics,
@@ -146,9 +166,9 @@ class _KeyboardBarScope extends InheritedWidget {
 /// The top strip of a panel: a round back button, then a [title] or other
 /// [children].
 ///
-/// It is as tall as the toolbar and its buttons are in the same place, so a
-/// panel with `KeyboardPanel.keepsToolbar` off takes the toolbar's place
-/// without a jump.
+/// Its buttons are where those of the toolbar are, so a panel with
+/// `KeyboardPanel.keepsToolbar` off takes the toolbar's place without a jump.
+/// The gap below them is part of the header, so content can follow right away.
 ///
 /// ```dart
 /// KeyboardPanel(
@@ -187,9 +207,11 @@ class KeyboardPanelHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = LayeredKeyboardScope.of(context);
-    final metrics = KeyboardBarMetrics.of(scope);
+    const placement = KeyboardBarPlacement.panelTop;
+    final metrics = KeyboardBarMetrics.of(scope, placement: placement);
     final title = this.title;
     return KeyboardBar(
+      placement: placement,
       children: [
         KeyboardBarButton(
           icon: KeyboardIcons.arrowBack,
@@ -363,7 +385,10 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
         context
             .dependOnInheritedWidgetOfExactType<_KeyboardBarScope>()
             ?.metrics ??
-        KeyboardBarMetrics.of(scope, isAboveKeys: false);
+        KeyboardBarMetrics.of(
+          scope,
+          placement: KeyboardBarPlacement.panelBottom,
+        );
     final scale = metrics.scale;
     final color = _foreground(theme);
 

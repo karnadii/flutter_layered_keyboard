@@ -434,6 +434,7 @@ void main() {
             builder: (context, panel) => Column(
               children: [
                 KeyboardPanelHeader(onBack: panel.close, title: 'Clipboard'),
+                const Expanded(child: SizedBox.expand(key: Key('content'))),
               ],
             ),
           ),
@@ -454,8 +455,21 @@ void main() {
       keyboard.openPanel('clips');
       await tester.pumpAndSettle();
 
-      expect(tester.getRect(button('Back')), tab);
+      expect(tester.getRect(button('Back')).topLeft, tab.topLeft);
       expect(find.text('Clipboard'), findsOneWidget);
+      final back = tester.getRect(
+        find.descendant(
+          of: button('Back'),
+          matching: find.byType(DecoratedBox),
+        ),
+      );
+      expect(
+        tester.getRect(find.byKey(const Key('content'))).top - back.bottom,
+        moreOrLessEquals(
+          back.top - tester.getRect(find.byType(LayeredKeyboard)).top,
+          epsilon: 0.1,
+        ),
+      );
       expect(keyboardHeight(tester), height);
 
       await press(tester, 'Back');

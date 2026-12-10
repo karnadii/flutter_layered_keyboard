@@ -130,7 +130,7 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                       KeyboardBarMetrics.keycapInsets(
                         LayeredKeyboardScope.of(context),
                       ) +
-                      EdgeInsets.only(top: 2.0 * scale, bottom: 6.0 * scale),
+                      EdgeInsets.only(bottom: 6.0 * scale),
                   decoration: BoxDecoration(
                     color: theme.keyColor,
                     borderRadius: BorderRadius.circular(14.0 * scale),
