@@ -1060,6 +1060,51 @@ final emojiPanels = EmojiPanel.panels(
 LayeredKeyboard(controller: controller, panels: emojiPanels);
 ```
 
+#### Keeping recent emoji between runs
+
+Give the controller a `KeyboardDataStore` and it loads the recent emoji once,
+as characters under `EmojiPanelController.storeKey`, and saves them back
+after every change — one write at a time, the latest winning. Emoji picked
+while the load is still running stay first, and the loaded ones follow.
+Characters the built-in catalog does not know are dropped on load. A store
+that throws is reported once through `FlutterError` and never breaks the
+panel. `controller.ready` completes when loading ended, also after an
+error, and at once when there is no store.
+
+The package needs no storage plugin of its own: the app adds one, such as
+`shared_preferences`, and implements the store. `InMemoryKeyboardDataStore`
+keeps values for the current run only, for tests and as a default.
+
+```dart
+import 'package:shared_preferences/shared_preferences.dart';
+
+// Your app's dependency: a store on shared_preferences.
+class SharedPreferencesDataStore implements KeyboardDataStore {
+  @override
+  Future<List<String>?> read(String key) async =>
+      (await SharedPreferences.getInstance()).getStringList(key);
+
+  @override
+  Future<void> write(String key, List<String> values) async {
+    await (await SharedPreferences.getInstance()).setStringList(key, values);
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    await (await SharedPreferences.getInstance()).remove(key);
+  }
+}
+
+final emojiController = EmojiPanelController(
+  store: SharedPreferencesDataStore(),
+);
+final emojiPanels = EmojiPanel.panels(controller: emojiController);
+
+LayeredKeyboard(controller: controller, panels: emojiPanels);
+
+// Optional: await emojiController.ready to know the recents have loaded.
+```
+
 ### Typing into a panel
 
 By default keys still type into the focused field while a panel is open. A

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/emoji/emoji_button.dart';
@@ -56,6 +58,7 @@ void main() {
     pumpWithEmojiPanel(
       WidgetTester tester, {
       List<EmojiEntry> initialRecents = const [],
+      KeyboardDataStore? store,
     }) async {
       tester.view.physicalSize = const Size(390, 800);
       tester.view.devicePixelRatio = 1.0;
@@ -65,7 +68,10 @@ void main() {
       final keyboard = LayeredKeyboardController(
         keymap: UsEnKeymap.defaultKeymap,
       );
-      final emoji = EmojiPanelController(initialRecents: initialRecents);
+      final emoji = EmojiPanelController(
+        initialRecents: initialRecents,
+        store: store,
+      );
       final field = TextEditingController();
       addTearDown(keyboard.dispose);
       addTearDown(emoji.dispose);
@@ -127,6 +133,71 @@ void main() {
 
       expect(env.field.text, '😀');
       expect(env.emoji.recentEmojis.first.char, '😀');
+
+      env.keyboard.closePanel();
+      await tester.pumpAndSettle();
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      expect(find.text('Recent Emoji'), findsOneWidget);
+    });
+
+    testWidgets('tapping an emoji saves it to the store', (tester) async {
+      final store = InMemoryKeyboardDataStore();
+      final env = await pumpWithEmojiPanel(tester, store: store);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('😀').first);
+      await tester.pumpAndSettle();
+
+      expect(env.field.text, '😀');
+      expect(await store.read(EmojiPanelController.storeKey), ['😀']);
+    });
+
+    testWidgets('the panel opens with recents loaded from the store', (
+      tester,
+    ) async {
+      final store = InMemoryKeyboardDataStore();
+      await store.write(EmojiPanelController.storeKey, ['🔥']);
+      final env = await pumpWithEmojiPanel(tester, store: store);
+      await env.emoji.ready;
+
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      expect(env.emoji.recentEmojis.first.char, '🔥');
+      expect(find.text('Recent Emoji'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('emoji-panel-grid')),
+          matching: find.text('🔥'),
+        ),
+        findsWidgets,
+      );
+    });
+
+    testWidgets('loading that ends while open does not move the grid', (
+      tester,
+    ) async {
+      final store = _PendingReadStore(['🔥']);
+      final env = await pumpWithEmojiPanel(tester, store: store);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      expect(find.text('Recent Emoji'), findsNothing);
+
+      final emoji = find.descendant(
+        of: find.byKey(const ValueKey('emoji-panel-grid')),
+        matching: find.text('😀'),
+      );
+      final before = tester.getCenter(emoji);
+
+      store.completeRead();
+      await tester.pumpAndSettle();
+
+      expect(env.emoji.recentEmojis.first.char, '🔥');
+      // The open grid keeps the recents it opened with, where they were.
+      expect(find.text('Recent Emoji'), findsNothing);
+      expect(tester.getCenter(emoji), before);
 
       env.keyboard.closePanel();
       await tester.pumpAndSettle();
@@ -456,4 +527,36 @@ void main() {
       },
     );
   });
+}
+
+/// A store whose read completes only when [completeRead] is called.
+class _PendingReadStore implements KeyboardDataStore {
+  _PendingReadStore(this.stored);
+
+  final List<String> stored;
+
+  /// Every write attempted, oldest first.
+  final List<List<String>> writes = [];
+
+  Completer<List<String>?>? _pendingRead;
+
+  /// Completes the held read with [stored].
+  void completeRead() {
+    _pendingRead?.complete(List<String>.of(stored));
+    _pendingRead = null;
+  }
+
+  @override
+  Future<List<String>?> read(String key) {
+    _pendingRead = Completer<List<String>?>();
+    return _pendingRead!.future;
+  }
+
+  @override
+  Future<void> write(String key, List<String> values) async {
+    writes.add(List<String>.of(values));
+  }
+
+  @override
+  Future<void> delete(String key) async {}
 }

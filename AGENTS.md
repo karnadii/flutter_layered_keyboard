@@ -45,8 +45,9 @@ and look at the new images before committing them.
 - `lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events) and `TextInputHandler` (events to text).
 - `lib/src/composer/`: `InputComposer`, the pipeline from key events to a
-  `TextTarget`: macro expansion, the word stage (`WordComposer`), the
-  double-space period and the auto-capitalization hint.
+  `TextTarget`: macro expansion, the multi-tap stage (`MultiTapStage`), the
+  word stage (`WordComposer`), the double-space period and the
+  auto-capitalization hint.
 - `lib/src/devices/`: the emulated input devices (`EmulatedDevices`, its
   `EmulatedInputSource`s, and the keyboard, mouse, gamepad and touchpad
   models), their events, `ConsumerKeys` and `SystemKeys` with the label
@@ -76,6 +77,10 @@ and look at the new images before committing them.
   root `.pubignore` keeps it out of this package.
 - `lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
   `SystemSoundFeedback` and `KeyboardFeedbackSettings`.
+- `lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
+  the stores a host implements to keep small lists between runs, and the
+  `@internal` `StoredListSync` that loads one list once and saves it after
+  every change, one write at a time.
 - `lib/src/keymaps/`: built-in keymaps.
 - `lib/src/icons/`: `KeyboardIcons`, glyphs of the Material icon font.
 

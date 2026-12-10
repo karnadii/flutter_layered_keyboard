@@ -88,6 +88,8 @@ class InputClientEditor {
         if (configuration.inputAction == TextInputAction.newline) {
           _edit(client, configuration, event, target);
         } else {
+          // Enter settles a pending multi-tap letter before it submits.
+          if (target != null) handler.composer.settlePendingMultiTap(target);
           handler.composer.reset();
         }
         client.performAction(configuration.inputAction);
@@ -107,6 +109,20 @@ class InputClientEditor {
       default:
         final intent = _movementIntent(action);
         if (intent != null) {
+          // `arrowRight` with a letter pending only settles it, so two
+          // letters of one key can be typed without waiting. In particular
+          // the field must not move the cursor for it.
+          if (action is ArrowRightAction &&
+              handler.composer.hasPendingMultiTap) {
+            if (target != null &&
+                handler.composer.settleMultiTapOnArrowRight(target)) {
+              return;
+            }
+            if (target == null) {
+              _edit(client, configuration, event, target);
+              return;
+            }
+          }
           handler.composer.reset();
           if (_invoke(intent)) return;
           // The field has no handler for it; move the cursor in the value.

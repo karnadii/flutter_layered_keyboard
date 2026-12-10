@@ -21,6 +21,16 @@ sealed class KeyboardAction {
   /// Inserts a character string into the text output.
   const factory KeyboardAction.character(String value) = CharacterAction._;
 
+  /// Types the next of [characters] each time the key is pressed again, as on
+  /// a phone keypad: the first press inserts `characters[0]`, the next
+  /// replaces it with the following one, and after the last comes the first.
+  ///
+  /// The replacement only happens for text input. Where the output is a host,
+  /// which cannot take a shown letter back, the key types its last character
+  /// instead.
+  const factory KeyboardAction.multiTap(List<String> characters) =
+      MultiTapAction._;
+
   /// Deletes the previous character.
   const factory KeyboardAction.backspace() = BackspaceAction._;
 
@@ -209,6 +219,8 @@ sealed class KeyboardAction {
   /// The text a key with this action shows when it has no label.
   String get defaultLabel => switch (this) {
     CharacterAction(:final value) => value,
+    MultiTapAction(:final characters) =>
+      characters.isEmpty ? '' : characters.last,
     BackspaceAction() => '⌫',
     DeleteWordAction() => '⌫W',
     EnterAction() => '↵',
@@ -263,6 +275,8 @@ sealed class KeyboardAction {
   /// [defaultLabel] is `⌫`.
   String get defaultSemanticLabel => switch (this) {
     CharacterAction(:final value) => value,
+    MultiTapAction(:final characters) =>
+      characters.isEmpty ? '' : characters.last,
     BackspaceAction() => 'Backspace',
     DeleteWordAction() => 'Delete word',
     EnterAction() => 'Enter',
@@ -372,6 +386,24 @@ final class CharacterAction extends KeyboardAction {
 
   @override
   int get hashCode => value.hashCode;
+}
+
+/// Types the next of [characters] on each repeated press of the same key.
+@immutable
+final class MultiTapAction extends KeyboardAction {
+  const MultiTapAction._(this.characters);
+
+  /// The characters to cycle through, in press order. Must not be empty.
+  final List<String> characters;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MultiTapAction &&
+          const ListEquality<String>().equals(other.characters, characters);
+
+  @override
+  int get hashCode => const ListEquality<String>().hash(characters);
 }
 
 /// Deletes the previous character.
