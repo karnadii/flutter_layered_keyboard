@@ -908,6 +908,11 @@ LayeredKeyboard(
 keyboard when `KeyboardAction.dismiss()` arrives in `onKeyEvent`. For other
 buttons, give `KeyboardFooter` your own `leading` and `trailing` items.
 
+The buttons sit beside the home indicator only where the app draws behind it.
+Android does so from version 15 on; before that, call
+`SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge)` and give the
+navigation bar a transparent color, as the example app does.
+
 ## Suggestions
 
 A `SuggestionProvider` supplies word suggestions. While a word is being typed

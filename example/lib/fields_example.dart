@@ -118,7 +118,9 @@ class _FieldsExampleViewState extends State<FieldsExampleView> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding:
+          const EdgeInsets.all(16) +
+          EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       children: [
         ListenableBuilder(
           listenable: widget.settings,
