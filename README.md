@@ -1239,7 +1239,9 @@ Emoji, Text editing and Clipboard open their panels (register those
 the same way; opening one that is not registered does nothing), Undo
 and Redo dispatch their actions, and Private mode toggles the
 controller's switch. One-handed, Resize, Floating, Theme and Font
-have no behaviour yet, so they are shown dimmed and disabled.
+have no behaviour yet, so they are shown dimmed and disabled. The
+items are split over pages that swipe sideways, with dots under
+them.
 
 Register it with `panels: MenuPanel.panels()` alongside the panels it
 opens, and open it from a key or a toolbar item

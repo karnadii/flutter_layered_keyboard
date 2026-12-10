@@ -98,22 +98,17 @@ void main() {
         .selected;
   }
 
-  /// Scrolls the menu until [label] is built and visible.
+  /// Turns the menu's pages until [label] is built and visible.
   Future<void> scrollToLabel(WidgetTester tester, String label) async {
     final finder = find.text(label);
     if (finder.evaluate().isEmpty) {
-      await tester.scrollUntilVisible(
-        finder,
-        120,
-        scrollable: find.descendant(
-          of: find.byType(MenuPanel),
-          matching: find.byType(Scrollable),
-        ),
-      );
-    } else {
-      await tester.ensureVisible(finder);
+      await tester.fling(find.byType(PageView), const Offset(-400, 0), 1200);
+      await tester.pumpAndSettle();
     }
-    await tester.pumpAndSettle();
+    if (finder.evaluate().isNotEmpty) {
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+    }
   }
 
   /// Taps the menu item announced as [label], scrolling it into view.

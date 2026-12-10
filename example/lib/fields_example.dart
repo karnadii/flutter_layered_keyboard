@@ -108,6 +108,11 @@ class AppKeyboard extends StatelessWidget {
       toolbar: KeyboardToolbar(
         items: [
           const KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.apps,
+            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+          ),
+          const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
             icon: KeyboardIcons.assignment,
             action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
@@ -117,11 +122,6 @@ class AppKeyboard extends StatelessWidget {
             semanticLabel: 'Text editing',
             icon: KeyboardIcons.textFields,
             action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
-          ),
-          const KeyboardToolbarItem(
-            semanticLabel: 'Menu',
-            icon: KeyboardIcons.apps,
-            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
           // Desktops have no footer, so the switch goes above the keys there.
           if (switchToSystem != null && footer == null)
