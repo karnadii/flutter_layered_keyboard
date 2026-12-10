@@ -532,7 +532,7 @@ void main() {
         leadingItems: [
           KeyboardToolbarItem(
             semanticLabel: 'Menu',
-            icon: KeyboardIcons.apps,
+            icon: KeyboardIcons.gridView,
             onPressed: () => presses++,
           ),
         ],

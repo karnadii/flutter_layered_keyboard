@@ -460,7 +460,7 @@ class _TypingTabState extends State<_TypingTab> {
         items: [
           const KeyboardToolbarItem(
             semanticLabel: 'Menu',
-            icon: KeyboardIcons.apps,
+            icon: KeyboardIcons.gridView,
             action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
           KeyboardToolbarItem(

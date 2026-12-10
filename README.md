@@ -1248,7 +1248,7 @@ sideways, with dots under them.
 Register it with `panels: MenuPanel.panels()` alongside the panels it
 opens, and open it from a key or a toolbar item
 (`KeyboardAction.openPanel(MenuPanel.defaultPanelId)`, for example
-with `KeyboardIcons.apps`). Back from a panel it opened returns to
+with `KeyboardIcons.gridView`). Back from a panel it opened returns to
 the menu.
 
 ### Typing into a panel

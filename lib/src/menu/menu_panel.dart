@@ -34,7 +34,7 @@ import '../widgets/layered_keyboard_scope.dart';
 ///     items: [
 ///       KeyboardToolbarItem(
 ///         semanticLabel: 'Menu',
-///         icon: KeyboardIcons.apps,
+///         icon: KeyboardIcons.gridView,
 ///         action: const KeyboardAction.openPanel(MenuPanel.defaultPanelId),
 ///       ),
 ///     ],

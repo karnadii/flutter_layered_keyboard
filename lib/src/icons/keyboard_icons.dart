@@ -287,6 +287,13 @@ abstract final class KeyboardIcons {
   /// menu of panels.
   static const IconData apps = IconData(0xe08f, fontFamily: 'MaterialIcons');
 
+  /// Grid-view glyph matching Material's `Icons.grid_view`: four filled
+  /// rounded squares, for a menu of panels.
+  static const IconData gridView = IconData(
+    0xe2ea,
+    fontFamily: 'MaterialIcons',
+  );
+
   /// Stay-current-portrait glyph matching Material's
   /// `Icons.stay_current_portrait`: a phone outline, for one-handed use.
   static const IconData stayCurrentPortrait = IconData(

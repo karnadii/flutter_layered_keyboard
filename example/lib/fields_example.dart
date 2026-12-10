@@ -110,7 +110,7 @@ class AppKeyboard extends StatelessWidget {
         leadingItems: const [
           KeyboardToolbarItem(
             semanticLabel: 'Menu',
-            icon: KeyboardIcons.apps,
+            icon: KeyboardIcons.gridView,
             action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
         ],
