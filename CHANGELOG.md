@@ -1,3 +1,16 @@
+## 0.4.0-dev.3
+
+### Fixed
+
+- Picking a suggestion gives feedback like a key.
+- Touchpad gestures that run an action give feedback, and so do scrolling
+  sideways and locking or releasing a drag.
+- A trigger, knob or slider reports its end once, until it has clearly left it,
+  instead of buzzing under a trembling finger.
+- The default haptics leave out detents that follow within 30 ms, which a motor
+  blurred into one buzz on a fast turn. Your own `KeyboardFeedback` still hears
+  every detent.
+
 ## 0.4.0-dev.2
 
 ### Fixed

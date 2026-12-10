@@ -25,6 +25,10 @@ final class ValueEngine extends SensorEngine {
   bool _hasChanged = false;
 
   /// The value under the finger before it snaps to a step.
+  /// How far the control has to leave an end before it counts again.
+  static const double _endMargin = 0.05;
+
+  bool _isAtEnd = false;
   double _rawValue = 0;
 
   ValueSensor get _sensor => sensor as ValueSensor;
@@ -88,13 +92,21 @@ final class ValueEngine extends SensorEngine {
     controller.storeSensorValue(sensorId, binding, to);
     _applyAxis();
     if (steps == null) {
-      if (to == 0 || to == 1) {
-        environment.feedback.perform(KeyboardFeedbackType.limit);
-      }
+      _updateEnd(to);
     } else {
       _runSteps((to * steps).round() - (from * steps).round());
     }
     _report(isChanging: isSequenceActive);
+  }
+
+  /// Reports an end once, until the control has clearly left it.
+  ///
+  /// A finger trembles at the end, which must not buzz.
+  void _updateEnd(double value) {
+    if (value > _endMargin && value < 1 - _endMargin) _isAtEnd = false;
+    if (_isAtEnd || (value != 0 && value != 1)) return;
+    _isAtEnd = true;
+    environment.feedback.perform(KeyboardFeedbackType.limit);
   }
 
   void _runSteps(int steps) {

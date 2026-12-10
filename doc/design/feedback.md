@@ -3,7 +3,7 @@
 How `flutter_layered_keyboard` should answer touches with vibration and sound,
 on keys and on the emulated devices.
 
-Status: a plan. §1 is what exists in 0.4.0-dev.2, everything after it is not
+Status: a plan. §1 is what exists in 0.4.0-dev.3, everything after it is not
 implemented. Names can change.
 
 ## 1. What exists
@@ -18,18 +18,16 @@ implemented. Names can change.
 - `RumbleFeedback` takes the gamepad's rumble. Its default does nothing, so
   rumble from a host is lost on a phone.
 
-Faults found while writing this, to fix first:
+Fixed in 0.4.0-dev.3, after the audit for this plan: silent suggestions, silent
+touchpad gestures and sideways scrolling, ends that buzzed under a trembling
+finger, and the detents of a fast turn merging into one buzz.
 
-- A suggestion gives no feedback when it is picked.
-- A trigger with no key under it reports `limit` each time it returns to its
-  end, so a thumb trembling there buzzes. The joystick already waits until the
-  stick has left its rim.
-- A fast turn reports several detents in the same instant. A motor cannot play
-  them, and they merge into one long buzz.
-- A touchpad ticks for vertical scrolling but not for horizontal, and a
-  recognised swipe, pinch or drag lock is silent.
+Still open, as it needs the event of §5 or a plugin:
+
 - Every stepped control sends the same `wheelDetent` without saying which one,
   so nothing can give an encoder another tick than a slider.
+- A fast turn calls the feedback once per detent instead of once with a count.
+- Rumble has nowhere to go on a phone.
 
 ## 2. What platforms offer
 
@@ -93,25 +91,25 @@ H is haptic, S is sound. "Tick" is the lightest pulse.
 | Space, Backspace, Enter     | Down                                  | Key      | A sound of their own | H |
 | Shift, layers, modifiers    | Down                                  | Key      | Modifier click | H       |
 | Toolbar, panel, emoji       | Tap                                   | Key      | Click | H                |
-| Suggestion                  | Picked                                | Key      | Click | **Missing**      |
+| Suggestion                  | Picked                                | Key      | Click | H                |
 | Spacebar trackpad           | Each character                        | Tick     | –     | H                |
-| **Rotary encoder, wheel**   | Each detent, limited (§5)             | Tick     | Optional tick | H, not limited |
+| **Rotary encoder, wheel**   | Each detent, limited (§5)             | Tick     | Optional tick | H       |
 | Knob, slider with steps     | Each step, and the ends               | Tick     | Optional tick | H       |
 | Knob, slider without steps  | The ends only                         | Limit    | –     | H                |
 | Radial menu                 | Opens, another item, chosen           | Medium, tick, key | Click when chosen | H |
 | **Touchpad**                | Click and tap to click                | Key      | Click | H                |
-|                             | Scroll detents, both axes             | Tick     | –     | Vertical only    |
-|                             | Swipe or pinch recognised, drag lock  | Medium   | –     | **Missing**      |
+|                             | Scroll detents, both axes             | Tick     | –     | H                |
+|                             | Swipe or pinch recognised, drag lock  | Medium   | –     | H, as a press    |
 |                             | Moving the pointer                    | –        | –     | –                |
 | Pointing stick              | Press, each arrow                     | Key, tick for repeats | Click for a press | H |
 |                             | Moving the pointer                    | –        | –     | –                |
 | **Gamepad** button, D-pad   | Down, and each new direction          | Key      | Off by default | H       |
 | Joystick                    | Rim reached, once until it leaves     | Limit    | –     | H                |
-| Trigger                     | Its button point, its end once        | Key, limit | –   | Buzzes at the end |
+| Trigger                     | Its button point, its end once        | Key, limit | –   | H                |
 | Gamepad                     | Rumble from the host                  | The pattern sent | – | **Discarded** |
 
 **Encoders: yes, on every detent.** The tick is what makes a flat circle feel
-like a knob, and it is there today. What is missing is a limit for fast turns.
+like a knob. A fast turn plays at most one tick every 30 ms.
 
 **Touchpads: only where a real one answers.** Clicks, recognised gestures and
 scroll steps, never motion.
@@ -154,7 +152,7 @@ abstract interface class KeyboardFeedback {
 - `KeyboardFeedbackSettings` holds what a settings page offers: haptics on or
   off, sound on or off, volume, and a separate switch for sensors.
 - A **per-key override**, `KeyBinding.feedback`, can silence or change one key.
-- Changing the interface is a breaking change, made once.
+- Changing the interface is a breaking change, made once, in 0.5.0.
 
 Tests use a feedback that records events. Each row of §4 becomes a test that
 presses the real widget.
@@ -189,7 +187,7 @@ The core keeps `flutter` and `collection` as its only dependencies.
 
 | # | Work                                                              | Size |
 | - | ----------------------------------------------------------------- | ---- |
-| 1 | Fix the faults of §1                                              | S    |
+| 1 | Fix the faults the audit found (done in 0.4.0-dev.3)              | S    |
 | 2 | Event object, limiter, choosing by meaning, settings, system click | M   |
 | 3 | Sounds package with one click set                                 | M    |
 | 4 | Haptics package and phone rumble                                  | M    |

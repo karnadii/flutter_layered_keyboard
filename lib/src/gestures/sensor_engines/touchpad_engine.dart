@@ -555,8 +555,15 @@ final class TouchpadEngine extends SensorEngine {
     _isGestureSpent = false;
   }
 
-  void _run(KeyboardAction? action) {
-    if (action != null) runAction(action);
+  /// Runs the action of a gesture, or of one step of it, and answers it with
+  /// [feedback].
+  void _run(
+    KeyboardAction? action, {
+    KeyboardFeedbackType feedback = KeyboardFeedbackType.press,
+  }) {
+    if (action == null) return;
+    runAction(action);
+    if (_isSet(action)) environment.feedback.perform(feedback);
   }
 
   void _startZoom() {
@@ -587,11 +594,11 @@ final class TouchpadEngine extends SensorEngine {
       case ActionsTouchpadZoom(:final zoomIn, :final zoomOut, :final scaleStep):
         while (scale >= _sentScale * scaleStep) {
           _sentScale *= scaleStep;
-          _run(zoomIn);
+          _run(zoomIn, feedback: KeyboardFeedbackType.wheelDetent);
         }
         while (scale <= _sentScale / scaleStep) {
           _sentScale /= scaleStep;
-          _run(zoomOut);
+          _run(zoomOut, feedback: KeyboardFeedbackType.wheelDetent);
         }
       case NoTouchpadZoom():
         break;
@@ -603,11 +610,17 @@ final class TouchpadEngine extends SensorEngine {
     final step = _sensor.rotationStep * math.pi / 180;
     while (rotation >= _sentRotation + step) {
       _sentRotation += step;
-      _run(_binding.rotateClockwise);
+      _run(
+        _binding.rotateClockwise,
+        feedback: KeyboardFeedbackType.wheelDetent,
+      );
     }
     while (rotation <= _sentRotation - step) {
       _sentRotation -= step;
-      _run(_binding.rotateCounterclockwise);
+      _run(
+        _binding.rotateCounterclockwise,
+        feedback: KeyboardFeedbackType.wheelDetent,
+      );
     }
   }
 
@@ -670,7 +683,10 @@ final class TouchpadEngine extends SensorEngine {
     if (horizontal != 0 || vertical != 0) {
       source.scrollMouse(vertical: vertical, horizontal: horizontal);
     }
-    final crossed = (stepY?.crossed.abs() ?? 0);
+    final crossed = math.max(
+      stepY?.crossed.abs() ?? 0,
+      hasHorizontal ? stepX?.crossed.abs() ?? 0 : 0,
+    );
     for (var i = 0; i < crossed; i++) {
       environment.feedback.perform(KeyboardFeedbackType.wheelDetent);
     }
@@ -773,6 +789,7 @@ final class TouchpadEngine extends SensorEngine {
     if (_isDragLocked) {
       _isDragLocked = false;
       _releaseHeldButton();
+      environment.feedback.perform(KeyboardFeedbackType.press);
       return;
     }
     if (fingers == 4) {
@@ -845,6 +862,8 @@ final class TouchpadEngine extends SensorEngine {
     _isDragging = false;
     if (wasDragging && _sensor.enableDragLock) {
       _isDragLocked = true;
+      // The button stays down without a finger, which nothing else tells.
+      environment.feedback.perform(KeyboardFeedbackType.longPress);
       return;
     }
     _releaseHeldButton();

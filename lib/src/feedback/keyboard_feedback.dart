@@ -93,7 +93,9 @@ enum KeyboardHapticType {
 
 /// The default [KeyboardFeedback]: a haptic pulse per interaction.
 ///
-/// Platforms without haptics ignore the pulses.
+/// Platforms without haptics ignore the pulses. A motor cannot play the detents
+/// of a fast turn one by one, so those that follow within [detentInterval] are
+/// left out.
 @immutable
 class KeyboardHapticFeedback implements KeyboardFeedback {
   /// Creates haptic feedback with a strength for each interaction.
@@ -108,6 +110,28 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
     this.wheelDetent = KeyboardHapticType.selection,
     this.limit = KeyboardHapticType.selection,
   });
+
+  /// The shortest time between two pulses for detents.
+  static const Duration detentInterval = Duration(milliseconds: 30);
+
+  static final Stopwatch _watch = Stopwatch()..start();
+
+  // There is one motor, whatever the number of keyboards.
+  static Duration? _lastDetent;
+
+  /// Replaces the clock of [detentInterval] in tests.
+  @visibleForTesting
+  static Duration Function()? debugClock;
+
+  static bool _isTooSoon() {
+    final now = debugClock?.call() ?? _watch.elapsed;
+    final last = _lastDetent;
+    final wait = last == null ? detentInterval : now - last;
+    // A clock that went back is another test's.
+    if (!wait.isNegative && wait < detentInterval) return true;
+    _lastDetent = now;
+    return false;
+  }
 
   /// Pulse when a key goes down, and when a key other than Backspace repeats.
   final KeyboardHapticType press;
@@ -174,8 +198,10 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
       KeyboardHapticType.selection => HapticFeedback.selectionClick,
       KeyboardHapticType.vibrate => HapticFeedback.vibrate,
     };
+    if (pulse == null) return;
+    if (type == KeyboardFeedbackType.wheelDetent && _isTooSoon()) return;
     // A platform without haptics fails the call, which must not break typing.
-    pulse?.call().catchError((Object _) {});
+    pulse().catchError((Object _) {});
   }
 
   @override

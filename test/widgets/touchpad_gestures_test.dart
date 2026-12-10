@@ -60,6 +60,7 @@ Future<_Harness> _pump(
   TouchpadBinding binding = const TouchpadBinding(),
   double? rotationStep,
   bool enableThreeFingerDrag = false,
+  KeyboardFeedback feedback = KeyboardFeedback.none,
 }) async {
   final scheduler = FakeEmulationScheduler();
   final devices = EmulatedDevices(
@@ -83,6 +84,7 @@ Future<_Harness> _pump(
       ),
     },
     devices: devices,
+    feedback: feedback,
   );
   return _Harness(region, devices, scheduler, events);
 }
@@ -142,7 +144,74 @@ List<Offset> _row(int count, double gap, [Offset shift = Offset.zero]) => [
     Offset((i - (count - 1) / 2) * gap, 0) + shift,
 ];
 
+class _RecordingFeedback implements KeyboardFeedback {
+  final List<KeyboardFeedbackType> types = [];
+
+  @override
+  void perform(KeyboardFeedbackType type, {KeyBinding? key}) => types.add(type);
+}
+
 void main() {
+  group('feedback', () {
+    const press = KeyboardFeedbackType.press;
+    const detent = KeyboardFeedbackType.wheelDetent;
+
+    testWidgets('a swipe that runs an action answers once', (tester) async {
+      final feedback = _RecordingFeedback();
+      await _pump(
+        tester,
+        feedback: feedback,
+        binding: TouchpadBinding(twoFingerLeft: _act('back')),
+      );
+      await _lift(
+        tester,
+        await _drag(tester, _row(2, 40), _row(2, 40, const Offset(-110, 0))),
+      );
+      expect(feedback.types, [press]);
+    });
+
+    testWidgets('zooming in steps ticks for each', (tester) async {
+      final feedback = _RecordingFeedback();
+      final harness = await _pump(
+        tester,
+        feedback: feedback,
+        binding: TouchpadBinding(
+          zoom: TouchpadZoom.actions(
+            zoomIn: _act('+'),
+            zoomOut: _act('-'),
+            scaleStep: 1.5,
+          ),
+        ),
+      );
+      await _lift(tester, await _drag(tester, _row(2, 60), _row(2, 240)));
+      expect(harness.taps, isNotEmpty);
+      expect(feedback.types, List.filled(harness.taps.length, detent));
+    });
+
+    testWidgets('scrolling sideways ticks like scrolling up', (tester) async {
+      final feedback = _RecordingFeedback();
+      await _pump(tester, feedback: feedback);
+      final from = _row(2, 60);
+      await _lift(
+        tester,
+        await _drag(tester, from, _row(2, 60, const Offset(80, 0))),
+      );
+      expect(feedback.types, isNotEmpty);
+      expect(feedback.types.toSet(), {detent});
+    });
+
+    testWidgets('a pinch that only the app hears of is silent', (tester) async {
+      final feedback = _RecordingFeedback();
+      await _pump(
+        tester,
+        feedback: feedback,
+        binding: const TouchpadBinding(zoom: TouchpadZoom.none()),
+      );
+      await _lift(tester, await _drag(tester, _row(2, 60), _row(2, 240)));
+      expect(feedback.types, isEmpty);
+    });
+  });
+
   group('pinch', () {
     testWidgets('holds Control and turns the wheel by the scale', (
       tester,
