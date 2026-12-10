@@ -35,7 +35,7 @@
   ```
 
 - `KeyboardFeedbackType.wheelDetent` is renamed `detent`, and `gesture` is
-  new: a touchpad gesture was recognised, or a drag was locked. Exhaustive
+  new: a touchpad gesture ran its action, or a drag was locked. Exhaustive
   switches must handle it. `KeyboardHapticFeedback.wheelDetent` is renamed
   `detent` likewise, and `gesture` is its new medium pulse.
 - The event carries more than the type and the key: `sensorId` and `sensor`

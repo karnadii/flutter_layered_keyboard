@@ -170,8 +170,7 @@ void main() {
         tester,
         await _drag(tester, _row(2, 40), _row(2, 40, const Offset(-110, 0))),
       );
-      // Recognising the swipe answers once, and running its action once more.
-      expect(feedback.types, [gesture, press]);
+      expect(feedback.types, [gesture]);
     });
 
     testWidgets('zooming in steps ticks for each', (tester) async {
@@ -189,12 +188,9 @@ void main() {
       );
       await _lift(tester, await _drag(tester, _row(2, 60), _row(2, 240)));
       expect(harness.taps, isNotEmpty);
-      expect(feedback.types.first, gesture);
-      final ticks = feedback.events
-          .where((event) => event.type == detent)
-          .toList();
+      expect(feedback.types.toSet(), {detent});
       expect(
-        ticks.fold<int>(0, (sum, event) => sum + event.count),
+        feedback.events.fold<int>(0, (sum, event) => sum + event.count),
         harness.taps.length,
       );
     });
@@ -211,9 +207,18 @@ void main() {
       expect(feedback.types.toSet(), {detent});
     });
 
-    testWidgets('a pinch recognised answers once, with no action to run', (
-      tester,
-    ) async {
+    testWidgets('a four-finger tap answers like a click', (tester) async {
+      final feedback = _RecordingFeedback();
+      await _pump(
+        tester,
+        feedback: feedback,
+        binding: TouchpadBinding(fourFingerTap: _act('tap')),
+      );
+      await _lift(tester, await _land(tester, _row(4, 40)));
+      expect(feedback.types, [press]);
+    });
+
+    testWidgets('a pinch that only the app hears of is silent', (tester) async {
       final feedback = _RecordingFeedback();
       await _pump(
         tester,
@@ -221,7 +226,7 @@ void main() {
         binding: const TouchpadBinding(zoom: TouchpadZoom.none()),
       );
       await _lift(tester, await _drag(tester, _row(2, 60), _row(2, 240)));
-      expect(feedback.types, [gesture]);
+      expect(feedback.types, isEmpty);
     });
   });
 

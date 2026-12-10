@@ -514,7 +514,6 @@ final class TouchpadEngine extends SensorEngine {
     // starts to move without a jump.
     _restartTransform();
     _reportGesture(TouchpadGesturePhase.start);
-    feedback.perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.gesture));
   }
 
   void _reportGesture(TouchpadGesturePhase phase) {
@@ -556,11 +555,13 @@ final class TouchpadEngine extends SensorEngine {
     _isGestureSpent = false;
   }
 
-  /// Runs the action of a gesture, or of one step of it, and answers it with
-  /// an event of [type].
+  /// Runs the action of a gesture and answers it with one event of [type].
+  ///
+  /// A gesture without an action stays silent, as nothing happened for the
+  /// user.
   void _run(
     KeyboardAction? action, {
-    KeyboardFeedbackType type = KeyboardFeedbackType.press,
+    KeyboardFeedbackType type = KeyboardFeedbackType.gesture,
   }) {
     if (action == null) return;
     runAction(action);
@@ -819,7 +820,7 @@ final class TouchpadEngine extends SensorEngine {
       return;
     }
     if (fingers == 4) {
-      _run(_binding.fourFingerTap);
+      _run(_binding.fourFingerTap, type: KeyboardFeedbackType.press);
       return;
     }
     if (fingers == 2 && _isDoubleTap()) return;
@@ -868,7 +869,7 @@ final class TouchpadEngine extends SensorEngine {
     if (!_isSet(action)) return false;
     _twoFingerTapTimer?.cancel();
     _twoFingerTapTimer = null;
-    _run(action);
+    _run(action, type: KeyboardFeedbackType.press);
     return true;
   }
 

@@ -34,7 +34,7 @@ enum KeyboardFeedbackType {
   /// [KeyboardFeedbackEvent.count] is the number of detents passed.
   detent,
 
-  /// A touchpad gesture was recognised, or a drag was locked.
+  /// A touchpad gesture ran its action, or a drag was locked.
   gesture,
 
   /// A joystick, trigger or value reached the end of its travel.
