@@ -3,6 +3,8 @@ include: package:flutter_lints/flutter.yaml
 analyzer:
   exclude:
     - build/**
+    # Packages of their own, with their own options and dependencies.
+    - packages/**
 
 linter:
   rules:
