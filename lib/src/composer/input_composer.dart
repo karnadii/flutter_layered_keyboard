@@ -1,33 +1,42 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../input/text_target.dart';
 import '../input/text_target_edits.dart';
+import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'composer_rules.dart';
 import 'macro_expansion.dart';
+import 'multi_tap_stage.dart';
 import 'word_composer.dart';
 
 /// The input composer pipeline between a keyboard and a [TextTarget].
 ///
-/// One key event runs through four stages:
+/// One key event runs through five stages:
 ///
 /// 1. **Macro expansion**: a [MacroSequenceAction] becomes its steps, so the
 ///    rest of the pipeline sees one action at a time.
-/// 2. **Word**: a [WordComposer] owns the word being typed. The default one
+/// 2. **Multi-tap**: a [MultiTapAction] key types its next character, cycling
+///    through its list while the same key is pressed again within
+///    [multiTapTimeout]. A letter held there settles first when any other
+///    key comes, and the settled letter continues at the word stage, once.
+/// 3. **Word**: a [WordComposer] owns the word being typed. The default one
 ///    extends an active composing range by typing and shortens it by
 ///    Backspace; a host can plug in a dictionary, an input method or an
 ///    autocorrect policy instead.
-/// 3. **Punctuation**: two spaces after a word become a period and a space.
-/// 4. **Auto-capitalization**: [shiftFor] says whether Shift should be on.
+/// 4. **Punctuation**: two spaces after a word become a period and a space.
+/// 5. **Auto-capitalization**: [shiftFor] says whether Shift should be on.
 ///
 /// The composer edits through [TextTarget], so a field's formatters and
 /// callbacks run, and it batches its edits so the field hears once per key.
 /// Obscured and non-prose fields, as described by [TextTargetHints], get no
-/// word work and no double-space period.
+/// word work and no double-space period. Multi-tap runs before that rule, so
+/// a keypad can type letters there too; its letter is composing text while
+/// pending, and plain replaced text where the field hides its text.
 ///
 /// [handle] only edits text. Moving the cursor, selecting all, undo and redo
 /// and performing the field's action stay with the caller, which calls
@@ -52,17 +61,26 @@ class InputComposer {
   ///
   /// [enableDoubleSpacePeriod] turns two spaces after a word into a period
   /// and a space. [useSpacesForTab] and [tabSize] decide what Tab inserts.
-  /// [wordComposer] replaces the default word stage. [clock] replaces
-  /// [DateTime.now] for the double-space timing, for tests.
+  /// [wordComposer] replaces the default word stage. [multiTapTimeout] is how
+  /// long a multi-tap key may be pressed again to cycle its letter. [clock]
+  /// replaces [DateTime.now] for the double-space timing, for tests.
   InputComposer({
     this.enableDoubleSpacePeriod = false,
     this.useSpacesForTab = false,
     int tabSize = 4,
     WordComposer? wordComposer,
+    this.multiTapTimeout = defaultMultiTapTimeout,
     DateTime Function()? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _wordComposer = wordComposer ?? const _ComposingWordComposer(),
        _clock = clock ?? DateTime.now;
+
+  /// How long a letter of a multi-tap key stays open for the same key again.
+  static const Duration defaultMultiTapTimeout = Duration(seconds: 1);
+
+  /// How long a press of the same multi-tap key may follow the previous one
+  /// and replace its letter instead of starting a new one.
+  final Duration multiTapTimeout;
 
   /// Whether two spaces after a word become a period and a space.
   ///
@@ -77,6 +95,11 @@ class InputComposer {
 
   final WordComposer _wordComposer;
   final DateTime Function() _clock;
+
+  late final MultiTapStage _multiTapStage = MultiTapStage(
+    timeout: multiTapTimeout,
+    onTimeout: _onMultiTapTimeout,
+  );
 
   static const Duration _doubleSpaceWindow = Duration(milliseconds: 300);
   static final RegExp _wordCharRegExp = RegExp(r'[\p{L}\p{N}_]', unicode: true);
@@ -154,9 +177,54 @@ class InputComposer {
 
   /// Forgets the pending double-space and the current word, as when another
   /// field gets focus.
+  ///
+  /// A pending multi-tap letter settles without going to the word stage: it
+  /// stays in its target's text, and its timer stops.
   void reset() {
     _resetPunctuation();
+    _multiTapStage.reset();
     _wordComposer.reset();
+  }
+
+  /// Hears what a letter that settled by [multiTapTimeout] changed.
+  ///
+  /// No key event is running then, so a caller that edits a copy of the text
+  /// has nobody else to tell it that the copy changed.
+  @internal
+  void Function(TextEditingValue before, TextEditingValue after)?
+  onMultiTapTimeoutSettled;
+
+  /// Whether a multi-tap letter is pending in some target.
+  @internal
+  bool get hasPendingMultiTap => _multiTapStage.hasPending;
+
+  /// Settles a pending letter when `arrowRight` is pressed in [target].
+  ///
+  /// Returns true when a letter was pending in this target and is now
+  /// settled, so the caller must not move the cursor. Returns false when
+  /// nothing was pending there; a letter the target no longer holds as the
+  /// stage left it is forgotten instead.
+  @internal
+  bool settleMultiTapOnArrowRight(TextTarget target) {
+    if (!_multiTapStage.hasPending) return false;
+    if (!_multiTapStage.matches(target)) {
+      _multiTapStage.dropPending();
+      return false;
+    }
+    target.batch(() => _settlePendingMultiTap(target));
+    return true;
+  }
+
+  /// Settles a pending letter in [target], if the stage still holds one
+  /// there exactly as it left it.
+  @internal
+  void settlePendingMultiTap(TextTarget target) {
+    if (!_multiTapStage.hasPending) return;
+    if (!_multiTapStage.matches(target)) {
+      _multiTapStage.dropPending();
+      return;
+    }
+    target.batch(() => _settlePendingMultiTap(target));
   }
 
   void _handleStep(
@@ -165,6 +233,14 @@ class InputComposer {
     Object? stateKey,
     required bool allowPeriod,
   }) {
+    if (_multiTapStep(
+      event,
+      target,
+      stateKey: stateKey,
+      allowPeriod: allowPeriod,
+    )) {
+      return;
+    }
     final action = event.effectiveAction;
     if (isNonEditingAction(action)) {
       _resetPunctuation();
@@ -189,6 +265,145 @@ class InputComposer {
       return;
     }
     _edit(event, target);
+  }
+
+  // Multi-tap stage. Runs before the word stage and before the rule that
+  // skips obscured and non-prose fields, so a keypad types letters there too.
+
+  /// Runs the multi-tap stage for [event]. True when the event is done.
+  bool _multiTapStep(
+    LayeredKeyboardEvent event,
+    TextTarget target, {
+    Object? stateKey,
+    required bool allowPeriod,
+  }) {
+    final action = event.effectiveAction;
+    final stage = _multiTapStage;
+    if (action is MultiTapAction && action.characters.isNotEmpty) {
+      if (stage.hasPending) {
+        if (stage.isSameKey(event) && stage.matches(target)) {
+          stage.cycle(
+            event,
+            target,
+            stateKey: stateKey,
+            allowPeriod: allowPeriod,
+          );
+          _resetPunctuation();
+          return true;
+        }
+        _settlePendingMultiTap(target);
+      }
+      stage.insert(event, target, stateKey: stateKey, allowPeriod: allowPeriod);
+      _resetPunctuation();
+      return true;
+    }
+    if (!stage.hasPending) return false;
+    if (action is ArrowRightAction) {
+      if (stage.matches(target)) {
+        _settlePendingMultiTap(target);
+        return true;
+      }
+      stage.dropPending();
+      _wordComposer.reset();
+      _resetPunctuation();
+      return false;
+    }
+    if (action is BackspaceAction) {
+      if (stage.matches(target)) {
+        stage.deletePending(target);
+        _resetPunctuation();
+        return true;
+      }
+      stage.dropPending();
+      _wordComposer.reset();
+      return false;
+    }
+    _settlePendingMultiTap(target);
+    return false;
+  }
+
+  /// Settles the pending letter in [target] and hands it to the word stage.
+  ///
+  /// A letter the target no longer holds as the stage left it was changed
+  /// from outside, so it is forgotten without touching the text or the word
+  /// stage. In an obscured field the letter is already plain text and only
+  /// the pending state ends.
+  void _settlePendingMultiTap(TextTarget target) {
+    final pending = _multiTapStage.takePending();
+    if (pending == null) return;
+    if (!identical(pending.target, target)) return;
+    final value = target.value;
+    if (value != pending.expectedValue) {
+      _wordComposer.reset();
+      _resetPunctuation();
+      return;
+    }
+    if (pending.isObscured) return;
+    // Take the letter back out of the composing text, keeping any word
+    // before it composing, so the stages below type it once, as an ordinary
+    // letter at this spot.
+    final composing = value.composing;
+    if (composing.isValid &&
+        composing.end == pending.range.end &&
+        composing.start <= pending.range.start) {
+      final prefix = value.text.substring(composing.start, pending.range.start);
+      target.setComposing(prefix);
+    } else {
+      target.replaceRange(pending.range, '');
+    }
+    final settled = _settledLetterEvent(pending);
+    if (allowsWordWork(target.hints) && _wordComposer.handle(settled, target)) {
+      return;
+    }
+    if (_punctuate(
+      settled,
+      target,
+      stateKey: pending.stateKey,
+      allowPeriod: pending.allowPeriod,
+    )) {
+      return;
+    }
+    _edit(settled, target);
+  }
+
+  LayeredKeyboardEvent _settledLetterEvent(MultiTapPending pending) {
+    final KeyboardAction action;
+    final String? character;
+    if (pending.letter == ' ') {
+      action = const KeyboardAction.space();
+      character = null;
+    } else {
+      action = KeyboardAction.character(pending.letter);
+      character = pending.letter;
+    }
+    return LayeredKeyboardEvent(
+      type: LayeredKeyboardEventType.keyTap,
+      key: KeyBinding(action: action),
+      layerName: pending.layerName,
+      character: character,
+      isShifted: pending.isShifted,
+      isCapsLocked: pending.isCapsLocked,
+    );
+  }
+
+  void _onMultiTapTimeout() {
+    final pending = _multiTapStage.pending;
+    if (pending == null) return;
+    final target = pending.target;
+    // The timer must not settle into a target that is gone, or one whose
+    // text moved on: then nobody is left to take the letter, and it stays
+    // as plain text where it was typed.
+    if (!identical(_watchedTarget, target)) {
+      _multiTapStage.dropPending();
+      return;
+    }
+    if (target.value != pending.expectedValue) {
+      _multiTapStage.dropPending();
+      return;
+    }
+    final before = target.value;
+    target.batch(() => _settlePendingMultiTap(target));
+    onMultiTapTimeoutSettled?.call(before, target.value);
   }
 
   // Punctuation stage.
@@ -288,6 +503,9 @@ class InputComposer {
         target.replaceRange(span, '\n');
       case SpaceAction():
         target.replaceRange(span, ' ');
+      case MultiTapAction():
+        // The multi-tap stage types and settles these before this stage.
+        break;
       case SelectAllAction():
       case UndoAction():
       case RedoAction():
@@ -374,11 +592,13 @@ class InputComposer {
     _watch = target.externalChanges.listen(
       (_) {
         _resetPunctuation();
+        _multiTapStage.reset();
         _wordComposer.reset();
       },
       onDone: () {
         if (!identical(_watchedTarget, target)) return;
         _resetPunctuation();
+        _multiTapStage.reset();
         _wordComposer.reset();
         _watchedTarget = null;
         _watch = null;
@@ -394,6 +614,7 @@ class InputComposer {
     _watch = null;
     _watchedTarget = null;
     _resetPunctuation();
+    _multiTapStage.reset();
     _wordComposer.reset();
   }
 }

@@ -47,6 +47,7 @@ export 'src/keymaps/date_time_keymap.dart';
 export 'src/keymaps/default_keymap_resolver.dart';
 export 'src/keymaps/digit_pad_keymap.dart';
 export 'src/keymaps/email_keymap.dart';
+export 'src/keymaps/keypad_text_keymap.dart';
 export 'src/keymaps/navigation_keymap.dart';
 export 'src/keymaps/numeric_keymap.dart';
 export 'src/keymaps/password_keymap.dart';

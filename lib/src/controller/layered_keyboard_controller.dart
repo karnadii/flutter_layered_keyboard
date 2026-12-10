@@ -834,6 +834,15 @@ class LayeredKeyboardController extends ChangeNotifier {
         character = isUpperCase && effectiveAction.value.length == 1
             ? effectiveAction.value.toUpperCase()
             : effectiveAction.value;
+      case MultiTapAction(:final characters):
+        // The first press decides the case and uses up a one-shot Shift, as
+        // a character key does; later presses of the cycle keep it.
+        if (characters.isNotEmpty) {
+          final first = characters.first;
+          character = isUpperCase && first.length == 1
+              ? first.toUpperCase()
+              : first;
+        }
       case MacroAction():
       case MacroSequenceAction():
         break;
@@ -974,6 +983,7 @@ class LayeredKeyboardController extends ChangeNotifier {
 
     final isTextKey =
         effectiveAction is CharacterAction ||
+        effectiveAction is MultiTapAction ||
         effectiveAction is MacroAction ||
         effectiveAction is MacroSequenceAction;
     final keepStickyShift = _latchModifiers && preEmitShiftFromModifier;
@@ -1330,6 +1340,12 @@ class LayeredKeyboardController extends ChangeNotifier {
       character = isUpperCase && resolvedAction.value.length == 1
           ? resolvedAction.value.toUpperCase()
           : resolvedAction.value;
+    } else if (resolvedAction is MultiTapAction &&
+        resolvedAction.characters.isNotEmpty) {
+      final first = resolvedAction.characters.first;
+      character = isUpperCase && first.length == 1
+          ? first.toUpperCase()
+          : first;
     }
     final resolvedOverride = resolvedAction != key.action
         ? resolvedAction
@@ -1434,7 +1450,11 @@ class LayeredKeyboardController extends ChangeNotifier {
     }
     // Text goes out when the key is lifted, like the tap it is, so a press
     // cannot send it twice or make the host repeat it.
-    if (action is CharacterAction || action is MacroAction) return;
+    if (action is CharacterAction ||
+        action is MultiTapAction ||
+        action is MacroAction) {
+      return;
+    }
     final inputs = _deviceInputsFor(action);
     if (inputs == null || inputs.isEmpty) return;
     _holdDevice(key, _DeviceHold(inputs));
@@ -1601,6 +1621,10 @@ class LayeredKeyboardController extends ChangeNotifier {
     if (layout == null) return null;
     final text = switch (action) {
       CharacterAction(:final value) => _hostCharacter(value),
+      // A multi-tap key types its last character: a host cannot take a
+      // shown letter back when the key is pressed again.
+      MultiTapAction(:final characters) =>
+        characters.isEmpty ? null : _hostCharacter(characters.last),
       // A macro types what it says, as it does in a text field.
       MacroAction(:final value) => value,
       _ => null,
@@ -1746,6 +1770,11 @@ class LayeredKeyboardController extends ChangeNotifier {
         hasLayout
             ? 'the host layout cannot type "$value"'
             : 'characters need EmulatedKeyboardConfig.hostLayout',
+      MultiTapAction(:final characters) =>
+        hasLayout
+            ? 'the host layout cannot type '
+                  '"${characters.isEmpty ? '' : characters.last}"'
+            : 'characters need EmulatedKeyboardConfig.hostLayout',
       DismissKeyboardAction() => 'it has no device meaning',
       ClearAction() => 'it has no device meaning',
       OpenPanelAction() => 'it has no device meaning',
@@ -1805,6 +1834,9 @@ class LayeredKeyboardController extends ChangeNotifier {
               'EmulatedMouseConfig to EmulatedDevices.',
             );
           }
+        case MultiTapAction():
+          // Text, like a character key: it needs no device of its own.
+          break;
         default:
           break;
       }
