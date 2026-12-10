@@ -1,0 +1,219 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<
+    ({
+      LayeredKeyboardController keyboard,
+      ClipboardPanelController clipboard,
+      TextEditingController field,
+      List<LayeredKeyboardEvent> events,
+    })
+  >
+  pumpInput(WidgetTester tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    final clipboard = ClipboardPanelController();
+    final field = TextEditingController(text: 'hello');
+    final events = <LayeredKeyboardEvent>[];
+    keyboard.addKeyEventListener(events.add);
+    addTearDown(keyboard.dispose);
+    addTearDown(clipboard.dispose);
+    addTearDown(field.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LayeredKeyboardInput(
+          controller: keyboard,
+          clipboard: clipboard,
+          keyboardBuilder: (context, details) => LayeredKeyboard(
+            controller: details.controller,
+            theme: KeyboardThemes.gboardDark,
+            feedback: details.feedback,
+            panels: {
+              ...MenuPanel.panels(),
+              ...ClipboardPanel.panels(controller: clipboard),
+              ...TextEditingPanel.panels(),
+            },
+          ),
+          child: Scaffold(body: TextField(controller: field, autofocus: true)),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (
+      keyboard: keyboard,
+      clipboard: clipboard,
+      field: field,
+      events: events,
+    );
+  }
+
+  Future<void> openMenu(
+    WidgetTester tester,
+    LayeredKeyboardController keyboard,
+  ) async {
+    keyboard.openPanel(MenuPanel.defaultPanelId);
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuPanel), findsOneWidget);
+  }
+
+  /// Whether the menu item announced as [label] is enabled.
+  bool? itemEnabled(WidgetTester tester, String label) {
+    return tester
+        .widget<Semantics>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.button == true &&
+                widget.properties.label == label,
+          ),
+        )
+        .properties
+        .enabled;
+  }
+
+  /// Whether the menu item announced as [label] is selected.
+  bool? itemSelected(WidgetTester tester, String label) {
+    return tester
+        .widget<Semantics>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.button == true &&
+                widget.properties.label == label,
+          ),
+        )
+        .properties
+        .selected;
+  }
+
+  /// Scrolls the menu until [label] is built and visible.
+  Future<void> scrollToLabel(WidgetTester tester, String label) async {
+    final finder = find.text(label);
+    if (finder.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        finder,
+        120,
+        scrollable: find.descendant(
+          of: find.byType(MenuPanel),
+          matching: find.byType(Scrollable),
+        ),
+      );
+    } else {
+      await tester.ensureVisible(finder);
+    }
+    await tester.pumpAndSettle();
+  }
+
+  /// Taps the menu item announced as [label], scrolling it into view.
+  Future<void> tapItem(WidgetTester tester, String label) async {
+    await scrollToLabel(tester, label);
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == label,
+      ),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('items open their panels and placeholders are disabled', (
+    tester,
+  ) async {
+    final env = await pumpInput(tester);
+    await openMenu(tester, env.keyboard);
+
+    // Emoji opens over the menu; closing it returns to the menu.
+    await tapItem(tester, 'Emoji');
+    expect(find.byType(EmojiPanel), findsOneWidget);
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuPanel), findsOneWidget);
+
+    await tapItem(tester, 'Text editing');
+    expect(find.byType(TextEditingPanel), findsOneWidget);
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+
+    await tapItem(tester, 'Clipboard');
+    expect(find.byType(ClipboardPanel), findsOneWidget);
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuPanel), findsOneWidget);
+
+    // Not built yet: shown, but disabled.
+    for (final label in ['One-handed', 'Resize', 'Floating', 'Theme', 'Font']) {
+      await scrollToLabel(tester, label);
+      expect(itemEnabled(tester, label), isFalse, reason: label);
+    }
+
+    // Undo and Redo dispatch their actions.
+    env.events.clear();
+    await tapItem(tester, 'Undo');
+    expect(
+      env.events.any(
+        (event) => event.effectiveAction == const KeyboardAction.undo(),
+      ),
+      isTrue,
+    );
+    env.events.clear();
+    await tapItem(tester, 'Redo');
+    expect(
+      env.events.any(
+        (event) => event.effectiveAction == const KeyboardAction.redo(),
+      ),
+      isTrue,
+    );
+
+    // Private mode toggles from the menu and shows itself selected.
+    await scrollToLabel(tester, 'Private mode');
+    expect(itemEnabled(tester, 'Private mode'), isTrue);
+    expect(itemSelected(tester, 'Private mode'), isFalse);
+    await tapItem(tester, 'Private mode');
+    expect(env.keyboard.isPrivateModeOn, isTrue);
+    expect(itemSelected(tester, 'Private mode'), isTrue);
+    await tapItem(tester, 'Private mode');
+    expect(env.keyboard.isPrivateModeOn, isFalse);
+    expect(itemSelected(tester, 'Private mode'), isFalse);
+  });
+
+  testWidgets('the panel is not built in by default', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(keyboard.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Align(
+          alignment: Alignment.bottomCenter,
+          child: LayeredKeyboard(controller: keyboard),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    keyboard.openPanel(MenuPanel.defaultPanelId);
+    await tester.pumpAndSettle();
+    expect(find.byType(MenuPanel), findsNothing);
+  });
+}

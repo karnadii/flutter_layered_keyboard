@@ -1,0 +1,409 @@
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+
+import '../clipboard/clipboard_panel.dart';
+import '../emoji/emoji_panel.dart';
+import '../feedback/keyboard_feedback.dart';
+import '../icons/keyboard_icons.dart';
+import '../models/key_binding.dart';
+import '../models/keyboard_action.dart';
+import '../models/keyboard_panel.dart';
+import '../text_editing/text_editing_panel.dart';
+import '../widgets/key_motion.dart';
+import '../widgets/keyboard_bar.dart';
+import '../widgets/layered_keyboard_scope.dart';
+
+/// A menu of everything the keyboard can open or do, like the features
+/// menu of Gboard.
+///
+/// Register it yourself with [panels]; the keyboard does not add it:
+///
+/// ```dart
+/// // Keep the map out of `build`, with the panels it opens.
+/// final panels = {
+///   ...MenuPanel.panels(),
+///   ...ClipboardPanel.panels(controller: clipboard),
+///   ...TextEditingPanel.panels(),
+/// };
+///
+/// LayeredKeyboard(
+///   controller: controller,
+///   panels: panels,
+///   toolbar: KeyboardToolbar(
+///     items: [
+///       KeyboardToolbarItem(
+///         semanticLabel: 'Menu',
+///         icon: KeyboardIcons.apps,
+///         action: const KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+///       ),
+///     ],
+///   ),
+/// )
+/// ```
+///
+/// Emoji, Clipboard and Text editing open their panels, which a host
+/// registers the same way; opening one that is not registered does
+/// nothing. Undo and Redo dispatch their actions, and Private mode
+/// toggles the keyboard controller's switch. One-handed, Resize,
+/// Floating, Theme and Font have no keyboard behaviour yet, so their
+/// items are shown dimmed and disabled until they do.
+class MenuPanel extends StatelessWidget {
+  /// Creates a menu panel.
+  const MenuPanel({super.key, required this.panelContext});
+
+  /// Builds a ready-to-register panel map holding [MenuPanel].
+  static Map<String, KeyboardPanel> panels() {
+    return {
+      defaultPanelId: KeyboardPanel(
+        keepsToolbar: false,
+        semanticLabel: 'Menu',
+        builder: (context, panelContext) =>
+            MenuPanel(panelContext: panelContext),
+      ),
+    };
+  }
+
+  /// Default panel id for the menu panel.
+  static const String defaultPanelId = 'menu';
+
+  /// Context provided by `LayeredKeyboard`.
+  final KeyboardPanelContext panelContext;
+
+  void _performFeedback(BuildContext context) {
+    LayeredKeyboardScope.maybeOf(context)?.feedback.perform(
+      const KeyboardFeedbackEvent(
+        KeyboardFeedbackType.press,
+        key: KeyBinding(action: KeyboardAction.character('')),
+      ),
+    );
+  }
+
+  /// Dispatches [action] to the keyboard, as a key press would.
+  void _dispatch(BuildContext context, KeyboardAction action) {
+    _performFeedback(context);
+    panelContext.controller.tapKey(KeyBinding(action: action, label: ''));
+  }
+
+  /// Opens the panel [panelId] over this menu.
+  void _openPanel(BuildContext context, String panelId) {
+    _performFeedback(context);
+    panelContext.controller.openPanel(panelId);
+  }
+
+  /// Turns private mode on or off, unless the field asked for it.
+  void _togglePrivate(BuildContext context) {
+    final controller = panelContext.controller;
+    if (controller.isFieldPrivate) return;
+    _performFeedback(context);
+    controller.isPrivateModeOn = !controller.isPrivateModeOn;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final panel = panelContext;
+    final theme = panel.theme;
+    final scale = panel.scaleFactor;
+    final controller = panel.controller;
+
+    return ColoredBox(
+      color: theme.backgroundColor,
+      child: Column(
+        children: [
+          KeyboardPanelHeader(
+            backIcon: KeyboardIcons.close,
+            backSemanticLabel: 'Close menu',
+            onBack: panel.close,
+            title: 'Menu',
+          ),
+          Expanded(
+            child: ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) {
+                final isFieldPrivate = controller.isFieldPrivate;
+                final items = <_MenuItemData>[
+                  _MenuItemData(
+                    icon: KeyboardIcons.emojiEmotions,
+                    label: 'Emoji',
+                    hasSubmenu: true,
+                    onPressed: () =>
+                        _openPanel(context, EmojiPanel.defaultPanelId),
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.stayCurrentPortrait,
+                    label: 'One-handed',
+                  ),
+                  _MenuItemData(
+                    icon: KeyboardIcons.textFields,
+                    label: 'Text editing',
+                    hasSubmenu: true,
+                    onPressed: () =>
+                        _openPanel(context, TextEditingPanel.defaultPanelId),
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.cropFree,
+                    label: 'Resize',
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.pictureInPictureAlt,
+                    label: 'Floating',
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.palette,
+                    label: 'Theme',
+                  ),
+                  const _MenuItemData(
+                    icon: KeyboardIcons.fontDownload,
+                    label: 'Font',
+                  ),
+                  _MenuItemData(
+                    icon: KeyboardIcons.undo,
+                    label: 'Undo',
+                    onPressed: () =>
+                        _dispatch(context, const KeyboardAction.undo()),
+                  ),
+                  _MenuItemData(
+                    icon: KeyboardIcons.redo,
+                    label: 'Redo',
+                    onPressed: () =>
+                        _dispatch(context, const KeyboardAction.redo()),
+                  ),
+                  _MenuItemData(
+                    icon: KeyboardIcons.contentPaste,
+                    label: 'Clipboard',
+                    hasSubmenu: true,
+                    onPressed: () =>
+                        _openPanel(context, ClipboardPanel.defaultPanelId),
+                  ),
+                  _MenuItemData(
+                    icon: KeyboardIcons.privateMode,
+                    label: 'Private mode',
+                    isSelected: controller.isPrivate,
+                    isEnabled: !isFieldPrivate,
+                    onPressed: () => _togglePrivate(context),
+                  ),
+                ];
+                return GridView.builder(
+                  key: const ValueKey('menu-panel-grid'),
+                  primary: false,
+                  padding: EdgeInsets.all(12.0 * scale),
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    crossAxisSpacing: 10.0 * scale,
+                    mainAxisSpacing: 10.0 * scale,
+                    mainAxisExtent: 56.0 * scale,
+                  ),
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final item = items[index];
+                    return _MenuItem(
+                      key: ValueKey('menu-item-${item.label}'),
+                      icon: item.icon,
+                      label: item.label,
+                      hasSubmenu: item.hasSubmenu,
+                      isSelected: item.isSelected,
+                      isEnabled: item.isEnabled,
+                      onPressed: item.onPressed,
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// What one menu row shows and does. A null [onPressed] is a feature
+/// the keyboard does not have yet, shown dimmed and disabled.
+class _MenuItemData {
+  const _MenuItemData({
+    required this.icon,
+    required this.label,
+    this.hasSubmenu = false,
+    this.isSelected = false,
+    this.isEnabled = true,
+    this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool hasSubmenu;
+  final bool isSelected;
+  final bool isEnabled;
+  final VoidCallback? onPressed;
+}
+
+/// One row of the menu: a pill with an icon, a label, and a chevron
+/// when it opens a panel of its own. It answers a press and a mouse
+/// like a key.
+class _MenuItem extends StatefulWidget {
+  const _MenuItem({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.hasSubmenu = false,
+    this.isSelected = false,
+    this.isEnabled = true,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+  final bool hasSubmenu;
+  final bool isSelected;
+  final bool isEnabled;
+
+  @override
+  State<_MenuItem> createState() => _MenuItemState();
+}
+
+class _MenuItemState extends State<_MenuItem> {
+  static const KeyBinding _key = KeyBinding(action: KeyboardAction.noop());
+
+  bool _isPressed = false;
+  bool _isHovered = false;
+  bool _isFocused = false;
+  Timer? _releaseTimer;
+
+  bool get _isEnabled => widget.isEnabled && widget.onPressed != null;
+
+  void _press() {
+    if (!_isEnabled) return;
+    _releaseTimer?.cancel();
+    setState(() => _isPressed = true);
+    widget.onPressed!();
+  }
+
+  void _release() {
+    _releaseTimer?.cancel();
+    _releaseTimer = Timer(const Duration(milliseconds: 60), () {
+      if (mounted) setState(() => _isPressed = false);
+    });
+  }
+
+  void _setHovered(bool value) {
+    if (mounted && value != _isHovered) setState(() => _isHovered = value);
+  }
+
+  @override
+  void dispose() {
+    _releaseTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = LayeredKeyboardScope.of(context);
+    final theme = scope.theme;
+    final scale = scope.scaleFactor;
+    final isStill = MediaQuery.disableAnimationsOf(context);
+    final rest = theme.actionKeyColor ?? theme.keyColor;
+    final Color color;
+    if (_isPressed && _isEnabled) {
+      color = theme.keyPressedColor;
+    } else if (widget.isSelected) {
+      color =
+          theme.primaryKeyColor?.withValues(alpha: 0.18) ??
+          theme.keyPressedColor;
+    } else if (_isHovered && _isEnabled) {
+      color = Color.alphaBlend(theme.textColor.withValues(alpha: 0.08), rest);
+    } else {
+      color = rest;
+    }
+    final foreground = _isEnabled
+        ? theme.actionIconColor ?? theme.textColor
+        : theme.textColor.withValues(alpha: 0.4);
+
+    Widget item = KeyMotion(
+      definition: _key,
+      isEnabled: scope.enableKeyPressAnimation && !isStill,
+      isPressed: _isPressed,
+      slide: 0,
+      depth: 1.5 * scale,
+      builder: (context, _) => AnimatedContainer(
+        duration: _isPressed || isStill
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(28.0 * scale),
+          border: Border.all(
+            color: _isFocused
+                ? (theme.focus?.border ??
+                          BorderSide(color: theme.textColor, width: 2 * scale))
+                      .color
+                : const Color(0x00000000),
+            width: 2.0 * scale,
+          ),
+        ),
+        padding: EdgeInsets.symmetric(horizontal: 16.0 * scale),
+        child: Row(
+          children: [
+            Icon(widget.icon, size: 24.0 * scale, color: foreground),
+            SizedBox(width: 12.0 * scale),
+            Expanded(
+              child: Text(
+                widget.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 15.0 * scale,
+                  fontWeight: widget.isSelected ? FontWeight.w600 : null,
+                ),
+              ),
+            ),
+            if (widget.hasSubmenu)
+              Icon(
+                KeyboardIcons.chevronRight,
+                size: 20.0 * scale,
+                color: foreground,
+              ),
+          ],
+        ),
+      ),
+    );
+
+    item = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _press(),
+      onTapUp: (_) => _release(),
+      onTapCancel: _release,
+      child: item,
+    );
+
+    if (scope.enableFocusNavigation) {
+      item = FocusableActionDetector(
+        enabled: _isEnabled,
+        onShowFocusHighlight: (value) => setState(() => _isFocused = value),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => _press(),
+          ),
+        },
+        child: item,
+      );
+    }
+
+    return Semantics(
+      button: true,
+      enabled: _isEnabled,
+      selected: widget.isSelected,
+      label: widget.label,
+      excludeSemantics: true,
+      onTap: _isEnabled ? _press : null,
+      child: MouseRegion(
+        cursor: _isEnabled
+            ? SystemMouseCursors.click
+            : SystemMouseCursors.basic,
+        onEnter: (_) => _setHovered(true),
+        onExit: (_) => _setHovered(false),
+        child: item,
+      ),
+    );
+  }
+}

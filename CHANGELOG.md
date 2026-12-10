@@ -121,6 +121,9 @@
   tall side keys, line keys, a Select toggle that extends the
   selection with the arrows, select all, copy, paste, line start and
   end, and delete-word, registered with `TextEditingPanel.panels()`.
+- `MenuPanel` lists Emoji, Text editing, Clipboard, Undo, Redo and the
+  Private mode switch, with One-handed, Resize, Floating, Theme and
+  Font shown disabled until they exist.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
   switch, and `isPrivate` is that switch or the focused field's wish. A field
   wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its

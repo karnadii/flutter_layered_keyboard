@@ -82,6 +82,8 @@ and look at the new images before committing them.
   and writes that cut, copy and paste share.
 - `lib/src/text_editing/`: `TextEditingPanel`, the panel of cursor keys,
   selection, select all, copy, paste and delete-word.
+- `lib/src/menu/`: `MenuPanel`, the list of panels the keyboard can open
+  and actions it can do, some of them placeholders until they exist.
 - `lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
   the stores a host implements to keep small lists between runs, and the
   `@internal` `StoredListSync` that loads one list once and saves it after

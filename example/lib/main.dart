@@ -305,6 +305,7 @@ class _TypingTabState extends State<_TypingTab> {
   late final Map<String, KeyboardPanel> _clipboardPanels = {
     ...ClipboardPanel.panels(controller: _clipboardController),
     ...TextEditingPanel.panels(),
+    ...MenuPanel.panels(),
   };
   late final TextEditingControllerTarget _suggestionTarget =
       TextEditingControllerTarget(_textController);
@@ -479,6 +480,11 @@ class _TypingTabState extends State<_TypingTab> {
             semanticLabel: 'Text editing',
             icon: KeyboardIcons.textFields,
             action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
+          ),
+          const KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.apps,
+            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
           KeyboardToolbarItem(
             semanticLabel: 'Voice input',

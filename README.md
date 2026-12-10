@@ -1231,6 +1231,22 @@ fields, through a `TextInputHandler`, and as events for a host of its
 own. Extending a selection uses the focused field's own selection
 actions where it has one; elsewhere the same keys move the cursor.
 
+### Menu panel
+
+`MenuPanel` (id `MenuPanel.defaultPanelId`) lists what the keyboard
+can open, in two columns of pill rows like Gboard's features menu:
+Emoji, Text editing and Clipboard open their panels (register those
+the same way; opening one that is not registered does nothing), Undo
+and Redo dispatch their actions, and Private mode toggles the
+controller's switch. One-handed, Resize, Floating, Theme and Font
+have no behaviour yet, so they are shown dimmed and disabled.
+
+Register it with `panels: MenuPanel.panels()` alongside the panels it
+opens, and open it from a key or a toolbar item
+(`KeyboardAction.openPanel(MenuPanel.defaultPanelId)`, for example
+with `KeyboardIcons.apps`). Back from a panel it opened returns to
+the menu.
+
 ### Typing into a panel
 
 By default keys still type into the focused field while a panel is open. A

@@ -276,4 +276,40 @@ abstract final class KeyboardIcons {
     0xe66b,
     fontFamily: 'MaterialIcons',
   );
+
+  /// Apps glyph matching Material's `Icons.apps`: four squares, for a
+  /// menu of panels.
+  static const IconData apps = IconData(0xe08f, fontFamily: 'MaterialIcons');
+
+  /// Stay-current-portrait glyph matching Material's
+  /// `Icons.stay_current_portrait`: a phone outline, for one-handed use.
+  static const IconData stayCurrentPortrait = IconData(
+    0xe602,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Crop-free glyph matching Material's `Icons.crop_free`: corner
+  /// brackets, for resizing.
+  static const IconData cropFree = IconData(
+    0xe1a9,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Picture-in-picture glyph matching Material's
+  /// `Icons.picture_in_picture_alt`: a window in a window, for a
+  /// floating keyboard.
+  static const IconData pictureInPictureAlt = IconData(
+    0xe4c2,
+    fontFamily: 'MaterialIcons',
+  );
+
+  /// Palette glyph matching Material's `Icons.palette`, for themes.
+  static const IconData palette = IconData(0xe46b, fontFamily: 'MaterialIcons');
+
+  /// Font-download glyph matching Material's `Icons.font_download`: a
+  /// letter being fetched, for the keyboard's font.
+  static const IconData fontDownload = IconData(
+    0xe2a8,
+    fontFamily: 'MaterialIcons',
+  );
 }

@@ -77,6 +77,7 @@ class AppKeyboard extends StatelessWidget {
     ..._emojiPanels,
     ...ClipboardPanel.panels(controller: _clipboardController),
     ...TextEditingPanel.panels(),
+    ...MenuPanel.panels(),
   };
 
   /// The default keyboard, with a toolbar that switches to the device's own.
@@ -116,6 +117,11 @@ class AppKeyboard extends StatelessWidget {
             semanticLabel: 'Text editing',
             icon: KeyboardIcons.textFields,
             action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
+          ),
+          const KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.apps,
+            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
           // Desktops have no footer, so the switch goes above the keys there.
           if (switchToSystem != null && footer == null)
