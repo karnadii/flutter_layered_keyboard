@@ -77,7 +77,7 @@ export 'src/models/key_alternate.dart'
 export 'src/models/key_binding.dart';
 export 'src/models/key_hint_alignment.dart';
 export 'src/models/key_id.dart';
-export 'src/models/key_label_builder.dart';
+export 'src/models/key_label_builder.dart' hide leftRightLabel;
 export 'src/models/key_role.dart';
 export 'src/models/keyboard_action.dart';
 export 'src/models/keyboard_keymap.dart';

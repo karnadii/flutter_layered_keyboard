@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 /// Builds custom content for a key, such as a typeset formula or an image.
@@ -25,6 +26,49 @@ typedef KeyLabelBuilder = Widget Function(
   BuildContext context,
   KeyLabelInfo info,
 );
+
+/// Builds a label drawing [left] big in the left half of its surface
+/// and [right] small in the right half, such as a dial pad's `2` with
+/// `ABC` beside it.
+///
+/// Sizes follow [KeyLabelInfo.scaleFactor] and large text is clamped,
+/// so the pair fits the halves it is given. On popup surfaces only
+/// [left] is drawn, at the size a plain label would be.
+@internal
+KeyLabelBuilder leftRightLabel(String left, String right) {
+  return (context, info) {
+    final scale = info.scaleFactor;
+    final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2);
+    Text big(String text) => Text(
+      text,
+      maxLines: 1,
+      softWrap: false,
+      textAlign: TextAlign.center,
+      textScaler: scaler,
+      style: TextStyle(color: info.color, fontSize: 20 * scale, height: 1),
+    );
+    if (info.surface != KeyLabelSurface.key) return big(left);
+    return Row(
+      children: [
+        Expanded(child: big(left)),
+        Expanded(
+          child: Text(
+            right,
+            maxLines: 1,
+            softWrap: false,
+            textAlign: TextAlign.center,
+            textScaler: scaler,
+            style: TextStyle(
+              color: info.color,
+              fontSize: 11 * scale,
+              height: 1,
+            ),
+          ),
+        ),
+      ],
+    );
+  };
+}
 
 /// Where a [KeyLabelBuilder] is drawing.
 enum KeyLabelSurface {

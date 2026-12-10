@@ -243,17 +243,144 @@ void main() {
     });
   });
 
-  test('the date and time pad types a full timestamp', () {
-    final actions = DateTimeKeymap.defaultKeymap.layers['default']!.bindings;
-    final typed = {
-      for (final key in actions.values)
-        if (key.action case CharacterAction(:final value)) value,
+  group('the date and time pad', () {
+    final keymap = DateTimeKeymap.defaultKeymap;
+    final bindings = keymap.layers['default']!.bindings.values.toList();
+
+    Iterable<String> charactersOf(KeyboardAction action) => switch (action) {
+      CharacterAction(:final value) => [value],
+      HoldTapAction(:final tap, :final hold) => [
+        ...charactersOf(tap),
+        ...charactersOf(hold),
+      ],
+      _ => const <String>[],
     };
-    expect(typed, containsAll(['0', '9', '-', '/', ':']));
-    expect(
-      actions.values.map((key) => key.action),
-      contains(isA<SpaceAction>()),
-    );
+
+    KeyBinding bindingOf(String label) =>
+        bindings.singleWhere((key) => key.label == label);
+
+    test('types a full timestamp, slash by tap and colon by hold', () {
+      final typed = <String>{
+        for (final key in bindings) ...charactersOf(key.action),
+        for (final key in bindings)
+          for (final alternate in key.alternates)
+            ...charactersOf(alternate.action),
+      };
+      expect(typed, containsAll(['0', '9', '-', '/', ':', '.', ',']));
+
+      final slash = bindings.singleWhere((key) => key.action is HoldTapAction);
+      final holdTap = slash.action as HoldTapAction;
+      expect(holdTap.tap, const KeyboardAction.character('/'));
+      expect(holdTap.hold, const KeyboardAction.character(':'));
+      expect(
+        slash.alternates,
+        isEmpty,
+        reason: 'the colon is held, not an alternate',
+      );
+      expect(slash.labelBuilder, isNotNull);
+      expect(slash.semanticLabel, 'Slash, hold for colon');
+    });
+
+    test('the dot offers AM and PM with no hint shown', () {
+      final dot = bindingOf('.');
+      expect(dot.action, const KeyboardAction.character('.'));
+      expect(dot.hintLabel, '', reason: 'no corner hint, as Gboard shows');
+      expect(
+        [for (final alternate in dot.alternates) alternate.label],
+        ['AM', 'PM'],
+      );
+      expect(
+        [for (final alternate in dot.alternates) alternate.action],
+        [
+          const KeyboardAction.character('AM'),
+          const KeyboardAction.character('PM'),
+        ],
+      );
+      expect(bindingOf('-').hintLabel, '');
+      expect(
+        bindingOf('0').effectiveRole,
+        KeyRole.character,
+        reason: 'the separators sit in the digit tone, not the dark one',
+      );
+    });
+
+    test('every key is a stadium and Enter is no primary key', () {
+      final layout = keymap.layoutFor(keymap.layers['default']!.layoutId)!;
+      final slots = <KeySlot>[];
+      void walk(LayoutNode node) {
+        if (node is KeySlot) {
+          slots.add(node);
+        } else if (node is ColumnNode) {
+          for (final child in node.children) {
+            walk(child.node);
+          }
+        } else if (node is RowNode) {
+          for (final child in node.children) {
+            walk(child.node);
+          }
+        }
+      }
+
+      walk(layout.root);
+      expect(slots, hasLength(16));
+      for (final slot in slots) {
+        expect(slot.shape, const KeyShape.stadium(), reason: '${slot.id}');
+      }
+      expect(
+        bindings.singleWhere((key) => key.action is EnterAction).effectiveRole,
+        KeyRole.action,
+      );
+      expect(bindings.map((key) => key.action), contains(isA<SpaceAction>()));
+    });
+
+    testWidgets('tapping the slash key types / and holding it types :', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(keymap: keymap);
+      addTearDown(controller.dispose);
+      final events = <LayeredKeyboardEvent>[];
+      controller.addKeyEventListener(events.add);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => Align(
+            alignment: Alignment.bottomCenter,
+            child: SizedBox(
+              width: 390,
+              child: LayeredKeyboard(
+                controller: controller,
+                feedback: KeyboardFeedback.none,
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      List<KeyboardAction> tapped() => [
+        for (final event in events)
+          if (event.type == LayeredKeyboardEventType.keyTap)
+            event.effectiveAction,
+      ];
+
+      await tester.tap(find.text('/'));
+      await tester.pumpAndSettle();
+      expect(tapped(), contains(const KeyboardAction.character('/')));
+
+      events.clear();
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('/')),
+      );
+      await tester.pump(const Duration(milliseconds: 500));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(
+        tapped(),
+        contains(const KeyboardAction.character(':')),
+        reason: 'holding past the tapping term types the colon',
+      );
+      expect(tapped(), isNot(contains(const KeyboardAction.character('/'))));
+    });
   });
 
   for (final keymap in [EmailKeymap.defaultKeymap, UrlKeymap.defaultKeymap]) {

@@ -1,17 +1,23 @@
 import '../icons/keyboard_icons.dart';
+import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_id.dart';
+import '../models/key_label_builder.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
 
-/// A 4×4 digit pad for dates and times.
+/// A 4×4 digit pad for dates and times, drawn as Gboard draws it.
 ///
-/// The `-`, `/` and `:` separators have keys of their own, and Space goes
-/// between a date and a time. Long-pressing `-` offers `.` and `,`, and `:`
-/// offers AM and PM.
+/// The `/` key types a slash and, held, a colon — a hold-tap, not a
+/// long-press choice — and its face shows both, the slash big and the
+/// colon small beside it. The `.` key offers AM and PM on long press
+/// with no hint shown, as does `-` for `.` and `,`. Space goes between
+/// a date and a time. Every key is a stadium, and Enter is an action
+/// key rather than a primary one, so the right-hand column is one
+/// colour.
 abstract final class DateTimeKeymap {
   /// The date and time keymap.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
@@ -28,6 +34,8 @@ abstract final class DateTimeKeymap {
       const KeyBinding(
         action: KeyboardAction.character('-'),
         label: '-',
+        // No corner hint, as Gboard shows none on this pad.
+        hintLabel: '',
         alternates: [
           KeyAlternate(action: KeyboardAction.character('.'), label: '.'),
           KeyAlternate(action: KeyboardAction.character(','), label: ','),
@@ -54,22 +62,32 @@ abstract final class DateTimeKeymap {
       const KeyBinding.backspace(),
     ],
     [
-      const KeyBinding(
-        action: KeyboardAction.character('/'),
-        label: '/',
-        role: KeyRole.action,
-      ),
+      _slashColon,
       const KeyBinding(action: KeyboardAction.character('0'), label: '0'),
       const KeyBinding(
-        action: KeyboardAction.character(':'),
-        label: ':',
+        action: KeyboardAction.character('.'),
+        label: '.',
+        // AM and PM are offered on long press, with no hint shown.
+        hintLabel: '',
         alternates: [
           KeyAlternate(action: KeyboardAction.character('AM'), label: 'AM'),
           KeyAlternate(action: KeyboardAction.character('PM'), label: 'PM'),
         ],
-        role: KeyRole.action,
       ),
-      const KeyBinding.enter(),
+      _enter,
     ],
-  ]);
+  ]).withSlotShape(const KeyShape.stadium());
+
+  static final KeyBinding _slashColon = KeyBinding(
+    action: const KeyboardAction.holdTap(
+      tap: KeyboardAction.character('/'),
+      hold: KeyboardAction.character(':'),
+    ),
+    label: '/',
+    semanticLabel: 'Slash, hold for colon',
+    labelBuilder: leftRightLabel('/', ':'),
+  );
+
+  // An action key, not a primary one: Gboard colours the whole column.
+  static const KeyBinding _enter = KeyBinding.enter(role: KeyRole.action);
 }

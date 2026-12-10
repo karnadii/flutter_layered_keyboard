@@ -79,6 +79,11 @@
   left and its letters on the right, drawn by a label builder (the
   `+` beside `0` is also its held alternate); `PhoneKeymap.k2` to
   `k9` are no longer const, as each carries its builder.
+- `DateTimeKeymap` matches Gboard's date pad: the `/` key types a
+  slash on tap and a colon when held, a hold-tap rather than an
+  alternate, with both glyphs on its face; `.` offers AM and PM on
+  long press with no hint shown, as `-` does for `.` and `,`; every
+  key is a stadium and Enter is an action key, as on the phone pad.
 - `KeyboardFeedback.all` runs several feedbacks in order; one that throws does
   not stop the others and is reported through `FlutterError.reportError`.
 - `SystemSoundFeedback` plays the system's click on a press and on a repeat,
