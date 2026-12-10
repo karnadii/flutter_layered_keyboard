@@ -180,6 +180,13 @@ class _MenuPanelState extends State<MenuPanel> {
                         _openPanel(context, TextEditingPanel.defaultPanelId),
                   ),
                   _MenuItemData(
+                    icon: KeyboardIcons.privateMode,
+                    label: 'Private mode',
+                    isSelected: controller.isPrivate,
+                    isEnabled: !isFieldPrivate,
+                    onPressed: () => _togglePrivate(context),
+                  ),
+                  _MenuItemData(
                     icon: KeyboardIcons.undo,
                     label: 'Undo',
                     onPressed: () =>
@@ -190,13 +197,6 @@ class _MenuPanelState extends State<MenuPanel> {
                     label: 'Redo',
                     onPressed: () =>
                         _dispatch(context, const KeyboardAction.redo()),
-                  ),
-                  _MenuItemData(
-                    icon: KeyboardIcons.privateMode,
-                    label: 'Private mode',
-                    isSelected: controller.isPrivate,
-                    isEnabled: !isFieldPrivate,
-                    onPressed: () => _togglePrivate(context),
                   ),
                   const _MenuItemData(
                     icon: KeyboardIcons.stayCurrentPortrait,

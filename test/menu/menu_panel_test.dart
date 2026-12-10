@@ -132,6 +132,12 @@ void main() {
     final env = await pumpInput(tester);
     await openMenu(tester, env.keyboard);
 
+    // Undo and Redo share a row.
+    expect(
+      tester.getCenter(find.text('Undo')).dy,
+      closeTo(tester.getCenter(find.text('Redo')).dy, 1),
+    );
+
     // Emoji opens over the menu; closing it returns to the menu.
     await tapItem(tester, 'Emoji');
     expect(find.byType(EmojiPanel), findsOneWidget);
