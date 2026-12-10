@@ -206,6 +206,17 @@
 - **Growing for more rows.** When a layer or keymap with more or fewer rows
   comes up, the keyboard eases to its height. Keys keep their size and the lower
   rows their place, while the toolbar rises and uncovers the new rows.
+- **Footer.** `LayeredKeyboard.footer` is a strip below the keys, and
+  `KeyboardFooter.forPlatform` fills it as phones do: close on the left and
+  change keyboard on the right on Android, the other way round on iOS, and
+  nothing on desktops. The buttons sit beside the home indicator and stay while
+  a panel is open. `LayeredKeyboardInput` shows it by default, so its
+  device-keyboard button moves there from the toolbar on phones.
+- **Layers without hints.** `KeyboardLayer.showKeyHints` hides the hints of a
+  layer and turns off sliding down on its keys, while a long press still opens
+  their alternates. The symbol and number layers of `UsEnKeymap` use it. Their
+  key to the number pad is now as wide as a letter, with the digits in two rows;
+  a label can have line breaks.
 - **Key motion.** Keys sink when pressed and spring back, also after the
   shortest tap. Sliding down on a key draws its first alternate from the corner
   to the middle as far as the finger has moved, while the label drops and fades,

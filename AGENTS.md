@@ -54,7 +54,7 @@ and look at the new images before committing them.
   `engines/`.
 - `lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
-  layout, scope, toolbar and modifier bar. `keyboard_bar.dart` has the sizes and
+  layout, scope, toolbar, footer and modifier bar. `keyboard_bar.dart` has the sizes and
   the button that the toolbar, suggestion strip and panel headers share.
 - `lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
   `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver,

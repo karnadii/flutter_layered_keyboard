@@ -472,6 +472,10 @@ by default and turns it off. Backspace, spacebar, hold-tap and momentary layer
 keys keep their own gestures. With Shift on, a single-character alternate is
 uppercased, as in the popup.
 
+`KeyboardLayer.showKeyHints` hides the corner hints of a whole layer, as the
+symbol layers of `UsEnKeymap` do. A long press still opens the alternates there,
+but a slide types nothing else, since no hint says what it would be.
+
 ## Motion
 
 Keys sink when pressed and spring back, also after a tap too short to see them
@@ -877,6 +881,32 @@ tall, and the buttons of a panel's header are in the same place, so one takes
 the place of another without a jump. The header adds the gap below its buttons
 that the keys would have. Buttons have the same gap to the keys as to the edge
 above them, and the outer ones line up with the outer keys.
+
+## Footer
+
+Phones have a strip below the keys to close the keyboard and to change to
+another one. `KeyboardFooter` is that strip, and `forPlatform` places its
+buttons as the platform does:
+
+| Platform | Left | Right |
+| --- | --- | --- |
+| Android | close | change keyboard |
+| iOS | change keyboard | close |
+| Desktop | no footer | no footer |
+
+```dart
+LayeredKeyboard(
+  controller: keyboard,
+  footer: KeyboardFooter.forPlatform(
+    defaultTargetPlatform,
+    onSwitchKeyboard: useDeviceKeyboard,
+  ),
+)
+```
+
+`LayeredKeyboardInput` shows it on its default keyboard. Elsewhere, hide your
+keyboard when `KeyboardAction.dismiss()` arrives in `onKeyEvent`. For other
+buttons, give `KeyboardFooter` your own `leading` and `trailing` items.
 
 ## Suggestions
 

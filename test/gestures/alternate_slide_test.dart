@@ -345,6 +345,42 @@ void main() {
     );
   });
 
+  testWidgets('a layer without hints keeps alternates to the long press', (
+    tester,
+  ) async {
+    final key = charKey();
+    final harness = await pumpKeyboard(
+      tester,
+      key: const KeyBinding(action: KeyboardAction.noop(), label: 'x'),
+      extraLayers: {
+        'plain': KeyboardLayer.rows('plain', showKeyHints: false, [
+          [key],
+        ]),
+      },
+    );
+    harness.controller.switchLayer('plain');
+    await tester.pumpAndSettle();
+    expect(find.text('é'), findsNothing);
+
+    final slide = await pressAndSlide(tester);
+    await slide.up();
+    await tester.pumpAndSettle();
+    expect(harness.events.where((event) => event.alternate != null), isEmpty);
+
+    final hold = await tester.startGesture(
+      tester.getCenter(find.byType(LayeredKeyboardKey)),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(find.text('é'), findsOneWidget);
+    await hold.up();
+    await tester.pumpAndSettle();
+    expect(
+      harness.events.where((event) => event.alternate != null),
+      isNotEmpty,
+    );
+  });
+
   testWidgets('a key without alternates has nothing to slide to', (
     tester,
   ) async {

@@ -58,6 +58,7 @@ class KeyGestureHandler extends StatefulWidget {
     this.isPressedOverride,
     this.keycapMargin = EdgeInsets.zero,
     this.anchorRect,
+    this.canSlideToAlternate = true,
   });
 
   /// The key definition describing action, label, and alternates.
@@ -95,6 +96,9 @@ class KeyGestureHandler extends StatefulWidget {
   /// Null anchors to the keycap inset by [keycapMargin]. A shaped key passes
   /// the bounds of its outline, so a popup does not float over empty space.
   final Rect? anchorRect;
+
+  /// Whether sliding down may type the first alternate.
+  final bool canSlideToAlternate;
 
   @override
   State<KeyGestureHandler> createState() => _KeyGestureHandlerState();
@@ -236,7 +240,8 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   bool get enableSpacebarTrackpad => _scope?.enableSpacebarTrackpad ?? true;
 
   @override
-  bool get enableAlternateSlide => _scope?.enableAlternateSlide ?? true;
+  bool get enableAlternateSlide =>
+      widget.canSlideToAlternate && (_scope?.enableAlternateSlide ?? true);
 
   @override
   KeyboardFeedback get feedback => _scope?.feedback ?? KeyboardFeedback.none;
