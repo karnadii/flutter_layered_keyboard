@@ -81,12 +81,21 @@ Planned for the version after 0.4.0:
 - **Voice input.** A panel or toolbar state for listening, with the level of the
   microphone, partial text as it is heard, pause, retry and clear errors.
 
+- **Haptics and sound.** Keys, encoders and stepped controls vibrate already.
+  Next are the gaps (suggestions, touchpad gestures, fast turns, gamepad
+  rumble), key sounds from the system, and then custom sounds and richer
+  haptics in companion packages. Plan: [doc/design/feedback.md](doc/design/feedback.md).
+- **Letters on a phone keypad.** Multi-tap, as on an old Nokia: 2 pressed twice
+  types `b`. It is a keymap and a step of the composer for text fields, and the
+  dial pad for phone numbers stays. Plan:
+  [doc/design/keypad_input.md](doc/design/keypad_input.md).
+
 ## Wanted
 
 - A pure Dart HID package and transports (Bluetooth, USB gadget, network
   bridge) that send device output to a real computer as HID reports.
 - Autocorrect with undo, and a built-in source of suggestions.
-- Key press sounds and background images.
+- Background images.
 - Host keyboard layouts other than US QWERTY, with AltGr and dead keys.
 - Later: GIF and sticker panels.
 
@@ -115,8 +124,11 @@ relative estimates.
 |                 | Clipboard panel with cut, copy and paste           | M      | Clipboard prompts on iOS and Android   | panels, private mode       |
 |                 | Compact one-handed mode                            | M      | Popups and sensors at the new edges    | layout resolver            |
 |                 | Voice input interface and UI                       | M      | Permissions, platform gaps             | text target, composing     |
-| **0.6+**        | Background image                                   | S      | Contrast, blur cost                    |                            |
-|                 | Key sounds companion package                       | S–M    | Latency, sample licences               |                            |
+|                 | Feedback gaps, event object and system click       | M      | Feel differs between phones            | a few real phones          |
+|                 | Multi-tap keypad                                   | M      | Composing in every kind of field       | composer                   |
+| **0.6+**        | Haptics companion package with gamepad rumble      | M      | Motors and platforms differ            | feedback event object      |
+|                 | Background image                                   | S      | Contrast, blur cost                    |                            |
+|                 | Key sounds companion package                       | M      | Latency, sample licences               | feedback event object      |
 |                 | Voice input companion package                      | M      | Permissions, platform gaps             | text target, composing     |
 |                 | Autocorrect policy with undo                       | M      | Bad corrections are worse than none    | composer, strip            |
 | **Later**       | HID package (pure Dart, sibling package)           | L      | Descriptors on real OS HID stacks      | device emulation           |
@@ -125,6 +137,7 @@ relative estimates.
 |                 | Network bridge and reference receiver              | L      | Security, virtual gamepads per OS      | HID package                |
 |                 | BLE-to-USB-HID dongle firmware (for iOS)           | M      | Hardware support burden                | HID package                |
 |                 | Precision Touchpad descriptors, rumble (PID)       | M each | OS acceptance                          | HID package, a transport   |
+|                 | Predictive keypad                                  | L      | Word lists for each language           | multi-tap, correction engine |
 |                 | A correction engine and dictionaries               | XL     | Quality, size, licences, each language | autocorrect                |
 |                 | GIF and sticker panels (host supplies the service) | M      | Third-party terms                      | panels                     |
 | **Deferred**    | Glide typing                                       | XL     | Needs a decoder                        | engine                     |
@@ -177,6 +190,7 @@ hints.
 `TextTarget`, `InputComposer` and `WordComposer` are in 0.2.0. Still to come:
 
 - Dead keys, transliteration and CJK input, as a word stage.
+- Multi-tap, as a stage that also works in passwords.
 - A real autocorrect policy with undo.
 
 ## Suggestions and autocorrect
@@ -202,22 +216,19 @@ searching shows the letter keys and the panel at the same time. Still to come:
 - GIF and sticker panels, and the clipboard panel above. Media goes out through an
   `insertContent` callback the host handles.
 
-## Sounds
+## Haptics and sound
 
-The core has the interface already:
+`KeyboardFeedback` hears every interaction and haptics are its default. The
+plan, with a table of what each control should do and what each platform can
+answer, is in [doc/design/feedback.md](doc/design/feedback.md). In short:
 
-```dart
-abstract interface class KeyboardFeedback {
-  void perform(KeyboardFeedbackType type, {KeyBinding? key});
-}
-```
-
-- The default is haptic only. A host adds `SystemSound` clicks by implementing
-  the interface. How audible they are on each platform still needs checking.
-- A companion package plays samples with low latency. Mechanical styles need
-  several variants per key and a little random pitch, or they sound robotic.
-- Ship only samples recorded for the project or released as CC0. Let users load
-  community packs, but do not bundle them.
+- Encoders, wheels and steps tick on every detent, with a limit for fast turns.
+  Touchpads answer clicks, gestures and scroll steps. Pointer motion is silent.
+- A gamepad's own rumble is kept apart from the feedback for the thumb.
+- Android and iOS get everything, the web vibrates in Chromium on Android, and
+  desktops only have sound.
+- System effects stay in the core. Samples and patterns need plugins, so they go
+  to companion packages.
 
 ## Voice
 
@@ -257,6 +268,7 @@ tested.
 | Need              | Candidate                                                                  |
 | ----------------- | -------------------------------------------------------------------------- |
 | Low-latency sound | `flutter_soloud` (MIT)                                                     |
+| Rich haptics      | `gaimon`, `vibration`; licences and feel still to be checked               |
 | Voice             | `speech_to_text` (BSD-3)                                                   |
 | Offline voice     | `whisper_cpp_flutter_plus` (MIT), `flutter_whisper_kit` (MIT), both young  |
 | GIFs              | Host-supplied provider with its own key                                    |
