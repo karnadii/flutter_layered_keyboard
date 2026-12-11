@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fields_example.dart';
 import 'gamepad_example.dart';
+import 'hhkb_example.dart';
 import 'host_typing_example.dart';
 import 'in_memory_suggestion_provider.dart';
 import 'keypad_example.dart';
@@ -157,6 +158,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       label: 'Pointing stick',
       icon: Icons.gps_fixed,
       builder: (_) => const PointingStickExample(),
+    ),
+    _ShowcasePage(
+      label: 'HHKB',
+      icon: Icons.keyboard,
+      builder: (_) => const HhkbExample(),
     ),
     _ShowcasePage(
       label: 'Knob and Slider',

@@ -2319,7 +2319,8 @@ autocorrect and more panels.
 shows ordinary fields, typing with your own wiring, ZMK-style layers and a teaching keymap for them, a math keyboard with a
 functions panel, D-pad navigation, a phone keypad, and the emulated devices
 with their sensors: a ThinkPad-style touchpad and pointing stick, knobs and
-sliders, a radial menu and a gamepad.
+sliders, a radial menu, a gamepad, and an HHKB-style board with its Fn
+layer, stick and mouse buttons (wide screens only).
 
 ## License
 
