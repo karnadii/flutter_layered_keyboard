@@ -265,6 +265,12 @@ its options on selection gets the check right without extra plumbing.
 - **Dead keys, transliteration, CJK:** a word stage in the composer
   (ROADMAP "Text input"), not alternates. Accents in 0.6 are
   long-press variants, which covers the first languages above.
+  Korean landed after the 0.6 set as the IME test case: its jamo
+  keymap composes into syllables in a Hangul stage of the composer
+  (Unicode composition rules, no dictionary), running with the
+  default word composer and replaced with it. Dictionary-driven
+  input (pinyin-to-hanzi, kana-to-kanji) remains a host word stage
+  or companion package.
 - **Per-language suggestions/autocorrect:** the strip already takes a
   host `SuggestionProvider`; language-aware engines are companions
   (ROADMAP "Suggestions and autocorrect").
@@ -294,7 +300,10 @@ its options on selection gets the check right without extra plumbing.
    `;,` belongs, not architecture.
 2. **Arabic rows.** The exact Mashriqi order (and whether ة/ى sit
    where I place them) needs the same review; digits stay Western on
-   the symbols layer in 0.6.
+   the symbols layer in 0.6. (Rows later verified against AOSP,
+   FlorisBoard and WMKeyboard, which agree; the Western digits and
+   the top row's digit hints were the remaining divergences — hints
+   removed, digits still shared with the US symbols layer.)
 3. **`textKeymap` on the model vs a resolver-side map.** Model-carried
    is proposed (one registry entry is the whole language). If that
    coupling is unwanted, the fallback is a `Map<String,

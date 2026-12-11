@@ -171,9 +171,16 @@ control for the whole app.
 A language is a `KeyboardLanguage`: an id, a name (and its native name), a
 direction, an alphabet, accented variants by letter, and its letters
 keymap. The package ships US English, Indonesian, Spanish, French
-(AZERTY), German (QWERTZ), Portuguese and Arabic in a
+(AZERTY), German (QWERTZ), Portuguese, Arabic and Korean in a
 `KeyboardLanguageRegistry` you start from and can add to — `register`
-replaces by id, so your own layout can override a built-in:
+replaces by id, so your own layout can override a built-in, and a
+language you register there is how other languages (and regional
+variants) are offered: the built-ins are the reviewed defaults, not
+the catalogue. Korean types Hangul jamo, which the input pipeline
+composes into syllables in the composing range — no dictionary
+needed. That composition runs with the default word composer;
+plugging in your own `WordComposer` replaces it, as it replaces the
+word stage it sits in front of:
 
 ```dart
 final languages = KeyboardLanguageRegistry();
@@ -201,7 +208,9 @@ the other panels and a long press of the spacebar opens it: tapping a
 language reports it to your callback and closes, and keeping the
 selected id (and saving it) is yours to wire. Layouts stay physical
 for every language, Arabic included — its keymap is authored in
-visual order.
+visual order. A language's `direction` is for your field, not the
+keys: pass it as the field's `textDirection` (Arabic puts the text
+and cursor at the right) and the keyboard follows the selection.
 
 The keyboard's own words follow the same selection. Pass the
 language's `strings` as the keyboard's `strings` (or an options'

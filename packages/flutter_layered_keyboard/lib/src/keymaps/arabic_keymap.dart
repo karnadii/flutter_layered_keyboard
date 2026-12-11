@@ -27,6 +27,9 @@ abstract final class ArabicKeymap {
     homeRow: 'شسيبلاتنمكط',
     bottomRow: 'ذءؤرىةوزظد',
     accents: accents,
+    // No Western digit alternates or hints on the top row: AOSP,
+    // FlorisBoard and WMKeyboard Arabic carry none there.
+    topDigitHints: false,
   );
 
   /// The Arabic letters keymap.

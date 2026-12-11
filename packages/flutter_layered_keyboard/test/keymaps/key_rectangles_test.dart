@@ -20,6 +20,7 @@ final _keymaps = <String, KeyboardKeymap>{
   'german': GermanKeymap.defaultKeymap,
   'portuguese': PortugueseKeymap.defaultKeymap,
   'arabic': ArabicKeymap.defaultKeymap,
+  'korean': KoreanKeymap.defaultKeymap,
   'email': EmailKeymap.defaultKeymap,
   'url': UrlKeymap.defaultKeymap,
   'password': PasswordKeymap.defaultKeymap,

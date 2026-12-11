@@ -66,6 +66,12 @@ repository.
   number-row setting (the password keymap already had one). Pass it to a
   `DefaultKeymapResolver` slot, such as `text:`, to use it for ordinary
   fields. The digit keys are the symbols layer's own top row.
+- Korean is a built-in language: Hangul jamo in the standard two-set
+  positions (Shift doubles them), composed into syllables by a new
+  Hangul stage in the input pipeline — algorithmic, with no
+  dictionary, and replaced along with the word stage when a host
+  plugs in its own `WordComposer`. Arabic's top row no longer carries
+  Western digit alternates or hints.
 - Arabic's letter rows now follow the standard layout (as in AOSP,
   FlorisBoard and WMKeyboard): the home row ends on `ط` (it was
   missing), the top row no longer carries `د`, and the bottom row runs

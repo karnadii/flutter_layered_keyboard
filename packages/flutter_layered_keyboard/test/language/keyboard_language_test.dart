@@ -42,7 +42,7 @@ List<String?> alternatesOf(KeyboardKeymap keymap, String char) {
 
 void main() {
   group('KeyboardLanguages.builtIns', () {
-    test('the six 0.6 languages follow US English, with keymaps', () {
+    test('the built-in languages follow US English, with keymaps', () {
       expect(KeyboardLanguages.builtIns.map((language) => language.id), [
         'en',
         'id',
@@ -51,6 +51,7 @@ void main() {
         'de',
         'pt',
         'ar',
+        'ko',
       ]);
       for (final language in KeyboardLanguages.builtIns) {
         expect(
@@ -74,7 +75,12 @@ void main() {
           reason: language.id,
         );
       }
-      expect(KeyboardLanguages.builtIns.last.nativeName, 'العربية');
+      expect(
+        KeyboardLanguages.builtIns
+            .firstWhere((language) => language.id == 'ar')
+            .nativeName,
+        'العربية',
+      );
     });
   });
 
@@ -96,7 +102,7 @@ void main() {
       const klingon = KeyboardLanguage(id: 'tlh', name: 'Klingon');
       registry.register(klingon);
       expect(registry.languages.last, klingon);
-      expect(registry.languages, hasLength(8));
+      expect(registry.languages, hasLength(9));
     });
   });
 
@@ -135,6 +141,20 @@ void main() {
       expect(alternatesOf(PortugueseKeymap.defaultKeymap, 'o'), contains('õ'));
     });
 
+    test('Korean lays jamo out in two-set positions, doubled on Shift', () {
+      final keymap = KoreanKeymap.defaultKeymap;
+      expect(labelAt(keymap, 'auto:0:0'), 'ㅂ');
+      // Leading gap, then ㅁ: the home row starts at the second slot.
+      expect(labelAt(keymap, 'auto:1:1'), 'ㅁ');
+      expect(typesChar(keymap, 'ㅎ'), isTrue);
+      final shifted =
+          keymap.layers['default']!.bindings[const KeyId('auto:0:0')]!
+              .resolveTapAction(isShifted: true);
+      expect(shifted, const KeyboardAction.character('ㅃ'));
+      // The vowel keys double too, and the top row keeps digit hints.
+      expect(alternatesOf(keymap, 'ㅂ'), contains('1'));
+    });
+
     test('Indonesian keeps QWERTY positions with loanword accents', () {
       final keymap = IndonesianKeymap.defaultKeymap;
       expect(labelAt(keymap, 'auto:0:0'), 'q');
@@ -154,6 +174,8 @@ void main() {
       expect(typesChar(keymap, 'ة'), isTrue);
       expect(alternatesOf(keymap, 'ا'), containsAll(['أ', 'إ', 'آ']));
       expect(alternatesOf(keymap, 'ي'), containsAll(['ئ', 'ى']));
+      // No Western digit alternates (or corner hints) on the top row.
+      expect(alternatesOf(keymap, 'ض'), isEmpty);
       // The symbols layer is the US English one.
       expect(
         keymap.layers['symbols'],
@@ -328,6 +350,8 @@ void main() {
       expect(field('id', (s) => s.clipboard), 'Papan klip');
       expect(field('ar', (s) => s.clipboard), 'الحافظة');
       expect(field('ar', (s) => s.languages), 'اللغات');
+      expect(field('ko', (s) => s.clipboard), '클립보드');
+      expect(field('ko', (s) => s.languages), '언어');
     });
 
     testWidgets('panels speak the strings the keyboard was given', (

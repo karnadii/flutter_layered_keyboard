@@ -10,13 +10,14 @@ import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'composer_rules.dart';
+import 'hangul_stage.dart';
 import 'macro_expansion.dart';
 import 'multi_tap_stage.dart';
 import 'word_composer.dart';
 
 /// The input composer pipeline between a keyboard and a [TextTarget].
 ///
-/// One key event runs through five stages:
+/// One key event runs through six stages:
 ///
 /// 1. **Macro expansion**: a [MacroSequenceAction] becomes its steps, so the
 ///    rest of the pipeline sees one action at a time.
@@ -24,12 +25,16 @@ import 'word_composer.dart';
 ///    through its list while the same key is pressed again within
 ///    [multiTapTimeout]. A letter held there settles first when any other
 ///    key comes, and the settled letter continues at the word stage, once.
-/// 3. **Word**: a [WordComposer] owns the word being typed. The default one
+/// 3. **Hangul**: Hangul jamo compose into syllables in the composing
+///    range, by the Unicode syllable rules, with no dictionary to
+///    load. This stage runs only while the default word composer is
+///    in charge; plugging in a [WordComposer] replaces it too.
+/// 4. **Word**: a [WordComposer] owns the word being typed. The default one
 ///    extends an active composing range by typing and shortens it by
 ///    Backspace; a host can plug in a dictionary, an input method or an
 ///    autocorrect policy instead.
-/// 4. **Punctuation**: two spaces after a word become a period and a space.
-/// 5. **Auto-capitalization**: [shiftFor] says whether Shift should be on.
+/// 5. **Punctuation**: two spaces after a word become a period and a space.
+/// 6. **Auto-capitalization**: [shiftFor] says whether Shift should be on.
 ///
 /// The composer edits through [TextTarget], so a field's formatters and
 /// callbacks run, and it batches its edits so the field hears once per key.
@@ -54,8 +59,10 @@ import 'word_composer.dart';
 /// }
 /// ```
 ///
-/// Dead keys, transliteration and CJK input are not implemented; they fit in
-/// a [WordComposer] when they come.
+/// Dead keys, transliteration and dictionary-based CJK input
+/// (pinyin-to-hanzi, kana-to-kanji) are not implemented; they fit in a
+/// [WordComposer] when they come. Hangul composition needs no
+/// dictionary and is built in, as stage 3 above.
 class InputComposer {
   /// Creates a composer.
   ///
@@ -73,6 +80,7 @@ class InputComposer {
     DateTime Function()? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _wordComposer = wordComposer ?? const _ComposingWordComposer(),
+       _useHangulStage = wordComposer == null,
        _clock = clock ?? DateTime.now;
 
   /// How long a letter of a multi-tap key stays open for the same key again.
@@ -94,7 +102,10 @@ class InputComposer {
   final int tabSize;
 
   final WordComposer _wordComposer;
+  final bool _useHangulStage;
   final DateTime Function() _clock;
+
+  final HangulStage _hangulStage = HangulStage();
 
   late final MultiTapStage _multiTapStage = MultiTapStage(
     timeout: multiTapTimeout,
@@ -184,6 +195,7 @@ class InputComposer {
     _resetPunctuation();
     _multiTapStage.reset();
     _wordComposer.reset();
+    _hangulStage.reset();
   }
 
   /// Hears what a letter that settled by [multiTapTimeout] changed.
@@ -251,6 +263,12 @@ class InputComposer {
     if (isCursorMovementAction(action) || action is SelectAllAction) {
       _resetPunctuation();
       _wordComposer.reset();
+      _hangulStage.reset();
+      return;
+    }
+    if (_useHangulStage &&
+        allowsWordWork(target.hints) &&
+        _hangulStage.handle(event, target)) {
       return;
     }
     if (allowsWordWork(target.hints) && _wordComposer.handle(event, target)) {
@@ -599,12 +617,14 @@ class InputComposer {
         _resetPunctuation();
         _multiTapStage.reset();
         _wordComposer.reset();
+        _hangulStage.reset();
       },
       onDone: () {
         if (!identical(_watchedTarget, target)) return;
         _resetPunctuation();
         _multiTapStage.reset();
         _wordComposer.reset();
+        _hangulStage.reset();
         _watchedTarget = null;
         _watch = null;
       },
@@ -621,6 +641,7 @@ class InputComposer {
     _resetPunctuation();
     _multiTapStage.reset();
     _wordComposer.reset();
+    _hangulStage.reset();
   }
 }
 

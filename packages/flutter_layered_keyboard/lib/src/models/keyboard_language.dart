@@ -4,6 +4,7 @@ import '../keymaps/arabic_keymap.dart';
 import '../keymaps/french_keymap.dart';
 import '../keymaps/german_keymap.dart';
 import '../keymaps/indonesian_keymap.dart';
+import '../keymaps/korean_keymap.dart';
 import '../keymaps/portuguese_keymap.dart';
 import '../keymaps/spanish_keymap.dart';
 import '../keymaps/us_en_keymap.dart';
@@ -576,8 +577,77 @@ const KeyboardStrings _arabicStrings = KeyboardStrings(
   hideKeyboard: 'إخفاء اللوحة',
 );
 
+const KeyboardStrings _koreanStrings = KeyboardStrings(
+  search: '검색',
+  searchEmoji: '이모지 검색',
+  clearSearch: '검색 지우기',
+  clipboard: '클립보드',
+  editClipboard: '클립보드 편집',
+  closeClipboardPanel: '클립보드 패널 닫기',
+  addToClipboard: '클립보드에 추가',
+  addFromClipboard: '클립보드에서 추가',
+  add: '추가',
+  cancel: '취소',
+  save: '저장',
+  saveClipboardEntry: '클립보드 항목 저장',
+  turnOn: '켜기',
+  turnOnClipboard: '클립보드 켜기',
+  turnClipboardOn: '클립보드 켜기',
+  turnClipboardOff: '클립보드 끄기',
+  deleteSelectedItems: '선택한 항목 삭제',
+  pinSelectedItems: '선택한 항목 고정',
+  unpinSelectedItems: '선택한 항목 고정 해제',
+  pin: '고정',
+  unpin: '고정 해제',
+  delete: '삭제',
+  pinned: '고정됨',
+  recent: '최근 항목',
+  selectItems: '항목 선택',
+  selected: '선택됨',
+  closeSelection: '선택 닫기',
+  privateCopiesNotKept: '비공개 모드: 복사본이 여기에 저장되지 않음',
+  clipboardKeepsForHour: '이 키보드로 복사한 내용을 한 시간 동안 보관합니다',
+  noCopiedTextYet: '아직 복사한 텍스트가 없음',
+  panel: '패널',
+  field: '입력란',
+  emoji: '이모지',
+  emoticons: '이모티콘',
+  returnToLetters: '문자로 돌아가기',
+  backspace: '백스페이스',
+  menu: '메뉴',
+  textEditing: '텍스트 편집',
+  privateMode: '비공개 모드',
+  undo: '실행 취소',
+  redo: '다시 실행',
+  oneHanded: '한손 모드',
+  resize: '크기 조정',
+  floating: '플로팅',
+  appearance: '모양',
+  closeMenu: '메뉴 닫기',
+  page: '페이지',
+  themes: '테마',
+  icons: '아이콘',
+  fonts: '글꼴',
+  closeAppearance: '모양 닫기',
+  languages: '언어',
+  back: '뒤로',
+  moveCursorLeft: '커서를 왼쪽으로 이동',
+  moveCursorRight: '커서를 오른쪽으로 이동',
+  moveCursorUp: '커서를 위로 이동',
+  moveCursorDown: '커서를 아래로 이동',
+  select: '선택',
+  selectAll: '모두 선택',
+  copy: '복사',
+  paste: '붙여넣기',
+  moveToStartOfLine: '줄 시작점으로 이동',
+  moveToEndOfLine: '줄 끝으로 이동',
+  deletePreviousWord: '이전 단어 삭제',
+  useDeviceKeyboard: '기기 키보드 사용',
+  hideKeyboard: '키보드 숨기기',
+);
+
 /// The languages the package ships, in picker order: US English first,
-/// then the languages of the 0.6 set.
+/// then the other shipped languages.
 abstract final class KeyboardLanguages {
   /// Every built-in language.
   static final List<KeyboardLanguage> builtIns = [
@@ -652,6 +722,17 @@ abstract final class KeyboardLanguages {
       accents: ArabicKeymap.accents,
       textKeymap: ArabicKeymap.defaultKeymap,
       strings: _arabicStrings,
+    ),
+    KeyboardLanguage(
+      id: 'ko',
+      name: 'Korean',
+      nativeName: '한국어',
+      // The compatibility jamo the Korean keymap types; syllables
+      // are composed by the input composer's Hangul stage.
+      alphabet: 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅢㅣ',
+      accents: KoreanKeymap.accents,
+      textKeymap: KoreanKeymap.defaultKeymap,
+      strings: _koreanStrings,
     ),
   ];
 }
