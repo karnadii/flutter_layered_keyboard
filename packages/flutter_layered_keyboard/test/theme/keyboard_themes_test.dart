@@ -118,6 +118,48 @@ void main() {
       expect(theme.effectiveActionKeyActiveColor, const Color(0xFFBBBBBB));
     });
   });
+  group('iOS and Windows presets', () {
+    const themes = <String, KeyboardTheme>{
+      'iosLight': KeyboardThemes.iosLight,
+      'iosDark': KeyboardThemes.iosDark,
+      'windowsLight': KeyboardThemes.windowsLight,
+      'windowsDark': KeyboardThemes.windowsDark,
+    };
+
+    for (final entry in themes.entries) {
+      test('${entry.key} sets hover, focus and popup highlight text', () {
+        final theme = entry.value;
+
+        expect(theme.hoverColor, isNotNull, reason: '${entry.key} hover');
+        expect(
+          theme.hoverColor,
+          isNot(theme.keyColor),
+          reason: '${entry.key} hover differs from the resting key',
+        );
+        expect(theme.focus, isNotNull, reason: '${entry.key} focus');
+        expect(theme.focus?.scale, 1.05);
+        expect(theme.focus?.border?.width, 2);
+        expect(
+          theme.focus?.border?.color,
+          theme.primaryKeyColor,
+          reason: '${entry.key} focus border is the primary color',
+        );
+        expect(
+          theme.popup?.highlightTextColor,
+          isNotNull,
+          reason: '${entry.key} popup highlight text',
+        );
+      });
+    }
+
+    test('windowsLight draws a faint border around its keys', () {
+      expect(
+        KeyboardThemes.windowsLight.keyBorder,
+        const BorderSide(color: Color(0x1A000000), width: 1),
+      );
+    });
+  });
+
   group('Material themes from colors and seeds', () {
     const colors = KeyboardMaterialColors(
       primary: Color(0xFF100000),

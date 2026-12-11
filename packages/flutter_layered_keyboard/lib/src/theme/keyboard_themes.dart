@@ -99,6 +99,7 @@ abstract final class KeyboardThemes {
     verticalKeySpacing: 10.0,
     keyElevation: 1.0,
     keyShadowStyle: KeyShadowStyle.keycapLip,
+    hoverColor: Color(0xFFD6D8DC),
     keyPadding: EdgeInsets.all(2),
     keyHeight: 52.0,
     iconColor: Color(0xFF000000),
@@ -108,7 +109,13 @@ abstract final class KeyboardThemes {
       textColor: Color(0xFF000000),
       borderRadius: BorderRadius.all(Radius.circular(10)),
       highlightColor: Color(0xFFD1D3D9),
+      highlightTextColor: Color(0xFF000000),
       backdropBlur: 16.0,
+    ),
+    focus: KeyboardFocusTheme(
+      keyColor: Color(0xFFBEC2C8),
+      border: BorderSide(color: Color(0xFF007AFF), width: 2),
+      scale: 1.05,
     ),
   );
 
@@ -131,6 +138,7 @@ abstract final class KeyboardThemes {
     verticalKeySpacing: 10.0,
     keyElevation: 0.0,
     keyShadowStyle: KeyShadowStyle.none,
+    hoverColor: Color(0xFF4A4A4E),
     keyPadding: EdgeInsets.all(2),
     keyHeight: 52.0,
     iconColor: Color(0xFFFFFFFF),
@@ -140,7 +148,13 @@ abstract final class KeyboardThemes {
       textColor: Color(0xFFFFFFFF),
       borderRadius: BorderRadius.all(Radius.circular(10)),
       highlightColor: Color(0xFF555555),
+      highlightTextColor: Color(0xFFFFFFFF),
       backdropBlur: 16.0,
+    ),
+    focus: KeyboardFocusTheme(
+      keyColor: Color(0xFF5A5A5E),
+      border: BorderSide(color: Color(0xFF0A84FF), width: 2),
+      scale: 1.05,
     ),
   );
 
@@ -163,15 +177,23 @@ abstract final class KeyboardThemes {
     verticalKeySpacing: 5.0,
     keyElevation: 0.5,
     keyShadowStyle: KeyShadowStyle.keycapLip,
+    hoverColor: Color(0xFFEDEDED),
     keyPadding: EdgeInsets.all(4),
     keyHeight: 52.0,
     iconColor: Color(0xFF000000),
     actionIconColor: Color(0xFF000000),
+    keyBorder: BorderSide(color: Color(0x1A000000), width: 1),
     popup: KeyboardPopupTheme(
       backgroundColor: Color(0xFFFFFFFF),
       textColor: Color(0xFF000000),
       borderRadius: BorderRadius.all(Radius.circular(4)),
       highlightColor: Color(0xFFF3F3F3),
+      highlightTextColor: Color(0xFF000000),
+    ),
+    focus: KeyboardFocusTheme(
+      keyColor: Color(0xFFD1E4FF),
+      border: BorderSide(color: Color(0xFF0067C0), width: 2),
+      scale: 1.05,
     ),
   );
 
@@ -194,6 +216,7 @@ abstract final class KeyboardThemes {
     verticalKeySpacing: 5.0,
     keyElevation: 0.0,
     keyShadowStyle: KeyShadowStyle.none,
+    hoverColor: Color(0xFF333334),
     keyPadding: EdgeInsets.all(4),
     keyHeight: 52.0,
     iconColor: Color(0xFFFFFFFF),
@@ -203,6 +226,12 @@ abstract final class KeyboardThemes {
       textColor: Color(0xFFFFFFFF),
       borderRadius: BorderRadius.all(Radius.circular(4)),
       highlightColor: Color(0xFF3B3B3B),
+      highlightTextColor: Color(0xFFFFFFFF),
+    ),
+    focus: KeyboardFocusTheme(
+      keyColor: Color(0xFF2F4B70),
+      border: BorderSide(color: Color(0xFF4CC2FF), width: 2),
+      scale: 1.05,
     ),
   );
 
