@@ -122,6 +122,23 @@ void main() {
       expect(controller.panelStack, ['emoji']);
     });
 
+    test('reopening a panel in the stack returns to it', () {
+      final controller = createController();
+
+      controller.openPanel('emoji');
+      controller.openPanel('emoji_search');
+      expect(controller.panelStack, ['emoji', 'emoji_search']);
+
+      // The emoji key while the search panel is open returns to the
+      // picker instead of nesting another panel above the search.
+      controller.openPanel('emoji');
+      expect(controller.panelStack, ['emoji']);
+      expect(controller.topPanelId, 'emoji');
+
+      controller.closePanel();
+      expect(controller.panelStack, isEmpty);
+    });
+
     test('panels leave the layers alone', () {
       final controller = createController();
       final layersBefore = controller.activeLayerNames;

@@ -302,7 +302,7 @@ void main() {
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(find.text('Add to clipboard'), findsOneWidget);
-    expect(find.text('Type a preset to keep here'), findsOneWidget);
+    expect(find.textContaining('Type a preset to keep here'), findsOneWidget);
     expect(mock.getCalls, 0);
     final field = find.byKey(const ValueKey('clipboard-add-field'));
     expect(
@@ -320,7 +320,7 @@ void main() {
       env.keyboard.tapKey(KeyBinding.char(character));
     }
     await tester.pumpAndSettle();
-    final draft = tester.widget<Text>(field).data;
+    final draft = (tester.widget<Text>(field).textSpan as TextSpan).text;
     expect(draft, isNotEmpty);
     expect(env.field.text, isEmpty);
     expect(
@@ -360,6 +360,48 @@ void main() {
     expect(find.text('Add to clipboard'), findsNothing);
     expect(clipboard.entries, hasLength(1));
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the add panel toggle aims typing at the preset or the field', (
+    tester,
+  ) async {
+    _MockClipboard().install(tester);
+    final clipboard = ClipboardPanelController();
+    addTearDown(clipboard.dispose);
+    final env = await pumpInput(tester, clipboard: clipboard);
+    await openPanel(tester, env.keyboard);
+    await tester.tap(find.text('Add'));
+    await tester.pumpAndSettle();
+
+    String draft() =>
+        (tester
+                    .widget<Text>(
+                      find.byKey(const ValueKey('clipboard-add-field')),
+                    )
+                    .textSpan
+                as TextSpan)
+            .text!;
+
+    env.keyboard.tapKey(KeyBinding.char('a'));
+    await tester.pumpAndSettle();
+    expect(draft(), 'a');
+    expect(env.field.text, isEmpty);
+
+    // The toggle gives the keys back to the text field.
+    await tester.tap(find.byKey(const ValueKey('clipboard-add-target-toggle')));
+    await tester.pumpAndSettle();
+    env.keyboard.tapKey(KeyBinding.char('b'));
+    await tester.pumpAndSettle();
+    expect(env.field.text, 'b');
+    expect(draft(), 'a');
+
+    // Tapping the draft aims the keys there again.
+    await tester.tap(find.byKey(const ValueKey('clipboard-add-field')));
+    await tester.pumpAndSettle();
+    env.keyboard.tapKey(KeyBinding.char('c'));
+    await tester.pumpAndSettle();
+    expect(draft(), 'ac');
+    expect(env.field.text, 'b');
   });
 
   testWidgets('deleting several in selecting mode keeps the rest', (

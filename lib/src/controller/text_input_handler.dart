@@ -432,6 +432,11 @@ class TextInputHandler {
   /// Types [event] into [textController], then updates Shift on
   /// [keyboardController] for [textCapitalization].
   ///
+  /// When a panel has redirected the keys with
+  /// `KeyboardPanelContext.redirectTextTo`, typing goes to that panel's
+  /// target instead of [textController], as it does under
+  /// `LayeredKeyboardInput`.
+  ///
   /// Tapping Shift, Caps Lock or a modifier is never overridden. Moving the
   /// cursor never turns Shift on; it only releases Shift when the cursor leaves
   /// a position that would be capitalized.
@@ -442,6 +447,25 @@ class TextInputHandler {
     TextCapitalization textCapitalization = TextCapitalization.none,
     UndoHistoryController? undoController,
   }) {
+    // A panel that redirected the keys (an emoji search box, a clipboard
+    // draft) takes them instead of the field, as `LayeredKeyboardInput`
+    // already does for its panels. Enter reports done to that target.
+    final redirect = keyboardController.redirectedTextTarget;
+    if (redirect != null) {
+      if (typesSomething(event) && event.effectiveAction is EnterAction) {
+        redirect.finishComposing();
+        redirect.performAction(TextInputAction.done);
+        return;
+      }
+      applyEventToTarget(
+        redirect,
+        event,
+        isPrivate: keyboardController.isPrivate,
+        isStillAttached: () =>
+            identical(keyboardController.redirectedTextTarget, redirect),
+      );
+      return;
+    }
     final previousValue = textController.value;
     applyEventToController(
       textController,

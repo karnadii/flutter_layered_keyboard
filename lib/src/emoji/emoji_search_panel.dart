@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 
 import '../feedback/keyboard_feedback.dart';
@@ -17,8 +19,10 @@ import 'emoji_panel_controller.dart';
 ///
 /// Typing on the keyboard below edits the search box through
 /// `KeyboardPanelContext.redirectTextTo` while the focused text field keeps
-/// focus. Tapping a matching emoji inserts it into the focused text field and
-/// records it in [controller].
+/// focus. The header button gives the keys back to the text field instead,
+/// and tapping the search box aims them here again; the caret shows which
+/// one they go to. Tapping a matching emoji inserts it into the focused
+/// text field and records it in [controller].
 class EmojiSearchPanel extends StatefulWidget {
   /// Creates an emoji search panel.
   const EmojiSearchPanel({
@@ -53,6 +57,15 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
   final TextEditingController _search = TextEditingController();
   late final TextEditingControllerTarget _target;
 
+  /// Whether the keys currently go to the search box. Derived from the
+  /// controller, so tapping the text field (which gives the keys back)
+  /// shows here without the panel having to be told.
+  bool get _typingInPanel =>
+      identical(widget.panelContext.controller.redirectedTextTarget, _target);
+
+  bool _caretVisible = true;
+  Timer? _caretTimer;
+
   @override
   void initState() {
     super.initState();
@@ -64,11 +77,29 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_caretTimer == null && !MediaQuery.disableAnimationsOf(context)) {
+      _caretTimer = Timer.periodic(const Duration(milliseconds: 530), (_) {
+        if (mounted) setState(() => _caretVisible = !_caretVisible);
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    _caretTimer?.cancel();
     widget.panelContext.redirectTextTo(null);
     _target.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  /// Aims the keys at the search box, or gives them back to the field.
+  void _setTypingInPanel(bool inPanel) {
+    if (_typingInPanel == inPanel) return;
+    widget.panelContext.redirectTextTo(inPanel ? _target : null);
+    if (mounted) setState(() {});
   }
 
   void _selectEmoji(EmojiEntry entry) {
@@ -85,13 +116,23 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
     final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
     if (target != null) {
       target.commitText(entry.char);
-    } else {
+      return;
+    }
+    // No input above us to commit to: send the emoji as a key tap, but
+    // not into our own search box, so suspend the redirect meanwhile.
+    final wasRedirected = _typingInPanel;
+    if (wasRedirected) widget.panelContext.redirectTextTo(null);
+    try {
       widget.panelContext.controller.tapKey(
         KeyBinding(
           action: KeyboardAction.character(entry.char),
           label: entry.char,
         ),
       );
+    } finally {
+      if (wasRedirected && mounted) {
+        widget.panelContext.redirectTextTo(_target);
+      }
     }
   }
 
@@ -123,12 +164,37 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
         valueListenable: _search,
         builder: (context, value, _) {
           final results = _resultsFor(value.text);
+          // The caret blinks at the end of the query, or before the hint
+          // while it is still empty.
+          Widget caret({bool leading = false}) => Opacity(
+            opacity: _caretVisible ? 1 : 0,
+            child: Container(
+              width: 2.0 * scale,
+              height: 14.0 * scale,
+              margin: EdgeInsets.only(
+                left: leading ? 0 : 2.0 * scale,
+                right: leading ? 2.0 * scale : 0,
+              ),
+              color: theme.textColor,
+            ),
+          );
           return Column(
             children: [
               KeyboardPanelHeader(
                 backSemanticLabel: 'Back to emoji picker',
                 title: 'Search emoji',
                 onBack: panel.close,
+                children: [
+                  KeyboardBarButton(
+                    key: const ValueKey('emoji-search-target-toggle'),
+                    semanticLabel: _typingInPanel
+                        ? 'Typing in search. Activate to type in the text field'
+                        : 'Typing in the text field. Activate to type in search',
+                    label: _typingInPanel ? 'Panel' : 'Field',
+                    selected: _typingInPanel,
+                    onPressed: () => _setTypingInPanel(!_typingInPanel),
+                  ),
+                ],
               ),
               Expanded(
                 child: Container(
@@ -190,52 +256,73 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                       ),
                       SizedBox(
                         height: 36.0 * scale,
-                        child: Padding(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: 12.0 * scale,
-                          ),
-                          child: Row(
-                            children: [
-                              Icon(
-                                KeyboardIcons.search,
-                                size: 17.0 * scale,
-                                color: hintColor,
-                              ),
-                              SizedBox(width: 10.0 * scale),
-                              Expanded(
-                                child: Text(
-                                  value.text.isEmpty ? 'Search' : value.text,
-                                  key: const ValueKey('emoji-search-query'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: value.text.isEmpty
-                                        ? hintColor
-                                        : theme.textColor,
-                                    fontSize: 14.0 * scale,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => _setTypingInPanel(true),
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 12.0 * scale,
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  KeyboardIcons.search,
+                                  size: 17.0 * scale,
+                                  color: hintColor,
+                                ),
+                                SizedBox(width: 10.0 * scale),
+                                Expanded(
+                                  child: Row(
+                                    children: [
+                                      if (_typingInPanel && value.text.isEmpty)
+                                        caret(leading: true),
+                                      Flexible(
+                                        child: Text(
+                                          value.text.isEmpty
+                                              ? 'Search'
+                                              : value.text,
+                                          key: const ValueKey(
+                                            'emoji-search-query',
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color:
+                                                value.text.isEmpty ||
+                                                    !_typingInPanel
+                                                ? hintColor
+                                                : theme.textColor,
+                                            fontSize: 14.0 * scale,
+                                          ),
+                                        ),
+                                      ),
+                                      if (_typingInPanel &&
+                                          value.text.isNotEmpty)
+                                        caret(),
+                                    ],
                                   ),
                                 ),
-                              ),
-                              if (value.text.isNotEmpty)
-                                Semantics(
-                                  button: true,
-                                  label: 'Clear search',
-                                  excludeSemantics: true,
-                                  child: GestureDetector(
-                                    key: const ValueKey('emoji-search-clear'),
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: _search.clear,
-                                    child: Padding(
-                                      padding: EdgeInsets.all(4.0 * scale),
-                                      child: Icon(
-                                        KeyboardIcons.close,
-                                        size: 16.0 * scale,
-                                        color: hintColor,
+                                if (value.text.isNotEmpty)
+                                  Semantics(
+                                    button: true,
+                                    label: 'Clear search',
+                                    excludeSemantics: true,
+                                    child: GestureDetector(
+                                      key: const ValueKey('emoji-search-clear'),
+                                      behavior: HitTestBehavior.opaque,
+                                      onTap: _search.clear,
+                                      child: Padding(
+                                        padding: EdgeInsets.all(4.0 * scale),
+                                        child: Icon(
+                                          KeyboardIcons.close,
+                                          size: 16.0 * scale,
+                                          color: hintColor,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),

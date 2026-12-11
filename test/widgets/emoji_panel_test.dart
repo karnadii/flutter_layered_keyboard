@@ -669,6 +669,152 @@ void main() {
         expect(env.keyboard.topPanelId, EmojiPanel.defaultPanelId);
       },
     );
+
+    testWidgets('the target toggle aims typing at the field or the search', (
+      tester,
+    ) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+      await tester.pumpAndSettle();
+
+      String query() => tester
+          .widget<Text>(find.byKey(const ValueKey('emoji-search-query')))
+          .data!;
+
+      await tester.tap(find.text('r'));
+      await tester.pumpAndSettle();
+      expect(query(), 'r');
+      expect(env.field.text, isEmpty);
+
+      // The toggle gives the keys back to the text field.
+      await tester.tap(
+        find.byKey(const ValueKey('emoji-search-target-toggle')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('x'));
+      await tester.pumpAndSettle();
+      expect(env.field.text, 'x');
+      expect(query(), 'r');
+
+      // Tapping the search box aims the keys there again.
+      await tester.tap(find.byKey(const ValueKey('emoji-search-query')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('o'));
+      await tester.pumpAndSettle();
+      expect(query(), 'ro');
+      expect(env.field.text, 'x');
+    });
+
+    testWidgets('the emoji key in search returns to the picker, back out', (
+      tester,
+    ) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+      await tester.pumpAndSettle();
+      expect(env.keyboard.topPanelId, EmojiPanel.defaultSearchPanelId);
+
+      // The emoji key on the keyboard below returns to the picker instead
+      // of nesting another panel above the search.
+      await tester.tap(find.bySemanticsLabel('Emoji'));
+      await tester.pumpAndSettle();
+      expect(env.keyboard.panelStack, [EmojiPanel.defaultPanelId]);
+
+      // Back from the picker reaches the letters, with no search between.
+      env.keyboard.closePanel();
+      await tester.pumpAndSettle();
+      expect(env.keyboard.topPanelId, isNull);
+    });
+
+    testWidgets('tapping the field aims typing back at it', (tester) async {
+      final env = await pumpWithEmojiPanel(tester);
+      env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('r'));
+      await tester.pumpAndSettle();
+      expect(env.field.text, isEmpty);
+
+      // Tapping the text field gives it the keys back, no toggle needed.
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('x'));
+      await tester.pumpAndSettle();
+      expect(env.field.text, 'x');
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('emoji-search-query')))
+            .data,
+        'r',
+      );
+    });
+
+    testWidgets('a tapped emoji reaches the field without an input above', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final field = TextEditingController();
+      final handler = TextInputHandler();
+      late final LayeredKeyboardController keyboard;
+      keyboard = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+        onKeyEvent: (event) =>
+            handler.applyAndCapitalize(field, keyboard, event),
+      );
+      addTearDown(field.dispose);
+      addTearDown(handler.dispose);
+      addTearDown(keyboard.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                TextField(controller: field),
+                Expanded(
+                  child: LayeredKeyboard(
+                    controller: keyboard,
+                    panels: EmojiPanel.panels(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      keyboard.openPanel(EmojiPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+      await tester.pumpAndSettle();
+
+      for (final letter in ['r', 'o', 'c', 'k']) {
+        await tester.tap(find.text(letter));
+        await tester.pumpAndSettle();
+      }
+      expect(field.text, isEmpty);
+
+      // The tapped emoji lands in the field, not in the search box.
+      await tester.tap(find.text('🚀'));
+      await tester.pumpAndSettle();
+      expect(field.text, '🚀');
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('emoji-search-query')))
+            .data,
+        'rock',
+      );
+    });
   });
 }
 

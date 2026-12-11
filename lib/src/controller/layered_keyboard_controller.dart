@@ -754,7 +754,10 @@ class LayeredKeyboardController extends ChangeNotifier {
   ///
   /// Opening the panel that is already on top does nothing. Opening another
   /// panel keeps the one below it in the stack, and drops any text redirect of
-  /// the panel that was on top.
+  /// the panel that was on top. Opening a panel that is already in the stack
+  /// returns to it, dropping the panels above it, so reopening it never
+  /// nests a second copy — the emoji key while its search panel is open
+  /// lands back on the picker.
   ///
   /// The keyboard shows the panel of [topPanelId] from its
   /// `LayeredKeyboard.panels` map. A stack change clears the redirect, so a
@@ -838,7 +841,12 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   bool _pushPanel(String panelId) {
     if (_panelStack.isNotEmpty && _panelStack.last == panelId) return false;
-    _panelStack.add(panelId);
+    final existing = _panelStack.indexOf(panelId);
+    if (existing >= 0) {
+      _panelStack.removeRange(existing + 1, _panelStack.length);
+    } else {
+      _panelStack.add(panelId);
+    }
     _clearPanelRedirect();
     return true;
   }

@@ -850,8 +850,10 @@ class _ClipboardCardState extends State<_ClipboardCard> {
 ///
 /// Typing on the keyboard below edits the draft through
 /// [KeyboardPanelContext.redirectTextTo] while the focused field keeps
-/// focus, as in the emoji search panel. Saving or closing returns to the
-/// clipboard panel below it in the stack.
+/// focus, as in the emoji search panel. The header button gives the keys
+/// back to the text field instead, and tapping the draft aims them here
+/// again; the caret shows which one they go to. Saving or closing returns
+/// to the clipboard panel below it in the stack.
 class _ClipboardAddPanel extends StatefulWidget {
   const _ClipboardAddPanel({
     required this.panelContext,
@@ -873,6 +875,15 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
 
   late final TextEditingControllerTarget _target;
 
+  /// Whether the keys currently go to the draft. Derived from the
+  /// controller, so tapping the text field (which gives the keys back)
+  /// shows here without the panel having to be told.
+  bool get _typingInPanel =>
+      identical(widget.panelContext.controller.redirectedTextTarget, _target);
+
+  bool _caretVisible = true;
+  Timer? _caretTimer;
+
   @override
   void initState() {
     super.initState();
@@ -881,11 +892,29 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_caretTimer == null && !MediaQuery.disableAnimationsOf(context)) {
+      _caretTimer = Timer.periodic(const Duration(milliseconds: 530), (_) {
+        if (mounted) setState(() => _caretVisible = !_caretVisible);
+      });
+    }
+  }
+
+  @override
   void dispose() {
+    _caretTimer?.cancel();
     widget.panelContext.redirectTextTo(null);
     _target.dispose();
     _preset.dispose();
     super.dispose();
+  }
+
+  /// Aims the keys at the draft, or gives them back to the field.
+  void _setTypingInPanel(bool inPanel) {
+    if (_typingInPanel == inPanel) return;
+    widget.panelContext.redirectTextTo(inPanel ? _target : null);
+    if (mounted) setState(() {});
   }
 
   /// Saves the draft as a pinned entry and returns to the clipboard
@@ -920,6 +949,23 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
         valueListenable: _preset,
         builder: (context, value, _) {
           final draft = value.text;
+          // The caret blinks at the end of the draft, or before the hint
+          // while it is still empty.
+          WidgetSpan caretSpan({bool leading = false}) => WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: Opacity(
+              opacity: _caretVisible ? 1 : 0,
+              child: Container(
+                width: 2.0 * scale,
+                height: 15.0 * scale,
+                margin: EdgeInsets.only(
+                  left: leading ? 0 : 2.0 * scale,
+                  right: leading ? 2.0 * scale : 0,
+                ),
+                color: theme.textColor,
+              ),
+            ),
+          );
           return Column(
             children: [
               KeyboardPanelHeader(
@@ -928,6 +974,15 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
                 onBack: panel.close,
                 title: 'Add to clipboard',
                 children: [
+                  KeyboardBarButton(
+                    key: const ValueKey('clipboard-add-target-toggle'),
+                    semanticLabel: _typingInPanel
+                        ? 'Typing in the preset. Activate to type in the text field'
+                        : 'Typing in the text field. Activate to type in the preset',
+                    label: _typingInPanel ? 'Panel' : 'Field',
+                    selected: _typingInPanel,
+                    onPressed: () => _setTypingInPanel(!_typingInPanel),
+                  ),
                   KeyboardBarButton(
                     key: const ValueKey('clipboard-add-save'),
                     label: 'Save',
@@ -946,21 +1001,38 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
                     12.0 * scale,
                     12.0 * scale,
                   ),
-                  child: Container(
-                    alignment: AlignmentDirectional.topStart,
-                    decoration: BoxDecoration(
-                      color: theme.keyColor,
-                      borderRadius: BorderRadius.circular(12.0 * scale),
-                    ),
-                    padding: EdgeInsets.all(12.0 * scale),
-                    child: Text(
-                      draft.isEmpty ? 'Type a preset to keep here' : draft,
-                      key: const ValueKey('clipboard-add-field'),
-                      maxLines: 5,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: draft.isEmpty ? hintColor : theme.textColor,
-                        fontSize: 15.0 * scale,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => _setTypingInPanel(true),
+                    child: Container(
+                      alignment: AlignmentDirectional.topStart,
+                      decoration: BoxDecoration(
+                        color: theme.keyColor,
+                        borderRadius: BorderRadius.circular(12.0 * scale),
+                      ),
+                      padding: EdgeInsets.all(12.0 * scale),
+                      child: Text.rich(
+                        TextSpan(
+                          text: draft.isEmpty ? null : draft,
+                          children: [
+                            if (_typingInPanel && draft.isEmpty)
+                              caretSpan(leading: true),
+                            if (draft.isEmpty)
+                              const TextSpan(
+                                text: 'Type a preset to keep here',
+                              ),
+                            if (_typingInPanel && draft.isNotEmpty) caretSpan(),
+                          ],
+                        ),
+                        key: const ValueKey('clipboard-add-field'),
+                        maxLines: 5,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: draft.isEmpty || !_typingInPanel
+                              ? hintColor
+                              : theme.textColor,
+                          fontSize: 15.0 * scale,
+                        ),
                       ),
                     ),
                   ),

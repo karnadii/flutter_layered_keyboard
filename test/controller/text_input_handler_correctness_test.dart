@@ -27,6 +27,47 @@ void main() {
     );
   }
 
+  group('panel redirect in applyAndCapitalize', () {
+    test('keys go to the redirected target, Enter reports done', () {
+      final field = TextEditingController();
+      final search = TextEditingController();
+      final handler = TextInputHandler();
+      late final LayeredKeyboardController keyboard;
+      keyboard = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+        onKeyEvent: (event) =>
+            handler.applyAndCapitalize(field, keyboard, event),
+      );
+      addTearDown(field.dispose);
+      addTearDown(search.dispose);
+      addTearDown(handler.dispose);
+      addTearDown(keyboard.dispose);
+
+      TextInputAction? doneAction;
+      final target = TextEditingControllerTarget(
+        search,
+        onAction: (action) => doneAction = action,
+      );
+      addTearDown(target.dispose);
+      keyboard.openPanel('search');
+      keyboard.redirectPanelText('search', target);
+
+      keyboard.tapKey(KeyBinding.char('r'));
+      expect(search.text, 'r');
+      expect(field.text, isEmpty);
+
+      keyboard.tapKey(const KeyBinding.enter());
+      expect(doneAction, TextInputAction.done);
+      expect(search.text, 'r');
+
+      // Giving the keys back types into the field again.
+      keyboard.redirectPanelText('search', null);
+      keyboard.tapKey(KeyBinding.char('x'));
+      expect(field.text, 'x');
+      expect(search.text, 'r');
+    });
+  });
+
   group('effectiveAction in TextInputHandler', () {
     test(
       'alternate TabAction inserts a tab instead of the primary character',

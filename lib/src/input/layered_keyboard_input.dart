@@ -855,7 +855,19 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
           children: [
             ValueListenableBuilder<double>(
               valueListenable: _height,
-              child: widget.child,
+              // Tapping the app aims the keys at the field again when a
+              // panel took them for its own box; tapping the panel box
+              // aims them back at the panel.
+              child: Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) {
+                  final top = controller.topPanelId;
+                  if (top != null && controller.redirectedTextTarget != null) {
+                    controller.redirectPanelText(top, null);
+                  }
+                },
+                child: widget.child,
+              ),
               builder: (context, height, child) => MediaQuery(
                 data: media.copyWith(
                   viewInsets: media.viewInsets.copyWith(
