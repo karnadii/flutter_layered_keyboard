@@ -73,6 +73,59 @@ void main() {
     expect(find.text('Ñ'), findsWidgets);
   });
 
+  testWidgets('Arabic from the system locale makes the field right-to-left', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.localeTestValue = const Locale('ar');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
+
+    // Arabic from the locale: the spacebar names it, and the field
+    // itself follows the language's direction.
+    expect(find.text('العربية'), findsOneWidget);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.textDirection, TextDirection.rtl);
+  });
+
+  testWidgets('Korean from the system locale composes Hangul syllables', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.localeTestValue = const Locale('ko');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('한국어'), findsOneWidget);
+    await tester.tap(find.text('ㅎ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ㅏ'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ㄴ'));
+    await tester.pumpAndSettle();
+
+    final editable = tester.widget<EditableText>(find.byType(EditableText));
+    expect(editable.controller.text, '한');
+  });
+
   testWidgets('long-pressing the spacebar switches the letters language', (
     tester,
   ) async {

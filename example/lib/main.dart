@@ -685,6 +685,11 @@ class _TypingTabState extends State<_TypingTab> {
                   focusNode: _textFocusNode,
                   undoController: _undoController,
                   autofocus: true,
+                  // The field follows the selected language's
+                  // direction; the keymap's keys stay where they are.
+                  textDirection:
+                      _languages.byId(_selectedLanguageId)?.direction ??
+                      TextDirection.ltr,
                   onTapOutside: (_) {},
                   keyboardType: TextInputType.none,
                   showCursor: true,
