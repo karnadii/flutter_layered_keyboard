@@ -43,14 +43,14 @@ import '../widgets/layered_keyboard_scope.dart';
 /// )
 /// ```
 ///
-/// Emoji, Clipboard, Text editing and Theme open their panels in place
-/// of this menu, which a host registers the same way. Closing one
+/// Emoji, Clipboard, Text editing and Appearance open their panels in
+/// place of this menu, which a host registers the same way. Closing one
 /// returns to the keyboard, not to this menu; a panel may still open
 /// its own panels over itself, such as emoji search over emoji.
 /// Opening one that is not registered does nothing. Undo and Redo
 /// dispatch their actions, and Private mode
 /// toggles the keyboard controller's switch. One-handed, Resize,
-/// Floating and Font have no keyboard behaviour yet, so their
+/// Floating have no keyboard behaviour yet, so their
 /// items are shown dimmed and disabled until they do. The items are
 /// split over pages that swipe sideways, like Gboard's, with dots
 /// under them.
@@ -219,10 +219,10 @@ class _MenuPanelState extends State<MenuPanel> {
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.palette,
-                    label: 'Theme',
+                    label: 'Appearance',
                     hasSubmenu: true,
                     onPressed: () =>
-                        _openPanel(context, ThemePanel.defaultPanelId),
+                        _openPanel(context, AppearancePanel.defaultPanelId),
                   ),
                   const _MenuItemData(
                     icon: KeyboardIcons.fontDownload,

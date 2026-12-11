@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('the menu Theme item opens the picker and applies a theme', (
+  testWidgets('the menu Appearance item opens the picker and applies a theme', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(390, 800);
@@ -20,17 +20,20 @@ void main() {
     await tester.tap(find.text('Typing'));
     await tester.pumpAndSettle();
 
-    // The toolbar's menu button opens the menu; Theme is on its
+    // The toolbar's menu button opens the menu; Appearance is on its
     // second page.
     await tester.tap(find.byIcon(KeyboardIcons.gridView));
     await tester.pumpAndSettle();
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1200);
     await tester.pumpAndSettle();
     await tester.tap(
-      find.descendant(of: find.byType(PageView), matching: find.text('Theme')),
+      find.descendant(
+        of: find.byType(PageView),
+        matching: find.text('Appearance'),
+      ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(ThemePanel), findsOneWidget);
+    expect(find.byType(AppearancePanel), findsOneWidget);
 
     // Two themes per page: Windows Dark is on the last page.
     final row = find.byKey(const ValueKey('theme-option-Windows Dark'));

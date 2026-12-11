@@ -47,6 +47,7 @@ class EmojiPanel extends StatefulWidget {
     this.searchPanelId = defaultSearchPanelId,
     this.onEmojiSelected,
     this.showKaomojiTab = true,
+    this.emojiFontFamily,
   });
 
   /// Default panel id for the emoji picker.
@@ -68,6 +69,7 @@ class EmojiPanel extends StatefulWidget {
         EmojiCatalog.defaultKaomojiCategories,
     ValueChanged<EmojiEntry>? onEmojiSelected,
     bool showKaomojiTab = true,
+    String? emojiFontFamily,
   }) {
     final shared = controller ?? EmojiPanelController();
     return {
@@ -82,6 +84,7 @@ class EmojiPanel extends StatefulWidget {
           searchPanelId: searchPanelId,
           onEmojiSelected: onEmojiSelected,
           showKaomojiTab: showKaomojiTab,
+          emojiFontFamily: emojiFontFamily,
         ),
       ),
       searchPanelId: KeyboardPanel(
@@ -94,6 +97,7 @@ class EmojiPanel extends StatefulWidget {
           controller: shared,
           categories: categories,
           onEmojiSelected: onEmojiSelected,
+          emojiFontFamily: emojiFontFamily,
         ),
       ),
     };
@@ -119,6 +123,10 @@ class EmojiPanel extends StatefulWidget {
 
   /// Whether the `:-)` kaomoji mode tab is shown in the bottom bar.
   final bool showKaomojiTab;
+
+  /// Font family emoji glyphs are drawn with, or null for the platform's
+  /// emoji font. Kaomoji are text and always use the ambient font.
+  final String? emojiFontFamily;
 
   @override
   State<EmojiPanel> createState() => _EmojiPanelState();
@@ -793,7 +801,10 @@ class _EmojiPanelState extends State<EmojiPanel> {
                       onPressed: () => _selectEmoji(entry),
                       child: Text(
                         entry.char,
-                        style: TextStyle(fontSize: emojiFontSize),
+                        style: TextStyle(
+                          fontSize: emojiFontSize,
+                          fontFamily: widget.emojiFontFamily,
+                        ),
                       ),
                     );
                   }, childCount: section.emojis.length),

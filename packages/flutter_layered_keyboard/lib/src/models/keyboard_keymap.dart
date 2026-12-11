@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../icons/keyboard_icons.dart';
 import '../layout/floating_region.dart';
 import '../layout/keyboard_layout.dart';
 import 'conditional_layer.dart';
@@ -262,6 +263,39 @@ class KeyboardKeymap {
   /// A copy with [layer] added, replacing one of the same name.
   KeyboardKeymap withLayer(KeyboardLayer layer) {
     return copyWith(layers: {...layers, layer.name: layer});
+  }
+
+  /// A copy with every key icon redrawn from [fontFamily].
+  ///
+  /// Each binding's icon (and active icon) keeps its glyph and takes the
+  /// new family, as [KeyboardIcons.inFontFamily] does: pass
+  /// `'MaterialSymbolsOutlined'` or `'MaterialSymbolsSharp'` to restyle
+  /// the built-in keymaps' rounded glyphs. Sensor icons are not keys
+  /// and keep their own families.
+  KeyboardKeymap withIconFontFamily(String fontFamily) {
+    KeyBinding remap(KeyBinding binding) {
+      if (binding.icon == null && binding.activeIcon == null) return binding;
+      return binding.copyWith(
+        icon: binding.icon == null
+            ? null
+            : KeyboardIcons.inFontFamily(binding.icon!, fontFamily),
+        activeIcon: binding.activeIcon == null
+            ? null
+            : KeyboardIcons.inFontFamily(binding.activeIcon!, fontFamily),
+      );
+    }
+
+    return copyWith(
+      layers: {
+        for (final entry in layers.entries)
+          entry.key: entry.value.copyWith(
+            bindings: {
+              for (final binding in entry.value.bindings.entries)
+                binding.key: remap(binding.value),
+            },
+          ),
+      },
+    );
   }
 
   /// A copy without the layer named [layerName].

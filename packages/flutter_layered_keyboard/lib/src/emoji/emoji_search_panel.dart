@@ -31,6 +31,7 @@ class EmojiSearchPanel extends StatefulWidget {
     this.controller,
     this.categories = EmojiCatalog.defaultCategories,
     this.onEmojiSelected,
+    this.emojiFontFamily,
   });
 
   /// Context provided by `LayeredKeyboard`.
@@ -44,6 +45,10 @@ class EmojiSearchPanel extends StatefulWidget {
 
   /// Called when an emoji is tapped.
   final ValueChanged<EmojiEntry>? onEmojiSelected;
+
+  /// Font family emoji glyphs are drawn with, or null for the
+  /// platform's emoji font.
+  final String? emojiFontFamily;
 
   @override
   State<EmojiSearchPanel> createState() => _EmojiSearchPanelState();
@@ -244,7 +249,10 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                                     onPressed: () => _selectEmoji(entry),
                                     child: Text(
                                       entry.char,
-                                      style: TextStyle(fontSize: 22.0 * scale),
+                                      style: TextStyle(
+                                        fontSize: 22.0 * scale,
+                                        fontFamily: widget.emojiFontFamily,
+                                      ),
                                     ),
                                   );
                                 },

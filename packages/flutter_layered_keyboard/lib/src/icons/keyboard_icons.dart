@@ -201,4 +201,134 @@ abstract final class KeyboardIcons {
   /// Font-download glyph matching Material Symbols' `Symbols.font_download_rounded`: a
   /// letter being fetched, for the keyboard's font.
   static const IconData fontDownload = Symbols.font_download_rounded;
+
+  /// A copy of [icon] drawn from [fontFamily] instead of its own.
+  ///
+  /// Material Symbols glyphs share their codepoints across the rounded,
+  /// outlined and sharp fonts, so this re-families a glyph without
+  /// changing which one it is: the outlined or sharp twin of a rounded
+  /// [icon] is `inFontFamily(icon, 'MaterialSymbolsOutlined')` or
+  /// `'MaterialSymbolsSharp'`. Only glyphs this class names have twins;
+  /// any other icon is returned unchanged, as is an icon asked for in
+  /// its own family. The twins are constants, so web tree-shaking
+  /// keeps working, unlike a runtime-built [IconData].
+  static IconData inFontFamily(IconData icon, String fontFamily) {
+    return switch (fontFamily) {
+      'MaterialSymbolsOutlined' => _outlinedByCodePoint[icon.codePoint] ?? icon,
+      'MaterialSymbolsSharp' => _sharpByCodePoint[icon.codePoint] ?? icon,
+      _ => icon,
+    };
+  }
+
+  /// The outlined twin of each glyph this class names, by codepoint.
+  static const Map<int, IconData> _outlinedByCodePoint = {
+    0xe145: Symbols.add,
+    0xe5c3: Symbols.apps,
+    0xe5c4: Symbols.arrow_back,
+    0xe5c8: Symbols.arrow_forward,
+    0xe5d8: Symbols.arrow_upward,
+    0xe85d: Symbols.assignment,
+    0xe14a: Symbols.backspace,
+    0xea5f: Symbols.calculate,
+    0xe5cb: Symbols.chevron_left,
+    0xe5cc: Symbols.chevron_right,
+    0xe5cd: Symbols.close,
+    0xe14d: Symbols.content_copy,
+    0xe14e: Symbols.content_cut,
+    0xe14f: Symbols.content_paste,
+    0xe3c2: Symbols.crop_free,
+    0xe92e: Symbols.delete,
+    0xf5e4: Symbols.domino_mask,
+    0xe876: Symbols.done,
+    0xe25d: Symbols.drag_handle,
+    0xf097: Symbols.edit,
+    0xea22: Symbols.emoji_emotions,
+    0xea23: Symbols.emoji_events,
+    0xf0c6: Symbols.emoji_flags,
+    0xea1b: Symbols.emoji_food_beverage,
+    0xea1c: Symbols.emoji_nature,
+    0xea24: Symbols.emoji_objects,
+    0xea1d: Symbols.emoji_people,
+    0xea1e: Symbols.emoji_symbols,
+    0xe87e: Symbols.favorite,
+    0xe5dc: Symbols.first_page,
+    0xe167: Symbols.font_download,
+    0xe9b0: Symbols.grid_view,
+    0xe313: Symbols.keyboard_arrow_down,
+    0xe316: Symbols.keyboard_arrow_up,
+    0xe31a: Symbols.keyboard_hide,
+    0xe31b: Symbols.keyboard_return,
+    0xea07: Symbols.language,
+    0xe5dd: Symbols.last_page,
+    0xf218: Symbols.masks,
+    0xe31d: Symbols.mic,
+    0xe40a: Symbols.palette,
+    0xf10d: Symbols.push_pin,
+    0xe15a: Symbols.redo,
+    0xefd6: Symbols.schedule,
+    0xef7a: Symbols.search,
+    0xe163: Symbols.send,
+    0xe256: Symbols.space_bar,
+    0xe8d4: Symbols.swap_horiz,
+    0xe262: Symbols.text_fields,
+    0xe9f5: Symbols.toggle_off,
+    0xe9f6: Symbols.toggle_on,
+    0xe166: Symbols.undo,
+  };
+
+  /// The sharp twin of each glyph this class names, by codepoint.
+  static const Map<int, IconData> _sharpByCodePoint = {
+    0xe145: Symbols.add_sharp,
+    0xe5c3: Symbols.apps_sharp,
+    0xe5c4: Symbols.arrow_back_sharp,
+    0xe5c8: Symbols.arrow_forward_sharp,
+    0xe5d8: Symbols.arrow_upward_sharp,
+    0xe85d: Symbols.assignment_sharp,
+    0xe14a: Symbols.backspace_sharp,
+    0xea5f: Symbols.calculate_sharp,
+    0xe5cb: Symbols.chevron_left_sharp,
+    0xe5cc: Symbols.chevron_right_sharp,
+    0xe5cd: Symbols.close_sharp,
+    0xe14d: Symbols.content_copy_sharp,
+    0xe14e: Symbols.content_cut_sharp,
+    0xe14f: Symbols.content_paste_sharp,
+    0xe3c2: Symbols.crop_free_sharp,
+    0xe92e: Symbols.delete_sharp,
+    0xf5e4: Symbols.domino_mask_sharp,
+    0xe876: Symbols.done_sharp,
+    0xe25d: Symbols.drag_handle_sharp,
+    0xf097: Symbols.edit_sharp,
+    0xea22: Symbols.emoji_emotions_sharp,
+    0xea23: Symbols.emoji_events_sharp,
+    0xf0c6: Symbols.emoji_flags_sharp,
+    0xea1b: Symbols.emoji_food_beverage_sharp,
+    0xea1c: Symbols.emoji_nature_sharp,
+    0xea24: Symbols.emoji_objects_sharp,
+    0xea1d: Symbols.emoji_people_sharp,
+    0xea1e: Symbols.emoji_symbols_sharp,
+    0xe87e: Symbols.favorite_sharp,
+    0xe5dc: Symbols.first_page_sharp,
+    0xe167: Symbols.font_download_sharp,
+    0xe9b0: Symbols.grid_view_sharp,
+    0xe313: Symbols.keyboard_arrow_down_sharp,
+    0xe316: Symbols.keyboard_arrow_up_sharp,
+    0xe31a: Symbols.keyboard_hide_sharp,
+    0xe31b: Symbols.keyboard_return_sharp,
+    0xea07: Symbols.language_sharp,
+    0xe5dd: Symbols.last_page_sharp,
+    0xf218: Symbols.masks_sharp,
+    0xe31d: Symbols.mic_sharp,
+    0xe40a: Symbols.palette_sharp,
+    0xf10d: Symbols.push_pin_sharp,
+    0xe15a: Symbols.redo_sharp,
+    0xefd6: Symbols.schedule_sharp,
+    0xef7a: Symbols.search_sharp,
+    0xe163: Symbols.send_sharp,
+    0xe256: Symbols.space_bar_sharp,
+    0xe8d4: Symbols.swap_horiz_sharp,
+    0xe262: Symbols.text_fields_sharp,
+    0xe9f5: Symbols.toggle_off_sharp,
+    0xe9f6: Symbols.toggle_on_sharp,
+    0xe166: Symbols.undo_sharp,
+  };
 }

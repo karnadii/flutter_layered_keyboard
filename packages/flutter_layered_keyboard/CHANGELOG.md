@@ -14,15 +14,20 @@ repository.
   and `KeyboardThemes.materialFromSeed` generates one from a seed color;
   `KeyboardTheme.fromSeed` now builds on the same Material shape, so
   different seeds give different themes in the Material presets' shape.
-- `ThemePanel` is the theme picker, a panel like the clipboard and emoji
-  ones: the menu's Theme item (previously dimmed and disabled) now opens
-  it. Like the menu, it pages themes two at a time, side by side
-  (swiped sideways, with dots), each card a little keyboard previewed
-  in its theme's own colors with its name overlaid, like Gboard's
-  picker; tapping applies it through the host's `onThemeSelected`
-  callback and leaves the panel open. Hosts can pass their own
-  `KeyboardThemeOption`s — seed or app-color themes included — to
-  `ThemePanel.panels`.
+- `AppearancePanel` groups appearance in one panel, like Gboard's and
+  WMKeyboard's: the menu's Theme item (previously dimmed and disabled)
+  is now Appearance and opens it, with Themes, Icons, Emoji and Fonts
+  tabs. Like the menu, each tab pages two choices at a time, side by
+  side (swiped sideways, with dots): themes as little keyboards
+  previewed in their own colors with the name overlaid, icon packs as
+  glyph samples, emoji fonts as faces, fonts as a pangram. Tapping
+  applies through the matching callback and leaves the panel open (an
+  icon pack applied by swapping the keymap closes it, showing the
+  restyled keys). Hosts pass their own options — seed or app-color
+  themes, bundled fonts, emoji font families — and a tab with no
+  callback is disabled. The panel was first built as a themes-only
+  `ThemePanel` in this development cycle; `ThemePanel` remains as a
+  typedef alias, and its panel id is now `appearance`.
 
 - The minimum Flutter version is now 3.44.0 (Dart 3.12.0), down from the
   declared 3.47.0, and CI tests that floor. The declared 3.47.0 floor of

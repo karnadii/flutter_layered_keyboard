@@ -299,14 +299,60 @@ class _TypingTabState extends State<_TypingTab> {
       InMemorySuggestionProvider();
   final ClipboardPanelController _clipboardController =
       ClipboardPanelController();
-  late final Map<String, KeyboardPanel> _clipboardPanels = {
+  final EmojiPanelController _emojiController = EmojiPanelController();
+
+  /// The panels the keyboard can open, rebuilt on each build so the
+  /// appearance choices (emoji font above all) reach the emoji panel.
+  Map<String, KeyboardPanel> _buildPanels() => {
+    ...EmojiPanel.panels(
+      controller: _emojiController,
+      emojiFontFamily: _emojiFontFamily,
+    ),
     ...ClipboardPanel.panels(controller: _clipboardController),
     ...TextEditingPanel.panels(),
     ...MenuPanel.panels(),
-    ...ThemePanel.panels(
+    ...AppearancePanel.panels(
       onThemeSelected: (theme) => setState(() => _pickedTheme = theme),
+      onFontSelected: (option) => setState(() => _fontStyle = option.textStyle),
+      selectedFontFamily: _fontStyle?.fontFamily,
+      fontOptions: const [
+        KeyboardFontOption.system(),
+        KeyboardFontOption('Inter', TextStyle(fontFamily: 'Inter')),
+        KeyboardFontOption('Roboto Mono', TextStyle(fontFamily: 'Roboto Mono')),
+      ],
+      onEmojiFontSelected: (option) =>
+          setState(() => _emojiFontFamily = option.fontFamily),
+      selectedEmojiFontFamily: _emojiFontFamily,
+      emojiFontOptions: const [
+        KeyboardEmojiFontOption.system(),
+        KeyboardEmojiFontOption('Noto Color Emoji', 'Noto Color Emoji'),
+      ],
+      onIconPackSelected: _selectIconPack,
+      selectedIconFontFamily: _iconPack.fontFamily,
     ),
   };
+
+  /// The font picked in the appearance panel, merged into the theme.
+  TextStyle? _fontStyle;
+
+  /// Emoji font family picked in the appearance panel.
+  String? _emojiFontFamily;
+
+  /// Icon pack picked in the appearance panel.
+  KeyboardIconPack _iconPack = KeyboardIconPack.builtIns.first;
+
+  /// Applies the picked icon pack to [keymap]'s glyphs.
+  KeyboardKeymap _withIconPack(KeyboardKeymap keymap) =>
+      _iconPack.fontFamily == 'MaterialSymbolsRounded'
+      ? keymap
+      : keymap.withIconFontFamily(_iconPack.fontFamily);
+
+  void _selectIconPack(KeyboardIconPack pack) {
+    setState(() => _iconPack = pack);
+    _lettersKeymap = _withIconPack(_lettersKeymap);
+    _keyboardController.keymap = _lettersKeymap;
+  }
+
   late final TextEditingControllerTarget _suggestionTarget =
       TextEditingControllerTarget(_textController, focusNode: _textFocusNode);
   late TextInputHandler _handler;
@@ -331,7 +377,7 @@ class _TypingTabState extends State<_TypingTab> {
       // The stick-as-a-key layout has no number-row variant composed in
       // this example, so choosing it turns the number row off.
       _numberRow = false;
-      _lettersKeymap = UsEnKeymap.withPointingStickKey();
+      _lettersKeymap = _withIconPack(UsEnKeymap.withPointingStickKey());
       _keyboardController.keymap = _lettersKeymap;
     });
   }
@@ -356,12 +402,14 @@ class _TypingTabState extends State<_TypingTab> {
       _isStickAKey = false;
       _stickPlacement = placement;
       _stickSize = size;
-      _lettersKeymap = lettersKeymap(
-        stick: placement,
-        stickSize: size,
-        menu: _menuPlacement,
-        menuOwnKey: _menuOwnKey,
-        numberRow: _numberRow,
+      _lettersKeymap = _withIconPack(
+        lettersKeymap(
+          stick: placement,
+          stickSize: size,
+          menu: _menuPlacement,
+          menuOwnKey: _menuOwnKey,
+          numberRow: _numberRow,
+        ),
       );
       _keyboardController.keymap = _lettersKeymap;
     });
@@ -458,6 +506,7 @@ class _TypingTabState extends State<_TypingTab> {
   @override
   void dispose() {
     _handler.dispose();
+    _emojiController.dispose();
     _clipboardController.dispose();
     _keyboardController.dispose();
     _suggestionTarget.dispose();
@@ -469,41 +518,48 @@ class _TypingTabState extends State<_TypingTab> {
 
   KeyboardTheme? _resolveTheme(Brightness brightness, ColorScheme scheme) {
     final picked = _pickedTheme;
-    if (picked != null) return picked;
-    return switch (_themeKey) {
-      'Material Auto' =>
-        brightness == Brightness.dark
-            ? KeyboardThemes.materialDark
-            : KeyboardThemes.materialLight,
-      'iOS Light' => KeyboardThemes.iosLight,
-      'iOS Dark' => KeyboardThemes.iosDark,
-      'Material Light' => KeyboardThemes.materialLight,
-      'Material Dark' => KeyboardThemes.materialDark,
-      'Windows Light' => KeyboardThemes.windowsLight,
-      'Windows Dark' => KeyboardThemes.windowsDark,
-      'Dynamic Seed' => KeyboardTheme.fromSeed(
-        seedColor: _seedColor,
-        brightness: brightness,
-      ),
-      'App Colors' => KeyboardThemes.material(
-        KeyboardMaterialColors(
-          primary: scheme.primary,
-          onPrimary: scheme.onPrimary,
-          secondaryContainer: scheme.secondaryContainer,
-          onSecondaryContainer: scheme.onSecondaryContainer,
-          onSurface: scheme.onSurface,
-          onSurfaceVariant: scheme.onSurfaceVariant,
-          outline: scheme.outline,
-          surfaceContainerLowest: scheme.surfaceContainerLowest,
-          surfaceContainerLow: scheme.surfaceContainerLow,
-          surfaceContainer: scheme.surfaceContainer,
-          surfaceContainerHigh: scheme.surfaceContainerHigh,
-          surfaceContainerHighest: scheme.surfaceContainerHighest,
-        ),
-        brightness: brightness,
-      ),
-      _ => null,
-    };
+    final base =
+        picked ??
+        switch (_themeKey) {
+          'Material Auto' =>
+            brightness == Brightness.dark
+                ? KeyboardThemes.materialDark
+                : KeyboardThemes.materialLight,
+          'iOS Light' => KeyboardThemes.iosLight,
+          'iOS Dark' => KeyboardThemes.iosDark,
+          'Material Light' => KeyboardThemes.materialLight,
+          'Material Dark' => KeyboardThemes.materialDark,
+          'Windows Light' => KeyboardThemes.windowsLight,
+          'Windows Dark' => KeyboardThemes.windowsDark,
+          'Dynamic Seed' => KeyboardTheme.fromSeed(
+            seedColor: _seedColor,
+            brightness: brightness,
+          ),
+          'App Colors' => KeyboardThemes.material(
+            KeyboardMaterialColors(
+              primary: scheme.primary,
+              onPrimary: scheme.onPrimary,
+              secondaryContainer: scheme.secondaryContainer,
+              onSecondaryContainer: scheme.onSecondaryContainer,
+              onSurface: scheme.onSurface,
+              onSurfaceVariant: scheme.onSurfaceVariant,
+              outline: scheme.outline,
+              surfaceContainerLowest: scheme.surfaceContainerLowest,
+              surfaceContainerLow: scheme.surfaceContainerLow,
+              surfaceContainer: scheme.surfaceContainer,
+              surfaceContainerHigh: scheme.surfaceContainerHigh,
+              surfaceContainerHighest: scheme.surfaceContainerHighest,
+            ),
+            brightness: brightness,
+          ),
+          _ => null,
+        };
+    final font = _fontStyle;
+    if (base == null || font == null) return base;
+    return base.copyWith(
+      keyTextStyle: (base.keyTextStyle ?? const TextStyle()).merge(font),
+      hintTextStyle: (base.hintTextStyle ?? const TextStyle()).merge(font),
+    );
   }
 
   /// Undo, redo and the panel buttons.
@@ -927,7 +983,7 @@ class _TypingTabState extends State<_TypingTab> {
             // Shorter keymaps keep this height, and 5-row ones grow.
             bodyUnits: 4,
             toolbar: _buildToolbar(),
-            panels: _clipboardPanels,
+            panels: _buildPanels(),
             suggestionProvider: _suggestionProvider,
             suggestionTarget: _suggestionTarget,
             showKeyHints: _showKeyHints,

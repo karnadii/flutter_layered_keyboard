@@ -1353,13 +1353,17 @@ generate one from a single seed with `KeyboardThemes.materialFromSeed(seed)`
 themes. `KeyboardTheme.fromPalette` takes your own surface and accent
 colors.
 
-The menu's **Theme** item opens the theme picker panel (`ThemePanel`),
-which pages through themes two at a time, side by side like the menu —
-each a little keyboard preview in its own colors — and applies the
-tapped one through your callback. Register it with
-`ThemePanel.panels(onThemeSelected: ...)`, like the clipboard panel, and
-pass your own `KeyboardThemeOption`s to offer seed or app-color themes
-alongside the built-ins. One key can differ from the rest with
+The menu's **Appearance** item opens the appearance panel
+(`AppearancePanel`), like Gboard's and WMKeyboard's: tabs for Themes,
+Icons, Emoji and Fonts in one panel. Each tab pages through its choices
+two at a time, side by side like the menu — themes as little keyboard
+previews in their own colors, icon packs as glyph samples, emoji fonts
+as faces, fonts as a pangram in the font — and applies the tapped one
+through your callback. Register it with
+`AppearancePanel.panels(onThemeSelected: ..., onFontSelected: ..., ...)`
+like the clipboard panel, and pass your own options to offer seed or
+app-color themes and fonts the app bundles alongside the built-ins. A
+tab with no callback is disabled. One key can differ from the rest with
 `KeyBinding.themeOverride`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.
