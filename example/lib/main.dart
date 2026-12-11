@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
@@ -309,9 +310,11 @@ class _TypingTabState extends State<_TypingTab> {
   ///
   /// It is kept because the toolbar compares keymaps to find its selected tab.
   KeyboardKeymap _lettersKeymap = lettersKeymap();
-  PointingStickPlacement? _stickPlacement = PointingStickPlacement.ghvb;
-  bool _hasEditMenu = true;
+  PointingStickPlacement? _stickPlacement;
+  PointingStickPlacement? _menuPlacement;
+  bool _menuOwnKey = false;
   bool _isStickAKey = false;
+  bool _keyboardVisible = true;
   double _stickSize = UsEnKeymap.defaultPointingStickSize;
 
   void _setPointingStickKey() {
@@ -331,13 +334,19 @@ class _TypingTabState extends State<_TypingTab> {
       _lettersKeymap = lettersKeymap(
         stick: placement,
         stickSize: size,
-        hasEditMenu: _hasEditMenu,
+        menu: _menuPlacement,
+        menuOwnKey: _menuOwnKey,
       );
       _keyboardController.keymap = _lettersKeymap;
     });
   }
 
-  bool _listening = false;
+  void _setMenu(PointingStickPlacement? placement, bool ownKey) {
+    _menuPlacement = placement;
+    _menuOwnKey = ownKey;
+    _setPointingStick(_stickPlacement, _stickSize);
+  }
+
   String _themeKey = 'Gboard Auto';
   Color _seedColor = const Color(0xFF00695C);
   TextInputAction _textInputAction = TextInputAction.newline;
@@ -377,6 +386,13 @@ class _TypingTabState extends State<_TypingTab> {
   );
 
   void _handleKeyEvent(LayeredKeyboardEvent event) {
+    // The footer's hide button dismisses; this host has no system
+    // keyboard to fall back to, so it collapses to a show bar.
+    if (event.effectiveAction is DismissKeyboardAction &&
+        event.type == LayeredKeyboardEventType.keyTap) {
+      setState(() => _keyboardVisible = false);
+      return;
+    }
     _handler.applyAndCapitalize(
       _textController,
       _keyboardController,
@@ -427,36 +443,21 @@ class _TypingTabState extends State<_TypingTab> {
     };
   }
 
-  /// Keymap tabs, undo, redo and a voice button that records nothing.
+  /// Undo, redo and the panel buttons.
   Widget _buildToolbar() {
     return ValueListenableBuilder<UndoHistoryValue>(
       valueListenable: _undoController,
       builder: (context, history, _) => KeyboardToolbar(
-        tabs: [
-          KeyboardToolbarTab.keymap(_lettersKeymap, label: 'ABC'),
-          KeyboardToolbarTab.keymap(
-            ProgrammerKeymap.defaultKeymap,
-            label: 'Code',
-          ),
-          KeyboardToolbarTab.keymap(NumericKeymap.defaultKeymap, label: '123'),
-          KeyboardToolbarTab.keymap(
-            CalculatorKeymap.defaultKeymap,
-            icon: Icons.calculate_outlined,
-            semanticLabel: 'Calculator',
-          ),
-          KeyboardToolbarTab.keymap(
-            NavigationKeymap.defaultKeymap,
-            icon: Icons.open_with,
-            semanticLabel: 'Navigation',
-          ),
-        ],
-        items: [
-          const KeyboardToolbarItem(
+        // The menu button stays while suggestions take the middle.
+        leadingItems: const [
+          KeyboardToolbarItem(
             semanticLabel: 'Menu',
             icon: KeyboardIcons.gridView,
             fill: 1,
             action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
+        ],
+        items: [
           KeyboardToolbarItem(
             semanticLabel: 'Undo',
             icon: KeyboardIcons.undo,
@@ -480,23 +481,29 @@ class _TypingTabState extends State<_TypingTab> {
             icon: KeyboardIcons.textFields,
             action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
           ),
-          KeyboardToolbarItem(
-            semanticLabel: 'Voice input',
-            icon: KeyboardIcons.mic,
-            selected: _listening,
-            isProminent: true,
-            // Speech recognition belongs to the app, so this only toggles.
-            onPressed: () => setState(() {
-              _listening = !_listening;
-              _lastEventLabel = _listening
-                  ? 'Listening (connect a speech recognizer here)'
-                  : 'Voice input stopped';
-            }),
-          ),
         ],
       ),
     );
   }
+
+  Widget _sectionTitle(String title) => Padding(
+    padding: const EdgeInsets.only(top: 20, bottom: 6),
+    child: Text(title, style: Theme.of(context).textTheme.titleMedium),
+  );
+
+  Widget _subhead(String title) => Padding(
+    padding: const EdgeInsets.only(top: 10, bottom: 6),
+    child: Text(title, style: Theme.of(context).textTheme.titleSmall),
+  );
+
+  Widget _switchTile(String title, bool value, ValueChanged<bool> onChanged) =>
+      SwitchListTile(
+        dense: true,
+        contentPadding: EdgeInsets.zero,
+        title: Text(title),
+        value: value,
+        onChanged: onChanged,
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -543,9 +550,184 @@ class _TypingTabState extends State<_TypingTab> {
                   _lastEventLabel,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
-                const SizedBox(height: 16),
-                Text('Theme', style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 6),
+                _sectionTitle('Between the letters'),
+                _subhead('Pointing stick'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final (label, placement) in const [
+                      ('Off', null),
+                      ('G H V B', PointingStickPlacement.ghvb),
+                      ('F G C V', PointingStickPlacement.fgcv),
+                      ('G V', PointingStickPlacement.gv),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: !_isStickAKey && _stickPlacement == placement,
+                        onSelected: (_) =>
+                            _setPointingStick(placement, _stickSize),
+                      ),
+                    ChoiceChip(
+                      label: const Text('Own key'),
+                      selected: _isStickAKey,
+                      onSelected: (_) => _setPointingStickKey(),
+                    ),
+                  ],
+                ),
+                if (_stickPlacement != null)
+                  Slider(
+                    min: UsEnKeymap.minPointingStickSize,
+                    max: UsEnKeymap.maxPointingStickSize,
+                    divisions: 8,
+                    value: _stickSize,
+                    label: 'Size ${_stickSize.toStringAsFixed(2)}',
+                    semanticFormatterCallback: (size) =>
+                        'Pointing stick size ${size.toStringAsFixed(2)}',
+                    onChanged: (size) =>
+                        _setPointingStick(_stickPlacement, size),
+                  ),
+                _subhead('Radial edit menu'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final (label, placement) in const [
+                      ('Off', null),
+                      ('G H V B', PointingStickPlacement.ghvb),
+                      ('F G C V', PointingStickPlacement.fgcv),
+                      ('G V', PointingStickPlacement.gv),
+                    ])
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: !_menuOwnKey && _menuPlacement == placement,
+                        onSelected: _isStickAKey
+                            ? null
+                            : (_) => _setMenu(placement, false),
+                      ),
+                    ChoiceChip(
+                      label: const Text('Own key'),
+                      selected: _menuOwnKey,
+                      onSelected: _isStickAKey
+                          ? null
+                          : (_) => _setMenu(null, true),
+                    ),
+                  ],
+                ),
+                _sectionTitle('Typing'),
+                _subhead('Enter key'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final action in const [
+                      TextInputAction.newline,
+                      TextInputAction.search,
+                      TextInputAction.send,
+                      TextInputAction.done,
+                      TextInputAction.go,
+                    ])
+                      ChoiceChip(
+                        label: Text(action.name),
+                        selected: _textInputAction == action,
+                        onSelected: (_) =>
+                            setState(() => _textInputAction = action),
+                      ),
+                  ],
+                ),
+                _switchTile(
+                  'Capitalize sentences',
+                  _capitalization == TextCapitalization.sentences,
+                  (v) {
+                    setState(() {
+                      _capitalization = v
+                          ? TextCapitalization.sentences
+                          : TextCapitalization.none;
+                    });
+                    _syncShift();
+                  },
+                ),
+                _switchTile('Double space types a period', _doubleSpacePeriod, (
+                  v,
+                ) {
+                  setState(() {
+                    _doubleSpacePeriod = v;
+                    _handler.dispose();
+                    _handler = TextInputHandler(
+                      enableDoubleSpacePeriod: v,
+                      clipboard: _clipboardController,
+                    );
+                  });
+                }),
+                _switchTile('Space returns to letters', _autoReturnOnSpace, (
+                  v,
+                ) {
+                  setState(() {
+                    _autoReturnOnSpace = v;
+                    _keyboardController.returnToDefaultLayerOnSpace = v;
+                  });
+                }),
+                _sectionTitle('Gestures'),
+                _switchTile(
+                  'Slide down for the first alternate',
+                  _alternateSlide,
+                  (v) => setState(() => _alternateSlide = v),
+                ),
+                _switchTile(
+                  'Slide on the spacebar to move the cursor',
+                  _spacebarTrackpad,
+                  (v) => setState(() => _spacebarTrackpad = v),
+                ),
+                _sectionTitle('Feedback'),
+                _switchTile(
+                  'Haptics',
+                  _feedbackSettings.enableHaptics,
+                  (v) => setState(
+                    () => _feedbackSettings = _feedbackSettings.copyWith(
+                      enableHaptics: v,
+                    ),
+                  ),
+                ),
+                _switchTile(
+                  'Click sounds',
+                  _feedbackSettings.enableSounds,
+                  (v) => setState(
+                    () => _feedbackSettings = _feedbackSettings.copyWith(
+                      enableSounds: v,
+                    ),
+                  ),
+                ),
+                _switchTile(
+                  'Sensor feedback',
+                  _feedbackSettings.enableSensorFeedback,
+                  (v) => setState(
+                    () => _feedbackSettings = _feedbackSettings.copyWith(
+                      enableSensorFeedback: v,
+                    ),
+                  ),
+                ),
+                _switchTile(
+                  'Key press animation',
+                  _pressAnimation,
+                  (v) => setState(() => _pressAnimation = v),
+                ),
+                _sectionTitle('Appearance'),
+                _switchTile(
+                  'Modifier and layer bar',
+                  _showModifierBar,
+                  (v) => setState(() => _showModifierBar = v),
+                ),
+                _switchTile(
+                  'Key hints',
+                  _showKeyHints,
+                  (v) => setState(() => _showKeyHints = v),
+                ),
+                _switchTile(
+                  'Vertical alternates popup',
+                  _verticalAlternates,
+                  (v) => setState(() => _verticalAlternates = v),
+                ),
+                _subhead('Theme'),
                 Wrap(
                   spacing: 8,
                   runSpacing: 6,
@@ -602,230 +784,46 @@ class _TypingTabState extends State<_TypingTab> {
                     ],
                   ),
                 ],
-                const SizedBox(height: 14),
-                Text(
-                  'Pointing stick between the letters',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final (label, placement) in const [
-                      ('Off', null),
-                      ('G H V B', PointingStickPlacement.ghvb),
-                      ('F G C V', PointingStickPlacement.fgcv),
-                      ('G V', PointingStickPlacement.gv),
-                    ])
-                      ChoiceChip(
-                        label: Text(label),
-                        selected: !_isStickAKey && _stickPlacement == placement,
-                        onSelected: (_) =>
-                            _setPointingStick(placement, _stickSize),
-                      ),
-                    ChoiceChip(
-                      label: const Text('Own key'),
-                      selected: _isStickAKey,
-                      onSelected: (_) => _setPointingStickKey(),
-                    ),
-                  ],
-                ),
-                if (_stickPlacement != null)
-                  Slider(
-                    min: UsEnKeymap.minPointingStickSize,
-                    max: UsEnKeymap.maxPointingStickSize,
-                    divisions: 8,
-                    value: _stickSize,
-                    label: 'Size ${_stickSize.toStringAsFixed(2)}',
-                    semanticFormatterCallback: (size) =>
-                        'Pointing stick size ${size.toStringAsFixed(2)}',
-                    onChanged: (size) =>
-                        _setPointingStick(_stickPlacement, size),
-                  ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Edit menu between the letters'),
-                  subtitle: const Text('Needs a free corner beside the stick'),
-                  value: _hasEditMenu,
-                  onChanged: _isStickAKey
-                      ? null
-                      : (value) {
-                          _hasEditMenu = value;
-                          _setPointingStick(_stickPlacement, _stickSize);
-                        },
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Enter key',
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  children: [
-                    for (final action in const [
-                      TextInputAction.newline,
-                      TextInputAction.search,
-                      TextInputAction.send,
-                      TextInputAction.done,
-                      TextInputAction.go,
-                    ])
-                      ChoiceChip(
-                        label: Text(action.name),
-                        selected: _textInputAction == action,
-                        onSelected: (_) =>
-                            setState(() => _textInputAction = action),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Capitalize sentences'),
-                  value: _capitalization == TextCapitalization.sentences,
-                  onChanged: (v) {
-                    setState(() {
-                      _capitalization = v
-                          ? TextCapitalization.sentences
-                          : TextCapitalization.none;
-                    });
-                    _syncShift();
-                  },
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Double space types a period'),
-                  value: _doubleSpacePeriod,
-                  onChanged: (v) {
-                    setState(() {
-                      _doubleSpacePeriod = v;
-                      _handler.dispose();
-                      _handler = TextInputHandler(
-                        enableDoubleSpacePeriod: v,
-                        clipboard: _clipboardController,
-                      );
-                    });
-                  },
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Space returns to letters'),
-                  value: _autoReturnOnSpace,
-                  onChanged: (v) {
-                    setState(() {
-                      _autoReturnOnSpace = v;
-                      _keyboardController.returnToDefaultLayerOnSpace = v;
-                    });
-                  },
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Modifier and layer bar'),
-                  value: _showModifierBar,
-                  onChanged: (v) => setState(() => _showModifierBar = v),
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Key hints'),
-                  value: _showKeyHints,
-                  onChanged: (v) => setState(() => _showKeyHints = v),
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Vertical alternates popup'),
-                  value: _verticalAlternates,
-                  onChanged: (v) => setState(() => _verticalAlternates = v),
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Slide down for the first alternate'),
-                  value: _alternateSlide,
-                  onChanged: (v) => setState(() => _alternateSlide = v),
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Slide on the spacebar to move the cursor'),
-                  value: _spacebarTrackpad,
-                  onChanged: (v) => setState(() => _spacebarTrackpad = v),
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Haptics'),
-                  value: _feedbackSettings.enableHaptics,
-                  onChanged: (v) => setState(
-                    () => _feedbackSettings = _feedbackSettings.copyWith(
-                      enableHaptics: v,
-                    ),
-                  ),
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Click sounds'),
-                  value: _feedbackSettings.enableSounds,
-                  onChanged: (v) => setState(
-                    () => _feedbackSettings = _feedbackSettings.copyWith(
-                      enableSounds: v,
-                    ),
-                  ),
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Sensor feedback'),
-                  value: _feedbackSettings.enableSensorFeedback,
-                  onChanged: (v) => setState(
-                    () => _feedbackSettings = _feedbackSettings.copyWith(
-                      enableSensorFeedback: v,
-                    ),
-                  ),
-                ),
-                SwitchListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Key press animation'),
-                  value: _pressAnimation,
-                  onChanged: (v) => setState(() => _pressAnimation = v),
-                ),
               ],
             ),
           ),
         ),
-        LayeredKeyboard(
-          controller: _keyboardController,
-          theme: resolvedTheme,
-          textInputAction: _textInputAction,
-          spacebarLabel: 'English',
-          // Shorter keymaps keep this height, and 5-row ones grow.
-          bodyUnits: 4,
-          toolbar: _buildToolbar(),
-          panels: _clipboardPanels,
-          suggestionProvider: _suggestionProvider,
-          suggestionTarget: _suggestionTarget,
-          modifierBar: _showModifierBar
-              ? const ModifierIndicatorBar(showActiveLayers: true)
-              : null,
-          showKeyHints: _showKeyHints,
-          alternatePopupOrientation: _verticalAlternates
-              ? AlternatePopupOrientation.vertical
-              : AlternatePopupOrientation.horizontal,
-          enableAlternateSlide: _alternateSlide,
-          enableSpacebarTrackpad: _spacebarTrackpad,
-          enableKeyPressAnimation: _pressAnimation,
-          feedback: _feedbackSettings.toFeedback(),
-        ),
+        if (_keyboardVisible)
+          LayeredKeyboard(
+            controller: _keyboardController,
+            theme: resolvedTheme,
+            textInputAction: _textInputAction,
+            spacebarLabel: 'English',
+            // Shorter keymaps keep this height, and 5-row ones grow.
+            bodyUnits: 4,
+            toolbar: _buildToolbar(),
+            panels: _clipboardPanels,
+            suggestionProvider: _suggestionProvider,
+            suggestionTarget: _suggestionTarget,
+            modifierBar: _showModifierBar
+                ? const ModifierIndicatorBar(showActiveLayers: true)
+                : null,
+            showKeyHints: _showKeyHints,
+            alternatePopupOrientation: _verticalAlternates
+                ? AlternatePopupOrientation.vertical
+                : AlternatePopupOrientation.horizontal,
+            enableAlternateSlide: _alternateSlide,
+            enableSpacebarTrackpad: _spacebarTrackpad,
+            enableKeyPressAnimation: _pressAnimation,
+            feedback: _feedbackSettings.toFeedback(),
+            footer: KeyboardFooter.forPlatform(defaultTargetPlatform),
+          )
+        else
+          SizedBox(
+            height: 48,
+            child: Center(
+              child: TextButton.icon(
+                onPressed: () => setState(() => _keyboardVisible = true),
+                icon: const Icon(Icons.keyboard_outlined),
+                label: const Text('Show keyboard'),
+              ),
+            ),
+          ),
       ],
     );
   }

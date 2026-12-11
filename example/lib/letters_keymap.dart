@@ -4,60 +4,115 @@ import 'package:material_ui/material_ui.dart';
 /// The region id of the edit menu in [lettersKeymap].
 const editMenuId = 'editMenu';
 
-/// The letters with a pointing stick that moves the cursor, and a radial menu
-/// for editing.
+const _editMenuSensor = RadialMenuSensor(
+  icon: Icons.edit,
+  semanticLabel: 'Edit menu',
+);
+
+// Copy and paste are used the most, so they are nearest to straight up.
+const _editMenuBinding = RadialMenuBinding([
+  RadialMenuItem(
+    action: KeyboardAction.deleteWord(),
+    icon: KeyboardIcons.backspace,
+    semanticLabel: 'Delete word',
+  ),
+  RadialMenuItem(
+    action: KeyboardAction.cut(),
+    icon: Icons.content_cut,
+    semanticLabel: 'Cut',
+  ),
+  RadialMenuItem(
+    action: KeyboardAction.copy(),
+    icon: Icons.content_copy,
+    semanticLabel: 'Copy',
+  ),
+  RadialMenuItem(
+    action: KeyboardAction.paste(),
+    icon: Icons.content_paste,
+    semanticLabel: 'Paste',
+  ),
+  RadialMenuItem(
+    action: KeyboardAction.selectAll(),
+    icon: Icons.select_all,
+    semanticLabel: 'Select all',
+  ),
+]);
+
+/// The plain US English letters by default.
 ///
-/// The two sit on neighbouring corners of G and V. Null [stick] leaves the
-/// stick out.
+/// A pointing stick and a radial edit menu are both opt-in, placed the
+/// same way: [stick] and [menu] name the corner or edge of the letters
+/// they sit on, or null leaves them out. [menuOwnKey] gives the menu a
+/// key of its own in the home row instead. A menu on the stick's own
+/// corner is left out, so the two never cover the same keys.
 KeyboardKeymap lettersKeymap({
-  PointingStickPlacement? stick = PointingStickPlacement.ghvb,
+  PointingStickPlacement? stick,
   double stickSize = UsEnKeymap.defaultPointingStickSize,
-  bool hasEditMenu = true,
+  PointingStickPlacement? menu,
+  bool menuOwnKey = false,
 }) {
-  final letters = stick == null
+  var letters = stick == null
       ? UsEnKeymap.defaultKeymap
       : UsEnKeymap.withPointingStick(placement: stick, size: stickSize);
-  final corner = switch (stick) {
-    // It covers a part of both corners.
-    PointingStickPlacement.gv => null,
-    PointingStickPlacement.fgcv => PointingStickPlacement.ghvb,
-    PointingStickPlacement.ghvb || null => PointingStickPlacement.fgcv,
-  };
-  if (!hasEditMenu || corner == null) return letters;
+
+  if (menuOwnKey) {
+    final layer = letters.layers['default']!;
+    final rows = [
+      for (final row in UsEnKeymap.defaultRows)
+        if (row.any(_isGKey))
+          [
+            for (final item in row)
+              if (item is! RowGap) ...[
+                item,
+                if (_isGKey(item)) const RowRegion(editMenuId),
+              ],
+          ]
+        else
+          row,
+    ];
+    return letters.copyWith(
+      sensors: {...letters.sensors, editMenuId: _editMenuSensor},
+      // The rebuilt default layer brings a new layout of the same id,
+      // so the old one must not stay declared beside it.
+      layouts: {...letters.layouts}..remove('default'),
+      layers: {
+        ...letters.layers,
+        'default': KeyboardLayer.rows(
+          'default',
+          rows,
+          floatingRegions: [
+            if (stick != null)
+              FloatingRegion(
+                UsEnKeymap.pointingStickId,
+                between: [
+                  for (final letter in stick.name.split('')) KeyId(letter),
+                ],
+                size: stickSize,
+              ),
+          ],
+          sensorBindings: {
+            ...layer.sensorBindings,
+            editMenuId: _editMenuBinding,
+          },
+        ),
+      },
+    );
+  }
+
+  if (menu == null || menu == stick) return letters;
   return letters.withFloatingRegion(
     FloatingRegion(
       editMenuId,
-      between: [for (final letter in corner.name.split('')) KeyId(letter)],
-      size: UsEnKeymap.defaultPointingStickSize,
+      between: [for (final letter in menu.name.split('')) KeyId(letter)],
+      size: stickSize,
     ),
-    const RadialMenuSensor(icon: Icons.edit, semanticLabel: 'Edit menu'),
-    // Copy and paste are used the most, so they are nearest to straight up.
-    binding: const RadialMenuBinding([
-      RadialMenuItem(
-        action: KeyboardAction.undo(),
-        icon: Icons.undo,
-        semanticLabel: 'Undo',
-      ),
-      RadialMenuItem(
-        action: KeyboardAction.cut(),
-        icon: Icons.content_cut,
-        semanticLabel: 'Cut',
-      ),
-      RadialMenuItem(
-        action: KeyboardAction.copy(),
-        icon: Icons.content_copy,
-        semanticLabel: 'Copy',
-      ),
-      RadialMenuItem(
-        action: KeyboardAction.paste(),
-        icon: Icons.content_paste,
-        semanticLabel: 'Paste',
-      ),
-      RadialMenuItem(
-        action: KeyboardAction.selectAll(),
-        icon: Icons.select_all,
-        semanticLabel: 'Select all',
-      ),
-    ]),
+    _editMenuSensor,
+    binding: _editMenuBinding,
   );
 }
+
+/// Whether [item] is the G key of the home row.
+bool _isGKey(RowItem item) =>
+    item is KeyBinding &&
+    item.action is CharacterAction &&
+    (item.action as CharacterAction).value == 'g';

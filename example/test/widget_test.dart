@@ -56,15 +56,17 @@ void main() {
       const ValueKey('region:${UsEnKeymap.pointingStickId}'),
     );
     final menu = find.byKey(const ValueKey('region:editMenu'));
-    expect(stick, findsOneWidget);
-    expect(menu, findsOneWidget);
+    // Neither the stick nor the edit menu is on by default.
+    expect(stick, findsNothing);
+    expect(menu, findsNothing);
     for (final (place, hasStick) in [
       ('Off', false),
       ('Own key', true),
       ('G H V B', true),
       ('F G C V', true),
     ]) {
-      final chip = find.widgetWithText(ChoiceChip, place);
+      // The stick chips come before the radial menu chips of the same name.
+      final chip = find.widgetWithText(ChoiceChip, place).first;
       await tester.ensureVisible(chip);
       await tester.pumpAndSettle();
       await tester.tap(chip);
