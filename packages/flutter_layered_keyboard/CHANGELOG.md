@@ -13,6 +13,12 @@ repository.
   through `obscureText` and the autofill password hints, and the email
   one-time-code hint is matched by its string value.
 
+- `UsEnKeymap.withNumberRow()` builds the US English keymap with a digit
+  row above the letters, as an option for hosts that want Gboard's
+  number-row setting (the password keymap already had one). Pass it to a
+  `DefaultKeymapResolver` slot, such as `text:`, to use it for ordinary
+  fields. The digit keys are the symbols layer's own top row.
+
 ## 0.5.0-dev.1
 
 ### Breaking

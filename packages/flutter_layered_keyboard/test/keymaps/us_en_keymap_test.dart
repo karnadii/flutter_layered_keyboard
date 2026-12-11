@@ -11,6 +11,75 @@ void main() {
       expect(UsEnKeymap.defaultKeymap.validate, returnsNormally);
     });
 
+    test('withNumberRow puts the digit row above the letters', () {
+      final keymap = UsEnKeymap.withNumberRow();
+      expect(keymap.validate, returnsNormally);
+
+      final layer = keymap.layers['default']!;
+      final digits = [
+        for (var column = 0; column < 10; column++)
+          layer.bindings[KeyId('auto:0:$column')]?.label,
+      ];
+      expect(digits, ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
+
+      // The letters move one row down, unchanged.
+      expect(layer.bindings[const KeyId('auto:1:0')]?.label, 'q');
+      expect(
+        layer.bindings.length,
+        UsEnKeymap.defaultKeymap.layers['default']!.bindings.length + 10,
+      );
+
+      // The digit keys are the symbols layer's own top row, so a digit
+      // keeps its alternates across layers.
+      for (var column = 0; column < 10; column++) {
+        expect(
+          layer.bindings[KeyId('auto:0:$column')],
+          UsEnKeymap.numberRow[column],
+        );
+      }
+
+      // The other layers are the default keymap's.
+      for (final name in ['symbols', 'symbolsAlt', 'numbers']) {
+        expect(
+          keymap.layers[name],
+          same(UsEnKeymap.defaultKeymap.layers[name]),
+          reason: '$name changed',
+        );
+      }
+      expect(
+        layer.bindings.values.map((binding) => binding.id),
+        contains(const KeyId('emoji')),
+      );
+    });
+
+    test('withNumberRow without the emoji key keeps the wide spacebar', () {
+      final keymap = UsEnKeymap.withNumberRow(emojiKey: false);
+      expect(keymap.validate, returnsNormally);
+
+      final layer = keymap.layers['default']!;
+      expect(
+        layer.bindings.values.map((binding) => binding.id),
+        isNot(contains(const KeyId('emoji'))),
+      );
+      expect(layer.bindings[const KeyId('auto:0:0')]?.label, '1');
+      expect(layer.bindings[const KeyId('auto:1:0')]?.label, 'q');
+      expect(
+        layer.bindings.length,
+        UsEnKeymap.withoutEmojiKey.layers['default']!.bindings.length + 10,
+      );
+    });
+
+    testWidgets('the number row paints above the letters', (tester) async {
+      await pumpKeymap(tester, UsEnKeymap.withNumberRow());
+
+      final one = tester.getRect(find.text('1').first);
+      final zero = tester.getRect(find.text('0').first);
+      final q = tester.getRect(find.text('q').first);
+      expect(one.top, lessThan(q.top));
+      expect(zero.top, one.top);
+      expect(zero.left, greaterThan(one.left));
+    });
+
     test('the first alternate is the one hinted in the corner', () {
       final bindings = UsEnKeymap
           .defaultKeymap

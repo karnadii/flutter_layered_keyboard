@@ -317,6 +317,7 @@ class _TypingTabState extends State<_TypingTab> {
   PointingStickPlacement? _menuPlacement;
   bool _menuOwnKey = false;
   bool _isStickAKey = false;
+  bool _numberRow = false;
   bool _keyboardVisible = true;
   double _stickSize = UsEnKeymap.defaultPointingStickSize;
 
@@ -324,9 +325,27 @@ class _TypingTabState extends State<_TypingTab> {
     setState(() {
       _isStickAKey = true;
       _stickPlacement = null;
+      // The stick-as-a-key layout has no number-row variant composed in
+      // this example, so choosing it turns the number row off.
+      _numberRow = false;
       _lettersKeymap = UsEnKeymap.withPointingStickKey();
       _keyboardController.keymap = _lettersKeymap;
     });
+  }
+
+  void _setNumberRow(bool value) {
+    if (_isStickAKey && !value) {
+      // Turning the number row off restores the stick-as-a-key layout it
+      // displaced when it was turned on.
+      setState(() => _numberRow = false);
+      _setPointingStickKey();
+      return;
+    }
+    setState(() {
+      _numberRow = value;
+      if (value) _isStickAKey = false;
+    });
+    _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
   }
 
   void _setPointingStick(PointingStickPlacement? placement, double size) {
@@ -339,6 +358,7 @@ class _TypingTabState extends State<_TypingTab> {
         stickSize: size,
         menu: _menuPlacement,
         menuOwnKey: _menuOwnKey,
+        numberRow: _numberRow,
       );
       _keyboardController.keymap = _lettersKeymap;
     });
@@ -635,6 +655,7 @@ class _TypingTabState extends State<_TypingTab> {
                     ),
                   ],
                 ),
+                _switchTile('Number row', _numberRow, _setNumberRow),
                 _sectionTitle('Typing'),
                 _subhead('Enter key'),
                 Wrap(

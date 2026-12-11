@@ -44,20 +44,30 @@ const _editMenuBinding = RadialMenuBinding([
 /// same way: [stick] and [menu] name the corner or edge of the letters
 /// they sit on, or null leaves them out. [menuOwnKey] gives the menu a
 /// key of its own in the home row instead. A menu on the stick's own
-/// corner is left out, so the two never cover the same keys.
+/// corner is left out, so the two never cover the same keys. [numberRow]
+/// puts the digit row above the letters, as in
+/// `UsEnKeymap.withNumberRow`.
 KeyboardKeymap lettersKeymap({
   PointingStickPlacement? stick,
   double stickSize = UsEnKeymap.defaultPointingStickSize,
   PointingStickPlacement? menu,
   bool menuOwnKey = false,
+  bool numberRow = false,
 }) {
-  var letters = stick == null
-      ? UsEnKeymap.defaultKeymap
-      : UsEnKeymap.withPointingStick(placement: stick, size: stickSize);
+  var letters = numberRow
+      ? UsEnKeymap.withNumberRow()
+      : UsEnKeymap.defaultKeymap;
+
+  FloatingRegion stickRegion() => FloatingRegion(
+    UsEnKeymap.pointingStickId,
+    between: [for (final letter in stick!.name.split('')) KeyId(letter)],
+    size: stickSize,
+  );
 
   if (menuOwnKey) {
     final layer = letters.layers['default']!;
     final rows = [
+      if (numberRow) UsEnKeymap.numberRow,
       for (final row in UsEnKeymap.defaultRows)
         if (row.any(_isGKey))
           [
@@ -71,7 +81,12 @@ KeyboardKeymap lettersKeymap({
           row,
     ];
     return letters.copyWith(
-      sensors: {...letters.sensors, editMenuId: _editMenuSensor},
+      sensors: {
+        ...letters.sensors,
+        editMenuId: _editMenuSensor,
+        if (stick != null)
+          UsEnKeymap.pointingStickId: const PointingStickSensor(),
+      },
       // The rebuilt default layer brings a new layout of the same id,
       // so the old one must not stay declared beside it.
       layouts: {...letters.layouts}..remove('default'),
@@ -80,22 +95,23 @@ KeyboardKeymap lettersKeymap({
         'default': KeyboardLayer.rows(
           'default',
           rows,
-          floatingRegions: [
-            if (stick != null)
-              FloatingRegion(
-                UsEnKeymap.pointingStickId,
-                between: [
-                  for (final letter in stick.name.split('')) KeyId(letter),
-                ],
-                size: stickSize,
-              ),
-          ],
+          floatingRegions: [if (stick != null) stickRegion()],
           sensorBindings: {
             ...layer.sensorBindings,
             editMenuId: _editMenuBinding,
+            if (stick != null)
+              UsEnKeymap.pointingStickId: const DirectionBinding.arrows(),
           },
         ),
       },
+    );
+  }
+
+  if (stick != null) {
+    letters = letters.withFloatingRegion(
+      stickRegion(),
+      const PointingStickSensor(),
+      binding: const DirectionBinding.arrows(),
     );
   }
 

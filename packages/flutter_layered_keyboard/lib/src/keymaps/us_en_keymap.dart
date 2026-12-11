@@ -149,6 +149,32 @@ abstract final class UsEnKeymap {
     pointingStickBinding: binding,
   );
 
+  /// The digit row [withNumberRow] puts above the letters.
+  ///
+  /// These are the same keys as the top row of the symbols layer, so a
+  /// digit does not change its alternates when the layer changes. Exposed
+  /// for hosts that compose their own letters variants from [defaultRows].
+  static const List<KeyBinding> numberRow = _numberRow;
+
+  /// [defaultKeymap] with a number row above the letters, as Gboard offers
+  /// as a setting.
+  ///
+  /// The letters layer grows from four rows to five; the symbols and
+  /// numbers layers are unchanged. With [emojiKey] false it builds on
+  /// [withoutEmojiKey] instead, with a wider spacebar.
+  ///
+  /// Pass the result to the resolver's `text:` slot (see
+  /// `DefaultKeymapResolver`) to have ordinary fields use it. Password
+  /// fields already get a number row from `PasswordKeymap`. Each call
+  /// builds a new keymap, so keep the result instead of calling it in a
+  /// build method.
+  static KeyboardKeymap withNumberRow({bool emojiKey = true}) => _keymap(
+    emojiKey
+        ? 'English (US), number row'
+        : 'English (US), number row, no emoji key',
+    [_numberRow, ...(emojiKey ? defaultRows : rowsWithoutEmojiKey)],
+  );
+
   static KeyboardKeymap _keymap(
     String name,
     List<List<RowItem>> rows, {

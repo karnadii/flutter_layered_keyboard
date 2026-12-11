@@ -100,7 +100,9 @@ first.
    first, as they cover extra letters, another letter order and right-to-left.
 3. **Text of the keyboard itself in other languages.** "Search emoji", "Clipboard"
    and the spoken labels are English today.
-4. **Number row** above the letters, as an option.
+4. **Number row** above the letters, as an option. Done in 0.6.0-dev.1:
+   `UsEnKeymap.withNumberRow()` (usable through the resolver's `text:`
+   slot), demonstrated by a switch on the example's Typing page.
 5. **Theme picker.** The built-in themes as a choice in the menu, instead of
    only a theme in code.
 6. **A README that starts with the task.** Which widget for which job, then short

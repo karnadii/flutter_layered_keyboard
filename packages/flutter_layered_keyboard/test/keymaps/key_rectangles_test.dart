@@ -13,6 +13,7 @@ const _recordedPath = 'test/goldens/key_rectangles.json';
 
 final _keymaps = <String, KeyboardKeymap>{
   'us_en': UsEnKeymap.defaultKeymap,
+  'us_en_number_row': UsEnKeymap.withNumberRow(),
   'email': EmailKeymap.defaultKeymap,
   'url': UrlKeymap.defaultKeymap,
   'password': PasswordKeymap.defaultKeymap,

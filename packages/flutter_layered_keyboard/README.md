@@ -121,7 +121,9 @@ That is all. Ordinary `TextField`s now open this keyboard:
 
 `DefaultKeymapResolver` has one slot per layout, so you can replace just the
 letters layout and keep the rest. Pass your resolver as `resolveKeymap`, or set a
-keymap on a subtree with `LayeredKeyboardInputOptions`.
+keymap on a subtree with `LayeredKeyboardInputOptions`. For a number row above
+the letters of ordinary fields, as Gboard offers as a setting, pass
+`UsEnKeymap.withNumberRow()` as the `text:` slot.
 
 **Autofill:** the keyboard cannot read saved passwords, SMS codes or the device's
 suggestion bar. If a field needs platform autofill, wrap it in

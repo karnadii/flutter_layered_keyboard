@@ -35,6 +35,18 @@ void main() {
       }
     });
 
+    test('a resolver slot can give ordinary fields a number row', () {
+      final withNumberRow = UsEnKeymap.withNumberRow();
+      final resolver = DefaultKeymapResolver(text: withNumberRow);
+
+      expect(resolver(configuration()), same(withNumberRow));
+      // Other field kinds keep their built-in keymaps.
+      expect(
+        resolver(configuration(inputType: TextInputType.emailAddress)),
+        EmailKeymap.defaultKeymap,
+      );
+    });
+
     test('email, social and web fields get field-aware keymaps', () {
       expect(
         resolver(configuration(inputType: TextInputType.emailAddress)),
