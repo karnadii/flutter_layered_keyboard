@@ -13,7 +13,11 @@ Put it around your app and every text field uses it instead of the device
 keyboard. It works inside your app only: it is not a system keyboard that other
 apps can use.
 
-> **Pre-1.0.** The API may still change in breaking ways.
+> **Pre-1.0 — expect breaking changes.** This package began as a keyboard,
+> but its goal has stretched since: layers, panels, suggestions, and
+> emulated keyboards, mice, gamepads and touchpads driven by sensors.
+> Until it reaches 1.0, expect APIs to change in breaking ways between
+> releases. Pin an exact version if stability matters to you.
 
 ## Screenshots
 
@@ -27,10 +31,9 @@ sensors, your own panels.
 | ![Knob and slider scene](screenshots/knob-and-slider.jpg)<br>**Knob and slider** — knobs, sliders and a rotary encoder lighting a firefly swarm. | ![Typing keyboard with stick and edit menu](screenshots/typing-keyboard.jpg)<br>**Typing keyboard** — a pointing stick on G H V B and a radial edit menu on F G C V. |
 | ![Radial menu button](screenshots/radial-menu-keyboard.jpg)<br>**Radial menu** — the three-dot button between G and V opens the actions. | ![Radial edit menu open](screenshots/typing-keyboard-radial-open.jpg)<br>**Radial open** — drag from the button to an action. |
 
-**Touchpad** — the ThinkPad-style pad: three trapezoid buttons over a
-matte pad, driving a real map:
-
-![ThinkPad-style touchpad](screenshots/touchpad_thinkpad.png)
+|                                                                               |                                                                               |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![ThinkPad-style touchpad](screenshots/touchpad_thinkpad.png)<br>**Touchpad** — the ThinkPad-style pad: three trapezoid buttons over a matte pad, driving a real map. | ![Gamepad with symmetric sticks](screenshots/gamepad-symmetric-sticks.jpg)<br>**Gamepad** — symmetric sticks: two thumbs at once, sticks, triggers and buttons together. |
 
 ## What it does
 
