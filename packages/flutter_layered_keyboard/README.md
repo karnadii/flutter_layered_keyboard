@@ -201,9 +201,16 @@ the other panels and a long press of the spacebar opens it: tapping a
 language reports it to your callback and closes, and keeping the
 selected id (and saving it) is yours to wire. Layouts stay physical
 for every language, Arabic included — its keymap is authored in
-visual order. The keyboard's own strings ("Search emoji", "Clipboard",
-spoken labels) are English for now and follow the selected language
-in a later release.
+visual order.
+
+The keyboard's own words follow the same selection. Pass the
+language's `strings` as the keyboard's `strings` (or an options'
+`strings` for fields), and panel titles, button labels and spoken
+labels — "Search emoji", "Clipboard", the menu and appearance tabs —
+speak that language, English by default. Every field defaults to its
+English word, so hosts override only what they want to change. Emoji
+category names are catalog data and stay in the language the catalog
+was written in; pass your own categories to translate them.
 
 ## Options per field
 

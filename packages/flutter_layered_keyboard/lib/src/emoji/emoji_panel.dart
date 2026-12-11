@@ -908,7 +908,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
         KeyboardBarButton(
           key: const ValueKey('emoji-panel-abc'),
           label: 'ABC',
-          semanticLabel: 'Return to letters',
+          semanticLabel: widget.panelContext.strings.returnToLetters,
           onPressed: widget.panelContext.close,
         ),
         Expanded(
@@ -918,7 +918,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
               KeyboardBarButton(
                 key: const ValueKey('emoji-mode-emoji'),
                 icon: KeyboardIcons.sentimentSatisfied,
-                semanticLabel: 'Emoji',
+                semanticLabel: widget.panelContext.strings.emoji,
                 selected: _mode == _EmojiPanelMode.emoji,
                 onPressed: () => _showMode(_EmojiPanelMode.emoji),
               ),
@@ -929,7 +929,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                 KeyboardBarButton(
                   key: const ValueKey('emoji-mode-kaomoji'),
                   label: ':-)',
-                  semanticLabel: 'Emoticons',
+                  semanticLabel: widget.panelContext.strings.emoticons,
                   selected: _mode == _EmojiPanelMode.kaomoji,
                   onPressed: () => _showMode(_EmojiPanelMode.kaomoji),
                 ),
@@ -939,7 +939,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
         KeyboardBarButton(
           key: const ValueKey('emoji-panel-backspace'),
           icon: KeyboardIcons.backspace,
-          semanticLabel: 'Backspace',
+          semanticLabel: widget.panelContext.strings.backspace,
           onPressed: _triggerBackspace,
           onHoldChanged: (isHeld) =>
               isHeld ? _startBackspaceRepeat() : _stopBackspaceRepeat(),
@@ -1036,7 +1036,7 @@ class _SearchPill extends StatelessWidget {
     final labelOpacity = (1.0 - collapse * 2.0).clamp(0.0, 1.0);
     return Semantics(
       button: true,
-      label: 'Search emoji',
+      label: LayeredKeyboardScope.of(context).strings.searchEmoji,
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(
@@ -1072,7 +1072,7 @@ class _SearchPill extends StatelessWidget {
                         child: Opacity(
                           opacity: labelOpacity,
                           child: Text(
-                            'Search',
+                            LayeredKeyboardScope.of(context).strings.search,
                             maxLines: 1,
                             softWrap: false,
                             overflow: TextOverflow.clip,

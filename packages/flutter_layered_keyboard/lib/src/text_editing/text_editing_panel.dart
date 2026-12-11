@@ -179,6 +179,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
   @override
   Widget build(BuildContext context) {
     final panel = widget.panelContext;
+    final strings = panel.strings;
     final theme = panel.theme;
     final scale = panel.scaleFactor;
     final gap = 8.0 * scale;
@@ -208,9 +209,9 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
       child: Column(
         children: [
           KeyboardPanelHeader(
-            backSemanticLabel: 'Close text editing panel',
+            backSemanticLabel: strings.back,
             onBack: panel.close,
-            title: 'Text editing',
+            title: strings.textEditing,
           ),
           Expanded(
             child: Padding(
@@ -238,7 +239,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               flex: 5,
                               child: key(
                                 icon: KeyboardIcons.chevronLeft,
-                                label: 'Move cursor left',
+                                label: strings.moveCursorLeft,
                                 repeat: true,
                                 onPressed: () => _move(
                                   const KeyboardAction.arrowLeft(),
@@ -257,7 +258,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                                   Expanded(
                                     child: key(
                                       icon: KeyboardIcons.chevronUp,
-                                      label: 'Move cursor up',
+                                      label: strings.moveCursorUp,
                                       repeat: true,
                                       onPressed: () => _move(
                                         const KeyboardAction.arrowUp(),
@@ -271,9 +272,9 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                                   SizedBox(height: gap),
                                   Expanded(
                                     child: _EditingKey(
-                                      semanticLabel: 'Select',
+                                      semanticLabel: strings.select,
                                       scale: scale,
-                                      label: 'Select',
+                                      label: strings.select,
                                       isSelected: _isSelecting,
                                       onPressed: _toggleSelecting,
                                     ),
@@ -282,7 +283,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                                   Expanded(
                                     child: key(
                                       icon: KeyboardIcons.chevronDown,
-                                      label: 'Move cursor down',
+                                      label: strings.moveCursorDown,
                                       repeat: true,
                                       onPressed: () => _move(
                                         const KeyboardAction.arrowDown(),
@@ -301,7 +302,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               flex: 5,
                               child: key(
                                 icon: KeyboardIcons.chevronRight,
-                                label: 'Move cursor right',
+                                label: strings.moveCursorRight,
                                 repeat: true,
                                 onPressed: () => _move(
                                   const KeyboardAction.arrowRight(),
@@ -319,9 +320,9 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                                 children: [
                                   Expanded(
                                     child: _EditingKey(
-                                      semanticLabel: 'Select all',
+                                      semanticLabel: strings.selectAll,
                                       scale: scale,
-                                      label: 'Select all',
+                                      label: strings.selectAll,
                                       isActionSurface: true,
                                       onPressed: () => _dispatch(
                                         const KeyboardAction.selectAll(),
@@ -331,9 +332,9 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                                   SizedBox(height: gap),
                                   Expanded(
                                     child: _EditingKey(
-                                      semanticLabel: 'Copy',
+                                      semanticLabel: strings.copy,
                                       scale: scale,
-                                      label: 'Copy',
+                                      label: strings.copy,
                                       isActionSurface: true,
                                       isEnabled: canCopy,
                                       onPressed: () => _dispatch(
@@ -344,9 +345,9 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                                   SizedBox(height: gap),
                                   Expanded(
                                     child: _EditingKey(
-                                      semanticLabel: 'Paste',
+                                      semanticLabel: strings.paste,
                                       scale: scale,
-                                      label: 'Paste',
+                                      label: strings.paste,
                                       isActionSurface: true,
                                       onPressed: () => _dispatch(
                                         const KeyboardAction.paste(),
@@ -368,7 +369,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               width: homeEndWidth,
                               child: key(
                                 icon: KeyboardIcons.firstPage,
-                                label: 'Move to start of line',
+                                label: strings.moveToStartOfLine,
                                 repeat: true,
                                 onPressed: () => _move(
                                   const KeyboardAction.home(),
@@ -384,7 +385,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               width: homeEndWidth,
                               child: key(
                                 icon: KeyboardIcons.lastPage,
-                                label: 'Move to end of line',
+                                label: strings.moveToEndOfLine,
                                 repeat: true,
                                 onPressed: () => _move(
                                   const KeyboardAction.end(),
@@ -400,7 +401,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               width: 5 * columnUnit,
                               child: key(
                                 icon: KeyboardIcons.backspace,
-                                label: 'Delete previous word',
+                                label: strings.deletePreviousWord,
                                 repeat: true,
                                 onPressed: () => _dispatch(
                                   const KeyboardAction.deleteWord(),

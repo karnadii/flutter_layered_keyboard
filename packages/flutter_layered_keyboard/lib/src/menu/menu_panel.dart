@@ -141,6 +141,7 @@ class _MenuPanelState extends State<MenuPanel> {
   Widget build(BuildContext context) {
     final panel = widget.panelContext;
     final theme = panel.theme;
+    final strings = panel.strings;
     final scale = panel.scaleFactor;
     final controller = panel.controller;
 
@@ -150,9 +151,9 @@ class _MenuPanelState extends State<MenuPanel> {
         children: [
           KeyboardPanelHeader(
             backIcon: KeyboardIcons.close,
-            backSemanticLabel: 'Close menu',
+            backSemanticLabel: strings.closeMenu,
             onBack: panel.close,
-            title: 'Menu',
+            title: strings.menu,
           ),
           Expanded(
             child: ListenableBuilder(
@@ -165,28 +166,28 @@ class _MenuPanelState extends State<MenuPanel> {
                 final items = <_MenuItemData>[
                   _MenuItemData(
                     icon: KeyboardIcons.emojiEmotions,
-                    label: 'Emoji',
+                    label: strings.emoji,
                     hasSubmenu: true,
                     onPressed: () =>
                         _openPanel(context, EmojiPanel.defaultPanelId),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.assignment,
-                    label: 'Clipboard',
+                    label: strings.clipboard,
                     hasSubmenu: true,
                     onPressed: () =>
                         _openPanel(context, ClipboardPanel.defaultPanelId),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.textFields,
-                    label: 'Text editing',
+                    label: strings.textEditing,
                     hasSubmenu: true,
                     onPressed: () =>
                         _openPanel(context, TextEditingPanel.defaultPanelId),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.privateMode,
-                    label: 'Private mode',
+                    label: strings.privateMode,
                     isSelected: controller.isPrivate,
                     isEnabled: !isFieldPrivate,
                     // The masks solidify while private.
@@ -195,31 +196,31 @@ class _MenuPanelState extends State<MenuPanel> {
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.undo,
-                    label: 'Undo',
+                    label: strings.undo,
                     onPressed: () =>
                         _dispatch(context, const KeyboardAction.undo()),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.redo,
-                    label: 'Redo',
+                    label: strings.redo,
                     onPressed: () =>
                         _dispatch(context, const KeyboardAction.redo()),
                   ),
-                  const _MenuItemData(
+                  _MenuItemData(
                     icon: KeyboardIcons.stayCurrentPortrait,
-                    label: 'One-handed',
+                    label: strings.oneHanded,
                   ),
-                  const _MenuItemData(
+                  _MenuItemData(
                     icon: KeyboardIcons.cropFree,
-                    label: 'Resize',
+                    label: strings.resize,
                   ),
-                  const _MenuItemData(
+                  _MenuItemData(
                     icon: KeyboardIcons.pictureInPictureAlt,
-                    label: 'Floating',
+                    label: strings.floating,
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.palette,
-                    label: 'Appearance',
+                    label: strings.appearance,
                     hasSubmenu: true,
                     onPressed: () =>
                         _openPanel(context, AppearancePanel.defaultPanelId),
@@ -439,7 +440,8 @@ class _PageDotState extends State<_PageDot> {
     return Semantics(
       button: true,
       selected: widget.isCurrent,
-      label: 'Page ${widget.page + 1}',
+      label:
+          '${LayeredKeyboardScope.of(context).strings.page} ${widget.page + 1}',
       excludeSemantics: true,
       onTap: widget.onPressed,
       child: dot,
@@ -450,7 +452,7 @@ class _PageDotState extends State<_PageDot> {
 /// What one menu row shows and does. A null [onPressed] is a feature
 /// the keyboard does not have yet, shown dimmed and disabled.
 class _MenuItemData {
-  const _MenuItemData({
+  _MenuItemData({
     required this.icon,
     required this.label,
     this.hasSubmenu = false,

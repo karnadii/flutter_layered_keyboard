@@ -5,6 +5,7 @@ import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
+import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
 import '../widgets/custom_key_label.dart';
 import '../widgets/layered_keyboard_key.dart';
@@ -703,6 +704,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     super.key,
     required this.controller,
     required this.theme,
+    this.strings = KeyboardStrings.english,
     required this.child,
     this.scaleFactor = 1,
     this.feedback = const KeyboardHapticFeedback(),
@@ -724,6 +726,9 @@ class LayeredKeyboardHost extends StatelessWidget {
 
   /// How the keys look.
   final KeyboardTheme theme;
+
+  /// The keyboard's own words in the language the keys show.
+  final KeyboardStrings strings;
 
   /// The keys.
   final Widget child;
@@ -771,6 +776,7 @@ class LayeredKeyboardHost extends StatelessWidget {
   Widget build(BuildContext context) => LayeredKeyboardScope(
     controller: controller,
     theme: theme.scaled(scaleFactor),
+    strings: strings,
     scaleFactor: scaleFactor,
     feedback: feedback,
     pressedKeys: controller.pressedKeys,

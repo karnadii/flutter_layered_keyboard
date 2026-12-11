@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../icons/keyboard_icons.dart';
+import '../models/keyboard_strings.dart';
 import '../models/keyboard_action.dart';
 import 'keyboard_bar.dart';
 import 'keyboard_toolbar.dart';
@@ -39,18 +40,19 @@ class KeyboardFooter extends StatelessWidget {
   static KeyboardFooter? forPlatform(
     TargetPlatform platform, {
     VoidCallback? onSwitchKeyboard,
+    KeyboardStrings strings = KeyboardStrings.english,
   }) {
     final switching = [
       if (onSwitchKeyboard != null)
         KeyboardToolbarItem(
-          semanticLabel: 'Use device keyboard',
+          semanticLabel: strings.useDeviceKeyboard,
           icon: KeyboardIcons.language,
           onPressed: onSwitchKeyboard,
         ),
     ];
     List<KeyboardToolbarItem> hiding(IconData icon) => [
       KeyboardToolbarItem(
-        semanticLabel: 'Hide keyboard',
+        semanticLabel: strings.hideKeyboard,
         icon: icon,
         action: const KeyboardAction.dismiss(),
       ),

@@ -9,6 +9,7 @@ import '../gestures/region_press_owner.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../popup/popup_types.dart';
+import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
 
 /// Builds the spoken label of a key, for example in another language.
@@ -30,6 +31,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     super.key,
     required this.controller,
     required this.theme,
+    this.strings = KeyboardStrings.english,
     this.feedback = const KeyboardHapticFeedback(),
     this.showPressPopups = true,
     this.enableFocusNavigation = false,
@@ -57,6 +59,9 @@ class LayeredKeyboardScope extends InheritedWidget {
 
   /// The theme, with spacing already scaled by [scaleFactor].
   final KeyboardTheme theme;
+
+  /// The keyboard's own words, in the language this keyboard shows.
+  final KeyboardStrings strings;
 
   /// What responds to touches.
   final KeyboardFeedback feedback;

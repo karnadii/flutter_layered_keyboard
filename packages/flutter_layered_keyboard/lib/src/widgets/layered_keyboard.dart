@@ -20,6 +20,7 @@ import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
 import '../models/key_alternate.dart';
 import '../models/keyboard_keymap.dart';
+import '../models/keyboard_strings.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_panel.dart';
 import '../models/layered_keyboard_event.dart';
@@ -60,6 +61,7 @@ class LayeredKeyboard extends StatefulWidget {
     super.key,
     required this.controller,
     this.theme,
+    this.strings,
     this.isVisible = true,
     this.animationDuration = const Duration(milliseconds: 300),
     this.animationCurve = Curves.easeOutCubic,
@@ -104,6 +106,11 @@ class LayeredKeyboard extends StatefulWidget {
 
   /// How the keyboard looks. Null picks [KeyboardThemes.forPlatform].
   final KeyboardTheme? theme;
+
+  /// The keyboard's own words (panel titles, button labels, spoken
+  /// labels) in the language this keyboard shows. Null uses English.
+  /// Pass the selected language's `KeyboardLanguage.strings` here.
+  final KeyboardStrings? strings;
 
   /// Whether the keyboard is shown. Changing it slides the keyboard in or out.
   final bool isVisible;
@@ -1076,6 +1083,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       return LayeredKeyboardScope(
                         controller: widget.controller,
                         theme: scaledTheme,
+                        strings: widget.strings ?? KeyboardStrings.english,
                         feedback: widget.feedback,
                         showPressPopups: widget.showPressPopups,
                         enableFocusNavigation: widget.enableFocusNavigation,
@@ -1288,6 +1296,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       controller: widget.controller,
       theme: scaledTheme,
       scaleFactor: scaleFactor,
+      strings: widget.strings ?? KeyboardStrings.english,
     );
     final underLayerName = panel.keyLayerName;
     final underLayer = underLayerName == null

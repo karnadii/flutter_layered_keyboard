@@ -14,6 +14,7 @@ import '../keymaps/default_keymap_resolver.dart';
 import '../keymaps/us_en_keymap.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
+import '../models/keyboard_strings.dart';
 import '../models/keyboard_output.dart';
 import '../models/layered_keyboard_event.dart';
 import '../suggestions/suggestion.dart';
@@ -173,9 +174,11 @@ class LayeredKeyboardInput extends StatefulWidget {
     final configuration = details.configuration;
     final switchToSystem = details.switchToSystemKeyboard;
     final bodyUnits = details.controller.keymap.bodyUnits;
+    final strings = details.options?.strings ?? KeyboardStrings.english;
     final footer = KeyboardFooter.forPlatform(
       defaultTargetPlatform,
       onSwitchKeyboard: switchToSystem,
+      strings: strings,
     );
     return LayeredKeyboard(
       controller: details.controller,
@@ -183,6 +186,7 @@ class LayeredKeyboardInput extends StatefulWidget {
         defaultTargetPlatform,
         configuration.keyboardAppearance,
       ),
+      strings: strings,
       bodyUnits: bodyUnits > 0 ? bodyUnits : null,
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
@@ -195,7 +199,7 @@ class LayeredKeyboardInput extends StatefulWidget {
           ? KeyboardToolbar(
               items: [
                 KeyboardToolbarItem(
-                  semanticLabel: 'Use device keyboard',
+                  semanticLabel: strings.useDeviceKeyboard,
                   icon: KeyboardIcons.language,
                   onPressed: switchToSystem,
                 ),
@@ -1071,6 +1075,7 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
   const LayeredKeyboardInputOptions({
     super.key,
     this.keymap,
+    this.strings,
     this.isPrivate = false,
     required this.child,
   }) : useSystemKeyboard = false;
@@ -1081,11 +1086,17 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
     this.isPrivate = false,
     required this.child,
   }) : keymap = null,
+       strings = null,
        useSystemKeyboard = true;
 
   /// The keymap of the fields below. Null leaves the choice to
   /// [LayeredKeyboardInput.resolveKeymap].
   final KeyboardKeymap? keymap;
+
+  /// The keyboard's own words for the fields below, in the language
+  /// they show. Null uses English; pass the selected language's
+  /// `KeyboardLanguage.strings` here.
+  final KeyboardStrings? strings;
 
   /// Whether the fields below are private.
   ///
@@ -1123,6 +1134,7 @@ class _LayeredKeyboardInputOptionsState
         oldWidget.useSystemKeyboard != widget.useSystemKeyboard;
     if (keyboardChanged ||
         oldWidget.keymap != widget.keymap ||
+        oldWidget.strings != widget.strings ||
         oldWidget.isPrivate != widget.isPrivate) {
       _input?._optionsChanged(keyboardChanged: keyboardChanged);
     }

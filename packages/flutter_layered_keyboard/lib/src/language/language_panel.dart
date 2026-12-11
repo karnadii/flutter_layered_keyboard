@@ -95,9 +95,9 @@ class LanguagePanel extends StatelessWidget {
         children: [
           KeyboardPanelHeader(
             backIcon: KeyboardIcons.arrowBack,
-            backSemanticLabel: 'Back',
+            backSemanticLabel: panel.strings.back,
             onBack: panel.close,
-            title: 'Languages',
+            title: panel.strings.languages,
           ),
           Expanded(
             child: ListView.separated(

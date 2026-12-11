@@ -186,7 +186,7 @@ void main() {
     expect(env.field.selection.isCollapsed, isTrue);
 
     // Back closes the panel, the keyboard stays.
-    await tapKeyLabel(tester, 'Close text editing panel');
+    await tapKeyLabel(tester, 'Back');
     expect(find.byType(TextEditingPanel), findsNothing);
     expect(find.byType(LayeredKeyboard), findsOneWidget);
     expect(env.keyboard.topPanelId, isNull);

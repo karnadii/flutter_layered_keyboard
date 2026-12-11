@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../input/text_target.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_strings.dart';
 
 /// Builds the content of a [KeyboardPanel].
 ///
@@ -107,6 +108,7 @@ class KeyboardPanelContext {
     required this.controller,
     required this.theme,
     required this.scaleFactor,
+    required this.strings,
   });
 
   /// The id of the panel, as opened by `KeyboardAction.openPanel`.
@@ -117,6 +119,9 @@ class KeyboardPanelContext {
 
   /// How the keyboard looks, already scaled by [scaleFactor].
   final KeyboardTheme theme;
+
+  /// The keyboard's own words, in the language this keyboard shows.
+  final KeyboardStrings strings;
 
   /// How much the keyboard is scaled for its width.
   final double scaleFactor;

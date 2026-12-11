@@ -37,6 +37,12 @@ repository.
   unchanged, and French/German punctuation keys keep their US positions
   for now. `LanguagePanel` is the picker: a long press of the spacebar
   opens it when registered, tapping reports the language and closes.
+- The keyboard's own words are localized: `KeyboardStrings` (every
+  field defaulting to English, so hosts override per word) carried on
+  `KeyboardLanguage.strings` and read from the keyboard's `strings`
+  (or its options'), with full sets for the built-in languages. Panel
+  titles, buttons and spoken labels speak the selected language;
+  emoji category names remain catalog data.
 - Language selection can be automatic: `DefaultKeymapResolver(languages:
   registry, automaticLanguage: true)` follows the system locale (exact
   tag, then language and script, then language alone) with a

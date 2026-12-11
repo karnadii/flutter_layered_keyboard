@@ -1022,6 +1022,7 @@ class _TypingTabState extends State<_TypingTab> {
           LayeredKeyboard(
             controller: _keyboardController,
             theme: resolvedTheme,
+            strings: _languages.byId(_selectedLanguageId)?.strings,
             textInputAction: _textInputAction,
             spacebarLabel: 'English',
             // Shorter keymaps keep this height, and 5-row ones grow.

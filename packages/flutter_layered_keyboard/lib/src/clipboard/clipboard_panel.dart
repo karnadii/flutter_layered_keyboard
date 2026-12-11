@@ -284,6 +284,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     final panel = widget.panelContext;
     final theme = panel.theme;
     final scale = panel.scaleFactor;
+    final strings = panel.strings;
 
     return ColoredBox(
       color: theme.backgroundColor,
@@ -311,16 +312,16 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
                 _buildEditHeader(selected, isPrivate)
               else
                 KeyboardPanelHeader(
-                  backSemanticLabel: 'Close clipboard panel',
+                  backSemanticLabel: strings.closeClipboardPanel,
                   onBack: panel.close,
-                  title: 'Clipboard',
+                  title: strings.clipboard,
                   children: [
                     _buildSwitchButton(isEnabled),
                     if (isEnabled)
                       KeyboardBarButton(
                         key: const ValueKey('clipboard-panel-edit'),
                         icon: KeyboardIcons.edit,
-                        semanticLabel: 'Edit clipboard',
+                        semanticLabel: strings.editClipboard,
                         isProminent: true,
                         enabled: entries.isNotEmpty,
                         onPressed: () {
@@ -339,7 +340,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
-                      'Private mode is on: copies are not kept here',
+                      strings.privateCopiesNotKept,
                       key: const ValueKey('clipboard-panel-private'),
                       style: TextStyle(
                         color:
@@ -370,7 +371,9 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     return KeyboardBarButton(
       key: const ValueKey('clipboard-panel-switch'),
       icon: isEnabled ? KeyboardIcons.toggleOn : KeyboardIcons.toggleOff,
-      semanticLabel: isEnabled ? 'Turn clipboard off' : 'Turn clipboard on',
+      semanticLabel: isEnabled
+          ? widget.panelContext.strings.turnClipboardOff
+          : widget.panelContext.strings.turnClipboardOn,
       selected: isEnabled,
       isProminent: true,
       onPressed: () => _setEnabled(!isEnabled),
@@ -384,14 +387,16 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
         selected.isNotEmpty && selected.every((entry) => entry.isPinned);
     return KeyboardPanelHeader(
       backIcon: KeyboardIcons.close,
-      backSemanticLabel: 'Close selection',
+      backSemanticLabel: widget.panelContext.strings.closeSelection,
       onBack: _exitEditMode,
-      title: selected.isEmpty ? 'Select items' : '${selected.length} selected',
+      title: selected.isEmpty
+          ? widget.panelContext.strings.selectItems
+          : '${selected.length} ${widget.panelContext.strings.selected}',
       children: [
         KeyboardBarButton(
           key: const ValueKey('clipboard-panel-delete'),
           icon: KeyboardIcons.delete,
-          semanticLabel: 'Delete selected items',
+          semanticLabel: widget.panelContext.strings.deleteSelectedItems,
           isProminent: true,
           enabled: selected.isNotEmpty,
           onPressed: () => _deleteSelected(selected),
@@ -400,8 +405,8 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           key: const ValueKey('clipboard-panel-pin'),
           icon: KeyboardIcons.pushPin,
           semanticLabel: allPinned
-              ? 'Unpin selected items'
-              : 'Pin selected items',
+              ? widget.panelContext.strings.unpinSelectedItems
+              : widget.panelContext.strings.pinSelectedItems,
           isProminent: true,
           enabled: selected.isNotEmpty,
           onPressed: () => _pinOrUnpinSelected(selected),
@@ -409,7 +414,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
         KeyboardBarButton(
           key: const ValueKey('clipboard-panel-add'),
           icon: KeyboardIcons.add,
-          semanticLabel: 'Add from clipboard',
+          semanticLabel: widget.panelContext.strings.addFromClipboard,
           enabled: !isPrivate,
           onPressed: _openAddPanel,
         ),
@@ -426,7 +431,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Keeps what you copy with this keyboard for an hour',
+              widget.panelContext.strings.clipboardKeepsForHour,
               key: const ValueKey('clipboard-panel-disabled'),
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -438,8 +443,8 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
             SizedBox(height: 12.0 * scale),
             KeyboardBarButton(
               key: const ValueKey('clipboard-panel-turn-on'),
-              label: 'Turn on',
-              semanticLabel: 'Turn on clipboard',
+              label: widget.panelContext.strings.turnOn,
+              semanticLabel: widget.panelContext.strings.turnOnClipboard,
               isProminent: true,
               onPressed: () => _setEnabled(true),
             ),
@@ -457,7 +462,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'No copied text yet',
+              widget.panelContext.strings.noCopiedTextYet,
               key: const ValueKey('clipboard-panel-empty'),
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -469,8 +474,8 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
             SizedBox(height: 12.0 * scale),
             KeyboardBarButton(
               key: const ValueKey('clipboard-panel-add'),
-              label: 'Add',
-              semanticLabel: 'Add from clipboard',
+              label: widget.panelContext.strings.add,
+              semanticLabel: widget.panelContext.strings.addFromClipboard,
               isProminent: true,
               enabled: !isPrivate,
               onPressed: _openAddPanel,
@@ -502,8 +507,8 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
         if (!entry.isPinned) entry,
     ];
     final sections = <(String, List<ClipboardEntry>)>[
-      if (pinned.isNotEmpty) ('Pinned', pinned),
-      if (recent.isNotEmpty) ('Recent', recent),
+      if (pinned.isNotEmpty) (widget.panelContext.strings.pinned, pinned),
+      if (recent.isNotEmpty) (widget.panelContext.strings.recent, recent),
     ];
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -691,6 +696,7 @@ class _ClipboardCardState extends State<_ClipboardCard> {
   @override
   Widget build(BuildContext context) {
     final scope = LayeredKeyboardScope.of(context);
+    final strings = scope.strings;
     final theme = widget.theme;
     final entry = widget.entry;
     final scale = widget.scale;
@@ -832,9 +838,10 @@ class _ClipboardCardState extends State<_ClipboardCard> {
       onTap: widget.onTap,
       onLongPress: widget.onLongPress,
       customSemanticsActions: {
-        CustomSemanticsAction(label: entry.isPinned ? 'Unpin' : 'Pin'):
-            widget.onPinOrUnpin,
-        const CustomSemanticsAction(label: 'Delete'): widget.onDelete,
+        CustomSemanticsAction(
+          label: entry.isPinned ? strings.unpin : strings.pin,
+        ): widget.onPinOrUnpin,
+        CustomSemanticsAction(label: strings.delete): widget.onDelete,
       },
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -943,6 +950,7 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
     final panel = widget.panelContext;
     final theme = panel.theme;
     final scale = panel.scaleFactor;
+    final strings = panel.strings;
     final hintColor = theme.hintColor ?? theme.textColor.withValues(alpha: 0.6);
     return ColoredBox(
       color: theme.backgroundColor,
@@ -971,23 +979,23 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
             children: [
               KeyboardPanelHeader(
                 backIcon: KeyboardIcons.close,
-                backSemanticLabel: 'Cancel',
+                backSemanticLabel: strings.cancel,
                 onBack: panel.close,
-                title: 'Add to clipboard',
+                title: strings.addToClipboard,
                 children: [
                   KeyboardBarButton(
                     key: const ValueKey('clipboard-add-target-toggle'),
                     semanticLabel: _typingInPanel
                         ? 'Typing in the preset. Activate to type in the text field'
                         : 'Typing in the text field. Activate to type in the preset',
-                    label: _typingInPanel ? 'Panel' : 'Field',
+                    label: _typingInPanel ? strings.panel : strings.field,
                     selected: _typingInPanel,
                     onPressed: () => _setTypingInPanel(!_typingInPanel),
                   ),
                   KeyboardBarButton(
                     key: const ValueKey('clipboard-add-save'),
-                    label: 'Save',
-                    semanticLabel: 'Save clipboard entry',
+                    label: strings.save,
+                    semanticLabel: strings.saveClipboardEntry,
                     isProminent: true,
                     enabled: draft.trim().isNotEmpty,
                     onPressed: _save,

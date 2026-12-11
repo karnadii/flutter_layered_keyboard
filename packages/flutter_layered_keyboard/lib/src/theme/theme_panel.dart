@@ -476,7 +476,7 @@ class _AppearancePanelState extends State<AppearancePanel> {
               children: [
                 KeyboardBarButton(
                   icon: KeyboardIcons.close,
-                  semanticLabel: 'Close appearance',
+                  semanticLabel: panel.strings.closeAppearance,
                   isProminent: true,
                   onPressed: panel.close,
                 ),
@@ -488,10 +488,10 @@ class _AppearancePanelState extends State<AppearancePanel> {
                         Expanded(
                           child: _TabPill(
                             label: switch (tab) {
-                              _AppearanceTab.themes => 'Themes',
-                              _AppearanceTab.icons => 'Icons',
-                              _AppearanceTab.emoji => 'Emoji',
-                              _AppearanceTab.fonts => 'Fonts',
+                              _AppearanceTab.themes => panel.strings.themes,
+                              _AppearanceTab.icons => panel.strings.icons,
+                              _AppearanceTab.emoji => panel.strings.emoji,
+                              _AppearanceTab.fonts => panel.strings.fonts,
                             },
                             isSelected: tab == _tab,
                             isEnabled: _enabled(tab),
@@ -857,7 +857,8 @@ class _AppearancePageDotState extends State<_AppearancePageDot> {
     return Semantics(
       button: true,
       selected: widget.isCurrent,
-      label: 'Page ${widget.page + 1}',
+      label:
+          '${LayeredKeyboardScope.of(context).strings.page} ${widget.page + 1}',
       excludeSemantics: true,
       onTap: widget.onPressed,
       child: dot,

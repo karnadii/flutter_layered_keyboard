@@ -98,5 +98,13 @@ void main() {
     // Spanish lays out its own ñ; the US layout has no ñ key.
     expect(find.byType(LanguagePanel), findsNothing);
     expect(find.text('ñ'), findsWidgets);
+
+    // And the keyboard's own words follow the language.
+    await tester.tap(find.byIcon(KeyboardIcons.gridView));
+    await tester.pumpAndSettle();
+    expect(find.text('Portapapeles'), findsOneWidget);
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1200);
+    await tester.pumpAndSettle();
+    expect(find.text('Apariencia'), findsOneWidget);
   });
 }

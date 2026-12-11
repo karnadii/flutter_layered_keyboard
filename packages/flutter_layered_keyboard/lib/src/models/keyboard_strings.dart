@@ -1,0 +1,425 @@
+import 'package:flutter/foundation.dart';
+
+/// The keyboard's own words — panel titles, button labels and spoken
+/// labels — in one language.
+///
+/// Every field defaults to its English word, so a host overrides only
+/// the words it wants to change. The built-in languages carry full
+/// sets (see `KeyboardLanguages`); widgets read the set the host
+/// passes through `LayeredKeyboard.strings`, falling back to
+/// [KeyboardStrings.english].
+@immutable
+class KeyboardStrings {
+  /// Creates keyboard strings; every word defaults to English.
+  const KeyboardStrings({
+    this.search = 'Search',
+    this.searchEmoji = 'Search emoji',
+    this.clearSearch = 'Clear search',
+    this.clipboard = 'Clipboard',
+    this.editClipboard = 'Edit clipboard',
+    this.closeClipboardPanel = 'Close clipboard panel',
+    this.addToClipboard = 'Add to clipboard',
+    this.addFromClipboard = 'Add from clipboard',
+    this.add = 'Add',
+    this.cancel = 'Cancel',
+    this.save = 'Save',
+    this.saveClipboardEntry = 'Save clipboard entry',
+    this.turnOn = 'Turn on',
+    this.turnOnClipboard = 'Turn on clipboard',
+    this.turnClipboardOn = 'Turn clipboard on',
+    this.turnClipboardOff = 'Turn clipboard off',
+    this.deleteSelectedItems = 'Delete selected items',
+    this.pinSelectedItems = 'Pin selected items',
+    this.unpinSelectedItems = 'Unpin selected items',
+    this.pin = 'Pin',
+    this.unpin = 'Unpin',
+    this.delete = 'Delete',
+    this.pinned = 'Pinned',
+    this.recent = 'Recent',
+    this.selectItems = 'Select items',
+    this.selected = 'selected',
+    this.closeSelection = 'Close selection',
+    this.privateCopiesNotKept = 'Private mode is on: copies are not kept here',
+    this.clipboardKeepsForHour =
+        'Keeps what you copy with this keyboard for an hour',
+    this.noCopiedTextYet = 'No copied text yet',
+    this.panel = 'Panel',
+    this.field = 'Field',
+    this.emoji = 'Emoji',
+    this.emoticons = 'Emoticons',
+    this.returnToLetters = 'Return to letters',
+    this.backspace = 'Backspace',
+    this.menu = 'Menu',
+    this.textEditing = 'Text editing',
+    this.privateMode = 'Private mode',
+    this.undo = 'Undo',
+    this.redo = 'Redo',
+    this.oneHanded = 'One-handed',
+    this.resize = 'Resize',
+    this.floating = 'Floating',
+    this.appearance = 'Appearance',
+    this.closeMenu = 'Close menu',
+    this.page = 'Page',
+    this.themes = 'Themes',
+    this.icons = 'Icons',
+    this.fonts = 'Fonts',
+    this.closeAppearance = 'Close appearance',
+    this.languages = 'Languages',
+    this.back = 'Back',
+    this.moveCursorLeft = 'Move cursor left',
+    this.moveCursorRight = 'Move cursor right',
+    this.moveCursorUp = 'Move cursor up',
+    this.moveCursorDown = 'Move cursor down',
+    this.select = 'Select',
+    this.selectAll = 'Select all',
+    this.copy = 'Copy',
+    this.paste = 'Paste',
+    this.moveToStartOfLine = 'Move to start of line',
+    this.moveToEndOfLine = 'Move to end of line',
+    this.deletePreviousWord = 'Delete previous word',
+    this.useDeviceKeyboard = 'Use device keyboard',
+    this.hideKeyboard = 'Hide keyboard',
+  });
+
+  /// The English strings, every keyboard's fallback.
+  static const KeyboardStrings english = KeyboardStrings();
+
+  /// Hint of the emoji search field.
+  final String search;
+
+  /// Title of the emoji search panel, and label of its opening pill.
+  final String searchEmoji;
+
+  /// Clear search.
+  final String clearSearch;
+
+  /// Clipboard.
+  final String clipboard;
+
+  /// Edit clipboard.
+  final String editClipboard;
+
+  /// Close clipboard panel.
+  final String closeClipboardPanel;
+
+  /// Add to clipboard.
+  final String addToClipboard;
+
+  /// Add from clipboard.
+  final String addFromClipboard;
+
+  /// Add.
+  final String add;
+
+  /// Cancel.
+  final String cancel;
+
+  /// Save.
+  final String save;
+
+  /// Save clipboard entry.
+  final String saveClipboardEntry;
+
+  /// Turn on.
+  final String turnOn;
+
+  /// Turn on clipboard.
+  final String turnOnClipboard;
+
+  /// Turn clipboard on.
+  final String turnClipboardOn;
+
+  /// Turn clipboard off.
+  final String turnClipboardOff;
+
+  /// Delete selected items.
+  final String deleteSelectedItems;
+
+  /// Pin selected items.
+  final String pinSelectedItems;
+
+  /// Unpin selected items.
+  final String unpinSelectedItems;
+
+  /// Pin.
+  final String pin;
+
+  /// Unpin.
+  final String unpin;
+
+  /// Delete.
+  final String delete;
+
+  /// Pinned.
+  final String pinned;
+
+  /// Recent.
+  final String recent;
+
+  /// Select items.
+  final String selectItems;
+
+  /// selected.
+  final String selected;
+
+  /// Close selection.
+  final String closeSelection;
+
+  /// Private mode is on: copies are not kept here.
+  final String privateCopiesNotKept;
+
+  /// Keeps what you copy with this keyboard for an hour.
+  final String clipboardKeepsForHour;
+
+  /// No copied text yet.
+  final String noCopiedTextYet;
+
+  /// Panel.
+  final String panel;
+
+  /// Field.
+  final String field;
+
+  /// Emoji.
+  final String emoji;
+
+  /// Emoticons.
+  final String emoticons;
+
+  /// Return to letters.
+  final String returnToLetters;
+
+  /// Backspace.
+  final String backspace;
+
+  /// Menu.
+  final String menu;
+
+  /// Text editing.
+  final String textEditing;
+
+  /// Private mode.
+  final String privateMode;
+
+  /// Undo.
+  final String undo;
+
+  /// Redo.
+  final String redo;
+
+  /// One-handed.
+  final String oneHanded;
+
+  /// Resize.
+  final String resize;
+
+  /// Floating.
+  final String floating;
+
+  /// Appearance.
+  final String appearance;
+
+  /// Close menu.
+  final String closeMenu;
+
+  /// Page.
+  final String page;
+
+  /// Themes.
+  final String themes;
+
+  /// Icons.
+  final String icons;
+
+  /// Fonts.
+  final String fonts;
+
+  /// Close appearance.
+  final String closeAppearance;
+
+  /// Languages.
+  final String languages;
+
+  /// Back.
+  final String back;
+
+  /// Move cursor left.
+  final String moveCursorLeft;
+
+  /// Move cursor right.
+  final String moveCursorRight;
+
+  /// Move cursor up.
+  final String moveCursorUp;
+
+  /// Move cursor down.
+  final String moveCursorDown;
+
+  /// Select.
+  final String select;
+
+  /// Select all.
+  final String selectAll;
+
+  /// Copy.
+  final String copy;
+
+  /// Paste.
+  final String paste;
+
+  /// Move to start of line.
+  final String moveToStartOfLine;
+
+  /// Move to end of line.
+  final String moveToEndOfLine;
+
+  /// Delete previous word.
+  final String deletePreviousWord;
+
+  /// Use device keyboard.
+  final String useDeviceKeyboard;
+
+  /// Hide keyboard.
+  final String hideKeyboard;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardStrings &&
+          other.search == search &&
+          other.searchEmoji == searchEmoji &&
+          other.clearSearch == clearSearch &&
+          other.clipboard == clipboard &&
+          other.editClipboard == editClipboard &&
+          other.closeClipboardPanel == closeClipboardPanel &&
+          other.addToClipboard == addToClipboard &&
+          other.addFromClipboard == addFromClipboard &&
+          other.add == add &&
+          other.cancel == cancel &&
+          other.save == save &&
+          other.saveClipboardEntry == saveClipboardEntry &&
+          other.turnOn == turnOn &&
+          other.turnOnClipboard == turnOnClipboard &&
+          other.turnClipboardOn == turnClipboardOn &&
+          other.turnClipboardOff == turnClipboardOff &&
+          other.deleteSelectedItems == deleteSelectedItems &&
+          other.pinSelectedItems == pinSelectedItems &&
+          other.unpinSelectedItems == unpinSelectedItems &&
+          other.pin == pin &&
+          other.unpin == unpin &&
+          other.delete == delete &&
+          other.pinned == pinned &&
+          other.recent == recent &&
+          other.selectItems == selectItems &&
+          other.selected == selected &&
+          other.closeSelection == closeSelection &&
+          other.privateCopiesNotKept == privateCopiesNotKept &&
+          other.clipboardKeepsForHour == clipboardKeepsForHour &&
+          other.noCopiedTextYet == noCopiedTextYet &&
+          other.panel == panel &&
+          other.field == field &&
+          other.emoji == emoji &&
+          other.emoticons == emoticons &&
+          other.returnToLetters == returnToLetters &&
+          other.backspace == backspace &&
+          other.menu == menu &&
+          other.textEditing == textEditing &&
+          other.privateMode == privateMode &&
+          other.undo == undo &&
+          other.redo == redo &&
+          other.oneHanded == oneHanded &&
+          other.resize == resize &&
+          other.floating == floating &&
+          other.appearance == appearance &&
+          other.closeMenu == closeMenu &&
+          other.page == page &&
+          other.themes == themes &&
+          other.icons == icons &&
+          other.fonts == fonts &&
+          other.closeAppearance == closeAppearance &&
+          other.languages == languages &&
+          other.back == back &&
+          other.moveCursorLeft == moveCursorLeft &&
+          other.moveCursorRight == moveCursorRight &&
+          other.moveCursorUp == moveCursorUp &&
+          other.moveCursorDown == moveCursorDown &&
+          other.select == select &&
+          other.selectAll == selectAll &&
+          other.copy == copy &&
+          other.paste == paste &&
+          other.moveToStartOfLine == moveToStartOfLine &&
+          other.moveToEndOfLine == moveToEndOfLine &&
+          other.deletePreviousWord == deletePreviousWord &&
+          other.useDeviceKeyboard == useDeviceKeyboard &&
+          other.hideKeyboard == hideKeyboard;
+
+  @override
+  int get hashCode => Object.hashAll([
+    search,
+    searchEmoji,
+    clearSearch,
+    clipboard,
+    editClipboard,
+    closeClipboardPanel,
+    addToClipboard,
+    addFromClipboard,
+    add,
+    cancel,
+    save,
+    saveClipboardEntry,
+    turnOn,
+    turnOnClipboard,
+    turnClipboardOn,
+    turnClipboardOff,
+    deleteSelectedItems,
+    pinSelectedItems,
+    unpinSelectedItems,
+    pin,
+    unpin,
+    delete,
+    pinned,
+    recent,
+    selectItems,
+    selected,
+    closeSelection,
+    privateCopiesNotKept,
+    clipboardKeepsForHour,
+    noCopiedTextYet,
+    panel,
+    field,
+    emoji,
+    emoticons,
+    returnToLetters,
+    backspace,
+    menu,
+    textEditing,
+    privateMode,
+    undo,
+    redo,
+    oneHanded,
+    resize,
+    floating,
+    appearance,
+    closeMenu,
+    page,
+    themes,
+    icons,
+    fonts,
+    closeAppearance,
+    languages,
+    back,
+    moveCursorLeft,
+    moveCursorRight,
+    moveCursorUp,
+    moveCursorDown,
+    select,
+    selectAll,
+    copy,
+    paste,
+    moveToStartOfLine,
+    moveToEndOfLine,
+    deletePreviousWord,
+    useDeviceKeyboard,
+    hideKeyboard,
+  ]);
+}

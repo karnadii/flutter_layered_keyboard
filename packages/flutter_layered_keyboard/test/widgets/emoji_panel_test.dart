@@ -664,7 +664,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Search'), findsOneWidget);
 
-        await tester.tap(find.bySemanticsLabel('Back to emoji picker'));
+        await tester.tap(find.bySemanticsLabel('Back'));
         await tester.pumpAndSettle();
         expect(env.keyboard.topPanelId, EmojiPanel.defaultPanelId);
       },

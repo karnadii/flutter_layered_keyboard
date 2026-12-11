@@ -101,8 +101,11 @@ first.
    of the spacebar, automatic selection from the system locale with a
    fallback beside manual choice, and per-language keymaps for the
    other input types. See `doc/design/languages.md`.
-3. **Text of the keyboard itself in other languages.** "Search emoji", "Clipboard"
-   and the spoken labels are English today.
+3. **Text of the keyboard itself in other languages.** Done in 0.6.0-dev.1:
+   "Search emoji", "Clipboard" and the spoken labels come from the selected
+   language's `KeyboardStrings` (English by default, full sets for the
+   built-in languages). Emoji category names are catalog data and stay as
+   authored.
 4. **Number row** above the letters, as an option. Done in 0.6.0-dev.1:
    `UsEnKeymap.withNumberRow()` (usable through the resolver's `text:`
    slot), demonstrated by a switch on the example's Typing page.

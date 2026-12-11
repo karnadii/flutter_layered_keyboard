@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Locale;
+import 'package:flutter/widgets.dart' show Align, Alignment, Locale;
+import 'package:material_ui/material_ui.dart' show MaterialApp, Scaffold;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -290,6 +291,71 @@ void main() {
         slotted(configuration(inputType: TextInputType.number)),
         DigitPadKeymap.defaultKeymap,
       );
+    });
+  });
+
+  group('KeyboardStrings', () {
+    test('defaults to English and overrides per word', () {
+      expect(const KeyboardStrings().clipboard, 'Clipboard');
+      expect(const KeyboardStrings(clipboard: 'X').clipboard, 'X');
+      expect(
+        const KeyboardStrings(clipboard: 'X').menu,
+        'Menu',
+        reason: 'untouched words stay English',
+      );
+      expect(KeyboardStrings.english, const KeyboardStrings());
+    });
+
+    test('built-in languages carry their strings', () {
+      String field(String id, String Function(KeyboardStrings) pick) => pick(
+        KeyboardLanguages.builtIns
+            .firstWhere((language) => language.id == id)
+            .strings!,
+      );
+      expect(field('fr', (s) => s.clipboard), 'Presse-papiers');
+      expect(field('es', (s) => s.clipboard), 'Portapapeles');
+      expect(field('de', (s) => s.clipboard), 'Zwischenablage');
+      expect(field('pt', (s) => s.clipboard), 'Área de transferência');
+      expect(field('id', (s) => s.clipboard), 'Papan klip');
+      expect(field('ar', (s) => s.clipboard), 'الحافظة');
+      expect(field('ar', (s) => s.languages), 'اللغات');
+    });
+
+    testWidgets('panels speak the strings the keyboard was given', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+      );
+      addTearDown(controller.dispose);
+      final french = KeyboardLanguages.builtIns.firstWhere(
+        (language) => language.id == 'fr',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Align(
+              alignment: Alignment.bottomCenter,
+              child: LayeredKeyboard(
+                controller: controller,
+                theme: KeyboardThemes.materialDark,
+                strings: french.strings,
+                feedback: KeyboardFeedback.none,
+                panels: MenuPanel.panels(),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      controller.openPanel(MenuPanel.defaultPanelId);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Presse-papiers'), findsOneWidget);
+      expect(find.text('Annuler'), findsOneWidget);
+      expect(find.text('Clipboard'), findsNothing);
     });
   });
 }

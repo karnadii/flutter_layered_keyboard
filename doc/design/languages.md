@@ -255,11 +255,13 @@ its options on selection gets the check right without extra plumbing.
 
 ## 6. What this does not do (and where it lands)
 
-- **Translated keyboard strings** (ROADMAP 0.6 item 3): "Search emoji",
-  "Clipboard", panel titles and spoken labels. Needs the selected
-  language to reach widgets; §5 is that plumbing. Strings themselves
-  are a follow-up design (a `strings` table on the language or a
-  lookup by id), deliberately not in the model yet.
+- **Translated keyboard strings** (ROADMAP 0.6 item 3): landed with
+  the automatic-selection seam. Each language carries optional
+  `KeyboardStrings` (every field defaulting to English, so hosts
+  override per word); the keyboard's `strings` (and the input options'
+  `strings` for fields) carry them to panels through the scope and
+  the panel context, and built-ins ship full sets. Emoji category
+  names are catalog data and stay as authored.
 - **Dead keys, transliteration, CJK:** a word stage in the composer
   (ROADMAP "Text input"), not alternates. Accents in 0.6 are
   long-press variants, which covers the first languages above.

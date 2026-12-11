@@ -186,8 +186,8 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
           return Column(
             children: [
               KeyboardPanelHeader(
-                backSemanticLabel: 'Back to emoji picker',
-                title: 'Search emoji',
+                backSemanticLabel: panel.strings.back,
+                title: panel.strings.searchEmoji,
                 onBack: panel.close,
                 children: [
                   KeyboardBarButton(
@@ -195,7 +195,9 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                     semanticLabel: _typingInPanel
                         ? 'Typing in search. Activate to type in the text field'
                         : 'Typing in the text field. Activate to type in search',
-                    label: _typingInPanel ? 'Panel' : 'Field',
+                    label: _typingInPanel
+                        ? panel.strings.panel
+                        : panel.strings.field,
                     selected: _typingInPanel,
                     onPressed: () => _setTypingInPanel(!_typingInPanel),
                   ),
@@ -287,7 +289,7 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                                       Flexible(
                                         child: Text(
                                           value.text.isEmpty
-                                              ? 'Search'
+                                              ? panel.strings.search
                                               : value.text,
                                           key: const ValueKey(
                                             'emoji-search-query',
@@ -313,7 +315,7 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                                 if (value.text.isNotEmpty)
                                   Semantics(
                                     button: true,
-                                    label: 'Clear search',
+                                    label: panel.strings.clearSearch,
                                     excludeSemantics: true,
                                     child: GestureDetector(
                                       key: const ValueKey('emoji-search-clear'),
