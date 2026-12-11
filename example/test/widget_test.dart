@@ -37,7 +37,7 @@ void main() {
 
     await tester.tap(find.text('Gamepad'));
     await tester.pumpAndSettle();
-    expect(find.text('Press a face button'), findsOneWidget);
+    expect(find.text('Left stick drives the dot to the ring'), findsOneWidget);
 
     await tester.tap(find.text('D-pad'));
     await tester.pump(const Duration(milliseconds: 300));

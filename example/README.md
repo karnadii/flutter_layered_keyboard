@@ -11,7 +11,7 @@ flutter run
 | Layers         | `ProgrammerKeymap` with the active layer stack on screen            |
 | Phone keypad   | `KeypadTextKeymap`: a Nokia-style multi-tap keypad                  |
 | Math           | A custom keymap with typeset keys, drawn with `katex`               |
-| Gamepad        | Gamepad layouts with sticks, a D-pad and triggers                   |
+| Gamepad        | Gamepad layouts with sticks, a D-pad, triggers and rumble — drive the dot to the ring |
 | D-pad          | Focus navigation as on a TV                                         |
 | Devices        | Device keys with the state and event log of the emulated devices    |
 | Touchpad       | Touchpad gestures, presets and modes                                |
