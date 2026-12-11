@@ -9,7 +9,7 @@ import 'gamepad_example.dart';
 import 'host_typing_example.dart';
 import 'in_memory_suggestion_provider.dart';
 import 'keypad_example.dart';
-import 'knobs_example.dart';
+import 'fireflies_example.dart';
 import 'letters_keymap.dart';
 import 'math_example.dart';
 import 'pointing_stick_example.dart';
@@ -162,9 +162,9 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       builder: (_) => const PointingStickExample(),
     ),
     _ShowcasePage(
-      label: 'Knobs',
-      icon: Icons.tune,
-      builder: (_) => const KnobsExample(),
+      label: 'Fireflies',
+      icon: Icons.auto_awesome,
+      builder: (_) => const FirefliesExample(),
     ),
     _ShowcasePage(
       label: 'Radial menu',

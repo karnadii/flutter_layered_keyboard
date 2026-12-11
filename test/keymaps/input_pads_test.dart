@@ -121,6 +121,28 @@ void main() {
       );
     });
 
+    test('signs are held on - and ., as AOSP hints them', () {
+      final decimal = numericPads['decimal']!.layers['default']!.bindings;
+      final minus = decimal.values.singleWhere((key) => key.label == '-');
+      expect(
+        minus.alternates.single.action,
+        const KeyboardAction.character('+'),
+      );
+
+      // Signed decimals route to the decimal pad, so + must be there;
+      // the signed pad itself carries + and holds , on ..
+      final signed = numericPads['signed']!.layers['default']!.bindings;
+      final dot = signed.values.singleWhere((key) => key.label == '.');
+      expect(dot.alternates.single.action, const KeyboardAction.character(','));
+
+      final digitPad = DigitPadKeymap.defaultKeymap.layers['default']!.bindings;
+      final zero = digitPad.values.singleWhere((key) => key.label == '0');
+      expect(
+        zero.alternates.single.action,
+        const KeyboardAction.character('+'),
+      );
+    });
+
     test('digit pad and calculator keys are squared too', () {
       for (final keymap in [
         DigitPadKeymap.defaultKeymap,
@@ -226,6 +248,19 @@ void main() {
           rowBindings(layer, 3).last.action,
           isA<EnterAction>(),
           reason: '$layer keeps Backspace above Enter',
+        );
+      }
+    });
+
+    test('holding - types +, on both layers', () {
+      for (final layer in ['default', 'symbols']) {
+        final minus = keymap.layers[layer]!.bindings.values.singleWhere(
+          (key) => key.label == '-',
+        );
+        expect(
+          minus.alternates.single.action,
+          const KeyboardAction.character('+'),
+          reason: layer,
         );
       }
     });
@@ -377,10 +412,11 @@ void main() {
       expect(slash.semanticLabel, 'Slash, hold for colon');
     });
 
-    test('the dot offers AM and PM with no hint shown', () {
+    test('the dot offers AM and PM, hinted in the corner', () {
       final dot = bindingOf('.');
       expect(dot.action, const KeyboardAction.character('.'));
-      expect(dot.hintLabel, '', reason: 'no corner hint, as Gboard shows');
+      // No explicit hint: the corner falls back to the first choice, AM.
+      expect(dot.hintLabel, isNull);
       expect(
         [for (final alternate in dot.alternates) alternate.label],
         ['AM', 'PM'],

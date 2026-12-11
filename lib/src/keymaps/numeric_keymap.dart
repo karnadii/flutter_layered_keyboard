@@ -1,5 +1,6 @@
 import '../icons/keyboard_icons.dart';
 import '../layout/key_shape.dart';
+import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_id.dart';
 import '../models/key_role.dart';
@@ -15,8 +16,13 @@ import 'dial_pad.dart';
 /// press popup. The
 /// decimal and signed pads are variants of the shared dial-pad layout
 /// the phone and date pads use; the general pad keeps calculator order.
+///
+/// The default keymap resolver routes numeric fields to
+/// [decimalKeymap], [signedKeymap] and the digit pad, never to
+/// [defaultKeymap]: the general pad is an opt-in calculator-style
+/// layout for hosts that place it themselves.
 abstract final class NumericKeymap {
-  /// The default numeric keyboard keymap.
+  /// The calculator-order numeric pad. Opt-in; see [NumericKeymap].
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
     name: 'Numeric',
     defaultLayerName: 'default',
@@ -152,6 +158,7 @@ abstract final class NumericKeymap {
     name: 'default',
     digits: plainDialDigits(),
     bottomLeft: _comma,
+    minusKey: dialMinusPlusKey,
   );
 
   static const KeyBinding _comma = KeyBinding(
@@ -165,6 +172,16 @@ abstract final class NumericKeymap {
     digits: plainDialDigits(),
     bottomLeft: _spaceActionKey,
     secondRowAction: _plus,
+    dotKey: _dotComma,
+  );
+
+  static const KeyBinding _dotComma = KeyBinding(
+    showPressPopup: false,
+    action: KeyboardAction.character('.'),
+    label: '.',
+    alternates: [
+      KeyAlternate(action: KeyboardAction.character(','), label: ','),
+    ],
   );
 
   static const KeyBinding _plus = KeyBinding(

@@ -127,9 +127,10 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// [LayeredKeyboardInputDetails.textTarget].
   ///
   /// Suggestions are never queried, shown or learned for obscured fields, when
-  /// the field forbids learning, or for email, URL, number, phone, date and
-  /// password input. While the controller is private they still appear, but
-  /// picking one teaches the provider nothing.
+  /// the field forbids learning, or for email, URL, web search, number,
+  /// phone, date, social, password, name and address input. While the
+  /// controller is private they still appear, but picking one teaches the
+  /// provider nothing.
   final SuggestionProvider? suggestionProvider;
 
   /// Whether a strip above the device keyboard offers to switch back, while

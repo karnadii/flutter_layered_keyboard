@@ -9,8 +9,12 @@ import '../models/keyboard_layer.dart';
 import 'dial_pad.dart';
 
 /// Calculator-style numeric keypad.
+///
+/// Opt-in: the default keymap resolver never routes a field here, so
+/// place this keymap with `LayeredKeyboardInputOptions` where a
+/// calculator pad is wanted. Its `C` key clears the field.
 abstract final class CalculatorKeymap {
-  /// The default calculator keyboard keymap.
+  /// The calculator keymap.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
     name: 'Calculator',
     defaultLayerName: 'default',

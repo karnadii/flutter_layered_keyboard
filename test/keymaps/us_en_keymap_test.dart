@@ -61,15 +61,106 @@ void main() {
       expect(firstAlt('m'), '?');
     });
 
-    test('symbolsAlt places section sign primary with pilcrow alternate', () {
+    test('symbolsAlt places pilcrow primary with section sign alternate', () {
       final bindings = UsEnKeymap
           .defaultKeymap
           .layers['symbolsAlt']!
           .bindings
           .values
           .toList();
-      final section = bindings.firstWhere((binding) => binding.label == '§');
-      expect(section.alternates.first.label, '¶');
+      final pilcrow = bindings.firstWhere((binding) => binding.label == '¶');
+      expect(pilcrow.alternates.first.label, '§');
+    });
+
+    test('letters hold the accents current Gboard shows', () {
+      final bindings = UsEnKeymap
+          .defaultKeymap
+          .layers['default']!
+          .bindings
+          .values
+          .toList();
+      List<String?> alternatesOf(String label) => [
+        for (final alternate
+            in bindings
+                .firstWhere((binding) => binding.label == label)
+                .alternates)
+          alternate.label,
+      ];
+
+      expect(alternatesOf('a'), contains('ą'));
+      expect(alternatesOf('e'), contains('ě'));
+      expect(alternatesOf('i'), contains('ı'));
+      expect(alternatesOf('u'), containsAll(['ų', 'ů']));
+      expect(alternatesOf('s'), containsAll(['ş', 'ș']));
+      expect(alternatesOf('n'), contains('ň'));
+      expect(alternatesOf('c'), contains('ĉ'));
+      expect(alternatesOf('y'), contains('ŷ'));
+      expect(alternatesOf('d'), contains('ď'));
+    });
+
+    test('the period key offers the punctuation panel', () {
+      final period = UsEnKeymap.defaultKeymap.layers['default']!.bindings.values
+          .firstWhere((binding) => binding.label == '.');
+      final labels = [
+        for (final alternate in period.alternates) alternate.label,
+      ];
+
+      // … leads, so Shift keeps typing it, then the AOSP panel follows.
+      expect(labels.first, '…');
+      expect(
+        period.resolveTapAction(isShifted: true),
+        const KeyboardAction.character('…'),
+      );
+      expect(
+        labels,
+        containsAll([
+          '!',
+          '?',
+          ',',
+          '#',
+          '(',
+          ')',
+          '/',
+          ';',
+          '\'',
+          '@',
+          ':',
+          '-',
+          '"',
+          '+',
+          '%',
+          '&',
+        ]),
+      );
+    });
+
+    test('angle and symbol keys hold their reference alternates', () {
+      final keymap = UsEnKeymap.defaultKeymap;
+      List<String?> alternatesOf(String layer, String label) => [
+        for (final alternate
+            in keymap.layers[layer]!.bindings.values
+                .firstWhere((binding) => binding.label == label)
+                .alternates)
+          alternate.label,
+      ];
+
+      expect(alternatesOf('symbolsAlt', '<'), ['‹', '≤', '«']);
+      expect(alternatesOf('symbolsAlt', '>'), ['›', '≥', '»']);
+      expect(
+        alternatesOf('symbolsAlt', '•'),
+        containsAll(['\u25E6', '\u2023', '\u2661']),
+      );
+      expect(
+        alternatesOf('symbolsAlt', '✓'),
+        containsAll(['\u2714', '\u2717', '\u2606', '\u2605']),
+      );
+      expect(
+        alternatesOf('symbolsAlt', '='),
+        containsAll(['≤', '≥', '\u2206']),
+      );
+      expect(alternatesOf('symbolsAlt', '%'), containsAll(['‰', '\u2105']));
+      expect(alternatesOf('symbols', '0'), ['ⁿ', '∅']);
+      expect(alternatesOf('numbers', '%'), containsAll(['‰', '\u2105']));
     });
 
     test('the numbers layer has a scrollable operator strip', () {

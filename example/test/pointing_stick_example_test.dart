@@ -14,8 +14,14 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+String _text(WidgetTester tester, Key key) =>
+    tester.widget<Text>(find.byKey(key)).data!;
+
 String _output(WidgetTester tester) =>
-    tester.widget<Text>(find.byKey(const Key('pointing-stick-output'))).data!;
+    _text(tester, const Key('pointing-stick-output'));
+
+String _layers(WidgetTester tester) =>
+    _text(tester, const Key('pointing-stick-layer'));
 
 void main() {
   testWidgets('the pointing stick page builds', (tester) async {
@@ -23,6 +29,7 @@ void main() {
     expect(find.byType(LayeredKeyboard), findsOneWidget);
     expect(find.text('Pointing stick'), findsOneWidget);
     expect(_output(tester), 'mouse');
+    expect(_layers(tester), 'base');
   });
 
   testWidgets('the output toggles between mouse and arrows', (tester) async {
@@ -36,11 +43,67 @@ void main() {
     expect(_output(tester), 'mouse');
   });
 
+  testWidgets('holding Fn swaps what the stick does', (tester) async {
+    await _pump(tester);
+
+    final fn = await tester.startGesture(
+      tester.getCenter(find.bySemanticsLabel('Fn')),
+    );
+    await tester.pump();
+    expect(_output(tester), 'arrows');
+    expect(_layers(tester), contains('fn'));
+    // The Fn layer is numbers and symbols, mouse buttons included: the
+    // letter keys are gone, the buttons are not.
+    expect(find.text('q'), findsNothing);
+    expect(find.bySemanticsLabel('Middle button'), findsOneWidget);
+    expect(find.bySemanticsLabel('Left button'), findsOneWidget);
+
+    await fn.up();
+    await tester.pump();
+    expect(_output(tester), 'mouse');
+    expect(find.text('q'), findsOneWidget);
+  });
+
+  testWidgets('every stick placement can be picked', (tester) async {
+    await _pump(tester);
+    for (final label in ['G V', 'F G C V', 'Own key', 'G H V B']) {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(_output(tester), 'mouse');
+      if (label == 'Own key') {
+        // No end spacers: the home row starts where the top row starts.
+        final top = tester.getCenter(find.text('q')).dx;
+        final home = tester.getCenter(find.text('a')).dx;
+        expect(home, closeTo(top, 1));
+      }
+    }
+  });
+
+  testWidgets('the size slider resizes a floating stick only', (tester) async {
+    await _pump(tester);
+    double sliderValue() => tester.widget<Slider>(find.byType(Slider)).value;
+    expect(sliderValue(), UsEnKeymap.defaultPointingStickSize);
+
+    await tester.ensureVisible(find.byType(Slider));
+    await tester.drag(find.byType(Slider), const Offset(120, 0));
+    await tester.pumpAndSettle();
+    expect(sliderValue(), greaterThan(UsEnKeymap.defaultPointingStickSize));
+    expect(tester.takeException(), isNull);
+
+    // Its own key is full-sized, so the slider goes away there.
+    await tester.ensureVisible(find.text('Own key'));
+    await tester.tap(find.text('Own key'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Slider), findsNothing);
+  });
+
   testWidgets('a middle tap shows the delayed click in the event log', (
     tester,
   ) async {
     await _pump(tester);
-    await tester.tap(find.text('MMB'));
+    await tester.tap(find.bySemanticsLabel('Middle button'));
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(find.text('mouse middle down'), findsOneWidget);
@@ -53,7 +116,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final gesture = await tester.startGesture(
-      tester.getCenter(find.text('MMB')),
+      tester.getCenter(find.bySemanticsLabel('Middle button')),
     );
     await tester.pump();
     expect(find.text('mouse middle down'), findsOneWidget);

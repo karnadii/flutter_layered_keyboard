@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../icons/keyboard_icons.dart';
 import '../layout/key_shape.dart';
+import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_id.dart';
 import '../models/key_role.dart';
@@ -25,6 +26,17 @@ const KeyBinding dialMinusKey = KeyBinding(
   action: KeyboardAction.character('-'),
   label: '-',
   role: KeyRole.action,
+);
+
+/// The `-` key with `+` held, as on AOSP's number and phone pads: the
+/// corner hint shows the `+`, and holding `-` picks it.
+@internal
+const KeyBinding dialMinusPlusKey = KeyBinding(
+  showPressPopup: false,
+  action: KeyboardAction.character('-'),
+  label: '-',
+  role: KeyRole.action,
+  alternates: [KeyAlternate(action: KeyboardAction.character('+'), label: '+')],
 );
 
 /// The space key of the dial pads.

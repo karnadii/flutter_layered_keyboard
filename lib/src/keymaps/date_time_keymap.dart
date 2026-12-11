@@ -11,11 +11,12 @@ import 'dial_pad.dart';
 ///
 /// The `/` key types a slash and, held, a colon — a hold-tap, not a
 /// long-press choice — and its face shows both, the slash big and the
-/// colon small beside it. The `.` key offers AM and PM on long press
-/// with no hint shown, as does `-` for `.` and `,`. Space goes between
-/// a date and a time. Every key is a square with a small corner
-/// radius, Enter takes the theme's primary colour, and no key shows a
-/// press popup. It is the shared dial-pad layout
+/// colon small beside it. The `.` key offers AM and PM on long press,
+/// with the first choice hinted in its corner. The `-` key offers `.`
+/// and `,` on long press with its hint hidden, as Gboard shows none
+/// there. Space goes between a date and a time. Every key is a square
+/// with a small corner radius, Enter takes the theme's primary colour,
+/// and no key shows a press popup. It is the shared dial-pad layout
 /// the phone, decimal and signed pads also use, with plain digits.
 abstract final class DateTimeKeymap {
   /// The date and time keymap.
@@ -61,8 +62,8 @@ abstract final class DateTimeKeymap {
     showPressPopup: false,
     action: KeyboardAction.character('.'),
     label: '.',
-    // AM and PM are offered on long press, with no hint shown.
-    hintLabel: '',
+    // AM and PM are offered on long press; the corner hint falls back
+    // to the first choice, AM.
     alternates: [
       KeyAlternate(action: KeyboardAction.character('AM'), label: 'AM'),
       KeyAlternate(action: KeyboardAction.character('PM'), label: 'PM'),

@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/device_harness.dart';
@@ -60,6 +61,7 @@ Future<_Harness> _pump(
   TouchpadBinding binding = const TouchpadBinding(),
   double? rotationStep,
   bool enableThreeFingerDrag = false,
+  bool enableTapAndDrag = false,
   KeyboardFeedback feedback = KeyboardFeedback.none,
 }) async {
   final scheduler = FakeEmulationScheduler();
@@ -77,6 +79,7 @@ Future<_Harness> _pump(
     controls: {
       _pad: Control(
         TouchpadSensor(
+          enableTapAndDrag: enableTapAndDrag,
           enableThreeFingerDrag: enableThreeFingerDrag,
           rotationStep: rotationStep ?? const TouchpadSensor().rotationStep,
         ),
@@ -446,6 +449,97 @@ void main() {
         await harness.advance(tester, 100);
       }
       expect(harness.gestures, hasLength(1));
+    });
+  });
+
+  testWidgets('the pad painter lights while a finger is held', (tester) async {
+    await _pump(tester);
+    final fingers = await _land(tester, _row(1, 40));
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    TouchpadPainter painter() => tester
+        .widgetList<CustomPaint>(find.byType(CustomPaint))
+        .map((widget) => widget.painter)
+        .whereType<TouchpadPainter>()
+        .first;
+    expect(painter().press, greaterThan(0.5));
+    expect(painter().fingers, isNotEmpty);
+
+    await _lift(tester, fingers);
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(painter().press, lessThan(0.1), reason: 'the glow fades out');
+  });
+
+  group('one-finger double tap', () {
+    testWidgets('runs its action instead of the clicks', (tester) async {
+      final harness = await _pump(
+        tester,
+        binding: TouchpadBinding(oneFingerDoubleTap: _act('zoom')),
+      );
+      for (var i = 0; i < 2; i++) {
+        await _lift(tester, await _land(tester, _row(1, 40)));
+        await harness.advance(tester, 100);
+      }
+      await harness.advance(tester, 1000);
+      expect(harness.taps, [_act('zoom')]);
+      expect(harness.buttons, isEmpty);
+      expect(harness.gestures.single.kind, TouchpadGestureKind.doubleTap);
+      expect(harness.gestures.single.fingers, 1);
+    });
+
+    testWidgets('a single tap clicks after the wait', (tester) async {
+      final harness = await _pump(
+        tester,
+        binding: TouchpadBinding(oneFingerDoubleTap: _act('zoom')),
+      );
+      await _lift(tester, await _land(tester, _row(1, 40)));
+      expect(harness.buttons, isEmpty);
+      await harness.advance(tester, 300);
+      await harness.advance(tester, 300);
+      expect(harness.buttons, hasLength(2));
+      expect(harness.buttons.first.button, MouseButton.left);
+    });
+
+    testWidgets('without an action each tap clicks at once', (tester) async {
+      final harness = await _pump(tester);
+      for (var i = 0; i < 2; i++) {
+        await _lift(tester, await _land(tester, _row(1, 40)));
+        expect(harness.buttons.where((event) => event.isPressed).length, i + 1);
+        await harness.advance(tester, 100);
+      }
+      expect(harness.gestures, hasLength(1));
+      expect(harness.gestures.single.kind, TouchpadGestureKind.doubleTap);
+      expect(harness.gestures.single.fingers, 1);
+    });
+
+    testWidgets('tap-and-drag still drags with an action set', (tester) async {
+      final harness = await _pump(
+        tester,
+        binding: TouchpadBinding(oneFingerDoubleTap: _act('zoom')),
+        enableTapAndDrag: true,
+      );
+      await _lift(tester, await _land(tester, _row(1, 40)));
+      await harness.advance(tester, 100);
+
+      final fingers = await _land(tester, _row(1, 40));
+      // Past the landing grace, still inside the tap window.
+      await harness.advance(tester, 50);
+      await _moveTo(tester, fingers, _row(1, 40), [const Offset(160, 0)]);
+      expect(
+        harness.buttons.any(
+          (event) => event.button == MouseButton.left && event.isPressed,
+        ),
+        isTrue,
+      );
+      expect(harness.taps, isEmpty);
+
+      await _lift(tester, fingers);
+      await harness.advance(tester, 1000);
+      expect(harness.taps, isEmpty);
     });
   });
 

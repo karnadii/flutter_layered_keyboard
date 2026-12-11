@@ -64,7 +64,9 @@ bool keepsWord(KeyboardAction action) =>
 ///
 /// Obscured fields, fields that turned autocorrect off and non-prose input
 /// types such as email or number must not have their words touched. The
-/// double-space period uses the same rule.
+/// double-space period uses the same rule. Names and postal addresses are
+/// structured data, which dictionary correction mangles, so they are
+/// excluded here and in `allowsSuggestions` alike.
 bool allowsWordWork(TextTargetHints hints) {
   if (hints.isObscured || !hints.isAutocorrectEnabled) return false;
   final index = hints.inputType.index;
@@ -75,7 +77,9 @@ bool allowsWordWork(TextTargetHints hints) {
       index != TextInputType.phone.index &&
       index != TextInputType.datetime.index &&
       index != TextInputType.twitter.index &&
-      index != TextInputType.visiblePassword.index;
+      index != TextInputType.visiblePassword.index &&
+      index != TextInputType.name.index &&
+      index != TextInputType.streetAddress.index;
 }
 
 /// Whether the next character typed into [value] should be a capital.

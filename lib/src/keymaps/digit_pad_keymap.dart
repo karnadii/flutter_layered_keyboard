@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import '../layout/key_shape.dart';
+import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
@@ -78,6 +79,10 @@ abstract final class DigitPadKeymap {
             showPressPopup: false,
             action: KeyboardAction.character('0'),
             label: '0',
+            // Holding 0 types +, as AOSP hints on its number-password pad.
+            alternates: [
+              KeyAlternate(action: KeyboardAction.character('+'), label: '+'),
+            ],
           ),
           const KeyBinding.enter(),
         ],

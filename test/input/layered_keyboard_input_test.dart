@@ -100,7 +100,7 @@ void main() {
 
       await press(tester, actionKey<EnterAction>());
 
-      expect(shownKeymap(tester), DigitPadKeymap.defaultKeymap);
+      expect(shownKeymap(tester), NumericKeymap.decimalKeymap);
       expect(changes, isEmpty);
     });
 

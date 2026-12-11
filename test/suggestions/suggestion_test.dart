@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/composer/composer_rules.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -192,14 +193,47 @@ void main() {
     for (final type in [
       TextInputType.emailAddress,
       TextInputType.url,
+      TextInputType.webSearch,
       TextInputType.number,
       TextInputType.phone,
       TextInputType.datetime,
+      TextInputType.twitter,
       TextInputType.visiblePassword,
+      TextInputType.name,
+      TextInputType.streetAddress,
     ]) {
       test('refuses $type', () {
         expect(allowsSuggestions(TextTargetHints(inputType: type)), isFalse);
       });
     }
+  });
+
+  group('allowsWordWork', () {
+    for (final type in [
+      TextInputType.emailAddress,
+      TextInputType.url,
+      TextInputType.webSearch,
+      TextInputType.number,
+      TextInputType.phone,
+      TextInputType.datetime,
+      TextInputType.twitter,
+      TextInputType.visiblePassword,
+      TextInputType.name,
+      TextInputType.streetAddress,
+    ]) {
+      test('refuses $type', () {
+        expect(allowsWordWork(TextTargetHints(inputType: type)), isFalse);
+      });
+    }
+
+    test('allows prose fields', () {
+      expect(allowsWordWork(const TextTargetHints()), isTrue);
+      expect(
+        allowsWordWork(
+          const TextTargetHints(inputType: TextInputType.multiline),
+        ),
+        isTrue,
+      );
+    });
   });
 }

@@ -30,6 +30,7 @@ abstract final class PhoneKeymap {
     name: 'default',
     digits: [_k0, _one, k2, k3, k4, k5, k6, k7, k8, k9],
     bottomLeft: _toSymbols,
+    minusKey: dialMinusPlusKey,
   );
 
   static const KeyBinding _one = KeyBinding(
@@ -40,7 +41,7 @@ abstract final class PhoneKeymap {
 
   static final KeyboardLayer _symbolsLayer =
       KeyboardLayer.rows('symbols', [
-        [_symbol('('), _symbol('/'), _symbol(')'), dialMinusKey],
+        [_symbol('('), _symbol('/'), _symbol(')'), dialMinusPlusKey],
         [_symbol('N'), _pause, _symbol(','), dialSpaceKey],
         [_symbol('*'), _wait, _symbol('#'), const KeyBinding.backspace()],
         [_toDigits, _symbol('+'), dialDotKey, dialEnterKey],

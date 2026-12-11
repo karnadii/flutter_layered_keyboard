@@ -109,6 +109,8 @@ final class TouchpadEngine extends SensorEngine {
   double _sentScale = 1;
   double _sentRotation = 0;
 
+  Duration? _lastOneFingerTap;
+  EmulationTimer? _oneFingerTapTimer;
   Duration? _lastTwoFingerTap;
   EmulationTimer? _twoFingerTapTimer;
 
@@ -234,6 +236,12 @@ final class TouchpadEngine extends SensorEngine {
       final button = _pendingTapButton ?? MouseButton.left;
       _pendingTapButton = null;
       _pressHeldButton(button);
+    } else if (_oneFingerTapTimer != null) {
+      // The second touch of a gated tap: it may still become a double tap
+      // or a drag, so the button waits until the finger actually drags.
+      _oneFingerTapTimer?.cancel();
+      _oneFingerTapTimer = null;
+      _isDragPending = true;
     }
     _isLandingGraceOpen = _landingGrace > Duration.zero;
     if (_isLandingGraceOpen) {
@@ -344,7 +352,14 @@ final class TouchpadEngine extends SensorEngine {
     if (_isTapCandidate && finger.travel.distance <= _tapSlop) return;
     final delta = _pointerDelta(contact, previous);
     if (_isDragPending && finger.travel.distance > _tapSlop) {
-      _isDragging = true;
+      if (!_isDragging) {
+        _isDragging = true;
+        // A gated tap presses only once the drag is real.
+        if (_pendingTapButton != null) {
+          _pressHeldButton(_pendingTapButton!);
+          _pendingTapButton = null;
+        }
+      }
     }
     controller.deviceSource?.moveMouse(delta.dx, delta.dy);
   }
@@ -783,11 +798,13 @@ final class TouchpadEngine extends SensorEngine {
 
     if (!isCancelled && _isDragPending && !_isDragging && _isTapCandidate) {
       // The second tap of a double tap: the press held since this touch went
-      // down was the first click, and this lift adds the second.
+      // down was the first click, and this lift adds the second — unless a
+      // double-tap action takes its place.
       final button = _heldButton;
       _isDragPending = false;
       _releaseHeldButton();
-      if (button != null) {
+      _pendingTapButton = null;
+      if (!_isDoubleTap1() && button != null) {
         _pressHeldButton(button);
         _scheduleHeldRelease();
       }
@@ -823,6 +840,7 @@ final class TouchpadEngine extends SensorEngine {
       _run(_binding.fourFingerTap, type: KeyboardFeedbackType.press);
       return;
     }
+    if (fingers == 1 && _isDoubleTap1()) return;
     if (fingers == 2 && _isDoubleTap()) return;
     final button = _binding.tapButtons?.buttonFor(fingers);
     if (button == null) return;
@@ -834,6 +852,24 @@ final class TouchpadEngine extends SensorEngine {
       });
       return;
     }
+    if (fingers == 1 && _isSet(_binding.oneFingerDoubleTap)) {
+      // The tap waits out the double-tap window — or only the tap
+      // timeout when tap-and-drag already waits that long for a drag,
+      // so a single tap never waits longer than it has to. A held
+      // second touch still turns it into a tap-and-drag in
+      // onSequenceStart.
+      _pendingTapButton = button;
+      _oneFingerTapTimer = _schedule(
+        _sensor.enableTapAndDrag ? _tapTimeout : _doubleTapTimeout,
+        () {
+          _oneFingerTapTimer = null;
+          _pendingTapButton = null;
+          _pressHeldButton(button);
+          _scheduleHeldRelease();
+        },
+      );
+      return;
+    }
     if (fingers == 1 && _sensor.enableTapAndDrag) {
       // The tap waits to see whether a drag follows, which is the documented
       // cost of tap-and-drag.
@@ -843,6 +879,32 @@ final class TouchpadEngine extends SensorEngine {
     }
     _pressHeldButton(button);
     _scheduleHeldRelease();
+  }
+
+  /// Handles the second of two quick one-finger taps, as [_isDoubleTap]
+  /// does for two fingers.
+  bool _isDoubleTap1() {
+    final now = controller.devices?.clock.now ?? Duration.zero;
+    final last = _lastOneFingerTap;
+    if (last == null || now - last > _doubleTapTimeout) {
+      _lastOneFingerTap = now;
+      return false;
+    }
+    _lastOneFingerTap = null;
+    controller.emitSensorEvent(
+      TouchpadGestureEvent(
+        sensorId,
+        kind: TouchpadGestureKind.doubleTap,
+        phase: TouchpadGesturePhase.end,
+        fingers: 1,
+      ),
+    );
+    final action = _binding.oneFingerDoubleTap;
+    if (!_isSet(action)) return false;
+    _oneFingerTapTimer?.cancel();
+    _oneFingerTapTimer = null;
+    _run(action, type: KeyboardFeedbackType.press);
+    return true;
   }
 
   /// Handles the second of two quick two-finger taps.
@@ -887,6 +949,7 @@ final class TouchpadEngine extends SensorEngine {
     final wasDragging = _isDragging;
     _isDragPending = false;
     _isDragging = false;
+    _pendingTapButton = null;
     if (wasDragging && _sensor.enableDragLock) {
       _isDragLocked = true;
       // The button stays down without a finger, which nothing else tells.
@@ -1129,6 +1192,9 @@ final class TouchpadEngine extends SensorEngine {
     _twoFingerTapTimer?.cancel();
     _twoFingerTapTimer = null;
     _lastTwoFingerTap = null;
+    _oneFingerTapTimer?.cancel();
+    _oneFingerTapTimer = null;
+    _lastOneFingerTap = null;
     _isLandingGraceOpen = false;
   }
 

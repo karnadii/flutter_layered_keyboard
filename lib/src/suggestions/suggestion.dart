@@ -272,16 +272,21 @@ abstract interface class SuggestionProvider {
 /// Whether [hints] allow suggestions to be queried, shown or learned.
 ///
 /// Obscured fields, fields that forbid learning and fields for content that is
-/// not prose, such as email, URL, number, phone, date or password, never get
-/// suggestions. A field with autocorrect off still may: suggestions are
-/// useful without correction.
+/// not prose, such as email, URL, search, number, phone, date, social,
+/// password, name or address input, never get suggestions. This matches
+/// the input types `allowsWordWork` refuses. A field with autocorrect off
+/// still may: suggestions are useful without correction.
 bool allowsSuggestions(TextTargetHints hints) {
   if (hints.isObscured || !hints.isLearningAllowed) return false;
   final index = hints.inputType.index;
   return index != TextInputType.emailAddress.index &&
       index != TextInputType.url.index &&
+      index != TextInputType.webSearch.index &&
       index != TextInputType.number.index &&
       index != TextInputType.phone.index &&
       index != TextInputType.datetime.index &&
-      index != TextInputType.visiblePassword.index;
+      index != TextInputType.twitter.index &&
+      index != TextInputType.visiblePassword.index &&
+      index != TextInputType.name.index &&
+      index != TextInputType.streetAddress.index;
 }

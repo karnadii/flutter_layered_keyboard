@@ -1,6 +1,5 @@
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
-import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
@@ -11,7 +10,9 @@ import '../models/keyboard_layer.dart';
 /// with its digit, which a long press also types at once. The `0` key types
 /// a space first and then `0`. The layers are `default`, `digits` and
 /// `symbols`, reached with the `123`, `*` and `ABC` keys. Labels are the
-/// digits, with the letters as captions.
+/// digits, with the letters as captions. Holding a symbol on the symbols
+/// layer offers the remaining punctuation, so every ASCII character is
+/// reachable.
 abstract final class KeypadTextKeymap {
   /// The keypad keymap.
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
@@ -47,9 +48,24 @@ abstract final class KeypadTextKeymap {
   );
 
   static final KeyboardLayer _symbolsLayer = KeyboardLayer.rows('symbols', [
-    [_symbol('.'), _symbol(','), _symbol('?'), _symbol('!')],
-    [_symbol('('), _symbol(')'), _symbol(':'), _symbol(';')],
-    [_symbol('@'), _symbol('#'), _symbol(r'$'), _symbol('%')],
+    [
+      _symbol('.', ["'", '-']),
+      _symbol(',', ['"', '_']),
+      _symbol('?', ['/', '<']),
+      _symbol('!', ['+', '>']),
+    ],
+    [
+      _symbol('(', ['[', '{']),
+      _symbol(')', [']', '}']),
+      _symbol(':', ['*', r'\']),
+      _symbol(';', ['&', '|']),
+    ],
+    [
+      _symbol('@', ['~', '^']),
+      _symbol('#', ['=', '`']),
+      _symbol(r'$'),
+      _symbol('%'),
+    ],
     [
       _toDefault,
       _toDigits,
@@ -73,7 +89,6 @@ abstract final class KeypadTextKeymap {
   static const KeyBinding _toSymbols = KeyBinding(
     action: KeyboardAction.layerTo('symbols'),
     label: '*',
-    role: KeyRole.action,
     semanticLabel: 'Symbols',
   );
 
@@ -198,6 +213,18 @@ abstract final class KeypadTextKeymap {
   static KeyBinding _digit(String value) =>
       KeyBinding(action: KeyboardAction.character(value), label: value);
 
-  static KeyBinding _symbol(String value) =>
-      KeyBinding(action: KeyboardAction.character(value), label: value);
+  static KeyBinding _symbol(
+    String value, [
+    List<String> alternates = const [],
+  ]) => KeyBinding(
+    action: KeyboardAction.character(value),
+    label: value,
+    alternates: [
+      for (final alternate in alternates)
+        KeyAlternate(
+          action: KeyboardAction.character(alternate),
+          label: alternate,
+        ),
+    ],
+  );
 }
