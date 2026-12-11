@@ -59,6 +59,10 @@ class _AppearanceHostState extends State<_AppearanceHost> {
           fontOptions: const [
             KeyboardFontOption.system(),
             KeyboardFontOption('Inter', TextStyle(fontFamily: 'Inter')),
+            KeyboardFontOption(
+              'Roboto Mono',
+              TextStyle(fontFamily: 'Roboto Mono'),
+            ),
           ],
           onEmojiFontSelected: (option) {
             widget.pickedEmojiFonts.add(option);
@@ -289,6 +293,19 @@ void main() {
     expect(env.pickedFonts.map((option) => option.name), ['Inter']);
     expect(cardSelected(tester, 'Inter'), isTrue);
     expect(cardSelected(tester, 'System default'), isFalse);
+
+    // The wide monospace pangram fits its card on the next page
+    // instead of overflowing it (the test binding fails on overflow).
+    await tester.drag(find.byType(PageView), const Offset(-320, 0));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('font-option-Roboto Mono')),
+      findsOneWidget,
+    );
+    expect(
+      find.text('The quick brown fox jumps over the lazy dog'),
+      findsWidgets,
+    );
   });
 
   testWidgets('the Emoji tab applies a font the emoji panel draws with', (

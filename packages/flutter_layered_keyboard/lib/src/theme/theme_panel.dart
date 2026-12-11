@@ -1299,31 +1299,44 @@ class _FontPreview extends StatelessWidget {
         borderRadius: BorderRadius.circular(10.0 * scale),
       ),
       padding: EdgeInsets.all(14.0 * scale),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            option.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: theme.textColor,
-              fontSize: 14.0 * scale,
-              fontWeight: FontWeight.w600,
+      // A wide font (Roboto Mono in the example) wraps the pangram to
+      // more lines than a short card holds. Fit the whole preview into
+      // the card instead of overflowing it: full size whenever it fits,
+      // scaled down only as far as it must.
+      child: LayoutBuilder(
+        builder: (context, constraints) => FittedBox(
+          fit: BoxFit.contain,
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: constraints.maxWidth,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  option.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: theme.textColor,
+                    fontSize: 14.0 * scale,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 6.0 * scale),
+                Text(
+                  'The quick brown fox jumps over the lazy dog',
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: (option.textStyle ?? const TextStyle()).copyWith(
+                    color: theme.textColor,
+                    fontSize: 15.0 * scale,
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 6.0 * scale),
-          Text(
-            'The quick brown fox jumps over the lazy dog',
-            maxLines: 3,
-            overflow: TextOverflow.ellipsis,
-            style: (option.textStyle ?? const TextStyle()).copyWith(
-              color: theme.textColor,
-              fontSize: 15.0 * scale,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
