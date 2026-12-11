@@ -68,6 +68,14 @@
 
 ### Added
 
+- Typing into an unfocused field now focuses it, so the cursor shows where
+  the text lands. A host that edits a plain controller passes its field's
+  node as `focusNode:` to `TextInputHandler.applyEventToController` or
+  `applyAndCapitalize`, or to `TextEditingControllerTarget`; edits and
+  actions through the target request the node first, and a tap or repeat
+  does the same in the handler. Without a node nothing changes: the edit
+  still applies, as it did before. Fields under `LayeredKeyboardInput` are
+  unaffected, since only the focused field's client is ever edited there.
 - `KeyboardAction.multiTap` types the next of its characters on each press of
   the same key, cycling within `InputComposer.multiTapTimeout` (one second by
   default, also on `TextInputHandler`). A letter settles when the timeout

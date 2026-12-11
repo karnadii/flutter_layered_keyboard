@@ -571,4 +571,83 @@ void main() {
       expect(done.isCompleted, isTrue);
     });
   });
+
+  group('TextEditingControllerTarget focus', () {
+    Future<void> pumpField(
+      WidgetTester tester,
+      TextEditingController controller,
+      FocusNode focus,
+    ) => tester.pumpWidget(
+      WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => EditableText(
+          controller: controller,
+          focusNode: focus,
+          keyboardType: TextInputType.none,
+          style: const TextStyle(fontSize: 16),
+          cursorColor: const Color(0xFF000000),
+          backgroundCursorColor: const Color(0xFF000000),
+        ),
+      ),
+    );
+
+    testWidgets('an edit requests the focus node it was given', (tester) async {
+      final controller = TextEditingController(text: 'ab')
+        ..selection = const TextSelection.collapsed(offset: 1);
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await pumpField(tester, controller, focus);
+      expect(focus.hasFocus, isFalse);
+
+      final target = TextEditingControllerTarget(controller, focusNode: focus);
+      addTearDown(target.dispose);
+      target.commitText('x');
+      await tester.pump();
+
+      expect(focus.hasFocus, isTrue);
+      expect(controller.value, editing('axb', start: 2));
+    });
+
+    testWidgets('an action requests the focus node it was given', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await pumpField(tester, controller, focus);
+
+      TextInputAction? acted;
+      final target = TextEditingControllerTarget(
+        controller,
+        focusNode: focus,
+        onAction: (action) => acted = action,
+      );
+      addTearDown(target.dispose);
+      target.performAction(TextInputAction.done);
+      await tester.pump();
+
+      expect(focus.hasFocus, isTrue);
+      expect(acted, TextInputAction.done);
+    });
+
+    testWidgets('without a focus node an edit leaves focus alone', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      final focus = FocusNode();
+      addTearDown(controller.dispose);
+      addTearDown(focus.dispose);
+      await pumpField(tester, controller, focus);
+
+      final target = TextEditingControllerTarget(controller);
+      addTearDown(target.dispose);
+      target.commitText('x');
+      await tester.pump();
+
+      expect(focus.hasFocus, isFalse);
+      expect(controller.text, 'x');
+    });
+  });
 }

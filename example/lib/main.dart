@@ -292,6 +292,7 @@ class _TypingTab extends StatefulWidget {
 
 class _TypingTabState extends State<_TypingTab> {
   final TextEditingController _textController = TextEditingController();
+  final FocusNode _textFocusNode = FocusNode(debugLabel: 'Typing field');
   final UndoHistoryController _undoController = UndoHistoryController();
   final InMemorySuggestionProvider _suggestionProvider =
       InMemorySuggestionProvider();
@@ -303,7 +304,7 @@ class _TypingTabState extends State<_TypingTab> {
     ...MenuPanel.panels(),
   };
   late final TextEditingControllerTarget _suggestionTarget =
-      TextEditingControllerTarget(_textController);
+      TextEditingControllerTarget(_textController, focusNode: _textFocusNode);
   late TextInputHandler _handler;
   late final LayeredKeyboardController _keyboardController;
 
@@ -399,6 +400,7 @@ class _TypingTabState extends State<_TypingTab> {
       event,
       textCapitalization: _capitalization,
       undoController: _undoController,
+      focusNode: _textFocusNode,
     );
     if (event.type == LayeredKeyboardEventType.keyTap ||
         event.type == LayeredKeyboardEventType.keyRepeat) {
@@ -417,6 +419,7 @@ class _TypingTabState extends State<_TypingTab> {
     _keyboardController.dispose();
     _suggestionTarget.dispose();
     _textController.dispose();
+    _textFocusNode.dispose();
     _undoController.dispose();
     super.dispose();
   }
@@ -520,6 +523,7 @@ class _TypingTabState extends State<_TypingTab> {
               children: [
                 TextField(
                   controller: _textController,
+                  focusNode: _textFocusNode,
                   undoController: _undoController,
                   autofocus: true,
                   onTapOutside: (_) {},

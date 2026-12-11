@@ -60,6 +60,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
   ]);
 
   final _text = TextEditingController(text: 'Flick or hold the menu button');
+  final _focusNode = FocusNode(debugLabel: 'Radial menu text field');
   final _undo = UndoHistoryController();
   final _handler = TextInputHandler();
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
@@ -136,6 +137,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
       _controller,
       event,
       undoController: _undo,
+      focusNode: _focusNode,
     );
     if (event.type != LayeredKeyboardEventType.keyTap || !mounted) return;
     final name = _actionName(event.effectiveAction);
@@ -168,6 +170,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
     _controller.dispose();
     _handler.dispose();
     _text.dispose();
+    _focusNode.dispose();
     _undo.dispose();
     super.dispose();
   }
@@ -191,6 +194,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
                 TextField(
                   key: const Key('radial-menu-text'),
                   controller: _text,
+                  focusNode: _focusNode,
                   undoController: _undo,
                   keyboardType: TextInputType.none,
                   minLines: 3,

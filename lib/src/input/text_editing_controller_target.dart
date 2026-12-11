@@ -15,7 +15,7 @@ import 'text_target_editing.dart';
 /// `LayeredKeyboardInput.maybeOf(context)?.textTarget`.
 ///
 /// ```dart
-/// final target = TextEditingControllerTarget(controller);
+/// final target = TextEditingControllerTarget(controller, focusNode: node);
 /// target.commitText('hello');
 /// target.dispose();
 /// ```
@@ -24,11 +24,14 @@ class TextEditingControllerTarget with TextTargetEditing {
   ///
   /// [hints] describe the field, since a controller has none of its own.
   /// [onAction] receives [performAction], because a controller has no action
-  /// handler; without it the action does nothing.
+  /// handler; without it the action does nothing. [focusNode] is the field's
+  /// node: an edit or action through this target requests focus on it first
+  /// when it is not focused, so the cursor shows where the edit lands.
   TextEditingControllerTarget(
     this.controller, {
     this.hints = const TextTargetHints(),
     this.onAction,
+    this.focusNode,
   }) {
     controller.addListener(_onControllerChanged);
     _changes = StreamController<TextEditingValue>.broadcast();
@@ -42,6 +45,20 @@ class TextEditingControllerTarget with TextTargetEditing {
 
   /// Receives [performAction].
   final ValueChanged<TextInputAction>? onAction;
+
+  /// The field's focus node, requested on edits while unfocused.
+  ///
+  /// Null never requests focus, as for a panel's own box, whose caret is
+  /// drawn by the panel while the field behind it keeps focus.
+  final FocusNode? focusNode;
+
+  /// Requests [focusNode] when it is neither focused nor unable to take it.
+  void _requestFocus() {
+    final node = focusNode;
+    if (node != null && !node.hasFocus && node.canRequestFocus) {
+      node.requestFocus();
+    }
+  }
 
   late final StreamController<TextEditingValue> _changes;
 
@@ -60,6 +77,10 @@ class TextEditingControllerTarget with TextTargetEditing {
   @override
   void writeValue(TextEditingValue value) {
     if (_disposed || value == controller.value) return;
+    // Focus first, so the field shows its cursor before the edit lands:
+    // focusing cannot move the cursor this write carries, and a valid
+    // selection survives the focus change untouched.
+    _requestFocus();
     _applying = true;
     try {
       controller.value = value;
@@ -77,6 +98,7 @@ class TextEditingControllerTarget with TextTargetEditing {
   void performAction(TextInputAction action) {
     if (_disposed) return;
     flushBatch();
+    _requestFocus();
     onAction?.call(action);
   }
 

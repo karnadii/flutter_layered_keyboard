@@ -186,12 +186,23 @@ class TextInputHandler {
   /// clipboard and lands in [controller] when the read finishes, unless
   /// this handler has typed into another controller or been disposed by
   /// then.
+  ///
+  /// [focusNode] is the field's node. A tap or repeat requests it first when
+  /// it is not focused, so the user sees the cursor where the typing lands;
+  /// without it the edit still applies, as it always has.
   void applyEventToController(
     TextEditingController controller,
     LayeredKeyboardEvent event, {
     UndoHistoryController? undoController,
     bool isPrivate = false,
+    FocusNode? focusNode,
   }) {
+    if (typesSomething(event) &&
+        focusNode != null &&
+        !focusNode.hasFocus &&
+        focusNode.canRequestFocus) {
+      focusNode.requestFocus();
+    }
     final action = event.effectiveAction;
     if (typesSomething(event) &&
         (action is UndoAction || action is RedoAction)) {
@@ -440,12 +451,16 @@ class TextInputHandler {
   /// Tapping Shift, Caps Lock or a modifier is never overridden. Moving the
   /// cursor never turns Shift on; it only releases Shift when the cursor leaves
   /// a position that would be capitalized.
+  ///
+  /// [focusNode] is the field's node, passed on to [applyEventToController]:
+  /// typing requests it when the field is not focused.
   void applyAndCapitalize(
     TextEditingController textController,
     LayeredKeyboardController keyboardController,
     LayeredKeyboardEvent event, {
     TextCapitalization textCapitalization = TextCapitalization.none,
     UndoHistoryController? undoController,
+    FocusNode? focusNode,
   }) {
     // A panel that redirected the keys (an emoji search box, a clipboard
     // draft) takes them instead of the field, as `LayeredKeyboardInput`
@@ -472,6 +487,7 @@ class TextInputHandler {
       event,
       undoController: undoController,
       isPrivate: keyboardController.isPrivate,
+      focusNode: focusNode,
     );
     final shift = _composer.shiftFor(
       event,

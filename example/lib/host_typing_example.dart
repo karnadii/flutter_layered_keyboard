@@ -23,6 +23,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
   );
   late final _host = SimulatedHost(_devices);
   final _text = TextEditingController();
+  final _focusNode = FocusNode(debugLabel: 'App text field');
   final _handler = TextInputHandler();
   late final _controller = LayeredKeyboardController(
     keymap: UsEnKeymap.withoutEmojiKey,
@@ -52,7 +53,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
   void _handleKeyEvent(LayeredKeyboardEvent event) {
     // In device output the keys are the other computer's.
     if (_controller.output == KeyboardOutput.emulatedDevices) return;
-    _handler.applyEventToController(_text, event);
+    _handler.applyEventToController(_text, event, focusNode: _focusNode);
   }
 
   void _setOutput(KeyboardOutput output) =>
@@ -71,6 +72,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
     _devices.dispose();
     _handler.dispose();
     _text.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -107,6 +109,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
                 TextField(
                   key: const Key('app-text'),
                   controller: _text,
+                  focusNode: _focusNode,
                   keyboardType: TextInputType.none,
                   maxLines: null,
                   decoration: InputDecoration(

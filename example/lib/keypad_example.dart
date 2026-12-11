@@ -22,6 +22,7 @@ class PhoneKeypadExample extends StatefulWidget {
 
 class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
   final _message = TextEditingController();
+  final _focusNode = FocusNode(debugLabel: 'Keypad message field');
   final _handler = TextInputHandler();
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: KeypadTextKeymap.defaultKeymap,
@@ -33,7 +34,12 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
   String? _lastAction;
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
-    _handler.applyAndCapitalize(_message, _controller, event);
+    _handler.applyAndCapitalize(
+      _message,
+      _controller,
+      event,
+      focusNode: _focusNode,
+    );
     if (event.type != LayeredKeyboardEventType.keyTap || !mounted) return;
     final name = _actionName(event.effectiveAction);
     setState(() {
@@ -65,6 +71,7 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
         key: KeyBinding(action: action),
         layerName: _controller.activeLayerNames.last,
       ),
+      focusNode: _focusNode,
     );
   }
 
@@ -90,6 +97,7 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
     _controller.dispose();
     _handler.dispose();
     _message.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -171,6 +179,7 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
                       TextField(
                         key: const Key('app-text'),
                         controller: _message,
+                        focusNode: _focusNode,
                         autofocus: true,
                         keyboardType: TextInputType.none,
                         textCapitalization: TextCapitalization.sentences,

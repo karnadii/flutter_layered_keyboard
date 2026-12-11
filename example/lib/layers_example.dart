@@ -55,6 +55,7 @@ class _LayersExampleViewState extends State<LayersExampleView> {
   final TextEditingController _codeController = TextEditingController(
     text: _initialCode,
   );
+  final FocusNode _focusNode = FocusNode(debugLabel: 'Code field');
   final TextInputHandler _handler = TextInputHandler(
     useSpacesForTab: true,
     tabSize: 2,
@@ -69,8 +70,11 @@ class _LayersExampleViewState extends State<LayersExampleView> {
     );
     _controller = LayeredKeyboardController(
       keymap: LayersKeymap.keymap,
-      onKeyEvent: (event) =>
-          _handler.applyEventToController(_codeController, event),
+      onKeyEvent: (event) => _handler.applyEventToController(
+        _codeController,
+        event,
+        focusNode: _focusNode,
+      ),
     );
   }
 
@@ -79,6 +83,7 @@ class _LayersExampleViewState extends State<LayersExampleView> {
     _handler.dispose();
     _controller.dispose();
     _codeController.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
@@ -123,6 +128,7 @@ class _LayersExampleViewState extends State<LayersExampleView> {
                 const SizedBox(height: 12),
                 TextField(
                   controller: _codeController,
+                  focusNode: _focusNode,
                   autofocus: true,
                   onTapOutside: (_) {},
                   keyboardType: TextInputType.none,
