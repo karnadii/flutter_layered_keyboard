@@ -894,6 +894,28 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// The id of the panel on top, or null when no panel is open.
   String? get topPanelId => _panelStack.isEmpty ? null : _panelStack.last;
 
+  Set<String> _registeredPanelIds = const {};
+
+  /// Records the ids of the panels the keyboard widget can show.
+  ///
+  /// The widget syncs this from its panels map, so gestures that open a
+  /// panel by id (the spacebar's long press opening the language
+  /// picker) can tell a registered panel from one that would only be
+  /// popped again unshown.
+  @internal
+  void setRegisteredPanelIds(Set<String> ids) {
+    if (_registeredPanelIds.length == ids.length &&
+        _registeredPanelIds.containsAll(ids)) {
+      return;
+    }
+    _registeredPanelIds = Set.unmodifiable(ids);
+  }
+
+  /// Whether the keyboard widget has a panel registered as [panelId].
+  @internal
+  bool hasRegisteredPanel(String panelId) =>
+      _registeredPanelIds.contains(panelId);
+
   /// Whether at least one panel is open.
   bool get hasOpenPanel => _panelStack.isNotEmpty;
 

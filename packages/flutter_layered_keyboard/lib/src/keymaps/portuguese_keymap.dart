@@ -1,3 +1,4 @@
+import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
 import 'letter_keymap_builder.dart';
 
@@ -14,12 +15,17 @@ abstract final class PortugueseKeymap {
     'u': 'úùûü',
   };
 
-  /// The Portuguese letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymap(
-    name: 'Portuguese',
+  /// The letter rows of the Portuguese letters keymap.
+  static final List<List<RowItem>> rows = buildLetterRows(
     topRow: 'qwertyuiop',
     homeRow: 'asdfghjklç',
     bottomRow: 'zxcvbnm',
     accents: accents,
+  );
+
+  /// The Portuguese letters keymap.
+  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+    name: 'Portuguese',
+    rows: rows,
   );
 }

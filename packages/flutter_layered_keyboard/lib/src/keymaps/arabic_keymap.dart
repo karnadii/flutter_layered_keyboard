@@ -1,3 +1,4 @@
+import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
 import 'letter_keymap_builder.dart';
 
@@ -19,12 +20,17 @@ abstract final class ArabicKeymap {
     'ه': 'ة',
   };
 
-  /// The Arabic letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymap(
-    name: 'Arabic',
+  /// The letter rows of the Arabic letters keymap.
+  static final List<List<RowItem>> rows = buildLetterRows(
     topRow: 'ضصثقفغعهخحجد',
     homeRow: 'شسيبلاتنمك',
     bottomRow: 'ئءؤرلىةوزظ',
     accents: accents,
+  );
+
+  /// The Arabic letters keymap.
+  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+    name: 'Arabic',
+    rows: rows,
   );
 }

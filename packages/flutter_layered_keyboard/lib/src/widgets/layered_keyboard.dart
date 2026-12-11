@@ -353,6 +353,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   @override
   void initState() {
     super.initState();
+    _syncRegisteredPanels();
     WidgetsBinding.instance.addObserver(this);
     _animationController = AnimationController(
       vsync: this,
@@ -403,9 +404,19 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _previousKeymap = widget.controller.keymap;
   }
 
+  /// Tells the controller which panels this widget can show, so a
+  /// gesture can ask before opening one.
+  void _syncRegisteredPanels() {
+    widget.controller.setRegisteredPanelIds({
+      ..._builtInPanels.keys,
+      ...widget.panels.keys,
+    });
+  }
+
   @override
   void didUpdateWidget(covariant LayeredKeyboard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _syncRegisteredPanels();
     if (oldWidget.suggestionProvider != widget.suggestionProvider) {
       _syncSuggestionProvider();
     }

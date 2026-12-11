@@ -1,3 +1,4 @@
+import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
 import 'letter_keymap_builder.dart';
 
@@ -18,12 +19,17 @@ abstract final class GermanKeymap {
     'y': 'ýÿ',
   };
 
-  /// The German letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymap(
-    name: 'German (QWERTZ)',
+  /// The letter rows of the German letters keymap.
+  static final List<List<RowItem>> rows = buildLetterRows(
     topRow: 'qwertzuiopü',
     homeRow: 'asdfghjklöä',
     bottomRow: 'yxcvbnmß',
     accents: accents,
+  );
+
+  /// The German letters keymap.
+  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+    name: 'German (QWERTZ)',
+    rows: rows,
   );
 }

@@ -1,3 +1,4 @@
+import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
 import 'letter_keymap_builder.dart';
 
@@ -19,12 +20,17 @@ abstract final class FrenchKeymap {
     'y': 'ÿ',
   };
 
-  /// The French letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymap(
-    name: 'French (AZERTY)',
+  /// The letter rows of the French letters keymap.
+  static final List<List<RowItem>> rows = buildLetterRows(
     topRow: 'azertyuiop',
     homeRow: 'qsdfghjklm',
     bottomRow: 'wxcvbn',
     accents: accents,
+  );
+
+  /// The French letters keymap.
+  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+    name: 'French (AZERTY)',
+    rows: rows,
   );
 }

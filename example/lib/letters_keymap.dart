@@ -46,17 +46,22 @@ const _editMenuBinding = RadialMenuBinding([
 /// key of its own in the home row instead. A menu on the stick's own
 /// corner is left out, so the two never cover the same keys. [numberRow]
 /// puts the digit row above the letters, as in
-/// `UsEnKeymap.withNumberRow`.
+/// `UsEnKeymap.withNumberRow`. [baseKeymap] (a language's letters
+/// keymap, say) replaces the US base instead, and takes precedence
+/// over [numberRow]; with [menuOwnKey] the rebuilt home row then
+/// comes from [letterRows], the base keymap's own rows.
 KeyboardKeymap lettersKeymap({
   PointingStickPlacement? stick,
   double stickSize = UsEnKeymap.defaultPointingStickSize,
   PointingStickPlacement? menu,
   bool menuOwnKey = false,
   bool numberRow = false,
+  KeyboardKeymap? baseKeymap,
+  List<List<RowItem>>? letterRows,
 }) {
-  var letters = numberRow
-      ? UsEnKeymap.withNumberRow()
-      : UsEnKeymap.defaultKeymap;
+  var letters =
+      baseKeymap ??
+      (numberRow ? UsEnKeymap.withNumberRow() : UsEnKeymap.defaultKeymap);
 
   FloatingRegion stickRegion() => FloatingRegion(
     UsEnKeymap.pointingStickId,
@@ -67,8 +72,8 @@ KeyboardKeymap lettersKeymap({
   if (menuOwnKey) {
     final layer = letters.layers['default']!;
     final rows = [
-      if (numberRow) UsEnKeymap.numberRow,
-      for (final row in UsEnKeymap.defaultRows)
+      if (numberRow && baseKeymap == null) UsEnKeymap.numberRow,
+      for (final row in letterRows ?? UsEnKeymap.defaultRows)
         if (row.any(_isGKey))
           [
             for (final item in row)

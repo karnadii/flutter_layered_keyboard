@@ -1,0 +1,175 @@
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// A keyboard whose language the picker changes, as a host app would.
+class _LanguageHost extends StatefulWidget {
+  const _LanguageHost({
+    required this.controller,
+    required this.registry,
+    required this.picked,
+    required this.withLanguagePanel,
+  });
+
+  /// The keyboard controller, kept by the test so it can open panels.
+  final LayeredKeyboardController controller;
+
+  /// The languages on offer.
+  final KeyboardLanguageRegistry registry;
+
+  /// Every language the picker reported, in tap order.
+  final List<KeyboardLanguage> picked;
+
+  /// Whether the language panel is registered at all.
+  final bool withLanguagePanel;
+
+  @override
+  State<_LanguageHost> createState() => _LanguageHostState();
+}
+
+class _LanguageHostState extends State<_LanguageHost> {
+  String _selectedLanguageId = 'en';
+
+  @override
+  Widget build(BuildContext context) {
+    return LayeredKeyboard(
+      controller: widget.controller,
+      theme: KeyboardThemes.materialDark,
+      feedback: KeyboardFeedback.none,
+      panels: widget.withLanguagePanel
+          ? LanguagePanel.panels(
+              registry: widget.registry,
+              selectedLanguageId: _selectedLanguageId,
+              onLanguageSelected: (language) {
+                widget.picked.add(language);
+                setState(() => _selectedLanguageId = language.id);
+              },
+            )
+          : const {},
+    );
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  final registry = KeyboardLanguageRegistry();
+
+  Future<({LayeredKeyboardController keyboard, List<KeyboardLanguage> picked})>
+  pumpKeyboard(WidgetTester tester, {bool withLanguagePanel = true}) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(keyboard.dispose);
+    final picked = <KeyboardLanguage>[];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: _LanguageHost(
+              controller: keyboard,
+              registry: registry,
+              picked: picked,
+              withLanguagePanel: withLanguagePanel,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    return (keyboard: keyboard, picked: picked);
+  }
+
+  Finder spacebar() => find.byWidgetPredicate(
+    (widget) =>
+        widget is LayeredKeyboardKey && widget.definition.action is SpaceAction,
+  );
+
+  /// Turns the picker list until [text] is built and visible.
+  Future<void> scrollToText(WidgetTester tester, String text) async {
+    await tester.scrollUntilVisible(
+      find.text(text),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(LanguagePanel),
+        matching: find.byType(Scrollable),
+      ),
+    );
+  }
+
+  testWidgets('a long press of the spacebar opens the picker', (tester) async {
+    final env = await pumpKeyboard(tester);
+
+    await tester.longPress(spacebar());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LanguagePanel), findsOneWidget);
+    expect(env.keyboard.panelStack, [LanguagePanel.defaultPanelId]);
+    // Built-ins in registry order, native names first.
+    expect(find.text('English (US)'), findsOneWidget);
+    expect(find.text('Bahasa Indonesia'), findsOneWidget);
+  });
+
+  testWidgets('tapping a language reports it and closes the picker', (
+    tester,
+  ) async {
+    final env = await pumpKeyboard(tester);
+
+    await tester.longPress(spacebar());
+    await tester.pumpAndSettle();
+    await scrollToText(tester, 'Français');
+    await tester.tap(find.text('Français'));
+    await tester.pumpAndSettle();
+
+    expect(env.picked.map((language) => language.id), ['fr']);
+    expect(find.byType(LanguagePanel), findsNothing);
+    expect(env.keyboard.panelStack, isEmpty);
+
+    // Reopening with French selected marks its row.
+    env.keyboard.openPanel(LanguagePanel.defaultPanelId);
+    await tester.pumpAndSettle();
+    await scrollToText(tester, 'Français');
+    final selected = tester
+        .widget<Semantics>(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is Semantics &&
+                widget.properties.button == true &&
+                widget.properties.label == 'Français',
+          ),
+        )
+        .properties
+        .selected;
+    expect(selected, isTrue);
+  });
+
+  testWidgets('Arabic carries an RTL mark', (tester) async {
+    await pumpKeyboard(tester);
+
+    await tester.longPress(spacebar());
+    await tester.pumpAndSettle();
+    await scrollToText(tester, 'RTL');
+
+    expect(find.text('العربية'), findsOneWidget);
+    expect(find.text('RTL'), findsOneWidget);
+  });
+
+  testWidgets('without the panel registered the spacebar long press is inert', (
+    tester,
+  ) async {
+    final env = await pumpKeyboard(tester, withLanguagePanel: false);
+
+    await tester.longPress(spacebar());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LanguagePanel), findsNothing);
+    expect(env.keyboard.panelStack, isEmpty);
+  });
+}

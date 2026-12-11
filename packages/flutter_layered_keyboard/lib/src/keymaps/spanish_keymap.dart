@@ -1,3 +1,4 @@
+import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
 import 'letter_keymap_builder.dart';
 
@@ -14,12 +15,17 @@ abstract final class SpanishKeymap {
     'y': 'ýÿ',
   };
 
-  /// The Spanish letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymap(
-    name: 'Spanish',
+  /// The letter rows of the Spanish letters keymap.
+  static final List<List<RowItem>> rows = buildLetterRows(
     topRow: 'qwertyuiop',
     homeRow: 'asdfghjklñ',
     bottomRow: 'zxcvbnm',
     accents: accents,
+  );
+
+  /// The Spanish letters keymap.
+  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+    name: 'Spanish',
+    rows: rows,
   );
 }

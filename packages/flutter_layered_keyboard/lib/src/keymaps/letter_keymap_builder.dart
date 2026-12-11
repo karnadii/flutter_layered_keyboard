@@ -32,31 +32,55 @@ KeyboardKeymap buildLetterKeymap({
   required String bottomRow,
   required Map<String, String> accents,
   bool emojiKey = true,
+}) => buildLetterKeymapFromRows(
+  name: name,
+  rows: buildLetterRows(
+    topRow: topRow,
+    homeRow: homeRow,
+    bottomRow: bottomRow,
+    accents: accents,
+    emojiKey: emojiKey,
+  ),
+);
+
+/// The rows [buildLetterKeymap] puts under a language keymap's layers, exposed
+/// for hosts that rebuild a language's default layer (its letters
+/// with a region of their own in the home row, say) without losing
+/// the language.
+@internal
+List<List<RowItem>> buildLetterRows({
+  required String topRow,
+  required String homeRow,
+  required String bottomRow,
+  required Map<String, String> accents,
+  bool emojiKey = true,
 }) {
   final templates = emojiKey
       ? UsEnKeymap.defaultRows
       : UsEnKeymap.rowsWithoutEmojiKey;
-  final top = _remapRow(
-    templates[0],
-    topRow.runes.toList(),
-    accents,
-    top: true,
-  );
-  final home = _remapRow(templates[1], homeRow.runes.toList(), accents);
-  final bottom = _remapRow(templates[2], bottomRow.runes.toList(), accents);
+  return [
+    _remapRow(templates[0], topRow.runes.toList(), accents, top: true),
+    _remapRow(templates[1], homeRow.runes.toList(), accents),
+    _remapRow(templates[2], bottomRow.runes.toList(), accents),
+    templates[3],
+  ];
+}
 
+/// A letters keymap of [rows] over the US English symbols layers.
+///
+/// Internal: the six built-in language keymaps are its only callers.
+@internal
+KeyboardKeymap buildLetterKeymapFromRows({
+  required String name,
+  required List<List<RowItem>> rows,
+}) {
   final usLayers = UsEnKeymap.defaultKeymap.layers;
   return KeyboardKeymap(
     name: name,
     defaultLayerName: 'default',
     layouts: {'numbers': UsEnKeymap.numbersLayout},
     layers: {
-      'default': KeyboardLayer.rows('default', [
-        top,
-        home,
-        bottom,
-        templates[3],
-      ]),
+      'default': KeyboardLayer.rows('default', rows),
       'symbols': usLayers['symbols']!,
       'symbolsAlt': usLayers['symbolsAlt']!,
       'numbers': usLayers['numbers']!,

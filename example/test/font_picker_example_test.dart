@@ -52,4 +52,31 @@ void main() {
     final q = tester.widget<Text>(find.text('Q').first);
     expect(q.style?.fontFamily, 'Roboto Mono');
   });
+
+  testWidgets('long-pressing the spacebar switches the letters language', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('English'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LanguagePanel), findsOneWidget);
+
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+
+    // Spanish lays out its own ñ; the US layout has no ñ key.
+    expect(find.byType(LanguagePanel), findsNothing);
+    expect(find.text('ñ'), findsWidgets);
+  });
 }

@@ -1,3 +1,4 @@
+import '../models/key_binding.dart';
 import '../models/keyboard_keymap.dart';
 import 'letter_keymap_builder.dart';
 
@@ -16,12 +17,17 @@ abstract final class IndonesianKeymap {
     'u': 'úù',
   };
 
-  /// The Indonesian letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymap(
-    name: 'Indonesian',
+  /// The letter rows of the Indonesian letters keymap.
+  static final List<List<RowItem>> rows = buildLetterRows(
     topRow: 'qwertyuiop',
     homeRow: 'asdfghjkl',
     bottomRow: 'zxcvbnm',
     accents: accents,
+  );
+
+  /// The Indonesian letters keymap.
+  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+    name: 'Indonesian',
+    rows: rows,
   );
 }

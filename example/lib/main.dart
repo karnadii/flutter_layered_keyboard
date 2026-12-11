@@ -311,6 +311,14 @@ class _TypingTabState extends State<_TypingTab> {
     ...ClipboardPanel.panels(controller: _clipboardController),
     ...TextEditingPanel.panels(),
     ...MenuPanel.panels(),
+    ...LanguagePanel.panels(
+      registry: _languages,
+      selectedLanguageId: _selectedLanguageId,
+      onLanguageSelected: (language) {
+        setState(() => _selectedLanguageId = language.id);
+        _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
+      },
+    ),
     ...AppearancePanel.panels(
       onThemeSelected: (theme) => setState(() => _pickedTheme = theme),
       onFontSelected: (option) => setState(() => _fontStyle = option.textStyle),
@@ -341,6 +349,26 @@ class _TypingTabState extends State<_TypingTab> {
 
   /// Icon pack picked in the appearance panel.
   KeyboardIconPack _iconPack = KeyboardIconPack.builtIns.first;
+
+  /// Languages the spacebar long press offers.
+  final KeyboardLanguageRegistry _languages = KeyboardLanguageRegistry();
+  String _selectedLanguageId = 'en';
+
+  /// The selected language's letters keymap and rows, when it has its
+  /// own layout.
+  KeyboardKeymap? get _languageKeymap => _selectedLanguageId == 'en'
+      ? null
+      : _languages.byId(_selectedLanguageId)?.textKeymap;
+
+  List<List<RowItem>>? get _languageRows => switch (_selectedLanguageId) {
+    'id' => IndonesianKeymap.rows,
+    'es' => SpanishKeymap.rows,
+    'fr' => FrenchKeymap.rows,
+    'de' => GermanKeymap.rows,
+    'pt' => PortugueseKeymap.rows,
+    'ar' => ArabicKeymap.rows,
+    _ => null,
+  };
 
   /// Applies the picked icon pack to [keymap]'s glyphs.
   KeyboardKeymap _withIconPack(KeyboardKeymap keymap) =>
@@ -410,6 +438,8 @@ class _TypingTabState extends State<_TypingTab> {
           menu: _menuPlacement,
           menuOwnKey: _menuOwnKey,
           numberRow: _numberRow,
+          baseKeymap: _languageKeymap,
+          letterRows: _languageRows,
         ),
       );
       _keyboardController.keymap = _lettersKeymap;
@@ -739,6 +769,10 @@ class _TypingTabState extends State<_TypingTab> {
                   ],
                 ),
                 _switchTile('Number row', _numberRow, _setNumberRow),
+                Text(
+                  'Long-press the spacebar to change language.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
                 _sectionTitle('Typing'),
                 _subhead('Enter key'),
                 Wrap(

@@ -109,6 +109,7 @@ class KeyPressSession {
     required KeyPressHost host,
     Rect? bounds,
     this.slotId,
+    this.onSpacebarLongPress,
   }) : _host = host,
        alternates = definition.resolveAlternates(
          isShifted: controller.isShifted,
@@ -169,6 +170,12 @@ class KeyPressSession {
   void Function(KeyPressSession session)? onRemove;
 
   KeyPressHost? _host;
+
+  /// Called when a spacebar is long-pressed in place, before the press
+  /// is given up. True when the press was taken over (a panel opened)
+  /// and the spacebar must not type; null or false leaves the tap —
+  /// and the slide-to-cursor trackpad — exactly as they were.
+  final bool Function()? onSpacebarLongPress;
   final Rect? _boundsAtDown;
   final KeyboardFeedback _feedback;
   final bool _enableSpacebarTrackpad;
@@ -864,7 +871,14 @@ class KeyPressSession {
     if (_isDevicePress && !_isTextDevicePress) return;
     final action = definition.action;
     if (_suppressNextTap || _pressInvalidated || _keyUpEmitted) return;
-    if (action is SpaceAction || action is HoldTapAction) return;
+    if (action is HoldTapAction) return;
+    if (action is SpaceAction) {
+      if (onSpacebarLongPress?.call() ?? false) {
+        _perform(KeyboardFeedbackType.longPress);
+        invalidate();
+      }
+      return;
+    }
     _defaultAlternateActive = false;
     _slideAlternateEngaged = false;
 

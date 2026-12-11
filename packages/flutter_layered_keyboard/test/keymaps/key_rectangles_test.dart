@@ -14,6 +14,12 @@ const _recordedPath = 'test/goldens/key_rectangles.json';
 final _keymaps = <String, KeyboardKeymap>{
   'us_en': UsEnKeymap.defaultKeymap,
   'us_en_number_row': UsEnKeymap.withNumberRow(),
+  'indonesian': IndonesianKeymap.defaultKeymap,
+  'spanish': SpanishKeymap.defaultKeymap,
+  'french': FrenchKeymap.defaultKeymap,
+  'german': GermanKeymap.defaultKeymap,
+  'portuguese': PortugueseKeymap.defaultKeymap,
+  'arabic': ArabicKeymap.defaultKeymap,
   'email': EmailKeymap.defaultKeymap,
   'url': UrlKeymap.defaultKeymap,
   'password': PasswordKeymap.defaultKeymap,
