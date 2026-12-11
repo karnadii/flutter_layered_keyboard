@@ -41,7 +41,12 @@ void main() {
 
     await tester.tap(find.text('D-pad'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Remote and D-pad'), findsOneWidget);
+    expect(
+      find.text(
+        'A remote-control keyboard: the arrows move the highlighted key, OK presses it.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the letters keymap has a pointing stick that can move', (
