@@ -7,8 +7,10 @@ import '../models/keyboard_layer.dart';
 /// A 12-key phone keypad that types words by multi-tap.
 ///
 /// Each letter key cycles through its letters on repeated presses and ends
-/// with its digit, which a long press also types at once. The `0` key types
-/// a space first and then `0`. The layers are `default`, `digits` and
+/// with its digit, which a long press also types at once. The cycling
+/// letter stands in the field as composing text, so these keys show no
+/// press popup repeating their digit. The `0` key types a space first and
+/// then `0`. The layers are `default`, `digits` and
 /// `symbols`, reached with the `123`, `*` and `ABC` keys. Labels are the
 /// digits, with the letters as captions. Holding a symbol on the symbols
 /// layer offers the remaining punctuation, so every ASCII character is
@@ -104,6 +106,7 @@ abstract final class KeypadTextKeymap {
   );
 
   static const KeyBinding _k1 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['.', ',', '?', '!', '1']),
     label: '1',
     caption: '.,?!',
@@ -114,6 +117,7 @@ abstract final class KeypadTextKeymap {
   );
 
   static const KeyBinding _k0 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap([' ', '0']),
     label: '0',
     semanticLabel: '0, space',
@@ -124,6 +128,7 @@ abstract final class KeypadTextKeymap {
 
   /// The `2` key, captioned ABC.
   static const KeyBinding k2 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['a', 'b', 'c', '2']),
     label: '2',
     caption: 'ABC',
@@ -135,6 +140,7 @@ abstract final class KeypadTextKeymap {
 
   /// The `3` key, captioned DEF.
   static const KeyBinding k3 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['d', 'e', 'f', '3']),
     label: '3',
     caption: 'DEF',
@@ -146,6 +152,7 @@ abstract final class KeypadTextKeymap {
 
   /// The `4` key, captioned GHI.
   static const KeyBinding k4 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['g', 'h', 'i', '4']),
     label: '4',
     caption: 'GHI',
@@ -157,6 +164,7 @@ abstract final class KeypadTextKeymap {
 
   /// The `5` key, captioned JKL.
   static const KeyBinding k5 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['j', 'k', 'l', '5']),
     label: '5',
     caption: 'JKL',
@@ -168,6 +176,7 @@ abstract final class KeypadTextKeymap {
 
   /// The `6` key, captioned MNO.
   static const KeyBinding k6 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['m', 'n', 'o', '6']),
     label: '6',
     caption: 'MNO',
@@ -179,6 +188,7 @@ abstract final class KeypadTextKeymap {
 
   /// The `7` key, captioned PQRS.
   static const KeyBinding k7 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['p', 'q', 'r', 's', '7']),
     label: '7',
     caption: 'PQRS',
@@ -190,6 +200,7 @@ abstract final class KeypadTextKeymap {
 
   /// The `8` key, captioned TUV.
   static const KeyBinding k8 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['t', 'u', 'v', '8']),
     label: '8',
     caption: 'TUV',
@@ -201,6 +212,7 @@ abstract final class KeypadTextKeymap {
 
   /// The `9` key, captioned WXYZ.
   static const KeyBinding k9 = KeyBinding(
+    showPressPopup: false,
     action: KeyboardAction.multiTap(['w', 'x', 'y', 'z', '9']),
     label: '9',
     caption: 'WXYZ',

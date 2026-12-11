@@ -1,4 +1,4 @@
-import 'package:flutter_layered_keyboard_example/fireflies_example.dart';
+import 'package:flutter_layered_keyboard_example/knobs_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,10 +10,30 @@ Future<void> _pump(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+/// A tall enough view for the scene, chips and log to be onstage.
+void _tallView(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 1400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
 void main() {
-  testWidgets('the glow slider drives the glow', (tester) async {
+  testWidgets('the knob and slider page builds', (tester) async {
+    _tallView(tester);
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: FirefliesExample())),
+      const MaterialApp(home: Scaffold(body: KnobAndSliderExample())),
+    );
+    await _pump(tester);
+
+    expect(find.text('Knob and slider'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('knob-swarm'))).data, '36');
+  });
+
+  testWidgets('the glow slider drives the glow', (tester) async {
+    _tallView(tester);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: KnobAndSliderExample())),
     );
     await _pump(tester);
     expect(_glowValue(tester), '45%');
@@ -27,8 +47,9 @@ void main() {
   });
 
   testWidgets('one detent of the encoder releases one firefly', (tester) async {
+    _tallView(tester);
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: FirefliesExample())),
+      const MaterialApp(home: Scaffold(body: KnobAndSliderExample())),
     );
     await _pump(tester);
     expect(find.bySemanticsLabel('36 fireflies'), findsOneWidget);
@@ -47,6 +68,8 @@ void main() {
     );
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.bySemanticsLabel('37 fireflies'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const Key('knob-swarm'))).data, '37');
+    expect(find.text('swarm +1 → 37'), findsOneWidget);
 
     await gesture.up();
     await _pump(tester);

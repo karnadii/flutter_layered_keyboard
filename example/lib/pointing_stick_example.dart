@@ -215,14 +215,13 @@ class _PointingStickExampleState extends State<PointingStickExample> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final title = Text(
                       'Pointing stick',
                       style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const Spacer(),
-                    SegmentedButton<String>(
+                    );
+                    final picker = SegmentedButton<String>(
                       segments: const [
                         ButtonSegment(value: 'mouse', label: Text('Mouse')),
                         ButtonSegment(value: 'arrows', label: Text('Arrows')),
@@ -231,8 +230,20 @@ class _PointingStickExampleState extends State<PointingStickExample> {
                       showSelectedIcon: false,
                       onSelectionChanged: (selection) =>
                           _configure(isMouse: selection.single == 'mouse'),
-                    ),
-                  ],
+                    );
+                    // Title and picker side by side need a wide screen;
+                    // stacked, they fit a narrow one.
+                    return constraints.maxWidth >= 460
+                        ? Row(children: [title, const Spacer(), picker])
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              title,
+                              const SizedBox(height: 8),
+                              picker,
+                            ],
+                          );
+                  },
                 ),
                 const SizedBox(height: 12),
                 LayoutBuilder(

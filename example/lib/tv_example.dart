@@ -1,6 +1,8 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'thinkpad_theme.dart';
+
 /// Typing with a remote control: focus moves between keys with the arrows.
 class TVExampleView extends StatefulWidget {
   const TVExampleView({super.key});
@@ -20,7 +22,7 @@ class _TVExampleViewState extends State<TVExampleView> {
   void initState() {
     super.initState();
     _keyboardController = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: UsEnKeymap.withoutEmojiKey,
       onKeyEvent: _onKeyEvent,
     );
   }
@@ -50,7 +52,7 @@ class _TVExampleViewState extends State<TVExampleView> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KeyboardThemes.gboardDark.copyWith(
+    final theme = thinkpadTheme(Theme.of(context).colorScheme.primary).copyWith(
       focus: const KeyboardFocusTheme(
         keyColor: Color(0xFF424242),
         border: BorderSide(color: Colors.orangeAccent, width: 3),

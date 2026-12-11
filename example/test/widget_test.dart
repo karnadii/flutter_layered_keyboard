@@ -2,7 +2,6 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_example/devices_example.dart';
 import 'package:flutter_layered_keyboard_example/main.dart';
 import 'package:flutter_layered_keyboard_example/pointing_stick_example.dart';
-import 'package:flutter_layered_keyboard_example/scroll_strip_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -88,10 +87,6 @@ void main() {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Numpad'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(ScrollStripExampleView), findsOneWidget);
-
     await tester.tap(find.text('Devices'));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.byType(DevicesExample), findsOneWidget);
@@ -128,7 +123,8 @@ void main() {
     final fn = await tester.startGesture(tester.getCenter(find.text('Fn')));
     await tester.pump();
     expect(output(), 'arrows');
-    expect(find.text('G'), findsOneWidget, reason: 'the keys stay');
+    // The Fn layer swaps the letters for numbers and symbols.
+    expect(find.text('1'), findsOneWidget, reason: 'the Fn layer has digits');
     await fn.up();
     await tester.pump();
     expect(output(), 'mouse');

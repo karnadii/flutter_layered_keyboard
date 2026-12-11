@@ -4,26 +4,27 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'thinkpad_theme.dart';
+
 /// A jar of fireflies, lit by knobs and sliders.
 ///
-/// The swarm fills the whole page background. Three knobs set the light
-/// itself — hue, saturation and brightness — while sliders ride the
-/// animation's speed, glow and hue spread. The big encoder adds or
-/// releases fireflies one detent at a time, and tapping it scatters the
-/// swarm to new resting places.
+/// Three knobs set the light itself — hue, saturation and brightness —
+/// while sliders ride the animation's speed, glow and hue spread. The
+/// big encoder adds or releases fireflies one detent at a time, and
+/// tapping it scatters the swarm to new resting places.
 ///
 /// The fireflies are analytic: each one orbits an anchor point, so a
 /// trail is the same path sampled a moment earlier. Each one is a solid
 /// body inside a Gaussian-blurred glow halo.
-class FirefliesExample extends StatefulWidget {
-  /// Creates the fireflies page.
-  const FirefliesExample({super.key});
+class KnobAndSliderExample extends StatefulWidget {
+  /// Creates the knob and slider page.
+  const KnobAndSliderExample({super.key});
 
   @override
-  State<FirefliesExample> createState() => _FirefliesExampleState();
+  State<KnobAndSliderExample> createState() => _KnobAndSliderExampleState();
 }
 
-class _FirefliesExampleState extends State<FirefliesExample>
+class _KnobAndSliderExampleState extends State<KnobAndSliderExample>
     with TickerProviderStateMixin {
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: _keymap,
@@ -36,6 +37,9 @@ class _FirefliesExampleState extends State<FirefliesExample>
   static const _maxFireflies = 80;
   int _count = 36;
   List<_Seed> _seeds = _seedSwarm();
+
+  /// The newest sensor events, for the log at the foot of the page.
+  final List<String> _events = [];
 
   @override
   void initState() {
@@ -62,9 +66,13 @@ class _FirefliesExampleState extends State<FirefliesExample>
     if (event is SensorStepEvent && event.sensorId == 'swarm') {
       setState(() {
         _count = (_count + event.steps).clamp(0, _maxFireflies);
+        _log('swarm ${event.steps > 0 ? '+' : ''}${event.steps} → $_count');
       });
     } else if (event is SensorValueEvent) {
       setState(() {});
+      if (!event.isChanging) {
+        _log('${event.sensorId} ${(event.value * 100).round()}%');
+      }
       if (event.sensorId == 'speed' &&
           !_ticker.isActive &&
           _value('speed') > 0) {
@@ -76,8 +84,16 @@ class _FirefliesExampleState extends State<FirefliesExample>
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (!mounted || event.type != LayeredKeyboardEventType.keyTap) return;
     if (event.effectiveAction case CustomAction(id: 'scatter')) {
-      setState(() => _seeds = _seedSwarm());
+      setState(() {
+        _seeds = _seedSwarm();
+        _log('scatter');
+      });
     }
+  }
+
+  void _log(String entry) {
+    _events.insert(0, entry);
+    if (_events.length > 16) _events.removeLast();
   }
 
   @override
@@ -116,51 +132,172 @@ class _FirefliesExampleState extends State<FirefliesExample>
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final theme = thinkpadTheme(colorScheme.primary);
+    String percent(String sensorId) => '${(_value(sensorId) * 100).round()}%';
+
     return Column(
       children: [
         Expanded(
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              Semantics(
-                container: true,
-                label: '$_count fireflies',
-                child: AnimatedBuilder(
-                  animation: _time,
-                  builder: (context, _) => CustomPaint(
-                    painter: _FireflyPainter(
-                      seeds: _seeds,
-                      count: _count,
-                      time: _time.value,
-                      hue: _value('hue') * 359,
-                      saturation: _value('saturation'),
-                      brightness: _value('brightness'),
-                      glow: 0.4 + _value('glow') * 1.8,
-                      spread: _value('spread') * 180,
-                    ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Knob and slider',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  height: _sceneHeight,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFF070B16),
+                    borderRadius: BorderRadius.all(Radius.circular(16)),
+                  ),
+                  child: Stack(
+                    children: [
+                      Positioned.fill(
+                        child: Semantics(
+                          container: true,
+                          label: '$_count fireflies',
+                          child: AnimatedBuilder(
+                            animation: _time,
+                            builder: (context, _) => CustomPaint(
+                              painter: _FireflyPainter(
+                                seeds: _seeds,
+                                count: _count,
+                                time: _time.value,
+                                hue: _value('hue') * 359,
+                                saturation: _value('saturation'),
+                                brightness: _value('brightness'),
+                                glow: 0.4 + _value('glow') * 1.8,
+                                spread: _value('spread') * 180,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 12,
+                        top: 12,
+                        child: Text(
+                          'fireflies · $_count',
+                          key: const Key('knob-swarm-count'),
+                          style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.85),
+                            fontWeight: FontWeight.w700,
+                            shadows: const [
+                              Shadow(color: Colors.black, blurRadius: 4),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 8),
+                Text(
+                  'Turn the knobs to relight the swarm — hue, saturation '
+                  'and brightness. The encoder adds or releases fireflies '
+                  'one detent at a time; tap it to scatter them. The '
+                  'sliders set speed, glow and hue spread.',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _StatusChip(
+                      'Swarm',
+                      '$_count',
+                      valueKey: const Key('knob-swarm'),
+                    ),
+                    _StatusChip('Hue', '${(_value('hue') * 359).round()}°'),
+                    _StatusChip('Saturation', percent('saturation')),
+                    _StatusChip('Light', percent('brightness')),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text('Events', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Container(
+                  height: 132,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: _events.isEmpty
+                      ? Text(
+                          'No events yet — turn a knob.',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colorScheme.onSurfaceVariant),
+                        )
+                      : ListView(
+                          children: [
+                            for (final event in _events)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 1,
+                                ),
+                                child: Text(
+                                  event,
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
+              ],
+            ),
           ),
         ),
-        LayeredKeyboard(
-          controller: _controller,
-          bodyUnits: 5.1,
-          theme:
-              KeyboardTheme.fromSeed(
-                seedColor: colorScheme.primary,
-                brightness: colorScheme.brightness,
-              ).copyWith(
-                keyboardPadding: const EdgeInsets.symmetric(
-                  horizontal: 8,
-                  vertical: 6,
-                ),
-              ),
-        ),
+        LayeredKeyboard(controller: _controller, theme: theme, bodyUnits: 5.1),
       ],
     );
   }
+}
+
+/// The scene viewport's height.
+const _sceneHeight = 230.0;
+
+/// One live status value, as a pill.
+class _StatusChip extends StatelessWidget {
+  const _StatusChip(this.label, this.value, {this.valueKey});
+
+  final String label;
+  final String value;
+  final Key? valueKey;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$label ',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        Text(
+          value,
+          key: valueKey,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Where one firefly rests, wanders and twinkles.
@@ -287,11 +424,11 @@ const _keys = {
 };
 
 final _keymap = KeyboardKeymap(
-  name: 'fireflies',
+  name: 'knob-and-slider',
   defaultLayerName: 'base',
   layouts: const {
-    'fireflies': KeyboardLayout(
-      'fireflies',
+    'knob-and-slider': KeyboardLayout(
+      'knob-and-slider',
       ColumnNode([
         LayoutChild.flex(
           RowNode([
@@ -320,7 +457,11 @@ final _keymap = KeyboardKeymap(
     ),
   },
   layers: const {
-    'base': KeyboardLayer(name: 'base', layoutId: 'fireflies', bindings: _keys),
+    'base': KeyboardLayer(
+      name: 'base',
+      layoutId: 'knob-and-slider',
+      bindings: _keys,
+    ),
   },
   sensors: const {
     'hue': KnobSensor(

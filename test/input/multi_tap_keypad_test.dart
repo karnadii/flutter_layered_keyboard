@@ -150,6 +150,27 @@ void main() {
       await waitForSettle(tester);
     });
 
+    testWidgets('multi-tap keys show no press popup while cycling', (
+      tester,
+    ) async {
+      final text = await pumpKeypadField(tester);
+      final popup = find.byKey(LayeredKeyboardWidgetKeys.pressPopup);
+
+      for (var i = 0; i < 3; i++) {
+        final gesture = await tester.startGesture(
+          tester.getCenter(multiTapKey('5')),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(popup, findsNothing);
+        await gesture.up();
+        await tester.pump();
+      }
+
+      // The third press leaves 'l' pending in the field.
+      expect(text.text, 'l');
+      await waitForSettle(tester);
+    });
+
     testWidgets('"Hi" with a one-shot Shift, used up by the first letter', (
       tester,
     ) async {

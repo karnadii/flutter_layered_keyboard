@@ -9,12 +9,11 @@ import 'gamepad_example.dart';
 import 'host_typing_example.dart';
 import 'in_memory_suggestion_provider.dart';
 import 'keypad_example.dart';
-import 'fireflies_example.dart';
+import 'knobs_example.dart';
 import 'letters_keymap.dart';
 import 'math_example.dart';
 import 'pointing_stick_example.dart';
 import 'radial_menu_example.dart';
-import 'scroll_strip_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
 import 'devices_example.dart';
@@ -142,11 +141,6 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       builder: (_) => const TVExampleView(),
     ),
     _ShowcasePage(
-      label: 'Numpad',
-      icon: Icons.dialpad_outlined,
-      builder: (_) => const ScrollStripExampleView(),
-    ),
-    _ShowcasePage(
       label: 'Devices',
       icon: Icons.usb_outlined,
       builder: (_) => const DevicesExample(),
@@ -162,9 +156,9 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       builder: (_) => const PointingStickExample(),
     ),
     _ShowcasePage(
-      label: 'Fireflies',
-      icon: Icons.auto_awesome,
-      builder: (_) => const FirefliesExample(),
+      label: 'Knob and Slider',
+      icon: Icons.tune,
+      builder: (_) => const KnobAndSliderExample(),
     ),
     _ShowcasePage(
       label: 'Radial menu',
@@ -179,10 +173,9 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
   ];
 
   void _select(int index) {
-    // The fields and phone keypad pages use the app-wide keyboard.
+    // Only the fields page uses the app-wide keyboard.
     final label = _pages[index].label;
-    widget.keyboardSettings.isFieldsTabOpen =
-        label == 'Fields' || label == 'Phone keypad';
+    widget.keyboardSettings.isFieldsTabOpen = label == 'Fields';
     setState(() => _pageIndex = index);
   }
 

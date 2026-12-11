@@ -340,14 +340,13 @@ class _TouchpadExampleState extends State<TouchpadExample> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  children: [
-                    Text(
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final title = Text(
                       'Touchpad',
                       style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const Spacer(),
-                    SegmentedButton<_TouchpadSystem>(
+                    );
+                    final picker = SegmentedButton<_TouchpadSystem>(
                       segments: [
                         for (final system in _TouchpadSystem.values)
                           ButtonSegment(
@@ -359,8 +358,20 @@ class _TouchpadExampleState extends State<TouchpadExample> {
                       showSelectedIcon: false,
                       onSelectionChanged: (selected) =>
                           _selectSystem(selected.single),
-                    ),
-                  ],
+                    );
+                    // Title and picker side by side need a wide screen;
+                    // stacked, they fit a narrow one.
+                    return constraints.maxWidth >= 520
+                        ? Row(children: [title, const Spacer(), picker])
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              title,
+                              const SizedBox(height: 8),
+                              picker,
+                            ],
+                          );
+                  },
                 ),
                 const SizedBox(height: 12),
                 LayoutBuilder(
