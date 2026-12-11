@@ -276,7 +276,9 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                             child: Row(
                               children: [
                                 Icon(
-                                  KeyboardIcons.search,
+                                  LayeredKeyboardScope.of(
+                                    context,
+                                  ).resolveIcon(KeyboardIcons.search),
                                   size: 17.0 * scale,
                                   color: hintColor,
                                 ),
@@ -324,7 +326,9 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                                       child: Padding(
                                         padding: EdgeInsets.all(4.0 * scale),
                                         child: Icon(
-                                          KeyboardIcons.close,
+                                          LayeredKeyboardScope.of(
+                                            context,
+                                          ).resolveIcon(KeyboardIcons.close),
                                           size: 16.0 * scale,
                                           color: hintColor,
                                         ),

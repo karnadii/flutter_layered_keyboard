@@ -566,7 +566,11 @@ class _EditingKeyState extends State<_EditingKey> {
         ),
         alignment: Alignment.center,
         child: widget.icon != null
-            ? Icon(widget.icon, size: 24.0 * scale, color: foreground)
+            ? Icon(
+                LayeredKeyboardScope.of(context).resolveIcon(widget.icon!),
+                size: 24.0 * scale,
+                color: foreground,
+              )
             : Text(
                 widget.label!,
                 maxLines: 1,

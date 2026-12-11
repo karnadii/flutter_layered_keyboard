@@ -131,8 +131,15 @@ class AlternatePopup extends StatelessWidget {
 
     // [KeyboardPopupTheme.textStyle] is the base style; size and weight are merged in
     // for the highlighted state while every other attribute (family, spacing,
-    // decoration, ...) is preserved.
-    final baseStyle = popupTheme.textStyle ?? const TextStyle();
+    // decoration, ...) is preserved. A silent family falls back to
+    // the key font, as in the press popup: these labels are keys'.
+    final baseStyle = (popupTheme.textStyle ?? const TextStyle()).copyWith(
+      fontFamily:
+          popupTheme.textStyle?.fontFamily ?? theme.keyTextStyle?.fontFamily,
+      fontFamilyFallback:
+          popupTheme.textStyle?.fontFamilyFallback ??
+          theme.keyTextStyle?.fontFamilyFallback,
+    );
     final resolvedColor =
         baseStyle.color ?? popupTheme.textColor ?? theme.textColor;
     final baseFontSize = baseStyle.fontSize;

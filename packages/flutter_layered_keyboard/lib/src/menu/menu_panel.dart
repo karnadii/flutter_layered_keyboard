@@ -589,7 +589,7 @@ class _MenuItemState extends State<_MenuItem> {
         child: Row(
           children: [
             Icon(
-              widget.icon,
+              scope.resolveIcon(widget.icon),
               size: 24.0 * scale,
               color: foreground,
               fill: widget.fill,
@@ -609,12 +609,16 @@ class _MenuItemState extends State<_MenuItem> {
             ),
             if (widget.hasSubmenu)
               Icon(
-                KeyboardIcons.chevronRight,
+                scope.resolveIcon(KeyboardIcons.chevronRight),
                 size: 20.0 * scale,
                 color: foreground,
               )
             else if (widget.isSelected)
-              Icon(KeyboardIcons.done, size: 20.0 * scale, color: foreground),
+              Icon(
+                scope.resolveIcon(KeyboardIcons.done),
+                size: 20.0 * scale,
+                color: foreground,
+              ),
           ],
         ),
       ),

@@ -996,7 +996,7 @@ class _AppearanceCardState extends State<_AppearanceCard> {
                       color: theme.primaryKeyColor ?? theme.keyPressedColor,
                     ),
                     child: Icon(
-                      KeyboardIcons.done,
+                      scope.resolveIcon(KeyboardIcons.done),
                       size: 13.0 * scale,
                       color: theme.primaryKeyTextColor ?? theme.textColor,
                     ),

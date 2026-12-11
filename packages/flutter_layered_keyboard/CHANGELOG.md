@@ -78,7 +78,9 @@ repository.
   per key — another font or codepoint — work with no keymap rebuild,
   Enter-action icons included. `KeyboardIconPack` gained an optional
   `resolver` and a `resolveIcon` getter covering the built-in
-  families.
+  families. The built-in panels' and toolbar's chrome icons resolve
+  through it too, and popup, suggestion and bar text inherit the
+  key font family when their own styles set none.
 - Arabic's letter rows now follow the standard layout (as in AOSP,
   FlorisBoard and WMKeyboard): the home row ends on `ط` (it was
   missing), the top row no longer carries `د`, and the bottom row runs

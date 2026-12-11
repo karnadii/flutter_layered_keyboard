@@ -286,7 +286,7 @@ class _LanguageRowState extends State<_LanguageRow> {
             ],
             if (widget.isSelected)
               Icon(
-                KeyboardIcons.done,
+                scope.resolveIcon(KeyboardIcons.done),
                 size: 22.0 * scale,
                 color: theme.primaryKeyColor ?? theme.textColor,
               ),

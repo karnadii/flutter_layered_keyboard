@@ -139,6 +139,13 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// A [KeyBinding.alternatePopupOrientation] overrides it per key.
   final AlternatePopupOrientation alternatePopupOrientation;
 
+  /// Maps [icon] through [iconResolver], or returns it unchanged
+  /// when no resolver is selected.
+  ///
+  /// Built-in chrome (bar buttons, panel icons) draws through this,
+  /// as keys do, so one selected pack covers the whole keyboard.
+  IconData resolveIcon(IconData icon) => iconResolver?.call(icon) ?? icon;
+
   /// The scope above [context]. There must be one.
   static LayeredKeyboardScope of(BuildContext context) {
     final scope = maybeOf(context);

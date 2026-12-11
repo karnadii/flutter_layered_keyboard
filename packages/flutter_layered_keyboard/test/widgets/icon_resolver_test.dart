@@ -10,11 +10,15 @@ const customBackspace = IconData(0xe001, fontFamily: 'CustomPack');
 /// The custom glyph for the search action.
 const customSearch = IconData(0xe002, fontFamily: 'CustomPack');
 
+/// The custom glyph for the undo action.
+const customUndo = IconData(0xe003, fontFamily: 'CustomPack');
+
 Future<void> pumpKeyboard(
   WidgetTester tester, {
   required KeyboardKeymap keymap,
   KeyboardIconResolver? iconResolver,
   TextInputAction? textInputAction,
+  Widget? toolbar,
 }) async {
   final controller = LayeredKeyboardController(keymap: keymap);
   addTearDown(controller.dispose);
@@ -29,6 +33,7 @@ Future<void> pumpKeyboard(
           feedback: KeyboardFeedback.none,
           iconResolver: iconResolver,
           textInputAction: textInputAction,
+          toolbar: toolbar,
         ),
       ],
     ),
@@ -80,6 +85,31 @@ void main() {
 
       expect(find.byIcon(customSearch), findsOneWidget);
       expect(find.byIcon(KeyboardIcons.search), findsNothing);
+    });
+
+    testWidgets('toolbar chrome icons resolve through the same pack', (
+      tester,
+    ) async {
+      await pumpKeyboard(
+        tester,
+        keymap: keymapOf(const [
+          [KeyBinding.backspace()],
+        ]),
+        toolbar: const KeyboardToolbar(
+          items: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Undo',
+              icon: KeyboardIcons.undo,
+              action: KeyboardAction.undo(),
+            ),
+          ],
+        ),
+        iconResolver: (icon) =>
+            icon.codePoint == KeyboardIcons.undo.codePoint ? customUndo : icon,
+      );
+
+      expect(find.byIcon(customUndo), findsOneWidget);
+      expect(find.byIcon(KeyboardIcons.undo), findsNothing);
     });
 
     test('a built-in pack resolves to its font family twins', () {

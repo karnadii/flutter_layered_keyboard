@@ -1061,7 +1061,9 @@ class _SearchPill extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
-                    KeyboardIcons.search,
+                    LayeredKeyboardScope.of(
+                      context,
+                    ).resolveIcon(KeyboardIcons.search),
                     size: 20.0 * scale,
                     color: theme.actionIconColor ?? theme.textColor,
                   ),

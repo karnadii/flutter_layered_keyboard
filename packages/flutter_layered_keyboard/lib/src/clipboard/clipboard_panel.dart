@@ -745,7 +745,7 @@ class _ClipboardCardState extends State<_ClipboardCard> {
                 children: [
                   if (entry.isPinned) ...[
                     Icon(
-                      KeyboardIcons.pushPin,
+                      scope.resolveIcon(KeyboardIcons.pushPin),
                       size: 14.0 * scale,
                       color:
                           theme.hintColor ??
@@ -792,7 +792,7 @@ class _ClipboardCardState extends State<_ClipboardCard> {
                     ),
                     child: widget.isSelected
                         ? Icon(
-                            KeyboardIcons.done,
+                            scope.resolveIcon(KeyboardIcons.done),
                             size: 16.0 * scale,
                             color: onAccent,
                           )

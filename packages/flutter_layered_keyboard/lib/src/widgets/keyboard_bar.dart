@@ -236,6 +236,9 @@ class KeyboardPanelHeader extends StatelessWidget {
                   color: scope.theme.textColor,
                   fontSize: 15 * metrics.scale,
                   fontWeight: FontWeight.w500,
+                  fontFamily: scope.theme.keyTextStyle?.fontFamily,
+                  fontFamilyFallback:
+                      scope.theme.keyTextStyle?.fontFamilyFallback,
                 ),
               ),
             ),
@@ -431,7 +434,7 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
         widthFactor: 1,
         child: widget.icon != null
             ? Icon(
-                widget.icon,
+                scope.resolveIcon(widget.icon!),
                 size: 20 * scale,
                 color: color,
                 fill: widget.fill,
@@ -445,6 +448,8 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
                   fontWeight: widget.selected
                       ? FontWeight.w600
                       : FontWeight.w500,
+                  fontFamily: theme.keyTextStyle?.fontFamily,
+                  fontFamilyFallback: theme.keyTextStyle?.fontFamilyFallback,
                 ),
               ),
       ),

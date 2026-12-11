@@ -71,6 +71,8 @@ class SuggestionStrip extends StatelessWidget {
           suggestion: suggestions[i],
           emphasized: _isEmphasized(i, suggestions.length),
           theme: style,
+          keyFontFamily: scope.theme.keyTextStyle?.fontFamily,
+          keyFontFamilyFallback: scope.theme.keyTextStyle?.fontFamilyFallback,
           metrics: metrics,
           onPressed: () {
             scope.feedback.perform(
@@ -150,11 +152,18 @@ class _SuggestionButton extends StatefulWidget {
     required this.theme,
     required this.metrics,
     required this.onPressed,
+    this.keyFontFamily,
+    this.keyFontFamilyFallback,
   });
 
   final Suggestion suggestion;
   final bool emphasized;
   final KeyboardSuggestionTheme theme;
+
+  /// The key font's family, inherited when this strip's own styles
+  /// set none: suggestions are typed words, lettered as keys are.
+  final String? keyFontFamily;
+  final List<String>? keyFontFamilyFallback;
   final KeyboardBarMetrics metrics;
   final VoidCallback onPressed;
 
@@ -176,16 +185,20 @@ class _SuggestionButtonState extends State<_SuggestionButton> {
     final scale = metrics.scale;
     final emphasized = widget.emphasized;
     final color = emphasized ? theme.emphasisTextColor : theme.textColor;
+    final ownStyle = emphasized ? theme.emphasisTextStyle : theme.textStyle;
     final style =
-        (emphasized ? theme.emphasisTextStyle : theme.textStyle)?.copyWith(
-          color:
-              (emphasized ? theme.emphasisTextStyle : theme.textStyle)?.color ??
-              color,
+        ownStyle?.copyWith(
+          color: ownStyle.color ?? color,
+          fontFamily: ownStyle.fontFamily ?? widget.keyFontFamily,
+          fontFamilyFallback:
+              ownStyle.fontFamilyFallback ?? widget.keyFontFamilyFallback,
         ) ??
         TextStyle(
           color: color,
           fontSize: 14 * scale,
           fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
+          fontFamily: widget.keyFontFamily,
+          fontFamilyFallback: widget.keyFontFamilyFallback,
         );
     final radius = theme.borderRadius ?? BorderRadius.circular(10 * scale);
     final label = widget.suggestion.displayText;

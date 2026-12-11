@@ -67,7 +67,15 @@ class KeyPopup extends StatelessWidget {
     final fontSize = 22 * scaleFactor;
     final popupTheme = theme.effectivePopup;
 
-    final baseStyle = popupTheme.textStyle ?? const TextStyle();
+    // The popup previews the key's own label, so it is lettered in
+    // the key font unless the popup style sets a family of its own.
+    final baseStyle = (popupTheme.textStyle ?? const TextStyle()).copyWith(
+      fontFamily:
+          popupTheme.textStyle?.fontFamily ?? theme.keyTextStyle?.fontFamily,
+      fontFamilyFallback:
+          popupTheme.textStyle?.fontFamilyFallback ??
+          theme.keyTextStyle?.fontFamilyFallback,
+    );
     final resolvedTextStyle = baseStyle.copyWith(
       color: baseStyle.color ?? popupTheme.textColor ?? theme.textColor,
       fontSize: baseStyle.fontSize ?? fontSize,

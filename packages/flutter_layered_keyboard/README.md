@@ -118,10 +118,15 @@ glyphs differ per key — another font, another codepoint for the same
 job — resolves at render time: pass a `KeyboardIconResolver` (a pack's
 `resolveIcon`, or your own mapping) as the keyboard's `iconResolver`,
 or the input options' for fields. It is asked for every key icon
-drawn, the Enter key's action icons included, so switching packs
+drawn — the Enter key's action icons included — and so do the
+built-in panels' and toolbar's chrome icons, so switching packs
 needs no keymap rebuild. (Swapping the keymap's font family with
 `KeyboardKeymap.withIconFontFamily` still works for the Material
-Symbols styles.)
+Symbols styles.) The key font reaches the same places: merge a
+`KeyboardFontOption`'s style into the theme's key text style and
+the press popup, alternates popup, suggestion strip and bar labels
+inherit its family where their own styles set none, while panel
+body text stays in your app's font.
 
 ## Quick start
 

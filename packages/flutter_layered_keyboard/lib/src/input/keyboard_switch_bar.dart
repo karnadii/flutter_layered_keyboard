@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../icons/keyboard_icons.dart';
+import '../widgets/layered_keyboard_scope.dart';
 import '../theme/keyboard_themes.dart';
 
 /// The default strip above the device keyboard that leads back to the app's
@@ -40,7 +41,10 @@ class KeyboardSwitchBar extends StatelessWidget {
                 spacing: 8,
                 children: [
                   Icon(
-                    KeyboardIcons.swapHoriz,
+                    LayeredKeyboardScope.maybeOf(
+                          context,
+                        )?.resolveIcon(KeyboardIcons.swapHoriz) ??
+                        KeyboardIcons.swapHoriz,
                     size: 20,
                     color: theme.textColor,
                   ),
