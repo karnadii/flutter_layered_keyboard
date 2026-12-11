@@ -224,10 +224,6 @@ class _MenuPanelState extends State<MenuPanel> {
                     onPressed: () =>
                         _openPanel(context, AppearancePanel.defaultPanelId),
                   ),
-                  const _MenuItemData(
-                    icon: KeyboardIcons.fontDownload,
-                    label: 'Font',
-                  ),
                 ];
                 // Six items a page, swiped sideways like Gboard's, with
                 // dots under the pages.
