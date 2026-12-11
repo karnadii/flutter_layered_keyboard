@@ -12,8 +12,10 @@ example/.flutter-plugins
 example/.flutter-plugins-dependencies
 example/build/
 example/pubspec.lock
-packages/
+/packages/
 **/failures/
 *.log
 **/GeneratedPluginRegistrant.*
 **/generated_plugin_registrant.*
+research_notes/
+reports/

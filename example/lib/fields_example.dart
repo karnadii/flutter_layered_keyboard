@@ -115,8 +115,10 @@ class AppKeyboard extends StatelessWidget {
             action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
           ),
         ],
-        // The middle buttons spread evenly between the menu button and
-        // voice input, and make room for suggestions when they appear.
+        // The middle buttons spread evenly across the bar; the
+        // suggestion strip takes the whole bar while suggestions show.
+        // Emoji stays on the letters key itself, so fields whose
+        // keymap has no emoji key offer none anywhere.
         items: [
           const KeyboardToolbarItem(
             semanticLabel: 'Undo',
@@ -133,11 +135,6 @@ class AppKeyboard extends StatelessWidget {
             semanticLabel: 'Clipboard',
             icon: KeyboardIcons.assignment,
             action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
-          ),
-          const KeyboardToolbarItem(
-            semanticLabel: 'Emoji',
-            icon: KeyboardIcons.emojiEmotions,
-            action: KeyboardAction.openPanel(EmojiPanel.defaultPanelId),
           ),
           // Desktops have no footer, so the switch goes above the keys there.
           if (switchToSystem != null && footer == null)

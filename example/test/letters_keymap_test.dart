@@ -34,10 +34,7 @@ void main() {
       menuOwnKey: true,
     );
     expect(ownKey.sensors.containsKey(editMenuId), isTrue);
-    expect(
-      ownKey.sensors.containsKey(UsEnKeymap.pointingStickId),
-      isTrue,
-    );
+    expect(ownKey.sensors.containsKey(UsEnKeymap.pointingStickId), isTrue);
     expect(() => ownKey.validate(), returnsNormally);
   });
 }
