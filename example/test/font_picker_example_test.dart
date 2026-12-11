@@ -53,6 +53,57 @@ void main() {
     expect(q.style?.fontFamily, 'Roboto Mono');
   });
 
+  testWidgets('picking an icon pack resolves glyphs and keeps the panel', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(KeyboardIcons.backspace), findsOneWidget);
+
+    await tester.tap(find.byIcon(KeyboardIcons.gridView));
+    await tester.pumpAndSettle();
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1200);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(PageView),
+        matching: find.text('Appearance'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Icons'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Outlined'));
+    await tester.pumpAndSettle();
+
+    // The pack resolves at render time, so nothing swaps the keymap
+    // out from under the panel.
+    expect(find.byType(AppearancePanel), findsOneWidget);
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == 'Close appearance',
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Symbols.backspace), findsOneWidget);
+    expect(find.byIcon(KeyboardIcons.backspace), findsNothing);
+  });
+
   testWidgets('the language starts from the system locale', (tester) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1.0;

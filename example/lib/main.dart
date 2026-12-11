@@ -350,6 +350,10 @@ class _TypingTabState extends State<_TypingTab> {
   /// Icon pack picked in the appearance panel.
   KeyboardIconPack _iconPack = KeyboardIconPack.builtIns.first;
 
+  /// The picked pack's glyph resolver, passed to the keyboard.
+  /// Null (the rounded default) draws each key's own icon.
+  KeyboardIconResolver? _iconResolver;
+
   /// Languages the spacebar long press offers.
   final KeyboardLanguageRegistry _languages = KeyboardLanguageRegistry();
 
@@ -376,16 +380,14 @@ class _TypingTabState extends State<_TypingTab> {
     _ => null,
   };
 
-  /// Applies the picked icon pack to [keymap]'s glyphs.
-  KeyboardKeymap _withIconPack(KeyboardKeymap keymap) =>
-      _iconPack.fontFamily == 'MaterialSymbolsRounded'
-      ? keymap
-      : keymap.withIconFontFamily(_iconPack.fontFamily);
-
+  /// Picks an icon pack: the keyboard resolves each key's icon
+  /// through it at render time, so no keymap swap (and the panel
+  /// stays open, as with themes and fonts).
   void _selectIconPack(KeyboardIconPack pack) {
-    setState(() => _iconPack = pack);
-    _lettersKeymap = _withIconPack(_lettersKeymap);
-    _keyboardController.keymap = _lettersKeymap;
+    setState(() {
+      _iconPack = pack;
+      _iconResolver = pack.resolveIcon;
+    });
   }
 
   late final TextEditingControllerTarget _suggestionTarget =
@@ -415,7 +417,7 @@ class _TypingTabState extends State<_TypingTab> {
       // The stick-as-a-key layout has no number-row variant composed in
       // this example, so choosing it turns the number row off.
       _numberRow = false;
-      _lettersKeymap = _withIconPack(UsEnKeymap.withPointingStickKey());
+      _lettersKeymap = UsEnKeymap.withPointingStickKey();
       _keyboardController.keymap = _lettersKeymap;
     });
   }
@@ -440,16 +442,14 @@ class _TypingTabState extends State<_TypingTab> {
       _isStickAKey = false;
       _stickPlacement = placement;
       _stickSize = size;
-      _lettersKeymap = _withIconPack(
-        lettersKeymap(
-          stick: placement,
-          stickSize: size,
-          menu: _menuPlacement,
-          menuOwnKey: _menuOwnKey,
-          numberRow: _numberRow,
-          baseKeymap: _languageKeymap,
-          letterRows: _languageRows,
-        ),
+      _lettersKeymap = lettersKeymap(
+        stick: placement,
+        stickSize: size,
+        menu: _menuPlacement,
+        menuOwnKey: _menuOwnKey,
+        numberRow: _numberRow,
+        baseKeymap: _languageKeymap,
+        letterRows: _languageRows,
       );
       _keyboardController.keymap = _lettersKeymap;
     });
@@ -1028,6 +1028,7 @@ class _TypingTabState extends State<_TypingTab> {
             controller: _keyboardController,
             theme: resolvedTheme,
             strings: _languages.byId(_selectedLanguageId)?.strings,
+            iconResolver: _iconResolver,
             textInputAction: _textInputAction,
             spacebarLabel:
                 _languages.byId(_selectedLanguageId)?.nativeName ??
