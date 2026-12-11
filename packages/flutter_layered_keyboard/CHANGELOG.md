@@ -66,6 +66,11 @@ repository.
   number-row setting (the password keymap already had one). Pass it to a
   `DefaultKeymapResolver` slot, such as `text:`, to use it for ordinary
   fields. The digit keys are the symbols layer's own top row.
+- Arabic's letter rows now follow the standard layout (as in AOSP,
+  FlorisBoard and WMKeyboard): the home row ends on `ط` (it was
+  missing), the top row no longer carries `د`, and the bottom row runs
+  `ذ ء ؤ ر ى ة و ز ظ د`. French AZERTY gains its apostrophe key at
+  the end of the bottom row, after `n`.
 - Fixed a one-frame glitch opening a panel that hides the toolbar: the
   toolbar strip's own crossfade kept the outgoing strip's height alive
   inside the panel transition, growing the keyboard by a toolbar's

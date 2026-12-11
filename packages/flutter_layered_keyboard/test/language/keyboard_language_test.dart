@@ -109,6 +109,9 @@ void main() {
       expect(labelAt(keymap, 'auto:1:1'), 'q');
       expect(alternatesOf(keymap, 'e'), containsAll(['é', 'è', 'ê', 'ë']));
       expect(alternatesOf(keymap, 'a'), contains('à'));
+      // AZERTY's bottom row ends on the apostrophe key, after n.
+      expect(typesChar(keymap, "'"), isTrue);
+      expect(labelAt(keymap, 'auto:2:7'), "'");
       // The top row keeps its digit hints ahead of the accents.
       expect(alternatesOf(keymap, 'e').first, '3');
     });
@@ -143,8 +146,14 @@ void main() {
       expect(labelAt(keymap, 'auto:0:0'), 'ض');
       // Leading gap, then ش س ي ب ل ا: alif is sixth.
       expect(labelAt(keymap, 'auto:1:6'), 'ا');
+      // The standard rows end the home row on ط and the bottom row
+      // (after shift) on ذ … د.
+      expect(labelAt(keymap, 'auto:1:11'), 'ط');
+      expect(labelAt(keymap, 'auto:2:1'), 'ذ');
+      expect(labelAt(keymap, 'auto:2:10'), 'د');
       expect(typesChar(keymap, 'ة'), isTrue);
       expect(alternatesOf(keymap, 'ا'), containsAll(['أ', 'إ', 'آ']));
+      expect(alternatesOf(keymap, 'ي'), containsAll(['ئ', 'ى']));
       // The symbols layer is the US English one.
       expect(
         keymap.layers['symbols'],

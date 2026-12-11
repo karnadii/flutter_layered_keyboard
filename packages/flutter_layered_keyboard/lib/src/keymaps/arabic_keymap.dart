@@ -16,15 +16,16 @@ abstract final class ArabicKeymap {
   static const Map<String, String> accents = {
     'ا': 'أإآ',
     'و': 'ؤ',
-    'ي': 'ئ',
+    'ي': 'ئى',
+    'ى': 'ئ',
     'ه': 'ة',
   };
 
   /// The letter rows of the Arabic letters keymap.
   static final List<List<RowItem>> rows = buildLetterRows(
-    topRow: 'ضصثقفغعهخحجد',
-    homeRow: 'شسيبلاتنمك',
-    bottomRow: 'ئءؤرلىةوزظ',
+    topRow: 'ضصثقفغعهخحج',
+    homeRow: 'شسيبلاتنمكط',
+    bottomRow: 'ذءؤرىةوزظد',
     accents: accents,
   );
 

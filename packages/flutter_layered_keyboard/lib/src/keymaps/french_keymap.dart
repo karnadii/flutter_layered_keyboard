@@ -18,13 +18,14 @@ abstract final class FrenchKeymap {
     'o': 'ôö',
     'u': 'ùûü',
     'y': 'ÿ',
+    "'": '‚‘’‹›',
   };
 
   /// The letter rows of the French letters keymap.
   static final List<List<RowItem>> rows = buildLetterRows(
     topRow: 'azertyuiop',
     homeRow: 'qsdfghjklm',
-    bottomRow: 'wxcvbn',
+    bottomRow: "wxcvbn'",
     accents: accents,
   );
 
