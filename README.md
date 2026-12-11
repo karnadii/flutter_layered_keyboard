@@ -21,19 +21,21 @@ The input devices, sensors and gestures, from the example app:
 
 |                                                                                              |                                                                               |                                                                               |
 | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| ![Pointing stick between the letters](screenshots/pointing_stick_keyboard.png)<br>Pointing stick: push it to move the pointer, hold Fn for numbers and symbols. | ![ThinkPad-style touchpad](screenshots/touchpad_thinkpad.png)<br>The ThinkPad-style touchpad: three trapezoid buttons over a matte pad, driving a real map. | ![Knob and slider scene](screenshots/knob_and_slider.png)<br>Knobs, sliders and a rotary encoder lighting a firefly swarm. |
+| ![Pointing stick between the letters](screenshots/pointing-stick-keyboard.jpg)<br>Pointing stick: push it to move the pointer, hold Fn for numbers and symbols. | ![ThinkPad-style touchpad](screenshots/touchpad_thinkpad.png)<br>The ThinkPad-style touchpad: three trapezoid buttons over a matte pad, driving a real map. | ![Knob and slider scene](screenshots/knob-and-slider.jpg)<br>Knobs, sliders and a rotary encoder lighting a firefly swarm. |
 
 The typing keyboard with a pointing stick on G H V B and a radial edit
 menu on F G C V — closed, dragged open, and with the stick pushed:
 
 |                                                                 |                                                                |                                                               |
 | --------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- |
-| ![Typing keyboard with stick and edit menu](screenshots/typing_keyboard_closed.png) | ![Radial edit menu open](screenshots/typing_keyboard_radial.png) | ![Pointing stick pushed](screenshots/typing_keyboard_stick.png) |
+| ![Typing keyboard with stick and edit menu](screenshots/typing-keyboard.jpg) | ![Radial edit menu open](screenshots/typing-keyboard-radial-open.jpg) | ![Pointing stick pushed](screenshots/pointing-stick-open.jpg) |
 
-A gamepad with offset sticks — two thumbs at once, sticks, triggers and
-buttons together:
+The radial menu button on a board of its own, and a gamepad with offset
+sticks — two thumbs at once, sticks, triggers and buttons together:
 
-![Gamepad with offset sticks](screenshots/gamepad_offset.png)
+|                                                                |                                                            |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| ![Radial menu button](screenshots/radial-menu-keyboard.jpg)  | ![Gamepad with offset sticks](screenshots/gamepad_offset.png) |
 
 ### Built-in themes
 
