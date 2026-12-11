@@ -236,7 +236,10 @@ List<(String, List<_Entry>)> _sections(List<String> history) => [
 /// Typing on the letters below edits the panel's search box through
 /// `KeyboardPanelContext.redirectTextTo`; picking an entry dispatches
 /// its action through the controller (so the host places the cursor
-/// inside the template, as a key press would) and closes the panel.
+/// inside the template, as a key press would). The panel stays open
+/// for the next pick; only its back button closes it. Category tabs
+/// under the header switch the section shown, as the emoji picker's
+/// strip does, and searching hides them to show every match.
 class MathFunctionsPanel extends StatefulWidget {
   /// Creates the functions panel for [panelContext].
   const MathFunctionsPanel({
@@ -284,6 +287,9 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
   bool _caretVisible = true;
   Timer? _caretTimer;
 
+  /// The category tab showing, when no search is filtering.
+  int _selectedSection = 0;
+
   @override
   void initState() {
     super.initState();
@@ -327,18 +333,28 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
       ),
     );
     // Suspend the search redirect so the pick lands in the field, as a
-    // key press would; closing the panel clears the redirect anyway.
-    if (_typingInPanel) widget.panelContext.redirectTextTo(null);
-    widget.panelContext.controller.tapKey(
-      KeyBinding(action: entry.action, label: entry.label),
-    );
-    widget.panelContext.close();
+    // key press would, then give the keys back to the search box. The
+    // panel stays open: only its back button closes it.
+    final wasRedirected = _typingInPanel;
+    if (wasRedirected) widget.panelContext.redirectTextTo(null);
+    try {
+      widget.panelContext.controller.tapKey(
+        KeyBinding(action: entry.action, label: entry.label),
+      );
+    } finally {
+      if (wasRedirected && mounted) {
+        widget.panelContext.redirectTextTo(_target);
+      }
+    }
   }
 
   List<(String, List<_Entry>)> _filtered(String query) {
     final sections = _sections(widget.history);
     final trimmed = query.trim().toLowerCase();
-    if (trimmed.isEmpty) return sections;
+    if (trimmed.isEmpty) {
+      final index = _selectedSection.clamp(0, sections.length - 1);
+      return [sections[index]];
+    }
     return [
       for (final (title, entries) in sections)
         (
@@ -397,6 +413,41 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
                   ),
                 ],
               ),
+              if (value.text.isEmpty)
+                SizedBox(
+                  height: 40 * scale,
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.symmetric(horizontal: 8 * scale),
+                    child: Row(
+                      children: [
+                        for (
+                          var i = 0;
+                          i < _sections(widget.history).length;
+                          i++
+                        )
+                          Padding(
+                            padding: EdgeInsets.only(right: 6 * scale),
+                            child: KeyboardBarButton(
+                              key: ValueKey('math-functions-tab-$i'),
+                              semanticLabel: _sections(widget.history)[i].$1,
+                              label: _sections(
+                                widget.history,
+                              )[i].$1.split(' ').first.replaceAll(',', ''),
+                              selected:
+                                  i ==
+                                  _selectedSection.clamp(
+                                    0,
+                                    _sections(widget.history).length - 1,
+                                  ),
+                              onPressed: () =>
+                                  setState(() => _selectedSection = i),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
               Expanded(
                 child: sections.isEmpty
                     ? Center(

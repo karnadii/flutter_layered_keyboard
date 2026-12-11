@@ -143,6 +143,13 @@ void main() {
     expect(find.text('Functions'), findsOneWidget);
     expect(find.byKey(const ValueKey('math-functions-list')), findsOneWidget);
 
+    // Category tabs show one section at a time, Frequent first: csc
+    // lives under Trig, one tab away.
+    expect(find.text('csc'), findsNothing);
+    await tester.tap(find.text('Trig'));
+    await tester.pumpAndSettle();
+    expect(find.text('csc'), findsWidgets);
+
     // The letters below type into the panel's search, not the field:
     // searching csc surfaces a long-tail function the home layer does
     // not carry.
@@ -165,15 +172,20 @@ void main() {
     await tester.tap(find.text('csc').first);
     await tester.pumpAndSettle();
 
-    // Back on the keyboard, with csc( inserted at the end and the
-    // cursor inside its parentheses.
-    expect(find.text('Functions'), findsNothing);
+    // The pick inserted csc() at the end, cursor inside its
+    // parentheses, and the panel stayed open for the next pick.
+    expect(find.text('Functions'), findsOneWidget);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, endsWith('csc()'));
     expect(
       field.controller!.selection.extentOffset,
       field.controller!.text.length - 1,
     );
+
+    // Only the panel's own back button closes it.
+    await tester.tap(find.bySemanticsLabel('Back to keyboard'));
+    await tester.pumpAndSettle();
+    expect(find.text('Functions'), findsNothing);
   });
 
   testWidgets('Enter is accent-filled from the keyboard theme', (tester) async {
