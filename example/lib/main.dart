@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_haptics/flutter_layered_keyboard_haptics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fields_example.dart';
@@ -362,6 +363,22 @@ class _TypingTabState extends State<_TypingTab> {
   KeyboardFeedbackSettings _feedbackSettings = const KeyboardFeedbackSettings(
     enableSounds: true,
   );
+  bool _useVibrationPackage = false;
+  KeyboardVibrationMode _vibrationMode = KeyboardVibrationMode.followSystem;
+  double _vibrationStrength = 0.5;
+  late final Future<VibrationCapabilities> _capabilities =
+      VibrationCapabilities.load();
+
+  /// The feedback the switches ask for: the core's system haptics, or
+  /// the companion package's pulses with their own mode and strength.
+  KeyboardFeedback get _feedback => _feedbackSettings.toFeedback(
+    haptics: _useVibrationPackage
+        ? KeyboardVibrationFeedback(
+            mode: _vibrationMode,
+            strength: _vibrationStrength,
+          )
+        : const KeyboardHapticFeedback(),
+  );
   bool _pressAnimation = true;
   String _lastEventLabel = 'Tap a key or slide on the spacebar';
 
@@ -693,6 +710,69 @@ class _TypingTabState extends State<_TypingTab> {
                   ),
                 ),
                 _switchTile(
+                  'Vibration package',
+                  _useVibrationPackage,
+                  (v) => setState(() => _useVibrationPackage = v),
+                ),
+                if (_useVibrationPackage) ...[
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      for (final (label, mode) in const [
+                        ('Follow system', KeyboardVibrationMode.followSystem),
+                        ('Always', KeyboardVibrationMode.always),
+                        ('Off', KeyboardVibrationMode.off),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _vibrationMode == mode,
+                          onSelected: (_) =>
+                              setState(() => _vibrationMode = mode),
+                        ),
+                    ],
+                  ),
+                  Slider(
+                    min: 0,
+                    max: 1,
+                    divisions: 20,
+                    value: _vibrationStrength,
+                    label: '${(_vibrationStrength * 100).round()}%',
+                    semanticFormatterCallback: (value) =>
+                        'Vibration strength ${(value * 100).round()} percent',
+                    onChanged: (value) =>
+                        setState(() => _vibrationStrength = value),
+                  ),
+                  Text(
+                    'Always vibrates on Android even with touch vibration '
+                    'off; strength scales the amplitude there and the '
+                    'intensity on iOS.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  FutureBuilder<VibrationCapabilities>(
+                    future: _capabilities,
+                    builder: (context, snapshot) {
+                      final capabilities = snapshot.data;
+                      if (capabilities == null) {
+                        return const SizedBox.shrink();
+                      }
+                      final touch = capabilities.isTouchVibrationEnabled;
+                      return Text(
+                        'Vibrator: ${capabilities.hasVibrator ? 'yes' : 'no'}'
+                        ' · Amplitude control: '
+                        '${capabilities.hasAmplitudeControl ? 'yes' : 'no'}'
+                        ' · Touch vibration: '
+                        '${touch == null
+                            ? 'unknown'
+                            : touch
+                            ? 'on'
+                            : 'off'}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      );
+                    },
+                  ),
+                ],
+                _switchTile(
                   'Click sounds',
                   _feedbackSettings.enableSounds,
                   (v) => setState(
@@ -806,7 +886,7 @@ class _TypingTabState extends State<_TypingTab> {
             enableAlternateSlide: _alternateSlide,
             enableSpacebarTrackpad: _spacebarTrackpad,
             enableKeyPressAnimation: _pressAnimation,
-            feedback: _feedbackSettings.toFeedback(),
+            feedback: _feedback,
             footer: KeyboardFooter.forPlatform(defaultTargetPlatform),
           )
         else
