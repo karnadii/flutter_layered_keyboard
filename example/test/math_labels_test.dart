@@ -29,7 +29,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('math-functions-list')), findsOneWidget);
-    expect(find.text('csc'), findsNothing);
     // The panel header replaces the toolbar: no second bar above it.
     expect(
       find.descendant(of: keyboard, matching: find.text('123')),

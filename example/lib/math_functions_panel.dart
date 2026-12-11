@@ -238,8 +238,9 @@ List<(String, List<_Entry>)> _sections(List<String> history) => [
 /// its action through the controller (so the host places the cursor
 /// inside the template, as a key press would). The panel stays open
 /// for the next pick; only its back button closes it. Category tabs in
-/// the header, beside the back button, switch the section shown, as
-/// the emoji picker's strip does; searching shows every match.
+/// the header, beside the back button, follow the one scrolling list:
+/// scrolling highlights the tab of the section at the top (and scrolls
+/// the strip to it), tapping a tab scrolls the list to its section.
 class MathFunctionsPanel extends StatefulWidget {
   /// Creates the functions panel for [panelContext].
   const MathFunctionsPanel({
@@ -257,7 +258,7 @@ class MathFunctionsPanel extends StatefulWidget {
           keepsToolbar: false,
           semanticLabel: 'Functions',
           keyLayerName: MathLayerIds.abc,
-          headerHeight: 260,
+          headerHeight: 208,
           builder: (context, panelContext) =>
               MathFunctionsPanel(panelContext: panelContext, history: history),
         ),
@@ -287,8 +288,79 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
   bool _caretVisible = true;
   Timer? _caretTimer;
 
-  /// The category tab showing, when no search is filtering.
-  int _selectedSection = 0;
+  /// The category the scroll position currently sits in.
+  int _activeSection = 0;
+
+  final ScrollController _listController = ScrollController();
+  final ScrollController _tabController = ScrollController();
+  final GlobalKey _listKey = GlobalKey();
+  final List<GlobalKey> _sectionKeys = [];
+  final List<GlobalKey> _tabKeys = [];
+
+  /// Grows the section and tab key lists to [count], keeping the keys
+  /// a section already had across rebuilds.
+  void _ensureKeys(int count) {
+    while (_sectionKeys.length < count) {
+      _sectionKeys.add(GlobalKey());
+    }
+    while (_tabKeys.length < count) {
+      _tabKeys.add(GlobalKey());
+    }
+  }
+
+  /// The section [index]'s header into view at the list's top.
+  void _scrollToSection(int index) {
+    if (index < 0 || index >= _sectionKeys.length) return;
+    final sectionContext = _sectionKeys[index].currentContext;
+    if (sectionContext == null) return;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    Scrollable.ensureVisible(
+      sectionContext,
+      duration: reduceMotion
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+      alignment: 0,
+    );
+  }
+
+  /// Scrolls the tab strip so tab [index] is in view.
+  void _revealTab(int index) {
+    if (index < 0 || index >= _tabKeys.length) return;
+    final tabContext = _tabKeys[index].currentContext;
+    if (tabContext == null) return;
+    Scrollable.ensureVisible(
+      tabContext,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeInOut,
+      alignment: 0.5,
+    );
+  }
+
+  /// Highlights the tab of the section at the list's top edge, as the
+  /// emoji picker's strip follows its grid.
+  bool _onListScroll(ScrollNotification notification) {
+    if (_search.text.isNotEmpty || notification is! ScrollUpdateNotification) {
+      return false;
+    }
+    final viewportObject = _listKey.currentContext?.findRenderObject();
+    if (viewportObject is! RenderBox || !viewportObject.hasSize) return false;
+    final top = viewportObject.localToGlobal(Offset.zero).dy;
+    var active = _activeSection;
+    for (var i = 0; i < _sectionKeys.length; i++) {
+      final box = _sectionKeys[i].currentContext?.findRenderObject();
+      if (box is RenderBox &&
+          box.hasSize &&
+          box.localToGlobal(Offset.zero).dy <= top + 1) {
+        active = i;
+      }
+    }
+    if (active != _activeSection) {
+      setState(() => _activeSection = active);
+      _revealTab(active);
+    }
+    return false;
+  }
 
   @override
   void initState() {
@@ -316,6 +388,8 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
     widget.panelContext.redirectTextTo(null);
     _target.dispose();
     _search.dispose();
+    _listController.dispose();
+    _tabController.dispose();
     super.dispose();
   }
 
@@ -351,10 +425,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
   List<(String, List<_Entry>)> _filtered(String query) {
     final sections = _sections(widget.history);
     final trimmed = query.trim().toLowerCase();
-    if (trimmed.isEmpty) {
-      final index = _selectedSection.clamp(0, sections.length - 1);
-      return [sections[index]];
-    }
+    if (trimmed.isEmpty) return sections;
     return [
       for (final (title, entries) in sections)
         (
@@ -383,6 +454,8 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
         valueListenable: _search,
         builder: (context, value, _) {
           final sections = _filtered(value.text);
+          final allSections = _sections(widget.history);
+          _ensureKeys(allSections.length);
           Widget caret({bool leading = false}) => Opacity(
             opacity: _caretVisible ? 1 : 0,
             child: Container(
@@ -416,34 +489,33 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
                       SizedBox(width: 8 * scale),
                       Expanded(
                         child: SingleChildScrollView(
+                          controller: _tabController,
                           scrollDirection: Axis.horizontal,
                           child: Row(
                             children: [
-                              for (
-                                var i = 0;
-                                i < _sections(widget.history).length;
-                                i++
-                              )
+                              for (var i = 0; i < allSections.length; i++)
                                 Padding(
                                   padding: EdgeInsets.only(right: 6 * scale),
                                   child: KeyboardBarButton(
-                                    key: ValueKey('math-functions-tab-$i'),
-                                    semanticLabel: _sections(
-                                      widget.history,
-                                    )[i].$1,
-                                    label: _sections(widget.history)[i].$1
+                                    key: _tabKeys[i],
+                                    semanticLabel: allSections[i].$1,
+                                    label: allSections[i].$1
                                         .split(' ')
                                         .first
                                         .replaceAll(',', ''),
                                     selected:
                                         i ==
-                                        _selectedSection.clamp(
+                                        _activeSection.clamp(
                                           0,
-                                          _sections(widget.history).length - 1,
+                                          allSections.length - 1,
                                         ),
                                     onPressed: () {
                                       _search.clear();
-                                      setState(() => _selectedSection = i);
+                                      setState(() => _activeSection = i);
+                                      WidgetsBinding.instance
+                                          .addPostFrameCallback((_) {
+                                            if (mounted) _scrollToSection(i);
+                                          });
                                     },
                                   ),
                                 ),
@@ -466,67 +538,82 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
                           ),
                         ),
                       )
-                    : ListView(
+                    : NotificationListener<ScrollNotification>(
                         key: const ValueKey('math-functions-list'),
-                        primary: false,
-                        padding: EdgeInsets.fromLTRB(
-                          12 * scale,
-                          2 * scale,
-                          12 * scale,
-                          8 * scale,
-                        ),
-                        children: [
-                          for (final (title, entries) in sections) ...[
-                            Padding(
-                              padding: EdgeInsets.only(top: 8 * scale),
-                              child: Text(
-                                title.toUpperCase(),
-                                style: TextStyle(
-                                  color: hintColor,
-                                  fontSize: 11.0 * scale,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.8,
+                        onNotification: _onListScroll,
+                        child: SingleChildScrollView(
+                          key: _listKey,
+                          controller: _listController,
+                          primary: false,
+                          padding: EdgeInsets.fromLTRB(
+                            12 * scale,
+                            2 * scale,
+                            12 * scale,
+                            8 * scale,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (
+                                var sectionIndex = 0;
+                                sectionIndex < sections.length;
+                                sectionIndex++
+                              ) ...[
+                                Padding(
+                                  key: _sectionKeys[sectionIndex],
+                                  padding: EdgeInsets.only(top: 8 * scale),
+                                  child: Text(
+                                    sections[sectionIndex].$1.toUpperCase(),
+                                    style: TextStyle(
+                                      color: hintColor,
+                                      fontSize: 11.0 * scale,
+                                      fontWeight: FontWeight.w600,
+                                      letterSpacing: 0.8,
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ),
-                            SizedBox(height: 6 * scale),
-                            Wrap(
-                              spacing: 6 * scale,
-                              runSpacing: 6 * scale,
-                              children: [
-                                for (final entry in entries)
-                                  Semantics(
-                                    button: true,
-                                    label: entry.search,
-                                    child: GestureDetector(
-                                      behavior: HitTestBehavior.opaque,
-                                      onTap: () => _pick(entry),
-                                      child: Container(
-                                        padding: EdgeInsets.symmetric(
-                                          horizontal: 10 * scale,
-                                          vertical: 6 * scale,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: theme.keyColor,
-                                          borderRadius: BorderRadius.circular(
-                                            8 * scale,
-                                          ),
-                                        ),
-                                        child: Text(
-                                          entry.label,
-                                          maxLines: 1,
-                                          style: TextStyle(
-                                            color: theme.textColor,
-                                            fontSize: 14 * scale,
+                                SizedBox(height: 6 * scale),
+                                Wrap(
+                                  spacing: 6 * scale,
+                                  runSpacing: 6 * scale,
+                                  children: [
+                                    for (final entry
+                                        in sections[sectionIndex].$2)
+                                      Semantics(
+                                        button: true,
+                                        label: entry.search,
+                                        child: GestureDetector(
+                                          behavior: HitTestBehavior.opaque,
+                                          onTap: () => _pick(entry),
+                                          child: Container(
+                                            padding: EdgeInsets.symmetric(
+                                              horizontal: 10 * scale,
+                                              vertical: 6 * scale,
+                                            ),
+                                            decoration: BoxDecoration(
+                                              color: theme.keyColor,
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    8 * scale,
+                                                  ),
+                                            ),
+                                            child: Text(
+                                              entry.label,
+                                              maxLines: 1,
+                                              style: TextStyle(
+                                                color: theme.textColor,
+                                                fontSize: 14 * scale,
+                                              ),
+                                            ),
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ),
+                                  ],
+                                ),
                               ],
-                            ),
-                          ],
-                        ],
+                            ],
+                          ),
+                        ),
                       ),
               ),
               Container(

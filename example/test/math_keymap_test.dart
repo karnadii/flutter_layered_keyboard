@@ -142,12 +142,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey('math-functions-list')), findsOneWidget);
 
-    // Category tabs show one section at a time, Frequent first: csc
-    // lives under Trig, one tab away.
-    expect(find.text('csc'), findsNothing);
+    // One scrolling list with every section; the Trig tab scrolls it
+    // to the Trig section, where csc lives below Frequent.
     await tester.tap(find.text('Trig'));
     await tester.pumpAndSettle();
     expect(find.text('csc'), findsWidgets);
+    bool tabSelected(String label) => tester
+        .widgetList<KeyboardBarButton>(find.byType(KeyboardBarButton))
+        .any((button) => button.label == label && button.selected);
+    expect(tabSelected('Trig'), isTrue);
+
+    // Scrolling the one list moves the highlight with it.
+    await tester.drag(
+      find.byKey(const ValueKey('math-functions-list')),
+      const Offset(0, -800),
+    );
+    await tester.pumpAndSettle();
+    expect(tabSelected('Frequent'), isFalse);
 
     // The letters below type into the panel's search, not the field:
     // searching csc surfaces a long-tail function the home layer does
