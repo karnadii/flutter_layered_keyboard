@@ -251,6 +251,7 @@ class _MathExampleViewState extends State<MathExampleView> {
                           backgroundColor: Colors.white10,
                           side: BorderSide.none,
                           label: Text(switch (_controller.currentLayerName) {
+                            MathLayerIds.functions => 'f(x)',
                             MathLayerIds.abc => 'abc',
                             final name => name,
                           }, style: const TextStyle(color: Colors.white70)),

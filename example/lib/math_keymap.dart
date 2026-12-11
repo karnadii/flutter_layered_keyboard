@@ -3,6 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// Layer names for [MathKeymap].
 abstract final class MathLayerIds {
   static const String numbers = '123';
+  static const String functions = 'fx';
   static const String abc = 'abc';
 }
 
@@ -50,14 +51,14 @@ abstract final class MathActionIds {
 
 /// A math keymap for graphing calculators, after Desmos Graphing: one
 /// pinned home layout of numbers, operators and templates that never
-/// leaves, a letters layer, and a functions panel for the long tail.
+/// leaves, a functions layer and a letters layer reached from the
+/// bottom-row layer keys, and a functions panel for the long tail.
 ///
-/// The toolbar tabs switch between the home and letters layers, and the
-/// `ƒx` key (or the toolbar) opens the functions panel. Greek letters
-/// are long-press alternates on the Latin keys they sound like, with
-/// the lowercase glyph drawn as the key's corner hint. A trackpoint
-/// floats astride the home spacer gutter (and on the G H V B corner of
-/// the letters) to move the cursor.
+/// Every layout is four rows. Greek letters are long-press alternates
+/// on the Latin keys they sound like, with the lowercase glyph drawn
+/// as the key's corner hint. A trackpoint floats astride the spacer
+/// gutter (and on the G H V B corner of the letters) to move the
+/// cursor.
 class MathKeymap {
   const MathKeymap._();
 
@@ -114,17 +115,35 @@ class MathKeymap {
     MathSensorIds.trackpoint: DirectionBinding.arrows(),
   };
 
-  static const KeyBinding _toFunctionsPanel = KeyBinding(
-    action: KeyboardAction.openPanel(MathPanelIds.functions),
-    label: 'ƒx',
+  static const KeyBinding _toFunctions = KeyBinding(
+    action: KeyboardAction.layerTo(MathLayerIds.functions),
+    label: 'fx',
     role: KeyRole.layer,
-    semanticLabel: 'Functions',
+    semanticLabel: 'Functions layer',
+  );
+
+  static const KeyBinding _toAbc = KeyBinding(
+    action: KeyboardAction.layerTo(MathLayerIds.abc),
+    label: 'ABC',
+    role: KeyRole.layer,
+    semanticLabel: 'Letters',
+  );
+
+  static const KeyBinding _toNumbers = KeyBinding(
+    action: KeyboardAction.layerTo(MathLayerIds.numbers),
+    label: '123',
+    role: KeyRole.layer,
+    semanticLabel: 'Numbers',
   );
 
   static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
     name: 'Math',
     defaultLayerName: MathLayerIds.numbers,
-    layers: {MathLayerIds.numbers: _numbersLayer, MathLayerIds.abc: _abcLayer},
+    layers: {
+      MathLayerIds.numbers: _numbersLayer,
+      MathLayerIds.functions: _functionsLayer,
+      MathLayerIds.abc: _abcLayer,
+    },
     sensors: {
       MathSensorIds.trackpoint: PointingStickSensor(
         semanticLabel: 'Trackpoint: push to move the cursor',
@@ -413,9 +432,8 @@ class MathKeymap {
         _backspace,
       ],
       [
-        // Two units wide where the letters key was: the toolbar tabs
-        // switch layers now, so the functions panel gets the room.
-        const RowSpan(_toFunctionsPanel, 2),
+        _toFunctions,
+        _toAbc,
         KeyBinding(
           action: KeyboardAction.character('e'),
           label: 'e',
@@ -441,15 +459,381 @@ class MathKeymap {
         between: [
           KeyId('auto:2:3'),
           KeyId('auto:2:5'),
-          KeyId('auto:3:2'),
-          KeyId('auto:3:4'),
+          KeyId('auto:3:3'),
+          KeyId('auto:3:5'),
         ],
         size: 0.65,
       ),
     ],
   );
 
-  // ────────────────────────────── Layer 2: abc ───────────────────────────────
+  // ────────────────────────────── Layer 2: fx ──────────────────────────────
+  // The old functions layer at four rows: trig, logs and calculus up
+  // top, sets and relations below, and the layer keys in the bottom
+  // row. The constants row of its five-row form lives in the panel now.
+  static final KeyboardLayer _functionsLayer = KeyboardLayer.rows(
+    MathLayerIds.functions,
+    [
+      [
+        KeyBinding(
+          action: KeyboardAction.custom(
+            MathActionIds.fn,
+            data: {'name': 'sin'},
+          ),
+          label: 'sin',
+          semanticLabel: 'sine',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'asin'},
+              ),
+              label: 'sin⁻¹',
+              semanticLabel: 'inverse sine',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'sinh'},
+              ),
+              label: 'sinh',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(
+            MathActionIds.fn,
+            data: {'name': 'cos'},
+          ),
+          label: 'cos',
+          semanticLabel: 'cosine',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'acos'},
+              ),
+              label: 'cos⁻¹',
+              semanticLabel: 'inverse cosine',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'cosh'},
+              ),
+              label: 'cosh',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(
+            MathActionIds.fn,
+            data: {'name': 'tan'},
+          ),
+          label: 'tan',
+          semanticLabel: 'tangent',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'atan'},
+              ),
+              label: 'tan⁻¹',
+              semanticLabel: 'inverse tangent',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(MathActionIds.fn, data: {'name': 'ln'}),
+          label: 'ln',
+          semanticLabel: 'natural log',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'log2'},
+              ),
+              label: 'log₂',
+              semanticLabel: 'log base 2',
+            ),
+          ],
+        ),
+        _gap,
+        KeyBinding(
+          action: KeyboardAction.custom(MathActionIds.sum),
+          label: '∑',
+          semanticLabel: 'summation',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(MathActionIds.product),
+              label: '∏',
+              semanticLabel: 'product',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(MathActionIds.integral),
+          label: '∫',
+          semanticLabel: 'integral',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(MathActionIds.doubleIntegral),
+              label: '∬',
+              semanticLabel: 'double integral',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.custom(MathActionIds.contourIntegral),
+              label: '∮',
+              semanticLabel: 'contour integral',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(MathActionIds.derivative),
+          label: 'd/dx',
+          semanticLabel: 'derivative',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(MathActionIds.partialDerivative),
+              label: '∂/∂x',
+              semanticLabel: 'partial derivative',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(MathActionIds.limit),
+          label: 'lim',
+          semanticLabel: 'limit',
+        ),
+        KeyBinding(
+          action: KeyboardAction.character('∞'),
+          label: '∞',
+          semanticLabel: 'infinity',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('ℝ'), label: 'ℝ'),
+            KeyAlternate(action: KeyboardAction.character('ℤ'), label: 'ℤ'),
+            KeyAlternate(action: KeyboardAction.character('ℕ'), label: 'ℕ'),
+          ],
+        ),
+      ],
+      [
+        KeyBinding(
+          action: KeyboardAction.custom(
+            MathActionIds.fn,
+            data: {'name': 'log'},
+          ),
+          label: 'log',
+          semanticLabel: 'logarithm',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'log10'},
+              ),
+              label: 'log₁₀',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(MathActionIds.expE),
+          label: 'eⁿ',
+          semanticLabel: 'e to the power',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(MathActionIds.exp10),
+              label: '10ⁿ',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.custom(MathActionIds.exp2),
+              label: '2ⁿ',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(MathActionIds.nthRoot),
+          label: 'ⁿ√',
+          semanticLabel: 'nth root',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(MathActionIds.sqrt),
+              label: '√',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(MathActionIds.subscript),
+          label: 'xₙ',
+          semanticLabel: 'subscript',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(MathActionIds.power),
+              label: 'xⁿ',
+            ),
+          ],
+        ),
+        _gap,
+        KeyBinding(
+          action: KeyboardAction.character('∈'),
+          label: '∈',
+          semanticLabel: 'element of',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('∉'), label: '∉'),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.character('⊂'),
+          label: '⊂',
+          semanticLabel: 'subset',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('⊆'), label: '⊆'),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.character('∪'),
+          label: '∪',
+          semanticLabel: 'union',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('∩'), label: '∩'),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.character('∀'),
+          label: '∀',
+          semanticLabel: 'for all',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('∃'), label: '∃'),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.character('¬'),
+          label: '¬',
+          semanticLabel: 'logical not',
+        ),
+      ],
+      [
+        KeyBinding(
+          action: KeyboardAction.custom(
+            MathActionIds.fn,
+            data: {'name': 'abs'},
+          ),
+          label: 'abs',
+          semanticLabel: 'absolute value function',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'floor'},
+              ),
+              label: 'floor',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'ceil'},
+              ),
+              label: 'ceil',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(
+            MathActionIds.fn,
+            data: {'name': 'min'},
+          ),
+          label: 'min',
+          semanticLabel: 'minimum',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.fn,
+                data: {'name': 'max'},
+              ),
+              label: 'max',
+            ),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(
+            MathActionIds.fn,
+            data: {'name': 'mod'},
+          ),
+          label: 'mod',
+          semanticLabel: 'modulo',
+        ),
+        KeyBinding(
+          action: KeyboardAction.character('!'),
+          label: '!',
+          semanticLabel: 'factorial',
+        ),
+        _gap,
+        KeyBinding(
+          action: KeyboardAction.character('→'),
+          label: '→',
+          semanticLabel: 'right arrow',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('⇒'), label: '⇒'),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.character('≠'),
+          label: '≠',
+          semanticLabel: 'not equal',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('≈'), label: '≈'),
+          ],
+        ),
+        KeyBinding(
+          action: KeyboardAction.character('≤'),
+          label: '≤',
+          semanticLabel: 'less than or equal',
+        ),
+        KeyBinding(
+          action: KeyboardAction.custom(
+            MathActionIds.matrix,
+            data: {'rows': 2, 'cols': 2},
+          ),
+          label: '[□]',
+          semanticLabel: '2 by 2 matrix',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.custom(
+                MathActionIds.matrix,
+                data: {'rows': 3, 'cols': 3},
+              ),
+              label: '3×3',
+            ),
+          ],
+        ),
+        _backspace,
+      ],
+      [
+        _toNumbers,
+        _toAbc,
+        KeyBinding(action: KeyboardAction.character(','), label: ','),
+        _ansKey,
+        _gap,
+        KeyBinding(action: KeyboardAction.character('_'), label: '_'),
+        _arrowLeft,
+        _arrowRight,
+        _enter,
+      ],
+    ],
+    sensorBindings: _sensorBindings,
+    floatingRegions: const [
+      FloatingRegion(
+        MathSensorIds.trackpoint,
+        between: [
+          KeyId('auto:2:3'),
+          KeyId('auto:2:5'),
+          KeyId('auto:3:3'),
+          KeyId('auto:3:5'),
+        ],
+        size: 0.65,
+      ),
+    ],
+  );
+
+  // ────────────────────────────── Layer 3: abc ───────────────────────────────
 
   // Greek letters are alternates on the Latin keys they sound like; the
   // lowercase glyph is the key's corner hint. No fourth layout is needed.
@@ -509,29 +893,9 @@ class MathKeymap {
     );
   }
 
-  static KeyBinding _numberKey(String digit) => KeyBinding(
-    action: KeyboardAction.character(digit),
-    label: digit,
-    alternates: digit == '0'
-        ? [
-            KeyAlternate(
-              action: KeyboardAction.macro('00'),
-              label: '00',
-              semanticLabel: 'double zero',
-            ),
-            KeyAlternate(
-              action: KeyboardAction.macro('000'),
-              label: '000',
-              semanticLabel: 'triple zero',
-            ),
-          ]
-        : const [],
-  );
-
   static final KeyboardLayer _abcLayer = KeyboardLayer.rows(
     MathLayerIds.abc,
     [
-      [for (final digit in '1234567890'.split('')) _numberKey(digit)],
       [for (final letter in 'qwertyuiop'.split('')) _abcLetter(letter)],
       [
         const RowGap(flex: 0.5),
@@ -544,10 +908,11 @@ class MathKeymap {
         _backspaceWide,
       ],
       [
-        RowSpan(KeyBinding(action: KeyboardAction.space(), label: ''), 4),
-        KeyBinding(action: KeyboardAction.character(','), label: ','),
+        _toNumbers,
+        _toFunctions,
         KeyBinding(action: KeyboardAction.character('('), label: '('),
         KeyBinding(action: KeyboardAction.character(')'), label: ')'),
+        RowSpan(KeyBinding(action: KeyboardAction.space(), label: ''), 3),
         _arrowLeft,
         _arrowRight,
         _enterWide,
@@ -560,10 +925,10 @@ class MathKeymap {
       FloatingRegion(
         MathSensorIds.trackpoint,
         between: [
+          KeyId('auto:1:5'),
+          KeyId('auto:1:6'),
+          KeyId('auto:2:4'),
           KeyId('auto:2:5'),
-          KeyId('auto:2:6'),
-          KeyId('auto:3:4'),
-          KeyId('auto:3:5'),
         ],
         size: 0.65,
       ),

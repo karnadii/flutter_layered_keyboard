@@ -6,10 +6,10 @@ import 'math_keymap.dart';
 
 /// A [LayeredKeyboard] for math.
 ///
-/// The toolbar tabs switch between the pinned home layer and the
-/// letters, and its Functions item (like the home layer's `ƒx` key)
-/// opens the functions panel; the keyboard keeps one height
-/// ([LayeredKeyboard.bodyUnits]) across layers, as a calculator would.
+/// Layers switch from the bottom-row layer keys of each layout; the
+/// toolbar's far-left button opens the functions panel, and undo,
+/// redo and clear sit beside it. Every layout is four rows, so the
+/// keyboard keeps its height across layers.
 class MathKeyboard extends StatelessWidget {
   const MathKeyboard({
     super.key,
@@ -38,14 +38,16 @@ class MathKeyboard extends StatelessWidget {
     return LayeredKeyboard(
       controller: controller,
       theme: theme,
-      bodyUnits: 5,
       panels: MathFunctionsPanel.panels(history: functionsHistory),
       toolbar: ValueListenableBuilder<UndoHistoryValue>(
         valueListenable: undoController,
         builder: (context, history, _) => KeyboardToolbar(
-          tabs: const [
-            KeyboardToolbarTab.layer(MathLayerIds.numbers, label: '123'),
-            KeyboardToolbarTab.layer(MathLayerIds.abc, label: 'ABC'),
+          leadingItems: const [
+            KeyboardToolbarItem(
+              semanticLabel: 'Functions',
+              label: 'ƒx',
+              action: KeyboardAction.openPanel(MathPanelIds.functions),
+            ),
           ],
           items: [
             KeyboardToolbarItem(

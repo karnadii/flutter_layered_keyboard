@@ -6,17 +6,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('validates with two layouts and no Greek or functions layout', () {
+  test('validates with three four-row layouts and no Greek layout', () {
     final keymap = MathKeymap.defaultKeymap;
     expect(() => keymap.validate(), returnsNormally);
-    expect(keymap.layers.keys, [MathLayerIds.numbers, MathLayerIds.abc]);
+    expect(keymap.layers.keys, [
+      MathLayerIds.numbers,
+      MathLayerIds.functions,
+      MathLayerIds.abc,
+    ]);
   });
 
-  test('the toolbar tabs switch layers, so no layer keys remain', () {
-    for (final layer in MathKeymap.defaultKeymap.layers.values) {
+  test('each bottom row carries layer keys to the other two layouts', () {
+    final keymap = MathKeymap.defaultKeymap;
+    for (final layer in keymap.layers.values) {
+      final switches = layer.bindings.values
+          .map((b) => b.action)
+          .whereType<LayerToAction>()
+          .toList();
+      expect(switches, hasLength(2), reason: layer.name);
       expect(
-        layer.bindings.values.where((b) => b.action is LayerToAction),
-        isEmpty,
+        switches.map((a) => a.layerName).toSet(),
+        containsAll(keymap.layers.keys.where((n) => n != layer.name)),
         reason: layer.name,
       );
     }
@@ -107,18 +117,12 @@ void main() {
     }
   });
 
-  test('zero offers double and triple zero on the letters number row', () {
-    final abc = MathKeymap.defaultKeymap.layers[MathLayerIds.abc]!;
-    final zero = abc.bindings.values.firstWhere(
-      (b) => b.label == '0' && b.action is CharacterAction,
-    );
-    expect(zero.alternates.map((alt) => alt.label), containsAll(['00', '000']));
-    // The pinned home zero stays a plain digit.
+  test('the home zero is a plain digit with no alternates', () {
     final home = MathKeymap.defaultKeymap.layers[MathLayerIds.numbers]!;
-    final homeZero = home.bindings.values.firstWhere(
+    final zero = home.bindings.values.firstWhere(
       (b) => b.label == '0' && b.action is CharacterAction,
     );
-    expect(homeZero.alternates, isEmpty);
+    expect(zero.alternates, isEmpty);
   });
 
   testWidgets('the ƒx key opens the functions panel and inserts a pick', (
@@ -305,12 +309,14 @@ void main() {
     }
   });
 
-  test('the ABC layer has a number row above the letters', () {
+  test('the ABC layer is four rows with no number row', () {
     final abc = MathKeymap.defaultKeymap.layers[MathLayerIds.abc]!;
     final labels = abc.bindings.values.map((b) => b.label).toList();
-    expect(
-      labels,
-      containsAll(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']),
-    );
+    for (final digit in '1234567890'.split('')) {
+      expect(labels, isNot(contains(digit)), reason: digit);
+    }
+    // QWERTY (10) + home (9) + shift row (shift, 7 letters, backspace)
+    // + bottom row (123, fx, parens, space, arrows, enter).
+    expect(abc.bindings, hasLength(36));
   });
 }
