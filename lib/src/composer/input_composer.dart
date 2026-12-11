@@ -526,6 +526,8 @@ class InputComposer {
       case ShiftAction():
       case CapsLockAction():
       case ModifierAction():
+      case OneShotModifierAction():
+      case DelayAction():
       case LayerToAction():
       case LayerMomentaryAction():
       case LayerToggleAction():

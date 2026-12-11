@@ -25,6 +25,8 @@ bool isNonEditingAction(KeyboardAction action) =>
     action is ShiftAction ||
     action is CapsLockAction ||
     action is ModifierAction ||
+    action is OneShotModifierAction ||
+    action is DelayAction ||
     action is LayerToAction ||
     action is LayerMomentaryAction ||
     action is LayerToggleAction ||
@@ -50,6 +52,7 @@ bool keepsWord(KeyboardAction action) =>
     action is ShiftAction ||
     action is CapsLockAction ||
     action is ModifierAction ||
+    action is OneShotModifierAction ||
     action is LayerToAction ||
     action is LayerMomentaryAction ||
     action is LayerToggleAction ||

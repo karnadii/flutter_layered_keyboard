@@ -79,6 +79,17 @@
 - In a radial menu fan, the highlighted item now paints in front of
   its neighbours instead of under them when the arc is crowded, so the
   choice under the finger is never buried.
+- Hold-tap keys gained `HoldTapFlavor.holdPreferred` and
+  `requirePriorIdle`: a second key pressed while a hold-tap is undecided
+  settles it as a hold first (the new press re-resolves by slot under
+  the layer it raised), and a dual-function key pressed right after
+  another key can be made to always tap, so rolling typing cannot
+  strand a layer or modifier. The default flavor is unchanged.
+- `KeyboardAction.oneShotModifier` arms a modifier for the next content
+  key when tapped (held, it is a plain modifier), disarms on timeout,
+  and latches after repeated rapid taps until tapped off.
+- `KeyboardAction.delay` waits between macro steps on the
+  emulated-device path; text macros ignore it and stay atomic.
 - `KeyboardAction.multiTap` types the next of its characters on each press of
   the same key, cycling within `InputComposer.multiTapTimeout` (one second by
   default, also on `TextInputHandler`). A letter settles when the timeout

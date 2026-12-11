@@ -631,6 +631,7 @@ class _LayoutResolver {
       hitBounds: hitBounds,
       keycap: keycap,
       shape: shape,
+      slotId: slot.id,
       anchor: shapeBounds == null || shapeBounds.isEmpty ? keycap : shapeBounds,
       focusOrder: _focusOrder++,
       paintOrder: _paintOrder++,

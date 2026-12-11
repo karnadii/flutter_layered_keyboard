@@ -127,6 +127,35 @@ class LayeredKeyboardController extends ChangeNotifier {
   final List<KeyBinding> _momentaryStack = [];
   final Map<KeyBinding, ModifierType> _heldModifiers = {};
 
+  /// One-shot modifiers armed for the next content tap, latched ones,
+  /// and their timers and rapid-tap counts. See [OneShotModifierAction].
+  final Set<ModifierType> _oneShotArmed = {};
+  final Set<ModifierType> _oneShotLatched = {};
+  final Map<ModifierType, Timer> _oneShotTimers = {};
+  final Map<ModifierType, int> _oneShotTapCounts = {};
+  final Map<ModifierType, DateTime> _oneShotLastTap = {};
+  final Map<KeyBinding, DateTime> _oneShotPressTimes = {};
+
+  /// When the last key went down, for require-prior-idle decisions.
+  DateTime? _lastKeyPressAt;
+
+  /// Records a key going down and returns how long before it the
+  /// previous key went down, or null for the first press.
+  @internal
+  Duration? markKeyPressIdle() {
+    final now = _clock();
+    final previous = _lastKeyPressAt;
+    _lastKeyPressAt = now;
+    return previous == null ? null : now.difference(previous);
+  }
+
+  /// Activates the hold side of every undecided sensor hold-tap whose
+  /// flavor is [HoldTapFlavor.holdPreferred], as a key press does.
+  @internal
+  void activatePendingSensorHoldTaps() {
+    _sensorEngines.activatePendingHoldTaps();
+  }
+
   /// The open panels, bottom to top. Panels are not layers: they leave the
   /// layer stack alone.
   final List<String> _panelStack = [];
@@ -565,6 +594,121 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Whether [type] is in [activeModifiers].
   bool isModifierActive(ModifierType type) => _activeModifiers.contains(type);
 
+  /// The one-shot modifiers armed for the next content key.
+  ///
+  /// Latched one-shots (tapped repeatedly) are not included: they stay in
+  /// [activeModifiers] until tapped off, like a toggled modifier.
+  Set<ModifierType> get oneShotModifiers => Set.unmodifiable(_oneShotArmed);
+
+  /// Arms, latches or disarms a one-shot modifier for a tap of its key.
+  void _armOneShotModifier(OneShotModifierAction action) {
+    final type = action.type;
+    if (_oneShotLatched.remove(type)) {
+      // Tapping a latched one-shot turns it fully off.
+      _oneShotArmed.remove(type);
+      _oneShotTimers.remove(type)?.cancel();
+      _oneShotTapCounts.remove(type);
+      _oneShotLastTap.remove(type);
+      if (!_heldModifiers.values.contains(type)) {
+        _activeModifiers.remove(type);
+      }
+      if (type == ModifierType.shift && !_isCapsLocked) {
+        _isShifted = false;
+        _shiftFromModifierAction = false;
+      }
+      _syncShiftModifier();
+      return;
+    }
+    final now = _clock();
+    final lastTap = _oneShotLastTap[type];
+    final rapid = lastTap != null && now.difference(lastTap) < tappingTerm;
+    final count = rapid ? (_oneShotTapCounts[type] ?? 0) + 1 : 1;
+    _oneShotTapCounts[type] = count;
+    _oneShotLastTap[type] = now;
+    _activeModifiers.add(type);
+    if (type == ModifierType.shift) {
+      _isShifted = true;
+      _isShiftAutomatic = false;
+      _shiftFromModifierAction = true;
+      _isCapsLocked = false;
+    }
+    _syncShiftModifier();
+    if (count >= action.tapToggleCount) {
+      _oneShotLatched.add(type);
+      _oneShotArmed.remove(type);
+      _oneShotTimers.remove(type)?.cancel();
+    } else {
+      _oneShotArmed.add(type);
+      _oneShotTimers[type]?.cancel();
+      _oneShotTimers[type] = Timer(
+        action.timeout,
+        () => _expireOneShotModifier(type),
+      );
+    }
+  }
+
+  /// Disarms an armed one-shot whose timeout ran out.
+  void _expireOneShotModifier(ModifierType type) {
+    _oneShotTimers.remove(type);
+    if (!_oneShotArmed.remove(type)) return;
+    _oneShotTapCounts.remove(type);
+    _oneShotLastTap.remove(type);
+    if (!_oneShotLatched.contains(type) &&
+        !_heldModifiers.values.contains(type)) {
+      _activeModifiers.remove(type);
+    }
+    if (type == ModifierType.shift &&
+        !_isCapsLocked &&
+        !_heldModifiers.values.contains(ModifierType.shift)) {
+      _isShifted = false;
+      _shiftFromModifierAction = false;
+    }
+    _syncShiftModifier();
+    if (!_disposed) notifyListeners();
+  }
+
+  /// Spends the one-shots armed before [preEmitArmed] on a content tap.
+  void _consumeOneShots(
+    Set<ModifierType> preEmitArmed,
+    KeyboardAction effectiveAction,
+  ) {
+    if (preEmitArmed.isEmpty) return;
+    // Modifier, layer and panel taps keep an arm alive, as they keep a
+    // sticky layer: arming several in a row combines them.
+    if (effectiveAction is ShiftAction ||
+        effectiveAction is CapsLockAction ||
+        effectiveAction is ModifierAction ||
+        effectiveAction is OneShotModifierAction ||
+        effectiveAction is LayerToAction ||
+        effectiveAction is LayerMomentaryAction ||
+        effectiveAction is LayerToggleAction ||
+        effectiveAction is LayerStickyAction ||
+        effectiveAction is HoldTapAction ||
+        effectiveAction is TransparentAction ||
+        effectiveAction is OpenPanelAction ||
+        effectiveAction is ClosePanelAction ||
+        effectiveAction is NoopAction) {
+      return;
+    }
+    for (final type in preEmitArmed) {
+      if (_oneShotLatched.contains(type)) continue;
+      _oneShotArmed.remove(type);
+      _oneShotTimers.remove(type)?.cancel();
+      _oneShotTapCounts.remove(type);
+      _oneShotLastTap.remove(type);
+      if (!_heldModifiers.values.contains(type)) {
+        _activeModifiers.remove(type);
+      }
+      if (type == ModifierType.shift &&
+          !_isCapsLocked &&
+          !_heldModifiers.values.contains(ModifierType.shift)) {
+        _isShifted = false;
+        _shiftFromModifierAction = false;
+      }
+    }
+    _syncShiftModifier();
+  }
+
   /// Keeps [ModifierType.shift] in [_activeModifiers] in sync with
   /// [_isShifted] and [_isCapsLocked].
   void _syncShiftModifier() {
@@ -614,6 +758,15 @@ class LayeredKeyboardController extends ChangeNotifier {
       ..dispose();
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
+    for (final timer in _oneShotTimers.values) {
+      timer.cancel();
+    }
+    _oneShotTimers.clear();
+    _oneShotArmed.clear();
+    _oneShotLatched.clear();
+    _oneShotTapCounts.clear();
+    _oneShotLastTap.clear();
+    _oneShotPressTimes.clear();
     _keyEventListeners.clear();
     _sensorEventListeners.clear();
     _panelStack.clear();
@@ -888,6 +1041,8 @@ class LayeredKeyboardController extends ChangeNotifier {
       action is ShiftAction ||
       action is CapsLockAction ||
       action is ModifierAction ||
+      action is OneShotModifierAction ||
+      action is DelayAction ||
       action is LayerToAction ||
       action is LayerMomentaryAction ||
       action is LayerToggleAction ||
@@ -911,6 +1066,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     final initialIsShifted = _isShifted;
     final initialIsCapsLocked = _isCapsLocked;
     final initialModifiers = Set<ModifierType>.from(_activeModifiers);
+    final preEmitOneShots = Set<ModifierType>.from(_oneShotArmed);
     final initialPanels = List<String>.of(_panelStack);
     final preEmitLayerName = initialActiveLayers.last;
     final preEmitStickyLayer = _stickyLayer;
@@ -1003,6 +1159,15 @@ class LayeredKeyboardController extends ChangeNotifier {
           _shiftFromModifierAction = _isShifted;
           if (!_isShifted) _isCapsLocked = false;
         }
+      case OneShotModifierAction():
+        // A short press arms (or, repeated, latches); a press held past
+        // the tapping term was a plain held modifier and arms nothing.
+        final pressTime = _oneShotPressTimes[key];
+        final isTap =
+            pressTime == null || _clock().difference(pressTime) < tappingTerm;
+        if (isTap) _armOneShotModifier(effectiveAction);
+      case DelayAction():
+        break;
       case LayerToAction(:final layerName):
         if (_keymap.layers.containsKey(layerName)) {
           _baseLayerName = layerName;
@@ -1098,7 +1263,9 @@ class LayeredKeyboardController extends ChangeNotifier {
         effectiveAction is MultiTapAction ||
         effectiveAction is MacroAction ||
         effectiveAction is MacroSequenceAction;
-    final keepStickyShift = _latchModifiers && preEmitShiftFromModifier;
+    final keepStickyShift =
+        (_latchModifiers && preEmitShiftFromModifier) ||
+        _oneShotLatched.contains(ModifierType.shift);
     final consumeShift =
         preEmitIsShifted && !preEmitIsCapsLocked && !keepStickyShift;
 
@@ -1115,8 +1282,11 @@ class LayeredKeyboardController extends ChangeNotifier {
             effectiveAction is SpaceAction ||
             effectiveAction is EnterAction ||
             effectiveAction is TabAction)) {
-      _activeModifiers.removeAll(preEmitModifiers);
+      _activeModifiers.removeAll(
+        preEmitModifiers.where((type) => !_oneShotLatched.contains(type)),
+      );
     }
+    _consumeOneShots(preEmitOneShots, effectiveAction);
 
     // Auto-pop one-shot sticky layer after a real key action (only if the
     // listener didn't explicitly switch sticky layers during dispatch).
@@ -1208,7 +1378,7 @@ class LayeredKeyboardController extends ChangeNotifier {
           _isCapsLocked = false;
           _syncShiftModifier();
           notifyListeners();
-        case ModifierAction(:final type):
+        case ModifierAction(:final type) || OneShotModifierAction(:final type):
           _heldModifiers[key] = type;
           final changed = _activeModifiers.add(type);
           if (type == ModifierType.shift) {
@@ -1235,7 +1405,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     switch (holdAction) {
       case LayerMomentaryAction(:final layerName):
         _pushMomentary(key, layerName);
-      case ModifierAction(:final type):
+      case ModifierAction(:final type) || OneShotModifierAction(:final type):
         _heldModifiers[key] = type;
         final changed = _activeModifiers.add(type);
         if (type == ModifierType.shift) {
@@ -1256,6 +1426,19 @@ class LayeredKeyboardController extends ChangeNotifier {
     switch (holdAction) {
       case LayerMomentaryAction():
         _popMomentary(key);
+      case OneShotModifierAction(:final type):
+        if (_removeHeldModifierEntry(key) &&
+            !_heldModifiers.values.contains(type) &&
+            !_oneShotArmed.contains(type) &&
+            !_oneShotLatched.contains(type)) {
+          _activeModifiers.remove(type);
+          if (type == ModifierType.shift) {
+            _isShifted = false;
+            _shiftFromModifierAction = false;
+          }
+          _syncShiftModifier();
+          notifyListeners();
+        }
       case ModifierAction(:final type):
         final hadHeld = _removeHeldModifierEntry(key);
         if (hadHeld && !_heldModifiers.values.contains(type)) {
@@ -1320,6 +1503,21 @@ class LayeredKeyboardController extends ChangeNotifier {
       });
     }
 
+    if (action is OneShotModifierAction) {
+      // Held, a one-shot modifier is a plain held modifier; the tap on
+      // release decides whether it also arms for the next key.
+      _heldModifiers[key] = action.type;
+      _oneShotPressTimes[key] = _clock();
+      final changed = _activeModifiers.add(action.type);
+      if (action.type == ModifierType.shift) {
+        _isShifted = true;
+        _isShiftAutomatic = false;
+        _isCapsLocked = false;
+      }
+      _syncShiftModifier();
+      if (changed || action.type == ModifierType.shift) notifyListeners();
+    }
+
     _pressDevicePart(key, action);
     if (_stickyLayer case final layerName?) _pressStickyLayers[key] = layerName;
     if (action is ShiftAction && _latchesHostShift) {
@@ -1346,6 +1544,24 @@ class LayeredKeyboardController extends ChangeNotifier {
       _shiftLongPressTimer = null;
       if (_shiftLongPressFired) {
         _shiftLongPressFired = false;
+      }
+    }
+
+    if (action is OneShotModifierAction) {
+      _oneShotPressTimes.remove(key);
+      final type = action.type;
+      final hadHeld = _removeHeldModifierEntry(key);
+      if (hadHeld &&
+          !_heldModifiers.values.contains(type) &&
+          !_oneShotArmed.contains(type) &&
+          !_oneShotLatched.contains(type)) {
+        _activeModifiers.remove(type);
+        if (type == ModifierType.shift && !_isCapsLocked) {
+          _isShifted = false;
+          _shiftFromModifierAction = false;
+        }
+        _syncShiftModifier();
+        notifyListeners();
       }
     }
 
@@ -1618,11 +1834,15 @@ class LayeredKeyboardController extends ChangeNotifier {
     _runMacroStep(steps, 0);
   }
 
-  List<List<_DeviceInput>> _deviceMacroSteps(List<KeyboardAction> actions) {
-    final steps = <List<_DeviceInput>>[];
+  List<Object> _deviceMacroSteps(List<KeyboardAction> actions) {
+    final steps = <Object>[];
     for (final action in actions) {
       if (action is MacroSequenceAction) {
         steps.addAll(_deviceMacroSteps(action.actions));
+        continue;
+      }
+      if (action is DelayAction) {
+        steps.add(action.duration);
         continue;
       }
       // Text is one step per character, so each one is typed in turn.
@@ -1643,12 +1863,18 @@ class LayeredKeyboardController extends ChangeNotifier {
     return steps;
   }
 
-  void _runMacroStep(List<List<_DeviceInput>> steps, int index) {
+  void _runMacroStep(List<Object> steps, int index) {
     if (_disposed || index >= steps.length) return;
+    final step = steps[index];
+    if (step is Duration) {
+      _scheduleDevice(step, () => _runMacroStep(steps, index + 1));
+      return;
+    }
     final devices = _devices;
     final source = _deviceSource;
     if (devices == null || source == null) return;
-    final hold = _DeviceHold(steps[index])..press(devices, source);
+    final hold = _DeviceHold(step as List<_DeviceInput>)
+      ..press(devices, source);
     _scheduleDevice(minimumTapDuration, () {
       hold.release(devices, source);
       _runMacroStep(steps, index + 1);
@@ -2091,6 +2317,15 @@ class LayeredKeyboardController extends ChangeNotifier {
     _isCapsLocked = false;
     _shiftFromModifierAction = false;
     _activeModifiers.clear();
+    for (final timer in _oneShotTimers.values) {
+      timer.cancel();
+    }
+    _oneShotTimers.clear();
+    _oneShotArmed.clear();
+    _oneShotLatched.clear();
+    _oneShotTapCounts.clear();
+    _oneShotLastTap.clear();
+    _oneShotPressTimes.clear();
     _lastShiftTapTime = null;
     _hostShiftPressTime = null;
     _shiftLongPressFired = false;

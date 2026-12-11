@@ -182,6 +182,16 @@ abstract class SensorEngine extends ChangeNotifier {
   @protected
   late final SensorKeyPress press = SensorKeyPress(controller);
 
+  /// Wires [press] so its going down interrupts other hold-taps.
+  @internal
+  void wirePressInterrupts(void Function()? onDown) {
+    press.onDown = onDown;
+  }
+
+  /// Activates this engine's undecided hold-preferred hold-tap, if any.
+  @internal
+  bool tryActivatePressHoldTap() => press.tryActivateHoldTapOnInterrupt();
+
   LayerSensorBinding _heldBinding = (binding: null, layerName: null);
 
   /// What the sensor does now, and which layer says so.

@@ -7,6 +7,7 @@ import 'package:flutter/scheduler.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
+import '../models/key_id.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_output.dart';
@@ -107,6 +108,7 @@ class KeyPressSession {
     required this.controller,
     required KeyPressHost host,
     Rect? bounds,
+    this.slotId,
   }) : _host = host,
        alternates = definition.resolveAlternates(
          isShifted: controller.isShifted,
@@ -133,12 +135,29 @@ class KeyPressSession {
   /// The pointer that started the press.
   final int pointer;
 
+  /// The slot [definition] came from, when the layout named it.
+  ///
+  /// The owner re-resolves the binding by slot at press start when an
+  /// interrupted hold-tap changed the active layers first.
+  final KeyId? slotId;
+
+  /// How long before this press another key went down, when the owner
+  /// measured it. Null before any press, which counts as idle.
+  Duration? priorIdle;
+
+  /// Whether require-prior-idle already decided this press taps.
+  bool _holdTapForcedTap = false;
+
   /// The key under the pointer at pointer-down.
-  final KeyBinding definition;
+  ///
+  /// Replaced by the owner before [start] when an interrupted
+  /// hold-tap changed the layers under this press.
+  KeyBinding definition;
 
   /// The long-press choices of [definition] in the Shift state at
   /// pointer-down.
-  final List<KeyAlternate> alternates;
+  /// Re-resolved with [definition] when the owner replaces it.
+  List<KeyAlternate> alternates;
 
   /// The controller that key reported to at pointer-down.
   final LayeredKeyboardController controller;
@@ -271,6 +290,7 @@ class KeyPressSession {
   void start(Offset position) {
     _cancelHoldTapTimer();
     _holdTapActivated = false;
+    _holdTapForcedTap = false;
     _pressInvalidated = false;
     _suppressedByScroll = false;
     _keyUpEmitted = false;
@@ -325,8 +345,19 @@ class KeyPressSession {
     }
 
     if (action is HoldTapAction) {
-      final term = action.tappingTerm ?? controller.tappingTerm;
-      _holdTapTimer = Timer(term, _onHoldTapTimeout);
+      // Require-prior-idle: a press that follows another key too closely
+      // always taps, so rolling typing cannot strand its hold side.
+      final requiredIdle = action.requirePriorIdle;
+      final tooSoon =
+          requiredIdle != null &&
+          priorIdle != null &&
+          priorIdle! < requiredIdle;
+      if (tooSoon) {
+        _holdTapForcedTap = true;
+      } else {
+        final term = action.tappingTerm ?? controller.tappingTerm;
+        _holdTapTimer = Timer(term, _onHoldTapTimeout);
+      }
     }
 
     _startRepeat();
@@ -429,6 +460,16 @@ class KeyPressSession {
     }
     if (_holdTapActivated) {
       _finishHoldTapRelease();
+      return;
+    }
+    if (_holdTapForcedTap) {
+      // Require-prior-idle decided this press taps, however long it was
+      // held: the long-press recognizer may have won the arena by now,
+      // so the tap is emitted here instead of through handleTap.
+      _isPressed = false;
+      _host?.updateVisuals();
+      controller.tapKey(definition);
+      _releaseOnce();
       return;
     }
     if (_isSpacebarTrackpad) {
@@ -689,18 +730,41 @@ class KeyPressSession {
 
   void _onHoldTapTimeout() {
     _holdTapTimer = null;
+    _activateHoldTapNow();
+  }
+
+  /// Activates this press's hold side now, by timer or by interruption.
+  ///
+  /// Returns whether the hold activated.
+  bool _activateHoldTapNow() {
     if (!_isPressed || _suppressNextTap || _pressInvalidated || _keyUpEmitted) {
-      return;
+      return false;
     }
     final action = definition.action;
-    if (action is! HoldTapAction) return;
+    if (action is! HoldTapAction || _holdTapActivated) return false;
 
+    _cancelHoldTapTimer();
     _holdTapActivated = true;
     _suppressNextTap = true;
     _stopRepeat();
     _host?.removePressPopup();
     if (!_isDevicePress) _perform(KeyboardFeedbackType.longPress);
     controller.activateHold(definition, action.hold);
+    return true;
+  }
+
+  /// Activates the hold side because another key was pressed first.
+  ///
+  /// Only [HoldTapFlavor.holdPreferred] keys decide this way; the owner
+  /// calls it before the interrupting press starts, so the new press
+  /// resolves under the held layer or modifier.
+  bool tryActivateHoldTapOnInterrupt() {
+    final action = definition.action;
+    if (action is! HoldTapAction ||
+        action.flavor != HoldTapFlavor.holdPreferred) {
+      return false;
+    }
+    return _activateHoldTapNow();
   }
 
   void _handleTapCancel() {

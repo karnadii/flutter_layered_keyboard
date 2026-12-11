@@ -7,6 +7,21 @@ import '../devices/emulated_key.dart';
 import '../devices/emulated_mouse.dart';
 import '../devices/engines/hat_switch_composer.dart';
 
+/// How a [KeyboardAction.holdTap] key decides between its tap and hold
+/// actions while undecided.
+enum HoldTapFlavor {
+  /// Time only: the hold activates when [HoldTapAction.tappingTerm] expires,
+  /// as firmware's default mode does. A second key pressed inside the term
+  /// is not affected by the undecided key.
+  tapPreferred,
+
+  /// Interruption: pressing another key while the hold-tap is undecided
+  /// activates the hold first, so that press sees the layer or modifier
+  /// held. On a touch keyboard this is what makes a fast two-finger chord
+  /// on a layer-tap or mod-tap key land on the held side.
+  holdPreferred,
+}
+
 /// What a key does.
 ///
 /// The layer, hold-tap and macro actions follow the behaviors of ZMK keyboard
@@ -69,12 +84,19 @@ sealed class KeyboardAction {
   /// (ZMK `&trans`).
   const factory KeyboardAction.transparent() = TransparentAction._;
 
-  /// Dual-function key performing [tap] on short press and [hold] when held
-  /// past [tappingTerm] (or the controller's default tapping term).
+  /// Dual-function key performing [tap] on short press and [hold] when held.
+  ///
+  /// The decision waits out [tappingTerm] (or the controller's default), or
+  /// less when [flavor] is [HoldTapFlavor.holdPreferred] and another key is
+  /// pressed first. When [requirePriorIdle] is set and another key was
+  /// pressed more recently than that, the key always taps: fast rolling
+  /// typing past a dual-function key cannot strand a layer or modifier.
   const factory KeyboardAction.holdTap({
     required KeyboardAction tap,
     required KeyboardAction hold,
     Duration? tappingTerm,
+    HoldTapFlavor? flavor,
+    Duration? requirePriorIdle,
   }) = HoldTapAction._;
 
   /// Runs [tapAction] when tapped and shows [layerName] while held (`&lt`).
@@ -82,14 +104,30 @@ sealed class KeyboardAction {
     String layerName,
     KeyboardAction tapAction, {
     Duration? tappingTerm,
-  }) => HoldTapAction._layerTap(layerName, tapAction, tappingTerm: tappingTerm);
+    HoldTapFlavor? flavor,
+    Duration? requirePriorIdle,
+  }) => HoldTapAction._layerTap(
+    layerName,
+    tapAction,
+    tappingTerm: tappingTerm,
+    flavor: flavor,
+    requirePriorIdle: requirePriorIdle,
+  );
 
   /// Runs [tapAction] when tapped and holds [modifier] while held (`&mt`).
   factory KeyboardAction.modTap(
     ModifierType modifier,
     KeyboardAction tapAction, {
     Duration? tappingTerm,
-  }) => HoldTapAction._modTap(modifier, tapAction, tappingTerm: tappingTerm);
+    HoldTapFlavor? flavor,
+    Duration? requirePriorIdle,
+  }) => HoldTapAction._modTap(
+    modifier,
+    tapAction,
+    tappingTerm: tappingTerm,
+    flavor: flavor,
+    requirePriorIdle: requirePriorIdle,
+  );
 
   /// Does nothing (ZMK `&none`).
   const factory KeyboardAction.noop() = NoopAction._;
@@ -120,6 +158,17 @@ sealed class KeyboardAction {
 
   /// A modifier key (Ctrl, Alt, Meta, Shift).
   const factory KeyboardAction.modifier(ModifierType type) = ModifierAction._;
+
+  /// A one-shot modifier (QMK `OSM`): held, it acts as the modifier;
+  /// tapped, it arms the modifier for the next content key and then
+  /// lets go. [timeout] disarms an unused arm; tapping
+  /// [tapToggleCount] times in quick succession latches it until tapped
+  /// again. One-handed chords and switch access want exactly this.
+  const factory KeyboardAction.oneShotModifier(
+    ModifierType type, {
+    Duration? timeout,
+    int? tapToggleCount,
+  }) = OneShotModifierAction._;
 
   /// A user-defined custom action identified by [id].
   ///
@@ -178,6 +227,14 @@ sealed class KeyboardAction {
   /// cursor between them.
   const factory KeyboardAction.macroSequence(List<KeyboardAction> actions) =
       MacroSequenceAction._;
+
+  /// Waits [duration] between macro steps.
+  ///
+  /// On the text path a delay does nothing: text edits are one batch, and
+  /// waiting would only add latency. On the emulated-device path it paces
+  /// the steps, so a sequence can give the host a moment to settle between
+  /// a chord and the key that follows it.
+  const factory KeyboardAction.delay(Duration duration) = DelayAction._;
 
   /// Presses a physical key while the action is held.
   ///
@@ -244,6 +301,13 @@ sealed class KeyboardAction {
       ModifierType.meta => 'Meta',
       ModifierType.shift => 'Shift',
     },
+    OneShotModifierAction(:final type) => switch (type) {
+      ModifierType.ctrl => 'Ctrl',
+      ModifierType.alt => 'Alt',
+      ModifierType.meta => 'Meta',
+      ModifierType.shift => 'Shift',
+    },
+    DelayAction() => '',
     LayerToAction(:final layerName) => layerName,
     LayerMomentaryAction(:final layerName) => layerName,
     LayerToggleAction(:final layerName) => layerName,
@@ -303,6 +367,13 @@ sealed class KeyboardAction {
       ModifierType.meta => 'Meta',
       ModifierType.shift => 'Shift',
     },
+    OneShotModifierAction(:final type) => switch (type) {
+      ModifierType.ctrl => 'One-shot Control',
+      ModifierType.alt => 'One-shot Alt',
+      ModifierType.meta => 'One-shot Meta',
+      ModifierType.shift => 'One-shot Shift',
+    },
+    DelayAction() => 'Wait',
     LayerToAction(:final layerName) => 'Switch to $layerName layer',
     LayerMomentaryAction(:final layerName) => 'Hold $layerName layer',
     LayerToggleAction(:final layerName) => 'Toggle $layerName layer',
@@ -533,13 +604,27 @@ final class HoldTapAction extends KeyboardAction {
     required this.tap,
     required this.hold,
     this.tappingTerm,
-  });
+    HoldTapFlavor? flavor,
+    this.requirePriorIdle,
+  }) : flavor = flavor ?? HoldTapFlavor.tapPreferred;
 
-  HoldTapAction._layerTap(String layerName, this.tap, {this.tappingTerm})
-    : hold = LayerMomentaryAction._(layerName);
+  HoldTapAction._layerTap(
+    String layerName,
+    this.tap, {
+    this.tappingTerm,
+    HoldTapFlavor? flavor,
+    this.requirePriorIdle,
+  }) : hold = LayerMomentaryAction._(layerName),
+       flavor = flavor ?? HoldTapFlavor.tapPreferred;
 
-  HoldTapAction._modTap(ModifierType modifier, this.tap, {this.tappingTerm})
-    : hold = ModifierAction._(modifier);
+  HoldTapAction._modTap(
+    ModifierType modifier,
+    this.tap, {
+    this.tappingTerm,
+    HoldTapFlavor? flavor,
+    this.requirePriorIdle,
+  }) : hold = ModifierAction._(modifier),
+       flavor = flavor ?? HoldTapFlavor.tapPreferred;
 
   /// Action dispatched when the key is released before [tappingTerm].
   final KeyboardAction tap;
@@ -550,16 +635,27 @@ final class HoldTapAction extends KeyboardAction {
   /// Optional per-key override for the controller's tapping term.
   final Duration? tappingTerm;
 
+  /// How an interruption by another key decides the press.
+  final HoldTapFlavor flavor;
+
+  /// When set, the key taps instead of holding if another key was pressed
+  /// less than this long before it (no earlier press counts as idle): a
+  /// guard against fast rolling typing.
+  final Duration? requirePriorIdle;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is HoldTapAction &&
           other.tap == tap &&
           other.hold == hold &&
-          other.tappingTerm == tappingTerm;
+          other.tappingTerm == tappingTerm &&
+          other.flavor == flavor &&
+          other.requirePriorIdle == requirePriorIdle;
 
   @override
-  int get hashCode => Object.hash(tap, hold, tappingTerm);
+  int get hashCode =>
+      Object.hash(tap, hold, tappingTerm, flavor, requirePriorIdle);
 }
 
 /// Does nothing.
@@ -638,6 +734,56 @@ final class ModifierAction extends KeyboardAction {
 
   @override
   int get hashCode => type.hashCode;
+}
+
+/// A one-shot modifier: see [KeyboardAction.oneShotModifier].
+@immutable
+final class OneShotModifierAction extends KeyboardAction {
+  const OneShotModifierAction._(
+    this.type, {
+    Duration? timeout,
+    int? tapToggleCount,
+  }) : timeout = timeout ?? const Duration(seconds: 5),
+       tapToggleCount = tapToggleCount ?? 5,
+       assert((tapToggleCount ?? 5) > 0, 'tapToggleCount must be positive');
+
+  /// The modifier type.
+  final ModifierType type;
+
+  /// How long an unused arm survives before it disarms itself.
+  final Duration timeout;
+
+  /// Rapid taps of this key that latch the modifier instead of arming it
+  /// for one use. Tapping again while latched turns it off.
+  final int tapToggleCount;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OneShotModifierAction &&
+          other.type == type &&
+          other.timeout == timeout &&
+          other.tapToggleCount == tapToggleCount;
+
+  @override
+  int get hashCode => Object.hash(type, timeout, tapToggleCount);
+}
+
+/// A wait between macro steps: see [KeyboardAction.delay].
+@immutable
+final class DelayAction extends KeyboardAction {
+  const DelayAction._(this.duration);
+
+  /// How long the wait is.
+  final Duration duration;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DelayAction && other.duration == duration;
+
+  @override
+  int get hashCode => duration.hashCode;
 }
 
 /// A user-defined custom action identified by [id].

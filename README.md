@@ -361,6 +361,18 @@ key one. A rows-built layer names its slots by position, so a transparent key
 without an id falls through to the same position. A transparent key that finds
 nothing becomes a no-op.
 
+Hold-tap keys decide on time alone by default
+(`HoldTapFlavor.tapPreferred`): a second finger inside the tapping term still
+taps the base layer. With `flavor: HoldTapFlavor.holdPreferred` that second
+press settles the hold-tap first — the layer or modifier applies, and the new
+press re-resolves by slot — which is what makes a fast two-finger layer-tap
+chord land. `requirePriorIdle` goes the other way: a dual-function key pressed
+right after another key always taps, so rolling typing cannot strand a layer.
+`KeyboardAction.oneShotModifier` arms a modifier on tap for the next content
+key (held, it is a plain modifier; tapped repeatedly it latches), and
+`KeyboardAction.delay` paces macro steps on the emulated-device path, where
+text macros stay one atomic edit.
+
 ## Writing a keymap
 
 ```dart

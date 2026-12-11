@@ -666,6 +666,28 @@ void main() {
       expect(keyEdges(), ['down 4', 'up 4', 'down 4', 'up 4']);
     });
 
+    test('a delay step waits between steps', () {
+      final binding = const KeyBinding(
+        action: KeyboardAction.macroSequence([
+          KeyboardAction.key(PhysicalKeyboardKey.keyA),
+          KeyboardAction.delay(Duration(milliseconds: 100)),
+          KeyboardAction.key(PhysicalKeyboardKey.keyB),
+        ]),
+      );
+      final controller = controllerFor(binding);
+
+      controller.pressKey(binding);
+      expect(keyEdges(), ['down 4']);
+      scheduler.advance(const Duration(milliseconds: 10));
+      expect(keyEdges(), ['down 4', 'up 4']);
+      scheduler.advance(const Duration(milliseconds: 99));
+      expect(keyEdges(), ['down 4', 'up 4'], reason: 'still waiting');
+      scheduler.advance(const Duration(milliseconds: 1));
+      expect(keyEdges(), ['down 4', 'up 4', 'down 5']);
+      scheduler.advance(const Duration(milliseconds: 10));
+      expect(keyEdges(), ['down 4', 'up 4', 'down 5', 'up 5']);
+    });
+
     test('a chord presses in order and releases in reverse', () {
       final binding = const KeyBinding(
         action: KeyboardAction.keyChord([
