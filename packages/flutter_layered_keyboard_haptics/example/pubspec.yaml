@@ -1,5 +1,6 @@
 name: flutter_layered_keyboard_haptics_example
 description: Demonstrates KeyboardVibrationFeedback and its modes.
+resolution: workspace
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -11,8 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_layered_keyboard: ^0.5.0-dev.1
-  flutter_layered_keyboard_haptics:
-    path: ../
+  flutter_layered_keyboard_haptics: ^0.1.0-dev.1
   material_ui: ^1.11.1
 
 dev_dependencies:

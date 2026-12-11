@@ -10,13 +10,14 @@ archives via `.pubignore`.
 - Flutter `>=3.47.0`
 - Runtime dependencies are `flutter`, `collection` and
   `material_symbols_icons` only.
-  `test/dependency_boundary_test.dart` enforces this: no `material`,
-  `cupertino`, `material_ui` or plugins in `lib/`. Tests and the example may use
+  `packages/flutter_layered_keyboard/test/dependency_boundary_test.dart` enforces this: no `material`,
+  `cupertino`, `material_ui` or plugins in `packages/flutter_layered_keyboard/lib/`. Tests and the example may use
   `material_ui`.
 
 ## Verification Commands
 
 ```bash
+cd packages/flutter_layered_keyboard
 flutter pub get
 dart format --output=none --set-exit-if-changed .
 flutter analyze --fatal-infos
@@ -24,73 +25,78 @@ flutter test
 dart doc --dry-run
 dart pub publish --dry-run
 
-cd example
+cd ../../example
 flutter pub get
 flutter analyze --fatal-infos
 flutter test
 flutter build web --release
+
+cd ../packages/flutter_layered_keyboard_haptics
+flutter pub get
+flutter analyze --fatal-infos
+flutter test
 ```
 
-Golden images live in `test/goldens/`. After an intended visual change, run
-`flutter test --update-goldens test/widgets/layered_keyboard_golden_test.dart`
+Golden images live in `packages/flutter_layered_keyboard/test/goldens/`. After an intended visual change, run
+`flutter test --update-goldens test/widgets/layered_keyboard_golden_test.dart` from the core package directory
 and look at the new images before committing them.
 
 ## Architecture
 
-- `lib/flutter_layered_keyboard.dart`: the only public library. Anything it does
+- `packages/flutter_layered_keyboard/lib/flutter_layered_keyboard.dart`: the only public library. Anything it does
   not export is private to the package.
-- `lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
+- `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
   `KeyBinding`, `KeyId`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
   `ConditionalLayer`), the sensors (`KeyboardSensor`) with what layers make them
   do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`.
-- `lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
+- `packages/flutter_layered_keyboard/lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events) and `TextInputHandler` (events to text).
-- `lib/src/composer/`: `InputComposer`, the pipeline from key events to a
+- `packages/flutter_layered_keyboard/lib/src/composer/`: `InputComposer`, the pipeline from key events to a
   `TextTarget`: macro expansion, the multi-tap stage (`MultiTapStage`), the
   word stage (`WordComposer`), the double-space period and the
   auto-capitalization hint.
-- `lib/src/devices/`: the emulated input devices (`EmulatedDevices`, its
+- `packages/flutter_layered_keyboard/lib/src/devices/`: the emulated input devices (`EmulatedDevices`, its
   `EmulatedInputSource`s, and the keyboard, mouse, gamepad and touchpad
   models), their events, `ConsumerKeys` and `SystemKeys` with the label
   table, the clock and scheduler with the test fake, and the pure engines in
   `engines/`.
-- `lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
+- `packages/flutter_layered_keyboard/lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
-  layout, scope, toolbar, footer and modifier bar. `keyboard_bar.dart` has the sizes and
+  layout, scope, toolbar and footer. `keyboard_bar.dart` has the sizes and
   the button that the toolbar, suggestion strip and panel headers share.
-- `lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
+- `packages/flutter_layered_keyboard/lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
   `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver,
   rows-to-layout conversion and the geometry cache.
-- `lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
+- `packages/flutter_layered_keyboard/lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target, turns key
   events into edits on the focused client, and handles back.
-- `lib/src/popup/`: the press preview, the alternates popup, their geometry, the
+- `packages/flutter_layered_keyboard/lib/src/popup/`: the press preview, the alternates popup, their geometry, the
   overlay manager and `LayeredKeyboardHost`.
-- `lib/src/gestures/`: the key press owner and session, which bind pointers to
+- `packages/flutter_layered_keyboard/lib/src/gestures/`: the key press owner and session, which bind pointers to
   keys across layer and layout changes, key repeat, spacebar trackpad and
   Backspace swipe state, free of widgets and side effects. `sensor_engines/`
   has the behaviour of each sensor (`SensorEngine`) and their host, which the
   controller owns.
-- `lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
+- `packages/flutter_layered_keyboard/lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
 - `packages/flutter_layered_keyboard_haptics/`: the haptics companion
   plugin. `KeyboardVibrationFeedback` and `VibrationCapabilities`, with
-  Kotlin and Swift behind one method channel. Published separately; the
-  root `.pubignore` keeps it out of this package.
-- `lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
+  Kotlin and Swift behind one method channel. Published separately
+  under its own tag (`flutter_layered_keyboard_haptics-v...`).
+- `packages/flutter_layered_keyboard/lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
   `SystemSoundFeedback` and `KeyboardFeedbackSettings`.
-- `lib/src/clipboard/`: `ClipboardPanelController` and `ClipboardEntry`, the
+- `packages/flutter_layered_keyboard/lib/src/clipboard/`: `ClipboardPanelController` and `ClipboardEntry`, the
   clipboard panel that shows them, and the internal system-clipboard reads
   and writes that cut, copy and paste share.
-- `lib/src/text_editing/`: `TextEditingPanel`, the panel of cursor keys,
+- `packages/flutter_layered_keyboard/lib/src/text_editing/`: `TextEditingPanel`, the panel of cursor keys,
   selection, select all, copy, paste and delete-word.
-- `lib/src/menu/`: `MenuPanel`, the list of panels the keyboard can open
+- `packages/flutter_layered_keyboard/lib/src/menu/`: `MenuPanel`, the list of panels the keyboard can open
   and actions it can do, some of them placeholders until they exist.
-- `lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
+- `packages/flutter_layered_keyboard/lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
   the stores a host implements to keep small lists between runs, and the
   `@internal` `StoredListSync` that loads one list once and saves it after
   every change, one write at a time.
-- `lib/src/keymaps/`: built-in keymaps.
-- `lib/src/icons/`: `KeyboardIcons`, glyphs of Material Symbols in the
+- `packages/flutter_layered_keyboard/lib/src/keymaps/`: built-in keymaps.
+- `packages/flutter_layered_keyboard/lib/src/icons/`: `KeyboardIcons`, glyphs of Material Symbols in the
   rounded style, from `material_symbols_icons` (the main library also
   re-exports its `Symbols` class for the outlined/sharp styles and the
   fill/weight axes).
@@ -147,7 +153,7 @@ and look at the new images before committing them.
 ## Tests
 
 Name test files and groups after the behavior they cover. Keymap and pumping
-helpers are in `test/widgets/keyboard_harness.dart`.
+helpers are in `packages/flutter_layered_keyboard/test/widgets/keyboard_harness.dart`.
 
 ## Commit Rules
 

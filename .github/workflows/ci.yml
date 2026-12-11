@@ -18,6 +18,9 @@ jobs:
   package:
     name: Package checks
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter_layered_keyboard
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2

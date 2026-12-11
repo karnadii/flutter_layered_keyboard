@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
       - name: Verify tag matches pubspec version
         run: |
-          version=$(sed -nE 's/^version:[[:space:]]*([^[:space:]#]+).*/\1/p' pubspec.yaml | head -n1)
+          version=$(sed -nE 's/^version:[[:space:]]*([^[:space:]#]+).*/\1/p' packages/flutter_layered_keyboard/pubspec.yaml | head -n1)
           expected="v${version}"
           if [ "${GITHUB_REF_NAME}" != "${expected}" ]; then
             echo "Tag ${GITHUB_REF_NAME} does not match pubspec.yaml version (${expected})." >&2
@@ -32,11 +32,17 @@ jobs:
           flutter-version: 3.50.2
           cache: true
       - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard
       - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard
       - run: flutter analyze --fatal-infos lib test
+        working-directory: packages/flutter_layered_keyboard
       - run: flutter test
+        working-directory: packages/flutter_layered_keyboard
       - run: dart doc --dry-run
+        working-directory: packages/flutter_layered_keyboard
       - run: dart pub publish --dry-run
+        working-directory: packages/flutter_layered_keyboard
 
   publish:
     name: Publish to pub.dev
@@ -46,3 +52,5 @@ jobs:
       contents: read
       id-token: write
     uses: dart-lang/setup-dart/.github/workflows/publish.yml@v1
+    with:
+      working-directory: packages/flutter_layered_keyboard
