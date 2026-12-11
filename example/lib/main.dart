@@ -11,6 +11,7 @@ import 'host_typing_example.dart';
 import 'in_memory_suggestion_provider.dart';
 import 'keypad_example.dart';
 import 'knobs_example.dart';
+import 'layers_example.dart';
 import 'letters_keymap.dart';
 import 'math_example.dart';
 import 'pointing_stick_example.dart';
@@ -119,7 +120,7 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
     _ShowcasePage(
       label: 'Layers',
       icon: Icons.layers_outlined,
-      builder: (_) => const _LayersTab(),
+      builder: (_) => const LayersExampleView(),
     ),
     _ShowcasePage(
       label: 'Phone keypad',
@@ -824,140 +825,6 @@ class _TypingTabState extends State<_TypingTab> {
               ),
             ),
           ),
-      ],
-    );
-  }
-}
-
-class _LayersTab extends StatefulWidget {
-  const _LayersTab();
-
-  @override
-  State<_LayersTab> createState() => _LayersTabState();
-}
-
-class _LayersTabState extends State<_LayersTab> {
-  final TextEditingController _codeController = TextEditingController(
-    text: 'void main() {\n  \n}',
-  );
-  final TextInputHandler _handler = TextInputHandler(
-    useSpacesForTab: true,
-    tabSize: 2,
-  );
-  late final LayeredKeyboardController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _codeController.selection = const TextSelection.collapsed(offset: 16);
-    _controller = LayeredKeyboardController(
-      keymap: ProgrammerKeymap.defaultKeymap,
-      onKeyEvent: (event) =>
-          _handler.applyEventToController(_codeController, event),
-    );
-  }
-
-  @override
-  void dispose() {
-    _handler.dispose();
-    _controller.dispose();
-    _codeController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final theme = KeyboardTheme.fromSeed(
-      seedColor: colorScheme.primary,
-      brightness: colorScheme.brightness,
-    );
-
-    return Column(
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                TextField(
-                  controller: _codeController,
-                  autofocus: true,
-                  onTapOutside: (_) {},
-                  keyboardType: TextInputType.none,
-                  showCursor: true,
-                  minLines: 4,
-                  maxLines: 6,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
-                  decoration: InputDecoration(
-                    labelText: 'Code (ProgrammerKeymap)',
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                ListenableBuilder(
-                  listenable: _controller,
-                  builder: (context, _) {
-                    final stack = _controller.activeLayerNames;
-                    return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  'Active layers, bottom to top',
-                                  style: Theme.of(context).textTheme.titleSmall,
-                                ),
-                                TextButton(
-                                  onPressed: _controller.resetLayers,
-                                  child: const Text('Reset'),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                for (var i = 0; i < stack.length; i++)
-                                  Chip(
-                                    label: Text(
-                                      i == stack.length - 1
-                                          ? '${stack[i]} (top)'
-                                          : stack[i],
-                                    ),
-                                  ),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            const Text(
-                              'Tap 123 to toggle "lower" and SYM for one key of '
-                              '"raise", or hold Space for "raise". With both on, '
-                              'the conditional layer "adjust" appears.',
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
-        LayeredKeyboard(
-          controller: _controller,
-          theme: theme,
-          spacebarLabel: 'HOLD FOR NAV',
-          modifierBar: const ModifierIndicatorBar(showActiveLayers: true),
-        ),
       ],
     );
   }

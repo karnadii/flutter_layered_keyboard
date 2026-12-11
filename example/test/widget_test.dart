@@ -28,8 +28,8 @@ void main() {
 
     await tester.tap(find.text('Layers'));
     await tester.pumpAndSettle();
-    expect(find.text('Code (ProgrammerKeymap)'), findsOneWidget);
-    expect(find.text('base (top)'), findsOneWidget);
+    expect(find.text('Layers, stacked'), findsOneWidget);
+    expect(find.text('Try it in steps'), findsOneWidget);
 
     await tester.tap(find.text('Math'));
     await tester.pumpAndSettle();
