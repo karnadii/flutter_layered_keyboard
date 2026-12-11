@@ -65,12 +65,6 @@ class _MathExampleViewState extends State<MathExampleView> {
     final keymap = withMathLabels(
       MathKeymap.withTonalStyles(
         numpadTheme: _theme.copyWith(keyColor: const Color(0xFF383D44)),
-        accentTheme: _theme.copyWith(
-          actionKeyColor: const Color(0xFF2563EB),
-          actionKeyPressedColor: const Color(0xFF1D4ED8),
-          actionIconColor: Colors.white,
-          textColor: Colors.white,
-        ),
       ),
     );
     _controller = LayeredKeyboardController(
