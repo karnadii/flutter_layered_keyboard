@@ -39,9 +39,9 @@ LayeredKeyboardInput(
 );
 ```
 
-Or give it to a `LayeredKeyboard` you drive yourself. Either way it sits
-beside the core feedback, not instead of it: keep the system's click with
-`KeyboardFeedback.all` as usual.
+Or give it to a `LayeredKeyboard` you drive yourself. It replaces the
+feedback it is passed as; combine it with the core's click with
+`KeyboardFeedback.all` if you want both.
 
 ## Modes
 

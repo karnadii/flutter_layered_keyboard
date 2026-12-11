@@ -131,6 +131,7 @@ class KeyboardVibrationFeedback implements KeyboardFeedback {
     ShiftAction() ||
     CapsLockAction() ||
     ModifierAction() ||
+    OneShotModifierAction() ||
     LayerToAction() ||
     LayerMomentaryAction() ||
     LayerToggleAction() ||
