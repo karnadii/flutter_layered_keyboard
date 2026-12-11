@@ -81,6 +81,14 @@ repository.
   families. The built-in panels' and toolbar's chrome icons resolve
   through it too, and popup, suggestion and bar text inherit the
   key font family when their own styles set none.
+- Breaking: `CalculatorKeymap`, `NavigationKeymap`,
+  `ProgrammerKeymap` and `KeypadTextKeymap` are removed. They were
+  special-purpose layouts the resolver never chose — calculator and
+  navigation only ever appeared as doc and test fixtures — while
+  cursor keys already live in the text-editing panel and
+  calculator-style fields in the numeric and digit pads. The
+  programmer and keypad keymaps now live in the example app, with
+  the demos that use them.
 - Arabic's letter rows now follow the standard layout (as in AOSP,
   FlorisBoard and WMKeyboard): the home row ends on `ط` (it was
   missing), the top row no longer carries `د`, and the bottom row runs

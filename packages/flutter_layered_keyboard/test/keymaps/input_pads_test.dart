@@ -18,8 +18,6 @@ void main() {
     'numeric': NumericKeymap.defaultKeymap,
     'decimal': NumericKeymap.decimalKeymap,
     'signed': NumericKeymap.signedKeymap,
-    'calculator': CalculatorKeymap.defaultKeymap,
-    'navigation': NavigationKeymap.defaultKeymap,
   };
 
   for (final MapEntry(key: name, value: keymap) in pads.entries) {
@@ -143,10 +141,10 @@ void main() {
       );
     });
 
-    test('digit pad and calculator keys are squared too', () {
+    test('digit pad and date/time keys are squared too', () {
       for (final keymap in [
         DigitPadKeymap.defaultKeymap,
-        CalculatorKeymap.defaultKeymap,
+        DateTimeKeymap.defaultKeymap,
       ]) {
         for (final slot in slotsOf(keymap)) {
           expect(

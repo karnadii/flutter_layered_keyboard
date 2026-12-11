@@ -253,7 +253,7 @@ void main() {
     test('navigation keys emit events without character', () {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: NavigationKeymap.defaultKeymap,
+        keymap: UsEnKeymap.defaultKeymap,
         onKeyEvent: events.add,
       );
 
@@ -632,16 +632,6 @@ void main() {
 
     test('NumericKeymap has default layer', () {
       final keymap = NumericKeymap.defaultKeymap;
-      expect(keymap.defaultLayer.bindings.isNotEmpty, isTrue);
-    });
-
-    test('CalculatorKeymap has default layer', () {
-      final keymap = CalculatorKeymap.defaultKeymap;
-      expect(keymap.defaultLayer.bindings.isNotEmpty, isTrue);
-    });
-
-    test('NavigationKeymap has default layer', () {
-      final keymap = NavigationKeymap.defaultKeymap;
       expect(keymap.defaultLayer.bindings.isNotEmpty, isTrue);
     });
   });

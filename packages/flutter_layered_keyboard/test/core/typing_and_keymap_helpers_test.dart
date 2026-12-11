@@ -158,25 +158,5 @@ void main() {
       expect(dark.keyShadowStyle, KeyShadowStyle.none);
       expect(light.keyShadowStyle, KeyShadowStyle.keycapLip);
     });
-
-    test('ProgrammerKeymap rows balance flex across every layer', () {
-      final keymap = ProgrammerKeymap.defaultKeymap;
-      for (final layerEntry in keymap.layers.entries) {
-        final root =
-            keymap.layoutFor(layerEntry.value.layoutId)!.root as ColumnNode;
-        for (var i = 0; i < root.children.length; i++) {
-          final row = (root.children[i].node as RowNode).children;
-          final sum = row.fold<double>(
-            0.0,
-            (total, child) => total + (child.flex ?? 0),
-          );
-          expect(
-            sum,
-            closeTo(10.0, 0.01),
-            reason: '${layerEntry.key} row $i flex must sum to 10.0',
-          );
-        }
-      }
-    });
   });
 }

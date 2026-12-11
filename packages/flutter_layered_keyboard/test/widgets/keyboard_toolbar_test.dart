@@ -132,19 +132,19 @@ void main() {
         tabs: [
           KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
           KeyboardToolbarTab.keymap(
-            CalculatorKeymap.defaultKeymap,
+            DigitPadKeymap.defaultKeymap,
             icon: KeyboardIcons.calculator,
-            semanticLabel: 'Calculator',
+            semanticLabel: 'Digits',
           ),
         ],
       ),
     );
     final height = keyboardHeight(tester);
 
-    await press(tester, 'Calculator');
+    await press(tester, 'Digits');
 
-    expect(keyboard.keymap, CalculatorKeymap.defaultKeymap);
-    expect(isSelected(tester, 'Calculator'), isTrue);
+    expect(keyboard.keymap, DigitPadKeymap.defaultKeymap);
+    expect(isSelected(tester, 'Digits'), isTrue);
     expect(keyboardHeight(tester), height);
     expect(tester.takeException(), isNull);
   });

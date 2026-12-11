@@ -1067,7 +1067,7 @@ class _InputScope extends InheritedWidget {
 ///
 /// ```dart
 /// LayeredKeyboardInputOptions(
-///   keymap: CalculatorKeymap.defaultKeymap,
+///   keymap: DigitPadKeymap.defaultKeymap,
 ///   child: const TextField(),
 /// )
 /// ```

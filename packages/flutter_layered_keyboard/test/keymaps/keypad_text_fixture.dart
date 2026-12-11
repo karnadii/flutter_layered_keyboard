@@ -1,8 +1,7 @@
-import '../models/key_alternate.dart';
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
-import '../models/keyboard_layer.dart';
+// Fixture copy of the example keypad keymap (moved out of the
+// package with the other special-purpose keymaps), kept here so
+// the multi-tap and golden tests exercise the same layout.
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// A 12-key phone keypad that types words by multi-tap.
 ///

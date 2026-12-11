@@ -241,7 +241,7 @@ The options nearest to a field apply to it.
 ```dart
 // Another layout.
 LayeredKeyboardInputOptions(
-  keymap: ProgrammerKeymap.defaultKeymap,
+  keymap: UsEnKeymap.withNumberRow(),
   child: const TextField(),
 );
 
@@ -315,7 +315,7 @@ editor, place a `LayeredKeyboard` where you want it and handle its events.
 
 ```dart
 final keyboard = LayeredKeyboardController(
-  keymap: CalculatorKeymap.defaultKeymap,
+  keymap: DigitPadKeymap.defaultKeymap,
   onKeyEvent: (event) => handler.applyEventToController(display, event),
 );
 
@@ -963,9 +963,9 @@ LayeredKeyboard(
       tabs: [
         KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
         KeyboardToolbarTab.keymap(
-          CalculatorKeymap.defaultKeymap,
+          DigitPadKeymap.defaultKeymap,
           icon: KeyboardIcons.calculator,
-          semanticLabel: 'Calculator',
+          semanticLabel: 'Digits',
         ),
       ],
       items: [

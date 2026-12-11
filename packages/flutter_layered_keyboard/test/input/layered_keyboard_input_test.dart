@@ -332,13 +332,13 @@ void main() {
       await tester.pumpWidget(
         inputApp(
           body: LayeredKeyboardInputOptions(
-            keymap: CalculatorKeymap.defaultKeymap,
+            keymap: DigitPadKeymap.defaultKeymap,
             child: const TextField(),
           ),
         ),
       );
       await focusField(tester);
-      expect(shownKeymap(tester), CalculatorKeymap.defaultKeymap);
+      expect(shownKeymap(tester), DigitPadKeymap.defaultKeymap);
     });
 
     testWidgets('a password has no press previews', (tester) async {

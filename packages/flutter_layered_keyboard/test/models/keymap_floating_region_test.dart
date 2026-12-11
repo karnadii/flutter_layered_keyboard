@@ -71,12 +71,12 @@ void main() {
       expect(symbols.validate, returnsNormally);
       expect(symbols.layers['symbols']!.sensorBindings, _bound);
 
-      final programmer = ProgrammerKeymap.defaultKeymap.withFloatingRegion(
+      final english = UsEnKeymap.defaultKeymap.withFloatingRegion(
         _between(['g', 'h']),
         _stick,
         binding: const DirectionBinding.arrows(),
       );
-      expect(programmer.validate, returnsNormally);
+      expect(english.validate, returnsNormally);
     });
 
     test('works on a layout tree, in every layer that shows it', () {

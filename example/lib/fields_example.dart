@@ -4,6 +4,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'letters_keymap.dart';
+import 'programmer_keymap.dart';
 
 /// When the app-wide keyboard is in use.
 ///

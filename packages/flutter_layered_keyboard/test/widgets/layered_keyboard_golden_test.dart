@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../keymaps/keypad_text_fixture.dart';
+
 /// Allows minor cross-platform font anti-aliasing differences (e.g. macOS vs
 /// Linux Skia) while still failing on real visual or layout regressions.
 class _TolerantGoldenComparator extends LocalFileComparator {

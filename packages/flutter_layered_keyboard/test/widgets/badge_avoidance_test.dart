@@ -210,7 +210,7 @@ void main() {
       for (final keymap in [
         UsEnKeymap.defaultKeymap,
         NumericKeymap.defaultKeymap,
-        ProgrammerKeymap.defaultKeymap,
+        PasswordKeymap.defaultKeymap,
       ]) {
         final controller = LayeredKeyboardController(keymap: keymap);
         addTearDown(controller.dispose);

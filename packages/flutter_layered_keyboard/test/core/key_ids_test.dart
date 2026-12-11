@@ -13,9 +13,6 @@ final _builtInKeymaps = <KeyboardKeymap>[
   NumericKeymap.defaultKeymap,
   NumericKeymap.decimalKeymap,
   NumericKeymap.signedKeymap,
-  CalculatorKeymap.defaultKeymap,
-  ProgrammerKeymap.defaultKeymap,
-  NavigationKeymap.defaultKeymap,
 ];
 
 KeyboardKeymap _keymap() => KeyboardKeymap(

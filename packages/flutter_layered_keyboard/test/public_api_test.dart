@@ -136,9 +136,6 @@ void main() {
       NumericKeymap.decimalKeymap,
       NumericKeymap.signedKeymap,
       NumericKeymap.defaultKeymap,
-      CalculatorKeymap.defaultKeymap,
-      NavigationKeymap.defaultKeymap,
-      ProgrammerKeymap.defaultKeymap,
     ]) {
       expect(keymap.layers, contains(keymap.defaultLayerName));
     }

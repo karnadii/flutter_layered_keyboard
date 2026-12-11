@@ -1,6 +1,7 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'keypad_text_keymap.dart';
 import 'thinkpad_theme.dart';
 
 /// A Nokia-style phone keypad, as it would look with a touch screen.

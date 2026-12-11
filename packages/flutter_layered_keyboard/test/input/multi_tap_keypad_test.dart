@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../devices/device_harness.dart';
+import '../keymaps/keypad_text_fixture.dart';
 import 'input_harness.dart';
 import 'word_composer.dart';
 

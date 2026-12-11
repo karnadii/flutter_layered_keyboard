@@ -96,7 +96,7 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: ProgrammerKeymap.defaultKeymap,
+        keymap: UsEnKeymap.defaultKeymap,
       );
       addTearDown(controller.dispose);
 
@@ -123,11 +123,11 @@ void main() {
       expect(find.byKey(const Key('custom-toolbar')), findsOneWidget);
       expect(find.text('Accessory Bar'), findsOneWidget);
       expect(find.text('Dart ZMK'), findsOneWidget);
-      // showKeyHints: false hides the 'NAV' corner badge on the spacebar.
-      expect(find.text('NAV'), findsNothing);
+      // showKeyHints: false hides the '@' corner hint on the a key.
+      expect(find.text('@'), findsNothing);
 
-      // Toggling the 'lower' layer replaces the letter rows.
-      controller.toggleLayer(ProgrammerKeymap.lowerLayerName);
+      // Toggling the symbols layer replaces the letter rows.
+      controller.toggleLayer('symbols');
       await tester.pumpAndSettle();
       expect(find.text('q'), findsNothing);
     });
