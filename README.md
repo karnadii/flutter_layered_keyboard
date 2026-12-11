@@ -19,23 +19,38 @@ apps can use.
 
 The input devices, sensors and gestures, from the example app:
 
-|                                                                                              |                                                                               |                                                                               |
-| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| ![Pointing stick between the letters](screenshots/pointing-stick-keyboard.jpg)<br>Pointing stick: push it to move the pointer, hold Fn for numbers and symbols. | ![ThinkPad-style touchpad](screenshots/touchpad_thinkpad.png)<br>The ThinkPad-style touchpad: three trapezoid buttons over a matte pad, driving a real map. | ![Knob and slider scene](screenshots/knob-and-slider.jpg)<br>Knobs, sliders and a rotary encoder lighting a firefly swarm. |
+**Pointing stick** — push it to move the pointer, hold Fn for numbers
+and symbols, with the three mouse buttons under the spacebar:
 
-The typing keyboard with a pointing stick on G H V B and a radial edit
-menu on F G C V — closed, dragged open, and with the stick pushed:
+![Pointing stick between the letters](screenshots/pointing-stick-keyboard.jpg)
 
-|                                                                 |                                                                |                                                               |
-| --------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------- |
-| ![Typing keyboard with stick and edit menu](screenshots/typing-keyboard.jpg) | ![Radial edit menu open](screenshots/typing-keyboard-radial-open.jpg) | ![Pointing stick pushed](screenshots/pointing-stick-open.jpg) |
+**Touchpad** — the ThinkPad-style pad: three trapezoid buttons over a
+matte pad, driving a real map:
 
-The radial menu button on a board of its own, and a gamepad with offset
-sticks — two thumbs at once, sticks, triggers and buttons together:
+![ThinkPad-style touchpad](screenshots/touchpad_thinkpad.png)
 
-|                                                                |                                                            |
-| -------------------------------------------------------------- | ---------------------------------------------------------- |
-| ![Radial menu button](screenshots/radial-menu-keyboard.jpg)  | ![Gamepad with offset sticks](screenshots/gamepad_offset.png) |
+**Knob and slider** — knobs, sliders and a rotary encoder lighting a
+firefly swarm:
+
+![Knob and slider scene](screenshots/knob-and-slider.jpg)
+
+**Typing keyboard** — a pointing stick on G H V B and a radial edit
+menu on F G C V, closed, dragged open, and with the stick pushed:
+
+![Typing keyboard with stick and edit menu](screenshots/typing-keyboard.jpg)
+
+![Radial edit menu open](screenshots/typing-keyboard-radial-open.jpg)
+
+![Pointing stick pushed](screenshots/pointing-stick-open.jpg)
+
+**Radial menu** — the three-dot button between G and V:
+
+![Radial menu button](screenshots/radial-menu-keyboard.jpg)
+
+**Gamepad** — offset sticks: two thumbs at once, sticks, triggers and
+buttons together:
+
+![Gamepad with offset sticks](screenshots/gamepad_offset.png)
 
 ### Built-in themes
 
