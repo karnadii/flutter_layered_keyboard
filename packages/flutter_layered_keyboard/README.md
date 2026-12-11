@@ -79,6 +79,10 @@ users' accounts stays out of the core by design, so the package stays lean:
 its only runtime dependencies are Flutter, `collection` and
 `material_symbols_icons`, and features that would bloat it land in companion
 packages behind the same interfaces (the haptics companion is the first).
+What the package does ship — built-in keymaps, themes, panels and the emoji
+catalog — are defaults behind seams, not commitments: every one sits behind
+a resolver slot, a registry entry, a panels-map registration, or a
+callback, ready to be replaced wholesale by the host's own.
 
 |                        | Package provides                                                                                                                                                                        | Host wires                                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
