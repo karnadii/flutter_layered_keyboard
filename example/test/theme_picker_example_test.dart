@@ -32,17 +32,16 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ThemePanel), findsOneWidget);
 
+    // Two themes per page: Windows Dark is on the last page.
     final row = find.byKey(const ValueKey('theme-option-Windows Dark'));
-    await tester.scrollUntilVisible(
-      row,
-      100,
-      scrollable: find.descendant(
-        of: find.byType(ThemePanel),
-        matching: find.byType(Scrollable),
-      ),
-    );
-    await tester.ensureVisible(row);
-    await tester.pumpAndSettle();
+    var turns = 0;
+    while (row.evaluate().isEmpty && turns < 5) {
+      // A drag of most of a page width turns exactly one page; a fling
+      // can ballistically skip one and never build its cards.
+      await tester.drag(find.byType(PageView), const Offset(-320, 0));
+      await tester.pumpAndSettle();
+      turns++;
+    }
     await tester.tap(row);
     await tester.pumpAndSettle();
 

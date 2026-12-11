@@ -92,6 +92,20 @@ void main() {
         .selected;
   }
 
+  /// Turns the pages forward until the card for [name] is built.
+  Future<void> turnToTheme(WidgetTester tester, String name) async {
+    final row = find.byKey(ValueKey('theme-option-$name'));
+    var turns = 0;
+    while (row.evaluate().isEmpty && turns < 5) {
+      // A drag of most of a page width turns exactly one page; a fling
+      // can ballistically skip one and never build its rows.
+      await tester.drag(find.byType(PageView), const Offset(-320, 0));
+      await tester.pumpAndSettle();
+      turns++;
+    }
+    expect(row, findsOneWidget, reason: name);
+  }
+
   testWidgets('lists the built-in themes, previews them and applies a tap', (
     tester,
   ) async {
@@ -101,12 +115,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ThemePanel), findsOneWidget);
 
+    // Two themes per page, like the menu's items.
+    expect(
+      find.byKey(const ValueKey('theme-page-dot-visual-0')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('theme-page-dot-visual-2')),
+      findsOneWidget,
+    );
+
     for (final option in KeyboardThemeOption.builtIns) {
-      await tester.scrollUntilVisible(
-        find.text(option.name),
-        100,
-        scrollable: find.byType(Scrollable).first,
-      );
+      await turnToTheme(tester, option.name);
       expect(find.text(option.name), findsOneWidget, reason: option.name);
     }
 
@@ -134,8 +154,10 @@ void main() {
     expect(find.byType(ThemePanel), findsOneWidget);
     expect(rowSelected(tester, 'Windows Dark'), isTrue);
 
-    // Back to the top of the list, where the Material rows are built.
-    await tester.drag(find.byType(ListView), const Offset(0, 600));
+    // Back to the first page, where the Material cards are built.
+    await tester.drag(find.byType(PageView), const Offset(320, 0));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(PageView), const Offset(320, 0));
     await tester.pumpAndSettle();
     expect(rowSelected(tester, 'Material Light'), isFalse);
   });
@@ -150,6 +172,8 @@ void main() {
 
     expect(rowSelected(tester, 'Material Light'), isTrue);
     expect(rowSelected(tester, 'Material Dark'), isFalse);
+
+    await turnToTheme(tester, 'iOS Light');
     expect(rowSelected(tester, 'iOS Light'), isFalse);
   });
 

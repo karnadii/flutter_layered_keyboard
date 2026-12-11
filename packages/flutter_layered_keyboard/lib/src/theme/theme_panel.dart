@@ -48,12 +48,14 @@ class KeyboardThemeOption {
 /// A picker of keyboard themes, opened in place of the keys like the
 /// clipboard and emoji panels.
 ///
-/// Each row previews its theme as a strip of keycaps in its own colors.
-/// Tapping a row calls the `onThemeSelected` given to [panels] with that
-/// row's theme and leaves the panel open, so the change can be seen on
-/// the keyboard around the panel; closing the panel returns to the
-/// keyboard. The row whose colors the keyboard currently shows carries
-/// a check.
+/// The keyboard is short, so the themes are paged like the menu's items:
+/// two per page, swiped sideways, with dots under the pages. Each card
+/// previews its theme as keycaps in its own colors beside its name.
+/// Tapping a card calls the `onThemeSelected` given to [panels] with
+/// that card's theme and leaves the panel open, so the change can be
+/// seen on the keyboard around the panel; closing the panel returns to
+/// the keyboard. The card whose colors the keyboard currently shows
+/// carries a check.
 ///
 /// Register it like the other panels, and open it from a key or toolbar
 /// item with `KeyboardAction.openPanel(ThemePanel.defaultPanelId)` —
@@ -85,7 +87,7 @@ class KeyboardThemeOption {
 ///
 /// [options] defaults to the built-in themes; pass your own to offer
 /// themes derived from the app's colors or a seed instead.
-class ThemePanel extends StatelessWidget {
+class ThemePanel extends StatefulWidget {
   /// Creates a theme panel.
   const ThemePanel({
     super.key,
@@ -115,6 +117,9 @@ class ThemePanel extends StatelessWidget {
   /// Default panel id for the theme panel.
   static const String defaultPanelId = 'theme';
 
+  /// How many themes a page shows.
+  static const int themesPerPage = 2;
+
   /// Context provided by `LayeredKeyboard`.
   final KeyboardPanelContext panelContext;
 
@@ -125,10 +130,77 @@ class ThemePanel extends StatelessWidget {
   final List<KeyboardThemeOption> options;
 
   @override
+  State<ThemePanel> createState() => _ThemePanelState();
+}
+
+class _ThemePanelState extends State<ThemePanel> {
+  final PageController _pageController = PageController();
+  int _page = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  /// Turns to page [page], as a tap on its dot does.
+  void _goToPage(int page) {
+    if (page == _page) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pageController.jumpToPage(page);
+    } else {
+      _pageController.animateToPage(
+        page,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final panel = panelContext;
+    final panel = widget.panelContext;
     final theme = panel.theme;
     final scale = panel.scaleFactor;
+    final options = widget.options;
+
+    final pages = <List<KeyboardThemeOption>>[
+      for (var i = 0; i < options.length; i += ThemePanel.themesPerPage)
+        options.sublist(
+          i,
+          i + ThemePanel.themesPerPage > options.length
+              ? options.length
+              : i + ThemePanel.themesPerPage,
+        ),
+    ];
+
+    Widget pageOf(List<KeyboardThemeOption> pageOptions) {
+      return Padding(
+        padding: EdgeInsets.fromLTRB(
+          12.0 * scale,
+          12.0 * scale,
+          12.0 * scale,
+          4.0 * scale,
+        ),
+        child: Column(
+          children: [
+            for (var i = 0; i < pageOptions.length; i++) ...[
+              if (i > 0) SizedBox(height: 10.0 * scale),
+              Expanded(
+                child: _ThemeOptionCard(
+                  key: ValueKey('theme-option-${pageOptions[i].name}'),
+                  option: pageOptions[i],
+                  isSelected: _sameColors(pageOptions[i].theme, theme),
+                  scale: scale,
+                  onSelected: () =>
+                      widget.onThemeSelected(pageOptions[i].theme),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
 
     return ColoredBox(
       color: theme.backgroundColor,
@@ -141,28 +213,49 @@ class ThemePanel extends StatelessWidget {
             title: 'Theme',
           ),
           Expanded(
-            child: ListView.separated(
-              padding: EdgeInsets.fromLTRB(
-                12.0 * scale,
-                12.0 * scale,
-                12.0 * scale,
-                16.0 * scale,
-              ),
-              itemCount: options.length,
-              separatorBuilder: (context, index) =>
-                  SizedBox(height: 10.0 * scale),
-              itemBuilder: (context, index) {
-                final option = options[index];
-                return _ThemeOptionRow(
-                  key: ValueKey('theme-option-${option.name}'),
-                  option: option,
-                  isSelected: _sameColors(option.theme, theme),
-                  scale: scale,
-                  onSelected: () => onThemeSelected(option.theme),
-                );
-              },
+            child: PageView(
+              key: const ValueKey('theme-panel-pages'),
+              controller: _pageController,
+              onPageChanged: (page) => setState(() => _page = page),
+              children: [for (final page in pages) pageOf(page)],
             ),
           ),
+          if (pages.length > 1)
+            Padding(
+              padding: EdgeInsets.only(bottom: 8.0 * scale),
+              child: AnimatedBuilder(
+                animation: _pageController,
+                builder: (context, _) {
+                  // The dot of the page being turned to widens as the
+                  // page turns, so the change is one motion, as in the
+                  // menu.
+                  final page = _pageController.hasClients
+                      ? (_pageController.page ?? _page.toDouble())
+                      : _page.toDouble();
+                  final current = page.round().clamp(0, pages.length - 1);
+                  final snap = MediaQuery.disableAnimationsOf(context);
+                  return Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      for (var i = 0; i < pages.length; i++)
+                        _ThemePageDot(
+                          key: ValueKey('theme-page-dot-$i'),
+                          page: i,
+                          isCurrent: i == current,
+                          activation: snap
+                              ? (i == current ? 1.0 : 0.0)
+                              : (1 - (page - i).abs()).clamp(0.0, 1.0),
+                          scale: scale,
+                          enableFocusNavigation: LayeredKeyboardScope.of(
+                            context,
+                          ).enableFocusNavigation,
+                          onPressed: () => _goToPage(i),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ),
         ],
       ),
     );
@@ -180,11 +273,102 @@ class ThemePanel extends StatelessWidget {
       a.primaryKeyColor == b.primaryKeyColor;
 }
 
-/// One row of the theme picker: a preview strip, the theme's name, and
-/// a check while it is the theme the keyboard shows. It answers a press
-/// and a mouse like a key.
-class _ThemeOptionRow extends StatefulWidget {
-  const _ThemeOptionRow({
+/// One dot under the theme pages: a small button that turns to its
+/// page, so a D-pad can reach pages a finger would swipe to.
+class _ThemePageDot extends StatefulWidget {
+  const _ThemePageDot({
+    super.key,
+    required this.page,
+    required this.isCurrent,
+    required this.activation,
+    required this.scale,
+    required this.enableFocusNavigation,
+    required this.onPressed,
+  });
+
+  /// Zero-based page this dot turns to.
+  final int page;
+
+  /// Whether a remote can focus the dot.
+  final bool enableFocusNavigation;
+
+  /// Called when the dot is pressed.
+  final VoidCallback onPressed;
+
+  /// Whether this dot's page is the one showing.
+  final bool isCurrent;
+
+  /// How much of the way from the neighbouring page to this one the
+  /// page view is, from 0 to 1. Widens and brightens the dot.
+  final double activation;
+
+  /// The keyboard's scale.
+  final double scale;
+
+  @override
+  State<_ThemePageDot> createState() => _ThemePageDotState();
+}
+
+class _ThemePageDotState extends State<_ThemePageDot> {
+  bool _isFocused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = LayeredKeyboardScope.of(context).theme;
+    final scale = widget.scale;
+    Widget dot = GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: widget.onPressed,
+      child: SizedBox(
+        width: 32.0 * scale,
+        height: 24.0 * scale,
+        child: Center(
+          child: Container(
+            key: ValueKey('theme-page-dot-visual-${widget.page}'),
+            width: (8.0 + 14.0 * widget.activation) * scale,
+            height: 8.0 * scale,
+            decoration: BoxDecoration(
+              color: theme.textColor.withValues(
+                alpha: 0.35 + 0.55 * widget.activation,
+              ),
+              borderRadius: BorderRadius.circular(4.0 * scale),
+              border: _isFocused
+                  ? Border.all(color: theme.textColor, width: 2.0 * scale)
+                  : null,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    if (widget.enableFocusNavigation) {
+      dot = FocusableActionDetector(
+        onShowFocusHighlight: (value) => setState(() => _isFocused = value),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(
+            onInvoke: (_) => widget.onPressed(),
+          ),
+        },
+        child: dot,
+      );
+    }
+
+    return Semantics(
+      button: true,
+      selected: widget.isCurrent,
+      label: 'Page ${widget.page + 1}',
+      excludeSemantics: true,
+      onTap: widget.onPressed,
+      child: dot,
+    );
+  }
+}
+
+/// One card of the theme pager: a preview strip in its theme's colors,
+/// its name, and a check while it is the theme the keyboard shows. It
+/// answers a press and a mouse like a key.
+class _ThemeOptionCard extends StatefulWidget {
+  const _ThemeOptionCard({
     super.key,
     required this.option,
     required this.isSelected,
@@ -192,23 +376,23 @@ class _ThemeOptionRow extends StatefulWidget {
     required this.onSelected,
   });
 
-  /// The theme this row offers.
+  /// The theme this card offers.
   final KeyboardThemeOption option;
 
-  /// Whether this row's theme is the one the keyboard shows.
+  /// Whether this card's theme is the one the keyboard shows.
   final bool isSelected;
 
   /// The keyboard's scale.
   final double scale;
 
-  /// Called when the row is pressed.
+  /// Called when the card is pressed.
   final VoidCallback onSelected;
 
   @override
-  State<_ThemeOptionRow> createState() => _ThemeOptionRowState();
+  State<_ThemeOptionCard> createState() => _ThemeOptionCardState();
 }
 
-class _ThemeOptionRowState extends State<_ThemeOptionRow> {
+class _ThemeOptionCardState extends State<_ThemeOptionCard> {
   static const KeyBinding _key = KeyBinding(action: KeyboardAction.noop());
 
   bool _isPressed = false;
@@ -250,8 +434,8 @@ class _ThemeOptionRowState extends State<_ThemeOptionRow> {
     if (_isPressed) {
       color = theme.keyPressedColor;
     } else if (widget.isSelected) {
-      // A tint, not a solid fill: the selected row is still readable as
-      // one of the list, with the check marking it.
+      // A tint, not a solid fill: the selected card is still readable
+      // as one of the page, with the check marking it.
       color = Color.alphaBlend(
         (theme.primaryKeyColor ?? theme.keyPressedColor).withValues(
           alpha: 0.14,
@@ -267,14 +451,13 @@ class _ThemeOptionRowState extends State<_ThemeOptionRow> {
       color = const Color(0x00000000);
     }
 
-    Widget row = GestureDetector(
+    Widget card = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: _select,
       child: AnimatedContainer(
         duration: _isPressed || MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 140),
-        height: 64.0 * scale,
         padding: EdgeInsets.symmetric(horizontal: 14.0 * scale),
         decoration: BoxDecoration(
           color: color,
@@ -293,16 +476,26 @@ class _ThemeOptionRowState extends State<_ThemeOptionRow> {
         ),
         child: Row(
           children: [
-            _ThemePreview(theme: option.theme, scale: scale),
+            Expanded(
+              flex: 5,
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: _ThemePreview(theme: option.theme, scale: scale),
+                ),
+              ),
+            ),
             SizedBox(width: 14.0 * scale),
             Expanded(
+              flex: 4,
               child: Text(
                 option.name,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: theme.textColor,
-                  fontSize: 16.0 * scale,
+                  fontSize: 17.0 * scale,
                   fontWeight: widget.isSelected ? FontWeight.w600 : null,
                 ),
               ),
@@ -319,14 +512,14 @@ class _ThemeOptionRowState extends State<_ThemeOptionRow> {
     );
 
     if (scope.enableFocusNavigation) {
-      row = FocusableActionDetector(
+      card = FocusableActionDetector(
         onShowFocusHighlight: (value) => setState(() => _isFocused = value),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
             onInvoke: (_) => _select(),
           ),
         },
-        child: row,
+        child: card,
       );
     }
 
@@ -340,7 +533,7 @@ class _ThemeOptionRowState extends State<_ThemeOptionRow> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => _setHovered(true),
         onExit: (_) => _setHovered(false),
-        child: row,
+        child: card,
       ),
     );
   }
