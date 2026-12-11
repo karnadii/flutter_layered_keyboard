@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:katex/katex.dart';
 
 void main() {
-  testWidgets('math keys are typeset and Greek letters are named', (
+  testWidgets('math keys are typeset and layers switch from their keys', (
     tester,
   ) async {
     await tester.pumpWidget(const MyApp());
@@ -13,15 +13,28 @@ void main() {
     await tester.pumpAndSettle();
     final keyboard = find.byType(LayeredKeyboard);
 
-    for (final tab in ['123', 'f(x)', 'abc', 'αβγ']) {
-      await tester.tap(
-        find.descendant(of: keyboard, matching: find.text(tab)).first,
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull, reason: tab);
-      if (tab == '123') expect(find.byType(Math), findsWidgets);
-    }
+    // The home layout: theta is a key of its own, templates typeset.
+    expect(find.text('θ'), findsOneWidget);
+    expect(find.byType(Math), findsWidgets);
 
-    expect(find.text('theta'), findsOneWidget);
+    // The fx key in the bottom row switches to the functions layer.
+    await tester.tap(find.descendant(of: keyboard, matching: find.text('fx')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('sin'), findsOneWidget);
+
+    // 123 returns home.
+    await tester.tap(find.descendant(of: keyboard, matching: find.text('123')));
+    await tester.pumpAndSettle();
+    expect(find.text('θ'), findsOneWidget);
+
+    // ABC switches to letters; the a key carries its Greek hint.
+    await tester.tap(find.descendant(of: keyboard, matching: find.text('ABC')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('q'), findsOneWidget);
+    // The number row sits above the letters now.
+    expect(find.text('1'), findsWidgets);
+    expect(find.text('α'), findsWidgets);
   });
 }

@@ -47,25 +47,23 @@ const _displayStyle = {
   MathActionIds.limit,
 };
 
-/// [keymap] with typeset template keys and named Greek letters.
+/// [keymap] with typeset template keys.
 ///
 /// Call it once: a keymap compares label builders by identity.
 KeyboardKeymap withMathLabels(KeyboardKeymap keymap) => KeyboardKeymap(
   name: keymap.name,
   defaultLayerName: keymap.defaultLayerName,
+  sensors: keymap.sensors,
   conditionalLayers: keymap.conditionalLayers,
   layers: {
     for (final MapEntry(key: name, value: layer) in keymap.layers.entries)
-      name: layer.mapBindings((id, key) => _decorate(key, name)),
+      name: layer.mapBindings((id, key) => _decorate(key)),
   },
 );
 
-KeyBinding _decorate(KeyBinding key, String layer) {
-  final isNamedLetter =
-      layer == MathLayerIds.greek && key.action is CharacterAction;
+KeyBinding _decorate(KeyBinding key) {
   return key.copyWith(
     labelBuilder: _labelFor(key.action),
-    caption: isNamedLetter ? key.semanticLabel : null,
     alternates: [
       for (final alternate in key.alternates)
         alternate.copyWith(labelBuilder: _labelFor(alternate.action)),

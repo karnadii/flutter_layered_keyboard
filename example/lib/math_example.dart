@@ -5,8 +5,9 @@ import 'math_keyboard.dart';
 import 'math_labels.dart';
 import 'math_keymap.dart';
 
-/// Typing a math expression: the toolbar tabs switch layers and a long press
-/// offers related templates.
+/// Typing a math expression: the bottom-row `fx` and `ABC` keys switch
+/// layers, the trackpoint moves the cursor, the `ƒ` key opens quick
+/// functions, and a long press offers related templates.
 class MathExampleView extends StatefulWidget {
   const MathExampleView({super.key});
 
@@ -19,6 +20,14 @@ class _MathExampleViewState extends State<MathExampleView> {
   final _handler = TextInputHandler();
   final _undoController = UndoHistoryController();
   late final LayeredKeyboardController _controller;
+
+  // Square caps throughout: the seed theme rounds layer and primary
+  // keys into discs, which reads wrong among the square letter keys.
+  static final KeyboardTheme _theme = KeyboardThemes.gboardDark.copyWith(
+    actionKeyBorderRadius: BorderRadius.circular(6),
+    primaryKeyBorderRadius: BorderRadius.circular(6),
+    layerKeyBorderRadius: BorderRadius.circular(6),
+  );
   String _lastAction = '—';
 
   static const _snippets = <String, (String text, int cursorBack)>{
@@ -53,11 +62,10 @@ class _MathExampleViewState extends State<MathExampleView> {
   @override
   void initState() {
     super.initState();
-    final base = KeyboardThemes.gboardDark;
     final keymap = withMathLabels(
       MathKeymap.withTonalStyles(
-        numpadTheme: base.copyWith(keyColor: const Color(0xFF383D44)),
-        accentTheme: base.copyWith(
+        numpadTheme: _theme.copyWith(keyColor: const Color(0xFF383D44)),
+        accentTheme: _theme.copyWith(
           actionKeyColor: const Color(0xFF2563EB),
           actionKeyPressedColor: const Color(0xFF1D4ED8),
           actionIconColor: Colors.white,
@@ -187,6 +195,20 @@ class _MathExampleViewState extends State<MathExampleView> {
                         color: Colors.blueAccent,
                       ),
                       const SizedBox(width: 6),
+                      ListenableBuilder(
+                        listenable: _controller,
+                        builder: (context, _) => Chip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: Colors.white10,
+                          side: BorderSide.none,
+                          label: Text(switch (_controller.currentLayerName) {
+                            MathLayerIds.functions => 'f(x)',
+                            MathLayerIds.abc => 'abc',
+                            final name => name,
+                          }, style: const TextStyle(color: Colors.white70)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'last: $_lastAction',
@@ -214,7 +236,7 @@ class _MathExampleViewState extends State<MathExampleView> {
           MathKeyboard(
             controller: _controller,
             undoController: _undoController,
-            theme: KeyboardThemes.gboardDark,
+            theme: _theme,
           ),
         ],
       ),

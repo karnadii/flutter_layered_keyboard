@@ -1,10 +1,11 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'math_keymap.dart';
-
-/// A [LayeredKeyboard] for math, with a [KeyboardToolbar] of layer tabs, undo
-/// and redo.
+/// A [LayeredKeyboard] for math.
+///
+/// Layers switch from keys in the keymap's own bottom row (`fx`, `ABC`,
+/// `123` back home), so the toolbar only carries undo and redo — the
+/// always-visible home layout never leaves the screen to switch tabs.
 class MathKeyboard extends StatelessWidget {
   const MathKeyboard({
     super.key,
@@ -20,29 +21,6 @@ class MathKeyboard extends StatelessWidget {
 
   final KeyboardTheme? theme;
 
-  static const _tabs = [
-    KeyboardToolbarTab.layer(
-      MathLayerIds.numbers,
-      label: '123',
-      semanticLabel: 'Numbers and operators',
-    ),
-    KeyboardToolbarTab.layer(
-      MathLayerIds.functions,
-      label: 'f(x)',
-      semanticLabel: 'Functions and calculus',
-    ),
-    KeyboardToolbarTab.layer(
-      MathLayerIds.abc,
-      label: 'abc',
-      semanticLabel: 'Letters',
-    ),
-    KeyboardToolbarTab.layer(
-      MathLayerIds.greek,
-      label: 'αβγ',
-      semanticLabel: 'Greek letters',
-    ),
-  ];
-
   @override
   Widget build(BuildContext context) {
     return LayeredKeyboard(
@@ -51,7 +29,6 @@ class MathKeyboard extends StatelessWidget {
       toolbar: ValueListenableBuilder<UndoHistoryValue>(
         valueListenable: undoController,
         builder: (context, history, _) => KeyboardToolbar(
-          tabs: _tabs,
           items: [
             KeyboardToolbarItem(
               semanticLabel: 'Undo',
