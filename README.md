@@ -49,8 +49,9 @@ sensors, your own panels.
 
 The full documentation lives in the core package’s
 [README](packages/flutter_layered_keyboard/README.md):
-quick start, layers, keymaps, panels, themes, emulated devices and
-sensors. [ROADMAP.md](ROADMAP.md) lists what shipped and what is planned.
+quick start and recipes by setup (every field, one field, PIN, kiosk,
+TV, PC remote), then layers, keymaps, panels, themes, emulated devices
+and sensors. [ROADMAP.md](ROADMAP.md) lists what shipped and what is planned.
 Contributor and agent guidance is in [AGENTS.md](AGENTS.md).
 
 ```sh

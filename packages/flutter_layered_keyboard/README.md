@@ -48,10 +48,13 @@ sensors, your own panels.
   delete words, slide on the spacebar to move the cursor.
 - Typing into a `TextEditingController` or any `TextTarget`, with
   auto-capitalization and a pluggable word stage.
-- Themes modelled on Gboard, iOS, Windows and Material 3.
+- Themes in the Material (Gboard colors), iOS and Windows shapes,
+  generatable from a seed or your app's colors, with themed motion
+  and popup geometry.
 - Toolbar with layout tabs and buttons.
-- Panels in place of the keys, for GIF, sticker or symbol pickers, with text
-  hand-off to a panel's search box.
+- Panels in place of the keys — emoji, clipboard, text editing, menu and
+  appearance built in, and your own (a GIF, sticker or symbol picker)
+  behind the same registration, with text hand-off to a panel's search box.
 - Emulated keyboard, mouse, gamepad and touchpad output, driven by device keys
   and by sensors: joystick, D-pad, trigger, wheel, touchpad, pointing stick,
   radial menu, rotary encoder, knob and slider.
@@ -61,7 +64,11 @@ sensors, your own panels.
 - Screen reader labels and D-pad focus navigation.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
   password, phone, numeric, date/time and a compact digit pad.
-- Keymaps for programming, a calculator and navigation.
+- Languages: eight built-in letters layouts — Arabic right-to-left,
+  Korean composed from jamo into syllables — with automatic selection
+  from the system locale and translated keyboard text.
+- An appearance panel (themes, icon packs, emoji fonts, key fonts) that
+  applies the tapped choice through your callbacks.
 
 What you can build with it: a phone that stands in for a gamepad, keyboard or
 touchpad; an emergency keyboard or touchpad when the real one breaks; a remote
@@ -106,11 +113,11 @@ usage strings are the host's), and anything account-backed.
 Add the package:
 
 ```sh
-flutter pub add flutter_layered_keyboard:^0.5.0-dev.1
+flutter pub add flutter_layered_keyboard:^0.6.0-dev.1
 ```
 
-Requires Flutter 3.47 or later. The built-in icons are Material Symbols in
-the rounded style, from the `material_symbols_icons` package this package
+Requires Flutter 3.44.0 or later (Dart `^3.12.0`). The built-in icons are
+Material Symbols in the rounded style, from the `material_symbols_icons` package this package
 depends on; its fonts bundle with the package, so there is nothing extra
 to declare. `Symbols` is re-exported for the outlined and sharp styles
 and the fill, weight, grade and optical-size axes. An icon pack whose
@@ -178,6 +185,122 @@ keeps the letters layout.
 
 Mount only one `LayeredKeyboardInput`, because Flutter has one text input
 control for the whole app.
+
+## Recipes
+
+The quick start and the layouts table above cover an ordinary app. These are
+the other setups hosts reach for; each assumes the quick start unless it
+says otherwise, and links to the section that goes deeper.
+
+### One field, or one kind of field
+
+Wrap just that subtree. The nearest options to a field win over the app-wide
+setup, and `LayeredKeyboardInputOptions.system` gives that field the device
+keyboard instead — handy for the one field that needs platform autofill:
+
+```dart
+LayeredKeyboardInputOptions(
+  keymap: UsEnKeymap.withNumberRow(),
+  child: const TextField(),
+)
+```
+
+See [Options per field](#options-per-field).
+
+### A PIN or digits-only entry
+
+Number, one-time-code and obscured numeric fields get the digit pad from the
+table above. To force digits on any field, give it the pad explicitly; an
+obscured field also gets no press previews and no word work:
+
+```dart
+LayeredKeyboardInputOptions(
+  keymap: DigitPadKeymap.defaultKeymap,
+  child: TextField(
+    obscureText: true,
+    keyboardType: TextInputType.number,
+  ),
+)
+```
+
+### A kiosk: your keyboard, with no way back
+
+Leave `enabled` at its default and pass no `onEnabledChanged`, so no switch
+to the device keyboard is offered, resolve every field to one fixed keymap,
+and wrap nothing in `LayeredKeyboardInputOptions.system`:
+
+```dart
+LayeredKeyboardInput(
+  resolveKeymap: (_) => myKeymap,
+  keyboardBuilder: (context, details) => LayeredKeyboard(
+    controller: details.controller,
+    theme: myTheme,
+    feedback: details.feedback,
+  ),
+  child: child,
+)
+```
+
+See [Customizing the app keyboard](#customizing-the-app-keyboard).
+
+### An editor that is not a text field
+
+Place a `LayeredKeyboard` yourself and handle its events — a calculator
+display, a code editor, a math surface. Pair it with `TextInputHandler` for
+a `TextEditingController`, or implement `TextTarget` for your own editor:
+
+```dart
+final keyboard = LayeredKeyboardController(
+  keymap: myKeymap,
+  onKeyEvent: (event) =>
+      handler.applyEventToController(textController, event),
+);
+
+LayeredKeyboard(controller: keyboard)
+```
+
+See [Driving a keyboard yourself](#driving-a-keyboard-yourself) and
+[Text targets](#text-targets).
+
+### TV and remotes: D-pad focus
+
+`LayeredKeyboard` keys can take focus for a remote or D-pad. This needs a
+keyboard you place yourself; keys reached through `LayeredKeyboardInput`
+cannot be focused that way yet (see [Limitations](#limitations)):
+
+```dart
+LayeredKeyboard(
+  controller: keyboard,
+  enableFocusNavigation: true,
+)
+```
+
+### A PC remote: emulated devices
+
+Give the controller `EmulatedDevices` and route output to them, or to both
+the devices and your text. Keys and sensors then drive the modeled
+keyboard, mouse, gamepad and touchpad, and you read their state — or listen
+to every edge — from the host side:
+
+```dart
+final devices = EmulatedDevices(
+  keyboard: const EmulatedKeyboardConfig(
+    hostLayout: HostKeyboardLayout.us,
+  ),
+  mouse: const EmulatedMouseConfig(buttons: 5),
+  gamepad: const EmulatedGamepadConfig(),
+);
+final keyboard = LayeredKeyboardController(
+  keymap: myKeymap,
+  devices: devices,
+  output: KeyboardOutput.both,
+);
+```
+
+Be clear-eyed about the boundary: the devices are modeled in-app today, and
+nothing leaves the app until the planned HID sibling packages land. See
+[Emulated devices and sensors](#emulated-devices-and-sensors) and
+[What you wire yourself](#what-you-wire-yourself).
 
 ## Languages
 
@@ -1167,10 +1290,11 @@ another keymap closes every panel, since the new keymap may not have what the
 panel was built for. `KeyboardAction.closePanel()` closes the top one, and back
 closes it before the keyboard.
 
-The panel takes the key area below the toolbar, so the keyboard keeps
-its height while it is open. `KeyboardPanel.keepsToolbar` says
-whether the toolbar stays; without it the panel takes the toolbar's room. `KeyboardPanel.keyLayerName` shows a key layer below
-the panel, such as the letters while searching:
+The panel takes the key area below the toolbar. `KeyboardPanel.keepsToolbar`
+says whether the toolbar stays; without it the panel takes the toolbar's
+room too. A panel taller than the key area grows the keyboard upwards as
+it opens, and shrinks it back as it closes. `KeyboardPanel.keyLayerName`
+shows a key layer below the panel, such as the letters while searching:
 
 ```dart
 KeyboardPanel(
@@ -2052,9 +2176,9 @@ vibrates, turn on touch vibration, also called haptic feedback, in the sound and
 vibration settings of the phone. Desktops have no haptics.
 
 For a switch and a strength of the keyboard's own, add the companion package
-[`flutter_layered_keyboard_haptics`](packages/flutter_layered_keyboard_haptics) (in
-`packages/` in this repo). Its `KeyboardVibrationFeedback` vibrates on Android also
-where touch vibration is off, when your settings say so, and
+[`flutter_layered_keyboard_haptics`](https://pub.dev/packages/flutter_layered_keyboard_haptics).
+Its `KeyboardVibrationFeedback` vibrates on Android also where touch
+vibration is off, when your settings say so, and
 `VibrationCapabilities.load()` reports what the phone can do for a settings page.
 On iOS it follows the system, as there is no public way around its switch.
 
@@ -2157,17 +2281,24 @@ ValueListenableBuilder<Set<KeyBinding>>(
 
 ## Limitations
 
-- No built-in word suggestions or autocorrect, no glide typing and no autofill.
-  A `WordComposer` can add its own suggestions or corrections.
+- No built-in suggestion engine or autocorrect, no glide typing and no
+  autofill. The suggestion strip and a `WordComposer` are seams for your
+  own engine.
 - `LayeredKeyboardInput` works with Flutter text fields and other
-  `TextInputClient`s. Its keys cannot be focused with a remote or D-pad.
-- The example has been run on an Android phone, but how `LayeredKeyboardInput`
-  hides the device keyboard and handles back there is covered by widget tests
-  only.
-- The only language layout included is US English.
-- Built-in key names and screen reader announcements are in English.
-  `semanticLabelBuilder` renames keys, but not announcements such as "Caps Lock
-  on".
+  `TextInputClient`s. Its keys cannot be focused with a remote or D-pad;
+  a keyboard you place yourself can (`enableFocusNavigation`).
+- Which keyboard a field gets is decided before it connects, relying on
+  the order Flutter's `FocusManager` notifies nodes — an order Flutter
+  does not promise. The package's tests guard it across Flutter
+  versions, and the example is verified on a real Android phone.
+- Built-in languages are a reviewed subset — US English, Indonesian,
+  Spanish, French, German, Portuguese, Arabic and Korean. Other
+  languages and variants are yours to register, and French and German
+  keep US punctuation positions for now.
+- Panel titles, button labels and key spoken labels follow the
+  language's `strings`, but layer-change and Caps Lock announcements
+  are still English only, and emoji category names stay in the
+  language the catalog was written in.
 - Device emulation has no HID transport yet, so the emulated devices cannot
   drive another computer. That needs the planned sibling packages.
 - The only host keyboard layout is US QWERTY. A character it cannot type, such
@@ -2178,13 +2309,14 @@ ValueListenableBuilder<Set<KeyBinding>>(
 
 ## Roadmap
 
-[ROADMAP.md](../../ROADMAP.md) lists what shipped and what is planned, such as HID
-transports, autocorrect and more panels.
+[ROADMAP.md](https://github.com/karnadii/flutter_layered_keyboard/blob/main/ROADMAP.md)
+lists what shipped and what is planned, such as HID transports,
+autocorrect and more panels.
 
 ## Example
 
-[`example/`](../../example) shows ordinary fields, typing with your own wiring,
-ZMK-style layers and a teaching keymap for them, a math keyboard with a
+[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/main/example)
+shows ordinary fields, typing with your own wiring, ZMK-style layers and a teaching keymap for them, a math keyboard with a
 functions panel, D-pad navigation, a phone keypad, and the emulated devices
 with their sensors: a ThinkPad-style touchpad and pointing stick, knobs and
 sliders, a radial menu and a gamepad.
