@@ -90,8 +90,10 @@ first.
 
 **0.6.0**, for reaching more people:
 
-1. **Older Flutter versions.** The package asks for Flutter 3.47 by choice, not by
-   need. Find the lowest version that passes the tests, and test it in CI.
+1. **Older Flutter versions.** Done in 0.6.0-dev.1: the floor is Flutter
+   3.44.0 (Dart 3.12.0), down from the declared 3.47.0, and CI tests it on
+   3.44.0. (The 3.47 declaration was not true — two APIs used only exist
+   from Flutter 3.50; those uses are replaced.)
 2. **Languages.** A `KeyboardLanguage` with a name, a direction, letters and
    accents, a registry apps can add to, and a language picker on a long press of
    the spacebar. Indonesian, Spanish, French, German, Portuguese and Arabic come

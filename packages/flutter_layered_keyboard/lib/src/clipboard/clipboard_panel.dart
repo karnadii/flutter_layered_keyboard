@@ -207,8 +207,9 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
   }
 
   void _performFeedback(KeyboardFeedbackType type) {
-    LayeredKeyboardScope.maybeOf(context)?.feedback
-        .perform(KeyboardFeedbackEvent(type));
+    LayeredKeyboardScope.maybeOf(
+      context,
+    )?.feedback.perform(KeyboardFeedbackEvent(type));
   }
 
   /// Starts selecting, with [entry] selected.

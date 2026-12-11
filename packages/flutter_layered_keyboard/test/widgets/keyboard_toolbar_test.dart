@@ -413,9 +413,9 @@ void main() {
     expect(voice.width, voice.height);
 
     final key = find.byType(LayeredKeyboardKey).first;
-    final gap = LayeredKeyboardScope.of(tester.element(key))
-        .theme
-        .effectiveHorizontalKeySpacing;
+    final gap = LayeredKeyboardScope.of(
+      tester.element(key),
+    ).theme.effectiveHorizontalKeySpacing;
     final keyboard = tester.getRect(find.byType(LayeredKeyboard));
     expect(surface('Letters').left - keyboard.left, closeTo(gap, 0.1));
     expect(keyboard.right - voice.right, closeTo(gap, 0.1));

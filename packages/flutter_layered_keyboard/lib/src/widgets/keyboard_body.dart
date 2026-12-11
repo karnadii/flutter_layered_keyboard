@@ -23,11 +23,8 @@ import 'layered_keyboard_scope.dart';
 /// widget to decorate it, or return something else to replace it; a
 /// replacement reads `LayeredKeyboardScope.of(context)` for the controller and
 /// theme.
-typedef KeyBuilder = Widget Function(
-  BuildContext context,
-  KeyBinding definition,
-  Widget child,
-);
+typedef KeyBuilder =
+    Widget Function(BuildContext context, KeyBinding definition, Widget child);
 
 /// The metrics of the key area of a keyboard.
 ///
@@ -359,8 +356,9 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
       if (details != null && notification.metrics.maxScrollExtent > 0) {
         final pointer = _pointerAt(details.globalPosition);
         if (pointer != null) {
-          LayeredKeyboardScope.maybeOf(context)?.keyPressOwner
-              ?.cancelForScroll(pointer);
+          LayeredKeyboardScope.maybeOf(
+            context,
+          )?.keyPressOwner?.cancelForScroll(pointer);
         }
       }
     }

@@ -22,8 +22,9 @@ class _SwitchHostState extends State<SwitchHost> {
   Widget build(BuildContext context) {
     return MaterialApp(
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(viewInsets: EdgeInsets.only(bottom: inset)),
+        data: MediaQuery.of(
+          context,
+        ).copyWith(viewInsets: EdgeInsets.only(bottom: inset)),
         child: LayeredKeyboardInput(
           enabled: enabled,
           onEnabledChanged: (_) {},

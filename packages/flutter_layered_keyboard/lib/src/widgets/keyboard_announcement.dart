@@ -6,11 +6,12 @@ import 'package:flutter/widgets.dart';
 ///
 /// Mirrors `SemanticsService.sendAnnouncement` without its optional
 /// `assertiveness` argument, which the keyboard does not customize.
-typedef KeyboardAnnouncementSender = Future<void> Function(
-  FlutterView view,
-  String message,
-  TextDirection textDirection,
-);
+typedef KeyboardAnnouncementSender =
+    Future<void> Function(
+      FlutterView view,
+      String message,
+      TextDirection textDirection,
+    );
 
 /// Test-only replacement for the announcement sender.
 ///

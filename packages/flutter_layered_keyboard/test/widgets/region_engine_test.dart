@@ -187,6 +187,10 @@ void main() {
       await second.up();
       await tester.pump();
       expect(engine.isSequenceActive, isFalse);
+      // Let the tap's held-release timer (the minimum tap duration) fire,
+      // so no timer is pending when the test ends; a plain pump does not
+      // advance the fake clock on every Flutter version.
+      await tester.pump(const Duration(milliseconds: 20));
     });
 
     testWidgets('a cancel is forwarded while another finger stays down', (

@@ -15,9 +15,11 @@ List<String> _typed(KeyboardHarness harness) => [
       if (event.effectiveAction case CharacterAction(:final value)) value,
 ];
 
-RenderKeyFace _face(WidgetTester tester, String label) => tester.renderObject(
-  find.ancestor(of: find.text(label), matching: find.byType(KeyFace)),
-) as RenderKeyFace;
+RenderKeyFace _face(WidgetTester tester, String label) =>
+    tester.renderObject(
+          find.ancestor(of: find.text(label), matching: find.byType(KeyFace)),
+        )
+        as RenderKeyFace;
 
 void main() {
   group('UsEnKeymap.withPointingStick', () {

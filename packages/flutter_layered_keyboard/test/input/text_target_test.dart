@@ -426,9 +426,9 @@ void main() {
         isFalse,
       );
       expect(
-        start(configuration: const TextInputConfiguration(obscureText: true))
-            .hints
-            .isLearningAllowed,
+        start(
+          configuration: const TextInputConfiguration(obscureText: true),
+        ).hints.isLearningAllowed,
         isFalse,
       );
     });

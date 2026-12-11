@@ -28,10 +28,9 @@ void main() {
     });
 
     test('never splits a surrogate pair', () {
-      final delta = textEditingDelta(
-        value('a\u{1F600}'),
-        value('a\u{1F601}'),
-      ) as TextEditingDeltaReplacement;
+      final delta =
+          textEditingDelta(value('a\u{1F600}'), value('a\u{1F601}'))
+              as TextEditingDeltaReplacement;
       expect(delta.replacedRange, const TextRange(start: 1, end: 3));
       expect(delta.replacementText, '\u{1F601}');
     });

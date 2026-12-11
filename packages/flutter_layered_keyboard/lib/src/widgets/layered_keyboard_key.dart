@@ -520,8 +520,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
     if (mounted) {
       try {
-        PopupOverlayController.maybeOf(context)
-            ?.hidePressPopup(owner: widget.definition);
+        PopupOverlayController.maybeOf(
+          context,
+        )?.hidePressPopup(owner: widget.definition);
       } catch (_) {}
     }
   }

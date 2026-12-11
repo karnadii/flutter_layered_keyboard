@@ -19,15 +19,16 @@ import 'layered_keyboard_scope.dart';
 
 /// Callback for building the visual representation of a key based on gesture
 /// state.
-typedef KeyGestureBuilder = Widget Function(
-  BuildContext context,
-  bool isPressed,
-  bool isLongPressing,
-  int highlightedAlternateIndex,
-  bool isHovered,
-  bool isSpacebarTrackpad,
-  double slideProgress,
-);
+typedef KeyGestureBuilder =
+    Widget Function(
+      BuildContext context,
+      bool isPressed,
+      bool isLongPressing,
+      int highlightedAlternateIndex,
+      bool isHovered,
+      bool isSpacebarTrackpad,
+      double slideProgress,
+    );
 
 /// Test-only view of [KeyGestureHandler]'s internal state.
 @visibleForTesting
@@ -298,8 +299,9 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
 
   @override
   bool hasAlternatePopup(KeyBinding owner) =>
-      PopupOverlayController.maybeOf(context)
-          ?.hasAlternatePopup(owner: owner) ??
+      PopupOverlayController.maybeOf(
+        context,
+      )?.hasAlternatePopup(owner: owner) ??
       false;
 
   @override

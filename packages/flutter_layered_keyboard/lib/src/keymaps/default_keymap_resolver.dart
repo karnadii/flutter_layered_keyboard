@@ -91,15 +91,17 @@ class DefaultKeymapResolver {
     }
 
     if (index == TextInputType.number.index) {
-      if (type.password == true) return _digitPad;
       // Signed decimals land here too: the decimal pad carries + held
       // on -, so no sign is lost.
       if (type.decimal == true) return _numeric;
       if (type.signed == true) return _signed;
       // A code keeps the compact digit pad; an ordinary unsigned number
-      // gets the full number pad, whose `-` also carries `+` held.
+      // gets the full number pad, whose `-` also carries `+` held. The
+      // email code hint is matched as its literal string because
+      // `AutofillHints.emailOTPCode` needs Flutter 3.50, and hints arrive
+      // as that string on every version.
       if (hints.contains(AutofillHints.oneTimeCode) ||
-          hints.contains(AutofillHints.emailOTPCode)) {
+          hints.contains('emailOTPCode')) {
         return _digitPad;
       }
       return digitPad ?? _numeric;

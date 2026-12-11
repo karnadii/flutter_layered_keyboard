@@ -5,6 +5,14 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- The minimum Flutter version is now 3.44.0 (Dart 3.12.0), down from the
+  declared 3.47.0, and CI tests that floor. The declared 3.47.0 floor of
+  0.5.0-dev.1 was not true: that release used `TextInputType.password`
+  and `AutofillHints.emailOTPCode`, which only exist from Flutter 3.50.
+  Both uses are replaced — numeric password fields are recognised
+  through `obscureText` and the autofill password hints, and the email
+  one-time-code hint is matched by its string value.
+
 ## 0.5.0-dev.1
 
 ### Breaking

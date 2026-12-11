@@ -45,9 +45,9 @@ void main() {
   });
 
   test('rows-built layouts reproduce the recorded key rectangles', () {
-    final recorded = jsonDecode(
-      File(_recordedPath).readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final recorded =
+        jsonDecode(File(_recordedPath).readAsStringSync())
+            as Map<String, dynamic>;
     final differences = <String>[];
 
     for (final entry in _keymaps.entries) {

@@ -57,8 +57,9 @@ void main() {
         locale: const Locale('id'),
         supportedLocales: const [Locale('id')],
         builder: (context, _) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(textScale)),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScale)),
           child: Align(
             alignment: Alignment.bottomCenter,
             child: SizedBox(

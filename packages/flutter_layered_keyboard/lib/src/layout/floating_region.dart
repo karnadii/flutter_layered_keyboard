@@ -83,8 +83,9 @@ FloatingRegion bindFloatingRegion(
       if (key.id == name) return slot;
     }
     for (final MapEntry(key: slot, value: key) in bindings.entries) {
-      if (key.action case CharacterAction(:final value)
-          when value == name.value) {
+      if (key.action case CharacterAction(
+        :final value,
+      ) when value == name.value) {
         return slot;
       }
     }

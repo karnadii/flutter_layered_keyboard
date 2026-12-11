@@ -14,10 +14,9 @@ class _UpperCaseFormatter extends TextInputFormatter {
 }
 
 /// The target of the only text field on screen.
-TextTarget focusedTarget(WidgetTester tester) =>
-    LayeredKeyboardInput.maybeOf(tester.element(find.byType(TextField)))!
-        .textTarget
-        .value!;
+TextTarget focusedTarget(WidgetTester tester) => LayeredKeyboardInput.maybeOf(
+  tester.element(find.byType(TextField)),
+)!.textTarget.value!;
 
 void main() {
   testWidgets('the focused field target runs formatters and callbacks', (

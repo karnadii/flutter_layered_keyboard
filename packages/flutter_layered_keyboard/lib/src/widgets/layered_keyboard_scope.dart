@@ -12,11 +12,12 @@ import '../popup/popup_types.dart';
 import '../theme/keyboard_theme.dart';
 
 /// Builds the spoken label of a key, for example in another language.
-typedef KeySemanticLabelBuilder = String Function(
-  KeyBinding key, {
-  required bool isShifted,
-  required bool isCapsLocked,
-});
+typedef KeySemanticLabelBuilder =
+    String Function(
+      KeyBinding key, {
+      required bool isShifted,
+      required bool isCapsLocked,
+    });
 
 /// The state and settings that the keys below it share.
 ///

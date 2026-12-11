@@ -36,6 +36,50 @@ jobs:
       - run: dart doc --dry-run
       - run: dart pub publish --dry-run
 
+  package-floor:
+    name: Package floor (Flutter 3.44.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.44.0
+          cache: true
+      # The example app's dependencies need a newer Flutter than the
+      # packages do, so the floor check runs the two packages in a
+      # standalone workspace without it.
+      - name: Build the standalone floor workspace
+        run: |
+          floor="$RUNNER_TEMP/floor-workspace"
+          mkdir -p "$floor/packages"
+          cp -R packages/flutter_layered_keyboard "$floor/packages/"
+          cp -R packages/flutter_layered_keyboard_haptics "$floor/packages/"
+          rm -rf "$floor/packages/flutter_layered_keyboard/build" \
+                 "$floor/packages/flutter_layered_keyboard/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard_haptics/build" \
+                 "$floor/packages/flutter_layered_keyboard_haptics/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard_haptics/example"
+          rm -f "$floor/packages/flutter_layered_keyboard/pubspec.lock" \
+                "$floor/packages/flutter_layered_keyboard_haptics/pubspec.lock"
+          cat > "$floor/pubspec.yaml" <<'EOF'
+          name: flutter_layered_keyboard_floor_workspace
+          description: Standalone floor check workspace (packages only).
+          publish_to: 'none'
+          version: 0.1.0
+
+          environment:
+            sdk: ^3.12.0
+            flutter: '>=3.44.0'
+
+          workspace:
+            - packages/flutter_layered_keyboard
+            - packages/flutter_layered_keyboard_haptics
+          EOF
+      - run: cd "$RUNNER_TEMP/floor-workspace" && flutter pub get
+      - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard" && flutter analyze --fatal-infos && flutter test
+      - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_haptics" && flutter analyze --fatal-infos && flutter test
+
   example-web:
     name: Example and web build
     runs-on: ubuntu-latest

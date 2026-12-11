@@ -8,10 +8,8 @@ import '../models/key_binding.dart';
 
 /// Builds a keycap from [slide], how far its first alternate has replaced the
 /// label, from 0 to 1. It is null while the key is not sliding.
-typedef KeyMotionBuilder = Widget Function(
-  BuildContext context,
-  Animation<double>? slide,
-);
+typedef KeyMotionBuilder =
+    Widget Function(BuildContext context, Animation<double>? slide);
 
 /// Moves a keycap as it is pressed and as a finger slides down on it.
 ///

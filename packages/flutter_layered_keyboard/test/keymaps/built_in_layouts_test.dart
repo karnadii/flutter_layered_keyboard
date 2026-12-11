@@ -86,14 +86,6 @@ void main() {
         ),
         NumericKeymap.signedKeymap,
       );
-      expect(
-        resolver(
-          configuration(
-            inputType: const TextInputType.numberWithOptions(password: true),
-          ),
-        ),
-        DigitPadKeymap.defaultKeymap,
-      );
     });
 
     test('phone and datetime get their own pads', () {
@@ -155,7 +147,9 @@ void main() {
         resolver(
           configuration(
             inputType: TextInputType.text,
-            hints: [AutofillHints.emailOTPCode],
+            // Literal on purpose: AutofillHints.emailOTPCode needs
+            // Flutter 3.50; hints arrive as this string everywhere.
+            hints: ['emailOTPCode'],
           ),
         ),
         UsEnKeymap.defaultKeymap,

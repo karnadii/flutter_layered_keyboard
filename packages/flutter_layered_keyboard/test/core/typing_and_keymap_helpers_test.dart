@@ -114,30 +114,33 @@ void main() {
       expect(const KeyBinding.transparent().action, isA<TransparentAction>());
     });
 
-    test('KeyboardLayer & KeyboardKeymap immutable transforms preserve other entries', () {
-      final updated = UsEnKeymap.defaultKeymap
-          .withLayer(
-            KeyboardLayer.rows('custom', [
-              [KeyBinding.char('z')],
-            ]),
-          )
-          .mapBindings((layerName, id, key) {
-            if (layerName == 'custom' && id == const KeyId('auto:0:0')) {
-              return key.copyWith(label: 'ZED');
-            }
-            return key;
-          });
+    test(
+      'KeyboardLayer & KeyboardKeymap immutable transforms preserve other entries',
+      () {
+        final updated = UsEnKeymap.defaultKeymap
+            .withLayer(
+              KeyboardLayer.rows('custom', [
+                [KeyBinding.char('z')],
+              ]),
+            )
+            .mapBindings((layerName, id, key) {
+              if (layerName == 'custom' && id == const KeyId('auto:0:0')) {
+                return key.copyWith(label: 'ZED');
+              }
+              return key;
+            });
 
-      expect(updated.layers.containsKey('custom'), isTrue);
-      expect(
-        updated.layers['custom']!.bindings[const KeyId('auto:0:0')]!.label,
-        'ZED',
-      );
-      expect(
-        updated.withoutLayer('custom').layers.containsKey('custom'),
-        isFalse,
-      );
-    });
+        expect(updated.layers.containsKey('custom'), isTrue);
+        expect(
+          updated.layers['custom']!.bindings[const KeyId('auto:0:0')]!.label,
+          'ZED',
+        );
+        expect(
+          updated.withoutLayer('custom').layers.containsKey('custom'),
+          isFalse,
+        );
+      },
+    );
 
     test('KeyboardTheme.fromSeed generates distinct light and dark themes', () {
       final light = KeyboardTheme.fromSeed(

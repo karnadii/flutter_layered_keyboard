@@ -7,10 +7,8 @@ import '../theme/keyboard_theme.dart';
 /// Builds the content of a [KeyboardPanel].
 ///
 /// [panelContext] carries what the panel needs from the keyboard it is in.
-typedef KeyboardPanelBuilder = Widget Function(
-  BuildContext context,
-  KeyboardPanelContext panelContext,
-);
+typedef KeyboardPanelBuilder =
+    Widget Function(BuildContext context, KeyboardPanelContext panelContext);
 
 /// A panel of the keyboard, such as an emoji, GIF or symbol browser.
 ///

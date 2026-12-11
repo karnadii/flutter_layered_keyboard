@@ -14,8 +14,8 @@ archives via `.pubignore`.
 
 ## Requirements
 
-- Dart `^3.13.0`
-- Flutter `>=3.47.0`
+- Dart `^3.12.0`
+- Flutter `>=3.44.0` (the floor CI tests on 3.44.0; the example apps ask for more)
 - Runtime dependencies are `flutter`, `collection` and
   `material_symbols_icons` only.
   `packages/flutter_layered_keyboard/test/dependency_boundary_test.dart` enforces this: no `material`,

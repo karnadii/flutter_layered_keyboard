@@ -34,10 +34,8 @@ class PressPopupDetails {
 ///
 /// The result is placed in the app's [Overlay], so it usually is a
 /// [Positioned] near [PressPopupDetails.keyRect]. It never receives touches.
-typedef PressPopupBuilder = Widget Function(
-  BuildContext context,
-  PressPopupDetails details,
-);
+typedef PressPopupBuilder =
+    Widget Function(BuildContext context, PressPopupDetails details);
 
 /// Widget keys the keyboard puts on its popups, for tests and tooling.
 abstract final class LayeredKeyboardWidgetKeys {

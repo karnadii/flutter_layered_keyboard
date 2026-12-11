@@ -191,8 +191,9 @@ void main() {
         // The MediaQuery must be above the Overlay for overlay entries to
         // inherit the safe-area padding.
         builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(padding: const EdgeInsets.only(top: 44)),
+          data: MediaQuery.of(
+            context,
+          ).copyWith(padding: const EdgeInsets.only(top: 44)),
           child: child!,
         ),
         home: Scaffold(

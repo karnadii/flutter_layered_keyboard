@@ -120,10 +120,9 @@ final class JoystickEngine extends SensorEngine {
   void _applyVector() {
     switch (binding) {
       case final DirectionBinding binding:
-        final directions = DPadSectors(directions: _sensor.directions)
-            .resolve(_vector.dx, _vector.dy)
-            .map(RegionDirection.ofDPad)
-            .toSet();
+        final directions = DPadSectors(
+          directions: _sensor.directions,
+        ).resolve(_vector.dx, _vector.dy).map(RegionDirection.ofDPad).toSet();
         _output.update(directions, binding, feedback);
       case LeftStickMotionBinding() ||
           RightStickMotionBinding() ||

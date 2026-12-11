@@ -67,10 +67,12 @@ final class DPadEngine extends SensorEngine {
 
   void _setDirections(Set<RegionDirection> directions) {
     _directions = directions;
-    _output.update(directions, switch (binding) {
-      DirectionBinding binding => binding,
-      _ => null,
-    }, feedback);
+    final current = binding;
+    _output.update(
+      directions,
+      current is DirectionBinding ? current : null,
+      feedback,
+    );
   }
 
   @override

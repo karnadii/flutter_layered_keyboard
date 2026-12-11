@@ -22,10 +22,8 @@ import 'package:flutter/widgets.dart';
 ///       Math(r'\sqrt{x}', color: info.color, fontSize: 18 * info.scaleFactor),
 /// )
 /// ```
-typedef KeyLabelBuilder = Widget Function(
-  BuildContext context,
-  KeyLabelInfo info,
-);
+typedef KeyLabelBuilder =
+    Widget Function(BuildContext context, KeyLabelInfo info);
 
 /// Builds a label drawing [left] big in the left half of its surface
 /// and [right] small in the right half, such as a dial pad's `2` with

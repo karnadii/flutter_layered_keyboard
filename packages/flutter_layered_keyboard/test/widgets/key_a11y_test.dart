@@ -140,11 +140,9 @@ void main() {
           tester,
           controller: controller,
           definition: definition,
-          semanticLabelBuilder: (
-            key, {
-            required isShifted,
-            required isCapsLocked,
-          }) => 'LOCALIZED:${key.action.defaultSemanticLabel}:$isShifted',
+          semanticLabelBuilder:
+              (key, {required isShifted, required isCapsLocked}) =>
+                  'LOCALIZED:${key.action.defaultSemanticLabel}:$isShifted',
         ),
       );
       await tester.pumpAndSettle();

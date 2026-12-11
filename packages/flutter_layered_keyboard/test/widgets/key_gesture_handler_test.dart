@@ -579,9 +579,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final state = tester.state(
-      find.byType(KeyGestureHandler),
-    ) as KeyGestureHandlerInspector;
+    final state =
+        tester.state(find.byType(KeyGestureHandler))
+            as KeyGestureHandlerInspector;
     expect(state.hasRepeatScheduler, isFalse);
 
     await tester.tap(find.byKey(const Key('key-container')));

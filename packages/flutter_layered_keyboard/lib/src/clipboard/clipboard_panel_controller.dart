@@ -116,9 +116,10 @@ class ClipboardPanelController extends ChangeNotifier {
   ///
   /// The entries and the [isEnabled] choice load in parallel, and this
   /// completes only when both have. Without a store it is already complete.
-  Future<void> get ready =>
-      _readyFuture ??= Future.wait<void>([_sync.ready, _enabledSync.ready])
-          .then((_) {});
+  Future<void> get ready => _readyFuture ??= Future.wait<void>([
+    _sync.ready,
+    _enabledSync.ready,
+  ]).then((_) {});
 
   /// Whether what the keyboard cuts or copies is kept here.
   ///

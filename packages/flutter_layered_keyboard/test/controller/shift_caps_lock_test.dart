@@ -114,7 +114,8 @@ void main() {
           expect(
             controller.isCapsLocked,
             isTrue,
-            reason: 'Caps lock should persist after releasing shift following a long-press',
+            reason:
+                'Caps lock should persist after releasing shift following a long-press',
           );
 
           // Now user types a character - caps lock should still be active

@@ -79,6 +79,9 @@ void main() {
     expect(args['mode'], 'always');
     expect(args['effect'], 'key');
     expect(args['durationMs'], 20);
+    // Reset here, not only in tearDown: on some Flutter versions the
+    // invariant check runs before tearDown callbacks.
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('with the mode off, tapping a key stays quiet', (tester) async {
@@ -92,5 +95,6 @@ void main() {
     await tester.pump();
 
     expect(calls, isEmpty);
+    debugDefaultTargetPlatformOverride = null;
   });
 }

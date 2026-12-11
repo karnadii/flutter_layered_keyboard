@@ -11,30 +11,26 @@ import 'layered_keyboard_input.dart';
 import 'text_target.dart';
 
 /// Builds the keyboard that `LayeredKeyboardInput` shows for a focused field.
-typedef LayeredKeyboardInputBuilder = Widget Function(
-  BuildContext context,
-  LayeredKeyboardInputDetails details,
-);
+typedef LayeredKeyboardInputBuilder =
+    Widget Function(BuildContext context, LayeredKeyboardInputDetails details);
 
 /// Chooses the keymap for a field with [configuration].
-typedef LayeredKeyboardKeymapResolver = KeyboardKeymap Function(
-  TextInputConfiguration configuration,
-);
+typedef LayeredKeyboardKeymapResolver =
+    KeyboardKeymap Function(TextInputConfiguration configuration);
 
 /// Sees each key event of `LayeredKeyboardInput` before it types.
 ///
 /// Return true to say the event is handled, so nothing is typed.
-typedef LayeredKeyboardKeyHandler = bool Function(
-  LayeredKeyboardEvent event,
-  LayeredKeyboardInputDetails details,
-);
+typedef LayeredKeyboardKeyHandler =
+    bool Function(
+      LayeredKeyboardEvent event,
+      LayeredKeyboardInputDetails details,
+    );
 
 /// Builds the strip shown above the device keyboard, with which the user
 /// returns to the app's keyboard by calling [switchToAppKeyboard].
-typedef LayeredKeyboardSwitchBarBuilder = Widget Function(
-  BuildContext context,
-  VoidCallback switchToAppKeyboard,
-);
+typedef LayeredKeyboardSwitchBarBuilder =
+    Widget Function(BuildContext context, VoidCallback switchToAppKeyboard);
 
 /// What a [LayeredKeyboardInputBuilder] needs to show a keyboard for the
 /// focused field.

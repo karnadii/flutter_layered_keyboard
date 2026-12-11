@@ -231,8 +231,9 @@ class RenderKeyFace extends RenderBox
     for (final slot in [KeyFaceSlot.hint, KeyFaceSlot.caption]) {
       childForSlot(slot)?.layout(const BoxConstraints(), parentUsesSize: true);
     }
-    childForSlot(KeyFaceSlot.incoming)
-        ?.layout(constraints.loosen(), parentUsesSize: true);
+    childForSlot(
+      KeyFaceSlot.incoming,
+    )?.layout(constraints.loosen(), parentUsesSize: true);
     _arrangement = null;
   }
 

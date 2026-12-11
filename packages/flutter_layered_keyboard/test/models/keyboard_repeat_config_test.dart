@@ -60,24 +60,24 @@ void main() {
 
     test('rejects a zero or negative initialDelay', () {
       expect(
-        () =>
-            const KeyboardRepeatConfig(initialDelay: Duration.zero)
-                .assertValid(),
+        () => const KeyboardRepeatConfig(
+          initialDelay: Duration.zero,
+        ).assertValid(),
         throwsAssertionError,
       );
       expect(
-        () =>
-            const KeyboardRepeatConfig(initialDelay: Duration(milliseconds: -1))
-                .assertValid(),
+        () => const KeyboardRepeatConfig(
+          initialDelay: Duration(milliseconds: -1),
+        ).assertValid(),
         throwsAssertionError,
       );
     });
 
     test('rejects a zero or negative startInterval', () {
       expect(
-        () =>
-            const KeyboardRepeatConfig(startInterval: Duration.zero)
-                .assertValid(),
+        () => const KeyboardRepeatConfig(
+          startInterval: Duration.zero,
+        ).assertValid(),
         throwsAssertionError,
       );
       expect(
@@ -90,24 +90,24 @@ void main() {
 
     test('rejects a negative intervalStep', () {
       expect(
-        () =>
-            const KeyboardRepeatConfig(intervalStep: Duration(milliseconds: -1))
-                .assertValid(),
+        () => const KeyboardRepeatConfig(
+          intervalStep: Duration(milliseconds: -1),
+        ).assertValid(),
         throwsAssertionError,
       );
     });
 
     test('rejects a zero or negative minInterval', () {
       expect(
-        () =>
-            const KeyboardRepeatConfig(minInterval: Duration.zero)
-                .assertValid(),
+        () => const KeyboardRepeatConfig(
+          minInterval: Duration.zero,
+        ).assertValid(),
         throwsAssertionError,
       );
       expect(
-        () =>
-            const KeyboardRepeatConfig(minInterval: Duration(milliseconds: -1))
-                .assertValid(),
+        () => const KeyboardRepeatConfig(
+          minInterval: Duration(milliseconds: -1),
+        ).assertValid(),
         throwsAssertionError,
       );
     });

@@ -71,18 +71,16 @@ class RegionHarness {
       keyEvents.sublist(mark);
 
   /// The actions of the key taps since [mark].
-  List<KeyboardAction> tappedActionsAfter(int mark) =>
-      keyEventsAfter(mark)
-          .where((event) => event.type == LayeredKeyboardEventType.keyTap)
-          .map((event) => event.effectiveAction)
-          .toList();
+  List<KeyboardAction> tappedActionsAfter(int mark) => keyEventsAfter(mark)
+      .where((event) => event.type == LayeredKeyboardEventType.keyTap)
+      .map((event) => event.effectiveAction)
+      .toList();
 
   /// The actions of the key repeats since [mark].
-  List<KeyboardAction> repeatedActionsAfter(int mark) =>
-      keyEventsAfter(mark)
-          .where((event) => event.type == LayeredKeyboardEventType.keyRepeat)
-          .map((event) => event.effectiveAction)
-          .toList();
+  List<KeyboardAction> repeatedActionsAfter(int mark) => keyEventsAfter(mark)
+      .where((event) => event.type == LayeredKeyboardEventType.keyRepeat)
+      .map((event) => event.effectiveAction)
+      .toList();
 }
 
 /// Pumps a keyboard with one layer of [controls] and a layer without a place for

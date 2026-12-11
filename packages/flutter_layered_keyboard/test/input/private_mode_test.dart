@@ -46,8 +46,9 @@ void main() {
 
   group('a field', () {
     LayeredKeyboardController keyboardControllerOf(WidgetTester tester) =>
-        LayeredKeyboardInput.of(tester.element(find.byType(TextField).first))
-            .controller;
+        LayeredKeyboardInput.of(
+          tester.element(find.byType(TextField).first),
+        ).controller;
 
     testWidgets('with private options is private, and clears on unfocus', (
       tester,

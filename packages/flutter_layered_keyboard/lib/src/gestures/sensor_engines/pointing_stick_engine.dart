@@ -124,10 +124,9 @@ final class PointingStickEngine extends SensorEngine {
     _output.update(
       offset.distance <= _sensor.directionDeadZone
           ? const {}
-          : DPadSectors(directions: _sensor.directions)
-                .resolve(offset.dx, offset.dy)
-                .map(RegionDirection.ofDPad)
-                .toSet(),
+          : DPadSectors(
+              directions: _sensor.directions,
+            ).resolve(offset.dx, offset.dy).map(RegionDirection.ofDPad).toSet(),
       binding,
       feedback,
       timeStamp: contact.timeStamp,

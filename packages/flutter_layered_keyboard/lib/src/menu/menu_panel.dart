@@ -335,8 +335,9 @@ class _MenuPanelState extends State<MenuPanel> {
                                           ),
                                     scale: scale,
                                     enableFocusNavigation:
-                                        LayeredKeyboardScope.of(context)
-                                            .enableFocusNavigation,
+                                        LayeredKeyboardScope.of(
+                                          context,
+                                        ).enableFocusNavigation,
                                     onPressed: () => _goToPage(i),
                                   ),
                               ],
