@@ -1,6 +1,28 @@
 import 'package:flutter/widgets.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
+/// Maps a key's icon to the glyph to draw for it.
+///
+/// A keymap's keys carry the icons their author chose — the rounded
+/// Material Symbols glyphs of [KeyboardIcons] in the built-in
+/// keymaps. An icon pack whose glyphs differ per key (another font,
+/// another codepoint for the same job) cannot be expressed by
+/// swapping font families alone, so the keyboard asks this resolver
+/// for every key icon it draws, the Enter key's action icons
+/// included, and draws what it returns. Return [icon] unchanged for
+/// glyphs the pack does not remap.
+///
+/// ```dart
+/// iconResolver: (icon) => icon.codePoint == KeyboardIcons.backspace.codePoint
+///     ? const IconData(0xe001, fontFamily: 'MyPack')
+///     : icon,
+/// ```
+///
+/// Compare `KeyboardIconPack.resolveIcon`, which builds the resolver
+/// for a pack: the pack's own resolver when it carries one, else
+/// the font-family twins of [KeyboardIcons].
+typedef KeyboardIconResolver = IconData Function(IconData icon);
+
 /// The keyboard's glyphs, in Material Symbols' rounded style, from
 /// `package:material_symbols_icons`.
 ///

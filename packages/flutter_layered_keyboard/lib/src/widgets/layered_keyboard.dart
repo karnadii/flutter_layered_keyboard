@@ -13,6 +13,7 @@ import '../emoji/emoji_panel.dart';
 import '../emoji/emoji_panel_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
+import '../icons/keyboard_icons.dart';
 import '../input/text_target.dart';
 import '../gestures/region_press_owner.dart';
 import '../layout/key_shape.dart';
@@ -62,6 +63,7 @@ class LayeredKeyboard extends StatefulWidget {
     required this.controller,
     this.theme,
     this.strings,
+    this.iconResolver,
     this.isVisible = true,
     this.animationDuration = const Duration(milliseconds: 300),
     this.animationCurve = Curves.easeOutCubic,
@@ -111,6 +113,19 @@ class LayeredKeyboard extends StatefulWidget {
   /// labels) in the language this keyboard shows. Null uses English.
   /// Pass the selected language's `KeyboardLanguage.strings` here.
   final KeyboardStrings? strings;
+
+  /// Maps each key's icon to the selected icon pack's glyph, or
+  /// null to draw the icon its keymap chose.
+  ///
+  /// Asked for every icon a key draws — its own, its active toggle
+  /// icon, the Enter key's action icon, and the icons in its press
+  /// preview and alternates popup — so a pack whose glyphs differ
+  /// per key (another font or codepoint) resolves here, at render
+  /// time, with no keymap rebuild when the selection changes. Pass
+  /// a `KeyboardIconPack`'s `resolveIcon` for the picked pack, or
+  /// your own mapping. Icons elsewhere (your toolbar, a panel's own
+  /// buttons) are widgets; they draw what they are given.
+  final KeyboardIconResolver? iconResolver;
 
   /// Whether the keyboard is shown. Changing it slides the keyboard in or out.
   final bool isVisible;
@@ -1105,6 +1120,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         controller: widget.controller,
                         theme: scaledTheme,
                         strings: widget.strings ?? KeyboardStrings.english,
+                        iconResolver: widget.iconResolver,
                         feedback: widget.feedback,
                         showPressPopups: widget.showPressPopups,
                         enableFocusNavigation: widget.enableFocusNavigation,
@@ -1129,6 +1145,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           key: _popupManagerKey,
                           controller: widget.controller,
                           pressPopupBuilder: widget.pressPopupBuilder,
+                          iconResolver: widget.iconResolver,
                           tapRegionGroupId: widget.tapRegionGroupId,
                           child: Stack(
                             children: [

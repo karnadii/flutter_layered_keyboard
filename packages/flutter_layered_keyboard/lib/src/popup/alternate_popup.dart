@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:flutter/widgets.dart';
 
+import '../icons/keyboard_icons.dart';
 import '../models/key_alternate.dart';
 import '../models/key_label_builder.dart';
 import '../theme/keyboard_theme.dart';
@@ -34,10 +35,15 @@ class AlternatePopup extends StatelessWidget {
     this.enableFocusNavigation = false,
     this.onAlternateSelected,
     this.orientation = AlternatePopupOrientation.horizontal,
+    this.iconResolver,
   });
 
   /// The list of alternate key options to display.
   final List<KeyAlternate> alternates;
+
+  /// Maps an alternate's icon to the selected icon pack's glyph,
+  /// as the keys themselves are mapped. Null draws it as authored.
+  final KeyboardIconResolver? iconResolver;
 
   /// The index of the currently highlighted alternate (-1 if none).
   final int highlightedIndex;
@@ -257,6 +263,7 @@ class AlternatePopup extends StatelessWidget {
                       isUpperCase: isUpperCase,
                       scaleFactor: scaleFactor,
                       duration: highlightDuration,
+                      iconResolver: iconResolver,
                       highlightColor: highlightColor,
                       style: baseStyle.copyWith(
                         color: resolvedColor,
@@ -297,6 +304,7 @@ class _AlternateItem extends StatelessWidget {
     required this.highlightColor,
     required this.style,
     required this.highlightedStyle,
+    this.iconResolver,
   });
 
   /// How large the highlight circle is when it starts to appear, relative to
@@ -307,6 +315,7 @@ class _AlternateItem extends StatelessWidget {
   static const double _highlightedScale = 1.15;
 
   final KeyAlternate alternate;
+  final KeyboardIconResolver? iconResolver;
   final String displayLabel;
   final bool isHighlighted;
   final bool isUpperCase;
@@ -362,7 +371,11 @@ class _AlternateItem extends StatelessWidget {
                 ),
               )
             : alternate.icon != null
-            ? Icon(alternate.icon, color: color, size: labelStyle.fontSize)
+            ? Icon(
+                iconResolver?.call(alternate.icon!) ?? alternate.icon!,
+                color: color,
+                size: labelStyle.fontSize,
+              )
             : FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

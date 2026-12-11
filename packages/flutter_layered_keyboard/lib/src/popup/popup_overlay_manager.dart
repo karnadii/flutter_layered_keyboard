@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
+import '../icons/keyboard_icons.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
@@ -260,8 +261,13 @@ class PopupOverlayManager extends StatefulWidget {
     required this.controller,
     required this.child,
     this.pressPopupBuilder,
+    this.iconResolver,
     this.tapRegionGroupId,
   });
+
+  /// Maps a key icon to the selected icon pack's glyph for the
+  /// popups' icons, as the keys themselves are mapped.
+  final KeyboardIconResolver? iconResolver;
 
   /// Tap region the popups belong to; null joins the text fields' region.
   final Object? tapRegionGroupId;
@@ -506,6 +512,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         enableFocusNavigation: alternate.enableFocusNavigation,
         onAlternateSelected: alternate.onAlternateSelected ?? selectDefault,
         orientation: alternate.orientation,
+        iconResolver: widget.iconResolver,
       );
       final highlight =
           owner != null && alternate.theme.popup?.highlightSourceKey == true
@@ -609,7 +616,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       );
     } else if (owner.icon != null) {
       label = Icon(
-        owner.icon,
+        widget.iconResolver?.call(owner.icon!) ?? owner.icon!,
         color: theme.iconColor ?? theme.textColor,
         size: 20 * data.scaleFactor,
       );
@@ -705,6 +712,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     required this.controller,
     required this.theme,
     this.strings = KeyboardStrings.english,
+    this.iconResolver,
     required this.child,
     this.scaleFactor = 1,
     this.feedback = const KeyboardHapticFeedback(),
@@ -729,6 +737,10 @@ class LayeredKeyboardHost extends StatelessWidget {
 
   /// The keyboard's own words in the language the keys show.
   final KeyboardStrings strings;
+
+  /// Maps each key icon to the selected icon pack's glyph, or null
+  /// to draw the icon its keymap chose.
+  final KeyboardIconResolver? iconResolver;
 
   /// The keys.
   final Widget child;
@@ -777,6 +789,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     controller: controller,
     theme: theme.scaled(scaleFactor),
     strings: strings,
+    iconResolver: iconResolver,
     scaleFactor: scaleFactor,
     feedback: feedback,
     pressedKeys: controller.pressedKeys,
@@ -793,6 +806,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     child: PopupOverlayManager(
       controller: controller,
       pressPopupBuilder: pressPopupBuilder,
+      iconResolver: iconResolver,
       tapRegionGroupId: tapRegionGroupId,
       child: child,
     ),

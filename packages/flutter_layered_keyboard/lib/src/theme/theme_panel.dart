@@ -102,12 +102,20 @@ class KeyboardEmojiFontOption {
 }
 
 /// One choice in the appearance panel's Icons tab: a set of key glyphs
-/// drawn from one Material Symbols [fontFamily].
+/// drawn from one [fontFamily], or mapped by a [resolver] when the
+/// pack's glyphs differ per key from the keyboard's own.
 @immutable
 class KeyboardIconPack {
   /// Creates an icon pack from a [name], its [fontFamily] and the
-  /// [sampleIcons] its preview shows.
-  const KeyboardIconPack(this.name, this.fontFamily, this.sampleIcons);
+  /// [sampleIcons] its preview shows, with an optional [resolver]
+  /// for packs whose glyphs are not their font's twins of the
+  /// keyboard's.
+  const KeyboardIconPack(
+    this.name,
+    this.fontFamily,
+    this.sampleIcons, {
+    this.resolver,
+  });
 
   /// The Material Symbols styles: the keyboard's rounded glyphs and
   /// their outlined and sharp twins, which share their codepoints.
@@ -218,6 +226,23 @@ class KeyboardIconPack {
 
   /// Glyphs the pack's preview shows.
   final List<IconData> sampleIcons;
+
+  /// How this pack maps a keyboard glyph to its own, or null to use
+  /// the font-family twins of [KeyboardIcons] (see [resolveIcon]).
+  ///
+  /// A pack drawn from another icon font, or one that replaces
+  /// individual glyphs, carries its mapping here: the keyboard asks
+  /// it for every key icon it draws, so the same key can show a
+  /// different glyph — another codepoint, another font — per pack.
+  final KeyboardIconResolver? resolver;
+
+  /// The resolver to draw keys with for this pack: [resolver] when
+  /// the pack carries one, else this pack's font-family twins.
+  ///
+  /// Pass it as the keyboard's `iconResolver` when the pack is
+  /// picked; switching packs then needs no keymap rebuild.
+  KeyboardIconResolver get resolveIcon =>
+      resolver ?? (icon) => KeyboardIcons.inFontFamily(icon, fontFamily);
 
   @override
   bool operator ==(Object other) =>

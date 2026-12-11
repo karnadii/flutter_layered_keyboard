@@ -325,7 +325,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     return theme.textColor;
   }
 
+  /// The icon to draw: the key's own (or its toggle's, or the Enter
+  /// key's action icon), mapped through the scope's icon resolver
+  /// when the host selected an icon pack.
   IconData? _resolveIcon(LayeredKeyboardScope scope) {
+    final icon = _resolveIconForAction(scope);
+    if (icon == null) return null;
+    return scope.iconResolver?.call(icon) ?? icon;
+  }
+
+  IconData? _resolveIconForAction(LayeredKeyboardScope scope) {
     final activeIcon = widget.definition.activeIcon;
     if (_isToggleActive && activeIcon != null) return activeIcon;
 

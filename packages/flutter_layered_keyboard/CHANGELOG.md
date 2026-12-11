@@ -72,6 +72,13 @@ repository.
   dictionary, and replaced along with the word stage when a host
   plugs in its own `WordComposer`. Arabic's top row no longer carries
   Western digit alternates or hints.
+- Icon packs resolve at render time: a `KeyboardIconResolver` (the
+  keyboard's `iconResolver`, or the input options') maps each key
+  icon to the selected pack's glyph, so packs whose glyphs differ
+  per key — another font or codepoint — work with no keymap rebuild,
+  Enter-action icons included. `KeyboardIconPack` gained an optional
+  `resolver` and a `resolveIcon` getter covering the built-in
+  families.
 - Arabic's letter rows now follow the standard layout (as in AOSP,
   FlorisBoard and WMKeyboard): the home row ends on `ط` (it was
   missing), the top row no longer carries `د`, and the bottom row runs

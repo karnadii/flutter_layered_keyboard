@@ -9,6 +9,7 @@ import '../gestures/region_press_owner.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../popup/popup_types.dart';
+import '../icons/keyboard_icons.dart';
 import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
 
@@ -32,6 +33,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     required this.controller,
     required this.theme,
     this.strings = KeyboardStrings.english,
+    this.iconResolver,
     this.feedback = const KeyboardHapticFeedback(),
     this.showPressPopups = true,
     this.enableFocusNavigation = false,
@@ -62,6 +64,10 @@ class LayeredKeyboardScope extends InheritedWidget {
 
   /// The keyboard's own words, in the language this keyboard shows.
   final KeyboardStrings strings;
+
+  /// Maps each key icon to the selected icon pack's glyph, or null
+  /// to draw the icon its keymap chose.
+  final KeyboardIconResolver? iconResolver;
 
   /// What responds to touches.
   final KeyboardFeedback feedback;
@@ -148,6 +154,7 @@ class LayeredKeyboardScope extends InheritedWidget {
   bool updateShouldNotify(LayeredKeyboardScope oldWidget) =>
       controller != oldWidget.controller ||
       theme != oldWidget.theme ||
+      iconResolver != oldWidget.iconResolver ||
       feedback != oldWidget.feedback ||
       showPressPopups != oldWidget.showPressPopups ||
       enableFocusNavigation != oldWidget.enableFocusNavigation ||

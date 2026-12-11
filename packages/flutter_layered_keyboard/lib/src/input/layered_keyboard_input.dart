@@ -187,6 +187,7 @@ class LayeredKeyboardInput extends StatefulWidget {
         configuration.keyboardAppearance,
       ),
       strings: strings,
+      iconResolver: details.options?.iconResolver,
       bodyUnits: bodyUnits > 0 ? bodyUnits : null,
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
@@ -1076,6 +1077,7 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
     super.key,
     this.keymap,
     this.strings,
+    this.iconResolver,
     this.isPrivate = false,
     required this.child,
   }) : useSystemKeyboard = false;
@@ -1087,6 +1089,7 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
     required this.child,
   }) : keymap = null,
        strings = null,
+       iconResolver = null,
        useSystemKeyboard = true;
 
   /// The keymap of the fields below. Null leaves the choice to
@@ -1097,6 +1100,11 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
   /// they show. Null uses English; pass the selected language's
   /// `KeyboardLanguage.strings` here.
   final KeyboardStrings? strings;
+
+  /// Maps each key icon to the selected icon pack's glyph for the
+  /// fields below, or null to draw the icon its keymap chose. Pass
+  /// the picked pack's `resolveIcon` here.
+  final KeyboardIconResolver? iconResolver;
 
   /// Whether the fields below are private.
   ///
@@ -1135,6 +1143,7 @@ class _LayeredKeyboardInputOptionsState
     if (keyboardChanged ||
         oldWidget.keymap != widget.keymap ||
         oldWidget.strings != widget.strings ||
+        oldWidget.iconResolver != widget.iconResolver ||
         oldWidget.isPrivate != widget.isPrivate) {
       _input?._optionsChanged(keyboardChanged: keyboardChanged);
     }

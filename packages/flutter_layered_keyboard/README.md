@@ -113,7 +113,15 @@ Requires Flutter 3.47 or later. The built-in icons are Material Symbols in
 the rounded style, from the `material_symbols_icons` package this package
 depends on; its fonts bundle with the package, so there is nothing extra
 to declare. `Symbols` is re-exported for the outlined and sharp styles
-and the fill, weight, grade and optical-size axes.
+and the fill, weight, grade and optical-size axes. An icon pack whose
+glyphs differ per key — another font, another codepoint for the same
+job — resolves at render time: pass a `KeyboardIconResolver` (a pack's
+`resolveIcon`, or your own mapping) as the keyboard's `iconResolver`,
+or the input options' for fields. It is asked for every key icon
+drawn, the Enter key's action icons included, so switching packs
+needs no keymap rebuild. (Swapping the keymap's font family with
+`KeyboardKeymap.withIconFontFamily` still works for the Material
+Symbols styles.)
 
 ## Quick start
 
