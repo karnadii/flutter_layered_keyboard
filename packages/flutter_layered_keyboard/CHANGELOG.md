@@ -77,6 +77,10 @@ repository.
   missing), the top row no longer carries `د`, and the bottom row runs
   `ذ ء ؤ ر ى ة و ز ظ د`. French AZERTY gains its apostrophe key at
   the end of the bottom row, after `n`.
+- Arabic no longer renders a Shift key: it has no letter case to
+  shift, and AOSP, FlorisBoard and WMKeyboard omit it there too, so
+  the bottom row's letters take the width. Korean keeps its Shift
+  key, which types the double jamo.
 - Fixed a one-frame glitch opening a panel that hides the toolbar: the
   toolbar strip's own crossfade kept the outgoing strip's height alive
   inside the panel transition, growing the keyboard by a toolbar's

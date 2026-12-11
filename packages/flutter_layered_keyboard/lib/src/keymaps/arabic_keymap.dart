@@ -30,6 +30,10 @@ abstract final class ArabicKeymap {
     // No Western digit alternates or hints on the top row: AOSP,
     // FlorisBoard and WMKeyboard Arabic carry none there.
     topDigitHints: false,
+    // Arabic has no letter case, so it has no Shift key either, as
+    // in those same keyboards; the bottom row's letters take the
+    // width instead.
+    shiftKey: false,
   );
 
   /// The Arabic letters keymap.

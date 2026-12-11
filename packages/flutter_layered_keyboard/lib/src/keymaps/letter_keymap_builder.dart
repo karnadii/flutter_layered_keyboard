@@ -24,7 +24,9 @@ import 'us_en_keymap.dart';
 /// hints) stays first, ahead of the accents, as on the US layout,
 /// unless [topDigitHints] is false (Arabic, whose top row carries no
 /// digits in AOSP, FlorisBoard or WMKeyboard). [shifted] gives the
-/// character Shift types instead, as Korean's double jamo.
+/// character Shift types instead, as Korean's double jamo, and
+/// [shiftKey] false drops the Shift key where there is no letter
+/// case to shift (Arabic; Korean keeps it for the doubles).
 ///
 /// Internal: the built-in language keymaps are its only callers.
 @internal
@@ -36,6 +38,7 @@ KeyboardKeymap buildLetterKeymap({
   required Map<String, String> accents,
   bool emojiKey = true,
   bool topDigitHints = true,
+  bool shiftKey = true,
   Map<String, String> shifted = const {},
 }) => buildLetterKeymapFromRows(
   name: name,
@@ -46,6 +49,7 @@ KeyboardKeymap buildLetterKeymap({
     accents: accents,
     emojiKey: emojiKey,
     topDigitHints: topDigitHints,
+    shiftKey: shiftKey,
     shifted: shifted,
   ),
 );
@@ -62,6 +66,7 @@ List<List<RowItem>> buildLetterRows({
   required Map<String, String> accents,
   bool emojiKey = true,
   bool topDigitHints = true,
+  bool shiftKey = true,
   Map<String, String> shifted = const {},
 }) {
   final templates = emojiKey
@@ -74,6 +79,7 @@ List<List<RowItem>> buildLetterRows({
       accents,
       top: true,
       topDigitHints: topDigitHints,
+      shiftKey: shiftKey,
       shifted: shifted,
     ),
     _remapRow(
@@ -81,6 +87,7 @@ List<List<RowItem>> buildLetterRows({
       homeRow.runes.toList(),
       accents,
       topDigitHints: topDigitHints,
+      shiftKey: shiftKey,
       shifted: shifted,
     ),
     _remapRow(
@@ -88,6 +95,7 @@ List<List<RowItem>> buildLetterRows({
       bottomRow.runes.toList(),
       accents,
       topDigitHints: topDigitHints,
+      shiftKey: shiftKey,
       shifted: shifted,
     ),
     templates[3],
@@ -124,12 +132,17 @@ List<RowItem> _remapRow(
   Map<String, String> accents, {
   bool top = false,
   required bool topDigitHints,
+  required bool shiftKey,
   required Map<String, String> shifted,
 }) {
   final out = <RowItem>[];
   var position = 0;
   var insertAt = out.length;
   for (final item in template) {
+    // A language with no letter case (Arabic) has no Shift key to
+    // press: AOSP, FlorisBoard and WMKeyboard all omit it there, and
+    // the row's letters take the width instead.
+    if (!shiftKey && _isShiftItem(item)) continue;
     final letter = _usLetterOf(item);
     if (letter == null) {
       out.add(item);
@@ -159,6 +172,13 @@ List<RowItem> _remapRow(
   out.insertAll(insertAt, extra);
   return out;
 }
+
+/// Whether [item] is the template's Shift key, plain or spanned.
+bool _isShiftItem(RowItem item) => switch (item) {
+  KeyBinding(action: ShiftAction()) => true,
+  RowSpan(:final binding) => binding.action is ShiftAction,
+  _ => false,
+};
 
 /// The US letter [item] types, or null when it is not a letter key of
 /// the template rows (a gap, shift, backspace or punctuation key).

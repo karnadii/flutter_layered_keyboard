@@ -147,10 +147,18 @@ void main() {
       // Leading gap, then ㅁ: the home row starts at the second slot.
       expect(labelAt(keymap, 'auto:1:1'), 'ㅁ');
       expect(typesChar(keymap, 'ㅎ'), isTrue);
-      final shifted =
-          keymap.layers['default']!.bindings[const KeyId('auto:0:0')]!
-              .resolveTapAction(isShifted: true);
+      final shifted = keymap
+          .layers['default']!
+          .bindings[const KeyId('auto:0:0')]!
+          .resolveTapAction(isShifted: true);
       expect(shifted, const KeyboardAction.character('ㅃ'));
+      // Shift stays: it is how the double jamo are typed.
+      expect(
+        keymap.layers['default']!.bindings.values.any(
+          (binding) => binding.action is ShiftAction,
+        ),
+        isTrue,
+      );
       // The vowel keys double too, and the top row keeps digit hints.
       expect(alternatesOf(keymap, 'ㅂ'), contains('1'));
     });
@@ -167,10 +175,16 @@ void main() {
       // Leading gap, then ش س ي ب ل ا: alif is sixth.
       expect(labelAt(keymap, 'auto:1:6'), 'ا');
       // The standard rows end the home row on ط and the bottom row
-      // (after shift) on ذ … د.
+      // on ذ … د, with no Shift key before them: Arabic has no case.
       expect(labelAt(keymap, 'auto:1:11'), 'ط');
-      expect(labelAt(keymap, 'auto:2:1'), 'ذ');
-      expect(labelAt(keymap, 'auto:2:10'), 'د');
+      expect(labelAt(keymap, 'auto:2:0'), 'ذ');
+      expect(labelAt(keymap, 'auto:2:9'), 'د');
+      expect(
+        keymap.layers['default']!.bindings.values.any(
+          (binding) => binding.action is ShiftAction,
+        ),
+        isFalse,
+      );
       expect(typesChar(keymap, 'ة'), isTrue);
       expect(alternatesOf(keymap, 'ا'), containsAll(['أ', 'إ', 'آ']));
       expect(alternatesOf(keymap, 'ي'), containsAll(['ئ', 'ى']));
