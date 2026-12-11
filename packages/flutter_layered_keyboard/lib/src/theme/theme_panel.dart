@@ -49,13 +49,14 @@ class KeyboardThemeOption {
 /// clipboard and emoji panels.
 ///
 /// The keyboard is short, so the themes are paged like the menu's items:
-/// two per page, swiped sideways, with dots under the pages. Each card
-/// previews its theme as keycaps in its own colors beside its name.
-/// Tapping a card calls the `onThemeSelected` given to [panels] with
-/// that card's theme and leaves the panel open, so the change can be
-/// seen on the keyboard around the panel; closing the panel returns to
-/// the keyboard. The card whose colors the keyboard currently shows
-/// carries a check.
+/// two per page, side by side, swiped sideways, with dots under the
+/// pages. Each card previews its theme as a little keyboard in its own
+/// colors, its name overlaid at the preview's foot, like Gboard's theme
+/// picker. Tapping a card calls the `onThemeSelected` given to [panels]
+/// with that card's theme and leaves the panel open, so the change can
+/// be seen on the keyboard around the panel; closing the panel returns
+/// to the keyboard. The card whose colors the keyboard currently shows
+/// is outlined and checked.
 ///
 /// Register it like the other panels, and open it from a key or toolbar
 /// item with `KeyboardAction.openPanel(ThemePanel.defaultPanelId)` —
@@ -117,7 +118,7 @@ class ThemePanel extends StatefulWidget {
   /// Default panel id for the theme panel.
   static const String defaultPanelId = 'theme';
 
-  /// How many themes a page shows.
+  /// How many themes a page shows, side by side.
   static const int themesPerPage = 2;
 
   /// Context provided by `LayeredKeyboard`.
@@ -175,6 +176,23 @@ class _ThemePanelState extends State<ThemePanel> {
     ];
 
     Widget pageOf(List<KeyboardThemeOption> pageOptions) {
+      // Two cards side by side, like Gboard's theme grid: the pair
+      // shares the page's full height, so each preview is a tall little
+      // keyboard rather than three crushed rows. A short last page
+      // keeps its empty cell empty, so its card keeps the size of the
+      // full pages' cards.
+      Widget cell(KeyboardThemeOption? option) => Expanded(
+        child: option == null
+            ? const SizedBox.shrink()
+            : _ThemeOptionCard(
+                key: ValueKey('theme-option-${option.name}'),
+                option: option,
+                isSelected: _sameColors(option.theme, theme),
+                scale: scale,
+                onSelected: () => widget.onThemeSelected(option.theme),
+              ),
+      );
+
       return Padding(
         padding: EdgeInsets.fromLTRB(
           12.0 * scale,
@@ -182,21 +200,12 @@ class _ThemePanelState extends State<ThemePanel> {
           12.0 * scale,
           4.0 * scale,
         ),
-        child: Column(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (var i = 0; i < pageOptions.length; i++) ...[
-              if (i > 0) SizedBox(height: 10.0 * scale),
-              Expanded(
-                child: _ThemeOptionCard(
-                  key: ValueKey('theme-option-${pageOptions[i].name}'),
-                  option: pageOptions[i],
-                  isSelected: _sameColors(pageOptions[i].theme, theme),
-                  scale: scale,
-                  onSelected: () =>
-                      widget.onThemeSelected(pageOptions[i].theme),
-                ),
-              ),
-            ],
+            cell(pageOptions.isNotEmpty ? pageOptions[0] : null),
+            SizedBox(width: 10.0 * scale),
+            cell(pageOptions.length > 1 ? pageOptions[1] : null),
           ],
         ),
       );
@@ -429,27 +438,15 @@ class _ThemeOptionCardState extends State<_ThemeOptionCard> {
     final theme = scope.theme;
     final scale = widget.scale;
     final option = widget.option;
+    final optionTheme = option.theme;
 
-    final Color color;
-    if (_isPressed) {
-      color = theme.keyPressedColor;
-    } else if (widget.isSelected) {
-      // A tint, not a solid fill: the selected card is still readable
-      // as one of the page, with the check marking it.
-      color = Color.alphaBlend(
-        (theme.primaryKeyColor ?? theme.keyPressedColor).withValues(
-          alpha: 0.14,
-        ),
-        theme.backgroundColor,
-      );
-    } else if (_isHovered) {
-      color = Color.alphaBlend(
-        theme.textColor.withValues(alpha: 0.08),
-        theme.backgroundColor,
-      );
-    } else {
-      color = const Color(0x00000000);
-    }
+    final borderColor = _isFocused
+        ? (theme.focus?.border ??
+                  BorderSide(color: theme.textColor, width: 2.0 * scale))
+              .color
+        : widget.isSelected
+        ? (theme.primaryKeyColor ?? theme.textColor)
+        : const Color(0x00000000);
 
     Widget card = GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -458,55 +455,46 @@ class _ThemeOptionCardState extends State<_ThemeOptionCard> {
         duration: _isPressed || MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 140),
-        padding: EdgeInsets.symmetric(horizontal: 14.0 * scale),
         decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(14.0 * scale),
-          border: Border.all(
-            color: _isFocused
-                ? (theme.focus?.border ??
-                          BorderSide(
-                            color: theme.textColor,
-                            width: 2.0 * scale,
-                          ))
-                      .color
-                : const Color(0x00000000),
-            width: 2.0 * scale,
-          ),
+          borderRadius: BorderRadius.circular(12.0 * scale),
+          border: Border.all(color: borderColor, width: 2.5 * scale),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              flex: 5,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FittedBox(
-                  fit: BoxFit.contain,
-                  child: _ThemePreview(theme: option.theme, scale: scale),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10.0 * scale),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _ThemePreview(
+                theme: optionTheme,
+                scale: scale,
+                name: option.name,
+                isPressed: _isPressed,
+                isHovered: _isHovered,
+              ),
+              if (widget.isSelected)
+                Positioned(
+                  top: 8.0 * scale,
+                  right: 8.0 * scale,
+                  child: Container(
+                    width: 20.0 * scale,
+                    height: 20.0 * scale,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color:
+                          optionTheme.primaryKeyColor ??
+                          optionTheme.keyPressedColor,
+                    ),
+                    child: Icon(
+                      KeyboardIcons.done,
+                      size: 13.0 * scale,
+                      color:
+                          optionTheme.primaryKeyTextColor ??
+                          optionTheme.textColor,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            SizedBox(width: 14.0 * scale),
-            Expanded(
-              flex: 4,
-              child: Text(
-                option.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: theme.textColor,
-                  fontSize: 17.0 * scale,
-                  fontWeight: widget.isSelected ? FontWeight.w600 : null,
-                ),
-              ),
-            ),
-            if (widget.isSelected)
-              Icon(
-                KeyboardIcons.done,
-                size: 22.0 * scale,
-                color: theme.primaryKeyColor ?? theme.textColor,
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -539,64 +527,109 @@ class _ThemeOptionCardState extends State<_ThemeOptionCard> {
   }
 }
 
-/// A strip of keycaps painted in a theme's own colors: two rows, the
-/// second with an action key and a primary key, so the character,
-/// action and Enter colors can be told apart at a glance.
+/// A little keyboard painted in a theme's own colors, filling its
+/// card: three rows of keycaps, the last with an action key and a
+/// primary key, so the character, action and Enter colors can be told
+/// apart at a glance, with the theme's [name] overlaid at the foot of
+/// the plate, as in Gboard's picker. While pressed or hovered the caps
+/// take the theme's pressed or hover colors, as the real keys do.
 class _ThemePreview extends StatelessWidget {
-  const _ThemePreview({required this.theme, required this.scale});
+  const _ThemePreview({
+    required this.theme,
+    required this.scale,
+    required this.name,
+    this.isPressed = false,
+    this.isHovered = false,
+  });
 
-  /// The theme whose colors the strip shows.
+  /// The theme whose colors the keyboard shows.
   final KeyboardTheme theme;
 
   /// The keyboard's scale.
   final double scale;
+
+  /// The theme's name, overlaid at the foot of the plate.
+  final String name;
+
+  /// Whether the card is pressed, showing its pressed colors.
+  final bool isPressed;
+
+  /// Whether the card is hovered, showing its hover color.
+  final bool isHovered;
 
   @override
   Widget build(BuildContext context) {
     Widget cap(Color color, {int flex = 1}) => Expanded(
       flex: flex,
       child: Container(
-        height: 13.0 * scale,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(3.5 * scale),
+          borderRadius: BorderRadius.circular(4.0 * scale),
         ),
       ),
     );
 
-    final action = theme.actionKeyColor ?? theme.keyPressedColor;
-    final primary = theme.primaryKeyColor ?? theme.keyPressedColor;
+    final key = isPressed
+        ? theme.keyPressedColor
+        : isHovered
+        ? (theme.hoverColor ?? theme.keyColor)
+        : theme.keyColor;
+    final action = isPressed
+        ? (theme.actionKeyPressedColor ?? theme.keyPressedColor)
+        : (theme.actionKeyColor ?? theme.keyPressedColor);
+    final primary = isPressed
+        ? (theme.primaryKeyPressedColor ??
+              theme.primaryKeyColor ??
+              theme.keyPressedColor)
+        : (theme.primaryKeyColor ?? theme.keyPressedColor);
+
+    List<Widget> keyRow(int count, Color color) => [
+      for (var i = 0; i < count; i++) ...[
+        if (i > 0) SizedBox(width: 4.0 * scale),
+        cap(color),
+      ],
+    ];
 
     return Container(
-      width: 92.0 * scale,
-      padding: EdgeInsets.all(7.0 * scale),
       decoration: BoxDecoration(
         color: theme.backgroundColor,
         borderRadius: BorderRadius.circular(10.0 * scale),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+      padding: EdgeInsets.all(8.0 * scale),
+      child: Stack(
         children: [
-          Row(
+          Column(
             children: [
-              cap(theme.keyColor),
-              SizedBox(width: 4.0 * scale),
-              cap(theme.keyColor),
-              SizedBox(width: 4.0 * scale),
-              cap(theme.keyColor),
-              SizedBox(width: 4.0 * scale),
-              cap(theme.keyColor),
+              Expanded(child: Row(children: keyRow(5, key))),
+              SizedBox(height: 5.0 * scale),
+              Expanded(child: Row(children: keyRow(4, key))),
+              SizedBox(height: 5.0 * scale),
+              Expanded(
+                child: Row(
+                  children: [
+                    cap(action),
+                    SizedBox(width: 4.0 * scale),
+                    cap(key, flex: 3),
+                    SizedBox(width: 4.0 * scale),
+                    cap(primary, flex: 2),
+                  ],
+                ),
+              ),
             ],
           ),
-          SizedBox(height: 5.0 * scale),
-          Row(
-            children: [
-              cap(action),
-              SizedBox(width: 4.0 * scale),
-              cap(theme.keyColor, flex: 2),
-              SizedBox(width: 4.0 * scale),
-              cap(primary, flex: 2),
-            ],
+          Positioned(
+            left: 5.0 * scale,
+            bottom: 2.0 * scale,
+            child: Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: theme.textColor,
+                fontSize: 11.0 * scale,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ),
         ],
       ),

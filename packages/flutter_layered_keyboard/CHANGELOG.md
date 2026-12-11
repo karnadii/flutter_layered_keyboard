@@ -16,9 +16,10 @@ repository.
   different seeds give different themes in the Material presets' shape.
 - `ThemePanel` is the theme picker, a panel like the clipboard and emoji
   ones: the menu's Theme item (previously dimmed and disabled) now opens
-  it. Like the menu, it pages through themes two at a time (swiped
-  sideways, with dots), each card previewing its theme in its own
-  colors; tapping applies it through the host's `onThemeSelected`
+  it. Like the menu, it pages themes two at a time, side by side
+  (swiped sideways, with dots), each card a little keyboard previewed
+  in its theme's own colors with its name overlaid, like Gboard's
+  picker; tapping applies it through the host's `onThemeSelected`
   callback and leaves the panel open. Hosts can pass their own
   `KeyboardThemeOption`s — seed or app-color themes included — to
   `ThemePanel.panels`.

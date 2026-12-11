@@ -115,9 +115,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(ThemePanel), findsOneWidget);
 
-    // Two themes per page, like the menu's items.
+    // Two themes per page, side by side, like the menu's items:
+    // the built-ins make three pages.
     expect(
       find.byKey(const ValueKey('theme-page-dot-visual-0')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('theme-page-dot-visual-1')),
       findsOneWidget,
     );
     expect(

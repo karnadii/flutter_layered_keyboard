@@ -1354,9 +1354,9 @@ themes. `KeyboardTheme.fromPalette` takes your own surface and accent
 colors.
 
 The menu's **Theme** item opens the theme picker panel (`ThemePanel`),
-which pages through themes two at a time like the menu — each with a
-preview in its own colors — and applies the tapped one through your
-callback. Register it with
+which pages through themes two at a time, side by side like the menu —
+each a little keyboard preview in its own colors — and applies the
+tapped one through your callback. Register it with
 `ThemePanel.panels(onThemeSelected: ...)`, like the clipboard panel, and
 pass your own `KeyboardThemeOption`s to offer seed or app-color themes
 alongside the built-ins. One key can differ from the rest with
