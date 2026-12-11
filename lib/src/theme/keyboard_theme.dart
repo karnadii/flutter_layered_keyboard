@@ -421,7 +421,7 @@ class KeyboardSuggestionTheme {
   /// Text style of the emphasized suggestion.
   final TextStyle? emphasisTextStyle;
 
-  /// Corner radius of a suggestion button. Null makes it a stadium.
+  /// Corner radius of a suggestion button. Null uses a small radius.
   final BorderRadiusGeometry? borderRadius;
 
   /// Creates a copy of this theme with the given fields replaced.
@@ -1052,9 +1052,9 @@ class KeyboardTheme {
       backgroundColor: suggestion?.backgroundColor,
       textColor: suggestion?.textColor ?? textColor.withValues(alpha: 0.72),
       emphasisTextColor: suggestion?.emphasisTextColor ?? textColor,
-      emphasisBackgroundColor:
-          suggestion?.emphasisBackgroundColor ??
-          keyPressedColor.withValues(alpha: 0.55),
+      // No pill by default: the middle word is emphasized by its text
+      // style alone unless a theme asks for a background.
+      emphasisBackgroundColor: suggestion?.emphasisBackgroundColor,
       textStyle: suggestion?.textStyle,
       emphasisTextStyle: suggestion?.emphasisTextStyle,
       borderRadius: suggestion?.borderRadius,

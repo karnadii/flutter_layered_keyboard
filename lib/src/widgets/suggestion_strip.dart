@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../feedback/keyboard_feedback.dart';
+import '../icons/keyboard_icons.dart';
 import '../suggestions/suggestion.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_bar.dart';
@@ -9,7 +10,8 @@ import 'layered_keyboard_scope.dart';
 /// A row of word suggestions that shares the toolbar slot.
 ///
 /// `LayeredKeyboard` shows it in place of its toolbar while a word is being
-/// typed and a `SuggestionProvider` has candidates. It can also be placed
+/// typed and a `SuggestionProvider` has candidates, as its own bar with a
+/// back button in place of the toolbar that was there. It can also be placed
 /// anywhere below a [LayeredKeyboardScope], for example in a
 /// `KeyboardToolbar` slot of your own.
 ///
@@ -32,6 +34,8 @@ class SuggestionStrip extends StatelessWidget {
     super.key,
     required this.suggestions,
     required this.onSelected,
+    this.onBack,
+    this.backSemanticLabel = 'Back',
     this.height = keyboardBarHeight,
     this.theme,
   });
@@ -41,6 +45,13 @@ class SuggestionStrip extends StatelessWidget {
 
   /// Called with the suggestion the user tapped.
   final ValueChanged<Suggestion> onSelected;
+
+  /// Called when the back button is pressed, showing it before the
+  /// suggestions like a panel's close button. Null hides it.
+  final VoidCallback? onBack;
+
+  /// Spoken name of the back button.
+  final String backSemanticLabel;
 
   /// The height of the strip before the keyboard's scale factor.
   final double height;
@@ -110,7 +121,19 @@ class SuggestionStrip extends StatelessWidget {
         color: style.backgroundColor ?? const Color(0x00000000),
         child: Padding(
           padding: metrics.padding,
-          child: ClipRect(child: row),
+          child: Row(
+            children: [
+              if (onBack != null)
+                KeyboardBarButton(
+                  key: const ValueKey('suggestion-strip-back'),
+                  icon: KeyboardIcons.arrowBack,
+                  semanticLabel: backSemanticLabel,
+                  isProminent: true,
+                  onPressed: onBack!,
+                ),
+              Expanded(child: ClipRect(child: row)),
+            ],
+          ),
         ),
       ),
     );
@@ -164,14 +187,17 @@ class _SuggestionButtonState extends State<_SuggestionButton> {
           fontSize: 14 * scale,
           fontWeight: emphasized ? FontWeight.w600 : FontWeight.w500,
         );
-    final radius =
-        theme.borderRadius ?? BorderRadius.circular(metrics.buttonSize / 2);
+    final radius = theme.borderRadius ?? BorderRadius.circular(10 * scale);
     final label = widget.suggestion.displayText;
     final Color? background;
     if (emphasized) {
+      // No pill at rest: a brief wash only while pressed, unless the
+      // theme asks for a background of its own.
       background = _pressed
-          ? (theme.emphasisBackgroundColor ?? theme.emphasisTextColor)
-                ?.withValues(alpha: 0.9)
+          ? (theme.emphasisBackgroundColor?.withValues(alpha: 0.9) ??
+                (theme.textColor ?? theme.emphasisTextColor)?.withValues(
+                  alpha: 0.12,
+                ))
           : theme.emphasisBackgroundColor;
     } else {
       background = _pressed ? theme.textColor?.withValues(alpha: 0.08) : null;

@@ -193,7 +193,8 @@ void main() {
       final suggestion = bare.effectiveSuggestion;
       expect(suggestion.textColor, bare.textColor.withValues(alpha: 0.72));
       expect(suggestion.emphasisTextColor, bare.textColor);
-      expect(suggestion.emphasisBackgroundColor, isNotNull);
+      // No pill around the middle word unless a theme asks for one.
+      expect(suggestion.emphasisBackgroundColor, isNull);
       expect(suggestion.backgroundColor, isNull);
     });
 
@@ -277,7 +278,7 @@ void main() {
       ]) {
         expect(theme.effectiveSuggestion.textColor, isNotNull);
         expect(theme.effectiveSuggestion.emphasisTextColor, isNotNull);
-        expect(theme.effectiveSuggestion.emphasisBackgroundColor, isNotNull);
+        expect(theme.effectiveSuggestion.emphasisBackgroundColor, isNull);
       }
     });
   });

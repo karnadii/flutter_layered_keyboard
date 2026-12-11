@@ -834,17 +834,16 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final suggestions = _suggestionSession?.suggestions ?? const <Suggestion>[];
     final toolbar = widget.toolbar;
-    // The strip takes the toolbar's place and its height, as Gboard does.
-    // A KeyboardToolbar keeps its permanent ends around it (a menu button
-    // first, voice input last) and shows at most three words, divided,
-    // in the middle where the other buttons were.
+    // The strip takes the toolbar's place and its height as its own bar,
+    // with a back button where a panel's close button would be. Back
+    // dismisses the strip until the word changes, bringing the toolbar
+    // (and its permanent ends) back.
     final Widget? suggestionStrip = suggestions.isEmpty
         ? null
         : SuggestionStrip(
-            suggestions: toolbar is KeyboardToolbar
-                ? suggestions.take(3).toList()
-                : suggestions,
+            suggestions: suggestions,
             onSelected: _selectSuggestion,
+            onBack: () => _suggestionSession?.dismiss(),
             height: toolbar is KeyboardToolbar
                 ? toolbar.height
                 : KeyboardToolbar.defaultHeight,
@@ -962,6 +961,27 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       final KeyboardPanel? panel = panelId == null
                           ? null
                           : _panelFor(panelId);
+                      // The toolbar and the suggestion strip share one
+                      // slot; switching between them fades and slides
+                      // instead of snapping.
+                      final Widget topSlot;
+                      if (panel == null && suggestionStrip != null) {
+                        topSlot = KeyedSubtree(
+                          key: const ValueKey('suggestion-strip-slot'),
+                          child: suggestionStrip,
+                        );
+                      } else if (toolbar != null &&
+                          (panel == null || panel.keepsToolbar)) {
+                        topSlot = KeyedSubtree(
+                          key: const ValueKey('toolbar-slot'),
+                          child: toolbar,
+                        );
+                      } else {
+                        topSlot = const SizedBox.shrink(
+                          key: ValueKey('empty-slot'),
+                        );
+                      }
+
                       final Widget bodySlot = panel == null
                           ? keyArea
                           : _buildPanelArea(
@@ -1017,26 +1037,36 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                         children: [
                                           // A panel's own content owns the area, so the strip waits
                                           // until no panel is open.
-                                          if (panel == null &&
-                                              suggestionStrip != null)
-                                            KeyedSubtree(
-                                              key: _topBarKey,
-                                              child: toolbar is KeyboardToolbar
-                                                  ? toolbar.withCenter(
-                                                      controller:
-                                                          widget.controller,
-                                                      center: suggestionStrip,
-                                                    )
-                                                  : suggestionStrip,
-                                            )
-                                          else if (widget.toolbar
-                                              case final toolbar?
-                                              when panel == null ||
-                                                  panel.keepsToolbar)
-                                            KeyedSubtree(
-                                              key: _topBarKey,
-                                              child: toolbar,
+                                          KeyedSubtree(
+                                            key: _topBarKey,
+                                            child: AnimatedSwitcher(
+                                              duration: disableAnimations
+                                                  ? Duration.zero
+                                                  : const Duration(
+                                                      milliseconds: 180,
+                                                    ),
+                                              switchInCurve: Curves.easeOut,
+                                              switchOutCurve: Curves.easeIn,
+                                              transitionBuilder:
+                                                  (
+                                                    child,
+                                                    animation,
+                                                  ) => FadeTransition(
+                                                    opacity: animation,
+                                                    child: SlideTransition(
+                                                      position: Tween<Offset>(
+                                                        begin: const Offset(
+                                                          0,
+                                                          0.15,
+                                                        ),
+                                                        end: Offset.zero,
+                                                      ).animate(animation),
+                                                      child: child,
+                                                    ),
+                                                  ),
+                                              child: topSlot,
                                             ),
+                                          ),
                                           ?hasExplicitHeight &&
                                                   modifierBar != null
                                               ? SizedBox(

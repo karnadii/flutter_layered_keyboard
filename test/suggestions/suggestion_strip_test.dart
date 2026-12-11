@@ -245,7 +245,7 @@ void main() {
       expect(find.byType(SuggestionStrip), findsNothing);
     });
 
-    testWidgets('permanent ends stay while suggestions replace the middle', (
+    testWidgets('suggestions form their own bar with a back button', (
       tester,
     ) async {
       final target = FakeTextTarget();
@@ -254,7 +254,6 @@ void main() {
           Suggestion('one'),
           Suggestion('two'),
           Suggestion('three'),
-          Suggestion('four'),
         ],
       );
       await pumpKeyboard(
@@ -292,19 +291,32 @@ void main() {
       target.emitExternal(composing('hel'));
       await tester.pumpAndSettle();
 
-      // The ends stay, the middle item makes room for three words
-      // divided by two dividers; the fourth word is not shown.
-      expect(suggestionButton('Menu'), findsOneWidget);
-      expect(suggestionButton('Voice input'), findsOneWidget);
+      // The whole bar is replaced: a back button like a panel's close
+      // button leads, and the words take the rest. The toolbar's own
+      // buttons, ends included, are gone until back.
+      expect(find.byType(KeyboardToolbar), findsNothing);
+      expect(
+        find.byKey(const ValueKey('suggestion-strip-back')),
+        findsOneWidget,
+      );
+      expect(suggestionButton('Menu'), findsNothing);
+      expect(suggestionButton('Voice input'), findsNothing);
       expect(suggestionButton('Clipboard'), findsNothing);
       expect(suggestionButton('one'), findsOneWidget);
       expect(suggestionButton('two'), findsOneWidget);
       expect(suggestionButton('three'), findsOneWidget);
-      expect(suggestionButton('four'), findsNothing);
       expect(
         find.byKey(const ValueKey('suggestion-divider')),
         findsNWidgets(2),
       );
+
+      // Back dismisses the strip and brings the toolbar back, even
+      // though the word has not changed.
+      await tester.tap(find.byKey(const ValueKey('suggestion-strip-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SuggestionStrip), findsNothing);
+      expect(find.byType(KeyboardToolbar), findsOneWidget);
+      expect(suggestionButton('Clipboard'), findsOneWidget);
     });
 
     testWidgets('an open panel hides the strip and keeps its toolbar', (

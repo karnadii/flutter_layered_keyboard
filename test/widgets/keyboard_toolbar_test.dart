@@ -565,7 +565,7 @@ void main() {
     );
   });
 
-  testWidgets('without tabs the middle items spread evenly between ends', (
+  testWidgets('without tabs every button spreads evenly across the width', (
     tester,
   ) async {
     await pump(
@@ -608,17 +608,19 @@ void main() {
     );
 
     double centerX(String label) => tester.getCenter(button(label)).dx;
-    expect(centerX('Menu'), lessThan(40), reason: 'menu at the far left');
-    expect(centerX('Mic'), closeTo(368, 6), reason: 'mic at the far right');
-    expect(centerX('Menu'), lessThan(centerX('One')));
-    expect(centerX('One'), lessThan(centerX('Two')));
-    expect(centerX('Two'), lessThan(centerX('Three')));
-    expect(centerX('Three'), lessThan(centerX('Mic')));
-    // The middle three are evenly spaced.
-    expect(
-      centerX('Two') - centerX('One'),
-      closeTo(centerX('Three') - centerX('Two'), 1),
-    );
+    // Five buttons in equal shares of the 390 width: centres a fifth
+    // of the way into each share, gaps all the same, left to right.
+    const labels = ['Menu', 'One', 'Two', 'Three', 'Mic'];
+    for (var i = 0; i < labels.length; i++) {
+      expect(centerX(labels[i]), closeTo((i + 0.5) * 390 / 5, 2));
+    }
+    for (var i = 1; i < labels.length; i++) {
+      expect(
+        centerX(labels[i]) - centerX(labels[i - 1]),
+        closeTo(390 / 5, 1),
+        reason: '${labels[i - 1]} to ${labels[i]}',
+      );
+    }
   });
 
   testWidgets('the toolbar takes no height when absent', (tester) async {
