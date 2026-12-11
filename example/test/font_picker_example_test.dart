@@ -88,16 +88,18 @@ void main() {
     await tester.tap(find.text('Typing'));
     await tester.pumpAndSettle();
 
-    await tester.longPress(find.text('English'));
+    await tester.longPress(find.text('English (US)'));
     await tester.pumpAndSettle();
     expect(find.byType(LanguagePanel), findsOneWidget);
 
     await tester.tap(find.text('Español'));
     await tester.pumpAndSettle();
 
-    // Spanish lays out its own ñ; the US layout has no ñ key.
+    // Spanish lays out its own ñ; the US layout has no ñ key. The
+    // spacebar names the language it now belongs to.
     expect(find.byType(LanguagePanel), findsNothing);
     expect(find.text('ñ'), findsWidgets);
+    expect(find.text('Español'), findsOneWidget);
 
     // And the keyboard's own words follow the language.
     await tester.tap(find.byIcon(KeyboardIcons.gridView));

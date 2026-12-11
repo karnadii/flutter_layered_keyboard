@@ -1024,7 +1024,9 @@ class _TypingTabState extends State<_TypingTab> {
             theme: resolvedTheme,
             strings: _languages.byId(_selectedLanguageId)?.strings,
             textInputAction: _textInputAction,
-            spacebarLabel: 'English',
+            spacebarLabel:
+                _languages.byId(_selectedLanguageId)?.nativeName ??
+                _languages.byId(_selectedLanguageId)?.name,
             // Shorter keymaps keep this height, and 5-row ones grow.
             bodyUnits: 4,
             toolbar: _buildToolbar(),
