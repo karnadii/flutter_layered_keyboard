@@ -17,5 +17,3 @@ example/pubspec.lock
 *.log
 **/GeneratedPluginRegistrant.*
 **/generated_plugin_registrant.*
-research_notes/
-reports/

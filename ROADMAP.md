@@ -252,9 +252,8 @@ searching shows the letter keys and the panel at the same time. Still to come:
 
 ## Haptics and sound
 
-`KeyboardFeedback` hears every interaction and haptics are its default. The
-plan, with a table of what each control should do and what each platform can
-answer, is in [doc/design/feedback.md](doc/design/feedback.md). In short:
+`KeyboardFeedback` hears every interaction and haptics are its default. In
+short:
 
 - Encoders, wheels and steps tick on every detent, with a limit for fast turns.
   Touchpads answer clicks, gestures and scroll steps. Pointer motion is silent.
