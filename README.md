@@ -17,53 +17,20 @@ apps can use.
 
 ## Screenshots
 
-The input devices, sensors and gestures, from the example app:
+Everything below is built with this package, from the example app.
+Build something like this — or better: your own layout, your own
+sensors, your own panels.
 
-**Pointing stick** — push it to move the pointer, hold Fn for numbers
-and symbols, with the three mouse buttons under the spacebar:
-
-![Pointing stick between the letters](screenshots/pointing-stick-keyboard.jpg)
+|                                                                                              |                                                                               |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![Pointing stick between the letters](screenshots/pointing-stick-keyboard.jpg)<br>**Pointing stick** — push it to move the pointer, hold Fn for numbers and symbols, with the three mouse buttons under the spacebar. | ![Knob and slider scene](screenshots/knob-and-slider.jpg)<br>**Knob and slider** — knobs, sliders and a rotary encoder lighting a firefly swarm. |
+| ![Typing keyboard with stick and edit menu](screenshots/typing-keyboard.jpg)<br>**Typing keyboard** — a pointing stick on G H V B and a radial edit menu on F G C V. | ![Pointing stick pushed](screenshots/pointing-stick-open.jpg)<br>**Stick pushed** — the arrow pad opens around the nub. |
+| ![Radial menu button](screenshots/radial-menu-keyboard.jpg)<br>**Radial menu** — the three-dot button between G and V opens the actions. | ![Radial edit menu open](screenshots/typing-keyboard-radial-open.jpg)<br>**Radial open** — drag from the button to an action. |
 
 **Touchpad** — the ThinkPad-style pad: three trapezoid buttons over a
 matte pad, driving a real map:
 
 ![ThinkPad-style touchpad](screenshots/touchpad_thinkpad.png)
-
-**Knob and slider** — knobs, sliders and a rotary encoder lighting a
-firefly swarm:
-
-![Knob and slider scene](screenshots/knob-and-slider.jpg)
-
-**Typing keyboard** — a pointing stick on G H V B and a radial edit
-menu on F G C V, closed, dragged open, and with the stick pushed:
-
-![Typing keyboard with stick and edit menu](screenshots/typing-keyboard.jpg)
-
-![Radial edit menu open](screenshots/typing-keyboard-radial-open.jpg)
-
-![Pointing stick pushed](screenshots/pointing-stick-open.jpg)
-
-**Radial menu** — the three-dot button between G and V:
-
-![Radial menu button](screenshots/radial-menu-keyboard.jpg)
-
-**Gamepad** — offset sticks: two thumbs at once, sticks, triggers and
-buttons together:
-
-![Gamepad with offset sticks](screenshots/gamepad_offset.png)
-
-### Built-in themes
-
-The keyboard itself, in four of the built-in themes:
-
-|                                                               |                                                             |
-| ------------------------------------------------------------- | ----------------------------------------------------------- |
-| ![Light, Gboard-style](screenshots/keyboard_gboard_light.png) | ![Dark, Gboard-style](screenshots/keyboard_gboard_dark.png) |
-| ![Light, iOS-style](screenshots/keyboard_ios_light.png)       | ![Dark, iOS-style](screenshots/keyboard_ios_dark.png)       |
-
-A dark Material-style theme is also included:
-
-![Dark, Material-style](screenshots/keyboard_material_dark.png)
 
 ## What it does
 
