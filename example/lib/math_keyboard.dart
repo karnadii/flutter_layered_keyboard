@@ -1,16 +1,22 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'math_functions_panel.dart';
+import 'math_keymap.dart';
+
 /// A [LayeredKeyboard] for math.
 ///
-/// Layers switch from keys in the keymap's own bottom row (`fx`, `ABC`,
-/// `123` back home), so the toolbar only carries undo and redo — the
-/// always-visible home layout never leaves the screen to switch tabs.
+/// The toolbar tabs switch between the pinned home layer and the
+/// letters, and its Functions item (like the home layer's `ƒx` key)
+/// opens the functions panel; the keyboard keeps one height
+/// ([LayeredKeyboard.bodyUnits]) across layers, as a calculator would.
 class MathKeyboard extends StatelessWidget {
   const MathKeyboard({
     super.key,
     required this.controller,
     required this.undoController,
+    this.onClear,
+    this.functionsHistory = const [],
     this.theme,
   });
 
@@ -19,6 +25,12 @@ class MathKeyboard extends StatelessWidget {
   /// The same controller as the edited text field's, for undo and redo.
   final UndoHistoryController undoController;
 
+  /// Called by the toolbar's Clear item, or null to leave it out.
+  final VoidCallback? onClear;
+
+  /// Previous expressions offered in the functions panel's History.
+  final List<String> functionsHistory;
+
   final KeyboardTheme? theme;
 
   @override
@@ -26,9 +38,15 @@ class MathKeyboard extends StatelessWidget {
     return LayeredKeyboard(
       controller: controller,
       theme: theme,
+      bodyUnits: 5,
+      panels: MathFunctionsPanel.panels(history: functionsHistory),
       toolbar: ValueListenableBuilder<UndoHistoryValue>(
         valueListenable: undoController,
         builder: (context, history, _) => KeyboardToolbar(
+          tabs: const [
+            KeyboardToolbarTab.layer(MathLayerIds.numbers, label: '123'),
+            KeyboardToolbarTab.layer(MathLayerIds.abc, label: 'ABC'),
+          ],
           items: [
             KeyboardToolbarItem(
               semanticLabel: 'Undo',
@@ -42,6 +60,12 @@ class MathKeyboard extends StatelessWidget {
               action: const KeyboardAction.redo(),
               enabled: history.canRedo,
             ),
+            if (onClear != null)
+              KeyboardToolbarItem(
+                semanticLabel: 'Clear',
+                icon: KeyboardIcons.delete,
+                onPressed: onClear!,
+              ),
           ],
         ),
       ),

@@ -2,11 +2,18 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_example/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:katex/katex.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('math keys are typeset and layers switch from their keys', (
+  testWidgets('math keys are typeset and layers switch from the toolbar', (
     tester,
   ) async {
+    // The functions panel grows the keyboard, which the default test
+    // surface is too short for.
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
     await tester.tap(find.text('Math'));
@@ -17,24 +24,33 @@ void main() {
     expect(find.text('θ'), findsOneWidget);
     expect(find.byType(Math), findsWidgets);
 
-    // The fx key in the bottom row switches to the functions layer.
-    await tester.tap(find.descendant(of: keyboard, matching: find.text('fx')));
+    // The ƒx key opens the functions panel over the letters.
+    await tester.tap(find.descendant(of: keyboard, matching: find.text('ƒx')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('sin'), findsOneWidget);
+    expect(find.text('Functions'), findsOneWidget);
+    expect(find.text('csc'), findsNothing);
 
-    // 123 returns home.
-    await tester.tap(find.descendant(of: keyboard, matching: find.text('123')));
+    // Back to the keyboard; letters type into the field again.
+    await tester.tap(find.bySemanticsLabel('Back to keyboard'));
     await tester.pumpAndSettle();
+    expect(find.text('Functions'), findsNothing);
     expect(find.text('θ'), findsOneWidget);
 
-    // ABC switches to letters; the a key carries its Greek hint.
-    await tester.tap(find.descendant(of: keyboard, matching: find.text('ABC')));
+    // The ABC toolbar tab switches to letters; the a key carries its
+    // Greek hint, and a number row sits above the letters.
+    await tester.tap(
+      find.descendant(of: keyboard, matching: find.text('ABC')).first,
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     expect(find.text('q'), findsOneWidget);
-    // The number row sits above the letters now.
     expect(find.text('1'), findsWidgets);
     expect(find.text('α'), findsWidgets);
+
+    // The 123 toolbar tab returns home.
+    await tester.tap(find.descendant(of: keyboard, matching: find.text('123')));
+    await tester.pumpAndSettle();
+    expect(find.text('θ'), findsOneWidget);
   });
 }

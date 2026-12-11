@@ -1,33 +1,28 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_example/math_example.dart';
 import 'package:flutter_layered_keyboard_example/math_keymap.dart';
+import 'package:flutter_layered_keyboard_example/math_word_composer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  test('validates with three layouts and no Greek layout', () {
+  test('validates with two layouts and no Greek or functions layout', () {
     final keymap = MathKeymap.defaultKeymap;
     expect(() => keymap.validate(), returnsNormally);
-    expect(keymap.layers.keys, [
-      MathLayerIds.numbers,
-      MathLayerIds.functions,
-      MathLayerIds.abc,
-    ]);
+    expect(keymap.layers.keys, [MathLayerIds.numbers, MathLayerIds.abc]);
   });
 
-  test('layer keys sit in every bottom row and switch by layerTo', () {
+  test('the toolbar tabs switch layers, so only home keeps an ABC key', () {
     final keymap = MathKeymap.defaultKeymap;
-    for (final layer in keymap.layers.values) {
-      final actions = layer.bindings.values.map((b) => b.action).toList();
-      final switches = actions.whereType<LayerToAction>().toList();
-      // Each layout carries keys to the other two.
-      expect(switches, hasLength(2), reason: layer.name);
-      expect(
-        switches.map((a) => a.layerName).toSet(),
-        containsAll(keymap.layers.keys.where((n) => n != layer.name)),
-        reason: layer.name,
-      );
-    }
+    KeyBinding abcKey(KeyboardLayer layer) =>
+        layer.bindings.values.firstWhere((b) => b.action is LayerToAction);
+    final home = keymap.layers[MathLayerIds.numbers]!;
+    expect((abcKey(home).action as LayerToAction).layerName, MathLayerIds.abc);
+    final abc = keymap.layers[MathLayerIds.abc]!;
+    expect(
+      abc.bindings.values.where((b) => b.action is LayerToAction),
+      isEmpty,
+    );
   });
 
   test('Greek letters are alternates on their Latin keys', () {
@@ -45,84 +40,215 @@ void main() {
     expect(p.alternates.map((alt) => alt.label), contains('π'));
   });
 
-  test('theta and e are keys of their own on the home layout', () {
+  test('digits stay pinned on the four-row home layout', () {
     final home = MathKeymap.defaultKeymap.layers[MathLayerIds.numbers]!;
     final labels = home.bindings.values.map((b) => b.label).toList();
-    expect(labels, containsAll(['θ', 'e', '∞', '<', '>', '≤', '≥', '≠', '!']));
+    expect(
+      labels,
+      containsAll([
+        'x',
+        'y',
+        'π',
+        'θ',
+        'e',
+        'ans',
+        '0',
+        '1',
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7',
+        '8',
+        '9',
+        '.',
+        '←',
+        '→',
+      ]),
+    );
+    // Relations were demoted off the home row: alternates and panel.
+    expect(labels, isNot(contains('<')));
+    expect(labels, isNot(contains('≤')));
+    final equals = home.bindings.values.firstWhere((b) => b.label == '=');
+    expect(
+      equals.alternates.map((alt) => alt.label),
+      containsAll(['≠', '≤', '≥']),
+    );
   });
 
-  test('a trackpoint and a quick-functions radial ride every layer', () {
+  test('a trackpoint rides every layer, and no radial remains', () {
     final keymap = MathKeymap.defaultKeymap;
-    expect(keymap.sensors.keys, [
-      MathSensorIds.trackpoint,
-      MathSensorIds.functions,
-    ]);
+    expect(keymap.sensors.keys, [MathSensorIds.trackpoint]);
     for (final layer in keymap.layers.values) {
       final stick = layer.sensorBindings[MathSensorIds.trackpoint];
       expect(stick, isA<DirectionBinding>(), reason: layer.name);
-      final arrows = (stick! as DirectionBinding);
+      final arrows = stick! as DirectionBinding;
       expect(arrows.left, const KeyboardAction.arrowLeft());
       expect(arrows.right, const KeyboardAction.arrowRight());
       expect(arrows.up, const KeyboardAction.arrowUp());
       expect(arrows.down, const KeyboardAction.arrowDown());
-
-      final radial =
-          layer.sensorBindings[MathSensorIds.functions] as RadialMenuBinding;
-      expect(radial.items, hasLength(RadialMenuBinding.maxItems));
       expect(
-        radial.items.map((item) => item.label),
-        containsAll(['sin', 'cos', 'tan', 'ln', 'log', '√', '∫', '∑']),
+        layer.sensorBindings.values.whereType<RadialMenuBinding>(),
+        isEmpty,
+        reason: layer.name,
       );
     }
   });
 
-  test('no cursor-arrow keys remain for the trackpoint to replace', () {
-    final actions = MathKeymap.defaultKeymap.layers.values
-        .expand((layer) => layer.bindings.values)
-        .map((b) => b.action);
-    expect(
-      actions.where(
-        (a) =>
-            a is ArrowLeftAction ||
-            a is ArrowRightAction ||
-            a is ArrowUpAction ||
-            a is ArrowDownAction,
-      ),
-      isEmpty,
-    );
+  test('cursor arrows are keys again beside the trackpoint', () {
+    for (final layer in MathKeymap.defaultKeymap.layers.values) {
+      final actions = layer.bindings.values.map((b) => b.action).toList();
+      expect(
+        actions,
+        containsAll([
+          const KeyboardAction.arrowLeft(),
+          const KeyboardAction.arrowRight(),
+        ]),
+        reason: layer.name,
+      );
+    }
   });
 
-  test('zero offers double and triple zero', () {
-    final home = MathKeymap.defaultKeymap.layers[MathLayerIds.numbers]!;
-    final zero = home.bindings.values.firstWhere(
+  test('zero offers double and triple zero on the letters number row', () {
+    final abc = MathKeymap.defaultKeymap.layers[MathLayerIds.abc]!;
+    final zero = abc.bindings.values.firstWhere(
       (b) => b.label == '0' && b.action is CharacterAction,
     );
     expect(zero.alternates.map((alt) => alt.label), containsAll(['00', '000']));
+    // The pinned home zero stays a plain digit.
+    final home = MathKeymap.defaultKeymap.layers[MathLayerIds.numbers]!;
+    final homeZero = home.bindings.values.firstWhere(
+      (b) => b.label == '0' && b.action is CharacterAction,
+    );
+    expect(homeZero.alternates, isEmpty);
   });
 
-  testWidgets('dragging from ƒ opens quick functions and inserts one', (
+  testWidgets('the ƒx key opens the functions panel and inserts a pick', (
+    tester,
+  ) async {
+    // The panel grows the keyboard by its header height, which the
+    // default test surface is too short for.
+    tester.view.physicalSize = const Size(800, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: MathExampleView())),
+    );
+    await tester.pumpAndSettle();
+
+    final keyboard = find.byType(LayeredKeyboard);
+    await tester.tap(
+      find.descendant(of: keyboard, matching: find.text('\u0192x')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Functions'), findsOneWidget);
+    expect(find.byKey(const ValueKey('math-functions-list')), findsOneWidget);
+
+    // The letters below type into the panel's search, not the field:
+    // searching csc surfaces a long-tail function the home layer does
+    // not carry.
+    for (final letter in ['c', 's', 'c']) {
+      await tester.tap(
+        find.descendant(of: keyboard, matching: find.text(letter)),
+      );
+      await tester.pump();
+    }
+    expect(find.byKey(const ValueKey('math-functions-query')), findsOneWidget);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const ValueKey('math-functions-query')))
+          .data,
+      'csc',
+    );
+    // The chip and the query box both read csc; the chip comes first.
+    expect(find.text('csc'), findsNWidgets(2));
+
+    await tester.tap(find.text('csc').first);
+    await tester.pumpAndSettle();
+
+    // Back on the keyboard, with csc( inserted at the end and the
+    // cursor inside its parentheses.
+    expect(find.text('Functions'), findsNothing);
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, endsWith('csc()'));
+    expect(
+      field.controller!.selection.extentOffset,
+      field.controller!.text.length - 1,
+    );
+  });
+
+  testWidgets('Enter is accent-filled from the keyboard theme', (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: MathExampleView())),
+    );
+    await tester.pumpAndSettle();
+
+    final enter = tester.widget<LayeredKeyboardKey>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is LayeredKeyboardKey &&
+            widget.definition.action is EnterAction,
+      ),
+    );
+    final override = enter.definition.themeOverride!;
+    final theme = KeyboardThemes.gboardDark;
+    // Fill and pressed both come from the theme's primary pair, so the
+    // chosen state stays vivid instead of the muted action tone.
+    expect(override.actionKeyColor, theme.primaryKeyColor);
+    expect(override.actionKeyPressedColor, theme.primaryKeyPressedColor);
+    expect(override.hintColor, theme.primaryKeyTextColor);
+  });
+
+  test('typed names convert: sin( opens, pi+ becomes π+', () {
+    final handler = TextInputHandler(wordComposer: const MathWordComposer());
+    addTearDown(handler.dispose);
+    LayeredKeyboardEvent typed(String char) => LayeredKeyboardEvent(
+      type: LayeredKeyboardEventType.keyTap,
+      key: KeyBinding.char(char),
+      layerName: MathLayerIds.abc,
+    );
+
+    var value = TextEditingValue.empty;
+    for (final char in 'sin('.split('')) {
+      value = handler.applyEventToValue(value, typed(char));
+    }
+    expect(value.text, 'sin(');
+    expect(value.selection.extentOffset, 4);
+
+    final constants = TextInputHandler(wordComposer: const MathWordComposer());
+    addTearDown(constants.dispose);
+    var other = TextEditingValue.empty;
+    for (final char in 'pi+'.split('')) {
+      other = constants.applyEventToValue(other, typed(char));
+    }
+    expect(other.text, 'π+');
+    expect(other.selection.extentOffset, 2);
+  });
+
+  testWidgets('the keyboard keeps its height on the letters layer', (
     tester,
   ) async {
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: MathExampleView())),
     );
     await tester.pumpAndSettle();
+    final homeHeight = tester.getSize(find.byType(LayeredKeyboard)).height;
 
-    final menu = find.byKey(
-      const ValueKey('region:${MathSensorIds.functions}'),
-    );
-    expect(menu, findsOneWidget);
-    final gesture = await tester.startGesture(tester.getCenter(menu));
-    await gesture.moveBy(const Offset(0, -110));
-    await tester.pump();
-    // The fan is open: its labels are on screen (the home layer has
-    // no sin key of its own).
-    expect(find.text('sin'), findsWidgets);
-
-    await gesture.up();
+    final controller = tester
+        .widget<LayeredKeyboard>(find.byType(LayeredKeyboard))
+        .controller;
+    final abcKey = controller
+        .keymap
+        .layers[MathLayerIds.numbers]!
+        .bindings
+        .values
+        .firstWhere((b) => b.action is LayerToAction);
+    controller.tapKey(abcKey);
     await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.textContaining('last: —'), findsNothing);
+
+    expect(tester.getSize(find.byType(LayeredKeyboard)).height, homeHeight);
   });
 
   testWidgets('pushing the trackpoint moves the cursor', (tester) async {
