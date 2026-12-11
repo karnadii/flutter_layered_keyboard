@@ -13,11 +13,15 @@ Put it around your app and every text field uses it instead of the device
 keyboard. It works inside your app only: it is not a system keyboard that other
 apps can use.
 
-> **Pre-1.0 — expect breaking changes.** This package began as a keyboard,
-> but its goal has stretched since: layers, panels, suggestions, and
-> emulated keyboards, mice, gamepads and touchpads driven by sensors.
-> Until it reaches 1.0, expect APIs to change in breaking ways between
-> releases. Pin an exact version if stability matters to you.
+> **Pre-1.0 — expect breaking changes.** This package began as a virtual
+> keyboard for a math editor and a code editor, designed to make layouts
+> easy to build following keyboard-firmware principles (ZMK, QMK and the
+> like): layers, hold-tap keys, macros and so on. But the ideas kept
+> pouring in — panels, suggestions, and emulated keyboards, mice,
+> gamepads and touchpads driven by sensors — and the goal has stretched
+> well beyond that. Until it reaches 1.0, expect APIs to change in
+> breaking ways between releases. Pin an exact version if stability
+> matters to you.
 
 ## Screenshots
 
