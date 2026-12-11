@@ -1983,7 +1983,6 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
 | `shapeHitPolicy`       | Where a touch outside a shaped key goes          |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
-| `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers |
 | `semanticLabelBuilder`  | Your own spoken key names                        |
 | `revealCursor`          | Whether typing scrolls the field to the cursor   |
 | `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion` |

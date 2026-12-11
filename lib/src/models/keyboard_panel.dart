@@ -19,7 +19,7 @@ typedef KeyboardPanelBuilder = Widget Function(
 /// change the active layer. Declare them on `LayeredKeyboard.panels` and open
 /// one with `KeyboardAction.openPanel(id)` from a key or a toolbar item.
 ///
-/// The panel fills the key area, below the toolbar and modifier bar, so the
+/// The panel fills the key area, below the toolbar, so the
 /// keyboard keeps its height while it is open. A panel with [keyLayerName]
 /// shares the key area with that layer: the panel takes the room above the
 /// keys.

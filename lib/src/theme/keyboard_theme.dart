@@ -7,7 +7,6 @@ import 'package:flutter/widgets.dart';
 import '../models/key_role.dart';
 
 final _popupThemeCache = Expando<KeyboardPopupTheme>();
-final _modifierBarThemeCache = Expando<KeyboardModifierBarTheme>();
 final _focusThemeCache = Expando<KeyboardFocusTheme>();
 final _regionThemeCache = Expando<KeyboardRegionTheme>();
 final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
@@ -124,59 +123,6 @@ class KeyboardPopupTheme {
     gapAboveKey,
     highlightSourceKey,
   );
-}
-
-/// Theme for the modifier & active-layer indicator bar above the key rows.
-@immutable
-class KeyboardModifierBarTheme {
-  /// Creates a [KeyboardModifierBarTheme].
-  const KeyboardModifierBarTheme({
-    this.backgroundColor,
-    this.chipColor,
-    this.textColor,
-    this.textStyle,
-  });
-
-  /// Background color of the bar. Defaults to [KeyboardTheme.backgroundColor].
-  final Color? backgroundColor;
-
-  /// Background color of individual modifier chips. Defaults to
-  /// [KeyboardTheme.keyPressedColor].
-  final Color? chipColor;
-
-  /// Text color for modifier chips. Defaults to [KeyboardTheme.textColor].
-  final Color? textColor;
-
-  /// Text style for modifier chips.
-  final TextStyle? textStyle;
-
-  /// Creates a copy of this theme with the given fields replaced.
-  KeyboardModifierBarTheme copyWith({
-    Color? backgroundColor,
-    Color? chipColor,
-    Color? textColor,
-    TextStyle? textStyle,
-  }) {
-    return KeyboardModifierBarTheme(
-      backgroundColor: backgroundColor ?? this.backgroundColor,
-      chipColor: chipColor ?? this.chipColor,
-      textColor: textColor ?? this.textColor,
-      textStyle: textStyle ?? this.textStyle,
-    );
-  }
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is KeyboardModifierBarTheme &&
-          other.backgroundColor == backgroundColor &&
-          other.chipColor == chipColor &&
-          other.textColor == textColor &&
-          other.textStyle == textStyle;
-
-  @override
-  int get hashCode =>
-      Object.hash(backgroundColor, chipColor, textColor, textStyle);
 }
 
 /// Theme for focused keys (remote/D-pad navigation).
@@ -553,7 +499,6 @@ class KeyboardTheme {
     this.keyBorder,
     this.outerBackgroundColor,
     this.popup,
-    this.modifierBar,
     this.focus,
     this.region,
     this.suggestion,
@@ -928,9 +873,6 @@ class KeyboardTheme {
   /// Popup styling (key press popup and long-press alternates).
   final KeyboardPopupTheme? popup;
 
-  /// Modifier and active-layer indicator bar styling.
-  final KeyboardModifierBarTheme? modifierBar;
-
   /// Focus styling (remote/D-pad navigation).
   final KeyboardFocusTheme? focus;
 
@@ -973,16 +915,6 @@ class KeyboardTheme {
   /// Resolved background for a latched modifier that is not an action key.
   Color get effectiveModifierActiveColor =>
       modifierActiveColor ?? effectivePopup.highlightColor ?? keyPressedColor;
-
-  /// Resolved modifier bar theme.
-  KeyboardModifierBarTheme get effectiveModifierBar {
-    return _modifierBarThemeCache[this] ??= KeyboardModifierBarTheme(
-      backgroundColor: modifierBar?.backgroundColor ?? backgroundColor,
-      chipColor: modifierBar?.chipColor ?? keyPressedColor,
-      textColor: modifierBar?.textColor ?? textColor,
-      textStyle: modifierBar?.textStyle,
-    );
-  }
 
   /// Resolved focus theme.
   KeyboardFocusTheme get effectiveFocus {
@@ -1120,7 +1052,6 @@ class KeyboardTheme {
     BorderSide? keyBorder,
     Color? outerBackgroundColor,
     KeyboardPopupTheme? popup,
-    KeyboardModifierBarTheme? modifierBar,
     KeyboardFocusTheme? focus,
     KeyboardRegionTheme? region,
     KeyboardSuggestionTheme? suggestion,
@@ -1171,7 +1102,6 @@ class KeyboardTheme {
       keyBorder: keyBorder ?? this.keyBorder,
       outerBackgroundColor: outerBackgroundColor ?? this.outerBackgroundColor,
       popup: popup ?? this.popup,
-      modifierBar: modifierBar ?? this.modifierBar,
       focus: focus ?? this.focus,
       region: region ?? this.region,
       suggestion: suggestion ?? this.suggestion,
@@ -1222,7 +1152,6 @@ class KeyboardTheme {
           other.keyBorder == keyBorder &&
           other.outerBackgroundColor == outerBackgroundColor &&
           other.popup == popup &&
-          other.modifierBar == modifierBar &&
           other.focus == focus &&
           other.region == region &&
           other.suggestion == suggestion;
@@ -1269,7 +1198,6 @@ class KeyboardTheme {
     keyBorder,
     outerBackgroundColor,
     popup,
-    modifierBar,
     focus,
     region,
     suggestion,

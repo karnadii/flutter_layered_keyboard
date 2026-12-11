@@ -339,56 +339,6 @@ void main() {
     });
   });
 
-  group('KeyboardModifierBarTheme', () {
-    test('from sub-theme', () {
-      const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
-        keyColor: Color(0xFFE0E0E0),
-        keyPressedColor: Color(0xFFC0C0C0),
-        textColor: Color(0xFF000000),
-        modifierBar: KeyboardModifierBarTheme(
-          backgroundColor: Color(0xFF555555),
-          chipColor: Color(0xFF666666),
-        ),
-      );
-
-      expect(
-        theme.effectiveModifierBar.backgroundColor,
-        const Color(0xFF555555),
-      );
-      expect(theme.effectiveModifierBar.chipColor, const Color(0xFF666666));
-    });
-
-    test('sub-theme fields are independent', () {
-      const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
-        keyColor: Color(0xFFE0E0E0),
-        keyPressedColor: Color(0xFFC0C0C0),
-        textColor: Color(0xFF000000),
-        modifierBar: KeyboardModifierBarTheme(chipColor: Color(0xFF777777)),
-      );
-
-      expect(theme.effectiveModifierBar.chipColor, const Color(0xFF777777));
-      expect(
-        theme.effectiveModifierBar.backgroundColor,
-        const Color(0xFFFFFFFF),
-      );
-    });
-
-    test('KeyboardModifierBarTheme copyWith', () {
-      const bar = KeyboardModifierBarTheme(chipColor: Color(0xFF111111));
-      final copy = bar.copyWith(backgroundColor: const Color(0xFF222222));
-      expect(copy.chipColor, const Color(0xFF111111));
-      expect(copy.backgroundColor, const Color(0xFF222222));
-    });
-
-    test('KeyboardModifierBarTheme equality', () {
-      const a = KeyboardModifierBarTheme(chipColor: Color(0xFF111111));
-      const b = KeyboardModifierBarTheme(chipColor: Color(0xFF111111));
-      expect(a, equals(b));
-    });
-  });
-
   group('KeyboardTheme copyWith with sub-themes', () {
     test('preserves sub-themes', () {
       const theme = KeyboardTheme(
@@ -547,10 +497,8 @@ void main() {
     Future<LayeredKeyboardController> pumpKeyboard(
       WidgetTester tester, {
       double? height,
-      bool showModifierBar = false,
       double textScale = 1.0,
       double bottomPadding = 0.0,
-      Widget? modifierBar,
     }) async {
       final controller = LayeredKeyboardController(keymap: fourRowKeymap());
       addTearDown(controller.dispose);
@@ -568,13 +516,9 @@ void main() {
               controller: controller,
               theme: KeyboardThemes.gboardLight,
               // Width 400 with the default baseWidth 400 gives a scale factor
-              // of 1.0, so intrinsic row height is exactly keyHeight (52) and
-              // the bar's reserved slot is 24 pixels (text scale 1.0).
+              // of 1.0, so intrinsic row height is exactly keyHeight (52).
               width: 400,
               height: height,
-              modifierBar:
-                  modifierBar ??
-                  (showModifierBar ? const ModifierIndicatorBar() : null),
             ),
           ),
         ),
@@ -640,60 +584,12 @@ void main() {
       expect(keyAreaHeight(tester), closeTo(60, 1.0));
     });
 
-    testWidgets('modifier bar keeps its slot with an explicit height', (
-      tester,
-    ) async {
-      await pumpKeyboard(tester, height: 200, showModifierBar: true);
-      expect(tester.takeException(), isNull);
-      expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      final rowsSum = keyAreaHeight(tester);
-      expect(rowsSum, closeTo(200 - 24, 1.0));
-    });
-
-    testWidgets('tiny heights with a modifier bar do not overflow', (
-      tester,
-    ) async {
-      // Below the 24 px reserved slot the bar is dropped and the rows get the
-      // full body height, so none of these can overflow the column.
+    testWidgets('tiny heights do not overflow', (tester) async {
       for (final height in <double>[0, 1, 20, 23]) {
-        await pumpKeyboard(tester, height: height, showModifierBar: true);
+        await pumpKeyboard(tester, height: height);
         expect(tester.takeException(), isNull, reason: 'height $height');
-        expect(find.byType(ModifierIndicatorBar), findsNothing);
         expect(keyAreaHeight(tester), closeTo(height, 1.0));
       }
-    });
-
-    testWidgets('an active bar at 2x text does not overflow a small body', (
-      tester,
-    ) async {
-      // Reserved slot is scale(24) * sf = 48 px at 2x text and scale 1.0.
-      // A 30 px body drops the bar; a 50 px body keeps it capped at 48 px.
-      for (final height in <double>[30, 50]) {
-        final controller = await pumpKeyboard(
-          tester,
-          height: height,
-          showModifierBar: true,
-          textScale: 2.0,
-        );
-        controller.tapKey(
-          const KeyBinding(action: KeyboardAction.shift(), label: 'Shift'),
-        );
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull, reason: 'height $height');
-      }
-    });
-
-    testWidgets('an oversized modifier bar is capped to its reserved slot', (
-      tester,
-    ) async {
-      await pumpKeyboard(
-        tester,
-        height: 60,
-        showModifierBar: true,
-        modifierBar: const SizedBox(height: 400),
-      );
-      expect(tester.takeException(), isNull);
-      expect(keyAreaHeight(tester), closeTo(60 - 24, 1.0));
     });
 
     testWidgets('negative height is rejected with a clear assertion', (
@@ -713,88 +609,19 @@ void main() {
       );
     });
 
-    testWidgets('the bottom SafeArea inset is subtracted before omitting the '
-        'bar', (tester) async {
-      await pumpKeyboard(
-        tester,
-        height: 40,
-        showModifierBar: true,
-        bottomPadding: 34,
-      );
+    testWidgets('the bottom SafeArea inset is subtracted from the body '
+        'height', (tester) async {
+      await pumpKeyboard(tester, height: 40, bottomPadding: 34);
       expect(tester.takeException(), isNull);
-      expect(find.byType(ModifierIndicatorBar), findsNothing);
       // 40 - 34 = 6 px of body left for the rows.
       expect(keyAreaHeight(tester), closeTo(6, 1.0));
     });
 
-    testWidgets('a scaled bar is omitted against the post-SafeArea height', (
-      tester,
-    ) async {
-      await pumpKeyboard(
-        tester,
-        height: 50,
-        showModifierBar: true,
-        textScale: 2.0,
-        bottomPadding: 34,
-      );
+    testWidgets('a scaled body keeps the post-SafeArea height', (tester) async {
+      await pumpKeyboard(tester, height: 50, textScale: 2.0, bottomPadding: 34);
       expect(tester.takeException(), isNull);
-      expect(find.byType(ModifierIndicatorBar), findsNothing);
-      // 50 - 34 = 16 px left, below the 48 px (2x) reserved slot.
+      // 50 - 34 = 16 px left for the rows.
       expect(keyAreaHeight(tester), closeTo(16, 1.0));
-    });
-
-    testWidgets('the reserved slot is clamped to 24..96 logical pixels', (
-      tester,
-    ) async {
-      for (final (scale, slot) in [(0.5, 24.0), (10.0, 96.0)]) {
-        await pumpKeyboard(
-          tester,
-          height: 400,
-          showModifierBar: true,
-          textScale: scale,
-        );
-        expect(tester.takeException(), isNull, reason: 'text scale $scale');
-        expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-        expect(keyAreaHeight(tester), closeTo(400 - slot, 1.0));
-      }
-    });
-
-    testWidgets('height equal to the reserved slot keeps the bar', (
-      tester,
-    ) async {
-      await pumpKeyboard(tester, height: 24, showModifierBar: true);
-      expect(tester.takeException(), isNull);
-      expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      expect(keyAreaHeight(tester), closeTo(0, 1.0));
-    });
-
-    testWidgets('multiple active chips do not overflow a capped bar', (
-      tester,
-    ) async {
-      final controller = await pumpKeyboard(
-        tester,
-        height: 60,
-        showModifierBar: true,
-      );
-      controller.tapKey(
-        const KeyBinding(action: KeyboardAction.shift(), label: 'Shift'),
-      );
-      controller.tapKey(
-        const KeyBinding(
-          action: KeyboardAction.modifier(ModifierType.ctrl),
-          label: 'Ctrl',
-        ),
-      );
-      controller.tapKey(
-        const KeyBinding(
-          action: KeyboardAction.modifier(ModifierType.alt),
-          label: 'Alt',
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(tester.takeException(), isNull);
-      expect(find.byType(ModifierIndicatorBar), findsOneWidget);
-      expect(keyAreaHeight(tester), closeTo(60 - 24, 1.0));
     });
   });
 }

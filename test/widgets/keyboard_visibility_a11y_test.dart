@@ -23,7 +23,6 @@ void main() {
     WidgetTester tester, {
     required LayeredKeyboardController controller,
     bool isVisible = true,
-    bool showModifierBar = false,
     bool enableFocusNavigation = false,
     KeySemanticLabelBuilder? semanticLabelBuilder,
   }) {
@@ -34,7 +33,6 @@ void main() {
             controller: controller,
             theme: KeyboardThemes.gboardLight,
             isVisible: isVisible,
-            modifierBar: showModifierBar ? const ModifierIndicatorBar() : null,
             enableFocusNavigation: enableFocusNavigation,
             showPressPopups: false,
             feedback: KeyboardFeedback.none,
@@ -263,18 +261,16 @@ void main() {
       tester,
     ) async {
       final c = createController();
-      await pumpKeyboard(tester, controller: c, showModifierBar: true);
+      await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
 
       c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(c.isCapsLocked, isTrue);
-      expect(find.text('CAPS'), findsOneWidget);
 
       c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(c.isCapsLocked, isFalse);
-      expect(find.text('CAPS'), findsNothing);
     });
   });
 
@@ -316,42 +312,6 @@ void main() {
         ),
       );
       expect(offstage.offstage, isTrue);
-    });
-  });
-
-  group('modifier bar reserves space', () {
-    testWidgets('default bar reserves height and keeps keys steady', (
-      tester,
-    ) async {
-      final c = createController();
-      await pumpKeyboard(tester, controller: c, showModifierBar: true);
-      await tester.pumpAndSettle();
-
-      final barFinder = find.byType(ModifierIndicatorBar);
-      expect(barFinder, findsOneWidget);
-      expect(
-        tester.widget<ModifierIndicatorBar>(barFinder).reserveSpace,
-        isTrue,
-      );
-
-      final emptyBarHeight = tester.getSize(barFinder).height;
-      expect(emptyBarHeight, greaterThan(0));
-      final rowTopBefore = tester
-          .getTopLeft(find.byType(LayeredKeyboardKey).first)
-          .dy;
-
-      c.tapKey(const KeyBinding(action: KeyboardAction.shift(), label: '⇧'));
-      await tester.pumpAndSettle();
-
-      final activeBarHeight = tester.getSize(barFinder).height;
-      final rowTopAfter = tester
-          .getTopLeft(find.byType(LayeredKeyboardKey).first)
-          .dy;
-
-      expect(activeBarHeight, greaterThan(0));
-      // The placeholder and the active bar are close enough that the key rows
-      // do not visibly jump when a modifier is toggled.
-      expect((rowTopAfter - rowTopBefore).abs(), lessThanOrEqualTo(4.0));
     });
   });
 

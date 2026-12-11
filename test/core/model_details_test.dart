@@ -959,43 +959,6 @@ void main() {
       expect(basePopup, isNot('not a theme'));
     });
 
-    const baseBar = KeyboardModifierBarTheme(
-      backgroundColor: Color(0xFF111111),
-      chipColor: Color(0xFF222222),
-      textColor: Color(0xFF333333),
-      textStyle: TextStyle(fontSize: 11),
-    );
-
-    test('KeyboardModifierBarTheme copyWith covers every field', () {
-      expect(baseBar.copyWith(), baseBar);
-      expect(
-        baseBar.copyWith(backgroundColor: const Color(0xFFAAAAAA)),
-        isNot(baseBar),
-      );
-      expect(
-        baseBar.copyWith(chipColor: const Color(0xFFBBBBBB)),
-        isNot(baseBar),
-      );
-      expect(
-        baseBar.copyWith(textColor: const Color(0xFFCCCCCC)),
-        isNot(baseBar),
-      );
-      expect(
-        baseBar.copyWith(textStyle: const TextStyle(fontSize: 20)),
-        isNot(baseBar),
-      );
-    });
-
-    test('KeyboardModifierBarTheme equality per field and hashCode', () {
-      expect(baseBar, baseBar);
-      expect(baseBar.hashCode, baseBar.copyWith().hashCode);
-      expect(
-        baseBar,
-        isNot(const KeyboardModifierBarTheme(chipColor: Color(0xFF222222))),
-      );
-      expect(baseBar, isNot('not a theme'));
-    });
-
     const baseFocus = KeyboardFocusTheme(
       keyColor: Color(0xFF111111),
       highlightColor: Color(0xFF222222),
@@ -1063,7 +1026,6 @@ void main() {
         base.copyWith(actionIconColor: const Color(0xFF000009)),
         base.copyWith(outerBackgroundColor: const Color(0xFF000010)),
         base.copyWith(popup: const KeyboardPopupTheme()),
-        base.copyWith(modifierBar: const KeyboardModifierBarTheme()),
         base.copyWith(focus: const KeyboardFocusTheme()),
       ];
       for (final v in variants) {

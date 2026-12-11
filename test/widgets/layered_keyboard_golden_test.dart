@@ -608,7 +608,6 @@ void main() {
   Future<LayeredKeyboardController> pumpKeyboard(
     WidgetTester tester, {
     KeyboardTheme? theme,
-    bool showModifierBar = false,
     bool showPressPopups = false,
     bool enableHapticFeedback = false,
     String? spacebarLabel,
@@ -633,9 +632,6 @@ void main() {
                 theme: theme,
                 height: height,
                 panels: panels,
-                modifierBar: showModifierBar
-                    ? const ModifierIndicatorBar()
-                    : null,
                 showPressPopups: showPressPopups,
                 feedback: enableHapticFeedback
                     ? const KeyboardHapticFeedback()
@@ -687,24 +683,6 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_us_en_pointing_stick.png'),
-    );
-  });
-
-  testWidgets('materialLight with modifierBar golden', (tester) async {
-    final controller = await pumpKeyboard(
-      tester,
-      theme: KeyboardThemes.materialLight,
-      showModifierBar: true,
-    );
-    controller.tapKey(
-      const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
-    );
-    await tester.pumpAndSettle();
-    await expectLater(
-      find.byType(LayeredKeyboard),
-      matchesGoldenFile(
-        '../goldens/layered_keyboard_material_light_modbar.png',
-      ),
     );
   });
 

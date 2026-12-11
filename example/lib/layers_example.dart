@@ -145,11 +145,7 @@ class _LayersExampleViewState extends State<LayersExampleView> {
             ),
           ),
         ),
-        LayeredKeyboard(
-          controller: _controller,
-          theme: theme,
-          modifierBar: const ModifierIndicatorBar(showActiveLayers: true),
-        ),
+        LayeredKeyboard(controller: _controller, theme: theme),
       ],
     );
   }

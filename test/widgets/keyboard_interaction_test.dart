@@ -24,13 +24,11 @@ void main() {
     WidgetTester tester, {
     required LayeredKeyboardController controller,
     KeyboardTheme? theme,
-    bool showModifierBar = false,
     bool enableFocusNavigation = false,
     bool showPressPopups = true,
     bool enableHapticFeedback = false,
     bool enableSpacebarTrackpad = true,
     PressPopupBuilder? pressPopupBuilder,
-    Widget? modifierBar,
     KeyBuilder? keyBuilder,
   }) {
     return tester.pumpWidget(
@@ -39,9 +37,6 @@ void main() {
           body: LayeredKeyboard(
             controller: controller,
             theme: theme ?? KeyboardThemes.gboardLight,
-            modifierBar:
-                modifierBar ??
-                (showModifierBar ? const ModifierIndicatorBar() : null),
             enableFocusNavigation: enableFocusNavigation,
             showPressPopups: showPressPopups,
             feedback: enableHapticFeedback
@@ -151,36 +146,24 @@ void main() {
     });
   });
 
-  group('LayeredKeyboard custom widgets and chips', () {
-    testWidgets('a custom modifier bar is shown', (tester) async {
+  group('LayeredKeyboard custom widgets', () {
+    testWidgets('shift, caps lock and ctrl state is tracked', (tester) async {
       final c = createController();
-      await pumpKeyboard(
-        tester,
-        controller: c,
-        modifierBar: const Text('custom-bar'),
-      );
+      await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
-      expect(find.text('custom-bar'), findsOneWidget);
-    });
-
-    testWidgets('CAPS and modifier chips render', (tester) async {
-      final c = createController();
-      await pumpKeyboard(tester, controller: c, showModifierBar: true);
-      await tester.pumpAndSettle();
-      // Shift chip first.
+      // One shift tap shifts; a second one caps.
       c.tapKey(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pump();
-      expect(find.text('SHIFT'), findsOneWidget);
-      // Caps lock chip replaces it.
+      expect(c.isShifted, isTrue);
+      expect(c.isCapsLockShown, isFalse);
       c.tapKey(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pump();
-      expect(find.text('CAPS'), findsOneWidget);
-      // Modifier chip (shift skipped, ctrl shown).
+      expect(c.isCapsLockShown, isTrue);
       c.tapKey(
         const KeyBinding(action: KeyboardAction.modifier(ModifierType.ctrl)),
       );
       await tester.pump();
-      expect(find.text('CTRL'), findsOneWidget);
+      expect(c.activeModifiers, contains(ModifierType.ctrl));
     });
 
     testWidgets('custom pressPopupBuilder is used for press popups', (

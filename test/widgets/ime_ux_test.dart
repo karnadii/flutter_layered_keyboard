@@ -107,7 +107,6 @@ void main() {
               controller: controller,
               spacebarLabel: 'Dart ZMK',
               showKeyHints: false,
-              modifierBar: const ModifierIndicatorBar(showActiveLayers: true),
               toolbar: Container(
                 key: const Key('custom-toolbar'),
                 height: 36,
@@ -127,10 +126,10 @@ void main() {
       // showKeyHints: false hides the 'NAV' corner badge on the spacebar.
       expect(find.text('NAV'), findsNothing);
 
-      // Toggle 'lower' layer and verify active layer chip renders in ModifierIndicatorBar.
+      // Toggling the 'lower' layer replaces the letter rows.
       controller.toggleLayer(ProgrammerKeymap.lowerLayerName);
       await tester.pumpAndSettle();
-      expect(find.text('LOWER'), findsOneWidget);
+      expect(find.text('q'), findsNothing);
     });
 
     testWidgets(

@@ -2,6 +2,14 @@
 
 ### Breaking
 
+- `ModifierIndicatorBar`, the `LayeredKeyboard.modifierBar` slot and the
+  `KeyboardModifierBarTheme` theme are removed. Active layers and latched
+  modifiers are already shown by the keys that set them — a toggled layer
+  key, Shift or Caps Lock fills while it is on — so hosts that drew the bar
+  to label that state can drop it. Hosts that need the state can read it
+  from `LayeredKeyboardController` (`activeLayerNames`, `activeModifiers`,
+  `isShifted`, `isCapsLockShown`) and draw their own.
+
 - `KeyboardFeedback.perform` now takes one `KeyboardFeedbackEvent` instead of
   a type and an optional key, and `KeyboardHapticFeedback.hapticFor` takes the
   event too. A custom `KeyboardFeedback` migrates like this:

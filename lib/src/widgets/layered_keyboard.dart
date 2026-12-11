@@ -34,7 +34,6 @@ import 'keyboard_body.dart';
 import 'key_area_transition.dart';
 import 'keyboard_toolbar.dart';
 import 'layered_keyboard_scope.dart';
-import 'modifier_indicator_bar.dart';
 import 'panel_transition.dart';
 import 'suggestion_strip.dart';
 
@@ -90,7 +89,6 @@ class LayeredKeyboard extends StatefulWidget {
     this.revealCursor = true,
     this.tapRegionGroupId,
     this.toolbar,
-    this.modifierBar,
     this.footer,
     this.suggestionProvider,
     this.suggestionTarget,
@@ -231,10 +229,6 @@ class LayeredKeyboard extends StatefulWidget {
 
   /// A strip above the keys, usually a `KeyboardToolbar`.
   final Widget? toolbar;
-
-  /// A status strip between [toolbar] and the keys, usually a
-  /// [ModifierIndicatorBar].
-  final Widget? modifierBar;
 
   /// A strip below the keys, usually a `KeyboardFooter`.
   ///
@@ -922,32 +916,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                               : effectiveWidth);
 
                       final bool hasExplicitHeight = widget.height != null;
-                      final double reservedBarHeight =
-                          widget.modifierBar != null
-                          ? ModifierIndicatorBar.slotHeight(
-                              context,
-                              scaleFactor,
-                            )
-                          : 0.0;
-                      final double availableBodyHeight = hasExplicitHeight
-                          ? (widget.height! -
-                                    MediaQuery.paddingOf(context).bottom)
-                                .clamp(0.0, widget.height!)
-                          : 0.0;
-
-                      // Dropped when there is no room for it at all.
-                      final Widget? modifierBar =
-                          !hasExplicitHeight ||
-                              availableBodyHeight >= reservedBarHeight
-                          ? widget.modifierBar
-                          : null;
 
                       final double? bodyUnits = hasExplicitHeight
                           ? null
                           : _bodyUnitsFor(layout);
 
                       // The key area resolves its geometry from the room it
-                      // finally gets, after the toolbar and modifier bar.
+                      // finally gets, after the toolbar.
                       final Widget keyArea = _buildKeyArea(
                         layer: layer,
                         layout: layout,
@@ -1067,15 +1042,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                               child: topSlot,
                                             ),
                                           ),
-                                          ?hasExplicitHeight &&
-                                                  modifierBar != null
-                                              ? SizedBox(
-                                                  height: reservedBarHeight,
-                                                  child: ClipRect(
-                                                    child: modifierBar,
-                                                  ),
-                                                )
-                                              : modifierBar,
                                           if (bodyUnits == null)
                                             Expanded(child: bodySlot)
                                           else

@@ -354,7 +354,6 @@ class _TypingTabState extends State<_TypingTab> {
   TextCapitalization _capitalization = TextCapitalization.sentences;
   bool _doubleSpacePeriod = true;
   bool _autoReturnOnSpace = true;
-  bool _showModifierBar = false;
   bool _showKeyHints = true;
   bool _spacebarTrackpad = true;
   bool _verticalAlternates = false;
@@ -714,11 +713,6 @@ class _TypingTabState extends State<_TypingTab> {
                 ),
                 _sectionTitle('Appearance'),
                 _switchTile(
-                  'Modifier and layer bar',
-                  _showModifierBar,
-                  (v) => setState(() => _showModifierBar = v),
-                ),
-                _switchTile(
                   'Key hints',
                   _showKeyHints,
                   (v) => setState(() => _showKeyHints = v),
@@ -801,9 +795,6 @@ class _TypingTabState extends State<_TypingTab> {
             panels: _clipboardPanels,
             suggestionProvider: _suggestionProvider,
             suggestionTarget: _suggestionTarget,
-            modifierBar: _showModifierBar
-                ? const ModifierIndicatorBar(showActiveLayers: true)
-                : null,
             showKeyHints: _showKeyHints,
             alternatePopupOrientation: _verticalAlternates
                 ? AlternatePopupOrientation.vertical
