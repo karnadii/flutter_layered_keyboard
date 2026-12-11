@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../controller/layered_keyboard_controller.dart';
+import '../../models/keyboard_action.dart';
 import '../../models/keyboard_sensor.dart';
 import 'dpad_engine.dart';
 import 'joystick_engine.dart';
@@ -133,8 +134,11 @@ class SensorEngineHost {
       final engine = slot?.engine;
       if (slot == null || engine == null) {
         if (sensor == null) continue;
-        _slots[id] = SensorEngineSlot(_create(id, sensor))
+        final created = SensorEngineSlot(_create(id, sensor))
           ..onSequenceEnded = _handleSequenceEnded;
+        _slots[id] = created;
+        final createdEngine = created.engine;
+        if (createdEngine != null) _wireEngine(createdEngine);
         continue;
       }
       // An ending sequence has no contacts left but still runs its end
@@ -144,6 +148,8 @@ class SensorEngineHost {
         _removeSlot(id);
       } else {
         slot.engine = _create(id, sensor);
+        final replacement = slot.engine;
+        if (replacement != null) _wireEngine(replacement);
         engine.dispose();
       }
     }
@@ -189,6 +195,23 @@ class SensorEngineHost {
       .whereType<PointingStickEngine>()
       .where((engine) => engine.handlesMiddleButton)
       .firstOrNull;
+
+  /// Activates every undecided sensor hold-tap whose flavor is
+  /// [HoldTapFlavor.holdPreferred], except [except]'s own press.
+  void activatePendingHoldTaps({SensorEngine? except}) {
+    for (final slot in _slots.values) {
+      final engine = slot.engine;
+      if (engine != null && !identical(engine, except)) {
+        engine.tryActivatePressHoldTap();
+      }
+    }
+  }
+
+  /// Wires [engine]'s switch so its press interrupts the other engines'
+  /// undecided hold-taps, as a key press does.
+  void _wireEngine(SensorEngine engine) {
+    engine.wirePressInterrupts(() => activatePendingHoldTaps(except: engine));
+  }
 
   /// Releases every device output the engines hold, as an app pause does.
   void releaseAll() {

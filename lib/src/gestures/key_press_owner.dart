@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
 import '../controller/layered_keyboard_controller.dart';
+import '../models/keyboard_action.dart';
 import 'key_press_session.dart';
 
 /// The keyboard-level owner of pointer bindings.
@@ -21,11 +22,39 @@ class KeyPressOwner {
   Iterable<KeyPressSession> get sessions => _sessions.values.toSet();
 
   /// Binds the first pointer of [session].
+  ///
+  /// Before the press starts, another key going down decides any
+  /// undecided hold-tap whose flavor is [HoldTapFlavor.holdPreferred]
+  /// in its favour, and the new press is measured against the previous
+  /// one for require-prior-idle. When a hold activated, the new press
+  /// re-resolves its binding by slot under the layer it just raised,
+  /// so a fast two-finger chord lands on the held side.
   KeyPressSession bind(KeyPressSession session) {
     final existing = _sessions[session.pointer];
     if (existing != null && !existing.isReleased) return existing;
     _sessions[session.pointer] = session;
     session.onRemove = _remove;
+
+    var activated = false;
+    for (final held in sessions) {
+      if (!identical(held, session) &&
+          identical(held.controller, session.controller) &&
+          held.tryActivateHoldTapOnInterrupt()) {
+        activated = true;
+      }
+    }
+    session.controller.activatePendingSensorHoldTaps();
+    session.priorIdle = session.controller.markKeyPressIdle();
+    if (activated && session.slotId != null) {
+      final resolved = session.controller.currentLayer.bindings[session.slotId];
+      if (resolved != null && !identical(resolved, session.definition)) {
+        session.definition = resolved;
+        session.alternates = resolved.resolveAlternates(
+          isShifted: session.controller.isShifted,
+          isShiftAutomatic: session.controller.isShiftAutomatic,
+        );
+      }
+    }
     return session;
   }
 

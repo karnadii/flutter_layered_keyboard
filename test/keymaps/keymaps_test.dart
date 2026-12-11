@@ -1,4 +1,3 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
@@ -64,7 +63,7 @@ void main() {
     test('the backspace key uses the backspace_outlined icon', () {
       final keys = NavigationKeymap.defaultKeymap.layers['default']!.bindings;
       final backspaceKey = keys.values.firstWhere((key) => key.label == '⌫');
-      expect(backspaceKey.icon, equals(Icons.backspace_outlined));
+      expect(backspaceKey.icon, equals(KeyboardIcons.backspace));
     });
 
     test('the up arrow is right above the down arrow', () {

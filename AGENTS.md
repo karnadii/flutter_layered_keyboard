@@ -8,7 +8,8 @@ archives via `.pubignore`.
 
 - Dart `^3.13.0`
 - Flutter `>=3.47.0`
-- Runtime dependencies are `flutter` and `collection` only.
+- Runtime dependencies are `flutter`, `collection` and
+  `material_symbols_icons` only.
   `test/dependency_boundary_test.dart` enforces this: no `material`,
   `cupertino`, `material_ui` or plugins in `lib/`. Tests and the example may use
   `material_ui`.
@@ -89,7 +90,10 @@ and look at the new images before committing them.
   `@internal` `StoredListSync` that loads one list once and saves it after
   every change, one write at a time.
 - `lib/src/keymaps/`: built-in keymaps.
-- `lib/src/icons/`: `KeyboardIcons`, glyphs of the Material icon font.
+- `lib/src/icons/`: `KeyboardIcons`, glyphs of Material Symbols in the
+  rounded style, from `material_symbols_icons` (the main library also
+  re-exports its `Symbols` class for the outlined/sharp styles and the
+  fill/weight axes).
 
 ## Design Invariants
 

@@ -74,12 +74,19 @@ In 0.5.0-dev.1:
 - A store of the app's own for recent emoji and clipboard entries.
 - Private mode.
 - Cut, copy and paste as actions, with a clipboard panel.
+- Suggestions as a nested bar with a back button that dismisses the
+  current word, every candidate scrolling sideways, and toolbar buttons
+  spread evenly when there are no tabs.
+- Typing into an unfocused field focuses it when the host passes its
+  `FocusNode`, so the cursor shows where the text lands.
+- The modifier indicator bar is removed: active layers and latched
+  modifiers are shown by the keys that set them.
 
 ## Next
 
-The 0.5.0 dev releases from here on only fix bugs. Once one has held up in real
-apps it becomes 0.5.0, the first stable version. New features and breaking
-changes wait for 0.6.0.
+0.5.0-dev.1 is still in development, and breaking changes may still land
+before it stabilizes as 0.5.0, the first stable version. After that, new
+features wait for 0.6.0.
 
 **0.6.0**, for reaching more people:
 
@@ -218,7 +225,6 @@ hints.
 `TextTarget`, `InputComposer` and `WordComposer` are in 0.2.0. Still to come:
 
 - Dead keys, transliteration and CJK input, as a word stage.
-- Multi-tap, as a stage that also works in passwords.
 - A real autocorrect policy with undo.
 
 ## Suggestions and autocorrect
@@ -241,14 +247,13 @@ Panels are in 0.4.0-dev.1, with `EmojiPanel` as the one built in. They are
 searching shows the letter keys and the panel at the same time. Still to come:
 
 - Skin tones for emoji.
-- GIF and sticker panels, and the clipboard panel above. Media goes out through an
+- GIF and sticker panels. Media goes out through an
   `insertContent` callback the host handles.
 
 ## Haptics and sound
 
-`KeyboardFeedback` hears every interaction and haptics are its default. The
-plan, with a table of what each control should do and what each platform can
-answer, is in [doc/design/feedback.md](doc/design/feedback.md). In short:
+`KeyboardFeedback` hears every interaction and haptics are its default. In
+short:
 
 - Encoders, wheels and steps tick on every detent, with a limit for fast turns.
   Touchpads answer clicks, gestures and scroll steps. Pointer motion is silent.

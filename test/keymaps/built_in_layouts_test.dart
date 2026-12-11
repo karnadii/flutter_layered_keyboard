@@ -53,9 +53,22 @@ void main() {
     });
 
     test('number flags choose the pad, decimal or signed layout', () {
+      // A plain unsigned number gets the full number pad, as AOSP and
+      // Gboard show; the digit pad is for codes and numeric passwords.
       expect(
         resolver(configuration(inputType: TextInputType.number)),
-        DigitPadKeymap.defaultKeymap,
+        NumericKeymap.decimalKeymap,
+      );
+      expect(
+        resolver(
+          configuration(
+            inputType: const TextInputType.numberWithOptions(
+              signed: true,
+              decimal: true,
+            ),
+          ),
+        ),
+        NumericKeymap.decimalKeymap,
       );
       expect(
         resolver(
@@ -160,6 +173,14 @@ void main() {
         replaced(configuration(inputType: TextInputType.text)),
         PhoneKeymap.defaultKeymap,
       );
+      // A set digit-pad slot still wins for plain unsigned numbers.
+      final plainNumeric = DefaultKeymapResolver(
+        digitPad: PhoneKeymap.defaultKeymap,
+      );
+      expect(
+        plainNumeric(configuration(inputType: TextInputType.number)),
+        PhoneKeymap.defaultKeymap,
+      );
     });
   });
 
@@ -217,6 +238,96 @@ void main() {
         }
       },
     );
+
+    test('layer keys are action-toned and Enter carries primary', () {
+      for (final entry in keymaps.entries) {
+        for (final layer in entry.value.layers.values) {
+          for (final key in layer.bindings.values) {
+            if (key.action is LayerToAction) {
+              // Main layer keys are layer-toned; secondary ones are
+              // action-toned and square. Both take the action color.
+              expect(
+                key.effectiveRole,
+                isIn([KeyRole.layer, KeyRole.action]),
+                reason: '${entry.key}.${layer.name} "${key.label}"',
+              );
+            }
+            if (key.action is EnterAction) {
+              expect(
+                key.effectiveRole,
+                KeyRole.primary,
+                reason: '${entry.key}.${layer.name} "${key.label}"',
+              );
+            }
+          }
+        }
+      }
+    });
+
+    test('the numbers bottom strip shares one tone per category', () {
+      final numbers = UsEnKeymap.defaultKeymap.layers['numbers']!;
+      KeyBinding byId(String id) => numbers.bindings[KeyId(id)]!;
+      // Strip punctuation is action-toned, like the operator strip.
+      expect(byId('numbers.bottom:=').effectiveRole, KeyRole.action);
+      expect(byId('numbers.bottom:.').effectiveRole, KeyRole.action);
+      expect(byId('numbers.comma').effectiveRole, KeyRole.action);
+      // The big digit stays character-toned; the main layer key is a
+      // pill, the secondary one action-toned and square.
+      expect(byId('numbers.0').effectiveRole, KeyRole.character);
+      expect(byId('numbers.symbols').effectiveRole, KeyRole.action);
+      expect(byId('numbers.abc').effectiveRole, KeyRole.layer);
+    });
+
+    test('email and URL offer the same domain endings', () {
+      List<String> domainsOf(KeyboardKeymap keymap) {
+        final period = keymap.layers['default']!.bindings.values.singleWhere(
+          (key) => key.label == '.',
+        );
+        return [
+          for (final alternate in period.alternates)
+            (alternate.action as CharacterAction).value,
+        ];
+      }
+
+      final emailDomains = domainsOf(EmailKeymap.defaultKeymap);
+      expect(domainsOf(UrlKeymap.defaultKeymap), emailDomains);
+      expect(
+        emailDomains,
+        containsAll([
+          '.com',
+          '.org',
+          '.net',
+          '.io',
+          '.gov',
+          '.edu',
+          '.co',
+          '.co.uk',
+        ]),
+      );
+    });
+
+    test('field punctuation is held on the replaced keys', () {
+      final emailAt = EmailKeymap
+          .defaultKeymap
+          .layers['default']!
+          .bindings
+          .values
+          .singleWhere((key) => key.label == '@');
+      expect([
+        for (final a in emailAt.alternates) (a.action as CharacterAction).value,
+      ], contains('#'));
+
+      final urlSlash = UrlKeymap
+          .defaultKeymap
+          .layers['default']!
+          .bindings
+          .values
+          .singleWhere((key) => key.label == '/');
+      expect([
+        for (final a in urlSlash.alternates)
+          (a.action as CharacterAction).value,
+      ], contains(','));
+    });
 
     test('derived layers keep the letter frame', () {
       for (final keymap in [

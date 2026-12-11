@@ -51,7 +51,6 @@ void main() {
         theme: KeyboardThemes.gboardLight,
         child: const LayeredKeyboardKey(definition: key),
       ),
-      const ModifierIndicatorBar(),
       const KeyboardToolbar(),
       SuggestionStrip(suggestions: const [Suggestion('a')], onSelected: (_) {}),
       const LayeredKeyboardInput(
@@ -82,7 +81,7 @@ void main() {
       target,
     );
 
-    expect(widgets, hasLength(6));
+    expect(widgets, hasLength(5));
     expect(feedback, isNot(KeyboardFeedback.none));
     expect(KeyboardFeedback.all([feedback]), KeyboardFeedback.all([feedback]));
     expect(settings.enableSounds, isTrue);

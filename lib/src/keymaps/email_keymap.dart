@@ -7,9 +7,11 @@ import 'us_en_keymap.dart';
 
 /// A letters keymap for email addresses and social handles.
 ///
-/// The comma slot becomes `@`, and the period offers common domain endings.
-/// This is a canonical instance derived once from [UsEnKeymap.withoutEmojiKey],
-/// so it keeps a stable identity for the keyboard controller.
+/// The comma slot becomes `@` — holding it also offers `#`, for social
+/// handles and tags typed on this pad — and the period offers common
+/// domain endings. This is a canonical instance derived once from
+/// [UsEnKeymap.withoutEmojiKey], so it keeps a stable identity for the
+/// keyboard controller.
 abstract final class EmailKeymap {
   /// The email keymap, with the US English layers.
   static final KeyboardKeymap defaultKeymap = UsEnKeymap.withoutEmojiKey
@@ -30,6 +32,7 @@ abstract final class EmailKeymap {
           KeyAlternate(action: KeyboardAction.character('-'), label: '-'),
           KeyAlternate(action: KeyboardAction.character('+'), label: '+'),
           KeyAlternate(action: KeyboardAction.character('.'), label: '.'),
+          KeyAlternate(action: KeyboardAction.character('#'), label: '#'),
         ],
         semanticLabel: 'At sign',
       );
@@ -44,8 +47,13 @@ abstract final class EmailKeymap {
           KeyAlternate(action: KeyboardAction.character('.org'), label: '.org'),
           KeyAlternate(action: KeyboardAction.character('.net'), label: '.net'),
           KeyAlternate(action: KeyboardAction.character('.io'), label: '.io'),
+          KeyAlternate(action: KeyboardAction.character('.gov'), label: '.gov'),
           KeyAlternate(action: KeyboardAction.character('.edu'), label: '.edu'),
           KeyAlternate(action: KeyboardAction.character('.co'), label: '.co'),
+          KeyAlternate(
+            action: KeyboardAction.character('.co.uk'),
+            label: '.co.uk',
+          ),
         ],
         semanticLabel: 'Period',
       );

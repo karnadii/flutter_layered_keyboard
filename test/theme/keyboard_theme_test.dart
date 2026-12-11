@@ -19,13 +19,6 @@ void main() {
       expect(bare.effectivePopup.borderRadius, isNotNull);
     });
 
-    test('bare theme resolves modifier bar colors to non-null defaults', () {
-      expect(bare.effectiveModifierBar.backgroundColor, bare.backgroundColor);
-      expect(bare.effectiveModifierBar.chipColor, bare.keyPressedColor);
-      expect(bare.effectiveModifierBar.textColor, bare.textColor);
-      expect(bare.effectiveModifierBar.textStyle, isNull);
-    });
-
     test('bare theme resolves focus colors to non-null defaults', () {
       expect(
         bare.effectiveFocus.keyColor,
@@ -58,12 +51,6 @@ void main() {
 
           backdropBlur: 24.0,
         ),
-        modifierBar: KeyboardModifierBarTheme(
-          backgroundColor: Color(0xFF444444),
-          chipColor: Color(0xFF555555),
-          textColor: Color(0xFF666666),
-          textStyle: TextStyle(fontSize: 14),
-        ),
         focus: KeyboardFocusTheme(
           keyColor: Color(0xFF777777),
           highlightColor: Color(0xFF888888),
@@ -83,17 +70,6 @@ void main() {
       expect(theme.effectivePopup.highlightColor, const Color(0xFF333333));
       expect(theme.effectivePopup.backdropBlur, 24.0);
 
-      expect(
-        theme.effectiveModifierBar.backgroundColor,
-        const Color(0xFF444444),
-      );
-      expect(theme.effectiveModifierBar.chipColor, const Color(0xFF555555));
-      expect(theme.effectiveModifierBar.textColor, const Color(0xFF666666));
-      expect(
-        theme.effectiveModifierBar.textStyle,
-        const TextStyle(fontSize: 14),
-      );
-
       expect(theme.effectiveFocus.keyColor, const Color(0xFF777777));
       expect(theme.effectiveFocus.highlightColor, const Color(0xFF888888));
       expect(theme.effectiveFocus.scale, 1.2);
@@ -108,7 +84,6 @@ void main() {
         textColor: Color(0xFF000000),
         keyTextStyle: TextStyle(fontSize: 20),
         popup: KeyboardPopupTheme(backgroundColor: Color(0xFF111111)),
-        modifierBar: KeyboardModifierBarTheme(chipColor: Color(0xFF555555)),
         focus: KeyboardFocusTheme(scale: 1.1),
       );
 
@@ -117,11 +92,6 @@ void main() {
       expect(theme.effectivePopup.highlightColor, theme.keyPressedColor);
       expect(theme.effectivePopup.backdropBlur, isNull);
 
-      expect(theme.effectiveModifierBar.backgroundColor, theme.backgroundColor);
-      expect(theme.effectiveModifierBar.chipColor, const Color(0xFF555555));
-      expect(theme.effectiveModifierBar.textColor, theme.textColor);
-      expect(theme.effectiveModifierBar.textStyle, isNull);
-
       expect(
         theme.effectiveFocus.keyColor,
         theme.keyPressedColor.withValues(alpha: 0.7),
@@ -129,19 +99,6 @@ void main() {
       expect(theme.effectiveFocus.highlightColor, theme.keyPressedColor);
       expect(theme.effectiveFocus.scale, 1.1);
       expect(theme.effectiveFocus.textStyle, theme.keyTextStyle);
-    });
-
-    test('a large custom keyTextStyle is not used for modifier bar chips', () {
-      const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
-        keyColor: Color(0xFFE0E0E0),
-        keyPressedColor: Color(0xFFC0C0C0),
-        textColor: Color(0xFF000000),
-        keyTextStyle: TextStyle(fontSize: 48),
-      );
-
-      expect(theme.keyTextStyle, const TextStyle(fontSize: 48));
-      expect(theme.effectiveModifierBar.textStyle, isNull);
     });
 
     test('focus keyColor falls back to keyPressedColor at 0.7 alpha', () {
@@ -174,7 +131,6 @@ void main() {
       );
 
       expect(theme.effectivePopup, same(theme.effectivePopup));
-      expect(theme.effectiveModifierBar, same(theme.effectiveModifierBar));
       expect(theme.effectiveFocus, same(theme.effectiveFocus));
       expect(theme.effectiveRegion, same(theme.effectiveRegion));
       expect(theme.effectiveSuggestion, same(theme.effectiveSuggestion));
@@ -193,7 +149,8 @@ void main() {
       final suggestion = bare.effectiveSuggestion;
       expect(suggestion.textColor, bare.textColor.withValues(alpha: 0.72));
       expect(suggestion.emphasisTextColor, bare.textColor);
-      expect(suggestion.emphasisBackgroundColor, isNotNull);
+      // No pill around the middle word unless a theme asks for one.
+      expect(suggestion.emphasisBackgroundColor, isNull);
       expect(suggestion.backgroundColor, isNull);
     });
 
@@ -277,7 +234,7 @@ void main() {
       ]) {
         expect(theme.effectiveSuggestion.textColor, isNotNull);
         expect(theme.effectiveSuggestion.emphasisTextColor, isNotNull);
-        expect(theme.effectiveSuggestion.emphasisBackgroundColor, isNotNull);
+        expect(theme.effectiveSuggestion.emphasisBackgroundColor, isNull);
       }
     });
   });

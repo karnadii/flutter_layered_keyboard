@@ -150,6 +150,27 @@ void main() {
       await waitForSettle(tester);
     });
 
+    testWidgets('multi-tap keys show no press popup while cycling', (
+      tester,
+    ) async {
+      final text = await pumpKeypadField(tester);
+      final popup = find.byKey(LayeredKeyboardWidgetKeys.pressPopup);
+
+      for (var i = 0; i < 3; i++) {
+        final gesture = await tester.startGesture(
+          tester.getCenter(multiTapKey('5')),
+        );
+        await tester.pump(const Duration(milliseconds: 50));
+        expect(popup, findsNothing);
+        await gesture.up();
+        await tester.pump();
+      }
+
+      // The third press leaves 'l' pending in the field.
+      expect(text.text, 'l');
+      await waitForSettle(tester);
+    });
+
     testWidgets('"Hi" with a one-shot Shift, used up by the first letter', (
       tester,
     ) async {
@@ -580,6 +601,45 @@ void main() {
             .map((key) => (key.action as LayerToAction).layerName),
         containsAll(['digits', 'symbols']),
       );
+      for (final key in defaults.where((key) => key.action is LayerToAction)) {
+        expect(key.effectiveRole, KeyRole.layer, reason: key.label);
+      }
+    });
+
+    test('every ASCII character is reachable, held symbols included', () {
+      final keymap = KeypadTextKeymap.defaultKeymap;
+      final reachable = <String>{};
+      void collect(KeyboardAction action) {
+        switch (action) {
+          case CharacterAction(:final value):
+            reachable.add(value);
+          case MultiTapAction(:final characters):
+            reachable.addAll(characters);
+          default:
+            break;
+        }
+      }
+
+      for (final layer in keymap.layers.values) {
+        for (final key in layer.bindings.values) {
+          collect(key.action);
+          if (key.shiftedAction != null) collect(key.shiftedAction!);
+          for (final alternate in key.alternates) {
+            collect(alternate.action);
+          }
+        }
+      }
+      final ascii = String.fromCharCodes([
+        for (var code = 32; code < 127; code++) code,
+      ]);
+      for (final character in ascii.split('')) {
+        // Uppercase letters come from Shift on the multitap keys.
+        if (character.toUpperCase() == character &&
+            character.toLowerCase() != character) {
+          continue;
+        }
+        expect(reachable, contains(character), reason: character);
+      }
     });
   });
 }

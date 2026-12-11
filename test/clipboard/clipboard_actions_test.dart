@@ -93,11 +93,11 @@ void main() {
     expect(const KeyboardAction.cut().defaultSemanticLabel, 'Cut');
     expect(const KeyboardAction.copy().defaultSemanticLabel, 'Copy');
     expect(const KeyboardAction.paste().defaultSemanticLabel, 'Paste');
-    // Code points checked against Flutter's MaterialIcons.
-    expect(KeyboardIcons.contentCut.codePoint, 0xe191);
-    expect(KeyboardIcons.contentCopy.codePoint, 0xe190);
-    expect(KeyboardIcons.contentPaste.codePoint, 0xe192);
-    expect(KeyboardIcons.pushPin.codePoint, 0xe4f4);
+    // Checked against Material Symbols Rounded.
+    expect(KeyboardIcons.contentCut, Symbols.content_cut_rounded);
+    expect(KeyboardIcons.contentCopy, Symbols.content_copy_rounded);
+    expect(KeyboardIcons.contentPaste, Symbols.content_paste_rounded);
+    expect(KeyboardIcons.pushPin, Symbols.push_pin_rounded);
   });
 
   group('in a controller field', () {

@@ -2,12 +2,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Emulated keyboard, mouse, gamepad and touchpad keys with a live inspector.
+import 'device_event_text.dart';
+import 'thinkpad_theme.dart';
+
+/// Emulated keyboard, gamepad and touchpad keys with a live inspector.
 ///
-/// Every key drives real device models, not text: the panel below shows what
-/// the devices hold. A key stays held while the finger is down, even if it
-/// slides off the key, which is what a real button does.
+/// Every key drives a real device model, not text: the chips show what
+/// the devices hold, and the log shows what they emit. A key stays held
+/// while the finger is down, even if it slides off the key, which is
+/// what a real button does. The mouse buttons live on the pointing
+/// stick page, in their ThinkPad strip.
 class DevicesExample extends StatefulWidget {
+  /// Creates the devices page.
   const DevicesExample({super.key});
 
   @override
@@ -16,7 +22,6 @@ class DevicesExample extends StatefulWidget {
 
 class _DevicesExampleState extends State<DevicesExample> {
   late final EmulatedDevices _devices = EmulatedDevices(
-    mouse: const EmulatedMouseConfig(buttons: 5),
     gamepad: const EmulatedGamepadConfig(),
     touchpad: const EmulatedTouchpadConfig(
       widthMm: 100,
@@ -88,20 +93,10 @@ class _DevicesExampleState extends State<DevicesExample> {
         ),
       ],
       [
-        const KeyBinding(
-          action: KeyboardAction.mouseButton(MouseButton.left),
-          label: 'L',
-        ),
-        const KeyBinding(
-          action: KeyboardAction.mouseButton(MouseButton.right),
-          label: 'R',
-        ),
-        const KeyBinding(
-          action: KeyboardAction.mouseButton(MouseButton.middle),
-          label: 'M',
-        ),
         _button(GamepadButton.south, 'A'),
         _button(GamepadButton.east, 'B'),
+        _button(GamepadButton.west, 'X'),
+        _button(GamepadButton.north, 'Y'),
         _button(GamepadButton.start, 'Start'),
       ],
       [
@@ -130,36 +125,10 @@ class _DevicesExampleState extends State<DevicesExample> {
     );
   }
 
-  String _eventText(EmulatedDeviceEvent event) => switch (event) {
-    EmulatedKeyEvent(:final key, :final isPressed) =>
-      '${isPressed ? "down" : "up"} ${emulatedKeyLabel(key)?.label ?? key.usbHidUsage.toRadixString(16)}',
-    EmulatedMouseButtonEvent(:final button, :final isPressed) =>
-      'mouse ${button.name} ${isPressed ? "down" : "up"}',
-    EmulatedGamepadButtonEvent(:final button, :final isPressed) =>
-      'pad ${button.name} ${isPressed ? "down" : "up"}',
-    HatSwitchEvent(:final position) => 'hat ${position.name}',
-    MouseMotionEvent(:final dx, :final dy) =>
-      'move ${dx.toStringAsFixed(1)}, ${dy.toStringAsFixed(1)}',
-    MouseWheelEvent(:final vertical, :final horizontal) =>
-      'wheel ${vertical.toStringAsFixed(1)}, ${horizontal.toStringAsFixed(1)}',
-    GamepadAxisEvent(:final axis, :final value) =>
-      '${axis.name} ${value.toStringAsFixed(2)}',
-    GamepadAuxiliaryAxisEvent(:final axis, :final value) =>
-      '${axis.name} ${value.toStringAsFixed(2)}',
-    TouchpadFrameEvent(:final contacts, :final isButtonPressed) =>
-      'touchpad ${contacts.length} contact(s)${isButtonPressed ? ", click" : ""}',
-  };
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final theme = KeyboardTheme.fromSeed(
-      seedColor: colorScheme.primary,
-      brightness: colorScheme.brightness,
-    );
-    final keyboard = _devices.keyboard.state.value;
-    final mouse = _devices.mouse?.state.value;
-    final gamepad = _devices.gamepad?.state.value;
+    final theme = thinkpadTheme(colorScheme.primary);
 
     return Column(
       children: [
@@ -169,53 +138,11 @@ class _DevicesExampleState extends State<DevicesExample> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Device inspector',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                _InspectorLine(
-                  label: 'Keyboard',
-                  value: keyboard.heldKeys.isEmpty
-                      ? 'nothing held'
-                      : keyboard.heldKeys
-                            .map(
-                              (key) =>
-                                  emulatedKeyLabel(key)?.label ??
-                                  key.usbHidUsage.toRadixString(16),
-                            )
-                            .join(', '),
-                ),
-                _InspectorLine(
-                  label: 'Mouse',
-                  value: (mouse?.buttons.isEmpty ?? true)
-                      ? 'nothing held'
-                      : mouse!.buttons.map((b) => b.name).join(', '),
-                ),
-                _InspectorLine(
-                  label: 'Gamepad',
-                  value: gamepad == null
-                      ? 'none'
-                      : [
-                          if (gamepad.buttons.isEmpty)
-                            'nothing held'
-                          else
-                            gamepad.buttons.map((b) => b.name).join(', '),
-                          'hat ${gamepad.hat.name}',
-                        ].join(' • '),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Hold a button and slide off the key: it stays held, as a '
-                  'real button does, until you lift.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 12),
                 Row(
                   children: [
                     Text(
-                      'Events',
-                      style: Theme.of(context).textTheme.titleSmall,
+                      'Devices',
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const Spacer(),
                     TextButton(
@@ -227,17 +154,91 @@ class _DevicesExampleState extends State<DevicesExample> {
                     ),
                   ],
                 ),
-                for (final event in _events)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 1),
-                    child: Text(
-                      _eventText(event),
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 12,
-                      ),
+                const SizedBox(height: 8),
+                Text(
+                  'Hold a button and slide off the key: it stays held, as '
+                  'a real button does, until you lift.',
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: colorScheme.onSurfaceVariant),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ListenableBuilder(
+                      listenable: _devices.keyboard.state,
+                      builder: (context, _) {
+                        final held = _devices.keyboard.state.value.heldKeys;
+                        return _StatusChip(
+                          'Keyboard',
+                          held.isEmpty
+                              ? 'nothing held'
+                              : held
+                                    .map(
+                                      (key) =>
+                                          emulatedKeyLabel(key)?.label ??
+                                          key.usbHidUsage.toRadixString(16),
+                                    )
+                                    .join(', '),
+                          valueKey: const Key('devices-keyboard'),
+                        );
+                      },
                     ),
+                    ListenableBuilder(
+                      listenable: _devices.gamepad!.state,
+                      builder: (context, _) {
+                        final gamepad = _devices.gamepad!.state.value;
+                        return _StatusChip(
+                          'Gamepad',
+                          [
+                            if (gamepad.buttons.isEmpty)
+                              'nothing held'
+                            else
+                              gamepad.buttons.map((b) => b.name).join(', '),
+                            'hat ${gamepad.hat.name}',
+                          ].join(' • '),
+                          valueKey: const Key('devices-gamepad'),
+                        );
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text('Events', style: Theme.of(context).textTheme.titleSmall),
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  height: 132,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(16),
                   ),
+                  child: _events.isEmpty
+                      ? Text(
+                          'No events yet — press a key.',
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: colorScheme.onSurfaceVariant),
+                        )
+                      : ListView(
+                          children: [
+                            for (final event in _events)
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 1,
+                                ),
+                                child: Text(
+                                  deviceEventText(event),
+                                  style: const TextStyle(
+                                    fontFamily: 'monospace',
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                ),
               ],
             ),
           ),
@@ -248,26 +249,35 @@ class _DevicesExampleState extends State<DevicesExample> {
   }
 }
 
-class _InspectorLine extends StatelessWidget {
-  const _InspectorLine({required this.label, required this.value});
+/// One live status value, as a pill.
+class _StatusChip extends StatelessWidget {
+  const _StatusChip(this.label, this.value, {this.valueKey});
 
   final String label;
   final String value;
+  final Key? valueKey;
 
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 2),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 80,
-            child: Text(label, style: Theme.of(context).textTheme.labelLarge),
-          ),
-          Expanded(child: Text(value)),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$label ',
+          style: Theme.of(context).textTheme.bodySmall
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        Text(
+          value,
+          key: valueKey,
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ],
+    ),
+  );
 }

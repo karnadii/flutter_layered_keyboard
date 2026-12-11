@@ -34,7 +34,7 @@ import '../widgets/layered_keyboard_scope.dart';
 ///     items: [
 ///       KeyboardToolbarItem(
 ///         semanticLabel: 'Menu',
-///         icon: KeyboardIcons.apps,
+///         icon: KeyboardIcons.gridView,
 ///         action: const KeyboardAction.openPanel(MenuPanel.defaultPanelId),
 ///       ),
 ///     ],
@@ -42,9 +42,12 @@ import '../widgets/layered_keyboard_scope.dart';
 /// )
 /// ```
 ///
-/// Emoji, Clipboard and Text editing open their panels, which a host
-/// registers the same way; opening one that is not registered does
-/// nothing. Undo and Redo dispatch their actions, and Private mode
+/// Emoji, Clipboard and Text editing open their panels in place of
+/// this menu, which a host registers the same way. Closing one returns
+/// to the keyboard, not to this menu; a panel may still open its own
+/// panels over itself, such as emoji search over emoji. Opening one
+/// that is not registered does nothing. Undo and Redo dispatch their
+/// actions, and Private mode
 /// toggles the keyboard controller's switch. One-handed, Resize,
 /// Floating, Theme and Font have no keyboard behaviour yet, so their
 /// items are shown dimmed and disabled until they do. The items are
@@ -103,10 +106,11 @@ class _MenuPanelState extends State<MenuPanel> {
     );
   }
 
-  /// Opens the panel [panelId] over this menu.
+  /// Opens the panel [panelId] in place of this menu, so closing it
+  /// returns to the keyboard instead of reopening the menu.
   void _openPanel(BuildContext context, String panelId) {
     _performFeedback(context);
-    widget.panelContext.controller.openPanel(panelId);
+    widget.panelContext.controller.replaceTopPanel(panelId);
   }
 
   /// Turns to page [page], as a tap on its dot does.
@@ -180,6 +184,15 @@ class _MenuPanelState extends State<MenuPanel> {
                         _openPanel(context, TextEditingPanel.defaultPanelId),
                   ),
                   _MenuItemData(
+                    icon: KeyboardIcons.privateMode,
+                    label: 'Private mode',
+                    isSelected: controller.isPrivate,
+                    isEnabled: !isFieldPrivate,
+                    // The masks solidify while private.
+                    fill: controller.isPrivate ? 1 : 0,
+                    onPressed: () => _togglePrivate(context),
+                  ),
+                  _MenuItemData(
                     icon: KeyboardIcons.undo,
                     label: 'Undo',
                     onPressed: () =>
@@ -190,13 +203,6 @@ class _MenuPanelState extends State<MenuPanel> {
                     label: 'Redo',
                     onPressed: () =>
                         _dispatch(context, const KeyboardAction.redo()),
-                  ),
-                  _MenuItemData(
-                    icon: KeyboardIcons.privateMode,
-                    label: 'Private mode',
-                    isSelected: controller.isPrivate,
-                    isEnabled: !isFieldPrivate,
-                    onPressed: () => _togglePrivate(context),
                   ),
                   const _MenuItemData(
                     icon: KeyboardIcons.stayCurrentPortrait,
@@ -275,6 +281,7 @@ class _MenuPanelState extends State<MenuPanel> {
                             hasSubmenu: item.hasSubmenu,
                             isSelected: item.isSelected,
                             isEnabled: item.isEnabled,
+                            fill: item.fill,
                             onPressed: item.onPressed,
                           );
                         },
@@ -296,21 +303,45 @@ class _MenuPanelState extends State<MenuPanel> {
                     if (pages.length > 1)
                       Padding(
                         padding: EdgeInsets.only(bottom: 8.0 * scale),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (var i = 0; i < pages.length; i++)
-                              _PageDot(
-                                key: ValueKey('menu-page-dot-$i'),
-                                page: i,
-                                isCurrent: i == _page,
-                                scale: scale,
-                                enableFocusNavigation: LayeredKeyboardScope.of(
-                                  context,
-                                ).enableFocusNavigation,
-                                onPressed: () => _goToPage(i),
-                              ),
-                          ],
+                        child: AnimatedBuilder(
+                          animation: _pageController,
+                          builder: (context, _) {
+                            // The dot of the page being turned to
+                            // widens as the page turns, so the change
+                            // is one motion, not a jump at the end.
+                            final page = _pageController.hasClients
+                                ? (_pageController.page ?? _page.toDouble())
+                                : _page.toDouble();
+                            final current = page.round().clamp(
+                              0,
+                              pages.length - 1,
+                            );
+                            final snap = MediaQuery.disableAnimationsOf(
+                              context,
+                            );
+                            return Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var i = 0; i < pages.length; i++)
+                                  _PageDot(
+                                    key: ValueKey('menu-page-dot-$i'),
+                                    page: i,
+                                    isCurrent: i == current,
+                                    activation: snap
+                                        ? (i == current ? 1.0 : 0.0)
+                                        : (1 - (page - i).abs()).clamp(
+                                            0.0,
+                                            1.0,
+                                          ),
+                                    scale: scale,
+                                    enableFocusNavigation:
+                                        LayeredKeyboardScope.of(context)
+                                            .enableFocusNavigation,
+                                    onPressed: () => _goToPage(i),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                   ],
@@ -331,6 +362,7 @@ class _PageDot extends StatefulWidget {
     super.key,
     required this.page,
     required this.isCurrent,
+    required this.activation,
     required this.scale,
     required this.enableFocusNavigation,
     required this.onPressed,
@@ -341,6 +373,10 @@ class _PageDot extends StatefulWidget {
 
   /// Whether the menu is showing this page.
   final bool isCurrent;
+
+  /// How much of the way from the neighbouring page to this one the
+  /// menu is, from 0 to 1. Widens and brightens the dot.
+  final double activation;
 
   /// The keyboard's scale.
   final double scale;
@@ -370,11 +406,12 @@ class _PageDotState extends State<_PageDot> {
         height: 24.0 * scale,
         child: Center(
           child: Container(
-            width: (widget.isCurrent ? 22.0 : 8.0) * scale,
+            key: ValueKey('menu-page-dot-visual-${widget.page}'),
+            width: (8.0 + 14.0 * widget.activation) * scale,
             height: 8.0 * scale,
             decoration: BoxDecoration(
               color: theme.textColor.withValues(
-                alpha: widget.isCurrent ? 0.9 : 0.35,
+                alpha: 0.35 + 0.55 * widget.activation,
               ),
               borderRadius: BorderRadius.circular(4.0 * scale),
               border: _isFocused
@@ -418,6 +455,7 @@ class _MenuItemData {
     this.hasSubmenu = false,
     this.isSelected = false,
     this.isEnabled = true,
+    this.fill = 0,
     this.onPressed,
   });
 
@@ -426,6 +464,9 @@ class _MenuItemData {
   final bool hasSubmenu;
   final bool isSelected;
   final bool isEnabled;
+
+  /// How filled the icon glyph is, 0 (outline) to 1 (solid).
+  final double fill;
   final VoidCallback? onPressed;
 }
 
@@ -441,6 +482,7 @@ class _MenuItem extends StatefulWidget {
     this.hasSubmenu = false,
     this.isSelected = false,
     this.isEnabled = true,
+    this.fill = 0,
   });
 
   final IconData icon;
@@ -449,6 +491,9 @@ class _MenuItem extends StatefulWidget {
   final bool hasSubmenu;
   final bool isSelected;
   final bool isEnabled;
+
+  /// How filled the icon glyph is, 0 (outline) to 1 (solid).
+  final double fill;
 
   @override
   State<_MenuItem> createState() => _MenuItemState();
@@ -499,15 +544,19 @@ class _MenuItemState extends State<_MenuItem> {
     if (_isPressed && _isEnabled) {
       color = theme.keyPressedColor;
     } else if (widget.isSelected) {
-      color =
-          theme.primaryKeyColor?.withValues(alpha: 0.18) ??
-          theme.keyPressedColor;
+      // Solid accent, not a tint: a switched-on row (private mode is
+      // the one that selects) must read at a glance.
+      color = theme.primaryKeyColor ?? theme.keyPressedColor;
     } else if (_isHovered && _isEnabled) {
       color = Color.alphaBlend(theme.textColor.withValues(alpha: 0.08), rest);
     } else {
       color = rest;
     }
-    final foreground = _isEnabled
+    final foreground = widget.isSelected
+        ? (theme.primaryKeyTextColor ?? theme.textColor).withValues(
+            alpha: _isEnabled ? 1 : 0.4,
+          )
+        : _isEnabled
         ? theme.actionIconColor ?? theme.textColor
         : theme.textColor.withValues(alpha: 0.4);
 
@@ -536,7 +585,12 @@ class _MenuItemState extends State<_MenuItem> {
         padding: EdgeInsets.symmetric(horizontal: 16.0 * scale),
         child: Row(
           children: [
-            Icon(widget.icon, size: 24.0 * scale, color: foreground),
+            Icon(
+              widget.icon,
+              size: 24.0 * scale,
+              color: foreground,
+              fill: widget.fill,
+            ),
             SizedBox(width: 12.0 * scale),
             Expanded(
               child: Text(
@@ -555,7 +609,9 @@ class _MenuItemState extends State<_MenuItem> {
                 KeyboardIcons.chevronRight,
                 size: 20.0 * scale,
                 color: foreground,
-              ),
+              )
+            else if (widget.isSelected)
+              Icon(KeyboardIcons.done, size: 20.0 * scale, color: foreground),
           ],
         ),
       ),

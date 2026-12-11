@@ -69,6 +69,16 @@ class SuggestionSession extends ChangeNotifier {
     );
   }
 
+  /// Hides the current suggestions until the query changes, as when the
+  /// strip's back button is pressed.
+  ///
+  /// The current query is dropped, so the same word does not bring them
+  /// back; typing on starts a new query.
+  void dismiss() {
+    _cancelCurrent();
+    _setSuggestions(const []);
+  }
+
   /// Offers [committed] to the provider.
   void learn(String committed) {
     try {

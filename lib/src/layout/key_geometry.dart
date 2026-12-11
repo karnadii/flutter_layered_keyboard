@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import 'key_cutout.dart';
 import 'key_shape.dart';
+import '../models/key_id.dart';
 
 /// Where one key is, once a keyboard layout is resolved.
 ///
@@ -19,8 +20,15 @@ class KeyGeometry {
     Rect? anchor,
     this.shape,
     this.cutouts = const [],
+    this.slotId,
   }) : paintOrder = paintOrder ?? focusOrder,
        anchor = anchor ?? keycap;
+
+  /// The slot this geometry belongs to, when the layout named it.
+  ///
+  /// A press can re-resolve its binding by slot after a layer change
+  /// that its own pointer-down interrupted.
+  final KeyId? slotId;
 
   /// The touch target: the keycap plus its share of the gaps around it.
   ///
@@ -72,6 +80,7 @@ class KeyGeometry {
     anchor: anchor,
     shape: shape,
     cutouts: cutouts,
+    slotId: slotId,
   );
 
   @override
@@ -84,7 +93,8 @@ class KeyGeometry {
           listEquals(other.cutouts, cutouts) &&
           other.anchor == anchor &&
           other.focusOrder == focusOrder &&
-          other.paintOrder == paintOrder;
+          other.paintOrder == paintOrder &&
+          other.slotId == slotId;
 
   @override
   int get hashCode => Object.hash(
@@ -95,6 +105,7 @@ class KeyGeometry {
     anchor,
     focusOrder,
     paintOrder,
+    slotId,
   );
 
   @override

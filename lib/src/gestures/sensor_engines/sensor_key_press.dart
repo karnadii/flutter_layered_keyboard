@@ -22,6 +22,10 @@ class SensorKeyPress {
   Timer? _holdTimer;
   bool _isHoldActive = false;
 
+  /// Called when this switch goes down, so the host can interrupt other
+  /// switches' undecided hold-taps first.
+  void Function()? onDown;
+
   /// Whether a key is down.
   bool get isDown => _key != null;
 
@@ -40,13 +44,34 @@ class SensorKeyPress {
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
     );
     controller.pressKey(key);
-    if (key.action case HoldTapAction(:final tappingTerm)) {
+    onDown?.call();
+    if (key.action case HoldTapAction(
+      :final tappingTerm,
+      :final requirePriorIdle,
+    )) {
+      final idle = controller.markKeyPressIdle();
+      final tooSoon =
+          requirePriorIdle != null && idle != null && idle < requirePriorIdle;
       if (isHeldAlready) {
         _startHold();
-      } else {
+      } else if (!tooSoon) {
         _holdTimer = Timer(tappingTerm ?? controller.tappingTerm, _startHold);
       }
     }
+  }
+
+  /// Activates the hold side because another key or sensor pressed first.
+  ///
+  /// Only [HoldTapFlavor.holdPreferred] keys decide this way. Returns
+  /// whether the hold activated.
+  bool tryActivateHoldTapOnInterrupt() {
+    final key = _key;
+    if (key == null || _isHoldActive) return false;
+    if (key.action case HoldTapAction(flavor: HoldTapFlavor.holdPreferred)) {
+      _startHold();
+      return true;
+    }
+    return false;
   }
 
   void _startHold() {

@@ -8,6 +8,7 @@ import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../gestures/key_press_session.dart';
 import '../models/key_alternate.dart';
+import '../models/key_id.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../popup/popup_geometry.dart';
@@ -59,6 +60,7 @@ class KeyGestureHandler extends StatefulWidget {
     this.keycapMargin = EdgeInsets.zero,
     this.anchorRect,
     this.canSlideToAlternate = true,
+    this.slotId,
   });
 
   /// The key definition describing action, label, and alternates.
@@ -99,6 +101,9 @@ class KeyGestureHandler extends StatefulWidget {
 
   /// Whether sliding down may type the first alternate.
   final bool canSlideToAlternate;
+
+  /// The slot this key was built from, when the layout named it.
+  final KeyId? slotId;
 
   @override
   State<KeyGestureHandler> createState() => _KeyGestureHandlerState();
@@ -186,6 +191,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       controller: widget.controller,
       host: this,
       bounds: bounds,
+      slotId: widget.slotId,
     );
     _owner.bind(session);
     _session = session;

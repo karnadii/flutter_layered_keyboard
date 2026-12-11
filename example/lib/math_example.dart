@@ -4,9 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'math_keyboard.dart';
 import 'math_labels.dart';
 import 'math_keymap.dart';
+import 'math_word_composer.dart';
 
-/// Typing a math expression: the toolbar tabs switch layers and a long press
-/// offers related templates.
+/// Typing a math expression: the toolbar tabs switch between the
+/// pinned home layer and the letters, the trackpoint and arrows move
+/// the cursor, the `ƒx` key opens the functions panel, typed names
+/// like `sin(` convert as you type, and a long press offers related
+/// templates.
 class MathExampleView extends StatefulWidget {
   const MathExampleView({super.key});
 
@@ -16,9 +20,19 @@ class MathExampleView extends StatefulWidget {
 
 class _MathExampleViewState extends State<MathExampleView> {
   final _textController = TextEditingController(text: 'sin(x)^2 + ∫(x) dx');
-  final _handler = TextInputHandler();
+  final _focusNode = FocusNode(debugLabel: 'Math expression field');
+  final _handler = TextInputHandler(wordComposer: const MathWordComposer());
   final _undoController = UndoHistoryController();
+  final List<String> _history = [];
   late final LayeredKeyboardController _controller;
+
+  // Square caps throughout: the seed theme rounds layer and primary
+  // keys into discs, which reads wrong among the square letter keys.
+  static final KeyboardTheme _theme = KeyboardThemes.gboardDark.copyWith(
+    actionKeyBorderRadius: BorderRadius.circular(6),
+    primaryKeyBorderRadius: BorderRadius.circular(6),
+    layerKeyBorderRadius: BorderRadius.circular(6),
+  );
   String _lastAction = '—';
 
   static const _snippets = <String, (String text, int cursorBack)>{
@@ -38,31 +52,41 @@ class _MathExampleViewState extends State<MathExampleView> {
     MathActionIds.norm: ('norm()', 1),
     MathActionIds.floor: ('floor()', 1),
     MathActionIds.ceil: ('ceil()', 1),
-    MathActionIds.sum: ('sum(, )', 4),
-    MathActionIds.product: ('prod(, )', 4),
-    MathActionIds.integral: ('int()', 1),
-    MathActionIds.doubleIntegral: ('iint()', 1),
-    MathActionIds.contourIntegral: ('oint()', 1),
-    MathActionIds.derivative: ('diff(, )', 4),
-    MathActionIds.partialDerivative: ('partial(, )', 4),
-    MathActionIds.limit: ('lim(', 0),
-    MathActionIds.matrix: ('[[, ], [, ]]', 9),
+    MathActionIds.sum: ('sum(, , )', 5),
+    MathActionIds.product: ('prod(, , )', 5),
+    MathActionIds.integral: ('int(, , )', 5),
+    MathActionIds.doubleIntegral: ('iint(, , )', 5),
+    MathActionIds.contourIntegral: ('oint(, , )', 5),
+    MathActionIds.derivative: ('diff(, )', 3),
+    MathActionIds.partialDerivative: ('partial(, )', 3),
+    MathActionIds.limit: ('lim()', 1),
+    MathActionIds.matrix: ('[[, ], [, ]]', 10),
     MathActionIds.ans: ('ans', 0),
   };
 
   @override
   void initState() {
     super.initState();
-    final base = KeyboardThemes.gboardDark;
+    // Enter is accent-filled from the theme's own primary color, and
+    // pressed in the theme's primary pressed color, so the chosen
+    // state stays vivid instead of falling back to the muted action
+    // pressed tone; its hint takes the primary text color at full
+    // strength for the same reason.
+    final primary = _theme.primaryKeyColor;
+    final primaryText = _theme.primaryKeyTextColor ?? _theme.textColor;
     final keymap = withMathLabels(
       MathKeymap.withTonalStyles(
-        numpadTheme: base.copyWith(keyColor: const Color(0xFF383D44)),
-        accentTheme: base.copyWith(
-          actionKeyColor: const Color(0xFF2563EB),
-          actionKeyPressedColor: const Color(0xFF1D4ED8),
-          actionIconColor: Colors.white,
-          textColor: Colors.white,
-        ),
+        numpadTheme: _theme.copyWith(keyColor: const Color(0xFF383D44)),
+        accentTheme: primary == null
+            ? null
+            : _theme.copyWith(
+                actionKeyColor: primary,
+                actionKeyPressedColor: _theme.primaryKeyPressedColor ?? primary,
+                actionKeyTextColor: primaryText,
+                actionIconColor: primaryText,
+                textColor: primaryText,
+                hintColor: primaryText,
+              ),
       ),
     );
     _controller = LayeredKeyboardController(
@@ -92,12 +116,31 @@ class _MathExampleViewState extends State<MathExampleView> {
     );
   }
 
+  /// A rows-by-cols matrix of empty cells, cursor in the first cell.
+  static String _matrixText(int rows, int cols) {
+    final cellRow = '[${List.filled(cols, '').join(', ')}]';
+    return '[${List.filled(rows, cellRow).join(', ')}]';
+  }
+
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (event.type != LayeredKeyboardEventType.keyTap &&
         event.type != LayeredKeyboardEventType.keyRepeat) {
       return;
     }
     final action = event.effectiveAction;
+    // Typing into an unfocused field focuses it first, so the cursor
+    // shows where the text lands; the snippet path below writes the
+    // controller directly and would otherwise stay invisible.
+    if (!_focusNode.hasFocus && _focusNode.canRequestFocus) {
+      _focusNode.requestFocus();
+    }
+    if (action is EnterAction) {
+      final text = _textController.text.trim();
+      if (text.isNotEmpty && (_history.isEmpty || _history.first != text)) {
+        _history.insert(0, text);
+        if (_history.length > 20) _history.removeLast();
+      }
+    }
     if (action is DismissKeyboardAction) {
       setState(() => _lastAction = 'dismiss');
       return;
@@ -109,6 +152,14 @@ class _MathExampleViewState extends State<MathExampleView> {
         setState(() => _lastAction = 'fn:$name');
         return;
       }
+      if (action.id == MathActionIds.matrix) {
+        final rows = action.data?['rows'] as int? ?? 2;
+        final cols = action.data?['cols'] as int? ?? rows;
+        final text = _matrixText(rows, cols);
+        _insertSnippet(text, text.length - 2);
+        setState(() => _lastAction = action.id);
+        return;
+      }
       final snippet = _snippets[action.id];
       if (snippet != null) {
         _insertSnippet(snippet.$1, snippet.$2);
@@ -116,10 +167,14 @@ class _MathExampleViewState extends State<MathExampleView> {
       }
       return;
     }
-    _handler.applyEventToController(
+    // applyAndCapitalize, not applyEventToController, so a panel that
+    // redirects the keys (the functions search) receives them.
+    _handler.applyAndCapitalize(
       _textController,
+      _controller,
       event,
       undoController: _undoController,
+      focusNode: _focusNode,
     );
     setState(() => _lastAction = action.runtimeType.toString());
   }
@@ -129,6 +184,7 @@ class _MathExampleViewState extends State<MathExampleView> {
     _handler.dispose();
     _controller.dispose();
     _textController.dispose();
+    _focusNode.dispose();
     _undoController.dispose();
     super.dispose();
   }
@@ -156,6 +212,7 @@ class _MathExampleViewState extends State<MathExampleView> {
                   const SizedBox(height: 8),
                   TextField(
                     controller: _textController,
+                    focusNode: _focusNode,
                     undoController: _undoController,
                     autofocus: true,
                     onTapOutside: (_) {},
@@ -181,12 +238,26 @@ class _MathExampleViewState extends State<MathExampleView> {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.touch_app,
                         size: 14,
-                        color: Colors.blueAccent,
+                        color: _theme.primaryKeyColor ?? Colors.white70,
                       ),
                       const SizedBox(width: 6),
+                      ListenableBuilder(
+                        listenable: _controller,
+                        builder: (context, _) => Chip(
+                          visualDensity: VisualDensity.compact,
+                          backgroundColor: Colors.white10,
+                          side: BorderSide.none,
+                          label: Text(switch (_controller.currentLayerName) {
+                            MathLayerIds.functions => 'f(x)',
+                            MathLayerIds.abc => 'abc',
+                            final name => name,
+                          }, style: const TextStyle(color: Colors.white70)),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           'last: $_lastAction',
@@ -214,7 +285,12 @@ class _MathExampleViewState extends State<MathExampleView> {
           MathKeyboard(
             controller: _controller,
             undoController: _undoController,
-            theme: KeyboardThemes.gboardDark,
+            theme: _theme,
+            functionsHistory: _history,
+            onClear: () {
+              _textController.clear();
+              setState(() => _lastAction = 'clear');
+            },
           ),
         ],
       ),

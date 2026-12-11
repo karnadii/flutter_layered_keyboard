@@ -19,6 +19,7 @@ environment:
 
 dependencies:
   collection: ^1.19.1
+  material_symbols_icons: ^4.2960.0
   flutter:
     sdk: flutter
 

@@ -27,6 +27,130 @@ void main() {
     );
   }
 
+  group('panel redirect in applyAndCapitalize', () {
+    test('keys go to the redirected target, Enter reports done', () {
+      final field = TextEditingController();
+      final search = TextEditingController();
+      final handler = TextInputHandler();
+      late final LayeredKeyboardController keyboard;
+      keyboard = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+        onKeyEvent: (event) =>
+            handler.applyAndCapitalize(field, keyboard, event),
+      );
+      addTearDown(field.dispose);
+      addTearDown(search.dispose);
+      addTearDown(handler.dispose);
+      addTearDown(keyboard.dispose);
+
+      TextInputAction? doneAction;
+      final target = TextEditingControllerTarget(
+        search,
+        onAction: (action) => doneAction = action,
+      );
+      addTearDown(target.dispose);
+      keyboard.openPanel('search');
+      keyboard.redirectPanelText('search', target);
+
+      keyboard.tapKey(KeyBinding.char('r'));
+      expect(search.text, 'r');
+      expect(field.text, isEmpty);
+
+      keyboard.tapKey(const KeyBinding.enter());
+      expect(doneAction, TextInputAction.done);
+      expect(search.text, 'r');
+
+      // Giving the keys back types into the field again.
+      keyboard.redirectPanelText('search', null);
+      keyboard.tapKey(KeyBinding.char('x'));
+      expect(field.text, 'x');
+      expect(search.text, 'r');
+    });
+  });
+
+  group('focus on typing', () {
+    Future<({FocusNode focus, TextEditingController text})> pumpField(
+      WidgetTester tester,
+    ) async {
+      final text = TextEditingController();
+      final focus = FocusNode();
+      addTearDown(text.dispose);
+      addTearDown(focus.dispose);
+      await tester.pumpWidget(
+        WidgetsApp(
+          color: const Color(0xFF000000),
+          builder: (context, _) => EditableText(
+            controller: text,
+            focusNode: focus,
+            keyboardType: TextInputType.none,
+            style: const TextStyle(fontSize: 16),
+            cursorColor: const Color(0xFF000000),
+            backgroundCursorColor: const Color(0xFF000000),
+          ),
+        ),
+      );
+      return (focus: focus, text: text);
+    }
+
+    testWidgets('applyEventToController focuses the field it types into', (
+      tester,
+    ) async {
+      final (:focus, :text) = await pumpField(tester);
+      final handler = TextInputHandler();
+      addTearDown(handler.dispose);
+      expect(focus.hasFocus, isFalse);
+
+      handler.applyEventToController(
+        text,
+        keyEvent(const KeyboardAction.character('q'), character: 'q'),
+        focusNode: focus,
+      );
+      await tester.pump();
+
+      expect(focus.hasFocus, isTrue);
+      expect(text.text, 'q');
+    });
+
+    testWidgets('applyEventToController without a node does not focus', (
+      tester,
+    ) async {
+      final (:focus, :text) = await pumpField(tester);
+      final handler = TextInputHandler();
+      addTearDown(handler.dispose);
+
+      handler.applyEventToController(
+        text,
+        keyEvent(const KeyboardAction.character('q'), character: 'q'),
+      );
+      await tester.pump();
+
+      expect(focus.hasFocus, isFalse);
+      expect(text.text, 'q');
+    });
+
+    testWidgets('applyAndCapitalize focuses the field it types into', (
+      tester,
+    ) async {
+      final (:focus, :text) = await pumpField(tester);
+      final handler = TextInputHandler();
+      late final LayeredKeyboardController keyboard;
+      keyboard = LayeredKeyboardController(
+        keymap: UsEnKeymap.defaultKeymap,
+        onKeyEvent: (event) =>
+            handler.applyAndCapitalize(text, keyboard, event, focusNode: focus),
+      );
+      addTearDown(handler.dispose);
+      addTearDown(keyboard.dispose);
+      expect(focus.hasFocus, isFalse);
+
+      keyboard.tapKey(KeyBinding.char('r'));
+      await tester.pump();
+
+      expect(focus.hasFocus, isTrue);
+      expect(text.text, 'r');
+    });
+  });
+
   group('effectiveAction in TextInputHandler', () {
     test(
       'alternate TabAction inserts a tab instead of the primary character',

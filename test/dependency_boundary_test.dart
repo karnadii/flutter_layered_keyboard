@@ -18,6 +18,10 @@ void main() {
           if (match[1]!.startsWith('package:')) match[1]!.split('/').first,
     };
 
-    expect(packages, {'package:flutter', 'package:collection'});
+    expect(packages, {
+      'package:flutter',
+      'package:collection',
+      'package:material_symbols_icons',
+    });
   });
 }

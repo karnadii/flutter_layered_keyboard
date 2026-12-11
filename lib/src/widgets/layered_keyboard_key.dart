@@ -1148,6 +1148,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               curve: Curves.easeOutCubic,
               child: KeyGestureHandler(
                 canSlideToAlternate: widget.showHint,
+                slotId: widget.geometry?.slotId,
                 definition: widget.definition,
                 controller: _controller,
                 theme: _baseTheme,

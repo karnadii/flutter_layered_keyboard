@@ -12,6 +12,8 @@ import 'src/models/keyboard_keymap.dart';
 import 'src/models/layered_keyboard_event.dart';
 import 'src/widgets/layered_keyboard.dart';
 
+export 'package:material_symbols_icons/symbols.dart' show Symbols;
+
 export 'src/clipboard/clipboard_panel.dart';
 export 'src/clipboard/clipboard_panel_controller.dart';
 export 'src/text_editing/text_editing_panel.dart';
@@ -75,7 +77,7 @@ export 'src/models/key_alternate.dart'
 export 'src/models/key_binding.dart';
 export 'src/models/key_hint_alignment.dart';
 export 'src/models/key_id.dart';
-export 'src/models/key_label_builder.dart';
+export 'src/models/key_label_builder.dart' hide leftRightLabel;
 export 'src/models/key_role.dart';
 export 'src/models/keyboard_action.dart';
 export 'src/models/keyboard_keymap.dart';
@@ -102,5 +104,4 @@ export 'src/widgets/keyboard_toolbar.dart' hide KeyboardToolbarButton;
 export 'src/widgets/layered_keyboard.dart';
 export 'src/widgets/layered_keyboard_key.dart' show LayeredKeyboardKey;
 export 'src/widgets/layered_keyboard_scope.dart';
-export 'src/widgets/modifier_indicator_bar.dart';
 export 'src/widgets/suggestion_strip.dart';

@@ -43,10 +43,15 @@ class DefaultKeymapResolver {
   /// Obscured and visible password fields that are not numeric.
   final KeyboardKeymap? password;
 
-  /// Unsigned numbers, numeric passwords and one-time codes.
+  /// Numeric passwords and one-time codes.
+  ///
+  /// A plain unsigned number uses this pad only when this slot is set;
+  /// otherwise it uses the [numeric] pad, as AOSP and Gboard show the
+  /// full number pad for ordinary numeric fields.
   final KeyboardKeymap? digitPad;
 
-  /// Decimal numbers.
+  /// Decimal numbers, signed decimals (see [call]) and plain unsigned
+  /// numbers.
   final KeyboardKeymap? numeric;
 
   /// Signed numbers.
@@ -86,10 +91,18 @@ class DefaultKeymapResolver {
     }
 
     if (index == TextInputType.number.index) {
-      if (type.toJson()['password'] == true) return _digitPad;
+      if (type.password == true) return _digitPad;
+      // Signed decimals land here too: the decimal pad carries + held
+      // on -, so no sign is lost.
       if (type.decimal == true) return _numeric;
       if (type.signed == true) return _signed;
-      return _digitPad;
+      // A code keeps the compact digit pad; an ordinary unsigned number
+      // gets the full number pad, whose `-` also carries `+` held.
+      if (hints.contains(AutofillHints.oneTimeCode) ||
+          hints.contains(AutofillHints.emailOTPCode)) {
+        return _digitPad;
+      }
+      return digitPad ?? _numeric;
     }
     if (index == TextInputType.phone.index) return _phone;
     if (index == TextInputType.datetime.index) return _dateTime;

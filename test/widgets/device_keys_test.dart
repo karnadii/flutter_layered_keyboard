@@ -28,7 +28,6 @@ void main() {
     List<KeyBinding> keys, {
     KeyboardOutput? output,
     KeyboardFeedback feedback = KeyboardFeedback.none,
-    Widget? modifierBar,
     HostKeyboardLayout? hostLayout,
   }) async {
     if (hostLayout != null) {
@@ -56,11 +55,7 @@ void main() {
     addTearDown(controller.dispose);
     await pumpHosted(
       tester,
-      LayeredKeyboard(
-        controller: controller,
-        feedback: feedback,
-        modifierBar: modifierBar,
-      ),
+      LayeredKeyboard(controller: controller, feedback: feedback),
     );
     return controller;
   }
@@ -303,10 +298,8 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('the Caps Lock indicator follows the host LEDs', (tester) async {
-    final controller = await pumpDeviceKeyboard(tester, [
-      deviceKey,
-    ], modifierBar: const ModifierIndicatorBar());
+  testWidgets('caps lock shown state follows the host LEDs', (tester) async {
+    final controller = await pumpDeviceKeyboard(tester, [deviceKey]);
     expect(controller.isCapsLockShown, isFalse);
 
     devices.keyboard.setHostLeds(const KeyboardLeds(isCapsLock: true));
@@ -314,7 +307,6 @@ void main() {
 
     expect(controller.isCapsLockShown, isTrue);
     expect(controller.isCapsLocked, isFalse);
-    expect(find.text('CAPS'), findsOneWidget);
   });
 
   testWidgets('the app lifecycle releases held device input', (tester) async {

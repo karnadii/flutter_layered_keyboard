@@ -132,24 +132,39 @@ void main() {
     final env = await pumpInput(tester);
     await openMenu(tester, env.keyboard);
 
-    // Emoji opens over the menu; closing it returns to the menu.
+    // Undo and Redo share a row.
+    expect(
+      tester.getCenter(find.text('Undo')).dy,
+      closeTo(tester.getCenter(find.text('Redo')).dy, 1),
+    );
+
+    // Emoji opens in place of the menu; closing it returns to the
+    // keyboard, not to the menu.
     await tapItem(tester, 'Emoji');
     expect(find.byType(EmojiPanel), findsOneWidget);
+    expect(env.keyboard.panelStack, [EmojiPanel.defaultPanelId]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
-    expect(find.byType(MenuPanel), findsOneWidget);
+    expect(find.byType(MenuPanel), findsNothing);
+    expect(env.keyboard.panelStack, isEmpty);
 
+    await openMenu(tester, env.keyboard);
     await tapItem(tester, 'Clipboard');
     expect(find.byType(ClipboardPanel), findsOneWidget);
+    expect(env.keyboard.panelStack, [ClipboardPanel.defaultPanelId]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
-    expect(find.byType(MenuPanel), findsOneWidget);
+    expect(find.byType(MenuPanel), findsNothing);
 
+    await openMenu(tester, env.keyboard);
     await tapItem(tester, 'Text editing');
     expect(find.byType(TextEditingPanel), findsOneWidget);
+    expect(env.keyboard.panelStack, [TextEditingPanel.defaultPanelId]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
-    expect(find.byType(MenuPanel), findsOneWidget);
+    expect(find.byType(MenuPanel), findsNothing);
+
+    await openMenu(tester, env.keyboard);
 
     // Undo and Redo dispatch their actions.
     env.events.clear();
@@ -176,9 +191,25 @@ void main() {
     await tapItem(tester, 'Private mode');
     expect(env.keyboard.isPrivateModeOn, isTrue);
     expect(itemSelected(tester, 'Private mode'), isTrue);
+    expect(
+      find.byIcon(KeyboardIcons.done),
+      findsOneWidget,
+      reason: 'the switched-on row carries a check',
+    );
+    expect(
+      tester.widget<Icon>(find.byIcon(KeyboardIcons.privateMode)).fill,
+      1,
+      reason: 'the masks solidify while private',
+    );
     await tapItem(tester, 'Private mode');
     expect(env.keyboard.isPrivateModeOn, isFalse);
     expect(itemSelected(tester, 'Private mode'), isFalse);
+    expect(find.byIcon(KeyboardIcons.done), findsNothing);
+    expect(
+      tester.widget<Icon>(find.byIcon(KeyboardIcons.privateMode)).fill,
+      0,
+      reason: 'outline otherwise',
+    );
 
     // Not built yet: they come after everything that works, on the
     // next page, shown but disabled.
@@ -186,6 +217,35 @@ void main() {
       await scrollToLabel(tester, label);
       expect(itemEnabled(tester, label), isFalse, reason: label);
     }
+  });
+
+  testWidgets('emoji search still stacks over emoji opened from the menu', (
+    tester,
+  ) async {
+    final env = await pumpInput(tester);
+    await openMenu(tester, env.keyboard);
+
+    await tapItem(tester, 'Emoji');
+    expect(env.keyboard.panelStack, [EmojiPanel.defaultPanelId]);
+
+    await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
+    await tester.pumpAndSettle();
+    expect(env.keyboard.panelStack, [
+      EmojiPanel.defaultPanelId,
+      EmojiPanel.defaultSearchPanelId,
+    ]);
+
+    // Closing search returns to emoji; closing emoji returns to the
+    // keyboard. The menu is not reopened either way.
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+    expect(find.byType(EmojiPanel), findsOneWidget);
+
+    env.keyboard.closePanel();
+    await tester.pumpAndSettle();
+    expect(find.byType(EmojiPanel), findsNothing);
+    expect(find.byType(MenuPanel), findsNothing);
+    expect(env.keyboard.panelStack, isEmpty);
   });
 
   testWidgets('dots turn pages; compact rows scroll instead of clipping', (
@@ -255,6 +315,27 @@ void main() {
     await tester.pumpAndSettle();
     await tapItem(tester, 'Private mode');
     expect(keyboard.isPrivateModeOn, isTrue);
+  });
+
+  testWidgets('page dots widen smoothly while turning', (tester) async {
+    final env = await pumpInput(tester);
+    await openMenu(tester, env.keyboard);
+
+    double dotWidth(int page) => tester
+        .getSize(find.byKey(ValueKey('menu-page-dot-visual-$page')))
+        .width;
+
+    // At rest the first dot is wide, the second narrow.
+    expect(dotWidth(0), greaterThan(18));
+    expect(dotWidth(1), lessThan(10));
+
+    // Halfway between pages both dots are half-widened together.
+    final pages = tester.widget<PageView>(find.byType(PageView));
+    pages.controller!.jumpTo(pages.controller!.position.maxScrollExtent / 2);
+    await tester.pump();
+    expect(dotWidth(0), inInclusiveRange(10, 21));
+    expect(dotWidth(1), inInclusiveRange(10, 21));
+    expect((dotWidth(0) - dotWidth(1)).abs(), lessThan(2));
   });
 
   testWidgets('the panel is not built in by default', (tester) async {

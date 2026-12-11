@@ -31,6 +31,7 @@ final class TouchpadBinding extends SensorBinding {
     this.zoom,
     this.rotateClockwise,
     this.rotateCounterclockwise,
+    this.oneFingerDoubleTap,
     this.twoFingerDoubleTap,
     this.twoFingerLeft,
     this.twoFingerRight,
@@ -213,6 +214,14 @@ final class TouchpadBinding extends SensorBinding {
   /// The action for every step two fingers turn the other way, or null.
   final KeyboardAction? rotateCounterclockwise;
 
+  /// The action of a double tap with one finger, or null.
+  ///
+  /// It delays the click of a one-finger tap, which has to wait whether a
+  /// second tap follows; a held second touch still drags when tap-and-drag
+  /// is on. Null still reports the double tap as a gesture, with both taps
+  /// clicking.
+  final KeyboardAction? oneFingerDoubleTap;
+
   /// The action of a double tap with two fingers, or null.
   ///
   /// It delays the click of a two-finger tap, which has to wait whether a
@@ -273,6 +282,7 @@ final class TouchpadBinding extends SensorBinding {
     ],
     ?rotateClockwise,
     ?rotateCounterclockwise,
+    ?oneFingerDoubleTap,
     ?twoFingerDoubleTap,
     ?twoFingerLeft,
     ?twoFingerRight,
@@ -308,6 +318,7 @@ final class TouchpadBinding extends SensorBinding {
           rotateClockwise: rotateClockwise ?? lower.rotateClockwise,
           rotateCounterclockwise:
               rotateCounterclockwise ?? lower.rotateCounterclockwise,
+          oneFingerDoubleTap: oneFingerDoubleTap ?? lower.oneFingerDoubleTap,
           twoFingerDoubleTap: twoFingerDoubleTap ?? lower.twoFingerDoubleTap,
           twoFingerLeft: twoFingerLeft ?? lower.twoFingerLeft,
           twoFingerRight: twoFingerRight ?? lower.twoFingerRight,
@@ -332,6 +343,7 @@ final class TouchpadBinding extends SensorBinding {
     zoom,
     rotateClockwise,
     rotateCounterclockwise,
+    oneFingerDoubleTap,
     twoFingerDoubleTap,
     twoFingerLeft,
     twoFingerRight,
@@ -366,6 +378,7 @@ final class TouchpadBinding extends SensorBinding {
       'zoom': zoom,
       'rotateClockwise': rotateClockwise,
       'rotateCounterclockwise': rotateCounterclockwise,
+      'oneFingerDoubleTap': oneFingerDoubleTap,
       'twoFingerDoubleTap': twoFingerDoubleTap,
       'twoFingerLeft': twoFingerLeft,
       'twoFingerRight': twoFingerRight,

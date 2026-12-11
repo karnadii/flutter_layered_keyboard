@@ -69,6 +69,50 @@ void main() {
       expect(notifications, 4, reason: 'nothing left to close');
     });
 
+    test('replacing the top panel swaps it without stacking', () {
+      final controller = createController();
+      var notifications = 0;
+      controller.addListener(() => notifications++);
+
+      controller.openPanel('menu');
+      final text = TextEditingController();
+      addTearDown(text.dispose);
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
+      controller.redirectPanelText('menu', target);
+      expect(controller.redirectedTextTarget, same(target));
+
+      controller.replaceTopPanel('text_editing');
+      expect(controller.panelStack, ['text_editing']);
+      expect(
+        controller.redirectedTextTarget,
+        isNull,
+        reason: 'a replaced panel must not keep the keys',
+      );
+      expect(notifications, 2, reason: 'one notification for the swap');
+
+      controller.replaceTopPanel('text_editing');
+      expect(
+        notifications,
+        2,
+        reason: 'replacing the top with itself is a no-op',
+      );
+
+      controller.closePanel();
+      expect(
+        controller.panelStack,
+        isEmpty,
+        reason: 'closing returns to the keyboard, not the menu',
+      );
+    });
+
+    test('replacing with nothing open opens the panel', () {
+      final controller = createController();
+
+      controller.replaceTopPanel('emoji');
+      expect(controller.panelStack, ['emoji']);
+    });
+
     test('the stack is read-only', () {
       final controller = createController()..openPanel('emoji');
       expect(
@@ -76,6 +120,23 @@ void main() {
         throwsUnsupportedError,
       );
       expect(controller.panelStack, ['emoji']);
+    });
+
+    test('reopening a panel in the stack returns to it', () {
+      final controller = createController();
+
+      controller.openPanel('emoji');
+      controller.openPanel('emoji_search');
+      expect(controller.panelStack, ['emoji', 'emoji_search']);
+
+      // The emoji key while the search panel is open returns to the
+      // picker instead of nesting another panel above the search.
+      controller.openPanel('emoji');
+      expect(controller.panelStack, ['emoji']);
+      expect(controller.topPanelId, 'emoji');
+
+      controller.closePanel();
+      expect(controller.panelStack, isEmpty);
     });
 
     test('panels leave the layers alone', () {

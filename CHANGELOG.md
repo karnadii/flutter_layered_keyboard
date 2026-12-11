@@ -2,6 +2,14 @@
 
 ### Breaking
 
+- `ModifierIndicatorBar`, the `LayeredKeyboard.modifierBar` slot and the
+  `KeyboardModifierBarTheme` theme are removed. Active layers and latched
+  modifiers are already shown by the keys that set them — a toggled layer
+  key, Shift or Caps Lock fills while it is on — so hosts that drew the bar
+  to label that state can drop it. Hosts that need the state can read it
+  from `LayeredKeyboardController` (`activeLayerNames`, `activeModifiers`,
+  `isShifted`, `isCapsLockShown`) and draw their own.
+
 - `KeyboardFeedback.perform` now takes one `KeyboardFeedbackEvent` instead of
   a type and an optional key, and `KeyboardHapticFeedback.hapticFor` takes the
   event too. A custom `KeyboardFeedback` migrates like this:
@@ -43,6 +51,16 @@
   turn passed at once (one event, not one per detent), and `isObscured` says
   whether the field hides its text. Custom feedback that counted detents now
   reads `count` instead.
+- `KeyboardIcons` are now Material Symbols in the rounded style, from
+  the new `material_symbols_icons` runtime dependency, instead of the
+  Material Icons font glyphs declared directly. The names are unchanged;
+  `Symbols` is re-exported for the outlined and sharp styles and the
+  fill/weight axes. Apps no longer need `uses-material-design` for the
+  built-in icons.
+- `EmojiPanel`'s kaomoji are now categories: the `kaomoji:` parameter
+  of `EmojiPanel` and `EmojiPanel.panels` is renamed `kaomojiCategories`
+  and takes `List<EmojiCategory>` (`EmojiCatalog.defaultKaomojiCategories`,
+  replacing `EmojiCatalog.defaultKaomoji`).
 - `KeyboardHapticFeedback.press` defaults to the new
   `KeyboardHapticType.key`: `mediumImpact` on Android, where that is the
   keyboard tap, and `lightImpact` elsewhere. Code that named the old light
@@ -50,6 +68,28 @@
 
 ### Added
 
+- Typing into an unfocused field now focuses it, so the cursor shows where
+  the text lands. A host that edits a plain controller passes its field's
+  node as `focusNode:` to `TextInputHandler.applyEventToController` or
+  `applyAndCapitalize`, or to `TextEditingControllerTarget`; edits and
+  actions through the target request the node first, and a tap or repeat
+  does the same in the handler. Without a node nothing changes: the edit
+  still applies, as it did before. Fields under `LayeredKeyboardInput` are
+  unaffected, since only the focused field's client is ever edited there.
+- In a radial menu fan, the highlighted item now paints in front of
+  its neighbours instead of under them when the arc is crowded, so the
+  choice under the finger is never buried.
+- Hold-tap keys gained `HoldTapFlavor.holdPreferred` and
+  `requirePriorIdle`: a second key pressed while a hold-tap is undecided
+  settles it as a hold first (the new press re-resolves by slot under
+  the layer it raised), and a dual-function key pressed right after
+  another key can be made to always tap, so rolling typing cannot
+  strand a layer or modifier. The default flavor is unchanged.
+- `KeyboardAction.oneShotModifier` arms a modifier for the next content
+  key when tapped (held, it is a plain modifier), disarms on timeout,
+  and latches after repeated rapid taps until tapped off.
+- `KeyboardAction.delay` waits between macro steps on the
+  emulated-device path; text macros ignore it and stay atomic.
 - `KeyboardAction.multiTap` types the next of its characters on each press of
   the same key, cycling within `InputComposer.multiTapTimeout` (one second by
   default, also on `TextInputHandler`). A letter settles when the timeout
@@ -59,8 +99,30 @@
   types the key's last character, since a host cannot take a letter back.
 - `KeypadTextKeymap` is a 12-key keypad that types words: letter keys cycle
   and end with their digit, which a long press types at once, with `digits`
-  and `symbols` layers behind the `123` and `*` keys. `PhoneKeymap` and the
-  default keymap resolver are unchanged.
+  and `symbols` layers behind the `123` and `*` keys.
+- `PhoneKeymap` is Gboard's dial pad: a digits layer and a symbols
+  layer behind `*#`, left again with `123`. Pause types a comma and
+  Wait a semicolon, `*` and `#` are plain keys on the symbols layer,
+  and `.` is plain on both. Every key is a square with a small corner
+  radius, and Enter takes the theme's primary colour. On a digit key
+  the big digit stands on the
+  left and its letters on the right, drawn by a label builder (the
+  `+` beside `0` is also its held alternate); `PhoneKeymap.k2` to
+  `k9` are no longer const, as each carries its builder.
+- `DateTimeKeymap` matches Gboard's date pad: the `/` key types a
+  slash on tap and a colon when held, a hold-tap rather than an
+  alternate, with both glyphs on its face; `.` offers AM and PM on
+  long press with no hint shown, as `-` does for `.` and `,`; every
+  key is a square with a small corner radius and Enter takes the
+  primary colour, as on the phone pad.
+- The numeric pads (`NumericKeymap` in its general, decimal and
+  signed forms) are squares with a small corner radius and a
+  primary-coloured Enter, and the decimal separators sit in the
+  digit tone. Phone, date and time, decimal and signed are variants
+  of one shared dial-pad layout. No built-in number pad
+  — phone, date and time, numeric, digit pad or calculator — shows
+  a press-preview popup on its keys any more; long-press choice
+  popups are unchanged.
 - `KeyboardFeedback.all` runs several feedbacks in order; one that throws does
   not stop the others and is reported through `FlutterError.reportError`.
 - `SystemSoundFeedback` plays the system's click on a press and on a repeat,
@@ -125,9 +187,21 @@
   Private mode switch, with One-handed, Resize, Floating, Theme and
   Font shown disabled until they exist, after everything that works.
   Its items are paged sideways like Gboard's, with dots under the
-  pages.
-- `KeyboardToolbar` gained `leadingItems`: buttons at the far leading
-  edge, before the tabs, where a panel's close button will be.
+  pages that widen smoothly while a page turns. A panel opened from
+  the menu takes the menu's place: closing it returns to the keyboard,
+  not to the menu, while a panel's own panels still stack over it
+  (emoji search over emoji).
+- The emoji panel's bottom bar hides on scroll down again on devices
+  that report accessible navigation with no screen reader navigating
+  (a known Android quirk), and its kaomoji mode is now a categorized
+  vertical list with text tabs and no search bar, like Gboard's.
+- `KeyboardToolbar` gained `leadingItems` and `trailingItems`: buttons
+  at the far edges, before the tabs and after the items. While
+  suggestions show, they take the whole bar as a nested strip with a
+  back button (dismissing the current word until it changes) and every
+  candidate scrolls sideways, with no centre pill by default; with no
+  tabs the toolbar's buttons, ends included, spread evenly across the
+  width.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
   switch, and `isPrivate` is that switch or the focused field's wish. A field
   wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its

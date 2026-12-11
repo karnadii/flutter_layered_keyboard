@@ -38,6 +38,18 @@ void main() {
     });
   }
 
+  test('the password comma and period shift to < and >', () {
+    final keymap = PasswordKeymap.defaultKeymap;
+    expect(
+      keyOf(keymap, ',').resolveTapAction(isShifted: true),
+      const KeyboardAction.character('<'),
+    );
+    expect(
+      keyOf(keymap, '.').resolveTapAction(isShifted: true),
+      const KeyboardAction.character('>'),
+    );
+  });
+
   testWidgets('the password number row shows and types symbols with Shift', (
     tester,
   ) async {

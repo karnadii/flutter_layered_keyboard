@@ -495,17 +495,22 @@ void main() {
     expect(keyboard.isPrivateModeOn, isTrue);
     expect(keyboard.isPrivate, isTrue);
     expect(isSelected(tester, 'Private mode'), isTrue);
+    expect(item.isProminent, isTrue, reason: 'filled while private');
+    expect(item.fill, 1, reason: 'the masks solidify while private');
     expect(enabled(), isTrue);
 
     await press(tester, 'Private mode');
     expect(keyboard.isPrivateModeOn, isFalse);
     expect(isSelected(tester, 'Private mode'), isFalse);
+    expect(item.isProminent, isFalse);
+    expect(item.fill, 0, reason: 'outline otherwise');
     expect(enabled(), isTrue);
 
     // The field's wish selects it and turns it off for touches.
     keyboard.isFieldPrivate = true;
     await tester.pumpAndSettle();
     expect(isSelected(tester, 'Private mode'), isTrue);
+    expect(item.isProminent, isTrue);
     expect(enabled(), isFalse);
 
     await press(tester, 'Private mode');
@@ -529,7 +534,8 @@ void main() {
         leadingItems: [
           KeyboardToolbarItem(
             semanticLabel: 'Menu',
-            icon: KeyboardIcons.apps,
+            icon: KeyboardIcons.gridView,
+            fill: 1,
             onPressed: () => presses++,
           ),
         ],
@@ -552,6 +558,69 @@ void main() {
 
     await press(tester, 'Menu');
     expect(presses, 1);
+    expect(
+      tester.widget<Icon>(find.byIcon(KeyboardIcons.gridView)).fill,
+      1,
+      reason: 'the item fill reaches the icon',
+    );
+  });
+
+  testWidgets('without tabs every button spreads evenly across the width', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      width: 390,
+      toolbar: const KeyboardToolbar(
+        leadingItems: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Menu',
+            icon: KeyboardIcons.gridView,
+            fill: 1,
+            action: KeyboardAction.noop(),
+          ),
+        ],
+        items: [
+          KeyboardToolbarItem(
+            semanticLabel: 'One',
+            icon: KeyboardIcons.undo,
+            action: KeyboardAction.undo(),
+          ),
+          KeyboardToolbarItem(
+            semanticLabel: 'Two',
+            icon: KeyboardIcons.redo,
+            action: KeyboardAction.redo(),
+          ),
+          KeyboardToolbarItem(
+            semanticLabel: 'Three',
+            icon: KeyboardIcons.mic,
+            action: KeyboardAction.noop(),
+          ),
+        ],
+        trailingItems: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Mic',
+            icon: KeyboardIcons.mic,
+            action: KeyboardAction.noop(),
+          ),
+        ],
+      ),
+    );
+
+    double centerX(String label) => tester.getCenter(button(label)).dx;
+    // Five buttons in equal shares of the 390 width: centres a fifth
+    // of the way into each share, gaps all the same, left to right.
+    const labels = ['Menu', 'One', 'Two', 'Three', 'Mic'];
+    for (var i = 0; i < labels.length; i++) {
+      expect(centerX(labels[i]), closeTo((i + 0.5) * 390 / 5, 2));
+    }
+    for (var i = 1; i < labels.length; i++) {
+      expect(
+        centerX(labels[i]) - centerX(labels[i - 1]),
+        closeTo(390 / 5, 1),
+        reason: '${labels[i - 1]} to ${labels[i]}',
+      );
+    }
   });
 
   testWidgets('the toolbar takes no height when absent', (tester) async {

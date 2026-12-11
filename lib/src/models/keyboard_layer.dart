@@ -2,7 +2,9 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../layout/floating_region.dart';
+import '../layout/key_shape.dart';
 import '../layout/keyboard_layout.dart';
+import '../layout/layout_node.dart';
 import '../layout/rows_layout_builder.dart';
 import 'key_binding.dart';
 import 'key_id.dart';
@@ -162,6 +164,48 @@ class KeyboardLayer {
     showKeyHints: showKeyHints,
     layout: layout,
   );
+
+  /// A copy with every key slot of its layout reshaped to [shape].
+  ///
+  /// The layout keeps its id and slots, so bindings and fall-through by
+  /// position are unchanged, and a touch outside a shape goes to the
+  /// nearest key as shapes do. A layer without a layout of its own is
+  /// returned as it is: reshaping a shared layout would change every
+  /// layer showing it.
+  @internal
+  KeyboardLayer withSlotShape(KeyShape shape) {
+    final built = layout;
+    if (built == null) return this;
+    return withRowsLayout(
+      KeyboardLayout.validated(
+        built.id,
+        _reshapedNode(built.root, shape),
+        pinnedRoot: built.pinnedRoot == null
+            ? null
+            : _reshapedNode(built.pinnedRoot!, shape),
+        floatingRegions: built.floatingRegions,
+      ),
+    );
+  }
+
+  static LayoutNode _reshapedNode(LayoutNode node, KeyShape shape) =>
+      switch (node) {
+        KeySlot(:final id) => KeySlot(id, shape: shape),
+        ColumnNode(:final children) => ColumnNode([
+          for (final child in children) _reshapedChild(child, shape),
+        ]),
+        RowNode(:final children) => RowNode([
+          for (final child in children) _reshapedChild(child, shape),
+        ]),
+        _ => node,
+      };
+
+  static LayoutChild _reshapedChild(LayoutChild child, KeyShape shape) {
+    final node = _reshapedNode(child.node, shape);
+    return child.flex != null
+        ? LayoutChild.flex(node, child.flex!)
+        : LayoutChild.fixed(node, child.units!);
+  }
 
   /// A copy with every binding replaced by what [transform] returns.
   KeyboardLayer mapBindings(

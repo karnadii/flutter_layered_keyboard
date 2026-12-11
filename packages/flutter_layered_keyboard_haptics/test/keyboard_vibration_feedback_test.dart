@@ -78,6 +78,16 @@ void main() {
       event(KeyboardFeedbackType.repeat, key: const KeyBinding.backspace()),
       ('tick', 10),
     ),
+    (
+      'one-shot modifier press',
+      event(
+        KeyboardFeedbackType.press,
+        key: const KeyBinding(
+          action: KeyboardAction.oneShotModifier(ModifierType.ctrl),
+        ),
+      ),
+      ('strong', 45),
+    ),
     ('detent', event(KeyboardFeedbackType.detent), ('tick', 10)),
     ('gesture', event(KeyboardFeedbackType.gesture), ('strong', 45)),
     ('limit', event(KeyboardFeedbackType.limit), ('tick', 10)),
@@ -188,6 +198,19 @@ void main() {
   });
 
   group('platforms', () {
+    test('iOS answers with the same call', () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      const KeyboardVibrationFeedback(
+        mode: KeyboardVibrationMode.always,
+        strength: 1,
+      ).perform(event(KeyboardFeedbackType.press, key: KeyBinding.char('a')));
+      expect(calls, hasLength(1));
+      final args = _argsOf(calls.single);
+      expect(args['mode'], 'always');
+      expect(args['effect'], 'key');
+      expect(args['amplitude'], 255);
+    });
+
     test('other platforms do nothing', () {
       debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
       const KeyboardVibrationFeedback(

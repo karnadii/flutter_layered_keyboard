@@ -365,8 +365,8 @@ class TouchpadPainter extends CustomPainter {
     canvas
       ..save()
       ..clipPath(outline.pathFor(size));
-    if (press > 0) _paintGlows(canvas);
-    _paintDots(canvas, size);
+    if (press > 0) _paintGlows(canvas, press);
+    _paintDots(canvas, size, press);
     final edgeScrolling = this.edgeScrolling;
     final clickpadZone = this.clickpadZone;
     if (edgeScrolling != null) _paintEdge(canvas, size, edgeScrolling);
@@ -377,9 +377,9 @@ class TouchpadPainter extends CustomPainter {
     canvas.restore();
   }
 
-  double get _glowRadius => 46 * scaleFactor;
+  double get _glowRadius => 54 * scaleFactor;
 
-  void _paintGlows(Canvas canvas) {
+  void _paintGlows(Canvas canvas, double press) {
     for (final finger in fingers) {
       // The light spreads while it fades, so a lift reads as a ripple.
       final radius = _glowRadius * (1.35 - 0.35 * press);
@@ -389,8 +389,8 @@ class TouchpadPainter extends CustomPainter {
         Paint()
           ..shader = RadialGradient(
             colors: [
-              palette.accent.withValues(alpha: 0.42 * press),
-              palette.accent.withValues(alpha: 0.16 * press),
+              palette.accent.withValues(alpha: 0.65 * press),
+              palette.accent.withValues(alpha: 0.3 * press),
               palette.accent.withValues(alpha: 0),
             ],
             stops: const [0, 0.5, 1],
@@ -399,7 +399,7 @@ class TouchpadPainter extends CustomPainter {
     }
   }
 
-  void _paintDots(Canvas canvas, Size size) {
+  void _paintDots(Canvas canvas, Size size, double press) {
     final pitch = 14 * scaleFactor;
     final columns = (size.width / pitch).floor();
     final rows = (size.height / pitch).floor();
@@ -415,7 +415,7 @@ class TouchpadPainter extends CustomPainter {
         final dot = first + Offset(column * pitch, row * pitch);
         var light = 0.0;
         for (final finger in press > 0 ? fingers : const <Offset>[]) {
-          final reach = 1 - (dot - finger).distance / (_glowRadius * 1.5);
+          final reach = 1 - (dot - finger).distance / (_glowRadius * 2);
           if (reach > light) light = reach;
         }
         light *= press;

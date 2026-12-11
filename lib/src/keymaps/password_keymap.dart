@@ -8,7 +8,9 @@ import 'us_en_keymap.dart';
 /// A letters keymap with a number row, for obscured and visible passwords.
 ///
 /// The number row makes digits reachable without leaving the letters layer, and
-/// types symbols while Shift is on.
+/// types symbols while Shift is on. The comma and period keys follow the
+/// same physical US mapping under Shift (`<` and `>`), instead of the
+/// prose keyboard's `!` and `…`.
 /// Press previews are still controlled by the keyboard's `showPressPopups`.
 abstract final class PasswordKeymap {
   /// The password keymap, with five rows on the letters layer.
@@ -18,12 +20,51 @@ abstract final class PasswordKeymap {
     layouts: {'numbers': UsEnKeymap.numbersLayout},
     layers: {
       ...UsEnKeymap.withoutEmojiKey.layers,
-      'default': KeyboardLayer.rows('default', [
-        _numberRow,
-        ...UsEnKeymap.rowsWithoutEmojiKey,
-      ]),
+      'default': KeyboardLayer.rows('default', [_numberRow, ..._rows]),
     },
   );
+
+  /// The letters rows with Shift-punctuation remapped to the physical
+  /// US symbols a password is likely to need.
+  static final List<List<RowItem>> _rows = [
+    for (final row in UsEnKeymap.rowsWithoutEmojiKey)
+      [for (final item in row) _passwordItem(item)],
+  ];
+
+  static RowItem _passwordItem(RowItem item) => switch (item) {
+    KeyBinding(:final action) => _shiftedPunctuation(item, action),
+    RowSpan(:final binding, :final flex) => RowSpan(
+      _shiftedPunctuation(binding, binding.action),
+      flex,
+    ),
+    _ => item,
+  };
+
+  static KeyBinding _shiftedPunctuation(KeyBinding key, KeyboardAction action) {
+    if (action is! CharacterAction) return key;
+    return switch (action.value) {
+      ',' => key.copyWith(
+        shiftedLabel: '<',
+        shiftedAction: const KeyboardAction.character('<'),
+        alternates: const [
+          KeyAlternate(action: KeyboardAction.character('<'), label: '<'),
+          KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+          KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+        ],
+      ),
+      '.' => key.copyWith(
+        shiftedLabel: '>',
+        shiftedAction: const KeyboardAction.character('>'),
+        alternates: const [
+          KeyAlternate(action: KeyboardAction.character('>'), label: '>'),
+          KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
+          KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+          KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+        ],
+      ),
+      _ => key,
+    };
+  }
 
   static const List<KeyBinding> _numberRow = [
     KeyBinding(

@@ -215,183 +215,204 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
           Expanded(
             child: Padding(
               padding: EdgeInsets.fromLTRB(gap, 4.0 * scale, gap, gap),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          flex: 5,
-                          child: key(
-                            icon: KeyboardIcons.chevronLeft,
-                            label: 'Move cursor left',
-                            repeat: true,
-                            onPressed: () => _move(
-                              const KeyboardAction.arrowLeft(),
-                              const ExtendSelectionByCharacterIntent(
-                                forward: false,
-                                collapseSelection: false,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  // One row unit: the bottom row is one unit tall and
+                  // the side columns divide the rest into three, so
+                  // Delete is exactly the size of Paste beside it.
+                  final rawUnit = (constraints.maxHeight - 3 * gap) / 4;
+                  final unit = rawUnit > 0 ? rawUnit : 0.0;
+                  // One top-row column unit wide, so the bottom row
+                  // lines up with the columns above it. Home and End
+                  // split what is left of Delete's column equally.
+                  final columnUnit = (constraints.maxWidth - 3 * gap) / 19;
+                  final homeEndWidth = 7 * columnUnit + gap / 2;
+                  return Column(
+                    children: [
+                      SizedBox(
+                        height: 3 * unit + 2 * gap,
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              flex: 5,
+                              child: key(
+                                icon: KeyboardIcons.chevronLeft,
+                                label: 'Move cursor left',
+                                repeat: true,
+                                onPressed: () => _move(
+                                  const KeyboardAction.arrowLeft(),
+                                  const ExtendSelectionByCharacterIntent(
+                                    forward: false,
+                                    collapseSelection: false,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                        ),
-                        SizedBox(width: gap),
-                        Expanded(
-                          flex: 4,
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: key(
-                                  icon: KeyboardIcons.chevronUp,
-                                  label: 'Move cursor up',
-                                  repeat: true,
-                                  onPressed: () => _move(
-                                    const KeyboardAction.arrowUp(),
-                                    const ExtendSelectionVerticallyToAdjacentLineIntent(
-                                      forward: false,
-                                      collapseSelection: false,
+                            SizedBox(width: gap),
+                            Expanded(
+                              flex: 4,
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: key(
+                                      icon: KeyboardIcons.chevronUp,
+                                      label: 'Move cursor up',
+                                      repeat: true,
+                                      onPressed: () => _move(
+                                        const KeyboardAction.arrowUp(),
+                                        const ExtendSelectionVerticallyToAdjacentLineIntent(
+                                          forward: false,
+                                          collapseSelection: false,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                              ),
-                              SizedBox(height: gap),
-                              Expanded(
-                                child: _EditingKey(
-                                  semanticLabel: 'Select',
-                                  scale: scale,
-                                  label: 'Select',
-                                  isSelected: _isSelecting,
-                                  onPressed: _toggleSelecting,
-                                ),
-                              ),
-                              SizedBox(height: gap),
-                              Expanded(
-                                child: key(
-                                  icon: KeyboardIcons.chevronDown,
-                                  label: 'Move cursor down',
-                                  repeat: true,
-                                  onPressed: () => _move(
-                                    const KeyboardAction.arrowDown(),
-                                    const ExtendSelectionVerticallyToAdjacentLineIntent(
-                                      forward: true,
-                                      collapseSelection: false,
+                                  SizedBox(height: gap),
+                                  Expanded(
+                                    child: _EditingKey(
+                                      semanticLabel: 'Select',
+                                      scale: scale,
+                                      label: 'Select',
+                                      isSelected: _isSelecting,
+                                      onPressed: _toggleSelecting,
                                     ),
                                   ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: gap),
-                        Expanded(
-                          flex: 5,
-                          child: key(
-                            icon: KeyboardIcons.chevronRight,
-                            label: 'Move cursor right',
-                            repeat: true,
-                            onPressed: () => _move(
-                              const KeyboardAction.arrowRight(),
-                              const ExtendSelectionByCharacterIntent(
-                                forward: true,
-                                collapseSelection: false,
+                                  SizedBox(height: gap),
+                                  Expanded(
+                                    child: key(
+                                      icon: KeyboardIcons.chevronDown,
+                                      label: 'Move cursor down',
+                                      repeat: true,
+                                      onPressed: () => _move(
+                                        const KeyboardAction.arrowDown(),
+                                        const ExtendSelectionVerticallyToAdjacentLineIntent(
+                                          forward: true,
+                                          collapseSelection: false,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
-                        ),
-                        SizedBox(width: gap),
-                        Expanded(
-                          flex: 5,
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: _EditingKey(
-                                  semanticLabel: 'Select all',
-                                  scale: scale,
-                                  label: 'Select all',
-                                  isActionSurface: true,
-                                  onPressed: () => _dispatch(
-                                    const KeyboardAction.selectAll(),
+                            SizedBox(width: gap),
+                            Expanded(
+                              flex: 5,
+                              child: key(
+                                icon: KeyboardIcons.chevronRight,
+                                label: 'Move cursor right',
+                                repeat: true,
+                                onPressed: () => _move(
+                                  const KeyboardAction.arrowRight(),
+                                  const ExtendSelectionByCharacterIntent(
+                                    forward: true,
+                                    collapseSelection: false,
                                   ),
                                 ),
                               ),
-                              SizedBox(height: gap),
-                              Expanded(
-                                child: _EditingKey(
-                                  semanticLabel: 'Copy',
-                                  scale: scale,
-                                  label: 'Copy',
-                                  isActionSurface: true,
-                                  isEnabled: canCopy,
-                                  onPressed: () =>
-                                      _dispatch(const KeyboardAction.copy()),
-                                ),
-                              ),
-                              SizedBox(height: gap),
-                              Expanded(
-                                child: _EditingKey(
-                                  semanticLabel: 'Paste',
-                                  scale: scale,
-                                  label: 'Paste',
-                                  isActionSurface: true,
-                                  onPressed: () =>
-                                      _dispatch(const KeyboardAction.paste()),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: gap),
-                  SizedBox(
-                    height: 54.0 * scale,
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: key(
-                            icon: KeyboardIcons.firstPage,
-                            label: 'Move to start of line',
-                            repeat: true,
-                            onPressed: () => _move(
-                              const KeyboardAction.home(),
-                              const ExtendSelectionToLineBreakIntent(
-                                forward: false,
-                                collapseSelection: false,
+                            ),
+                            SizedBox(width: gap),
+                            Expanded(
+                              flex: 5,
+                              child: Column(
+                                children: [
+                                  Expanded(
+                                    child: _EditingKey(
+                                      semanticLabel: 'Select all',
+                                      scale: scale,
+                                      label: 'Select all',
+                                      isActionSurface: true,
+                                      onPressed: () => _dispatch(
+                                        const KeyboardAction.selectAll(),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: gap),
+                                  Expanded(
+                                    child: _EditingKey(
+                                      semanticLabel: 'Copy',
+                                      scale: scale,
+                                      label: 'Copy',
+                                      isActionSurface: true,
+                                      isEnabled: canCopy,
+                                      onPressed: () => _dispatch(
+                                        const KeyboardAction.copy(),
+                                      ),
+                                    ),
+                                  ),
+                                  SizedBox(height: gap),
+                                  Expanded(
+                                    child: _EditingKey(
+                                      semanticLabel: 'Paste',
+                                      scale: scale,
+                                      label: 'Paste',
+                                      isActionSurface: true,
+                                      onPressed: () => _dispatch(
+                                        const KeyboardAction.paste(),
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
+                          ],
                         ),
-                        SizedBox(width: gap),
-                        Expanded(
-                          child: key(
-                            icon: KeyboardIcons.lastPage,
-                            label: 'Move to end of line',
-                            repeat: true,
-                            onPressed: () => _move(
-                              const KeyboardAction.end(),
-                              const ExtendSelectionToLineBreakIntent(
-                                forward: true,
-                                collapseSelection: false,
+                      ),
+                      SizedBox(height: gap),
+                      SizedBox(
+                        height: unit,
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: homeEndWidth,
+                              child: key(
+                                icon: KeyboardIcons.firstPage,
+                                label: 'Move to start of line',
+                                repeat: true,
+                                onPressed: () => _move(
+                                  const KeyboardAction.home(),
+                                  const ExtendSelectionToLineBreakIntent(
+                                    forward: false,
+                                    collapseSelection: false,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
+                            SizedBox(width: gap),
+                            SizedBox(
+                              width: homeEndWidth,
+                              child: key(
+                                icon: KeyboardIcons.lastPage,
+                                label: 'Move to end of line',
+                                repeat: true,
+                                onPressed: () => _move(
+                                  const KeyboardAction.end(),
+                                  const ExtendSelectionToLineBreakIntent(
+                                    forward: true,
+                                    collapseSelection: false,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            SizedBox(width: gap),
+                            SizedBox(
+                              width: 5 * columnUnit,
+                              child: key(
+                                icon: KeyboardIcons.backspace,
+                                label: 'Delete previous word',
+                                repeat: true,
+                                onPressed: () => _dispatch(
+                                  const KeyboardAction.deleteWord(),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        SizedBox(width: gap),
-                        Expanded(
-                          child: key(
-                            icon: KeyboardIcons.backspace,
-                            label: 'Delete previous word',
-                            repeat: true,
-                            onPressed: () =>
-                                _dispatch(const KeyboardAction.deleteWord()),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
           ),

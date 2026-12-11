@@ -2,7 +2,6 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_example/devices_example.dart';
 import 'package:flutter_layered_keyboard_example/main.dart';
 import 'package:flutter_layered_keyboard_example/pointing_stick_example.dart';
-import 'package:flutter_layered_keyboard_example/scroll_strip_example.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -29,8 +28,8 @@ void main() {
 
     await tester.tap(find.text('Layers'));
     await tester.pumpAndSettle();
-    expect(find.text('Code (ProgrammerKeymap)'), findsOneWidget);
-    expect(find.text('base (top)'), findsOneWidget);
+    expect(find.text('Layers, stacked'), findsOneWidget);
+    expect(find.text('Try it in steps'), findsOneWidget);
 
     await tester.tap(find.text('Math'));
     await tester.pumpAndSettle();
@@ -38,11 +37,16 @@ void main() {
 
     await tester.tap(find.text('Gamepad'));
     await tester.pumpAndSettle();
-    expect(find.text('Press a face button'), findsOneWidget);
+    expect(find.text('Left stick drives the dot to the ring'), findsOneWidget);
 
     await tester.tap(find.text('D-pad'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('Remote and D-pad'), findsOneWidget);
+    expect(
+      find.text(
+        'A remote-control keyboard: the arrows move the highlighted key, OK presses it.',
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('the letters keymap has a pointing stick that can move', (
@@ -57,15 +61,17 @@ void main() {
       const ValueKey('region:${UsEnKeymap.pointingStickId}'),
     );
     final menu = find.byKey(const ValueKey('region:editMenu'));
-    expect(stick, findsOneWidget);
-    expect(menu, findsOneWidget);
+    // Neither the stick nor the edit menu is on by default.
+    expect(stick, findsNothing);
+    expect(menu, findsNothing);
     for (final (place, hasStick) in [
       ('Off', false),
       ('Own key', true),
       ('G H V B', true),
       ('F G C V', true),
     ]) {
-      final chip = find.widgetWithText(ChoiceChip, place);
+      // The stick chips come before the radial menu chips of the same name.
+      final chip = find.widgetWithText(ChoiceChip, place).first;
       await tester.ensureVisible(chip);
       await tester.pumpAndSettle();
       await tester.tap(chip);
@@ -87,10 +93,6 @@ void main() {
   testWidgets('each tab shows the page its label names', (tester) async {
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Numpad'));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.byType(ScrollStripExampleView), findsOneWidget);
 
     await tester.tap(find.text('Devices'));
     await tester.pump(const Duration(milliseconds: 300));
@@ -128,7 +130,8 @@ void main() {
     final fn = await tester.startGesture(tester.getCenter(find.text('Fn')));
     await tester.pump();
     expect(output(), 'arrows');
-    expect(find.text('G'), findsOneWidget, reason: 'the keys stay');
+    // The Fn layer swaps the letters for numbers and symbols.
+    expect(find.text('1'), findsOneWidget, reason: 'the Fn layer has digits');
     await fn.up();
     await tester.pump();
     expect(output(), 'mouse');

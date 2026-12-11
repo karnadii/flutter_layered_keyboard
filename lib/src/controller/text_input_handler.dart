@@ -186,12 +186,23 @@ class TextInputHandler {
   /// clipboard and lands in [controller] when the read finishes, unless
   /// this handler has typed into another controller or been disposed by
   /// then.
+  ///
+  /// [focusNode] is the field's node. A tap or repeat requests it first when
+  /// it is not focused, so the user sees the cursor where the typing lands;
+  /// without it the edit still applies, as it always has.
   void applyEventToController(
     TextEditingController controller,
     LayeredKeyboardEvent event, {
     UndoHistoryController? undoController,
     bool isPrivate = false,
+    FocusNode? focusNode,
   }) {
+    if (typesSomething(event) &&
+        focusNode != null &&
+        !focusNode.hasFocus &&
+        focusNode.canRequestFocus) {
+      focusNode.requestFocus();
+    }
     final action = event.effectiveAction;
     if (typesSomething(event) &&
         (action is UndoAction || action is RedoAction)) {
@@ -432,22 +443,51 @@ class TextInputHandler {
   /// Types [event] into [textController], then updates Shift on
   /// [keyboardController] for [textCapitalization].
   ///
+  /// When a panel has redirected the keys with
+  /// `KeyboardPanelContext.redirectTextTo`, typing goes to that panel's
+  /// target instead of [textController], as it does under
+  /// `LayeredKeyboardInput`.
+  ///
   /// Tapping Shift, Caps Lock or a modifier is never overridden. Moving the
   /// cursor never turns Shift on; it only releases Shift when the cursor leaves
   /// a position that would be capitalized.
+  ///
+  /// [focusNode] is the field's node, passed on to [applyEventToController]:
+  /// typing requests it when the field is not focused.
   void applyAndCapitalize(
     TextEditingController textController,
     LayeredKeyboardController keyboardController,
     LayeredKeyboardEvent event, {
     TextCapitalization textCapitalization = TextCapitalization.none,
     UndoHistoryController? undoController,
+    FocusNode? focusNode,
   }) {
+    // A panel that redirected the keys (an emoji search box, a clipboard
+    // draft) takes them instead of the field, as `LayeredKeyboardInput`
+    // already does for its panels. Enter reports done to that target.
+    final redirect = keyboardController.redirectedTextTarget;
+    if (redirect != null) {
+      if (typesSomething(event) && event.effectiveAction is EnterAction) {
+        redirect.finishComposing();
+        redirect.performAction(TextInputAction.done);
+        return;
+      }
+      applyEventToTarget(
+        redirect,
+        event,
+        isPrivate: keyboardController.isPrivate,
+        isStillAttached: () =>
+            identical(keyboardController.redirectedTextTarget, redirect),
+      );
+      return;
+    }
     final previousValue = textController.value;
     applyEventToController(
       textController,
       event,
       undoController: undoController,
       isPrivate: keyboardController.isPrivate,
+      focusNode: focusNode,
     );
     final shift = _composer.shiftFor(
       event,

@@ -28,7 +28,10 @@ enum SwipeDirection {
 /// and Y is positive down.
 class SwipeDetector {
   /// Creates a detector with [threshold] logical pixels of travel.
-  SwipeDetector({this.threshold = 48});
+  ///
+  /// The default is a short deliberate swipe on a small pad, not a drag
+  /// across most of it.
+  SwipeDetector({this.threshold = 28});
 
   /// The mean travel that fires a swipe.
   final double threshold;

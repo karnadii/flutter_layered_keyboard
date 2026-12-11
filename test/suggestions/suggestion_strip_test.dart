@@ -245,6 +245,80 @@ void main() {
       expect(find.byType(SuggestionStrip), findsNothing);
     });
 
+    testWidgets('suggestions form their own bar with a back button', (
+      tester,
+    ) async {
+      final target = FakeTextTarget();
+      final provider = RecordingProvider(
+        results: const [
+          Suggestion('one'),
+          Suggestion('two'),
+          Suggestion('three'),
+        ],
+      );
+      await pumpKeyboard(
+        tester,
+        provider: provider,
+        target: target,
+        toolbar: const KeyboardToolbar(
+          leadingItems: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Menu',
+              icon: KeyboardIcons.gridView,
+              action: KeyboardAction.openPanel('menu'),
+            ),
+          ],
+          items: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Clipboard',
+              icon: KeyboardIcons.assignment,
+              action: KeyboardAction.openPanel('clipboard'),
+            ),
+          ],
+          trailingItems: [
+            KeyboardToolbarItem(
+              semanticLabel: 'Voice input',
+              icon: KeyboardIcons.mic,
+              action: KeyboardAction.noop(),
+            ),
+          ],
+        ),
+      );
+
+      // No word yet: the middle item is there.
+      expect(suggestionButton('Clipboard'), findsOneWidget);
+
+      target.emitExternal(composing('hel'));
+      await tester.pumpAndSettle();
+
+      // The whole bar is replaced: a back button like a panel's close
+      // button leads, and the words take the rest. The toolbar's own
+      // buttons, ends included, are gone until back.
+      expect(find.byType(KeyboardToolbar), findsNothing);
+      expect(
+        find.byKey(const ValueKey('suggestion-strip-back')),
+        findsOneWidget,
+      );
+      expect(suggestionButton('Menu'), findsNothing);
+      expect(suggestionButton('Voice input'), findsNothing);
+      expect(suggestionButton('Clipboard'), findsNothing);
+      expect(suggestionButton('one'), findsOneWidget);
+      expect(suggestionButton('two'), findsOneWidget);
+      expect(suggestionButton('three'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('suggestion-divider')),
+        findsNWidgets(2),
+      );
+
+      // Back dismisses the strip and brings the toolbar back, even
+      // though the word has not changed.
+      await tester.tap(find.byKey(const ValueKey('suggestion-strip-back')));
+      await tester.pumpAndSettle();
+      expect(find.byType(SuggestionStrip), findsNothing);
+      expect(find.byType(KeyboardToolbar), findsOneWidget);
+      expect(suggestionButton('Clipboard'), findsOneWidget);
+    });
+
     testWidgets('an open panel hides the strip and keeps its toolbar', (
       tester,
     ) async {

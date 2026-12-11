@@ -73,6 +73,7 @@ class KeyboardToolbarItem {
     this.enabled = true,
     this.selected = false,
     this.isProminent = false,
+    this.fill = 0,
   }) : assert(icon != null || label != null, 'An item needs an icon or label'),
        assert(
          (action == null) != (onPressed == null),
@@ -118,6 +119,11 @@ class KeyboardToolbarItem {
   /// Keep it for the one main action of the toolbar, such as voice input. The
   /// fill only stands out while the buttons beside it have none.
   final bool isProminent;
+
+  /// How filled the icon glyph is, 0 (outline) to 1 (solid), on the
+  /// Material Symbols fill axis. 0 by default; only [icon] buttons
+  /// are affected.
+  final double fill;
 }
 
 /// The item behind [KeyboardToolbarItem.privateMode].
@@ -148,6 +154,15 @@ class _PrivateModeToolbarItem extends KeyboardToolbarItem {
 
   @override
   bool get selected => controller.isPrivate;
+
+  /// Filled with the accent while private, so the on state reads at a
+  /// glance and never looks like the neighbouring buttons.
+  @override
+  bool get isProminent => controller.isPrivate;
+
+  /// The masks solidify while private and stay outline otherwise.
+  @override
+  double get fill => controller.isPrivate ? 1 : 0;
 }
 
 /// A single compact strip of layout [tabs] and button [items] above the keys.
@@ -180,6 +195,7 @@ class KeyboardToolbar extends StatelessWidget {
     this.tabs = const [],
     this.leadingItems = const [],
     this.items = const [],
+    this.trailingItems = const [],
     this.height = defaultHeight,
   });
 
@@ -196,8 +212,15 @@ class KeyboardToolbar extends StatelessWidget {
   /// close button will be.
   final List<KeyboardToolbarItem> leadingItems;
 
-  /// Buttons at the trailing edge.
+  /// Buttons in the middle, between the permanent ends.
+  ///
+  /// Spread evenly across the width with the ends when there are no
+  /// [tabs], in a trailing cluster after the tabs when there are.
+  /// While suggestions show, the strip takes the whole bar instead.
   final List<KeyboardToolbarItem> items;
+
+  /// Buttons after [items], at the far trailing edge.
+  final List<KeyboardToolbarItem> trailingItems;
 
   /// Height of the strip. It shrinks with the keyboard on narrow screens but
   /// never grows, to leave the room to the keys.
@@ -213,14 +236,38 @@ class KeyboardToolbar extends StatelessWidget {
         builder: (context, _) => KeyboardBar(
           height: height,
           children: [
-            if (leadingItems.isNotEmpty)
-              Flexible(
+            if (tabs.isNotEmpty) ...[
+              // Content-sized leading, not flex: a loose Flexible here
+              // would be allocated a share of the free space it does not
+              // use, and the share is not redistributed, leaving dead
+              // space before the trailing items.
+              if (leadingItems.isNotEmpty)
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final item in leadingItems)
+                      KeyboardToolbarButton(item: item, controller: controller),
+                  ],
+                ),
+              Expanded(
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                    children: [for (final tab in tabs) _tab(controller, tab)],
+                  ),
+                ),
+              ),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.6,
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  // Keeps the last button, usually voice input, in view.
+                  reverse: true,
+                  child: Row(
                     children: [
-                      for (final item in leadingItems)
+                      for (final item in items)
                         KeyboardToolbarButton(
                           item: item,
                           controller: controller,
@@ -229,33 +276,58 @@ class KeyboardToolbar extends StatelessWidget {
                   ),
                 ),
               ),
-            Expanded(
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [for (final tab in tabs) _tab(controller, tab)],
-                ),
-              ),
-            ),
-            ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: constraints.maxWidth * (tabs.isEmpty ? 1 : 0.6),
-              ),
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                // Keeps the last button, usually voice input, in view.
-                reverse: true,
+              for (final item in trailingItems)
+                KeyboardToolbarButton(item: item, controller: controller),
+            ] else if (leadingItems.isNotEmpty ||
+                items.isNotEmpty ||
+                trailingItems.isNotEmpty)
+              // No tabs: every button gets an equal share of the width,
+              // left to right.
+              Expanded(
                 child: Row(
                   children: [
-                    for (final item in items)
-                      KeyboardToolbarButton(item: item, controller: controller),
+                    for (final item in [
+                      ...leadingItems,
+                      ...items,
+                      ...trailingItems,
+                    ])
+                      Expanded(
+                        child: Center(
+                          child: KeyboardToolbarButton(
+                            item: item,
+                            controller: controller,
+                          ),
+                        ),
+                      ),
                   ],
                 ),
-              ),
-            ),
+              )
+            else
+              const Expanded(child: SizedBox.shrink()),
           ],
         ),
       ),
+    );
+  }
+
+  /// Builds the bar with [center] between the permanent ends:
+  /// [leadingItems] at the far left, [trailingItems] at the far right,
+  /// and [center] in between, for hosts that build their own bar
+  /// around a center widget.
+  @internal
+  Widget withCenter({
+    required LayeredKeyboardController controller,
+    required Widget center,
+  }) {
+    return KeyboardBar(
+      height: height,
+      children: [
+        for (final item in leadingItems)
+          KeyboardToolbarButton(item: item, controller: controller),
+        Expanded(child: center),
+        for (final item in trailingItems)
+          KeyboardToolbarButton(item: item, controller: controller),
+      ],
     );
   }
 
@@ -321,6 +393,7 @@ class KeyboardToolbarButton extends StatelessWidget {
       label: item.label,
       selected: item.selected,
       isProminent: item.isProminent,
+      fill: item.fill,
       enabled: item.enabled,
       feedbackKey: key,
       onPressed: item.onPressed ?? () => controller.tapKey(key),

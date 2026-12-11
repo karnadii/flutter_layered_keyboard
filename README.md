@@ -13,20 +13,31 @@ Put it around your app and every text field uses it instead of the device
 keyboard. It works inside your app only: it is not a system keyboard that other
 apps can use.
 
-> **Pre-1.0.** The API may still change in breaking ways.
+> **Pre-1.0 — expect breaking changes.** This package began as a virtual
+> keyboard for a math editor and a code editor, designed to make layouts
+> easy to build following keyboard-firmware principles (ZMK, QMK and the
+> like): layers, hold-tap keys, macros and so on. But the ideas kept
+> pouring in — panels, suggestions, and emulated keyboards, mice,
+> gamepads and touchpads driven by sensors — and the goal has stretched
+> well beyond that. Until it reaches 1.0, expect APIs to change in
+> breaking ways between releases. Pin an exact version if stability
+> matters to you.
 
 ## Screenshots
 
-The keyboard itself, in four of the built-in themes:
+Everything below is built with this package, from the example app.
+Build something like this — or better: your own layout, your own
+sensors, your own panels.
 
-|                                                               |                                                             |
-| ------------------------------------------------------------- | ----------------------------------------------------------- |
-| ![Light, Gboard-style](screenshots/keyboard_gboard_light.png) | ![Dark, Gboard-style](screenshots/keyboard_gboard_dark.png) |
-| ![Light, iOS-style](screenshots/keyboard_ios_light.png)       | ![Dark, iOS-style](screenshots/keyboard_ios_dark.png)       |
+|                                                                                              |                                                                               |
+| -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![Pointing stick between the letters](screenshots/pointing-stick-keyboard.jpg)<br>**Pointing stick** — push it to move the pointer, hold Fn for numbers and symbols, with the three mouse buttons under the spacebar. | ![Pointing stick pushed](screenshots/pointing-stick-open.jpg)<br>**Stick pushed** — the arrow pad opens around the nub. |
+| ![Knob and slider scene](screenshots/knob-and-slider.jpg)<br>**Knob and slider** — knobs, sliders and a rotary encoder lighting a firefly swarm. | ![Typing keyboard with stick and edit menu](screenshots/typing-keyboard.jpg)<br>**Typing keyboard** — a pointing stick on G H V B and a radial edit menu on F G C V. |
+| ![Radial menu button](screenshots/radial-menu-keyboard.jpg)<br>**Radial menu** — the three-dot button between G and V opens the actions. | ![Radial edit menu open](screenshots/typing-keyboard-radial-open.jpg)<br>**Radial open** — drag from the button to an action. |
 
-A dark Material-style theme is also included:
-
-![Dark, Material-style](screenshots/keyboard_material_dark.png)
+|                                                                               |                                                                               |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| ![ThinkPad-style touchpad](screenshots/touchpad_thinkpad.png)<br>**Touchpad** — the ThinkPad-style pad: three trapezoid buttons over a matte pad, driving a real map. | ![Gamepad with symmetric sticks](screenshots/gamepad-symmetric-sticks.jpg)<br>**Gamepad** — symmetric sticks: two thumbs at once, sticks, triggers and buttons together. |
 
 ## What it does
 
@@ -69,13 +80,11 @@ Add the package:
 flutter pub add flutter_layered_keyboard:^0.5.0-dev.1
 ```
 
-Requires Flutter 3.47 or later. The built-in icons use the Material icon font,
-so your `pubspec.yaml` also needs:
-
-```yaml
-flutter:
-  uses-material-design: true
-```
+Requires Flutter 3.47 or later. The built-in icons are Material Symbols in
+the rounded style, from the `material_symbols_icons` package this package
+depends on; its fonts bundle with the package, so there is nothing extra
+to declare. `Symbols` is re-exported for the outlined and sharp styles
+and the fill, weight, grade and optical-size axes.
 
 ## Quick start
 
@@ -217,7 +226,11 @@ LayeredKeyboard(controller: keyboard);
 `TextInputHandler` writes to the `TextEditingController` directly, so a field's
 formatters and `onChanged` do not run. If the controller belongs to a
 `TextField`, give the field `keyboardType: TextInputType.none` so that the
-device keyboard stays closed.
+device keyboard stays closed. Typing edits the controller whether or not the
+field is focused; pass the field's `FocusNode` as `focusNode:` to
+`applyEventToController` or `applyAndCapitalize` (or to a
+`TextEditingControllerTarget`) and typing requests focus first, so the cursor
+shows where the text lands.
 
 ## Text targets
 
@@ -347,6 +360,18 @@ the key named by its `KeyBinding.id` when it has one. `space`, `enter`,
 key one. A rows-built layer names its slots by position, so a transparent key
 without an id falls through to the same position. A transparent key that finds
 nothing becomes a no-op.
+
+Hold-tap keys decide on time alone by default
+(`HoldTapFlavor.tapPreferred`): a second finger inside the tapping term still
+taps the base layer. With `flavor: HoldTapFlavor.holdPreferred` that second
+press settles the hold-tap first — the layer or modifier applies, and the new
+press re-resolves by slot — which is what makes a fast two-finger layer-tap
+chord land. `requirePriorIdle` goes the other way: a dual-function key pressed
+right after another key always taps, so rolling typing cannot strand a layer.
+`KeyboardAction.oneShotModifier` arms a modifier on tap for the next content
+key (held, it is a plain modifier; tapped repeatedly it latches), and
+`KeyboardAction.delay` paces macro steps on the emulated-device path, where
+text macros stay one atomic edit.
 
 ## Writing a keymap
 
@@ -876,7 +901,8 @@ The fill of a button says what it is:
 | Prominent, such as back or voice input | round fill in the color of action keys | accent color |
 
 Icons are round and labels are pills. Give `isProminent` to one item at most: a
-fill only stands out while the buttons beside it have none.
+fill only stands out while the buttons beside it have none. Without tabs, the
+leading, middle and trailing buttons share the width evenly between them.
 
 The toolbar and the suggestion strip are both `KeyboardToolbar.defaultHeight`
 tall, and the buttons of a panel's header are in the same place, so one takes
@@ -919,7 +945,12 @@ navigation bar a transparent color, as the example app does.
 
 A `SuggestionProvider` supplies word suggestions. While a word is being typed
 and there are candidates, a `SuggestionStrip` takes the toolbar's place; when
-the word ends or there is nothing to suggest, the toolbar comes back.
+the word ends or there is nothing to suggest, the toolbar comes back. The strip
+is a nested bar of its own with a back button like a panel header's: Back
+dismisses the current word's suggestions until the word changes, and every
+candidate is reachable by scrolling sideways. There is no centre pill by
+default; set `KeyboardSuggestionTheme.emphasisBackgroundColor` to give the
+current word one.
 
 ```dart
 class MyProvider implements SuggestionProvider {
@@ -1037,8 +1068,8 @@ another keymap closes every panel, since the new keymap may not have what the
 panel was built for. `KeyboardAction.closePanel()` closes the top one, and back
 closes it before the keyboard.
 
-The panel takes the key area below the toolbar and modifier bar, so the
-keyboard keeps its height while it is open. `KeyboardPanel.keepsToolbar` says
+The panel takes the key area below the toolbar, so the keyboard keeps
+its height while it is open. `KeyboardPanel.keepsToolbar` says
 whether the toolbar stays; without it the panel takes the toolbar's room. `KeyboardPanel.keyLayerName` shows a key layer below
 the panel, such as the letters while searching:
 
@@ -1248,7 +1279,7 @@ sideways, with dots under them.
 Register it with `panels: MenuPanel.panels()` alongside the panels it
 opens, and open it from a key or a toolbar item
 (`KeyboardAction.openPanel(MenuPanel.defaultPanelId)`, for example
-with `KeyboardIcons.apps`). Back from a panel it opened returns to
+with `KeyboardIcons.gridView`). Back from a panel it opened returns to
 the menu.
 
 ### Typing into a panel
@@ -1985,7 +2016,6 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | `enableFocusNavigation` | Move between keys with a remote or D-pad         |
 | `shapeHitPolicy`       | Where a touch outside a shaped key goes          |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
-| `modifierBar`           | A `ModifierIndicatorBar` of modifiers and layers |
 | `semanticLabelBuilder`  | Your own spoken key names                        |
 | `revealCursor`          | Whether typing scrolls the field to the cursor   |
 | `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion` |
@@ -2022,9 +2052,11 @@ transports, autocorrect and more panels.
 
 ## Example
 
-[`example/`](example) shows ordinary text fields, typing with your own wiring,
-ZMK-style layers, a math keyboard, D-pad navigation and the emulated devices
-with their sensors.
+[`example/`](example) shows ordinary fields, typing with your own wiring,
+ZMK-style layers and a teaching keymap for them, a math keyboard with a
+functions panel, D-pad navigation, a phone keypad, and the emulated devices
+with their sensors: a ThinkPad-style touchpad and pointing stick, knobs and
+sliders, a radial menu and a gamepad.
 
 ## License
 

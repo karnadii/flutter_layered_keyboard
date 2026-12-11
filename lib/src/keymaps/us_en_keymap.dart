@@ -292,6 +292,9 @@ abstract final class UsEnKeymap {
           KeyBinding(
             action: KeyboardAction.layerTo('symbolsAlt'),
             label: '=\\<',
+            // Secondary layer key: action-toned and square, as only the
+            // main layer key (and Enter) is a pill. See the Gboard
+            // proportions test.
             role: KeyRole.action,
           ),
           1.5,
@@ -383,6 +386,18 @@ abstract final class UsEnKeymap {
             KeyAlternate(action: KeyboardAction.character('♠'), label: '♠'),
             KeyAlternate(action: KeyboardAction.character('♦'), label: '♦'),
             KeyAlternate(action: KeyboardAction.character('♣'), label: '♣'),
+            KeyAlternate(
+              action: KeyboardAction.character('\u25E6'),
+              label: '\u25E6',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.character('\u2023'),
+              label: '\u2023',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.character('\u2661'),
+              label: '\u2661',
+            ),
           ],
         ),
         const KeyBinding(action: KeyboardAction.character('√'), label: '√'),
@@ -396,10 +411,10 @@ abstract final class UsEnKeymap {
         const KeyBinding(action: KeyboardAction.character('÷'), label: '÷'),
         const KeyBinding(action: KeyboardAction.character('×'), label: '×'),
         const KeyBinding(
-          action: KeyboardAction.character('§'),
-          label: '§',
+          action: KeyboardAction.character('¶'),
+          label: '¶',
           alternates: [
-            KeyAlternate(action: KeyboardAction.character('¶'), label: '¶'),
+            KeyAlternate(action: KeyboardAction.character('§'), label: '§'),
           ],
         ),
         const KeyBinding(action: KeyboardAction.character('Δ'), label: 'Δ'),
@@ -434,6 +449,12 @@ abstract final class UsEnKeymap {
             KeyAlternate(action: KeyboardAction.character('≠'), label: '≠'),
             KeyAlternate(action: KeyboardAction.character('≈'), label: '≈'),
             KeyAlternate(action: KeyboardAction.character('∞'), label: '∞'),
+            KeyAlternate(action: KeyboardAction.character('≤'), label: '≤'),
+            KeyAlternate(action: KeyboardAction.character('≥'), label: '≥'),
+            KeyAlternate(
+              action: KeyboardAction.character('\u2206'),
+              label: '\u2206',
+            ),
           ],
         ),
         const KeyBinding(action: KeyboardAction.character('{'), label: '{'),
@@ -445,6 +466,7 @@ abstract final class UsEnKeymap {
           KeyBinding(
             action: KeyboardAction.layerTo('symbols'),
             label: '?123',
+            // Secondary layer key: square, as on `=\<`.
             role: KeyRole.action,
           ),
           1.5,
@@ -454,12 +476,37 @@ abstract final class UsEnKeymap {
           label: '%',
           alternates: [
             KeyAlternate(action: KeyboardAction.character('‰'), label: '‰'),
+            KeyAlternate(
+              action: KeyboardAction.character('\u2105'),
+              label: '\u2105',
+            ),
           ],
         ),
         const KeyBinding(action: KeyboardAction.character('©'), label: '©'),
         const KeyBinding(action: KeyboardAction.character('®'), label: '®'),
         const KeyBinding(action: KeyboardAction.character('™'), label: '™'),
-        const KeyBinding(action: KeyboardAction.character('✓'), label: '✓'),
+        const KeyBinding(
+          action: KeyboardAction.character('✓'),
+          label: '✓',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.character('\u2714'),
+              label: '\u2714',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.character('\u2717'),
+              label: '\u2717',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.character('\u2606'),
+              label: '\u2606',
+            ),
+            KeyAlternate(
+              action: KeyboardAction.character('\u2605'),
+              label: '\u2605',
+            ),
+          ],
+        ),
         const KeyBinding(action: KeyboardAction.character('['), label: '['),
         const KeyBinding(action: KeyboardAction.character(']'), label: ']'),
         const RowSpan(KeyBinding.backspace(), 1.5),
@@ -469,10 +516,32 @@ abstract final class UsEnKeymap {
           KeyBinding(action: KeyboardAction.layerTo('default'), label: 'ABC'),
           1.5,
         ),
-        const KeyBinding(action: KeyboardAction.character('<'), label: '<'),
+        const KeyBinding(
+          action: KeyboardAction.character('<'),
+          label: '<',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.character('\u2039'),
+              label: '\u2039',
+            ),
+            KeyAlternate(action: KeyboardAction.character('≤'), label: '≤'),
+            KeyAlternate(action: KeyboardAction.character('«'), label: '«'),
+          ],
+        ),
         _numbersKey,
         const RowSpan(KeyBinding.space(), 4),
-        const KeyBinding(action: KeyboardAction.character('>'), label: '>'),
+        const KeyBinding(
+          action: KeyboardAction.character('>'),
+          label: '>',
+          alternates: [
+            KeyAlternate(
+              action: KeyboardAction.character('\u203A'),
+              label: '\u203A',
+            ),
+            KeyAlternate(action: KeyboardAction.character('≥'), label: '≥'),
+            KeyAlternate(action: KeyboardAction.character('»'), label: '»'),
+          ],
+        ),
         const RowSpan(KeyBinding.enter(), 1.5),
       ],
     ],
@@ -586,6 +655,10 @@ abstract final class UsEnKeymap {
       label: '%',
       alternates: [
         KeyAlternate(action: KeyboardAction.character('‰'), label: '‰'),
+        KeyAlternate(
+          action: KeyboardAction.character('\u2105'),
+          label: '\u2105',
+        ),
       ],
       role: KeyRole.action,
       id: KeyId('numbers.side:%'),
@@ -626,6 +699,7 @@ abstract final class UsEnKeymap {
       KeyBinding(
         action: KeyboardAction.layerTo('symbols'),
         label: '!?#',
+        // Secondary layer key: square, as on the symbols layers.
         role: KeyRole.action,
         id: KeyId('numbers.symbols'),
       ),
@@ -646,6 +720,7 @@ abstract final class UsEnKeymap {
       KeyBinding(
         action: KeyboardAction.character('='),
         label: '=',
+        role: KeyRole.action,
         id: KeyId('numbers.bottom:='),
       ),
       1.2,
@@ -823,7 +898,7 @@ abstract final class UsEnKeymap {
       action: KeyboardAction.character('0'),
       label: '0',
       alternates: [
-        KeyAlternate(action: KeyboardAction.character('⁰'), label: '⁰'),
+        KeyAlternate(action: KeyboardAction.character('ⁿ'), label: 'ⁿ'),
         KeyAlternate(action: KeyboardAction.character('∅'), label: '∅'),
       ],
     ),
@@ -856,6 +931,7 @@ abstract final class UsEnKeymap {
         KeyAlternate(action: KeyboardAction.character('ē'), label: 'ē'),
         KeyAlternate(action: KeyboardAction.character('ė'), label: 'ė'),
         KeyAlternate(action: KeyboardAction.character('ę'), label: 'ę'),
+        KeyAlternate(action: KeyboardAction.character('ě'), label: 'ě'),
       ],
     ),
     KeyBinding(
@@ -880,6 +956,7 @@ abstract final class UsEnKeymap {
         KeyAlternate(action: KeyboardAction.character('6'), label: '6'),
         KeyAlternate(action: KeyboardAction.character('ý'), label: 'ý'),
         KeyAlternate(action: KeyboardAction.character('ÿ'), label: 'ÿ'),
+        KeyAlternate(action: KeyboardAction.character('ŷ'), label: 'ŷ'),
       ],
     ),
     KeyBinding(
@@ -892,6 +969,8 @@ abstract final class UsEnKeymap {
         KeyAlternate(action: KeyboardAction.character('ù'), label: 'ù'),
         KeyAlternate(action: KeyboardAction.character('ú'), label: 'ú'),
         KeyAlternate(action: KeyboardAction.character('ū'), label: 'ū'),
+        KeyAlternate(action: KeyboardAction.character('ų'), label: 'ų'),
+        KeyAlternate(action: KeyboardAction.character('ů'), label: 'ů'),
       ],
     ),
     KeyBinding(
@@ -905,6 +984,7 @@ abstract final class UsEnKeymap {
         KeyAlternate(action: KeyboardAction.character('ī'), label: 'ī'),
         KeyAlternate(action: KeyboardAction.character('į'), label: 'į'),
         KeyAlternate(action: KeyboardAction.character('ì'), label: 'ì'),
+        KeyAlternate(action: KeyboardAction.character('ı'), label: 'ı'),
       ],
     ),
     KeyBinding(
@@ -945,6 +1025,7 @@ abstract final class UsEnKeymap {
         KeyAlternate(action: KeyboardAction.character('ã'), label: 'ã'),
         KeyAlternate(action: KeyboardAction.character('å'), label: 'å'),
         KeyAlternate(action: KeyboardAction.character('ā'), label: 'ā'),
+        KeyAlternate(action: KeyboardAction.character('ą'), label: 'ą'),
         KeyAlternate(action: KeyboardAction.character('æ'), label: 'æ'),
       ],
     ),
@@ -956,6 +1037,8 @@ abstract final class UsEnKeymap {
         KeyAlternate(action: KeyboardAction.character('ś'), label: 'ś'),
         KeyAlternate(action: KeyboardAction.character('š'), label: 'š'),
         KeyAlternate(action: KeyboardAction.character('ß'), label: 'ß'),
+        KeyAlternate(action: KeyboardAction.character('ş'), label: 'ş'),
+        KeyAlternate(action: KeyboardAction.character('ș'), label: 'ș'),
       ],
     ),
     KeyBinding(
@@ -964,6 +1047,7 @@ abstract final class UsEnKeymap {
       alternates: [
         KeyAlternate(action: KeyboardAction.character('\$'), label: '\$'),
         KeyAlternate(action: KeyboardAction.character('ð'), label: 'ð'),
+        KeyAlternate(action: KeyboardAction.character('ď'), label: 'ď'),
       ],
     ),
     KeyBinding(
@@ -1039,6 +1123,7 @@ abstract final class UsEnKeymap {
         KeyAlternate(action: KeyboardAction.character('ç'), label: 'ç'),
         KeyAlternate(action: KeyboardAction.character('ć'), label: 'ć'),
         KeyAlternate(action: KeyboardAction.character('č'), label: 'č'),
+        KeyAlternate(action: KeyboardAction.character('ĉ'), label: 'ĉ'),
       ],
     ),
     KeyBinding(
@@ -1062,6 +1147,7 @@ abstract final class UsEnKeymap {
         KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
         KeyAlternate(action: KeyboardAction.character('ñ'), label: 'ñ'),
         KeyAlternate(action: KeyboardAction.character('ń'), label: 'ń'),
+        KeyAlternate(action: KeyboardAction.character('ň'), label: 'ň'),
       ],
     ),
     KeyBinding(
@@ -1083,6 +1169,7 @@ abstract final class UsEnKeymap {
     action: KeyboardAction.layerTo('numbers'),
     label: '1 2\n3 4',
     semanticLabel: 'Numbers',
+    // Secondary layer key: square, as on `=\<`.
     role: KeyRole.action,
   );
 
@@ -1109,10 +1196,26 @@ abstract final class UsEnKeymap {
     label: '.',
     shiftedAction: KeyboardAction.character('…'),
     shiftedLabel: '…',
+    // The full punctuation panel AOSP and Gboard hold on the period
+    // key, led by … so Shift keeps typing it.
     alternates: [
       KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
       KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
       KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+      KeyAlternate(action: KeyboardAction.character(','), label: ','),
+      KeyAlternate(action: KeyboardAction.character('#'), label: '#'),
+      KeyAlternate(action: KeyboardAction.character('('), label: '('),
+      KeyAlternate(action: KeyboardAction.character(')'), label: ')'),
+      KeyAlternate(action: KeyboardAction.character('/'), label: '/'),
+      KeyAlternate(action: KeyboardAction.character(';'), label: ';'),
+      KeyAlternate(action: KeyboardAction.character('\''), label: '\''),
+      KeyAlternate(action: KeyboardAction.character('@'), label: '@'),
+      KeyAlternate(action: KeyboardAction.character(':'), label: ':'),
+      KeyAlternate(action: KeyboardAction.character('-'), label: '-'),
+      KeyAlternate(action: KeyboardAction.character('"'), label: '"'),
+      KeyAlternate(action: KeyboardAction.character('+'), label: '+'),
+      KeyAlternate(action: KeyboardAction.character('%'), label: '%'),
+      KeyAlternate(action: KeyboardAction.character('&'), label: '&'),
     ],
   );
 }

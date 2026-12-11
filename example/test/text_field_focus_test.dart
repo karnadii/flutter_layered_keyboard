@@ -34,6 +34,33 @@ void main() {
     });
   }
 
+  testWidgets('typing with the field unfocused focuses it again', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
+    expect(field(tester).widget.focusNode.hasFocus, isTrue, reason: 'load');
+
+    tester.binding.focusManager.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(field(tester).widget.focusNode.hasFocus, isFalse, reason: 'unfocus');
+
+    final qKey = find.byWidgetPredicate(
+      (widget) =>
+          widget is LayeredKeyboardKey && widget.definition.label == 'q',
+    );
+    await tester.tap(qKey, kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    expect(
+      field(tester).widget.controller.text.toLowerCase(),
+      'q',
+      reason: 'typed',
+    );
+    expect(field(tester).widget.focusNode.hasFocus, isTrue, reason: 'key');
+  });
+
   testWidgets('the cursor scrolls into view as lines are added', (
     tester,
   ) async {

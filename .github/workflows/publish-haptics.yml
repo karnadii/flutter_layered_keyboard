@@ -1,0 +1,66 @@
+name: Publish haptics
+
+on:
+  push:
+    tags:
+      - 'flutter_layered_keyboard_haptics-v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-haptics-${{ github.ref }}
+  cancel-in-progress: false
+
+# The repository root .pubignore excludes /packages/ from the core
+# package's archive. Pub also applies that parent ignore file when
+# publishing from this subdirectory, which would empty this package's
+# archive (its pubspec included), so each job moves it aside in its own
+# checkout first. The monorepo move (see ROADMAP.md) removes the need.
+
+jobs:
+  verify:
+    name: Verify release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify tag matches pubspec version
+        run: |
+          version=$(sed -nE 's/^version:[[:space:]]*([^[:space:]#]+).*/\1/p' packages/flutter_layered_keyboard_haptics/pubspec.yaml | head -n1)
+          expected="flutter_layered_keyboard_haptics-v${version}"
+          if [ "${GITHUB_REF_NAME}" != "${expected}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match pubspec.yaml version (${expected})." >&2
+            exit 1
+          fi
+      - name: Move the root .pubignore aside
+        run: mv .pubignore .pubignore.workspace.bak
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_haptics
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_haptics
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_haptics
+      - run: dart pub publish --dry-run
+        working-directory: packages/flutter_layered_keyboard_haptics
+
+  publish:
+    name: Publish to pub.dev
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Move the root .pubignore aside
+        run: mv .pubignore .pubignore.workspace.bak
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+      - name: Publish to pub.dev
+        working-directory: packages/flutter_layered_keyboard_haptics
+        run: dart pub publish --force
