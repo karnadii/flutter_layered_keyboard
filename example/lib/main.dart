@@ -352,7 +352,13 @@ class _TypingTabState extends State<_TypingTab> {
 
   /// Languages the spacebar long press offers.
   final KeyboardLanguageRegistry _languages = KeyboardLanguageRegistry();
-  String _selectedLanguageId = 'en';
+
+  /// Starts from the system locale's language; the picker overrides it.
+  late String _selectedLanguageId =
+      _languages
+          .resolve(WidgetsBinding.instance.platformDispatcher.locale)
+          ?.id ??
+      'en';
 
   /// The selected language's letters keymap and rows, when it has its
   /// own layout.
@@ -390,7 +396,10 @@ class _TypingTabState extends State<_TypingTab> {
   /// The letters keymap, with a stick when [_stickPlacement] has one.
   ///
   /// It is kept because the toolbar compares keymaps to find its selected tab.
-  KeyboardKeymap _lettersKeymap = lettersKeymap();
+  late KeyboardKeymap _lettersKeymap = lettersKeymap(
+    baseKeymap: _languageKeymap,
+    letterRows: _languageRows,
+  );
   PointingStickPlacement? _stickPlacement;
   PointingStickPlacement? _menuPlacement;
   bool _menuOwnKey = false;

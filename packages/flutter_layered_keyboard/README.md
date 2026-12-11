@@ -181,8 +181,18 @@ final options = LayeredKeyboardInputOptions(
 
 Ordinary text fields then use the language's letters, with accented
 variants a long press away on each letter; an explicit `text:` slot
-wins over the language, and email, URL, password and numeric fields
-keep their own layouts either way. Register the `LanguagePanel` like
+wins over the language.
+
+To start from the system locale instead of a fixed choice, pass the
+registry with `automaticLanguage: true`: each field follows the
+device locale (exact tag, then language and script, then language),
+falling back to `fallbackLanguageId`, then English. An explicit
+`language:` always wins over automatic, which is how a manual pick
+from the panel overrides the automatic default. A language can also
+carry its own keymaps for the other slots (`emailKeymap`,
+`digitPadKeymap`, `phoneKeymap`, …); each slot falls back slot →
+language → built-in, so overriding any built-in layout — the digit
+pad included — is a resolver slot or a registry entry away. Register the `LanguagePanel` like
 the other panels and a long press of the spacebar opens it: tapping a
 language reports it to your callback and closes, and keeping the
 selected id (and saving it) is yours to wire. Layouts stay physical

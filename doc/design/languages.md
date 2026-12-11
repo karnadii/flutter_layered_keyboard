@@ -201,6 +201,26 @@ in 0.6: addresses and passwords are typed in Latin on every real
 keyboard, and the password keymap already has its number row. A host
 that wants a localized password layout passes its own `password:` slot.
 
+**Automatic selection.** Beside the fixed `language:`, the resolver
+takes a registry with `automaticLanguage: true` and an optional
+`fallbackLanguageId`. Each field then resolves the language from the
+system locale at connect time — exact id, then language+script, then
+language alone, then the fallback id, then English — via
+`KeyboardLanguageRegistry.resolve`, which hosts can also call
+themselves (the example resolves its initial selection that way, so
+the picker overrides an automatic default). An explicit `language:`
+always wins over automatic.
+
+**Per-type language keymaps.** `KeyboardLanguage` also carries
+optional `emailKeymap`, `urlKeymap`, `passwordKeymap`,
+`digitPadKeymap`, `numericKeymap`, `signedKeymap` and `phoneKeymap`.
+Every resolver slot falls back slot → language → built-in, so a
+language whose digits are not Western ships its digit pad in its
+registry entry, and a host that dislikes any built-in layout can
+replace it globally (the slot) or for one language (the entry).
+Built-ins leave these null in 0.6 except where a language's own
+layout already differs; the seam is the point.
+
 **Picker.** `LanguagePanel` (in `lib/src/language/`), a headed panel
 like the appearance panel's tabs: a scrolling list of the registry's
 languages, each row showing native name, English name and direction

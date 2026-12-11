@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -151,6 +152,42 @@ void main() {
     });
   });
 
+  group('KeyboardLanguageRegistry.resolve', () {
+    test('matches by language, falling back through en', () {
+      final registry = KeyboardLanguageRegistry();
+      expect(registry.resolve(const Locale('fr', 'CA'))?.id, 'fr');
+      expect(registry.resolve(const Locale('fr'))?.id, 'fr');
+      expect(registry.resolve(const Locale('en', 'GB'))?.id, 'en');
+      expect(registry.resolve(const Locale('xx', 'YY'))?.id, 'en');
+      expect(registry.resolve(const Locale('xx'), fallbackId: 'pt')?.id, 'pt');
+    });
+
+    test('an exact scripted id wins over the bare language', () {
+      final registry = KeyboardLanguageRegistry([
+        const KeyboardLanguage(id: 'zh', name: 'Chinese'),
+        const KeyboardLanguage(id: 'zh_Hans', name: 'Chinese (Simplified)'),
+      ]);
+      expect(
+        registry
+            .resolve(
+              const Locale.fromSubtags(
+                languageCode: 'zh',
+                scriptCode: 'Hans',
+                countryCode: 'CN',
+              ),
+            )
+            ?.id,
+        'zh_Hans',
+      );
+      expect(registry.resolve(const Locale('zh', 'TW'))?.id, 'zh');
+    });
+
+    test('an empty registry resolves to null', () {
+      final registry = KeyboardLanguageRegistry(const []);
+      expect(registry.resolve(const Locale('fr')), isNull);
+    });
+  });
+
   group('DefaultKeymapResolver with a language', () {
     final french = KeyboardLanguages.builtIns.firstWhere(
       (language) => language.id == 'fr',
@@ -192,6 +229,67 @@ void main() {
     test('no language keeps the US letters keymap', () {
       const resolver = DefaultKeymapResolver();
       expect(resolver(configuration()), UsEnKeymap.defaultKeymap);
+    });
+
+    testWidgets('automatic follows the system locale', (tester) async {
+      tester.platformDispatcher.localeTestValue = const Locale('fr', 'CA');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+      final resolver = DefaultKeymapResolver(
+        languages: KeyboardLanguageRegistry(),
+        automaticLanguage: true,
+      );
+      expect(resolver(configuration()), FrenchKeymap.defaultKeymap);
+    });
+
+    testWidgets('an explicit language beats automatic', (tester) async {
+      tester.platformDispatcher.localeTestValue = const Locale('fr');
+      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+      final spanish = KeyboardLanguages.builtIns.firstWhere(
+        (language) => language.id == 'es',
+      );
+      final resolver = DefaultKeymapResolver(
+        languages: KeyboardLanguageRegistry(),
+        automaticLanguage: true,
+        language: spanish,
+      );
+      expect(resolver(configuration()), SpanishKeymap.defaultKeymap);
+    });
+
+    test("the language's digit pad serves numeric codes under the slot", () {
+      final custom = KeyboardLanguage(
+        id: 'xx',
+        name: 'Custom',
+        digitPadKeymap: NumericKeymap.defaultKeymap,
+      );
+      final resolver = DefaultKeymapResolver(language: custom);
+
+      // Plain unsigned numbers take the language digit pad (the slot
+      // is unset, so normally they would get the decimal pad).
+      expect(
+        resolver(configuration(inputType: TextInputType.number)),
+        NumericKeymap.defaultKeymap,
+      );
+      expect(
+        resolver(
+          configuration(
+            inputType: TextInputType.number,
+            hints: [AutofillHints.oneTimeCode],
+          ),
+        ),
+        NumericKeymap.defaultKeymap,
+      );
+
+      // An explicit digitPad slot wins over the language.
+      final slotted = DefaultKeymapResolver(
+        digitPad: DigitPadKeymap.defaultKeymap,
+        language: custom,
+      );
+      expect(
+        slotted(configuration(inputType: TextInputType.number)),
+        DigitPadKeymap.defaultKeymap,
+      );
     });
   });
 }

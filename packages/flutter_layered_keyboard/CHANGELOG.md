@@ -37,6 +37,15 @@ repository.
   unchanged, and French/German punctuation keys keep their US positions
   for now. `LanguagePanel` is the picker: a long press of the spacebar
   opens it when registered, tapping reports the language and closes.
+- Language selection can be automatic: `DefaultKeymapResolver(languages:
+  registry, automaticLanguage: true)` follows the system locale (exact
+  tag, then language and script, then language alone) with a
+  `fallbackLanguageId` ahead of English; an explicit `language:` wins
+  over automatic. `KeyboardLanguageRegistry.resolve` exposes the same
+  matching. A language can also carry its own email, URL, password,
+  digit, decimal, signed and phone keymaps, consulted under the
+  resolver's slots, so any built-in layout can be overridden per
+  language as well as per resolver.
 
 - The minimum Flutter version is now 3.44.0 (Dart 3.12.0), down from the
   declared 3.47.0, and CI tests that floor. The declared 3.47.0 floor of

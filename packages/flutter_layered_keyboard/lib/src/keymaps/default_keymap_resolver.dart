@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show WidgetsBinding;
 
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_language.dart';
@@ -31,6 +32,9 @@ class DefaultKeymapResolver {
     this.phone,
     this.dateTime,
     this.language,
+    this.languages,
+    this.automaticLanguage = false,
+    this.fallbackLanguageId,
   });
 
   /// The language ordinary text fields are typed in, when the host
@@ -41,6 +45,35 @@ class DefaultKeymapResolver {
   /// password and numeric fields keep their own layouts either way:
   /// addresses and passwords are typed in Latin on every keyboard.
   final KeyboardLanguage? language;
+
+  /// The languages automatic selection picks from, when
+  /// [automaticLanguage] is on. Ignored otherwise.
+  final KeyboardLanguageRegistry? languages;
+
+  /// Whether ordinary fields follow the system locale's language
+  /// (from [languages]) until the host picks one itself.
+  ///
+  /// The locale is read when a field connects, so a system language
+  /// change applies to the next field. An explicit [language] always
+  /// wins over automatic.
+  final bool automaticLanguage;
+
+  /// Language id automatic selection falls back to when the system
+  /// locale has no registered match, ahead of `'en'`.
+  final String? fallbackLanguageId;
+
+  /// The language slots consult: the explicit [language], else the
+  /// system locale's match in [languages] when automatic.
+  KeyboardLanguage? get _resolvedLanguage {
+    if (language != null) return language;
+    if (!automaticLanguage) return null;
+    final registry = languages;
+    if (registry == null) return null;
+    return registry.resolve(
+      WidgetsBinding.instance.platformDispatcher.locale,
+      fallbackId: fallbackLanguageId,
+    );
+  }
 
   /// Ordinary text, names, addresses and multiline fields.
   final KeyboardKeymap? text;
@@ -75,14 +108,27 @@ class DefaultKeymapResolver {
   final KeyboardKeymap? dateTime;
 
   KeyboardKeymap get _text =>
-      text ?? language?.textKeymap ?? UsEnKeymap.defaultKeymap;
-  KeyboardKeymap get _email => email ?? EmailKeymap.defaultKeymap;
-  KeyboardKeymap get _url => url ?? UrlKeymap.defaultKeymap;
-  KeyboardKeymap get _password => password ?? PasswordKeymap.defaultKeymap;
-  KeyboardKeymap get _digitPad => digitPad ?? DigitPadKeymap.defaultKeymap;
-  KeyboardKeymap get _numeric => numeric ?? NumericKeymap.decimalKeymap;
-  KeyboardKeymap get _signed => signed ?? NumericKeymap.signedKeymap;
-  KeyboardKeymap get _phone => phone ?? PhoneKeymap.defaultKeymap;
+      text ?? _resolvedLanguage?.textKeymap ?? UsEnKeymap.defaultKeymap;
+  KeyboardKeymap get _email =>
+      email ?? _resolvedLanguage?.emailKeymap ?? EmailKeymap.defaultKeymap;
+  KeyboardKeymap get _url =>
+      url ?? _resolvedLanguage?.urlKeymap ?? UrlKeymap.defaultKeymap;
+  KeyboardKeymap get _password =>
+      password ??
+      _resolvedLanguage?.passwordKeymap ??
+      PasswordKeymap.defaultKeymap;
+  KeyboardKeymap get _digitPad =>
+      digitPad ??
+      _resolvedLanguage?.digitPadKeymap ??
+      DigitPadKeymap.defaultKeymap;
+  KeyboardKeymap get _numeric =>
+      numeric ??
+      _resolvedLanguage?.numericKeymap ??
+      NumericKeymap.decimalKeymap;
+  KeyboardKeymap get _signed =>
+      signed ?? _resolvedLanguage?.signedKeymap ?? NumericKeymap.signedKeymap;
+  KeyboardKeymap get _phone =>
+      phone ?? _resolvedLanguage?.phoneKeymap ?? PhoneKeymap.defaultKeymap;
   KeyboardKeymap get _dateTime => dateTime ?? DateTimeKeymap.defaultKeymap;
 
   /// The keymap for [configuration].
@@ -116,7 +162,9 @@ class DefaultKeymapResolver {
           hints.contains('emailOTPCode')) {
         return _digitPad;
       }
-      return digitPad ?? _numeric;
+      return (digitPad ?? _resolvedLanguage?.digitPadKeymap) != null
+          ? _digitPad
+          : _numeric;
     }
     if (index == TextInputType.phone.index) return _phone;
     if (index == TextInputType.datetime.index) return _dateTime;

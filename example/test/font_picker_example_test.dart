@@ -53,6 +53,26 @@ void main() {
     expect(q.style?.fontFamily, 'Roboto Mono');
   });
 
+  testWidgets('the language starts from the system locale', (tester) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    tester.platformDispatcher.localeTestValue = const Locale('es');
+    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
+
+    // Spanish from the locale, without opening the picker. The empty
+    // field auto-capitalizes, so the key reads Ñ.
+    expect(find.text('Ñ'), findsWidgets);
+  });
+
   testWidgets('long-pressing the spacebar switches the letters language', (
     tester,
   ) async {

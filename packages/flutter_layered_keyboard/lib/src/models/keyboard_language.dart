@@ -27,6 +27,13 @@ class KeyboardLanguage {
     this.alphabet = '',
     this.accents = const {},
     this.textKeymap,
+    this.emailKeymap,
+    this.urlKeymap,
+    this.passwordKeymap,
+    this.digitPadKeymap,
+    this.numericKeymap,
+    this.signedKeymap,
+    this.phoneKeymap,
   });
 
   /// Short code naming the language (`'en'`, `'fr'`, `'ar'`, …): the
@@ -56,6 +63,38 @@ class KeyboardLanguage {
   /// its own and fields keep the resolver's `text:` keymap.
   final KeyboardKeymap? textKeymap;
 
+  /// The language's email keymap, or null to keep the resolver's
+  /// `email:` keymap (then the built-in). Addresses are Latin on most
+  /// keyboards, so built-ins leave this null.
+  final KeyboardKeymap? emailKeymap;
+
+  /// The language's URL keymap, or null to keep the resolver's
+  /// `url:` keymap (then the built-in).
+  final KeyboardKeymap? urlKeymap;
+
+  /// The language's password keymap, or null to keep the resolver's
+  /// `password:` keymap (then the built-in).
+  final KeyboardKeymap? passwordKeymap;
+
+  /// The language's digit pad — numeric passwords, one-time codes and
+  /// plain unsigned numbers — or null to keep the resolver's
+  /// `digitPad:` keymap (then the built-in). This is where a language
+  /// whose digits are not Western (Arabic-Indic digits, say) puts its
+  /// own pad.
+  final KeyboardKeymap? digitPadKeymap;
+
+  /// The language's decimal number pad, or null to keep the resolver's
+  /// `numeric:` keymap (then the built-in decimal pad).
+  final KeyboardKeymap? numericKeymap;
+
+  /// The language's signed number pad, or null to keep the resolver's
+  /// `signed:` keymap (then the built-in signed pad).
+  final KeyboardKeymap? signedKeymap;
+
+  /// The language's phone pad, or null to keep the resolver's
+  /// `phone:` keymap (then the built-in).
+  final KeyboardKeymap? phoneKeymap;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -66,7 +105,14 @@ class KeyboardLanguage {
           other.direction == direction &&
           other.alphabet == alphabet &&
           _mapEquals(other.accents, accents) &&
-          other.textKeymap == textKeymap;
+          other.textKeymap == textKeymap &&
+          other.emailKeymap == emailKeymap &&
+          other.urlKeymap == urlKeymap &&
+          other.passwordKeymap == passwordKeymap &&
+          other.digitPadKeymap == digitPadKeymap &&
+          other.numericKeymap == numericKeymap &&
+          other.signedKeymap == signedKeymap &&
+          other.phoneKeymap == phoneKeymap;
 
   @override
   int get hashCode => Object.hash(
@@ -79,6 +125,13 @@ class KeyboardLanguage {
       accents.entries.map((entry) => Object.hash(entry.key, entry.value)),
     ),
     textKeymap,
+    emailKeymap,
+    urlKeymap,
+    passwordKeymap,
+    digitPadKeymap,
+    numericKeymap,
+    signedKeymap,
+    phoneKeymap,
   );
 
   static bool _mapEquals(Map<String, String> a, Map<String, String> b) {
@@ -180,6 +233,33 @@ class KeyboardLanguageRegistry {
 
   /// The registered languages, in the order pickers show them.
   List<KeyboardLanguage> get languages => List.unmodifiable(_languages);
+
+  /// The language that best matches the system [locale], or null
+  /// when the registry is empty.
+  ///
+  /// Matching is by decreasing specificity: an exact id (`'fr_CA'`
+  /// when registered), then language and script (`'zh_Hans'`), then
+  /// the language alone (`'fr'` for `fr_CA` and `fr_BE` alike), then
+  /// [fallbackId], then `'en'` when registered, then the first
+  /// registered language.
+  KeyboardLanguage? resolve(Locale locale, {String? fallbackId}) {
+    final script = locale.scriptCode;
+    final candidates = [
+      locale.toString(),
+      locale.toLanguageTag(),
+      if (script != null) '${locale.languageCode}_$script',
+      locale.languageCode,
+    ];
+    for (final candidate in candidates) {
+      final language = byId(candidate);
+      if (language != null) return language;
+    }
+    if (fallbackId != null) {
+      final fallback = byId(fallbackId);
+      if (fallback != null) return fallback;
+    }
+    return byId('en') ?? (_languages.isEmpty ? null : _languages.first);
+  }
 
   /// The language with [id], or null when none is registered.
   KeyboardLanguage? byId(String id) {
