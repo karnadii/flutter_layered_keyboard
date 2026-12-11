@@ -6,10 +6,11 @@ import 'math_keymap.dart';
 
 /// A [LayeredKeyboard] for math.
 ///
-/// Layers switch from the bottom-row layer keys of each layout; the
-/// toolbar's far-left button opens the functions panel, and undo,
-/// redo and clear sit beside it. Every layout is four rows, so the
-/// keyboard keeps its height across layers.
+/// Layers switch from the bottom-row layer keys of each layout. The
+/// toolbar is one custom row: the filled-circle `ƒx` button at the far
+/// left opens the functions panel, a spacer follows, and undo, redo
+/// and clear cluster at the far right. Every layout is four rows, so
+/// the keyboard keeps its height across layers.
 class MathKeyboard extends StatelessWidget {
   const MathKeyboard({
     super.key,
@@ -25,7 +26,7 @@ class MathKeyboard extends StatelessWidget {
   /// The same controller as the edited text field's, for undo and redo.
   final UndoHistoryController undoController;
 
-  /// Called by the toolbar's Clear item, or null to leave it out.
+  /// Called by the toolbar's Clear button, or null to leave it out.
   final VoidCallback? onClear;
 
   /// Previous expressions offered in the functions panel's History.
@@ -41,34 +42,143 @@ class MathKeyboard extends StatelessWidget {
       panels: MathFunctionsPanel.panels(history: functionsHistory),
       toolbar: ValueListenableBuilder<UndoHistoryValue>(
         valueListenable: undoController,
-        builder: (context, history, _) => KeyboardToolbar(
-          leadingItems: const [
-            KeyboardToolbarItem(
+        builder: (context, history, _) => _MathToolbar(
+          controller: controller,
+          history: history,
+          onClear: onClear,
+        ),
+      ),
+    );
+  }
+}
+
+/// The math toolbar row: filled `ƒx` circle, spacer, editing buttons.
+class _MathToolbar extends StatelessWidget {
+  const _MathToolbar({
+    required this.controller,
+    required this.history,
+    required this.onClear,
+  });
+
+  final LayeredKeyboardController controller;
+  final UndoHistoryValue history;
+  final VoidCallback? onClear;
+
+  void _dispatch(KeyboardAction action) {
+    controller.tapKey(KeyBinding(action: action, label: ''));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = LayeredKeyboardScope.of(context).scaleFactor;
+    return SizedBox(
+      height: 44 * scale,
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8 * scale),
+        child: Row(
+          children: [
+            _FilledCircleButton(
               semanticLabel: 'Functions',
               label: 'ƒx',
-              action: KeyboardAction.openPanel(MathPanelIds.functions),
+              feedbackKey: const KeyBinding(
+                action: KeyboardAction.openPanel(MathPanelIds.functions),
+              ),
+              onPressed: () => _dispatch(
+                const KeyboardAction.openPanel(MathPanelIds.functions),
+              ),
             ),
-          ],
-          items: [
-            KeyboardToolbarItem(
-              semanticLabel: 'Undo',
+            const Spacer(),
+            KeyboardBarButton(
               icon: KeyboardIcons.undo,
-              action: const KeyboardAction.undo(),
+              semanticLabel: 'Undo',
               enabled: history.canUndo,
+              onPressed: () => _dispatch(const KeyboardAction.undo()),
             ),
-            KeyboardToolbarItem(
-              semanticLabel: 'Redo',
+            KeyboardBarButton(
               icon: KeyboardIcons.redo,
-              action: const KeyboardAction.redo(),
+              semanticLabel: 'Redo',
               enabled: history.canRedo,
+              onPressed: () => _dispatch(const KeyboardAction.redo()),
             ),
             if (onClear != null)
-              KeyboardToolbarItem(
-                semanticLabel: 'Clear',
+              KeyboardBarButton(
                 icon: KeyboardIcons.delete,
+                semanticLabel: 'Clear',
                 onPressed: onClear!,
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A round, accent-filled button with a text label, for the one
+/// prominent action of the math toolbar.
+class _FilledCircleButton extends StatefulWidget {
+  const _FilledCircleButton({
+    required this.semanticLabel,
+    required this.label,
+    required this.feedbackKey,
+    required this.onPressed,
+  });
+
+  final String semanticLabel;
+  final String label;
+  final KeyBinding feedbackKey;
+  final VoidCallback onPressed;
+
+  @override
+  State<_FilledCircleButton> createState() => _FilledCircleButtonState();
+}
+
+class _FilledCircleButtonState extends State<_FilledCircleButton> {
+  bool _pressed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = LayeredKeyboardScope.of(context);
+    final theme = scope.theme;
+    final scale = scope.scaleFactor;
+    final fill = _pressed
+        ? (theme.primaryKeyPressedColor ??
+              theme.primaryKeyColor ??
+              theme.keyPressedColor)
+        : (theme.primaryKeyColor ?? theme.actionKeyColor ?? theme.keyColor);
+    final foreground = theme.primaryKeyTextColor ?? theme.textColor;
+    return Semantics(
+      button: true,
+      label: widget.semanticLabel,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTapDown: (_) {
+          scope.feedback.perform(
+            KeyboardFeedbackEvent(
+              KeyboardFeedbackType.press,
+              key: widget.feedbackKey,
+            ),
+          );
+          setState(() => _pressed = true);
+        },
+        onTapUp: (_) {
+          setState(() => _pressed = false);
+          widget.onPressed();
+        },
+        onTapCancel: () => setState(() => _pressed = false),
+        child: Container(
+          width: 40 * scale,
+          height: 40 * scale,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
+          child: Text(
+            widget.label,
+            style: TextStyle(
+              color: foreground,
+              fontSize: 15 * scale,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
       ),
     );

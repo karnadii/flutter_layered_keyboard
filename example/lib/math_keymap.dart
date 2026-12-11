@@ -97,18 +97,6 @@ class MathKeymap {
     semanticLabel: 'previous answer',
   );
 
-  static const KeyBinding _arrowLeft = KeyBinding(
-    action: KeyboardAction.arrowLeft(),
-    label: '\u2190',
-    semanticLabel: 'move cursor left',
-  );
-
-  static const KeyBinding _arrowRight = KeyBinding(
-    action: KeyboardAction.arrowRight(),
-    label: '\u2192',
-    semanticLabel: 'move cursor right',
-  );
-
   /// The same sensor on every layer, floating between keys so it
   /// takes no space of its own: push the trackpoint to move the cursor.
   static const _sensorBindings = <String, SensorBinding>{
@@ -263,13 +251,6 @@ class MathKeymap {
           action: KeyboardAction.character('/'),
           label: '÷',
           semanticLabel: 'divide',
-          alternates: [
-            KeyAlternate(
-              action: KeyboardAction.character('%'),
-              label: '%',
-              semanticLabel: 'percent',
-            ),
-          ],
         ),
       ],
       [
@@ -428,7 +409,11 @@ class MathKeymap {
         KeyBinding(action: KeyboardAction.character('1'), label: '1'),
         KeyBinding(action: KeyboardAction.character('2'), label: '2'),
         KeyBinding(action: KeyboardAction.character('3'), label: '3'),
-        KeyBinding(action: KeyboardAction.character(','), label: ','),
+        KeyBinding(
+          action: KeyboardAction.character('='),
+          label: '=',
+          semanticLabel: 'equals',
+        ),
         _backspace,
       ],
       [
@@ -441,10 +426,14 @@ class MathKeymap {
         ),
         _ansKey,
         _gap,
+        KeyBinding(action: KeyboardAction.character(','), label: ','),
         KeyBinding(action: KeyboardAction.character('0'), label: '0'),
         KeyBinding(action: KeyboardAction.character('.'), label: '.'),
-        _arrowLeft,
-        _arrowRight,
+        KeyBinding(
+          action: KeyboardAction.character('%'),
+          label: '%',
+          semanticLabel: 'percent',
+        ),
         _enter,
       ],
     ],
@@ -610,7 +599,6 @@ class MathKeymap {
           label: '∞',
           semanticLabel: 'infinity',
           alternates: [
-            KeyAlternate(action: KeyboardAction.character('ℝ'), label: 'ℝ'),
             KeyAlternate(action: KeyboardAction.character('ℤ'), label: 'ℤ'),
             KeyAlternate(action: KeyboardAction.character('ℕ'), label: 'ℕ'),
           ],
@@ -813,8 +801,13 @@ class MathKeymap {
         _ansKey,
         _gap,
         KeyBinding(action: KeyboardAction.character('_'), label: '_'),
-        _arrowLeft,
-        _arrowRight,
+        KeyBinding(action: KeyboardAction.character('°'), label: '°'),
+        KeyBinding(
+          action: KeyboardAction.character('i'),
+          label: 'i',
+          semanticLabel: 'imaginary unit i',
+        ),
+        KeyBinding(action: KeyboardAction.character('ℝ'), label: 'ℝ'),
         _enter,
       ],
     ],
@@ -912,9 +905,7 @@ class MathKeymap {
         _toFunctions,
         KeyBinding(action: KeyboardAction.character('('), label: '('),
         KeyBinding(action: KeyboardAction.character(')'), label: ')'),
-        RowSpan(KeyBinding(action: KeyboardAction.space(), label: ''), 3),
-        _arrowLeft,
-        _arrowRight,
+        RowSpan(KeyBinding(action: KeyboardAction.space(), label: ''), 5),
         _enterWide,
       ],
     ],

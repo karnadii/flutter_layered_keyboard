@@ -70,8 +70,8 @@ void main() {
         '8',
         '9',
         '.',
-        '←',
-        '→',
+        ',',
+        '%',
       ]),
     );
     // Relations were demoted off the home row: alternates and panel.
@@ -103,15 +103,18 @@ void main() {
     }
   });
 
-  test('cursor arrows are keys again beside the trackpoint', () {
+  test('no cursor-arrow keys remain; the trackpoint moves the cursor', () {
     for (final layer in MathKeymap.defaultKeymap.layers.values) {
       final actions = layer.bindings.values.map((b) => b.action).toList();
       expect(
-        actions,
-        containsAll([
-          const KeyboardAction.arrowLeft(),
-          const KeyboardAction.arrowRight(),
-        ]),
+        actions.where(
+          (a) =>
+              a is ArrowLeftAction ||
+              a is ArrowRightAction ||
+              a is ArrowUpAction ||
+              a is ArrowDownAction,
+        ),
+        isEmpty,
         reason: layer.name,
       );
     }
@@ -316,7 +319,7 @@ void main() {
       expect(labels, isNot(contains(digit)), reason: digit);
     }
     // QWERTY (10) + home (9) + shift row (shift, 7 letters, backspace)
-    // + bottom row (123, fx, parens, space, arrows, enter).
-    expect(abc.bindings, hasLength(36));
+    // + bottom row (123, fx, parens, space, enter).
+    expect(abc.bindings, hasLength(34));
   });
 }
