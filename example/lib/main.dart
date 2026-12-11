@@ -325,7 +325,7 @@ class _TypingTabState extends State<_TypingTab> {
       selectedEmojiFontFamily: _emojiFontFamily,
       emojiFontOptions: const [
         KeyboardEmojiFontOption.system(),
-        KeyboardEmojiFontOption('Noto Color Emoji', 'Noto Color Emoji'),
+        KeyboardEmojiFontOption('Noto Emoji', 'Noto Emoji'),
       ],
       onIconPackSelected: _selectIconPack,
       selectedIconFontFamily: _iconPack.fontFamily,

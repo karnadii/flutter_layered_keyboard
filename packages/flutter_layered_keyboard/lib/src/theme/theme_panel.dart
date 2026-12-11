@@ -1169,7 +1169,7 @@ class _IconPackPreview extends StatelessWidget {
                     for (final icon in rows[r])
                       Icon(
                         icon,
-                        size: 24.0 * scale,
+                        size: 30.0 * scale,
                         color: theme.iconColor ?? theme.textColor,
                       ),
                   ],

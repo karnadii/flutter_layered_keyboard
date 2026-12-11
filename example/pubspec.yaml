@@ -38,3 +38,9 @@ flutter:
         - asset: assets/fonts/RobotoMono-Regular.ttf
         - asset: assets/fonts/RobotoMono-Medium.ttf
           weight: 500
+    # Noto Emoji is OFL; this copy is subset to the example panel's
+    # emoji catalog (pyftsubset), the monochrome companion of the
+    # platform's color emoji font.
+    - family: Noto Emoji
+      fonts:
+        - asset: assets/fonts/NotoEmoji.ttf
