@@ -28,6 +28,15 @@ repository.
   callback is disabled. The panel was first built as a themes-only
   `ThemePanel` in this development cycle; `ThemePanel` remains as a
   typedef alias, and its panel id is now `appearance`.
+- Languages: `KeyboardLanguage` (id, name, native name, direction,
+  alphabet, accents and a letters keymap) and `KeyboardLanguageRegistry`,
+  with built-in letters keymaps for Indonesian, Spanish, French
+  (AZERTY), German (QWERTZ), Portuguese and Arabic. `DefaultKeymapResolver`
+  takes a `language:` whose letters serve ordinary text under an
+  explicit `text:` slot; email, URL, password and numeric layouts are
+  unchanged, and French/German punctuation keys keep their US positions
+  for now. `LanguagePanel` is the picker: a long press of the spacebar
+  opens it when registered, tapping reports the language and closes.
 
 - The minimum Flutter version is now 3.44.0 (Dart 3.12.0), down from the
   declared 3.47.0, and CI tests that floor. The declared 3.47.0 floor of

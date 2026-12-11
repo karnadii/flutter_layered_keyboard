@@ -138,7 +138,7 @@ That is all. Ordinary `TextField`s now open this keyboard:
 
 | Field                                                    | Layout                              |
 | -------------------------------------------------------- | ----------------------------------- |
-| `text`, `name`, `streetAddress`, `multiline`             | US English letters                  |
+| `text`, `name`, `streetAddress`, `multiline`             | Letters in the selected language (US English by default) |
 | `emailAddress`, `twitter`                                | Letters with `@` and domain endings |
 | `url`, `webSearch`                                       | Letters with `/` and domain endings |
 | Obscured fields, `visiblePassword`                       | Letters with a number row           |
@@ -161,6 +161,35 @@ keeps the letters layout.
 
 Mount only one `LayeredKeyboardInput`, because Flutter has one text input
 control for the whole app.
+
+## Languages
+
+A language is a `KeyboardLanguage`: an id, a name (and its native name), a
+direction, an alphabet, accented variants by letter, and its letters
+keymap. The package ships US English, Indonesian, Spanish, French
+(AZERTY), German (QWERTZ), Portuguese and Arabic in a
+`KeyboardLanguageRegistry` you start from and can add to — `register`
+replaces by id, so your own layout can override a built-in:
+
+```dart
+final languages = KeyboardLanguageRegistry();
+
+final options = LayeredKeyboardInputOptions(
+  resolveKeymap: DefaultKeymapResolver(language: languages.byId('fr')),
+);
+```
+
+Ordinary text fields then use the language's letters, with accented
+variants a long press away on each letter; an explicit `text:` slot
+wins over the language, and email, URL, password and numeric fields
+keep their own layouts either way. Register the `LanguagePanel` like
+the other panels and a long press of the spacebar opens it: tapping a
+language reports it to your callback and closes, and keeping the
+selected id (and saving it) is yours to wire. Layouts stay physical
+for every language, Arabic included — its keymap is authored in
+visual order. The keyboard's own strings ("Search emoji", "Clipboard",
+spoken labels) are English for now and follow the selected language
+in a later release.
 
 ## Options per field
 

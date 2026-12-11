@@ -55,7 +55,7 @@ and look at the new images before committing them.
   not export is private to the package.
 - `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
   `KeyBinding`, `KeyId`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
-  `ConditionalLayer`), the sensors (`KeyboardSensor`) with what layers make them
+  `ConditionalLayer`, `KeyboardLanguage` and its registry), the sensors (`KeyboardSensor`) with what layers make them
   do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`.
 - `packages/flutter_layered_keyboard/lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events) and `TextInputHandler` (events to text).
@@ -75,6 +75,7 @@ and look at the new images before committing them.
 - `packages/flutter_layered_keyboard/lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
   `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver,
   rows-to-layout conversion and the geometry cache.
+- `packages/flutter_layered_keyboard/lib/src/language/`: `LanguagePanel`, the picker a long press of the spacebar opens.
 - `packages/flutter_layered_keyboard/lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target, turns key
   events into edits on the focused client, and handles back.
