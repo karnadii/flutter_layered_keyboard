@@ -434,17 +434,18 @@ class MathKeymap {
     ],
     sensorBindings: _sensorBindings,
     // The trackpoint floats astride the spacer gutter between the
-    // template block and the numeric block, on the corner the `=`, `1`,
-    // `ans` and `0` keys share around the gap: it cuts their inner
-    // corners and sits in the gutter, off every label.
+    // template block and the numeric block, on the corner the fraction,
+    // `4`, `!` and `1` keys share around the gap (4's bottom-left
+    // corner, 1's top-left): it cuts their inner corners and sits in
+    // the gutter, off every label.
     floatingRegions: const [
       FloatingRegion(
         MathSensorIds.trackpoint,
         between: [
+          KeyId('auto:1:3'),
+          KeyId('auto:1:5'),
           KeyId('auto:2:3'),
           KeyId('auto:2:5'),
-          KeyId('auto:3:3'),
-          KeyId('auto:3:5'),
         ],
         size: 0.65,
       ),
@@ -811,10 +812,10 @@ class MathKeymap {
       FloatingRegion(
         MathSensorIds.trackpoint,
         between: [
+          KeyId('auto:1:3'),
+          KeyId('auto:1:5'),
           KeyId('auto:2:3'),
           KeyId('auto:2:5'),
-          KeyId('auto:3:3'),
-          KeyId('auto:3:5'),
         ],
         size: 0.65,
       ),
@@ -899,8 +900,8 @@ class MathKeymap {
         _toNumbers,
         _toFunctions,
         KeyBinding(action: KeyboardAction.character('('), label: '('),
-        KeyBinding(action: KeyboardAction.character(')'), label: ')'),
         RowSpan(KeyBinding(action: KeyboardAction.space(), label: ''), 5),
+        KeyBinding(action: KeyboardAction.character(')'), label: ')'),
         _enterWide,
       ],
     ],
