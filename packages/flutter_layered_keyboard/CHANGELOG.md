@@ -86,6 +86,14 @@ repository.
   in AOSP's preview pool and WMKeyboard's bubbles, instead of the
   newest press stealing the one bubble. The alternates popup stays
   single-owner, since sliding to choose targets one key.
+- Themes reach further: `KeyboardMotionTheme` carries the durations
+  for key press/release and slide-down, panel open/close, key-area
+  resizes, popup entrances, bar color changes and the suggestion
+  swap (each unset field keeping its built-in timing); the popup
+  theme sizes its items (`itemScale`, `minItemSize`, `padding`,
+  `screenMargin`); keycap shadows take a `keyShadowColor`; and the
+  slide-to-alternate distance is a keyboard parameter
+  (`alternateSlideThreshold`), like `longPressDuration`.
 - Breaking: `CalculatorKeymap`, `NavigationKeymap`,
   `ProgrammerKeymap` and `KeypadTextKeymap` are removed. They were
   special-purpose layouts the resolver never chose — calculator and

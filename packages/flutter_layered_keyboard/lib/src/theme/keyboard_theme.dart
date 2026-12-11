@@ -1,3 +1,5 @@
+import 'dart:ui' show lerpDouble;
+
 import '../models/key_binding.dart' show KeyBinding;
 import '../models/key_hint_alignment.dart';
 
@@ -10,6 +12,7 @@ final _popupThemeCache = Expando<KeyboardPopupTheme>();
 final _focusThemeCache = Expando<KeyboardFocusTheme>();
 final _regionThemeCache = Expando<KeyboardRegionTheme>();
 final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
+final _motionThemeCache = Expando<KeyboardMotionTheme>();
 
 /// The shadow drawn behind a keycap.
 enum KeyShadowStyle {
@@ -37,6 +40,10 @@ class KeyboardPopupTheme {
     this.backdropBlur,
     this.gapAboveKey,
     this.highlightSourceKey,
+    this.itemScale,
+    this.minItemSize,
+    this.padding,
+    this.screenMargin,
   });
 
   /// Background color for the popup. Defaults to [KeyboardTheme.keyColor].
@@ -72,6 +79,21 @@ class KeyboardPopupTheme {
   /// open. Defaults to false.
   final bool? highlightSourceKey;
 
+  /// How large a popup item is, as a share of its key's height, before
+  /// it is clamped to the space around the key. Defaults to 1.1.
+  final double? itemScale;
+
+  /// The smallest popup item, before scaling. Defaults to 40.
+  final double? minItemSize;
+
+  /// Padding inside the popup around its items, before scaling.
+  /// Defaults to 10.
+  final double? padding;
+
+  /// Margin kept between the popup and the screen edges, unscaled.
+  /// Defaults to 8.
+  final double? screenMargin;
+
   /// Creates a copy of this theme with the given fields replaced.
   KeyboardPopupTheme copyWith({
     Color? backgroundColor,
@@ -83,6 +105,10 @@ class KeyboardPopupTheme {
     double? backdropBlur,
     double? gapAboveKey,
     bool? highlightSourceKey,
+    double? itemScale,
+    double? minItemSize,
+    double? padding,
+    double? screenMargin,
   }) {
     return KeyboardPopupTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
@@ -94,6 +120,10 @@ class KeyboardPopupTheme {
       backdropBlur: backdropBlur ?? this.backdropBlur,
       gapAboveKey: gapAboveKey ?? this.gapAboveKey,
       highlightSourceKey: highlightSourceKey ?? this.highlightSourceKey,
+      itemScale: itemScale ?? this.itemScale,
+      minItemSize: minItemSize ?? this.minItemSize,
+      padding: padding ?? this.padding,
+      screenMargin: screenMargin ?? this.screenMargin,
     );
   }
 
@@ -109,7 +139,11 @@ class KeyboardPopupTheme {
           other.highlightTextColor == highlightTextColor &&
           other.backdropBlur == backdropBlur &&
           other.gapAboveKey == gapAboveKey &&
-          other.highlightSourceKey == highlightSourceKey;
+          other.highlightSourceKey == highlightSourceKey &&
+          other.itemScale == itemScale &&
+          other.minItemSize == minItemSize &&
+          other.padding == padding &&
+          other.screenMargin == screenMargin;
 
   @override
   int get hashCode => Object.hash(
@@ -122,6 +156,10 @@ class KeyboardPopupTheme {
     backdropBlur,
     gapAboveKey,
     highlightSourceKey,
+    itemScale,
+    minItemSize,
+    padding,
+    screenMargin,
   );
 }
 
@@ -450,6 +488,228 @@ class KeyboardSuggestionTheme {
   );
 }
 
+/// Motion timings for the keyboard's own animations.
+///
+/// Every field is nullable: null keeps the built-in timing, so a
+/// theme that sets only the feel it cares about (a snappier press, a
+/// slower panel) leaves the rest as the presets draw them. Curves
+/// are not part of the theme — they stay the presets' ease curves,
+/// so a theme changes how long things take, not their easing shape.
+@immutable
+class KeyboardMotionTheme {
+  /// Creates a motion theme; every timing left null keeps its
+  /// built-in value.
+  const KeyboardMotionTheme({
+    this.keyPressDuration,
+    this.keyReleaseDuration,
+    this.keySlideDuration,
+    this.keySlideReturnDuration,
+    this.keyPressDepth,
+    this.panelOpenDuration,
+    this.panelCloseDuration,
+    this.keyAreaDuration,
+    this.popupShowDuration,
+    this.alternatePopupDuration,
+    this.barColorDuration,
+    this.suggestionSwapDuration,
+  });
+
+  /// How long a key takes to sink on press. Defaults to 50ms.
+  final Duration? keyPressDuration;
+
+  /// How long a key takes to spring back on release. Defaults to
+  /// 220ms.
+  final Duration? keyReleaseDuration;
+
+  /// How fast a slid-down label catches up with the finger.
+  /// Defaults to 70ms.
+  final Duration? keySlideDuration;
+
+  /// How long the label takes to return after a slide-down.
+  /// Defaults to 200ms.
+  final Duration? keySlideReturnDuration;
+
+  /// How far each edge of a key moves in while pressed, before the
+  /// keyboard's scale factor. Defaults to 1.5.
+  final double? keyPressDepth;
+
+  /// How long a panel takes to open or replace the keys. Defaults
+  /// to 240ms.
+  final Duration? panelOpenDuration;
+
+  /// How long closing a panel back to the keys takes. Defaults to
+  /// 200ms.
+  final Duration? panelCloseDuration;
+
+  /// How long the key area takes to grow or shrink when a taller or
+  /// shorter layout comes up. Defaults to 220ms.
+  final Duration? keyAreaDuration;
+
+  /// Entrance time of the press preview bubble. Defaults to 45ms.
+  final Duration? popupShowDuration;
+
+  /// Entrance time of the long-press alternates popup. Defaults to
+  /// 180ms.
+  final Duration? alternatePopupDuration;
+
+  /// How long a bar button's fill takes to settle after a press or
+  /// selection change. Defaults to 160ms.
+  final Duration? barColorDuration;
+
+  /// How long the toolbar and the suggestion strip cross-fade where
+  /// they share their slot. Defaults to 180ms.
+  final Duration? suggestionSwapDuration;
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyboardMotionTheme copyWith({
+    Duration? keyPressDuration,
+    Duration? keyReleaseDuration,
+    Duration? keySlideDuration,
+    Duration? keySlideReturnDuration,
+    double? keyPressDepth,
+    Duration? panelOpenDuration,
+    Duration? panelCloseDuration,
+    Duration? keyAreaDuration,
+    Duration? popupShowDuration,
+    Duration? alternatePopupDuration,
+    Duration? barColorDuration,
+    Duration? suggestionSwapDuration,
+  }) {
+    return KeyboardMotionTheme(
+      keyPressDuration: keyPressDuration ?? this.keyPressDuration,
+      keyReleaseDuration: keyReleaseDuration ?? this.keyReleaseDuration,
+      keySlideDuration: keySlideDuration ?? this.keySlideDuration,
+      keySlideReturnDuration:
+          keySlideReturnDuration ?? this.keySlideReturnDuration,
+      keyPressDepth: keyPressDepth ?? this.keyPressDepth,
+      panelOpenDuration: panelOpenDuration ?? this.panelOpenDuration,
+      panelCloseDuration: panelCloseDuration ?? this.panelCloseDuration,
+      keyAreaDuration: keyAreaDuration ?? this.keyAreaDuration,
+      popupShowDuration: popupShowDuration ?? this.popupShowDuration,
+      alternatePopupDuration:
+          alternatePopupDuration ?? this.alternatePopupDuration,
+      barColorDuration: barColorDuration ?? this.barColorDuration,
+      suggestionSwapDuration:
+          suggestionSwapDuration ?? this.suggestionSwapDuration,
+    );
+  }
+
+  /// The theme between [a] and [b] at [t], for animated theme
+  /// changes. A field neither side sets stays unset; a field only
+  /// one side sets lerps from or to its built-in value.
+  static KeyboardMotionTheme? lerp(
+    KeyboardMotionTheme? a,
+    KeyboardMotionTheme? b,
+    double t,
+  ) {
+    if (a == null && b == null) return null;
+    Duration? duration(Duration? x, Duration? y, Duration fallback) {
+      if (x == null && y == null) return null;
+      return Duration(
+        microseconds: lerpDouble(
+          (x ?? fallback).inMicroseconds.toDouble(),
+          (y ?? fallback).inMicroseconds.toDouble(),
+          t,
+        )!.round(),
+      );
+    }
+
+    return KeyboardMotionTheme(
+      keyPressDuration: duration(
+        a?.keyPressDuration,
+        b?.keyPressDuration,
+        const Duration(milliseconds: 50),
+      ),
+      keyReleaseDuration: duration(
+        a?.keyReleaseDuration,
+        b?.keyReleaseDuration,
+        const Duration(milliseconds: 220),
+      ),
+      keySlideDuration: duration(
+        a?.keySlideDuration,
+        b?.keySlideDuration,
+        const Duration(milliseconds: 70),
+      ),
+      keySlideReturnDuration: duration(
+        a?.keySlideReturnDuration,
+        b?.keySlideReturnDuration,
+        const Duration(milliseconds: 200),
+      ),
+      keyPressDepth: a?.keyPressDepth == null && b?.keyPressDepth == null
+          ? null
+          : lerpDouble(a?.keyPressDepth ?? 1.5, b?.keyPressDepth ?? 1.5, t),
+      panelOpenDuration: duration(
+        a?.panelOpenDuration,
+        b?.panelOpenDuration,
+        const Duration(milliseconds: 240),
+      ),
+      panelCloseDuration: duration(
+        a?.panelCloseDuration,
+        b?.panelCloseDuration,
+        const Duration(milliseconds: 200),
+      ),
+      keyAreaDuration: duration(
+        a?.keyAreaDuration,
+        b?.keyAreaDuration,
+        const Duration(milliseconds: 220),
+      ),
+      popupShowDuration: duration(
+        a?.popupShowDuration,
+        b?.popupShowDuration,
+        const Duration(milliseconds: 45),
+      ),
+      alternatePopupDuration: duration(
+        a?.alternatePopupDuration,
+        b?.alternatePopupDuration,
+        const Duration(milliseconds: 180),
+      ),
+      barColorDuration: duration(
+        a?.barColorDuration,
+        b?.barColorDuration,
+        const Duration(milliseconds: 160),
+      ),
+      suggestionSwapDuration: duration(
+        a?.suggestionSwapDuration,
+        b?.suggestionSwapDuration,
+        const Duration(milliseconds: 180),
+      ),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardMotionTheme &&
+          other.keyPressDuration == keyPressDuration &&
+          other.keyReleaseDuration == keyReleaseDuration &&
+          other.keySlideDuration == keySlideDuration &&
+          other.keySlideReturnDuration == keySlideReturnDuration &&
+          other.keyPressDepth == keyPressDepth &&
+          other.panelOpenDuration == panelOpenDuration &&
+          other.panelCloseDuration == panelCloseDuration &&
+          other.keyAreaDuration == keyAreaDuration &&
+          other.popupShowDuration == popupShowDuration &&
+          other.alternatePopupDuration == alternatePopupDuration &&
+          other.barColorDuration == barColorDuration &&
+          other.suggestionSwapDuration == suggestionSwapDuration;
+
+  @override
+  int get hashCode => Object.hashAll([
+    keyPressDuration,
+    keyReleaseDuration,
+    keySlideDuration,
+    keySlideReturnDuration,
+    keyPressDepth,
+    panelOpenDuration,
+    panelCloseDuration,
+    keyAreaDuration,
+    popupShowDuration,
+    alternatePopupDuration,
+    barColorDuration,
+    suggestionSwapDuration,
+  ]);
+}
+
 /// The Material 3 color roles a Material keyboard theme is built from.
 ///
 /// A host app fills this from its own color scheme — in a Material app,
@@ -578,6 +838,7 @@ class KeyboardTheme {
     this.keyboardPadding = EdgeInsets.zero,
     this.keyElevation = 1.0,
     this.keyShadowStyle = KeyShadowStyle.keycapLip,
+    this.keyShadowColor,
     this.hoverColor,
     this.keyTextStyle,
     this.hintTextStyle,
@@ -599,6 +860,7 @@ class KeyboardTheme {
     this.focus,
     this.region,
     this.suggestion,
+    this.motion,
   });
 
   /// Builds a Material theme from the host app's scheme [colors].
@@ -872,6 +1134,10 @@ class KeyboardTheme {
   /// Shadow style rendered behind resting keycaps.
   final KeyShadowStyle keyShadowStyle;
 
+  /// Color of the keycap shadows, at each style's own opacity.
+  /// Null draws them black.
+  final Color? keyShadowColor;
+
   /// Background color of a key when hovered on desktop/web.
   final Color? hoverColor;
 
@@ -945,6 +1211,10 @@ class KeyboardTheme {
   /// Suggestion strip styling, shown in the toolbar slot while a word is
   /// being typed.
   final KeyboardSuggestionTheme? suggestion;
+
+  /// Motion timings for the keyboard's own animations. Null keeps
+  /// every built-in timing; see [effectiveMotion].
+  final KeyboardMotionTheme? motion;
 
   // --- Resolved accessors ---
 
@@ -1041,6 +1311,11 @@ class KeyboardTheme {
     );
   }
 
+  /// Resolved motion theme: [motion], or an empty one whose fields
+  /// all fall back to the built-in timings at their use sites.
+  KeyboardMotionTheme get effectiveMotion =>
+      _motionThemeCache[this] ??= motion ?? const KeyboardMotionTheme();
+
   /// Resolved suggestion strip theme.
   KeyboardSuggestionTheme get effectiveSuggestion {
     return _suggestionThemeCache[this] ??= KeyboardSuggestionTheme(
@@ -1097,6 +1372,7 @@ class KeyboardTheme {
     EdgeInsets? keyboardPadding,
     double? keyElevation,
     KeyShadowStyle? keyShadowStyle,
+    Color? keyShadowColor,
     Color? hoverColor,
     TextStyle? keyTextStyle,
     TextStyle? hintTextStyle,
@@ -1118,6 +1394,7 @@ class KeyboardTheme {
     KeyboardFocusTheme? focus,
     KeyboardRegionTheme? region,
     KeyboardSuggestionTheme? suggestion,
+    KeyboardMotionTheme? motion,
   }) {
     return KeyboardTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
@@ -1147,6 +1424,7 @@ class KeyboardTheme {
       keyboardPadding: keyboardPadding ?? this.keyboardPadding,
       keyElevation: keyElevation ?? this.keyElevation,
       keyShadowStyle: keyShadowStyle ?? this.keyShadowStyle,
+      keyShadowColor: keyShadowColor ?? this.keyShadowColor,
       hoverColor: hoverColor ?? this.hoverColor,
       keyTextStyle: keyTextStyle ?? this.keyTextStyle,
       hintTextStyle: hintTextStyle ?? this.hintTextStyle,
@@ -1168,6 +1446,7 @@ class KeyboardTheme {
       focus: focus ?? this.focus,
       region: region ?? this.region,
       suggestion: suggestion ?? this.suggestion,
+      motion: motion ?? this.motion,
     );
   }
 
@@ -1197,6 +1476,7 @@ class KeyboardTheme {
           other.keyboardPadding == keyboardPadding &&
           other.keyElevation == keyElevation &&
           other.keyShadowStyle == keyShadowStyle &&
+          other.keyShadowColor == keyShadowColor &&
           other.hoverColor == hoverColor &&
           other.keyTextStyle == keyTextStyle &&
           other.hintTextStyle == hintTextStyle &&
@@ -1217,7 +1497,8 @@ class KeyboardTheme {
           other.popup == popup &&
           other.focus == focus &&
           other.region == region &&
-          other.suggestion == suggestion;
+          other.suggestion == suggestion &&
+          other.motion == motion;
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
@@ -1243,6 +1524,7 @@ class KeyboardTheme {
     keyboardPadding,
     keyElevation,
     keyShadowStyle,
+    keyShadowColor,
     hoverColor,
     keyTextStyle,
     hintTextStyle,
@@ -1264,5 +1546,6 @@ class KeyboardTheme {
     focus,
     region,
     suggestion,
+    motion,
   ]);
 }

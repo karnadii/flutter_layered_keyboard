@@ -34,6 +34,7 @@ void main() {
     bool enableAlternateSlide = true,
     bool showPressPopups = false,
     bool enableKeyPressAnimation = true,
+    double? alternateSlideThreshold,
     Map<String, KeyboardLayer> extraLayers = const {},
   }) async {
     final events = <LayeredKeyboardEvent>[];
@@ -65,6 +66,7 @@ void main() {
                 feedback: KeyboardFeedback.none,
                 showPressPopups: showPressPopups,
                 enableAlternateSlide: enableAlternateSlide,
+                alternateSlideThreshold: alternateSlideThreshold,
                 enableKeyPressAnimation: enableKeyPressAnimation,
               ),
             ),
@@ -100,6 +102,43 @@ void main() {
             event.type == LayeredKeyboardEventType.keyTap && event.key == key,
       )
       .toList();
+
+  testWidgets('a huge slide threshold never engages the alternate', (
+    tester,
+  ) async {
+    final key = charKey();
+    final harness = await pumpKeyboard(
+      tester,
+      key: key,
+      alternateSlideThreshold: 200,
+    );
+    // Past the built-in distance, where the alternate would engage
+    // by default: with the huge threshold the slide is just a drag
+    // off the key, so nothing is typed at all.
+    final gesture = await pressAndSlide(tester, dy: 40);
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    expect(tapsOf(harness.events, key), isEmpty);
+  });
+
+  testWidgets('a tiny slide threshold engages on a short slide', (
+    tester,
+  ) async {
+    final key = charKey();
+    final harness = await pumpKeyboard(
+      tester,
+      key: key,
+      alternateSlideThreshold: 1,
+    );
+    final gesture = await pressAndSlide(tester, dy: 8);
+    await gesture.up();
+    await tester.pumpAndSettle();
+
+    final taps = tapsOf(harness.events, key);
+    expect(taps, hasLength(1));
+    expect(taps.single.character, 'é');
+  });
 
   testWidgets('sliding down and lifting types the first alternate', (
     tester,

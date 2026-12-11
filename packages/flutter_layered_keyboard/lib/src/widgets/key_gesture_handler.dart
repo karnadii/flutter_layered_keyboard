@@ -261,6 +261,11 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       widget.canSlideToAlternate && (_scope?.enableAlternateSlide ?? true);
 
   @override
+  double get alternateSlideThreshold =>
+      _scope?.alternateSlideThreshold ??
+      KeyPressSession.alternateSlideThreshold;
+
+  @override
   KeyboardFeedback get feedback => _scope?.feedback ?? KeyboardFeedback.none;
 
   @override

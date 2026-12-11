@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'layered_keyboard_scope.dart';
+
 /// Eases the height of the key area when a layout with more or fewer rows
 /// comes up.
 ///
@@ -54,6 +56,11 @@ class _KeyAreaTransitionState extends State<KeyAreaTransition>
   @override
   void didUpdateWidget(KeyAreaTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
+    _controller.duration =
+        LayeredKeyboardScope.maybeOf(
+          context,
+        )?.theme.effectiveMotion.keyAreaDuration ??
+        KeyAreaTransition.duration;
     if (oldWidget.panelId != widget.panelId) {
       _controller.value = 1;
     } else if (oldWidget.units != widget.units) {

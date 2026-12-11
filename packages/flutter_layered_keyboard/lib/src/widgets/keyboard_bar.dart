@@ -414,7 +414,7 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
       // A press shows at once, and its end fades.
       duration: _isPressed || MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
-          : _changeDuration,
+          : theme.effectiveMotion.barColorDuration ?? _changeDuration,
       width: widget.icon == null ? null : metrics.buttonSize,
       height: metrics.buttonSize,
       constraints: BoxConstraints(minWidth: metrics.buttonSize),

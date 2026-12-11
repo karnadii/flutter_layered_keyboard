@@ -58,6 +58,11 @@ class KeyPopup extends StatelessWidget {
       itemCount: 1,
       scaleFactor: scaleFactor,
       topInset: host.topInset,
+      itemScale: theme.popup?.itemScale ?? PopupGeometry.defaultItemScale,
+      minItemSize: theme.popup?.minItemSize ?? PopupGeometry.defaultMinItemSize,
+      padding: theme.popup?.padding ?? PopupGeometry.defaultPadding,
+      screenMargin:
+          theme.popup?.screenMargin ?? PopupGeometry.defaultScreenMargin,
     );
 
     final borderRadius =
@@ -84,7 +89,8 @@ class KeyPopup extends StatelessWidget {
 
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : const Duration(milliseconds: 45);
+        : theme.effectiveMotion.popupShowDuration ??
+              const Duration(milliseconds: 45);
 
     final blur = popupTheme.backdropBlur ?? 0;
     final effectiveBg = popupTheme.backgroundColor ?? theme.keyColor;

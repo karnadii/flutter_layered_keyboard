@@ -5,6 +5,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
 import '../models/key_binding.dart';
+import '../theme/keyboard_theme.dart';
+import 'layered_keyboard_scope.dart';
 
 /// Builds a keycap from [slide], how far its first alternate has replaced the
 /// label, from 0 to 1. It is null while the key is not sliding.
@@ -64,6 +66,11 @@ class KeyMotion extends StatefulWidget {
 }
 
 class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
+  /// The motion theme in scope, or an empty one (every built-in
+  /// timing) when there is no scope above this key.
+  KeyboardMotionTheme get _motion =>
+      LayeredKeyboardScope.maybeOf(context)?.theme.effectiveMotion ??
+      const KeyboardMotionTheme();
   // Most keys of a layer are never pressed, so they get no controllers.
   AnimationController? _press;
   AnimationController? _slide;
@@ -95,13 +102,19 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
       ..addStatusListener((status) {
         if (status.isCompleted && !widget.isPressed) _moveUp();
       }));
-    press.animateTo(1, duration: KeyMotion.pressDuration);
+    press.animateTo(
+      1,
+      duration: _motion.keyPressDuration ?? KeyMotion.pressDuration,
+    );
   }
 
   void _moveUp() {
     final press = _press;
     if (press == null || press.status == AnimationStatus.forward) return;
-    press.animateBack(0, duration: KeyMotion.releaseDuration);
+    press.animateBack(
+      0,
+      duration: _motion.keyReleaseDuration ?? KeyMotion.releaseDuration,
+    );
   }
 
   void _slideFrom(double old) {
@@ -119,13 +132,16 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
     } else if (!slide.isAnimating && (target - slide.value).abs() < 0.3) {
       slide.value = target;
     } else {
-      slide.animateTo(target, duration: KeyMotion.slideDuration);
+      slide.animateTo(
+        target,
+        duration: _motion.keySlideDuration ?? KeyMotion.slideDuration,
+      );
     }
   }
 
   void _returnLabel() => _slide?.animateBack(
     0,
-    duration: KeyMotion.slideReturnDuration,
+    duration: _motion.keySlideReturnDuration ?? KeyMotion.slideReturnDuration,
     curve: Curves.easeOutCubic,
   );
 

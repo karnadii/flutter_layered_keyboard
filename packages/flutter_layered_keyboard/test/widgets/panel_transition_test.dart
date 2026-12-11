@@ -25,6 +25,7 @@ void main() {
   Future<LayeredKeyboardController> pump(
     WidgetTester tester, {
     Widget? toolbar,
+    KeyboardTheme? theme,
   }) async {
     final controller = LayeredKeyboardController(
       keymap: UsEnKeymap.defaultKeymap,
@@ -38,7 +39,7 @@ void main() {
         children: [
           LayeredKeyboard(
             controller: controller,
-            theme: KeyboardThemes.materialLight,
+            theme: theme ?? KeyboardThemes.materialLight,
             feedback: KeyboardFeedback.none,
             toolbar: toolbar,
             panels: panels,
@@ -114,6 +115,32 @@ void main() {
 
     controller.closePanel();
     await watchHeight();
+  });
+
+  testWidgets('the panel open duration comes from the motion theme', (
+    tester,
+  ) async {
+    final controller = await pump(
+      tester,
+      theme: KeyboardThemes.materialLight.copyWith(
+        motion: const KeyboardMotionTheme(
+          panelOpenDuration: Duration(milliseconds: 1000),
+        ),
+      ),
+    );
+    final before = keyboard(tester);
+
+    controller.openPanel(tallPanelId);
+    await tester.pump();
+    // Half-way through the slow open the height is still travelling,
+    // past where the built-in 240ms would already have settled.
+    await tester.pump(const Duration(milliseconds: 500));
+    final during = keyboard(tester);
+    expect(during.height, greaterThan(before.height));
+    expect(during.height, lessThan(before.height + 110));
+
+    await tester.pumpAndSettle();
+    expect(keyboard(tester).height, greaterThan(during.height));
   });
 
   testWidgets('keys type while the panel over them is still closing', (

@@ -1195,7 +1195,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                           isEnabled: isMoving,
                           isPressed: isPressed,
                           slide: slideProgress,
-                          depth: 1.5 * _scaleFactor,
+                          depth:
+                              (scope.theme.effectiveMotion.keyPressDepth ??
+                                  1.5) *
+                              _scaleFactor,
                           builder: (context, slide) => _buildKeycap(
                             scope,
                             isPressed: isPressed,

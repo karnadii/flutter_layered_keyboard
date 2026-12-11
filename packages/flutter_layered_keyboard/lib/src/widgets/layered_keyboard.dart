@@ -82,6 +82,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     this.dimOnAlternatePopup = true,
     this.enableAlternateSlide = true,
+    this.alternateSlideThreshold,
     this.enableSpacebarTrackpad = true,
     this.enableKeyPressAnimation = true,
     this.enableFocusNavigation = false,
@@ -203,6 +204,12 @@ class LayeredKeyboard extends StatefulWidget {
   /// without alternates are unchanged. Backspace, spacebar, hold-tap and
   /// momentary layer keys keep their own gestures either way.
   final bool enableAlternateSlide;
+
+  /// How far a finger must slide down, before the keyboard's scale
+  /// factor, before that first alternate is shown. Null uses the
+  /// built-in distance (16 before scaling, below touch slop, so a
+  /// slide is decided before the tap gives up on the press).
+  final double? alternateSlideThreshold;
 
   /// Whether sliding along the spacebar moves the cursor.
   final bool enableSpacebarTrackpad;
@@ -1063,9 +1070,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                                 ? AnimatedSwitcher(
                                                     duration: disableAnimations
                                                         ? Duration.zero
-                                                        : const Duration(
-                                                            milliseconds: 180,
-                                                          ),
+                                                        : theme
+                                                                  .effectiveMotion
+                                                                  .suggestionSwapDuration ??
+                                                              const Duration(
+                                                                milliseconds:
+                                                                    180,
+                                                              ),
                                                     switchInCurve:
                                                         Curves.easeOut,
                                                     switchOutCurve:
@@ -1130,6 +1141,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         semanticLabelBuilder: widget.semanticLabelBuilder,
                         enableSpacebarTrackpad: widget.enableSpacebarTrackpad,
                         enableAlternateSlide: widget.enableAlternateSlide,
+                        alternateSlideThreshold: widget.alternateSlideThreshold,
                         enableKeyPressAnimation: widget.enableKeyPressAnimation,
                         longPressDuration: widget.longPressDuration,
                         keyPressOwner: _keyPressOwner,

@@ -43,6 +43,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.semanticLabelBuilder,
     this.enableSpacebarTrackpad = true,
     this.enableAlternateSlide = true,
+    this.alternateSlideThreshold,
     this.enableKeyPressAnimation = true,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.keyPressOwner,
@@ -98,6 +99,10 @@ class LayeredKeyboardScope extends InheritedWidget {
 
   /// Whether sliding down on a key with alternates types its first alternate.
   final bool enableAlternateSlide;
+
+  /// How far a finger must slide down, before scaling, before the
+  /// default alternate is shown. Null uses the built-in distance.
+  final double? alternateSlideThreshold;
 
   /// Whether a pressed key shrinks slightly.
   final bool enableKeyPressAnimation;
@@ -171,6 +176,7 @@ class LayeredKeyboardScope extends InheritedWidget {
       semanticLabelBuilder != oldWidget.semanticLabelBuilder ||
       enableSpacebarTrackpad != oldWidget.enableSpacebarTrackpad ||
       enableAlternateSlide != oldWidget.enableAlternateSlide ||
+      alternateSlideThreshold != oldWidget.alternateSlideThreshold ||
       enableKeyPressAnimation != oldWidget.enableKeyPressAnimation ||
       longPressDuration != oldWidget.longPressDuration ||
       keyPressOwner != oldWidget.keyPressOwner ||

@@ -26,6 +26,10 @@ class PopupGeometry {
     this.topInset = 0.0,
     this.gapAboveKey = defaultGap,
     this.orientation = AlternatePopupOrientation.horizontal,
+    this.itemScale = defaultItemScale,
+    this.minItemSize = defaultMinItemSize,
+    this.padding = defaultPadding,
+    this.screenMargin = defaultScreenMargin,
   });
 
   /// Gap between the key and the popup, before scaling.
@@ -61,19 +65,40 @@ class PopupGeometry {
   /// Whether items are arranged in one column.
   bool get isVertical => orientation == AlternatePopupOrientation.vertical;
 
-  static const double _screenMargin = 8.0;
+  /// How large a popup item is, as a share of its key's height,
+  /// before clamping to the space around the key.
+  final double itemScale;
+
+  /// The smallest popup item, before scaling.
+  final double minItemSize;
+
+  /// Padding inside the popup around its items, before scaling.
+  final double padding;
+
+  /// Margin kept between the popup and the screen edges, unscaled.
+  final double screenMargin;
+
+  /// Screen margin when the theme sets none.
+  static const double defaultScreenMargin = 8.0;
 
   /// Gap between a key and its popup when the theme sets none.
   static const double defaultGap = 6.0;
 
-  /// Minimum tappable item size (40 px touch target floor).
-  static const double _minItemSize = 40.0;
+  /// Item scale when the theme sets none.
+  static const double defaultItemScale = 1.1;
+
+  /// Minimum tappable item size when the theme sets none (40 px
+  /// touch target floor).
+  static const double defaultMinItemSize = 40.0;
+
+  /// Popup padding when the theme sets none.
+  static const double defaultPadding = 10.0;
 
   _Layout? _cachedLayout;
   List<int>? _cachedItemOrder;
 
   /// Padding inside the popup around the items.
-  double get popupPadding => 10.0 * scaleFactor;
+  double get popupPadding => padding * scaleFactor;
 
   /// The corner radius that follows the round highlight of a corner item.
   ///
@@ -101,18 +126,18 @@ class PopupGeometry {
     );
   }
 
-  double get _preferredItemSize => keySize.height * 1.1;
+  double get _preferredItemSize => keySize.height * itemScale;
 
-  double get _availableWidth => screenWidth - 2 * _screenMargin;
+  double get _availableWidth => screenWidth - 2 * screenMargin;
 
   double get _spaceAboveKey =>
-      keyGlobalOffset.dy - gapAboveKey * scaleFactor - _screenMargin - topInset;
+      keyGlobalOffset.dy - gapAboveKey * scaleFactor - screenMargin - topInset;
 
   double get _spaceBelowKey =>
       screenHeight -
       (keyGlobalOffset.dy + keySize.height) -
       gapAboveKey * scaleFactor -
-      _screenMargin;
+      screenMargin;
 
   double get _availableHeight => _spaceAboveKey;
 
@@ -152,7 +177,7 @@ class PopupGeometry {
       final maxItemH = (_availableHeight - 2 * popupPadding) / rows;
       final itemSize = min(min(maxItemW, maxItemH), preferredSize);
 
-      if (itemSize < _minItemSize * scaleFactor) continue;
+      if (itemSize < minItemSize * scaleFactor) continue;
 
       final score = rows * 100.0 + (preferredSize - itemSize) * 10.0;
       if (score < bestScore) {
@@ -164,7 +189,7 @@ class PopupGeometry {
     if (best != null) return best;
 
     // As a last resort wrap at the smallest tappable size.
-    final minSize = _minItemSize * scaleFactor;
+    final minSize = minItemSize * scaleFactor;
     final usableWidth = _availableWidth - 2 * popupPadding;
     final maxCols = usableWidth <= 0
         ? 1
@@ -180,7 +205,7 @@ class PopupGeometry {
     final tallest = max(_spaceAboveKey, _spaceBelowKey) - 2 * popupPadding;
     final fit = min(widest, tallest / itemCount);
     final comfortable = min(preferred, fit);
-    final itemSize = comfortable >= _minItemSize * scaleFactor
+    final itemSize = comfortable >= minItemSize * scaleFactor
         ? comfortable
         // A column cannot wrap, so staying on screen wins over the touch
         // target floor.
@@ -206,10 +231,10 @@ class PopupGeometry {
   /// Left position of the popup, attempting to center the ideal pivot column
   /// over the key and clamped to screen bounds.
   double get leftPosition {
-    if (itemsPerRow == 0) return _screenMargin;
-    if (popupWidth >= screenWidth - _screenMargin) return _screenMargin;
-    final upper = screenWidth - popupWidth - _screenMargin;
-    if (upper <= _screenMargin) return _screenMargin;
+    if (itemsPerRow == 0) return screenMargin;
+    if (popupWidth >= screenWidth - screenMargin) return screenMargin;
+    final upper = screenWidth - popupWidth - screenMargin;
+    if (upper <= screenMargin) return screenMargin;
     final keyCenterX = keyGlobalOffset.dx + keySize.width / 2;
 
     final nx = keyCenterX / screenWidth;
@@ -220,7 +245,7 @@ class PopupGeometry {
     final idealLeft =
         keyCenterX - popupPadding - idealPivotCol * itemSize - itemSize / 2;
 
-    return idealLeft.clamp(_screenMargin, upper);
+    return idealLeft.clamp(screenMargin, upper);
   }
 
   /// The column index directly above the key center after positioning.
@@ -311,9 +336,9 @@ class PopupGeometry {
   /// the roomier one, clamped inside the host.
   double get topPosition {
     final gap = gapAboveKey * scaleFactor;
-    final minTop = max(_screenMargin, topInset + _screenMargin);
+    final minTop = max(screenMargin, topInset + screenMargin);
     if (isVertical) {
-      final maxTop = max(minTop, screenHeight - popupHeight - _screenMargin);
+      final maxTop = max(minTop, screenHeight - popupHeight - screenMargin);
       final above = keyGlobalOffset.dy - popupHeight - gap;
       final below = keyGlobalOffset.dy + keySize.height + gap;
       if (popupHeight <= _spaceAboveKey) {

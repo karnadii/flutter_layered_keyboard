@@ -755,6 +755,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     this.showKeyCaptions = true,
     this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     this.enableAlternateSlide = true,
+    this.alternateSlideThreshold,
     this.enableKeyPressAnimation = true,
     this.enableFocusNavigation = false,
     this.longPressDuration = const Duration(milliseconds: 300),
@@ -800,6 +801,10 @@ class LayeredKeyboardHost extends StatelessWidget {
   /// Whether sliding down on a key with alternates types its first alternate.
   final bool enableAlternateSlide;
 
+  /// How far a finger must slide down, before scaling, before the
+  /// default alternate is shown. Null uses the built-in distance.
+  final double? alternateSlideThreshold;
+
   /// Whether keys move when they are pressed and slid on.
   final bool enableKeyPressAnimation;
 
@@ -832,6 +837,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     showKeyCaptions: showKeyCaptions,
     alternatePopupOrientation: alternatePopupOrientation,
     enableAlternateSlide: enableAlternateSlide,
+    alternateSlideThreshold: alternateSlideThreshold,
     enableKeyPressAnimation: enableKeyPressAnimation,
     enableFocusNavigation: enableFocusNavigation,
     longPressDuration: longPressDuration,

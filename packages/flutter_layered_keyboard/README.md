@@ -1451,7 +1451,19 @@ To match your app, build a Material theme from its colors with
 generate one from a single seed with `KeyboardThemes.materialFromSeed(seed)`
 (also available as `KeyboardTheme.fromSeed`): different seeds give different
 themes. `KeyboardTheme.fromPalette` takes your own surface and accent
-colors.
+colors. Beyond colors, a theme carries the shapes (border radius per
+key role, spacing, key height and padding), the keycap shadow
+(`keyShadowStyle`, `keyElevation`, `keyShadowColor`), the fonts (key
+and hint text styles), and sub-themes for popups (colors, radius,
+blur, gap, and item size/padding/margin), focus, regions and
+suggestions. Motion is themed too: `KeyboardMotionTheme` holds the
+durations for key press and release, the slide-down label, panel
+open/close, the key-area resize, popup entrances, bar color changes
+and the suggestion swap, each falling back to its built-in value
+when unset — so a preset keeps today’s feel until a host slows or
+snappies part of it. The slide-to-alternate distance is a keyboard
+parameter (`alternateSlideThreshold`, before scaling), like
+`longPressDuration`.
 
 The menu's **Appearance** item opens the appearance panel
 (`AppearancePanel`), like Gboard's and WMKeyboard's: tabs for Themes,

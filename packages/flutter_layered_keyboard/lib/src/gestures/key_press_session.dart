@@ -48,6 +48,10 @@ abstract interface class KeyPressHost {
   /// Whether sliding down on a key with alternates types its first alternate.
   bool get enableAlternateSlide;
 
+  /// How far a finger must slide down, before scaling, before the
+  /// default alternate is shown.
+  double get alternateSlideThreshold;
+
   /// What responds to touches.
   KeyboardFeedback get feedback;
 
@@ -118,6 +122,9 @@ class KeyPressSession {
        _boundsAtDown = bounds,
        _feedback = host.feedback,
        _enableSpacebarTrackpad = host.enableSpacebarTrackpad,
+       _alternateSlideThreshold = host.alternateSlideThreshold > _slideSlack
+           ? host.alternateSlideThreshold
+           : _slideSlack + 1,
        _enableAlternateSlide = host.enableAlternateSlide {
     _pointers.add(pointer);
   }
@@ -180,6 +187,7 @@ class KeyPressSession {
   final KeyboardFeedback _feedback;
   final bool _enableSpacebarTrackpad;
   final bool _enableAlternateSlide;
+  final double _alternateSlideThreshold;
 
   final Set<int> _pointers = {};
   bool _releaseRequested = false;
@@ -824,10 +832,10 @@ class KeyPressSession {
     final start = _pressStartPosition;
     if (start == null) return;
     final distance = (event.position.dy - start.dy) / (_host?.scaleFactor ?? 1);
-    final active = distance > alternateSlideThreshold;
+    final active = distance > _alternateSlideThreshold;
     final progress = active
         ? 1.0
-        : ((distance - _slideSlack) / (alternateSlideThreshold - _slideSlack))
+        : ((distance - _slideSlack) / (_alternateSlideThreshold - _slideSlack))
               .clamp(0.0, 0.99);
     final hasMoved = progress != _slideProgress;
     _slideProgress = progress;
@@ -1032,6 +1040,11 @@ class KeyPressSession {
       topInset: popupHost.topInset,
       gapAboveKey: theme.popup?.gapAboveKey ?? PopupGeometry.defaultGap,
       orientation: orientation,
+      itemScale: theme.popup?.itemScale ?? PopupGeometry.defaultItemScale,
+      minItemSize: theme.popup?.minItemSize ?? PopupGeometry.defaultMinItemSize,
+      padding: theme.popup?.padding ?? PopupGeometry.defaultPadding,
+      screenMargin:
+          theme.popup?.screenMargin ?? PopupGeometry.defaultScreenMargin,
     );
 
     host.showAlternatePopup(

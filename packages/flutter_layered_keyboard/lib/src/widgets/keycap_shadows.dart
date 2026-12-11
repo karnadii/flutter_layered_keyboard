@@ -12,10 +12,13 @@ List<BoxShadow> keycapShadows(
   if (theme.keyShadowStyle == KeyShadowStyle.none || elevation <= 0) {
     return const [];
   }
+  // The theme's shadow color at each style's own opacity; black
+  // unless the theme tints it.
+  final shadow = theme.keyShadowColor ?? const Color(0xFF000000);
   if (isPressed) {
     return [
       BoxShadow(
-        color: const Color(0xFF000000).withValues(alpha: 0.06),
+        color: shadow.withValues(alpha: 0.06),
         blurRadius: 1 * scaleFactor,
         offset: Offset(0, 0.5 * scaleFactor),
       ),
@@ -24,14 +27,14 @@ List<BoxShadow> keycapShadows(
   return switch (theme.keyShadowStyle) {
     KeyShadowStyle.keycapLip => [
       BoxShadow(
-        color: const Color(0xFF000000).withValues(alpha: 0.22),
+        color: shadow.withValues(alpha: 0.22),
         blurRadius: 0.5 * scaleFactor,
         offset: Offset(0, elevation * scaleFactor),
       ),
     ],
     KeyShadowStyle.soft => [
       BoxShadow(
-        color: const Color(0xFF000000).withValues(alpha: 0.12),
+        color: shadow.withValues(alpha: 0.12),
         blurRadius: elevation * 2.5 * scaleFactor,
         offset: Offset(0, elevation * scaleFactor),
       ),

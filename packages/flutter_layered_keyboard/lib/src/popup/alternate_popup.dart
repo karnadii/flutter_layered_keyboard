@@ -107,6 +107,11 @@ class AlternatePopup extends StatelessWidget {
       topInset: host.topInset,
       gapAboveKey: theme.popup?.gapAboveKey ?? PopupGeometry.defaultGap,
       orientation: orientation,
+      itemScale: theme.popup?.itemScale ?? PopupGeometry.defaultItemScale,
+      minItemSize: theme.popup?.minItemSize ?? PopupGeometry.defaultMinItemSize,
+      padding: theme.popup?.padding ?? PopupGeometry.defaultPadding,
+      screenMargin:
+          theme.popup?.screenMargin ?? PopupGeometry.defaultScreenMargin,
     );
 
     final popupTheme = theme.effectivePopup;
@@ -155,7 +160,8 @@ class AlternatePopup extends StatelessWidget {
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final duration = disableAnimations
         ? Duration.zero
-        : const Duration(milliseconds: 180);
+        : theme.effectiveMotion.alternatePopupDuration ??
+              const Duration(milliseconds: 180);
 
     final blur = popupTheme.backdropBlur ?? 0;
     final effectiveBg = popupTheme.backgroundColor ?? theme.keyColor;

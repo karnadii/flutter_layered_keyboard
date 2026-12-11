@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
+import 'layered_keyboard_scope.dart';
+
 /// Animates the keyboard between its keys and its panels, and between panels.
 ///
 /// When [panelId] changes, the old content is kept as a picture while the new
@@ -80,10 +82,15 @@ class _PanelTransitionState extends State<PanelTransition>
     _disposePicture();
     _picture = picture;
     _oldHeight = box.size.height;
+    final motion = LayeredKeyboardScope.maybeOf(context)?.theme.effectiveMotion;
     _animation
-      ..duration = _isClosing
-          ? PanelTransition.closeDuration
-          : PanelTransition.openDuration
+      ..duration =
+          (_isClosing
+              ? motion?.panelCloseDuration
+              : motion?.panelOpenDuration) ??
+          (_isClosing
+              ? PanelTransition.closeDuration
+              : PanelTransition.openDuration)
       ..forward(from: 0);
   }
 

@@ -31,6 +31,9 @@ class _FakeHost implements KeyPressHost {
   bool get enableAlternateSlide => true;
 
   @override
+  double get alternateSlideThreshold => KeyPressSession.alternateSlideThreshold;
+
+  @override
   KeyboardFeedback get feedback => KeyboardFeedback.none;
 
   @override
