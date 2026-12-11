@@ -319,6 +319,7 @@ class _TypingTabState extends State<_TypingTab> {
         KeyboardFontOption.system(),
         KeyboardFontOption('Inter', TextStyle(fontFamily: 'Inter')),
         KeyboardFontOption('Roboto Mono', TextStyle(fontFamily: 'Roboto Mono')),
+        KeyboardFontOption('Pacifico', TextStyle(fontFamily: 'Pacifico')),
       ],
       onEmojiFontSelected: (option) =>
           setState(() => _emojiFontFamily = option.fontFamily),

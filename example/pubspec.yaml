@@ -38,6 +38,10 @@ flutter:
         - asset: assets/fonts/RobotoMono-Regular.ttf
         - asset: assets/fonts/RobotoMono-Medium.ttf
           weight: 500
+    # Pacifico is OFL; subset to Latin ranges for the demo.
+    - family: Pacifico
+      fonts:
+        - asset: assets/fonts/Pacifico.ttf
     # Noto Emoji is OFL; this copy is subset to the example panel's
     # emoji catalog (pyftsubset), the monochrome companion of the
     # platform's color emoji font.
