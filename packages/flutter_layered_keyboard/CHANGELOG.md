@@ -14,6 +14,12 @@ repository.
   and `KeyboardThemes.materialFromSeed` generates one from a seed color;
   `KeyboardTheme.fromSeed` now builds on the same Material shape, so
   different seeds give different themes in the Material presets' shape.
+- `ThemePanel` is the theme picker, a panel like the clipboard and emoji
+  ones: the menu's Theme item (previously dimmed and disabled) now opens
+  it. Each row previews its theme in its own colors; tapping applies it
+  through the host's `onThemeSelected` callback and leaves the panel
+  open. Hosts can pass their own `KeyboardThemeOption`s — seed or
+  app-color themes included — to `ThemePanel.panels`.
 
 - The minimum Flutter version is now 3.44.0 (Dart 3.12.0), down from the
   declared 3.47.0, and CI tests that floor. The declared 3.47.0 floor of

@@ -213,7 +213,7 @@ void main() {
 
     // Not built yet: they come after everything that works, on the
     // next page, shown but disabled.
-    for (final label in ['One-handed', 'Resize', 'Floating', 'Theme', 'Font']) {
+    for (final label in ['One-handed', 'Resize', 'Floating', 'Font']) {
       await scrollToLabel(tester, label);
       expect(itemEnabled(tester, label), isFalse, reason: label);
     }

@@ -303,6 +303,9 @@ class _TypingTabState extends State<_TypingTab> {
     ...ClipboardPanel.panels(controller: _clipboardController),
     ...TextEditingPanel.panels(),
     ...MenuPanel.panels(),
+    ...ThemePanel.panels(
+      onThemeSelected: (theme) => setState(() => _pickedTheme = theme),
+    ),
   };
   late final TextEditingControllerTarget _suggestionTarget =
       TextEditingControllerTarget(_textController, focusNode: _textFocusNode);
@@ -371,6 +374,9 @@ class _TypingTabState extends State<_TypingTab> {
   }
 
   String _themeKey = 'Material Auto';
+
+  /// A theme picked in the theme panel; the chips above clear it.
+  KeyboardTheme? _pickedTheme;
   Color _seedColor = const Color(0xFF00695C);
   TextInputAction _textInputAction = TextInputAction.newline;
   TextCapitalization _capitalization = TextCapitalization.sentences;
@@ -462,6 +468,8 @@ class _TypingTabState extends State<_TypingTab> {
   }
 
   KeyboardTheme? _resolveTheme(Brightness brightness, ColorScheme scheme) {
+    final picked = _pickedTheme;
+    if (picked != null) return picked;
     return switch (_themeKey) {
       'Material Auto' =>
         brightness == Brightness.dark
@@ -864,7 +872,10 @@ class _TypingTabState extends State<_TypingTab> {
                       ChoiceChip(
                         label: Text(name),
                         selected: _themeKey == name,
-                        onSelected: (_) => setState(() => _themeKey = name),
+                        onSelected: (_) => setState(() {
+                          _themeKey = name;
+                          _pickedTheme = null;
+                        }),
                       ),
                   ],
                 ),

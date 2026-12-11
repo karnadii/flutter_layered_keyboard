@@ -10,6 +10,7 @@ import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_panel.dart';
 import '../text_editing/text_editing_panel.dart';
+import '../theme/theme_panel.dart';
 import '../widgets/key_motion.dart';
 import '../widgets/keyboard_bar.dart';
 import '../widgets/layered_keyboard_scope.dart';
@@ -42,14 +43,14 @@ import '../widgets/layered_keyboard_scope.dart';
 /// )
 /// ```
 ///
-/// Emoji, Clipboard and Text editing open their panels in place of
-/// this menu, which a host registers the same way. Closing one returns
-/// to the keyboard, not to this menu; a panel may still open its own
-/// panels over itself, such as emoji search over emoji. Opening one
-/// that is not registered does nothing. Undo and Redo dispatch their
-/// actions, and Private mode
+/// Emoji, Clipboard, Text editing and Theme open their panels in place
+/// of this menu, which a host registers the same way. Closing one
+/// returns to the keyboard, not to this menu; a panel may still open
+/// its own panels over itself, such as emoji search over emoji.
+/// Opening one that is not registered does nothing. Undo and Redo
+/// dispatch their actions, and Private mode
 /// toggles the keyboard controller's switch. One-handed, Resize,
-/// Floating, Theme and Font have no keyboard behaviour yet, so their
+/// Floating and Font have no keyboard behaviour yet, so their
 /// items are shown dimmed and disabled until they do. The items are
 /// split over pages that swipe sideways, like Gboard's, with dots
 /// under them.
@@ -216,9 +217,12 @@ class _MenuPanelState extends State<MenuPanel> {
                     icon: KeyboardIcons.pictureInPictureAlt,
                     label: 'Floating',
                   ),
-                  const _MenuItemData(
+                  _MenuItemData(
                     icon: KeyboardIcons.palette,
                     label: 'Theme',
+                    hasSubmenu: true,
+                    onPressed: () =>
+                        _openPanel(context, ThemePanel.defaultPanelId),
                   ),
                   const _MenuItemData(
                     icon: KeyboardIcons.fontDownload,

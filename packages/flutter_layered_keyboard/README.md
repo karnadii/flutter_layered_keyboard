@@ -1351,7 +1351,15 @@ To match your app, build a Material theme from its colors with
 generate one from a single seed with `KeyboardThemes.materialFromSeed(seed)`
 (also available as `KeyboardTheme.fromSeed`): different seeds give different
 themes. `KeyboardTheme.fromPalette` takes your own surface and accent
-colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
+colors.
+
+The menu's **Theme** item opens the theme picker panel (`ThemePanel`),
+which lists themes with a preview in their own colors and applies the
+tapped one through your callback. Register it with
+`ThemePanel.panels(onThemeSelected: ...)`, like the clipboard panel, and
+pass your own `KeyboardThemeOption`s to offer seed or app-color themes
+alongside the built-ins. One key can differ from the rest with
+`KeyBinding.themeOverride`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.
 

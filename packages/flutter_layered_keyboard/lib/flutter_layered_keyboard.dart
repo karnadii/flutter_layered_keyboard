@@ -96,6 +96,7 @@ export 'src/popup/popup_types.dart';
 export 'src/storage/keyboard_data_store.dart';
 export 'src/suggestions/suggestion.dart';
 export 'src/theme/keyboard_theme.dart';
+export 'src/theme/theme_panel.dart';
 export 'src/theme/keyboard_themes.dart';
 export 'src/widgets/keyboard_bar.dart'
     show KeyboardBarButton, KeyboardPanelHeader;
