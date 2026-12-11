@@ -113,8 +113,9 @@ class _MathToolbar extends StatelessWidget {
   }
 }
 
-/// A round, accent-filled button with a text label, for the one
-/// prominent action of the math toolbar.
+/// A round button with a text label, filled like a panel header's
+/// back button (the action surface at rest, its pressed tone while
+/// held), for the one prominent action of the math toolbar.
 class _FilledCircleButton extends StatefulWidget {
   const _FilledCircleButton({
     required this.semanticLabel,
@@ -141,11 +142,9 @@ class _FilledCircleButtonState extends State<_FilledCircleButton> {
     final theme = scope.theme;
     final scale = scope.scaleFactor;
     final fill = _pressed
-        ? (theme.primaryKeyPressedColor ??
-              theme.primaryKeyColor ??
-              theme.keyPressedColor)
-        : (theme.primaryKeyColor ?? theme.actionKeyColor ?? theme.keyColor);
-    final foreground = theme.primaryKeyTextColor ?? theme.textColor;
+        ? (theme.actionKeyPressedColor ?? theme.keyPressedColor)
+        : (theme.actionKeyColor ?? theme.keyColor);
+    final foreground = theme.actionIconColor ?? theme.textColor;
     return Semantics(
       button: true,
       label: widget.semanticLabel,
@@ -167,8 +166,8 @@ class _FilledCircleButtonState extends State<_FilledCircleButton> {
         },
         onTapCancel: () => setState(() => _pressed = false),
         child: Container(
-          width: 40 * scale,
-          height: 40 * scale,
+          width: 36 * scale,
+          height: 36 * scale,
           alignment: Alignment.center,
           decoration: BoxDecoration(color: fill, shape: BoxShape.circle),
           child: Text(
