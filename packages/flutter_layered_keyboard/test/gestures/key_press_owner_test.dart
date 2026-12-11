@@ -9,7 +9,7 @@ class _FakeHost implements KeyPressHost {
   bool get isAttached => true;
 
   @override
-  KeyboardTheme get theme => KeyboardThemes.gboardLight;
+  KeyboardTheme get theme => KeyboardThemes.materialLight;
 
   @override
   double get scaleFactor => 1;

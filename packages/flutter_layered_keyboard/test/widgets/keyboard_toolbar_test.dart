@@ -63,7 +63,7 @@ void main() {
                 const Spacer(),
                 LayeredKeyboard(
                   controller: keyboard,
-                  theme: theme ?? KeyboardThemes.gboardLight,
+                  theme: theme ?? KeyboardThemes.materialLight,
                   toolbar: toolbar,
                   bodyUnits: bodyUnits,
                   panels: panels,
@@ -245,7 +245,7 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('Gboard', KeyboardThemes.gboardLight),
+    ('Gboard', KeyboardThemes.materialLight),
     ('iOS', KeyboardThemes.iosLight),
     ('Material', KeyboardThemes.materialLight),
   ]) {
@@ -346,7 +346,7 @@ void main() {
           .color;
 
   testWidgets('only a prominent button is filled at rest', (tester) async {
-    const theme = KeyboardThemes.gboardLight;
+    const theme = KeyboardThemes.materialLight;
     Future<void> show({required bool isOn}) async {
       await pump(
         tester,

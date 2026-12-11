@@ -48,7 +48,7 @@ void main() {
       ),
       LayeredKeyboardHost(
         controller: controller,
-        theme: KeyboardThemes.gboardLight,
+        theme: KeyboardThemes.materialLight,
         child: const LayeredKeyboardKey(definition: key),
       ),
       const KeyboardToolbar(),

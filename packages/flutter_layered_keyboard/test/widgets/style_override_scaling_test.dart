@@ -4,7 +4,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 
 /// Per-key override whose key metrics deliberately differ from the scope
-/// theme (gboardLight uses keySpacing 8 / keyElevation 1.5).
+/// theme (materialLight uses keySpacing 8 / keyElevation 1.5).
 const _overrideTheme = KeyboardTheme(
   backgroundColor: Color(0xFFF0F2F5),
   keyColor: Color(0xFFFFFFFF),

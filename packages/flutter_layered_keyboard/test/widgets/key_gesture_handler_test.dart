@@ -26,7 +26,7 @@ Widget _wrap({
           child: KeyGestureHandler(
             definition: definition,
             controller: controller,
-            theme: theme ?? KeyboardThemes.gboardLight,
+            theme: theme ?? KeyboardThemes.materialLight,
             scaleFactor: scaleFactor,
             onPressPopupShow: onPressPopupShow,
             onPressPopupRemove: onPressPopupRemove,
@@ -73,7 +73,7 @@ Widget _wrapWithKey({
             key: key,
             definition: definition,
             controller: controller,
-            theme: KeyboardThemes.gboardLight,
+            theme: KeyboardThemes.materialLight,
             scaleFactor: 1.0,
             isPressedOverride: isPressedOverride,
             builder: (_, _, _, _, _, _, slideProgress) =>
@@ -112,7 +112,7 @@ Widget _wrapWithParentDrag({
             child: KeyGestureHandler(
               definition: definition,
               controller: controller,
-              theme: KeyboardThemes.gboardLight,
+              theme: KeyboardThemes.materialLight,
               scaleFactor: 1.0,
               builder: (_, _, _, _, _, _, slideProgress) => Container(
                 key: const Key('key'),
@@ -141,7 +141,7 @@ Widget _wrapWithSound({
       body: Center(
         child: LayeredKeyboardScope(
           controller: controller,
-          theme: KeyboardThemes.gboardLight,
+          theme: KeyboardThemes.materialLight,
           feedback: RecordingFeedback((event) => onFeedback(event.type)),
           showPressPopups: false,
           enableFocusNavigation: false,
@@ -152,7 +152,7 @@ Widget _wrapWithSound({
             child: KeyGestureHandler(
               definition: definition,
               controller: controller,
-              theme: KeyboardThemes.gboardLight,
+              theme: KeyboardThemes.materialLight,
               scaleFactor: 1.0,
               builder: (_, _, _, _, _, _, slideProgress) => Container(
                 key: const Key('sound-key'),
@@ -184,7 +184,7 @@ Widget _wrapWithOwners({
       body: Center(
         child: LayeredKeyboardScope(
           controller: scopeController,
-          theme: KeyboardThemes.gboardLight,
+          theme: KeyboardThemes.materialLight,
           feedback: feedback,
           showPressPopups: false,
           enableFocusNavigation: false,
@@ -195,7 +195,7 @@ Widget _wrapWithOwners({
             child: KeyGestureHandler(
               definition: definition,
               controller: controller,
-              theme: KeyboardThemes.gboardLight,
+              theme: KeyboardThemes.materialLight,
               scaleFactor: 1.0,
               builder: (_, _, _, _, _, _, slideProgress) => Container(
                 key: const Key('owner-key'),
@@ -745,7 +745,7 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: c,
-              theme: KeyboardThemes.gboardLight,
+              theme: KeyboardThemes.materialLight,
               enableFocusNavigation: true,
             ),
           ),

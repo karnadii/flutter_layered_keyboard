@@ -4,11 +4,12 @@ import 'keyboard_theme.dart';
 
 /// Built-in themes modelled on common mobile and desktop keyboards.
 abstract final class KeyboardThemes {
-  /// A light theme in the style of Gboard, with pill-shaped Enter and layer keys.
+  /// The light Material theme: Gboard's colors and spacing, with
+  /// pill-shaped Enter and layer keys.
   ///
   /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
   /// sit where its users expect them.
-  static const KeyboardTheme gboardLight = KeyboardTheme(
+  static const KeyboardTheme materialLight = KeyboardTheme(
     backgroundColor: Color(0xFFECEEF4),
     keyColor: Color(0xFFFFFFFF),
     keyPressedColor: Color(0xFFDFE3EB),
@@ -41,11 +42,12 @@ abstract final class KeyboardThemes {
     ),
   );
 
-  /// A dark theme in the style of Gboard, with pill-shaped Enter and layer keys.
+  /// The dark Material theme: Gboard's colors and spacing, with
+  /// pill-shaped Enter and layer keys.
   ///
   /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
   /// sit where its users expect them.
-  static const KeyboardTheme gboardDark = KeyboardTheme(
+  static const KeyboardTheme materialDark = KeyboardTheme(
     backgroundColor: Color(0xFF17191C),
     keyColor: Color(0xFF2D3136),
     keyPressedColor: Color(0xFF42474E),
@@ -204,88 +206,32 @@ abstract final class KeyboardThemes {
     ),
   );
 
-  /// A light Material 3 theme.
-  static const KeyboardTheme materialLight = KeyboardTheme(
-    backgroundColor: Color(0xFFF3F4F9),
-    keyColor: Color(0xFFFFFFFF),
-    keyPressedColor: Color(0xFFE1E2EC),
-    textColor: Color(0xFF1A1C1E),
-    actionKeyColor: Color(0xFFE1E2EC),
-    actionKeyPressedColor: Color(0xFFC7CADB),
-    actionKeyActiveColor: Color(0xFFC5D2FF),
-    actionKeyActiveTextColor: Color(0xFF1A237E),
-    primaryKeyColor: Color(0xFF3F51B5),
-    primaryKeyPressedColor: Color(0xFF303F9F),
-    primaryKeyTextColor: Color(0xFFFFFFFF),
-    keyBorderRadius: BorderRadius.all(Radius.circular(6)),
-    primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    keySpacing: 4.4,
-    horizontalKeySpacing: 4.4,
-    verticalKeySpacing: 9.0,
-    keyElevation: 0.0,
-    keyShadowStyle: KeyShadowStyle.none,
-    keyPadding: EdgeInsets.all(4),
-    keyHeight: 52.0,
-    iconColor: Color(0xFF1A1C1E),
-    actionIconColor: Color(0xFF1A1C1E),
-    popup: KeyboardPopupTheme(
-      backgroundColor: Color(0xD9FFFFFF),
-      textColor: Color(0xFF1A1C1E),
-      highlightColor: Color(0xFF3F51B5),
-      highlightTextColor: Color(0xFFFFFFFF),
-      backdropBlur: 12.0,
-    ),
-    focus: KeyboardFocusTheme(
-      keyColor: Color(0xFFDDE1FF),
-      border: BorderSide(color: Color(0xFF43474E), width: 2),
-      scale: 1.05,
-    ),
-  );
+  /// A Material theme in your app's colors.
+  ///
+  /// [colors] carries the Material 3 roles of the host app's color scheme,
+  /// so the keyboard matches the app around it. The shape, spacing and
+  /// elevation are [materialLight]'s or [materialDark]'s, by [brightness];
+  /// only the colors come from [colors]. See `KeyboardMaterialColors` for
+  /// the roles and `KeyboardTheme.fromMaterialColors`.
+  static KeyboardTheme material(
+    KeyboardMaterialColors colors, {
+    required Brightness brightness,
+  }) => KeyboardTheme.fromMaterialColors(colors, brightness: brightness);
 
-  /// A dark Material 3 theme.
-  static const KeyboardTheme materialDark = KeyboardTheme(
-    backgroundColor: Color(0xFF1A1C1E),
-    keyColor: Color(0xFF2F3033),
-    keyPressedColor: Color(0xFF44474B),
-    textColor: Color(0xFFE2E2E6),
-    actionKeyColor: Color(0xFF44474B),
-    actionKeyPressedColor: Color(0xFF5C6066),
-    actionKeyActiveColor: Color(0xFF414A6B),
-    actionKeyActiveTextColor: Color(0xFFDDE1FF),
-    primaryKeyColor: Color(0xFFB4C5FF),
-    primaryKeyPressedColor: Color(0xFF93AAFF),
-    primaryKeyTextColor: Color(0xFF0A2463),
-    keyBorderRadius: BorderRadius.all(Radius.circular(6)),
-    primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    keySpacing: 4.4,
-    horizontalKeySpacing: 4.4,
-    verticalKeySpacing: 9.0,
-    keyElevation: 0.0,
-    keyShadowStyle: KeyShadowStyle.none,
-    keyPadding: EdgeInsets.all(4),
-    keyHeight: 52.0,
-    iconColor: Color(0xFFE2E2E6),
-    actionIconColor: Color(0xFFE2E2E6),
-    popup: KeyboardPopupTheme(
-      backgroundColor: Color(0xD92F3033),
-      textColor: Color(0xFFE2E2E6),
-      highlightColor: Color(0xFFB4C5FF),
-      highlightTextColor: Color(0xFF0A2463),
-      backdropBlur: 12.0,
-    ),
-    focus: KeyboardFocusTheme(
-      keyColor: Color(0xFF44474B),
-      border: BorderSide(color: Color(0xFFD1E4FF), width: 2),
-      scale: 1.05,
-    ),
-  );
+  /// A Material theme generated from one [seed] color.
+  ///
+  /// Different seeds give different themes, through
+  /// `KeyboardTheme.fromSeed`. The shape and spacing are the Material
+  /// presets'; only the colors come from [seed].
+  static KeyboardTheme materialFromSeed(
+    Color seed, {
+    Brightness brightness = Brightness.light,
+  }) => KeyboardTheme.fromSeed(seedColor: seed, brightness: brightness);
 
   /// The built-in theme that suits [platform] and [brightness].
   ///
   /// iOS and Windows get a theme like their own keyboards, and every other
-  /// platform gets the Gboard one.
+  /// platform gets the Material one.
   static KeyboardTheme forPlatform(
     TargetPlatform platform,
     Brightness brightness,
@@ -295,7 +241,7 @@ abstract final class KeyboardThemes {
     return switch (platform) {
       TargetPlatform.iOS => isDark ? iosDark : iosLight,
       TargetPlatform.windows => isDark ? windowsDark : windowsLight,
-      _ => isDark ? gboardDark : gboardLight,
+      _ => isDark ? materialDark : materialLight,
     };
   }
 }

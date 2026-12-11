@@ -450,11 +450,108 @@ class KeyboardSuggestionTheme {
   );
 }
 
+/// The Material 3 color roles a Material keyboard theme is built from.
+///
+/// A host app fills this from its own color scheme — in a Material app,
+/// from `Theme.of(context).colorScheme` — and passes it to
+/// [KeyboardTheme.fromMaterialColors], so the keyboard matches the app
+/// around it. The field names are the scheme's role names.
+@immutable
+class KeyboardMaterialColors {
+  /// Creates material colors from the given `ColorScheme` roles.
+  const KeyboardMaterialColors({
+    required this.primary,
+    required this.onPrimary,
+    required this.secondaryContainer,
+    required this.onSecondaryContainer,
+    required this.onSurface,
+    required this.onSurfaceVariant,
+    required this.outline,
+    required this.surfaceContainerLowest,
+    required this.surfaceContainerLow,
+    required this.surfaceContainer,
+    required this.surfaceContainerHigh,
+    required this.surfaceContainerHighest,
+  });
+
+  /// The scheme's primary color: the Enter key and popup highlights.
+  final Color primary;
+
+  /// Text and icons on [primary].
+  final Color onPrimary;
+
+  /// Fill of a toggled-on action key, such as Shift or Caps Lock.
+  final Color secondaryContainer;
+
+  /// Text and icons on [secondaryContainer].
+  final Color onSecondaryContainer;
+
+  /// Key labels and icons.
+  final Color onSurface;
+
+  /// Action-key labels, quieter than [onSurface].
+  final Color onSurfaceVariant;
+
+  /// Outlines, such as the border of a focused key.
+  final Color outline;
+
+  /// The lightest surface step: resting keys in a light theme, and the
+  /// keyboard background in a dark theme.
+  final Color surfaceContainerLowest;
+
+  /// One step above [surfaceContainerLowest]: the keyboard background in
+  /// a light theme, resting keys in a dark theme.
+  final Color surfaceContainerLow;
+
+  /// The middle surface step: a pressed key, and the hover fill.
+  final Color surfaceContainer;
+
+  /// One step above [surfaceContainer]: action keys at rest.
+  final Color surfaceContainerHigh;
+
+  /// The darkest surface step in a light theme (the lightest in a dark
+  /// one): action keys while pressed, and the dark popup background.
+  final Color surfaceContainerHighest;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardMaterialColors &&
+          other.primary == primary &&
+          other.onPrimary == onPrimary &&
+          other.secondaryContainer == secondaryContainer &&
+          other.onSecondaryContainer == onSecondaryContainer &&
+          other.onSurface == onSurface &&
+          other.onSurfaceVariant == onSurfaceVariant &&
+          other.outline == outline &&
+          other.surfaceContainerLowest == surfaceContainerLowest &&
+          other.surfaceContainerLow == surfaceContainerLow &&
+          other.surfaceContainer == surfaceContainer &&
+          other.surfaceContainerHigh == surfaceContainerHigh &&
+          other.surfaceContainerHighest == surfaceContainerHighest;
+
+  @override
+  int get hashCode => Object.hashAll(<Object?>[
+    primary,
+    onPrimary,
+    secondaryContainer,
+    onSecondaryContainer,
+    onSurface,
+    onSurfaceVariant,
+    outline,
+    surfaceContainerLowest,
+    surfaceContainerLow,
+    surfaceContainer,
+    surfaceContainerHigh,
+    surfaceContainerHighest,
+  ]);
+}
+
 /// How a `LayeredKeyboard` looks.
 ///
 /// Pick a preset from `KeyboardThemes`, derive one from your app's colors with
-/// [KeyboardTheme.fromSeed] or [KeyboardTheme.fromPalette], or set every field
-/// yourself.
+/// [KeyboardTheme.fromMaterialColors], [KeyboardTheme.fromSeed] or
+/// [KeyboardTheme.fromPalette], or set every field yourself.
 @immutable
 class KeyboardTheme {
   /// Creates a [KeyboardTheme].
@@ -504,7 +601,80 @@ class KeyboardTheme {
     this.suggestion,
   });
 
-  /// Derives a theme from [seedColor], in the style of Material 3.
+  /// Builds a Material theme from the host app's scheme [colors].
+  ///
+  /// The shape, spacing and elevation are the Material presets'
+  /// (`KeyboardThemes.materialLight` and `materialDark`); only the colors
+  /// come from [colors], mapped by role. Pressed primary keys are
+  /// [colors]' primary darkened a little, as no role covers them.
+  factory KeyboardTheme.fromMaterialColors(
+    KeyboardMaterialColors colors, {
+    required Brightness brightness,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    Color shiftLightness(Color c, double delta) {
+      final hsl = HSLColor.fromColor(c);
+      return hsl
+          .withLightness((hsl.lightness + delta).clamp(0.0, 1.0))
+          .toColor();
+    }
+
+    return KeyboardTheme(
+      backgroundColor: isDark
+          ? colors.surfaceContainerLowest
+          : colors.surfaceContainerLow,
+      keyColor: isDark
+          ? colors.surfaceContainerLow
+          : colors.surfaceContainerLowest,
+      keyPressedColor: isDark
+          ? colors.surfaceContainer
+          : colors.surfaceContainerLow,
+      textColor: colors.onSurface,
+      actionKeyColor: colors.surfaceContainerHigh,
+      actionKeyPressedColor: colors.surfaceContainerHighest,
+      actionKeyActiveColor: colors.secondaryContainer,
+      actionKeyTextColor: colors.onSurfaceVariant,
+      actionKeyActiveTextColor: colors.onSecondaryContainer,
+      primaryKeyColor: colors.primary,
+      primaryKeyPressedColor: shiftLightness(
+        colors.primary,
+        isDark ? -0.10 : -0.08,
+      ),
+      primaryKeyTextColor: colors.onPrimary,
+      keyBorderRadius: const BorderRadius.all(Radius.circular(6)),
+      primaryKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
+      layerKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
+      keySpacing: 4.4,
+      horizontalKeySpacing: 4.4,
+      verticalKeySpacing: 10.0,
+      keyElevation: isDark ? 0.0 : 1.0,
+      keyShadowStyle: isDark ? KeyShadowStyle.none : KeyShadowStyle.keycapLip,
+      hoverColor: colors.surfaceContainer,
+      keyPadding: const EdgeInsets.all(4),
+      keyHeight: 52.0,
+      iconColor: colors.onSurface,
+      actionIconColor: colors.onSurfaceVariant,
+      popup: KeyboardPopupTheme(
+        backgroundColor: isDark
+            ? colors.surfaceContainerHighest
+            : colors.surfaceContainerLowest,
+        textColor: colors.onSurface,
+        highlightColor: colors.primary,
+        highlightTextColor: colors.onPrimary,
+      ),
+      focus: KeyboardFocusTheme(
+        keyColor: colors.secondaryContainer,
+        border: BorderSide(color: colors.outline, width: 2),
+        scale: 1.05,
+      ),
+    );
+  }
+
+  /// Derives a Material theme from [seedColor], in the style of Material 3.
+  ///
+  /// The seed's hue drives a generated set of scheme roles (see
+  /// [KeyboardMaterialColors]), so different seeds give different themes
+  /// with the Material presets' shape and spacing.
   factory KeyboardTheme.fromSeed({
     required Color seedColor,
     Brightness brightness = Brightness.light,
@@ -513,151 +683,44 @@ class KeyboardTheme {
     final hue = hsl.hue;
     final sat = hsl.saturation.clamp(0.15, 0.75);
     final isDark = brightness == Brightness.dark;
+    Color tone(double lightness, double saturation) => HSLColor.fromAHSL(
+      1.0,
+      hue,
+      saturation.clamp(0.0, 1.0),
+      lightness,
+    ).toColor();
 
-    if (isDark) {
-      final bg = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.22).clamp(0.05, 0.20),
-        0.11,
-      ).toColor();
-      final key = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.18).clamp(0.04, 0.18),
-        0.21,
-      ).toColor();
-      final pressed = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.20).clamp(0.05, 0.22),
-        0.31,
-      ).toColor();
-      final action = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.28).clamp(0.08, 0.28),
-        0.26,
-      ).toColor();
-      final actionPressed = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.30).clamp(0.10, 0.32),
-        0.36,
-      ).toColor();
-      final actionActive = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.55).clamp(0.25, 0.60),
-        0.35,
-      ).toColor();
-      final actionActiveText = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.65).clamp(0.30, 0.70),
-        0.92,
-      ).toColor();
-      final primary = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.75).clamp(0.35, 0.80),
-        0.72,
-      ).toColor();
-      final primaryPressed = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.75).clamp(0.35, 0.80),
-        0.62,
-      ).toColor();
-      final onPrimary = HSLColor.fromAHSL(
-        1.0,
-        hue,
-        (sat * 0.60).clamp(0.25, 0.65),
-        0.14,
-      ).toColor();
-      final text = HSLColor.fromAHSL(1.0, hue, 0.08, 0.92).toColor();
-
-      return KeyboardTheme.fromPalette(
-        primary: primary,
-        onPrimary: onPrimary,
-        surface: bg,
-        surfaceContainer: action,
-        keySurface: key,
-        onSurface: text,
-        secondaryContainer: actionActive,
-        onSecondaryContainer: actionActiveText,
-        keyPressedColor: pressed,
-        actionKeyPressedColor: actionPressed,
-        primaryKeyPressedColor: primaryPressed,
-        brightness: Brightness.dark,
-      );
-    }
-
-    final bg = HSLColor.fromAHSL(
-      1.0,
-      hue,
-      (sat * 0.28).clamp(0.05, 0.25),
-      0.93,
-    ).toColor();
-    final key = const Color(0xFFFFFFFF);
-    final pressed = HSLColor.fromAHSL(
-      1.0,
-      hue,
-      (sat * 0.25).clamp(0.06, 0.22),
-      0.87,
-    ).toColor();
-    final action = HSLColor.fromAHSL(
-      1.0,
-      hue,
-      (sat * 0.35).clamp(0.10, 0.32),
-      0.86,
-    ).toColor();
-    final actionPressed = HSLColor.fromAHSL(
-      1.0,
-      hue,
-      (sat * 0.40).clamp(0.12, 0.38),
-      0.77,
-    ).toColor();
-    final actionActive = HSLColor.fromAHSL(
-      1.0,
-      hue,
-      (sat * 0.70).clamp(0.30, 0.75),
-      0.82,
-    ).toColor();
-    final actionActiveText = HSLColor.fromAHSL(
-      1.0,
-      hue,
-      (sat * 0.65).clamp(0.30, 0.70),
-      0.16,
-    ).toColor();
-    final primary = HSLColor.fromAHSL(
-      1.0,
-      hue,
-      (sat * 0.85).clamp(0.40, 0.85),
-      0.42,
-    ).toColor();
-    final primaryPressed = HSLColor.fromAHSL(
-      1.0,
-      hue,
-      (sat * 0.85).clamp(0.40, 0.85),
-      0.34,
-    ).toColor();
-    final text = HSLColor.fromAHSL(1.0, hue, 0.10, 0.12).toColor();
-
-    return KeyboardTheme.fromPalette(
-      primary: primary,
-      onPrimary: const Color(0xFFFFFFFF),
-      surface: bg,
-      surfaceContainer: action,
-      keySurface: key,
-      onSurface: text,
-      secondaryContainer: actionActive,
-      onSecondaryContainer: actionActiveText,
-      keyPressedColor: pressed,
-      actionKeyPressedColor: actionPressed,
-      primaryKeyPressedColor: primaryPressed,
-      brightness: Brightness.light,
-    );
+    final neutral = (sat * 0.18).clamp(0.04, 0.18);
+    final colors = isDark
+        ? KeyboardMaterialColors(
+            primary: tone(0.72, (sat * 0.75).clamp(0.35, 0.80)),
+            onPrimary: tone(0.14, (sat * 0.60).clamp(0.25, 0.65)),
+            secondaryContainer: tone(0.35, (sat * 0.55).clamp(0.25, 0.60)),
+            onSecondaryContainer: tone(0.92, (sat * 0.65).clamp(0.30, 0.70)),
+            onSurface: tone(0.92, 0.08),
+            onSurfaceVariant: tone(0.78, 0.10),
+            outline: tone(0.62, 0.12),
+            surfaceContainerLowest: tone(0.07, neutral),
+            surfaceContainerLow: tone(0.13, neutral),
+            surfaceContainer: tone(0.19, neutral + 0.02),
+            surfaceContainerHigh: tone(0.25, neutral + 0.04),
+            surfaceContainerHighest: tone(0.32, neutral + 0.06),
+          )
+        : KeyboardMaterialColors(
+            primary: tone(0.42, (sat * 0.85).clamp(0.40, 0.85)),
+            onPrimary: const Color(0xFFFFFFFF),
+            secondaryContainer: tone(0.82, (sat * 0.70).clamp(0.30, 0.75)),
+            onSecondaryContainer: tone(0.16, (sat * 0.65).clamp(0.30, 0.70)),
+            onSurface: tone(0.12, 0.10),
+            onSurfaceVariant: tone(0.30, 0.12),
+            outline: tone(0.50, 0.14),
+            surfaceContainerLowest: tone(0.99, neutral * 0.6),
+            surfaceContainerLow: tone(0.93, (sat * 0.28).clamp(0.05, 0.25)),
+            surfaceContainer: tone(0.90, (sat * 0.30).clamp(0.06, 0.26)),
+            surfaceContainerHigh: tone(0.86, (sat * 0.35).clamp(0.10, 0.32)),
+            surfaceContainerHighest: tone(0.77, (sat * 0.40).clamp(0.12, 0.38)),
+          );
+    return KeyboardTheme.fromMaterialColors(colors, brightness: brightness);
   }
 
   /// Builds a theme from a palette of surface and accent colors.

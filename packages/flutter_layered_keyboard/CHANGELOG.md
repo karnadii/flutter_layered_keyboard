@@ -5,6 +5,16 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Breaking: `KeyboardThemes.gboardLight` and `gboardDark` are renamed to
+  `materialLight` and `materialDark`, and the previous `materialLight` and
+  `materialDark` themes are removed. The Material themes carry Gboard's
+  colors and spacing, as `forPlatform` already used elsewhere.
+- `KeyboardThemes.material` builds a Material theme from a
+  `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles,
+  and `KeyboardThemes.materialFromSeed` generates one from a seed color;
+  `KeyboardTheme.fromSeed` now builds on the same Material shape, so
+  different seeds give different themes in the Material presets' shape.
+
 - The minimum Flutter version is now 3.44.0 (Dart 3.12.0), down from the
   declared 3.47.0, and CI tests that floor. The declared 3.47.0 floor of
   0.5.0-dev.1 was not true: that release used `TextInputType.password`

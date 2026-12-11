@@ -62,7 +62,7 @@ Future<KeyboardHarness> _pump(
     tester,
     LayeredKeyboard(
       controller: controller,
-      theme: KeyboardThemes.gboardLight,
+      theme: KeyboardThemes.materialLight,
       feedback: KeyboardFeedback.none,
       height: height,
       bodyUnits: bodyUnits,
@@ -343,7 +343,7 @@ void main() {
           },
           child: LayeredKeyboard(
             controller: controller,
-            theme: KeyboardThemes.gboardLight,
+            theme: KeyboardThemes.materialLight,
             feedback: KeyboardFeedback.none,
             height: 150,
           ),
@@ -512,7 +512,7 @@ void main() {
                         height: 150,
                         child: LayeredKeyboard(
                           controller: controller,
-                          theme: KeyboardThemes.gboardLight,
+                          theme: KeyboardThemes.materialLight,
                           feedback: KeyboardFeedback.none,
                           height: 150,
                         ),
@@ -586,7 +586,7 @@ void main() {
         tester,
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.gboardLight,
+          theme: KeyboardThemes.materialLight,
           feedback: KeyboardFeedback.none,
           height: height,
         ),

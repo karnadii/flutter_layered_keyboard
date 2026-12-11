@@ -104,7 +104,9 @@ first.
    `UsEnKeymap.withNumberRow()` (usable through the resolver's `text:`
    slot), demonstrated by a switch on the example's Typing page.
 5. **Theme picker.** The built-in themes as a choice in the menu, instead of
-   only a theme in code.
+   only a theme in code. Foundation done in 0.6.0-dev.1: the Material theme
+   (formerly the Gboard presets) can be built from the host app's
+   `ColorScheme` roles or from a seed color.
 6. **A README that starts with the task.** Which widget for which job, then short
    recipes: every field of the app, one field, a PIN, a kiosk, a TV, a PC remote.
 

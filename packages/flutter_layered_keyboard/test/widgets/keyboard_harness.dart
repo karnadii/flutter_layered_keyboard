@@ -56,7 +56,7 @@ Future<KeyboardHarness> pumpKeymap(
     tester,
     LayeredKeyboard(
       controller: controller,
-      theme: theme ?? KeyboardThemes.gboardLight,
+      theme: theme ?? KeyboardThemes.materialLight,
       feedback: KeyboardFeedback.none,
     ),
     textScale: textScale,

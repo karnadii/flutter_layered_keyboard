@@ -606,7 +606,7 @@ void main() {
 
   group('KeyboardTheme', () {
     test('copyWith replaces fields', () {
-      const theme = KeyboardThemes.gboardLight;
+      const theme = KeyboardThemes.materialLight;
       final dark = theme.copyWith(
         backgroundColor: Colors.black,
         textColor: Colors.white,

@@ -185,7 +185,7 @@ that runs when a field loses focus will run.
 LayeredKeyboardInput(
   keyboardBuilder: (context, details) => LayeredKeyboard(
     controller: details.controller,
-    theme: KeyboardThemes.gboardDark,
+    theme: KeyboardThemes.materialDark,
     textInputAction: details.configuration.inputAction,
     showPressPopups: !details.configuration.obscureText,
     feedback: details.feedback,
@@ -1334,16 +1334,23 @@ final fromSeed = KeyboardTheme.fromSeed(
   brightness: Brightness.dark,
 );
 
-final adjusted = KeyboardThemes.gboardLight.copyWith(
+final adjusted = KeyboardThemes.materialLight.copyWith(
   keyHeight: 48,
   keyShadowStyle: KeyShadowStyle.none,
 );
 ```
 
-`KeyboardThemes` has `gboardLight`, `gboardDark`, `iosLight`, `iosDark`,
-`materialLight`, `materialDark`, `windowsLight`, `windowsDark` and
-`forPlatform`, which a keyboard without a theme uses: the iOS and Windows themes
-on their platforms and the Gboard ones elsewhere. `KeyboardTheme.fromPalette` takes your own surface and accent
+`KeyboardThemes` has `materialLight`, `materialDark`, `iosLight`, `iosDark`,
+`windowsLight`, `windowsDark` and `forPlatform`, which a keyboard without a
+theme uses: the iOS and Windows themes on their platforms and the Material
+ones elsewhere. The Material themes carry Gboard's colors and spacing.
+
+To match your app, build a Material theme from its colors with
+`KeyboardThemes.material(colors, brightness: ...)`, where `colors` is a
+`KeyboardMaterialColors` filled from the host app's `ColorScheme` roles, or
+generate one from a single seed with `KeyboardThemes.materialFromSeed(seed)`
+(also available as `KeyboardTheme.fromSeed`): different seeds give different
+themes. `KeyboardTheme.fromPalette` takes your own surface and accent
 colors. One key can differ from the rest with `KeyBinding.themeOverride`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.
@@ -1856,7 +1863,7 @@ once when the system asks for reduced motion.
 theme, with the primary key's colour as the accent:
 
 ```dart
-KeyboardThemes.gboardDark.copyWith(
+KeyboardThemes.materialDark.copyWith(
   region: const KeyboardRegionTheme(
     accentColor: Color(0xFFFF7043),
     controlColor: Color(0xFF5F6368),
@@ -1980,7 +1987,7 @@ For layouts that rows cannot express, put `LayeredKeyboardKey` widgets under a
 ```dart
 LayeredKeyboardHost(
   controller: keyboard,
-  theme: KeyboardThemes.gboardLight,
+  theme: KeyboardThemes.materialLight,
   child: SizedBox(
     height: 52,
     child: Row(

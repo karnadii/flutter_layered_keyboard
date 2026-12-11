@@ -31,7 +31,7 @@ void main() {
         children: [
           LayeredKeyboard(
             controller: controller,
-            theme: KeyboardThemes.gboardLight,
+            theme: KeyboardThemes.materialLight,
             feedback: KeyboardFeedback.none,
             panels: panels,
           ),

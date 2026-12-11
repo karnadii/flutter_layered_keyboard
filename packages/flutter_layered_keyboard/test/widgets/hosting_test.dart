@@ -205,7 +205,7 @@ void main() {
       tester,
       LayeredKeyboardHost(
         controller: controller,
-        theme: KeyboardThemes.gboardLight,
+        theme: KeyboardThemes.materialLight,
         child: const SizedBox(width: 100, height: 100),
       ),
     );
@@ -217,7 +217,7 @@ void main() {
           owner: withAlternates,
           alternates: withAlternates.alternates,
           highlightedIndex: 0,
-          theme: KeyboardThemes.gboardLight,
+          theme: KeyboardThemes.materialLight,
           offset: const Offset(100, 100),
           size: const Size(48, 48),
           scaleFactor: 1,
@@ -245,7 +245,7 @@ void main() {
       tester,
       LayeredKeyboardHost(
         controller: controller,
-        theme: KeyboardThemes.gboardLight,
+        theme: KeyboardThemes.materialLight,
         feedback: KeyboardFeedback.none,
         child: SizedBox(
           height: 56,

@@ -60,7 +60,7 @@ void main() {
   });
 
   group('a key that takes the place of another', () {
-    const theme = KeyboardThemes.gboardLight;
+    const theme = KeyboardThemes.materialLight;
     final keymap = KeyboardKeymap(
       name: 'swap',
       defaultLayerName: 'actions',

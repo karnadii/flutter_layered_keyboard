@@ -83,7 +83,7 @@ void main() {
             controller: keyboard,
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
-              theme: KeyboardThemes.gboardDark,
+              theme: KeyboardThemes.materialDark,
               panels: EmojiPanel.panels(controller: emoji),
             ),
             child: Scaffold(
@@ -510,7 +510,7 @@ void main() {
           await tester.pump();
           expect(
             surfaceOf(tester, smiley),
-            KeyboardThemes.gboardDark.keyPressedColor,
+            KeyboardThemes.materialDark.keyPressedColor,
           );
           await tester.pumpAndSettle();
           expect(surfaceOf(tester, smiley), rest);

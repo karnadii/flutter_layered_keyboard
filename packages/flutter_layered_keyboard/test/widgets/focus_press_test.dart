@@ -73,7 +73,7 @@ void main() {
     controller: controller,
     enableFocusNavigation: true,
     feedback: KeyboardFeedback.none,
-    theme: KeyboardThemes.gboardLight,
+    theme: KeyboardThemes.materialLight,
   );
 
   group('select key press ownership', () {

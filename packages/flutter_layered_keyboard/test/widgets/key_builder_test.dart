@@ -191,7 +191,7 @@ void main() {
           body: Center(
             child: LayeredKeyboardScope(
               controller: controller,
-              theme: KeyboardThemes.gboardLight,
+              theme: KeyboardThemes.materialLight,
               feedback: KeyboardFeedback.none,
               showPressPopups: false,
               enableFocusNavigation: false,

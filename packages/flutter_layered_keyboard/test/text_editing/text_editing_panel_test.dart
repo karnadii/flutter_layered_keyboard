@@ -61,7 +61,7 @@ void main() {
           controller: keyboard,
           keyboardBuilder: (context, details) => LayeredKeyboard(
             controller: details.controller,
-            theme: KeyboardThemes.gboardDark,
+            theme: KeyboardThemes.materialDark,
             feedback: details.feedback,
             panels: TextEditingPanel.panels(),
           ),

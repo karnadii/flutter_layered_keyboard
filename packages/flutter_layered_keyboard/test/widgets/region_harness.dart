@@ -172,7 +172,7 @@ Future<RegionHarness> pumpRegionKeymap(
     tester,
     LayeredKeyboard(
       controller: controller,
-      theme: KeyboardThemes.gboardLight,
+      theme: KeyboardThemes.materialLight,
       feedback: feedback,
       height: height,
       enableFocusNavigation: enableFocusNavigation,

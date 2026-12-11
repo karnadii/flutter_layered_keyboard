@@ -148,7 +148,7 @@ void main() {
             for (final letter in ['u', 'n', 'm', 's', 'r']) key(letter),
           ],
         ],
-        theme: KeyboardThemes.gboardLight.copyWith(
+        theme: KeyboardThemes.materialLight.copyWith(
           hintAlignment: KeyHintAlignment.center,
         ),
       );

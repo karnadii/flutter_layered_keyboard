@@ -17,7 +17,7 @@ void main() {
         MaterialApp(
           home: LayeredKeyboard(
             controller: controller,
-            theme: KeyboardThemes.gboardLight,
+            theme: KeyboardThemes.materialLight,
             feedback: KeyboardFeedback.none,
             showPressPopups: false,
             keyBuilder: (context, definition, child) {

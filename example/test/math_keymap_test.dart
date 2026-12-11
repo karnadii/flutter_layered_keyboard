@@ -219,7 +219,7 @@ void main() {
       ),
     );
     final override = enter.definition.themeOverride!;
-    final theme = KeyboardThemes.gboardDark;
+    final theme = KeyboardThemes.materialDark;
     // Fill and pressed both come from the theme's primary pair, so the
     // chosen state stays vivid instead of the muted action tone.
     expect(override.actionKeyColor, theme.primaryKeyColor);

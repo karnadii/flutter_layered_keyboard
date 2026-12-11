@@ -32,7 +32,7 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.gboardLight.copyWith(
+              theme: KeyboardThemes.materialLight.copyWith(
                 horizontalKeySpacing: 16,
                 verticalKeySpacing: 16,
               ),
@@ -133,7 +133,7 @@ void main() {
     });
 
     testWidgets(
-      'Gboard, Material, and fromSeed themes use full rounded pill/circle popup corners',
+      'Material and fromSeed themes use full rounded pill/circle popup corners',
       (tester) async {
         const offset = Offset(200, 500);
         const size = Size(36, 52);
@@ -145,8 +145,6 @@ void main() {
         ];
 
         final themes = <String, KeyboardTheme>{
-          'gboardLight': KeyboardThemes.gboardLight,
-          'gboardDark': KeyboardThemes.gboardDark,
           'materialLight': KeyboardThemes.materialLight,
           'materialDark': KeyboardThemes.materialDark,
           'fromSeedLight': KeyboardTheme.fromSeed(
@@ -243,8 +241,8 @@ void main() {
         ];
 
         for (final theme in [
-          KeyboardThemes.gboardLight,
-          KeyboardThemes.gboardDark,
+          KeyboardThemes.materialLight,
+          KeyboardThemes.materialDark,
         ]) {
           await tester.pumpWidget(
             MaterialApp(

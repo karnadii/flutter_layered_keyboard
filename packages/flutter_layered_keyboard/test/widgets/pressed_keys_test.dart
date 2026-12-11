@@ -235,7 +235,7 @@ void main() {
             ),
             LayeredKeyboardHost(
               controller: controller,
-              theme: KeyboardThemes.gboardLight,
+              theme: KeyboardThemes.materialLight,
               feedback: KeyboardFeedback.none,
               child: const SizedBox(
                 height: 56,

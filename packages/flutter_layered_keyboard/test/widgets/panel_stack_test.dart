@@ -39,7 +39,7 @@ void main() {
       tester,
       LayeredKeyboard(
         controller: controller,
-        theme: KeyboardThemes.gboardLight,
+        theme: KeyboardThemes.materialLight,
         feedback: KeyboardFeedback.none,
         panels: panels,
         toolbar: toolbar,
@@ -196,7 +196,7 @@ void main() {
         tester,
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.gboardLight,
+          theme: KeyboardThemes.materialLight,
           feedback: KeyboardFeedback.none,
         ),
       );
@@ -235,7 +235,7 @@ void main() {
             textDirection: TextDirection.ltr,
             child: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.gboardLight,
+              theme: KeyboardThemes.materialLight,
               feedback: KeyboardFeedback.none,
               panels: {'symbols': placeholderPanel()},
             ),
@@ -278,7 +278,7 @@ void main() {
       builder: (context, child) => LayeredKeyboardInput(
         keyboardBuilder: (context, details) => LayeredKeyboard(
           controller: details.controller,
-          theme: KeyboardThemes.gboardLight,
+          theme: KeyboardThemes.materialLight,
           feedback: KeyboardFeedback.none,
           panels: panels,
         ),

@@ -12,7 +12,7 @@ void main() {
     final scale = (width / 400).clamp(0.85, 1.4);
     return keyboardBodyMetrics(
       width: width,
-      theme: KeyboardThemes.gboardLight.scaled(scale),
+      theme: KeyboardThemes.materialLight.scaled(scale),
       scaleFactor: scale,
     );
   }

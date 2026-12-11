@@ -26,7 +26,7 @@ void main() {
       );
     });
 
-    test('Android and other platforms resolve to gboard themes', () {
+    test('Android and other platforms resolve to Material themes', () {
       for (final platform in <TargetPlatform>[
         TargetPlatform.android,
         TargetPlatform.linux,
@@ -35,11 +35,11 @@ void main() {
       ]) {
         expect(
           KeyboardThemes.forPlatform(platform, Brightness.dark),
-          same(KeyboardThemes.gboardDark),
+          same(KeyboardThemes.materialDark),
         );
         expect(
           KeyboardThemes.forPlatform(platform, Brightness.light),
-          same(KeyboardThemes.gboardLight),
+          same(KeyboardThemes.materialLight),
         );
       }
     });
@@ -47,14 +47,12 @@ void main() {
 
   group('Built-in action-key feedback colors', () {
     const themes = <String, KeyboardTheme>{
-      'gboardLight': KeyboardThemes.gboardLight,
-      'gboardDark': KeyboardThemes.gboardDark,
+      'materialLight': KeyboardThemes.materialLight,
+      'materialDark': KeyboardThemes.materialDark,
       'iosLight': KeyboardThemes.iosLight,
       'iosDark': KeyboardThemes.iosDark,
       'windowsLight': KeyboardThemes.windowsLight,
       'windowsDark': KeyboardThemes.windowsDark,
-      'materialLight': KeyboardThemes.materialLight,
-      'materialDark': KeyboardThemes.materialDark,
     };
 
     for (final entry in themes.entries) {
@@ -118,6 +116,116 @@ void main() {
       );
       expect(theme.actionKeyActiveColor, isNull);
       expect(theme.effectiveActionKeyActiveColor, const Color(0xFFBBBBBB));
+    });
+  });
+  group('Material themes from colors and seeds', () {
+    const colors = KeyboardMaterialColors(
+      primary: Color(0xFF100000),
+      onPrimary: Color(0xFF110000),
+      secondaryContainer: Color(0xFF120000),
+      onSecondaryContainer: Color(0xFF130000),
+      onSurface: Color(0xFF140000),
+      onSurfaceVariant: Color(0xFF150000),
+      outline: Color(0xFF160000),
+      surfaceContainerLowest: Color(0xFF170000),
+      surfaceContainerLow: Color(0xFF180000),
+      surfaceContainer: Color(0xFF190000),
+      surfaceContainerHigh: Color(0xFF1A0000),
+      surfaceContainerHighest: Color(0xFF1B0000),
+    );
+
+    test('light roles map onto the theme', () {
+      final theme = KeyboardTheme.fromMaterialColors(
+        colors,
+        brightness: Brightness.light,
+      );
+
+      expect(theme.backgroundColor, colors.surfaceContainerLow);
+      expect(theme.keyColor, colors.surfaceContainerLowest);
+      expect(theme.keyPressedColor, colors.surfaceContainerLow);
+      expect(theme.textColor, colors.onSurface);
+      expect(theme.actionKeyColor, colors.surfaceContainerHigh);
+      expect(theme.actionKeyPressedColor, colors.surfaceContainerHighest);
+      expect(theme.actionKeyActiveColor, colors.secondaryContainer);
+      expect(theme.actionKeyTextColor, colors.onSurfaceVariant);
+      expect(theme.actionKeyActiveTextColor, colors.onSecondaryContainer);
+      expect(theme.primaryKeyColor, colors.primary);
+      expect(theme.primaryKeyTextColor, colors.onPrimary);
+      expect(theme.iconColor, colors.onSurface);
+      expect(theme.actionIconColor, colors.onSurfaceVariant);
+      expect(theme.hoverColor, colors.surfaceContainer);
+      expect(
+        theme.effectivePopup.backgroundColor,
+        colors.surfaceContainerLowest,
+      );
+      expect(theme.effectivePopup.highlightColor, colors.primary);
+      expect(theme.focus?.border?.color, colors.outline);
+      // The pressed primary has no role of its own: it is the primary
+      // darkened a little.
+      expect(
+        theme.primaryKeyPressedColor!.computeLuminance(),
+        lessThan(colors.primary.computeLuminance()),
+      );
+    });
+
+    test('dark roles step the other way', () {
+      final theme = KeyboardTheme.fromMaterialColors(
+        colors,
+        brightness: Brightness.dark,
+      );
+
+      expect(theme.backgroundColor, colors.surfaceContainerLowest);
+      expect(theme.keyColor, colors.surfaceContainerLow);
+      expect(theme.keyPressedColor, colors.surfaceContainer);
+      expect(
+        theme.effectivePopup.backgroundColor,
+        colors.surfaceContainerHighest,
+      );
+    });
+
+    test('derived themes keep the Material presets shape', () {
+      for (final (preset, brightness) in <(KeyboardTheme, Brightness)>[
+        (KeyboardThemes.materialLight, Brightness.light),
+        (KeyboardThemes.materialDark, Brightness.dark),
+      ]) {
+        final theme = KeyboardTheme.fromMaterialColors(
+          colors,
+          brightness: brightness,
+        );
+        expect(theme.keyBorderRadius, preset.keyBorderRadius);
+        expect(theme.primaryKeyBorderRadius, preset.primaryKeyBorderRadius);
+        expect(theme.layerKeyBorderRadius, preset.layerKeyBorderRadius);
+        expect(theme.keySpacing, preset.keySpacing);
+        expect(theme.horizontalKeySpacing, preset.horizontalKeySpacing);
+        expect(theme.verticalKeySpacing, preset.verticalKeySpacing);
+        expect(theme.keyPadding, preset.keyPadding);
+        expect(theme.keyHeight, preset.keyHeight);
+        expect(theme.keyElevation, preset.keyElevation);
+        expect(theme.keyShadowStyle, preset.keyShadowStyle);
+        expect(KeyboardThemes.material(colors, brightness: brightness), theme);
+      }
+    });
+
+    test('different seeds give different Material themes', () {
+      final purple = KeyboardThemes.materialFromSeed(const Color(0xFF6750A4));
+      final teal = KeyboardThemes.materialFromSeed(const Color(0xFF00695C));
+
+      expect(purple.primaryKeyColor, isNot(teal.primaryKeyColor));
+      expect(
+        purple,
+        KeyboardTheme.fromSeed(seedColor: const Color(0xFF6750A4)),
+      );
+      expect(
+        purple.verticalKeySpacing,
+        KeyboardThemes.materialLight.verticalKeySpacing,
+      );
+      expect(
+        KeyboardThemes.materialFromSeed(
+          const Color(0xFF6750A4),
+          brightness: Brightness.dark,
+        ).backgroundColor,
+        isNot(purple.backgroundColor),
+      );
     });
   });
 }

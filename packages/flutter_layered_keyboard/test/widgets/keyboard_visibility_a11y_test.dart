@@ -31,7 +31,7 @@ void main() {
         home: Scaffold(
           body: LayeredKeyboard(
             controller: controller,
-            theme: KeyboardThemes.gboardLight,
+            theme: KeyboardThemes.materialLight,
             isVisible: isVisible,
             enableFocusNavigation: enableFocusNavigation,
             showPressPopups: false,

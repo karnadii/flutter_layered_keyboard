@@ -370,7 +370,7 @@ class _TypingTabState extends State<_TypingTab> {
     _setPointingStick(_stickPlacement, _stickSize);
   }
 
-  String _themeKey = 'Gboard Auto';
+  String _themeKey = 'Material Auto';
   Color _seedColor = const Color(0xFF00695C);
   TextInputAction _textInputAction = TextInputAction.newline;
   TextCapitalization _capitalization = TextCapitalization.sentences;
@@ -461,14 +461,12 @@ class _TypingTabState extends State<_TypingTab> {
     super.dispose();
   }
 
-  KeyboardTheme? _resolveTheme(Brightness brightness) {
+  KeyboardTheme? _resolveTheme(Brightness brightness, ColorScheme scheme) {
     return switch (_themeKey) {
-      'Gboard Auto' =>
+      'Material Auto' =>
         brightness == Brightness.dark
-            ? KeyboardThemes.gboardDark
-            : KeyboardThemes.gboardLight,
-      'Gboard Light' => KeyboardThemes.gboardLight,
-      'Gboard Dark' => KeyboardThemes.gboardDark,
+            ? KeyboardThemes.materialDark
+            : KeyboardThemes.materialLight,
       'iOS Light' => KeyboardThemes.iosLight,
       'iOS Dark' => KeyboardThemes.iosDark,
       'Material Light' => KeyboardThemes.materialLight,
@@ -477,6 +475,23 @@ class _TypingTabState extends State<_TypingTab> {
       'Windows Dark' => KeyboardThemes.windowsDark,
       'Dynamic Seed' => KeyboardTheme.fromSeed(
         seedColor: _seedColor,
+        brightness: brightness,
+      ),
+      'App Colors' => KeyboardThemes.material(
+        KeyboardMaterialColors(
+          primary: scheme.primary,
+          onPrimary: scheme.onPrimary,
+          secondaryContainer: scheme.secondaryContainer,
+          onSecondaryContainer: scheme.onSecondaryContainer,
+          onSurface: scheme.onSurface,
+          onSurfaceVariant: scheme.onSurfaceVariant,
+          outline: scheme.outline,
+          surfaceContainerLowest: scheme.surfaceContainerLowest,
+          surfaceContainerLow: scheme.surfaceContainerLow,
+          surfaceContainer: scheme.surfaceContainer,
+          surfaceContainerHigh: scheme.surfaceContainerHigh,
+          surfaceContainerHighest: scheme.surfaceContainerHighest,
+        ),
         brightness: brightness,
       ),
       _ => null,
@@ -548,7 +563,10 @@ class _TypingTabState extends State<_TypingTab> {
   @override
   Widget build(BuildContext context) {
     final brightness = Theme.of(context).brightness;
-    final resolvedTheme = _resolveTheme(brightness);
+    final resolvedTheme = _resolveTheme(
+      brightness,
+      Theme.of(context).colorScheme,
+    );
 
     return Column(
       children: [
@@ -833,8 +851,9 @@ class _TypingTabState extends State<_TypingTab> {
                   runSpacing: 6,
                   children: [
                     for (final name in const [
-                      'Gboard Auto',
+                      'Material Auto',
                       'Dynamic Seed',
+                      'App Colors',
                       'iOS Light',
                       'iOS Dark',
                       'Material Light',

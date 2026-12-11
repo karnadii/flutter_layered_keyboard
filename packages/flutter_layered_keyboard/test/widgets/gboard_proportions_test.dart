@@ -11,8 +11,8 @@ void main() {
   const gboardHomeRow = [66, 173, 279, 385, 492, 599, 706, 813, 920];
 
   final themes = {
-    'Gboard light': KeyboardThemes.gboardLight,
-    'Gboard dark': KeyboardThemes.gboardDark,
+    'Gboard light': KeyboardThemes.materialLight,
+    'Gboard dark': KeyboardThemes.materialDark,
     'Material light': KeyboardThemes.materialLight,
     'Material dark': KeyboardThemes.materialDark,
   };

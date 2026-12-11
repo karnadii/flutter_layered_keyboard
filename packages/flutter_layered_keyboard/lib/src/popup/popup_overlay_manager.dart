@@ -684,7 +684,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 /// ```dart
 /// LayeredKeyboardHost(
 ///   controller: controller,
-///   theme: KeyboardThemes.gboardLight,
+///   theme: KeyboardThemes.materialLight,
 ///   child: SizedBox(
 ///     height: 52,
 ///     child: Row(

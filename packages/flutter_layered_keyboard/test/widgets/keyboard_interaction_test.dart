@@ -36,7 +36,7 @@ void main() {
         home: Scaffold(
           body: LayeredKeyboard(
             controller: controller,
-            theme: theme ?? KeyboardThemes.gboardLight,
+            theme: theme ?? KeyboardThemes.materialLight,
             enableFocusNavigation: enableFocusNavigation,
             showPressPopups: showPressPopups,
             feedback: enableHapticFeedback
@@ -738,7 +738,7 @@ void main() {
               child: KeyGestureHandler(
                 definition: definition,
                 controller: controller,
-                theme: theme ?? KeyboardThemes.gboardLight,
+                theme: theme ?? KeyboardThemes.materialLight,
                 scaleFactor: 1.0,
                 isPressedOverride: isPressedOverride,
                 builder:
@@ -1320,7 +1320,7 @@ void main() {
             body: Center(
               child: LayeredKeyboardScope(
                 controller: c,
-                theme: KeyboardThemes.gboardLight,
+                theme: KeyboardThemes.materialLight,
                 feedback: KeyboardFeedback.none,
                 showPressPopups: false,
                 enableFocusNavigation: false,
@@ -1332,7 +1332,7 @@ void main() {
                 child: KeyGestureHandler(
                   definition: const KeyBinding(action: KeyboardAction.space()),
                   controller: c,
-                  theme: KeyboardThemes.gboardLight,
+                  theme: KeyboardThemes.materialLight,
                   scaleFactor: 1.0,
                   builder:
                       (
@@ -1379,7 +1379,7 @@ void main() {
                     action: KeyboardAction.layerMomentary('symbols'),
                   ),
                   controller: c,
-                  theme: KeyboardThemes.gboardLight,
+                  theme: KeyboardThemes.materialLight,
                   scaleFactor: 1.0,
                   builder:
                       (

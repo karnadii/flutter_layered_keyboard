@@ -238,7 +238,7 @@ void main() {
                   ],
                 ),
                 controller: controller,
-                theme: KeyboardThemes.gboardLight,
+                theme: KeyboardThemes.materialLight,
                 scaleFactor: 1.0,
                 builder: (_, _, _, _, _, _, slideProgress) => Container(
                   key: const Key('geometry-key'),

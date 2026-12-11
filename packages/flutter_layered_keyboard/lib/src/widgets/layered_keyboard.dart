@@ -50,7 +50,7 @@ export 'keyboard_body.dart' show KeyBuilder;
 /// ```dart
 /// LayeredKeyboard(
 ///   controller: controller,
-///   theme: KeyboardThemes.gboardLight,
+///   theme: KeyboardThemes.materialLight,
 ///   spacebarLabel: 'English',
 /// )
 /// ```

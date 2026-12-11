@@ -383,23 +383,24 @@ void main() {
   });
 
   group('KeyboardThemes with sub-themes', () {
-    test('materialLight has focus sub-theme', () {
-      final theme = KeyboardThemes.materialLight;
-      expect(theme.focus, isNotNull);
-      expect(theme.focus?.scale, 1.05);
+    test('material presets have no focus sub-theme (uses flat fields)', () {
+      for (final theme in <KeyboardTheme>[
+        KeyboardThemes.materialLight,
+        KeyboardThemes.materialDark,
+      ]) {
+        expect(theme.focus, isNull);
+        // effectiveFocus should still work
+        expect(theme.effectiveFocus.scale, 1.0);
+      }
     });
 
-    test('materialDark has focus sub-theme', () {
-      final theme = KeyboardThemes.materialDark;
-      expect(theme.focus, isNotNull);
-      expect(theme.focus?.scale, 1.05);
-    });
-
-    test('gboardLight has no focus sub-theme (uses flat fields)', () {
-      const theme = KeyboardThemes.gboardLight;
-      expect(theme.focus, isNull);
-      // effectiveFocus should still work
-      expect(theme.effectiveFocus.scale, 1.0);
+    test('derived Material themes carry a focus sub-theme', () {
+      final fromSeed = KeyboardTheme.fromSeed(
+        seedColor: const Color(0xFF6750A4),
+        brightness: Brightness.dark,
+      );
+      expect(fromSeed.focus, isNotNull);
+      expect(fromSeed.focus?.scale, 1.05);
     });
   });
   group('LayeredKeyboard lifecycle', () {
@@ -514,7 +515,7 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.gboardLight,
+              theme: KeyboardThemes.materialLight,
               // Width 400 with the default baseWidth 400 gives a scale factor
               // of 1.0, so intrinsic row height is exactly keyHeight (52).
               width: 400,
@@ -565,14 +566,14 @@ void main() {
       final rowSize = tester.getSize(find.byType(LayeredKeyboardKey).first);
       expect(
         rowSize.height,
-        closeTo(KeyboardThemes.gboardLight.keyHeight, 1.0),
+        closeTo(KeyboardThemes.materialLight.keyHeight, 1.0),
       );
       final bodyHeight = tester
           .getSize(find.byKey(const ValueKey('layered-keyboard-body')))
           .height;
       expect(
         bodyHeight,
-        closeTo(4 * KeyboardThemes.gboardLight.keyHeight, 2.0),
+        closeTo(4 * KeyboardThemes.materialLight.keyHeight, 2.0),
       );
     });
 

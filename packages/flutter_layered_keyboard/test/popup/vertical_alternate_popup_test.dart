@@ -145,7 +145,7 @@ void main() {
                 AlternatePopup(
                   alternates: alternates,
                   highlightedIndex: 0,
-                  theme: KeyboardThemes.gboardLight,
+                  theme: KeyboardThemes.materialLight,
                   keyGlobalOffset: keyOffset,
                   keySize: keySize,
                   orientation: AlternatePopupOrientation.vertical,
@@ -177,7 +177,7 @@ void main() {
                 AlternatePopup(
                   alternates: alternates,
                   highlightedIndex: 0,
-                  theme: KeyboardThemes.gboardLight,
+                  theme: KeyboardThemes.materialLight,
                   keyGlobalOffset: keyOffset,
                   keySize: keySize,
                   orientation: AlternatePopupOrientation.vertical,
@@ -211,7 +211,7 @@ void main() {
                   AlternatePopup(
                     alternates: alternates,
                     highlightedIndex: 0,
-                    theme: KeyboardThemes.gboardLight,
+                    theme: KeyboardThemes.materialLight,
                     keyGlobalOffset: keyOffset,
                     keySize: keySize,
                     orientation: AlternatePopupOrientation.vertical,

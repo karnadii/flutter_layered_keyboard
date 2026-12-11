@@ -386,7 +386,7 @@ void main() {
         tester,
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.gboardLight,
+          theme: KeyboardThemes.materialLight,
           feedback: KeyboardFeedback.none,
         ),
       );
