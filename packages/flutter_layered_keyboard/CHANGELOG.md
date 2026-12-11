@@ -81,6 +81,11 @@ repository.
   families. The built-in panels' and toolbar's chrome icons resolve
   through it too, and popup, suggestion and bar text inherit the
   key font family when their own styles set none.
+- Press previews are per pressed key: two fingers down at once
+  preview both keys (up to four at a time, oldest first to go), as
+  in AOSP's preview pool and WMKeyboard's bubbles, instead of the
+  newest press stealing the one bubble. The alternates popup stays
+  single-owner, since sliding to choose targets one key.
 - Breaking: `CalculatorKeymap`, `NavigationKeymap`,
   `ProgrammerKeymap` and `KeypadTextKeymap` are removed. They were
   special-purpose layouts the resolver never chose — calculator and

@@ -1,3 +1,5 @@
+import 'dart:collection';
+
 import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
@@ -288,8 +290,23 @@ class PopupOverlayManager extends StatefulWidget {
 /// State for [PopupOverlayManager]. See [PopupOverlayController].
 class PopupOverlayManagerState extends State<PopupOverlayManager> {
   OverlayEntry? _entry;
-  PopupOverlayData? _pressData;
-  KeyBinding? _pressOwner;
+
+  /// Most press previews shown at once, as WMKeyboard's bubble pool
+  /// holds: a hand spread on the glass should not paper the keyboard
+  /// in bubbles. The oldest press gives up its preview first.
+  static const int _maxPressPopups = 4;
+
+  // Press previews are per pressed key, as in AOSP's preview pool
+  // and WMKeyboard's bubble pool: two thumbs down at once preview
+  // both keys, and each hides on its own release. The alternates
+  // popup below stays single-owner — sliding to choose an
+  // alternate targets one key at a time. Keyed by identity, so two
+  // keys with equal bindings never share a preview.
+  final Map<KeyBinding, PopupOverlayData> _pressByOwner =
+      LinkedHashMap<KeyBinding, PopupOverlayData>(
+        equals: identical,
+        hashCode: identityHashCode,
+      );
   PopupOverlayData? _alternateData;
   KeyBinding? _alternateOwner;
   bool _isDimActive = false;
@@ -304,7 +321,9 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
     super.dispose();
   }
 
-  /// Shows a press popup owned by [owner], replacing any previous press.
+  /// Shows a press popup owned by [owner], beside any other press
+  /// popups still up. Past [_maxPressPopups] the oldest press gives
+  /// up its preview.
   void showPressPopup({
     required KeyBinding owner,
     required String label,
@@ -318,7 +337,11 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
     bool isAlternate = false,
   }) {
     if (!mounted) return;
-    _pressData = PopupOverlayData.press(
+    if (!_pressByOwner.containsKey(owner) &&
+        _pressByOwner.length >= _maxPressPopups) {
+      _pressByOwner.remove(_pressByOwner.keys.first);
+    }
+    _pressByOwner[owner] = PopupOverlayData.press(
       label: label,
       theme: theme,
       offset: offset,
@@ -329,15 +352,12 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       isUpperCase: isUpperCase,
       isAlternate: isAlternate,
     );
-    _pressOwner = owner;
     _syncEntry();
   }
 
-  /// Hides the press popup only if [owner] currently owns it.
+  /// Hides [owner]'s press popup, leaving any others up.
   void hidePressPopup({required KeyBinding owner}) {
-    if (!identical(_pressOwner, owner)) return;
-    _pressData = null;
-    _pressOwner = null;
+    if (_pressByOwner.remove(owner) == null) return;
     _syncEntry();
   }
 
@@ -400,8 +420,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
   /// Dismisses every popup and releases dim against [dimController].
   void dismissAll({LayeredKeyboardController? dimController}) {
     if (!mounted) return;
-    _pressData = null;
-    _pressOwner = null;
+    _pressByOwner.clear();
     _alternateData = null;
     _alternateOwner = null;
     final releaseDim = _isDimActive;
@@ -422,8 +441,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
     if (oldWidget.controller == widget.controller) return;
     final releaseDim = _isDimActive;
     _isDimActive = false;
-    _pressData = null;
-    _pressOwner = null;
+    _pressByOwner.clear();
     _alternateData = null;
     _alternateOwner = null;
     _removeEntry();
@@ -457,7 +475,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 
   void _syncEntry() {
     if (!mounted) return;
-    final hasContent = _alternateData != null || _pressData != null;
+    final hasContent = _alternateData != null || _pressByOwner.isNotEmpty;
     if (!hasContent) {
       _removeEntry();
       return;
@@ -552,45 +570,61 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         ),
       );
     }
-    final press = _pressData;
-    if (press != null) {
-      final builder = press.builder;
-      if (builder != null) {
-        // A preview never takes touches from the keys it covers. The stack
-        // lets the builder return a Positioned.
-        return IgnorePointer(
-          child: Stack(
-            fit: StackFit.passthrough,
-            children: [
-              KeyedSubtree(
-                key: LayeredKeyboardWidgetKeys.pressPopup,
-                child: builder(
-                  context,
-                  PressPopupDetails(
-                    label: press.label,
-                    theme: press.theme,
-                    keyRect: press.offset & press.size,
-                    scaleFactor: press.scaleFactor,
-                    isUpperCase: press.isUpperCase,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }
-      return KeyPopup(
-        label: press.label,
-        theme: press.theme,
-        keyGlobalOffset: press.offset,
-        keySize: press.size,
-        scaleFactor: press.scaleFactor,
-        labelBuilder: press.labelBuilder,
-        isAlternate: press.isAlternate,
-        isUpperCase: press.isUpperCase,
+    if (_pressByOwner.isNotEmpty) {
+      // A preview never takes touches from the keys it covers. The
+      // stack lets a builder return a Positioned, and holds one
+      // preview per pressed key.
+      return IgnorePointer(
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            for (final entry in _pressByOwner.entries)
+              _buildPressPopup(context, entry.key, entry.value),
+          ],
+        ),
       );
     }
     return const SizedBox.shrink();
+  }
+
+  /// One press preview: the host's builder when there is one, else
+  /// the standard bubble. Keyed by its pressed key so previews keep
+  /// their identity as others come and go; a lone preview keeps the
+  /// shared press-popup key existing lookups use.
+  Widget _buildPressPopup(
+    BuildContext context,
+    KeyBinding owner,
+    PopupOverlayData press,
+  ) {
+    final builder = press.builder;
+    if (builder != null) {
+      return KeyedSubtree(
+        key: _pressByOwner.length == 1
+            ? LayeredKeyboardWidgetKeys.pressPopup
+            : ObjectKey(owner),
+        child: builder(
+          context,
+          PressPopupDetails(
+            label: press.label,
+            theme: press.theme,
+            keyRect: press.offset & press.size,
+            scaleFactor: press.scaleFactor,
+            isUpperCase: press.isUpperCase,
+          ),
+        ),
+      );
+    }
+    return KeyPopup(
+      key: ObjectKey(owner),
+      label: press.label,
+      theme: press.theme,
+      keyGlobalOffset: press.offset,
+      keySize: press.size,
+      scaleFactor: press.scaleFactor,
+      labelBuilder: press.labelBuilder,
+      isAlternate: press.isAlternate,
+      isUpperCase: press.isUpperCase,
+    );
   }
 
   /// The pressed key drawn again above any dimming, so the popup stays tied to

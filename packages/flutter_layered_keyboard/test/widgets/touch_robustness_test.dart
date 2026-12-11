@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/popup/key_popup.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -115,6 +116,33 @@ void main() {
         if (event.type == LayeredKeyboardEventType.keyTap) event.key.label,
     ];
     expect(tapped, containsAll(<String>['q', 'a']));
+  });
+
+  testWidgets('two held keys preview at the same time', (tester) async {
+    await pumpRows(tester, const [
+      [_q],
+      [_a],
+    ]);
+    final first = await tester.startGesture(tester.getCenter(find.text('a')));
+    await tester.pumpAndSettle();
+    expect(find.byType(KeyPopup), findsOneWidget);
+
+    final second = await tester.startGesture(
+      tester.getCenter(find.text('q').first),
+    );
+    await tester.pump(const Duration(milliseconds: 20));
+
+    // Both previews are up at once, one per held key.
+    expect(find.byType(KeyPopup), findsNWidgets(2));
+    expect(find.byKey(LayeredKeyboardWidgetKeys.pressPopup), findsNWidgets(2));
+
+    await second.up();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.byType(KeyPopup), findsOneWidget);
+
+    await first.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(KeyPopup), findsNothing);
   });
 
   testWidgets('a right-to-left host keeps keys in keymap order', (
