@@ -514,6 +514,7 @@ class _TouchpadExampleState extends State<TouchpadExample> {
                 Text('Events', style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 8),
                 Container(
+                  width: double.infinity,
                   height: 132,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(

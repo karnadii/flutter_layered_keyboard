@@ -265,6 +265,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
                   ),
                 Text('Actions', style: Theme.of(context).textTheme.titleSmall),
                 Container(
+                  width: double.infinity,
                   height: 132,
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(

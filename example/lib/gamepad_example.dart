@@ -267,6 +267,7 @@ class _GamepadExampleState extends State<GamepadExample> {
                           const SizedBox(height: 8),
                           Container(
                             key: const Key('gamepad-events'),
+                            width: double.infinity,
                             height: 96,
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
