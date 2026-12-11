@@ -12,17 +12,14 @@ void main() {
     expect(keymap.layers.keys, [MathLayerIds.numbers, MathLayerIds.abc]);
   });
 
-  test('the toolbar tabs switch layers, so only home keeps an ABC key', () {
-    final keymap = MathKeymap.defaultKeymap;
-    KeyBinding abcKey(KeyboardLayer layer) =>
-        layer.bindings.values.firstWhere((b) => b.action is LayerToAction);
-    final home = keymap.layers[MathLayerIds.numbers]!;
-    expect((abcKey(home).action as LayerToAction).layerName, MathLayerIds.abc);
-    final abc = keymap.layers[MathLayerIds.abc]!;
-    expect(
-      abc.bindings.values.where((b) => b.action is LayerToAction),
-      isEmpty,
-    );
+  test('the toolbar tabs switch layers, so no layer keys remain', () {
+    for (final layer in MathKeymap.defaultKeymap.layers.values) {
+      expect(
+        layer.bindings.values.where((b) => b.action is LayerToAction),
+        isEmpty,
+        reason: layer.name,
+      );
+    }
   });
 
   test('Greek letters are alternates on their Latin keys', () {
@@ -236,16 +233,12 @@ void main() {
     await tester.pumpAndSettle();
     final homeHeight = tester.getSize(find.byType(LayeredKeyboard)).height;
 
-    final controller = tester
-        .widget<LayeredKeyboard>(find.byType(LayeredKeyboard))
-        .controller;
-    final abcKey = controller
-        .keymap
-        .layers[MathLayerIds.numbers]!
-        .bindings
-        .values
-        .firstWhere((b) => b.action is LayerToAction);
-    controller.tapKey(abcKey);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(LayeredKeyboard),
+        matching: find.text('ABC'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     expect(tester.getSize(find.byType(LayeredKeyboard)).height, homeHeight);

@@ -413,13 +413,9 @@ class MathKeymap {
         _backspace,
       ],
       [
-        _toFunctionsPanel,
-        KeyBinding(
-          action: KeyboardAction.layerTo(MathLayerIds.abc),
-          label: 'ABC',
-          role: KeyRole.layer,
-          semanticLabel: 'Letters',
-        ),
+        // Two units wide where the letters key was: the toolbar tabs
+        // switch layers now, so the functions panel gets the room.
+        const RowSpan(_toFunctionsPanel, 2),
         KeyBinding(
           action: KeyboardAction.character('e'),
           label: 'e',
@@ -445,8 +441,8 @@ class MathKeymap {
         between: [
           KeyId('auto:2:3'),
           KeyId('auto:2:5'),
-          KeyId('auto:3:3'),
-          KeyId('auto:3:5'),
+          KeyId('auto:3:2'),
+          KeyId('auto:3:4'),
         ],
         size: 0.65,
       ),
