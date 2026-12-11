@@ -237,9 +237,9 @@ List<(String, List<_Entry>)> _sections(List<String> history) => [
 /// `KeyboardPanelContext.redirectTextTo`; picking an entry dispatches
 /// its action through the controller (so the host places the cursor
 /// inside the template, as a key press would). The panel stays open
-/// for the next pick; only its back button closes it. Category tabs
-/// under the header switch the section shown, as the emoji picker's
-/// strip does, and searching hides them to show every match.
+/// for the next pick; only its back button closes it. Category tabs in
+/// the header, beside the back button, switch the section shown, as
+/// the emoji picker's strip does; searching shows every match.
 class MathFunctionsPanel extends StatefulWidget {
   /// Creates the functions panel for [panelContext].
   const MathFunctionsPanel({
@@ -397,57 +397,64 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
           );
           return Column(
             children: [
-              KeyboardPanelHeader(
-                backSemanticLabel: 'Back to keyboard',
-                title: 'Functions',
-                onBack: panel.close,
-                children: [
-                  KeyboardBarButton(
-                    key: const ValueKey('math-functions-target-toggle'),
-                    semanticLabel: _typingInPanel
-                        ? 'Typing in search. Activate to type in the text field'
-                        : 'Typing in the text field. Activate to type in search',
-                    label: _typingInPanel ? 'Panel' : 'Field',
-                    selected: _typingInPanel,
-                    onPressed: () => _setTypingInPanel(!_typingInPanel),
-                  ),
-                ],
-              ),
-              if (value.text.isEmpty)
-                SizedBox(
-                  height: 40 * scale,
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    padding: EdgeInsets.symmetric(horizontal: 8 * scale),
-                    child: Row(
-                      children: [
-                        for (
-                          var i = 0;
-                          i < _sections(widget.history).length;
-                          i++
-                        )
-                          Padding(
-                            padding: EdgeInsets.only(right: 6 * scale),
-                            child: KeyboardBarButton(
-                              key: ValueKey('math-functions-tab-$i'),
-                              semanticLabel: _sections(widget.history)[i].$1,
-                              label: _sections(
-                                widget.history,
-                              )[i].$1.split(' ').first.replaceAll(',', ''),
-                              selected:
-                                  i ==
-                                  _selectedSection.clamp(
-                                    0,
-                                    _sections(widget.history).length - 1,
+              // The category tabs sit in the panel's own toolbar,
+              // beside the back button, where the title and aim
+              // toggle were: one bar, no title. Tapping a tab clears
+              // any search and shows that section.
+              SizedBox(
+                height: 44 * scale,
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8 * scale),
+                  child: Row(
+                    children: [
+                      KeyboardBarButton(
+                        icon: KeyboardIcons.arrowBack,
+                        semanticLabel: 'Back to keyboard',
+                        isProminent: true,
+                        onPressed: panel.close,
+                      ),
+                      SizedBox(width: 8 * scale),
+                      Expanded(
+                        child: SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              for (
+                                var i = 0;
+                                i < _sections(widget.history).length;
+                                i++
+                              )
+                                Padding(
+                                  padding: EdgeInsets.only(right: 6 * scale),
+                                  child: KeyboardBarButton(
+                                    key: ValueKey('math-functions-tab-$i'),
+                                    semanticLabel: _sections(
+                                      widget.history,
+                                    )[i].$1,
+                                    label: _sections(widget.history)[i].$1
+                                        .split(' ')
+                                        .first
+                                        .replaceAll(',', ''),
+                                    selected:
+                                        i ==
+                                        _selectedSection.clamp(
+                                          0,
+                                          _sections(widget.history).length - 1,
+                                        ),
+                                    onPressed: () {
+                                      _search.clear();
+                                      setState(() => _selectedSection = i);
+                                    },
                                   ),
-                              onPressed: () =>
-                                  setState(() => _selectedSection = i),
-                            ),
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
+              ),
               Expanded(
                 child: sections.isEmpty
                     ? Center(

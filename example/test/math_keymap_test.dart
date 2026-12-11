@@ -140,7 +140,6 @@ void main() {
       find.descendant(of: keyboard, matching: find.text('\u0192x')),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Functions'), findsOneWidget);
     expect(find.byKey(const ValueKey('math-functions-list')), findsOneWidget);
 
     // Category tabs show one section at a time, Frequent first: csc
@@ -174,7 +173,7 @@ void main() {
 
     // The pick inserted csc() at the end, cursor inside its
     // parentheses, and the panel stayed open for the next pick.
-    expect(find.text('Functions'), findsOneWidget);
+    expect(find.byKey(const ValueKey('math-functions-list')), findsOneWidget);
     final field = tester.widget<TextField>(find.byType(TextField));
     expect(field.controller!.text, endsWith('csc()'));
     expect(
@@ -185,7 +184,7 @@ void main() {
     // Only the panel's own back button closes it.
     await tester.tap(find.bySemanticsLabel('Back to keyboard'));
     await tester.pumpAndSettle();
-    expect(find.text('Functions'), findsNothing);
+    expect(find.byKey(const ValueKey('math-functions-list')), findsNothing);
   });
 
   testWidgets('Enter is accent-filled from the keyboard theme', (tester) async {

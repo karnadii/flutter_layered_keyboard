@@ -28,7 +28,7 @@ void main() {
     await tester.tap(find.descendant(of: keyboard, matching: find.text('ƒx')));
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-    expect(find.text('Functions'), findsOneWidget);
+    expect(find.byKey(const ValueKey('math-functions-list')), findsOneWidget);
     expect(find.text('csc'), findsNothing);
     // The panel header replaces the toolbar: no second bar above it.
     expect(
@@ -43,7 +43,7 @@ void main() {
     // Back to the keyboard; letters type into the field again.
     await tester.tap(find.bySemanticsLabel('Back to keyboard'));
     await tester.pumpAndSettle();
-    expect(find.text('Functions'), findsNothing);
+    expect(find.byKey(const ValueKey('math-functions-list')), findsNothing);
     expect(find.text('θ'), findsOneWidget);
 
     // The ABC toolbar tab switches to letters; the a key carries its
