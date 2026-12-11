@@ -90,29 +90,73 @@ class RadialMenuPopup extends StatelessWidget {
               ),
             ),
           ),
+          // The highlighted item is built last so it paints in front:
+          // on a crowded arc its neighbours would otherwise cover it,
+          // exactly where the finger is dragging.
           for (var i = 0; i < items.length; i++)
-            _buildItem(
-              i,
+            if (i != highlightedIndex)
+              _item(
+                i,
+                t,
+                centre,
+                background,
+                highlight,
+                idleText,
+                highlightText,
+                scaleFactor,
+                labelStyle,
+                textScaler,
+                reducedMotion,
+              ),
+          if (highlightedIndex >= 0 && highlightedIndex < items.length)
+            _item(
+              highlightedIndex,
               t,
               centre,
-              _RadialMenuCell(
-                key: LayeredKeyboardWidgetKeys.radialMenuItem(i),
-                item: items[i],
-                isHighlighted: i == highlightedIndex,
-                background: background,
-                highlight: highlight,
-                idleText: idleText,
-                highlightText: highlightText,
-                scaleFactor: scaleFactor,
-                labelStyle: labelStyle,
-                textScaler: textScaler,
-                reducedMotion: reducedMotion,
-              ),
+              background,
+              highlight,
+              idleText,
+              highlightText,
+              scaleFactor,
+              labelStyle,
+              textScaler,
+              reducedMotion,
             ),
         ],
       ),
     );
   }
+
+  Widget _item(
+    int index,
+    double t,
+    Offset centre,
+    Color background,
+    Color highlight,
+    Color idleText,
+    Color highlightText,
+    double scaleFactor,
+    TextStyle labelStyle,
+    TextScaler textScaler,
+    bool reducedMotion,
+  ) => _buildItem(
+    index,
+    t,
+    centre,
+    _RadialMenuCell(
+      key: LayeredKeyboardWidgetKeys.radialMenuItem(index),
+      item: items[index],
+      isHighlighted: index == highlightedIndex,
+      background: background,
+      highlight: highlight,
+      idleText: idleText,
+      highlightText: highlightText,
+      scaleFactor: scaleFactor,
+      labelStyle: labelStyle,
+      textScaler: textScaler,
+      reducedMotion: reducedMotion,
+    ),
+  );
 
   /// Places [cell] on its way from the finger to its spot on the arc.
   ///
