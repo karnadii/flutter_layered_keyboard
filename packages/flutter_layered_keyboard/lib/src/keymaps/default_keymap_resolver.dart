@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import '../models/keyboard_keymap.dart';
+import '../models/keyboard_language.dart';
 import 'date_time_keymap.dart';
 import 'digit_pad_keymap.dart';
 import 'email_keymap.dart';
@@ -29,7 +30,17 @@ class DefaultKeymapResolver {
     this.signed,
     this.phone,
     this.dateTime,
+    this.language,
   });
+
+  /// The language ordinary text fields are typed in, when the host
+  /// offers more than one.
+  ///
+  /// Its letters keymap ([KeyboardLanguage.textKeymap]) is used for
+  /// ordinary text fields when [text] is not set. Email, URL,
+  /// password and numeric fields keep their own layouts either way:
+  /// addresses and passwords are typed in Latin on every keyboard.
+  final KeyboardLanguage? language;
 
   /// Ordinary text, names, addresses and multiline fields.
   final KeyboardKeymap? text;
@@ -63,7 +74,8 @@ class DefaultKeymapResolver {
   /// Dates and times.
   final KeyboardKeymap? dateTime;
 
-  KeyboardKeymap get _text => text ?? UsEnKeymap.defaultKeymap;
+  KeyboardKeymap get _text =>
+      text ?? language?.textKeymap ?? UsEnKeymap.defaultKeymap;
   KeyboardKeymap get _email => email ?? EmailKeymap.defaultKeymap;
   KeyboardKeymap get _url => url ?? UrlKeymap.defaultKeymap;
   KeyboardKeymap get _password => password ?? PasswordKeymap.defaultKeymap;

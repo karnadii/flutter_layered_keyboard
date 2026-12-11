@@ -1,0 +1,30 @@
+import '../models/keyboard_keymap.dart';
+import 'letter_keymap_builder.dart';
+
+/// The Arabic letters keymap: Arabic letters in their keyboard order,
+/// read right to left, with hamza forms on long press.
+///
+/// The rows are in visual order (the layout tree itself stays
+/// left-to-right, as everywhere in this package). The bottom action
+/// row and the symbols layers are the US English keymap's own, and
+/// digits on the symbols layer are Western, as on common Arabic
+/// keyboards. The `لا` ligature key of hardware layouts is not a
+/// separate key here; ل and ا sit in their usual places.
+abstract final class ArabicKeymap {
+  /// Accented variants by letter, in long-press order.
+  static const Map<String, String> accents = {
+    'ا': 'أإآ',
+    'و': 'ؤ',
+    'ي': 'ئ',
+    'ه': 'ة',
+  };
+
+  /// The Arabic letters keymap.
+  static final KeyboardKeymap defaultKeymap = buildLetterKeymap(
+    name: 'Arabic',
+    topRow: 'ضصثقفغعهخحجد',
+    homeRow: 'شسيبلاتنمك',
+    bottomRow: 'ئءؤرلىةوزظ',
+    accents: accents,
+  );
+}
