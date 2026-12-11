@@ -30,6 +30,15 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Functions'), findsOneWidget);
     expect(find.text('csc'), findsNothing);
+    // The panel header replaces the toolbar: no second bar above it.
+    expect(
+      find.descendant(of: keyboard, matching: find.text('123')),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: keyboard, matching: find.text('ABC')),
+      findsNothing,
+    );
 
     // Back to the keyboard; letters type into the field again.
     await tester.tap(find.bySemanticsLabel('Back to keyboard'));
