@@ -38,9 +38,6 @@ sensors, your own panels.
 | ![Pointing stick between the letters](packages/flutter_layered_keyboard/screenshots/pointing-stick-keyboard.jpg)<br>**Pointing stick** — push it to move the pointer, hold Fn for numbers and symbols, with the three mouse buttons under the spacebar. | ![Pointing stick pushed](packages/flutter_layered_keyboard/screenshots/pointing-stick-open.jpg)<br>**Stick pushed** — the arrow pad opens around the nub. |
 | ![Knob and slider scene](packages/flutter_layered_keyboard/screenshots/knob-and-slider.jpg)<br>**Knob and slider** — knobs, sliders and a rotary encoder lighting a firefly swarm. | ![Typing keyboard with stick and edit menu](packages/flutter_layered_keyboard/screenshots/typing-keyboard.jpg)<br>**Typing keyboard** — a pointing stick on G H V B and a radial edit menu on F G C V. |
 | ![Radial menu button](packages/flutter_layered_keyboard/screenshots/radial-menu-keyboard.jpg)<br>**Radial menu** — the three-dot button between G and V opens the actions. | ![Radial edit menu open](packages/flutter_layered_keyboard/screenshots/typing-keyboard-radial-open.jpg)<br>**Radial open** — drag from the button to an action. |
-
-|                                                                               |                                                                               |
-| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | ![ThinkPad-style touchpad](packages/flutter_layered_keyboard/screenshots/touchpad_thinkpad.png)<br>**Touchpad** — the ThinkPad-style pad: three trapezoid buttons over a matte pad, driving a real map. | ![Gamepad with symmetric sticks](packages/flutter_layered_keyboard/screenshots/gamepad-symmetric-sticks.jpg)<br>**Gamepad** — symmetric sticks: two thumbs at once, sticks, triggers and buttons together. |
 
 ## Development
