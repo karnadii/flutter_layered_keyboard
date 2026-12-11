@@ -222,7 +222,11 @@ LayeredKeyboard(controller: keyboard);
 `TextInputHandler` writes to the `TextEditingController` directly, so a field's
 formatters and `onChanged` do not run. If the controller belongs to a
 `TextField`, give the field `keyboardType: TextInputType.none` so that the
-device keyboard stays closed.
+device keyboard stays closed. Typing edits the controller whether or not the
+field is focused; pass the field's `FocusNode` as `focusNode:` to
+`applyEventToController` or `applyAndCapitalize` (or to a
+`TextEditingControllerTarget`) and typing requests focus first, so the cursor
+shows where the text lands.
 
 ## Text targets
 
@@ -881,7 +885,8 @@ The fill of a button says what it is:
 | Prominent, such as back or voice input | round fill in the color of action keys | accent color |
 
 Icons are round and labels are pills. Give `isProminent` to one item at most: a
-fill only stands out while the buttons beside it have none.
+fill only stands out while the buttons beside it have none. Without tabs, the
+leading, middle and trailing buttons share the width evenly between them.
 
 The toolbar and the suggestion strip are both `KeyboardToolbar.defaultHeight`
 tall, and the buttons of a panel's header are in the same place, so one takes
@@ -924,7 +929,12 @@ navigation bar a transparent color, as the example app does.
 
 A `SuggestionProvider` supplies word suggestions. While a word is being typed
 and there are candidates, a `SuggestionStrip` takes the toolbar's place; when
-the word ends or there is nothing to suggest, the toolbar comes back.
+the word ends or there is nothing to suggest, the toolbar comes back. The strip
+is a nested bar of its own with a back button like a panel header's: Back
+dismisses the current word's suggestions until the word changes, and every
+candidate is reachable by scrolling sideways. There is no centre pill by
+default; set `KeyboardSuggestionTheme.emphasisBackgroundColor` to give the
+current word one.
 
 ```dart
 class MyProvider implements SuggestionProvider {
@@ -1042,8 +1052,8 @@ another keymap closes every panel, since the new keymap may not have what the
 panel was built for. `KeyboardAction.closePanel()` closes the top one, and back
 closes it before the keyboard.
 
-The panel takes the key area below the toolbar and modifier bar, so the
-keyboard keeps its height while it is open. `KeyboardPanel.keepsToolbar` says
+The panel takes the key area below the toolbar, so the keyboard keeps
+its height while it is open. `KeyboardPanel.keepsToolbar` says
 whether the toolbar stays; without it the panel takes the toolbar's room. `KeyboardPanel.keyLayerName` shows a key layer below
 the panel, such as the letters while searching:
 
@@ -2026,9 +2036,11 @@ transports, autocorrect and more panels.
 
 ## Example
 
-[`example/`](example) shows ordinary text fields, typing with your own wiring,
-ZMK-style layers, a math keyboard, D-pad navigation and the emulated devices
-with their sensors.
+[`example/`](example) shows ordinary fields, typing with your own wiring,
+ZMK-style layers and a teaching keymap for them, a math keyboard with a
+functions panel, D-pad navigation, a phone keypad, and the emulated devices
+with their sensors: a ThinkPad-style touchpad and pointing stick, knobs and
+sliders, a radial menu and a gamepad.
 
 ## License
 

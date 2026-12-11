@@ -76,6 +76,9 @@
   does the same in the handler. Without a node nothing changes: the edit
   still applies, as it did before. Fields under `LayeredKeyboardInput` are
   unaffected, since only the focused field's client is ever edited there.
+- In a radial menu fan, the highlighted item now paints in front of
+  its neighbours instead of under them when the arc is crowded, so the
+  choice under the finger is never buried.
 - `KeyboardAction.multiTap` types the next of its characters on each press of
   the same key, cycling within `InputComposer.multiTapTimeout` (one second by
   default, also on `TextInputHandler`). A letter settles when the timeout
@@ -183,9 +186,11 @@
   vertical list with text tabs and no search bar, like Gboard's.
 - `KeyboardToolbar` gained `leadingItems` and `trailingItems`: buttons
   at the far edges, before the tabs and after the items. While
-  suggestions show, the ends stay and the middle items make room for
-  the first three suggestions, divided by hairlines; with no tabs the
-  middle items spread evenly between the ends.
+  suggestions show, they take the whole bar as a nested strip with a
+  back button (dismissing the current word until it changes) and every
+  candidate scrolls sideways, with no centre pill by default; with no
+  tabs the toolbar's buttons, ends included, spread evenly across the
+  width.
 - Private mode: `LayeredKeyboardController.isPrivateModeOn` is the user's
   switch, and `isPrivate` is that switch or the focused field's wish. A field
   wishes it through `LayeredKeyboardInputOptions.isPrivate`, by hiding its
