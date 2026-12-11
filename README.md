@@ -27,6 +27,11 @@ This repository is a Dart pub workspace. The packages:
 | [`flutter_layered_keyboard_haptics`](packages/flutter_layered_keyboard_haptics) | Haptic pulses with a mode and strength of their own, on Android and iOS. |
 | [`example/`](example) | The example app: fields, typing, layers, a math keyboard, devices and sensors. |
 
+The core package is the keyboard engine — widgets, models and seams — not a
+finished keyboard app: the host app wires the text, data and platform
+services behind its interfaces. See
+[What you wire yourself](packages/flutter_layered_keyboard/README.md#what-you-wire-yourself).
+
 ## Screenshots
 
 Everything below is built with this package, from the example app.

@@ -69,6 +69,34 @@ control for a media centre or an RC car. Inside the app, keys and sensors drive
 emulated devices that the host reads. Sending HID to another computer needs the
 planned sibling packages and does not exist yet.
 
+## What you wire yourself
+
+This package is the keyboard engine — the widgets, models and seams — not a
+finished keyboard app. It gives you the keyboard and the plugs; your app
+wires the text, the data and the platform services behind them. Anything
+that needs a plugin, a large font or dictionary, a permission, or your
+users' accounts stays out of the core by design, so the package stays lean:
+its only runtime dependencies are Flutter, `collection` and
+`material_symbols_icons`, and features that would bloat it land in companion
+packages behind the same interfaces (the haptics companion is the first).
+
+|                        | Package provides                                                                                                                                                                        | Host wires                                                                                                       |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Text                   | Key events, `TextInputHandler`, the composer pipeline, and `LayeredKeyboardInput`, which edits only through the focused text client | The text itself: a `TextEditingController` or `TextTarget` (and its `FocusNode`). The controller holds no text |
+| Layouts                | Built-in keymaps by field type, a resolver with one replaceable slot per kind, and keymaps, layouts and sensors you write yourself | Which keymap each field gets, and special-purpose layouts (PIN, kiosk, TV)                                      |
+| Suggestions            | The strip UI, its session, and the `SuggestionProvider` interface                                                       | The suggestions: the engine, dictionaries and any learning, or your service                                      |
+| Panels                 | Panel hosting, and built-in emoji, clipboard, text-editing, menu and appearance panels to register                      | Which panels to register; GIF/sticker services and what inserted media does                                      |
+| Fonts and icons        | `keyTextStyle`/`hintTextStyle` seams, font and icon-pack pickers, `KeyboardIcons` and the `Symbols` sets, icon remapping | The font families on offer — bundled or loaded by the app. The package ships no text or emoji fonts            |
+| Persistence            | The `KeyboardDataStore` interface small lists sync through                                                              | Storage itself: files, preferences or your sync backend, for recents, choices and remaps                         |
+| Feedback               | Feedback events, the system click, and haptics by default                                                              | Custom sounds and haptic patterns: a companion package (see `flutter_layered_keyboard_haptics`) or your own `KeyboardFeedback` |
+| Devices                | Emulated keyboard, mouse, gamepad and touchpad inside the app, with output routing to text, devices or both             | Getting output to a real computer. Nothing leaves the app today; HID transports are separate future packages   |
+| Choice                 | Pickers for theme, font, emoji font and icons, reporting the choice                                                     | Saving it, and applying it: the theme, the text style, the emoji panel, the keymap                              |
+
+Not in the core, by design: a system-wide keyboard for other apps (this one
+works inside your app only), OS-level input injection, speech recognition
+(a future companion behind a core interface; microphone permission and
+usage strings are the host's), and anything account-backed.
+
 ## Install
 
 Add the package:

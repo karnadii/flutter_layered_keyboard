@@ -147,6 +147,10 @@ and look at the new images before committing them.
   is not resized by the package, except for corner hints.
 - Respect reduced motion, text scaling, D-pad focus and screen reader semantics
   in every UI change.
+- The package provides seams; the host wires the rest. Text state,
+  suggestions, fonts, persistence, services and OS integration belong to the
+  host or a companion package — no plugins, large data or account-backed
+  features in the core (see the README's "What you wire yourself").
 
 ## API and Documentation Style
 
