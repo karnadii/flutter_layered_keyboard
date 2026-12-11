@@ -1,3 +1,10 @@
+## 0.6.0-dev.1
+
+In development and not yet published. The 0.6.0 direction is reaching
+more people: a lower Flutter floor, languages with translated keyboard
+text, a number-row option and a theme picker. See `ROADMAP.md` in the
+repository.
+
 ## 0.5.0-dev.1
 
 ### Breaking

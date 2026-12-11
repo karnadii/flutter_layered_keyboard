@@ -84,9 +84,9 @@ In 0.5.0-dev.1:
 
 ## Next
 
-0.5.0-dev.1 is still in development, and breaking changes may still land
-before it stabilizes as 0.5.0, the first stable version. After that, new
-features wait for 0.6.0.
+0.5.0-dev.1 is published; it may still stabilize as 0.5.0, the first
+stable version. New features target 0.6.0 and land on the `dev` branch
+first.
 
 **0.6.0**, for reaching more people:
 

@@ -4,6 +4,14 @@ Standalone guidance for working in `flutter_layered_keyboard`
 (`https://github.com/karnadii/flutter_layered_keyboard`). Excluded from pub
 archives via `.pubignore`.
 
+## Branches
+
+- `main` carries published versions. Work for the next release lands on
+  the `dev` branch first (currently 0.6.0-dev.1 for the core package);
+  versions in `dev` are the next unreleased ones, so never tag or
+  publish from `main` versions without checking `dev`.
+- `dev` may stay local for a while; push it only when asked.
+
 ## Requirements
 
 - Dart `^3.13.0`
