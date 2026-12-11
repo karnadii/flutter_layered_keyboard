@@ -66,6 +66,13 @@ repository.
   number-row setting (the password keymap already had one). Pass it to a
   `DefaultKeymapResolver` slot, such as `text:`, to use it for ordinary
   fields. The digit keys are the symbols layer's own top row.
+- Fixed a one-frame glitch opening a panel that hides the toolbar: the
+  toolbar strip's own crossfade kept the outgoing strip's height alive
+  inside the panel transition, growing the keyboard by a toolbar's
+  height over the page above and snapping back in the last frame. The
+  strip now swaps at once while a panel is involved (the panel
+  transition already fades the whole column), and the panel fade itself
+  no longer overlaps the two contents or blurs its snapshot.
 
 ## 0.5.0-dev.1
 

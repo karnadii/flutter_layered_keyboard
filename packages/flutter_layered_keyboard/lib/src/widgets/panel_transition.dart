@@ -10,10 +10,11 @@ import 'package:flutter/widgets.dart';
 /// one is already live underneath. Only one of the two is ever in the tree, so
 /// keys, focus, scroll positions and screen readers never see a copy.
 ///
-/// The old content fades out as the new one fades in. An opening panel rises
-/// into place and a closing one sinks. The height eases from the old content's
-/// to the new one's with the bottom edge fixed, so keys that are in both stay
-/// in place.
+/// The old content fades out first, then the new one fades in over the
+/// same theme background, so the two never show through each other. An
+/// opening panel rises a little into place and a closing one sinks. The
+/// height eases from the old content's to the new one's with the bottom
+/// edge fixed, so keys that are in both stay in place.
 @internal
 class PanelTransition extends StatefulWidget {
   /// Creates a transition around [child].
@@ -158,7 +159,7 @@ class _RenderPanelTransition extends RenderShiftedBox {
   }) : super(null);
 
   /// How far a panel rises as it opens, as a share of its height.
-  static const double _travel = 0.14;
+  static const double _travel = 0.05;
 
   double oldHeight;
   bool isClosing;
@@ -260,9 +261,11 @@ class _RenderPanelTransition extends RenderShiftedBox {
   }
 
   /// The old content goes before the new one shows, as both at once would be
-  /// two sets of keys and labels on top of each other.
+  /// two sets of keys and labels on top of each other. The intervals do
+  /// not overlap: the picture is gone before the child starts to fade in,
+  /// so nothing shows through the incoming panel.
   static const Curve _fadeOut = Interval(0, 0.35, curve: Curves.easeOut);
-  static const Curve _fadeIn = Interval(0.2, 0.75, curve: Curves.easeOut);
+  static const Curve _fadeIn = Interval(0.35, 0.85, curve: Curves.easeOut);
 
   /// The old content fades and the new panel rises in its place.
   void _paintOpening(PaintingContext context, Offset offset) {
@@ -306,7 +309,7 @@ class _RenderPanelTransition extends RenderShiftedBox {
       offset + Offset(0, size.height - oldHeight) & Size(size.width, oldHeight),
       Paint()
         ..color = Color.fromRGBO(0, 0, 0, opacity)
-        ..filterQuality = FilterQuality.low,
+        ..filterQuality = FilterQuality.none,
     );
   }
 }

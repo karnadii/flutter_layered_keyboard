@@ -1032,33 +1032,54 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                           // until no panel is open.
                                           KeyedSubtree(
                                             key: _topBarKey,
-                                            child: AnimatedSwitcher(
-                                              duration: disableAnimations
-                                                  ? Duration.zero
-                                                  : const Duration(
-                                                      milliseconds: 180,
-                                                    ),
-                                              switchInCurve: Curves.easeOut,
-                                              switchOutCurve: Curves.easeIn,
-                                              transitionBuilder:
-                                                  (
-                                                    child,
-                                                    animation,
-                                                  ) => FadeTransition(
-                                                    opacity: animation,
-                                                    child: SlideTransition(
-                                                      position: Tween<Offset>(
-                                                        begin: const Offset(
-                                                          0,
-                                                          0.15,
+                                            // While a panel is involved the
+                                            // strip swaps at once: the panel
+                                            // transition fades the whole
+                                            // column, toolbar included, and a
+                                            // switcher here would keep the
+                                            // outgoing strip's height alive
+                                            // until it ends, making the
+                                            // column taller than either side
+                                            // and snapping back in the last
+                                            // frame. The switcher remains for
+                                            // toolbar-to-suggestion swaps with
+                                            // no panel, whose heights match.
+                                            child: panel == null
+                                                ? AnimatedSwitcher(
+                                                    duration: disableAnimations
+                                                        ? Duration.zero
+                                                        : const Duration(
+                                                            milliseconds: 180,
+                                                          ),
+                                                    switchInCurve:
+                                                        Curves.easeOut,
+                                                    switchOutCurve:
+                                                        Curves.easeIn,
+                                                    transitionBuilder:
+                                                        (
+                                                          child,
+                                                          animation,
+                                                        ) => FadeTransition(
+                                                          opacity: animation,
+                                                          child: SlideTransition(
+                                                            position:
+                                                                Tween<Offset>(
+                                                                  begin:
+                                                                      const Offset(
+                                                                        0,
+                                                                        0.15,
+                                                                      ),
+                                                                  end: Offset
+                                                                      .zero,
+                                                                ).animate(
+                                                                  animation,
+                                                                ),
+                                                            child: child,
+                                                          ),
                                                         ),
-                                                        end: Offset.zero,
-                                                      ).animate(animation),
-                                                      child: child,
-                                                    ),
-                                                  ),
-                                              child: topSlot,
-                                            ),
+                                                    child: topSlot,
+                                                  )
+                                                : topSlot,
                                           ),
                                           if (bodyUnits == null)
                                             Expanded(child: bodySlot)

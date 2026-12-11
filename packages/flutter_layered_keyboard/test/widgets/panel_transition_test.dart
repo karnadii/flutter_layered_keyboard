@@ -16,9 +16,16 @@ void main() {
       headerHeight: 120,
       builder: (_, _) => const ColoredBox(color: Color(0xFF00FF00)),
     ),
+    'hiding': KeyboardPanel(
+      keepsToolbar: false,
+      builder: (_, _) => const ColoredBox(color: Color(0xFF0000FF)),
+    ),
   };
 
-  Future<LayeredKeyboardController> pump(WidgetTester tester) async {
+  Future<LayeredKeyboardController> pump(
+    WidgetTester tester, {
+    Widget? toolbar,
+  }) async {
     final controller = LayeredKeyboardController(
       keymap: UsEnKeymap.defaultKeymap,
     );
@@ -33,6 +40,7 @@ void main() {
             controller: controller,
             theme: KeyboardThemes.materialLight,
             feedback: KeyboardFeedback.none,
+            toolbar: toolbar,
             panels: panels,
           ),
         ],
@@ -67,6 +75,45 @@ void main() {
     controller.closePanel();
     await tester.pumpAndSettle();
     expect(keyboard(tester), before);
+  });
+
+  testWidgets('hiding the toolbar never overshoots the keyboard height on the '
+      'way in or out', (tester) async {
+    final controller = await pump(
+      tester,
+      toolbar: const KeyboardToolbar(
+        items: [
+          KeyboardToolbarItem(
+            semanticLabel: 'Panel',
+            label: 'P',
+            action: KeyboardAction.openPanel('hiding'),
+          ),
+        ],
+      ),
+    );
+    final before = keyboard(tester);
+
+    Future<void> watchHeight() async {
+      await tester.pump();
+      for (var elapsed = 20; elapsed <= 260; elapsed += 20) {
+        await tester.pump(const Duration(milliseconds: 20));
+        final during = keyboard(tester);
+        expect(
+          during.height,
+          lessThanOrEqualTo(before.height + 0.5),
+          reason: '${elapsed}ms into the transition',
+        );
+        expect(during.bottom, before.bottom);
+      }
+      await tester.pumpAndSettle();
+      expect(keyboard(tester).height, closeTo(before.height, 0.5));
+    }
+
+    controller.openPanel('hiding');
+    await watchHeight();
+
+    controller.closePanel();
+    await watchHeight();
   });
 
   testWidgets('keys type while the panel over them is still closing', (
