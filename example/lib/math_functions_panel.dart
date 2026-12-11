@@ -257,7 +257,7 @@ class MathFunctionsPanel extends StatefulWidget {
           keepsToolbar: false,
           semanticLabel: 'Functions',
           keyLayerName: MathLayerIds.abc,
-          headerHeight: 168,
+          headerHeight: 260,
           builder: (context, panelContext) =>
               MathFunctionsPanel(panelContext: panelContext, history: history),
         ),
