@@ -129,7 +129,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     _devices.gamepad?.state.addListener(_onGamepadStateChanged);
     WidgetsBinding.instance.addObserver(this);
     _bootTimer = Timer(const Duration(milliseconds: 800), _finishBoot);
-    unawaited(_loadHiScores());
+    unawaited(_loadSavedState());
   }
 
   String _hiKey(LayerBoyGame game) => switch (game) {
@@ -139,9 +139,10 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     LayerBoyGame.g2048 => 'hi_2048',
   };
 
-  /// Loads the saved best scores; unavailable storage (tests, web
-  /// without a store) just leaves the session scores at zero.
-  Future<void> _loadHiScores() async {
+  /// Loads the saved best scores and settings (shell color, screen
+  /// theme, difficulty); unavailable storage (tests, web without a
+  /// store) just leaves the defaults in place.
+  Future<void> _loadSavedState() async {
     try {
       _prefs = await SharedPreferences.getInstance();
     } catch (_) {
@@ -153,7 +154,26 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       for (final game in LayerBoyGame.values) {
         _hiScores[game] = _prefs!.getInt(_hiKey(game)) ?? 0;
       }
+      final shell = _prefs!.getInt('setting_shell');
+      if (shell != null) _skinIndex = shell.clamp(0, _skins.length - 1);
+      final screen = _prefs!.getInt('setting_screen');
+      if (screen != null) {
+        _screenThemeIndex = screen.clamp(0, _lcdPalettes.length - 1);
+      }
+      final difficulty = _prefs!.getInt('setting_difficulty');
+      if (difficulty != null) {
+        _difficultyIndex = difficulty.clamp(
+          0,
+          LayerBoyDifficulty.values.length - 1,
+        );
+      }
     });
+  }
+
+  /// Persists one integer setting, when storage is available.
+  void _saveSetting(String key, int value) {
+    final prefs = _prefs;
+    if (prefs != null) unawaited(prefs.setInt(key, value));
   }
 
   /// Records [score] for the current game when it beats the saved
@@ -173,6 +193,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         _menuMessage = 'SCREEN - ${_lcdPalettes[_screenThemeIndex].label}';
       }
     });
+    _saveSetting('setting_screen', _screenThemeIndex);
   }
 
   /// Leaves the boot logo for the cartridge menu.
@@ -304,6 +325,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         _difficultyIndex = (_difficultyIndex + delta) % 3;
         if (_difficultyIndex < 0) _difficultyIndex += 3;
       });
+      _saveSetting('setting_difficulty', _difficultyIndex);
       return;
     }
     if (_kind == LayerBoyScreenKind.menu) {
@@ -404,6 +426,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             _skinIndex = (_skinIndex + 1) % _skins.length;
             _menuMessage = 'SHELL - ${_skins[_skinIndex].label}';
           });
+          _saveSetting('setting_shell', _skinIndex);
         }
       case LayerBoyScreenKind.playing:
         if (_isGameOver) {

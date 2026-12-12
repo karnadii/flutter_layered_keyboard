@@ -382,4 +382,25 @@ void main() {
     }
     expect(find.text('SHELL - INK BLACK'), findsOneWidget);
   });
+
+  testWidgets('saved settings load on launch and save on change', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({'setting_difficulty': 2});
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    // The saved difficulty (Hard) is what the menu prints.
+    expect(find.text('DIFFICULTY - HARD'), findsOneWidget);
+
+    // Cycling the shell persists the new choice.
+    await tester.tapAt(const Offset(172, 743));
+    await tester.pump();
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getInt('setting_shell'), 1);
+  });
 }

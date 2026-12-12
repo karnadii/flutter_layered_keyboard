@@ -43,15 +43,17 @@ flutter run -d chrome
   inside it.
 - **High scores persist** per cartridge in SharedPreferences
   (`hi_snake`, `hi_breakout`, `hi_tetris`, `hi_2048`), updated the
-  moment a run beats them and shown in the HUD.
+  moment a run beats them and shown in the HUD. Your settings persist
+  too (`setting_shell`, `setting_screen`, `setting_difficulty`),
+  saved the moment they change.
 - **Portrait only.** The device is held upright, screen over deck,
   exactly like the handheld it imitates; the app locks to portrait.
 
 ## Controls and difficulty
 
 Pick a cartridge, then a difficulty — **Easy / Normal / Hard** — with
-the D-pad; A confirms, B goes back. Difficulty is remembered for the
-rest of the session and applied per cartridge:
+the D-pad; A confirms, B goes back. Difficulty persists between
+launches and is applied per cartridge:
 
 | | Easy | Normal | Hard |
 |---|---|---|---|
