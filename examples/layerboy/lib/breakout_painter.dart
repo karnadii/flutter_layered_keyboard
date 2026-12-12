@@ -76,22 +76,26 @@ class BreakoutPainter extends CustomPainter {
     /// bricks and the paddle read as moulded tiles, not squares.
     void beveled(Rect rect, Color base, {int cutPx = 1}) {
       final cut = cutPx * grid.pixel;
-      final path = Path()
-        ..moveTo(rect.left + cut, rect.top)
-        ..lineTo(rect.right - cut, rect.top)
-        ..lineTo(rect.right, rect.top + cut)
-        ..lineTo(rect.right, rect.bottom - cut)
-        ..lineTo(rect.right - cut, rect.bottom)
-        ..lineTo(rect.left + cut, rect.bottom)
-        ..lineTo(rect.left, rect.bottom - cut)
-        ..lineTo(rect.left, rect.top + cut)
-        ..close();
-      canvas.drawPath(
-        path,
-        Paint()
-          ..isAntiAlias = false
-          ..color = base,
-      );
+      // Stacked virtual-pixel rows, so the bevel steps in whole
+      // pixels instead of gliding along a diagonal.
+      final rowsPx = (rect.height / grid.pixel).round();
+      final cutRows = cutPx.clamp(1, rowsPx ~/ 2);
+      for (var r = 0; r < rowsPx; r++) {
+        final double inset = r < cutRows
+            ? (cutRows - r) * grid.pixel
+            : r >= rowsPx - cutRows
+            ? (r - (rowsPx - cutRows) + 1) * grid.pixel
+            : 0;
+        fill(
+          Rect.fromLTRB(
+            rect.left + inset,
+            rect.top + r * grid.pixel,
+            rect.right - inset,
+            math.min(rect.top + (r + 1) * grid.pixel, rect.bottom),
+          ),
+          base,
+        );
+      }
       fill(
         Rect.fromLTRB(
           rect.left + cut,

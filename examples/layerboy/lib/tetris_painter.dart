@@ -83,32 +83,30 @@ class TetrisPainter extends CustomPainter {
       cell,
     ).deflate(cell * 0.055);
 
-    /// The block outline: [outer] with its four corners bevelled by
-    /// a fifth of the cell, so cells read as bevelled blocks, not
-    /// plain squares.
-    Path cutPath(Rect outer) {
-      final cut = cell * 0.22;
-      return Path()
-        ..moveTo(outer.left + cut, outer.top)
-        ..lineTo(outer.right - cut, outer.top)
-        ..lineTo(outer.right, outer.top + cut)
-        ..lineTo(outer.right, outer.bottom - cut)
-        ..lineTo(outer.right - cut, outer.bottom)
-        ..lineTo(outer.left + cut, outer.bottom)
-        ..lineTo(outer.left, outer.bottom - cut)
-        ..lineTo(outer.left, outer.top + cut)
-        ..close();
-    }
-
     /// A bevelled block: cut corners, a light top-left edge, a dark
-    /// bottom-right edge and a lighter center panel.
+    /// bottom-right edge and a lighter center panel. The outline is
+    /// filled as stacked virtual-pixel rows, so the bevel steps in
+    /// chunky pixels instead of gliding along a vector diagonal.
     void block(Rect outer, Color base) {
-      canvas.drawPath(
-        cutPath(outer),
-        Paint()
-          ..isAntiAlias = false
-          ..color = base,
-      );
+      final rowPx = grid.pixel;
+      final rowsPx = (outer.height / rowPx).round();
+      final cutRows = (cell * 0.22 / rowPx).round().clamp(1, rowsPx ~/ 2);
+      for (var r = 0; r < rowsPx; r++) {
+        final double inset = r < cutRows
+            ? (cutRows - r) * rowPx
+            : r >= rowsPx - cutRows
+            ? (r - (rowsPx - cutRows) + 1) * rowPx
+            : 0;
+        fill(
+          Rect.fromLTRB(
+            outer.left + inset,
+            outer.top + r * rowPx,
+            outer.right - inset,
+            math.min(outer.top + (r + 1) * rowPx, outer.bottom),
+          ),
+          base,
+        );
+      }
       final highlight = base == darker
           ? dark
           : base == dark
@@ -169,18 +167,50 @@ class TetrisPainter extends CustomPainter {
     }
 
     if (!engine.isGameOver) {
-      // The ghost: a one-pixel bevelled outline where the piece
-      // would land.
-      final ghostPaint = Paint()
-        ..isAntiAlias = false
-        ..color = darker.withValues(alpha: 0.55)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = cell * 0.09;
+      // The ghost: a bevelled outline where the piece would land,
+      // drawn as the outline pixels of the same stepped shape.
+      final ghostColor = darker.withValues(alpha: 0.55);
       for (final cellPos in engine.cells) {
         final ghostRow = cellPos.y + (engine.ghostY - engine.y);
         if (ghostRow == cellPos.y) continue;
         final outer = at(cellPos.x, ghostRow.toDouble());
-        canvas.drawPath(cutPath(outer), ghostPaint);
+        final rowPx = grid.pixel;
+        final rowsPx = (outer.height / rowPx).round();
+        final cutRows = (cell * 0.22 / rowPx).round().clamp(1, rowsPx ~/ 2);
+        for (var r = 0; r < rowsPx; r++) {
+          final double inset = r < cutRows
+              ? (cutRows - r) * rowPx
+              : r >= rowsPx - cutRows
+              ? (r - (rowsPx - cutRows) + 1) * rowPx
+              : 0;
+          final y0 = outer.top + r * rowPx;
+          final y1 = math.min(outer.top + (r + 1) * rowPx, outer.bottom);
+          if (r == 0 || r == rowsPx - 1) {
+            fill(
+              Rect.fromLTRB(outer.left + inset, y0, outer.right - inset, y1),
+              ghostColor,
+            );
+          } else {
+            fill(
+              Rect.fromLTRB(
+                outer.left + inset,
+                y0,
+                outer.left + inset + rowPx,
+                y1,
+              ),
+              ghostColor,
+            );
+            fill(
+              Rect.fromLTRB(
+                outer.right - inset - rowPx,
+                y0,
+                outer.right - inset,
+                y1,
+              ),
+              ghostColor,
+            );
+          }
+        }
       }
 
       final glide = fallProgress.clamp(0.0, 1.0);

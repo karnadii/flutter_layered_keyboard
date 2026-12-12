@@ -84,51 +84,37 @@ class SnakePainter extends CustomPainter {
         ..color = color,
     );
 
-    // The body is one continuous stroke through the segment
-    // centers, tail to head: a bent pixel tube instead of a row of
-    // separate squares. The stroke width is a whole number of
-    // virtual pixels, so its edges stay on the grid.
-    Offset centerAt(int i) {
-      final pos = glide(i, t);
-      final x0 = grid.boundaryX(pos.fx, engine.cols);
-      final x1 = grid.boundaryX(pos.fx + 1, engine.cols);
-      final y0 = grid.boundaryY(pos.fy, engine.rows);
-      final y1 = grid.boundaryY(pos.fy + 1, engine.rows);
-      return Offset(((x0 + x1) / 2) * grid.pixel, ((y0 + y1) / 2) * grid.pixel);
-    }
-
-    if (engine.body.length > 1) {
-      final bodyPath = Path()
-        ..moveTo(
-          centerAt(engine.body.length - 1).dx,
-          centerAt(engine.body.length - 1).dy,
+    // A square filled with a pixel radius: stacked virtual-pixel
+    // rows whose corner insets step down one pixel per row, so the
+    // corners are filleted in chunky pixels, never a smooth arc.
+    void pixelRoundedRect(Rect rect, Color color, int cutRows) {
+      final px = grid.pixel;
+      final rowsPx = (rect.height / px).round();
+      final colsPx = (rect.width / px).round();
+      final cut = cutRows.clamp(0, math.min(rowsPx, colsPx) ~/ 2);
+      for (var r = 0; r < rowsPx; r++) {
+        final edge = math.min(r, rowsPx - 1 - r);
+        final inset = edge < cut ? (cut - edge) * px : 0.0;
+        fill(
+          Rect.fromLTRB(
+            rect.left + inset,
+            rect.top + r * px,
+            rect.right - inset,
+            math.min(rect.top + (r + 1) * px, rect.bottom),
+          ),
+          color,
         );
-      for (var i = engine.body.length - 2; i >= 0; i--) {
-        bodyPath.lineTo(centerAt(i).dx, centerAt(i).dy);
       }
-      final cellPx = (grid.innerX1 - grid.innerX0) / engine.cols;
-      canvas.drawPath(
-        bodyPath,
-        Paint()
-          ..isAntiAlias = false
-          ..color = dark
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = cellPx * grid.pixel * 0.72
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round,
-      );
     }
 
-    // The head is a pixel oval filling its whole cell — wider than
-    // the tube, so it reads as a head — with two paper pixel eyes
-    // toward the way it travels.
-    final head = segAt(0, t);
-    canvas.drawOval(
-      head,
-      Paint()
-        ..isAntiAlias = false
-        ..color = darker,
-    );
+    // Body segments as pixel-rounded squares, tail first.
+    for (var i = engine.body.length - 1; i >= 1; i--) {
+      pixelRoundedRect(grid.insetRect(segAt(i, t), 1), dark, 2);
+    }
+
+    // The head fills its cell with a deeper pixel radius, two
+    // paper pixel eyes toward the way it travels.
+    pixelRoundedRect(segAt(0, t), darker, 3);
     final eyeColor = light;
     if (eyeColor != null) {
       final headPos = glide(0, t);
@@ -159,8 +145,9 @@ class SnakePainter extends CustomPainter {
       }
     }
 
-    // The food is a pixel pellet that swells a pixel mid-tick, then
-    // settles: stepped, like everything else on this panel.
+    // The food is a small pixel-rounded square that swells a
+    // pixel mid-tick, then settles: stepped, like everything else
+    // on this panel.
     final pulseStep = (t * 3).floor().clamp(0, 2);
     final foodInset = pulseStep == 1 ? 1 : 2;
     final foodCell = grid.cellRect(
@@ -169,12 +156,7 @@ class SnakePainter extends CustomPainter {
       engine.cols,
       engine.rows,
     );
-    canvas.drawOval(
-      grid.insetRect(foodCell, foodInset),
-      Paint()
-        ..isAntiAlias = false
-        ..color = darker,
-    );
+    pixelRoundedRect(grid.insetRect(foodCell, foodInset), darker, 2);
   }
 
   @override

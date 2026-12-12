@@ -384,43 +384,50 @@ class _MenuRow extends StatelessWidget {
       selected: selected,
       label: name,
       child: LayoutBuilder(
-        builder: (context, constraints) => PixelBox(
-          // The row stretches to the menu width; its logical grid
-          // (80x11) keeps the pixel size chunky and the height in
-          // proportion. Selection switches styles instantly, in the
-          // stepped manner of the hardware this imitates.
-          logicalWidth: 80,
-          logicalHeight: 11,
-          width: constraints.maxWidth,
-          style: PixelShapeStyle(
-            corners: PixelCorners.md,
-            fillColor: selected ? _lcdDarker : const Color(0x00000000),
-          ),
-          padding: EdgeInsets.symmetric(
-            horizontal: selected ? 12 : 8,
-            vertical: 9,
-          ),
-          child: Row(
-            children: [
-              Text(
-                selected ? '>' : ' ',
-                style: _lcdText(foreground, 13, weight: FontWeight.w800),
-              ),
-              const SizedBox(width: 6),
-              Text(
-                name,
-                style: _lcdText(
-                  foreground,
-                  13,
-                  weight: FontWeight.w800,
-                  spacing: 1,
+        builder: (context, constraints) {
+          // pixel_ui assumes an integer logical-to-screen scale
+          // (x4 by default). Stretching to the raw menu width made
+          // it a fractional 3.9dp per pixel, which the rasterizer
+          // smeared smooth; snap the row to a whole number of
+          // logical pixels at exactly x4 instead.
+          final logicalWidth = (constraints.maxWidth / 4).round().clamp(
+            40,
+            160,
+          );
+          return PixelBox(
+            logicalWidth: logicalWidth,
+            logicalHeight: 11,
+            width: logicalWidth * 4.0,
+            style: PixelShapeStyle(
+              corners: PixelCorners.md,
+              fillColor: selected ? _lcdDarker : const Color(0x00000000),
+            ),
+            padding: EdgeInsets.symmetric(
+              horizontal: selected ? 12 : 8,
+              vertical: 9,
+            ),
+            child: Row(
+              children: [
+                Text(
+                  selected ? '>' : ' ',
+                  style: _lcdText(foreground, 13, weight: FontWeight.w800),
                 ),
-              ),
-              const Spacer(),
-              Text(rightLabel, style: _lcdText(labelColor, 10, spacing: 1)),
-            ],
-          ),
-        ),
+                const SizedBox(width: 6),
+                Text(
+                  name,
+                  style: _lcdText(
+                    foreground,
+                    13,
+                    weight: FontWeight.w800,
+                    spacing: 1,
+                  ),
+                ),
+                const Spacer(),
+                Text(rightLabel, style: _lcdText(labelColor, 10, spacing: 1)),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
