@@ -64,15 +64,16 @@ class TetrisPainter extends CustomPainter {
     );
 
     // Every cell gets the same square size: the well is fitted into
-    // the shared frame at one uniform cell size and centered, with
-    // any sub-cell remainder split as equal margins. Snapping cell
-    // boundaries to whole pixels instead made some cells a pixel
-    // wider than others when the columns did not divide evenly.
+    // the shared frame at one uniform cell size, centered across
+    // and anchored to the bottom edge, so settled blocks rest on
+    // the border. Snapping cell boundaries to whole pixels instead
+    // made some cells a pixel wider than others when the columns
+    // did not divide evenly.
     final innerWidth = (grid.innerX1 - grid.innerX0) * grid.pixel;
     final innerHeight = (grid.innerY1 - grid.innerY0) * grid.pixel;
     final cell = math.min(innerWidth / engine.cols, innerHeight / engine.rows);
     final wellX = grid.x(grid.innerX0) + (innerWidth - cell * engine.cols) / 2;
-    final wellY = grid.y(grid.innerY0) + (innerHeight - cell * engine.rows) / 2;
+    final wellY = grid.y(grid.innerY1) - cell * engine.rows;
 
     /// A cell rect at fractional [row], inset for the gap between
     /// blocks.

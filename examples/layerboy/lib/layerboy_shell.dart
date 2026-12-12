@@ -666,7 +666,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             // framed screen taking all the height that leaves.
             final width = constraints.maxWidth;
             final deckHeight = (width - 16) * 7 / 12;
-            _playWidth = width - 52;
+            // The painter's own width: screen width minus its padding.
+            _playWidth = width - 68;
             // Bezel padding (24) + two-line HUD with rule (~46) + painter padding (16).
             _playHeight =
                 constraints.maxHeight - (10 + 30 + 36 + deckHeight + 24) - 86;

@@ -95,4 +95,30 @@ void main() {
       image.dispose();
     }
   });
+
+  test('tetris blocks rest on the bottom border', () async {
+    // Seed 7's first piece hard-drops over the center columns and
+    // settles on the floor: its bottom shadow strip (the darkest
+    // shade) sits just above the border at the well's center. With
+    // a float margin under the well this pixel would be empty.
+    final engine = TetrisEngine(cols: 15, rows: 20, seed: 7)..hardDrop();
+    addTearDown(engine.dispose);
+    final image = await _render(
+      TetrisPainter(
+        engine,
+        version: engine.version,
+        dark: const Color(0xFF55554C),
+        darker: _ink,
+        mid: const Color(0xFFB9B9AE),
+        light: const Color(0xFFF4F3EC),
+      ),
+    );
+    final pixel = await _pixelAt(image, 170, 491);
+    expect(
+      pixel,
+      0xFF000000,
+      reason: 'settled block does not touch the bottom border',
+    );
+    image.dispose();
+  });
 }
