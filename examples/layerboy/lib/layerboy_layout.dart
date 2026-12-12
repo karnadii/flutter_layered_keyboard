@@ -1,5 +1,14 @@
 import 'package:flutter/widgets.dart'
-    show BorderSide, Brightness, Color, EdgeInsets;
+    show
+        BorderSide,
+        BoxFit,
+        Brightness,
+        Color,
+        EdgeInsets,
+        FittedBox,
+        Text,
+        TextAlign,
+        TextStyle;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// The control deck of the handheld, as one shared layout.
@@ -108,6 +117,35 @@ KeyboardTheme _faceTheme(Color base, Color pressed, Color text) =>
       verticalKeySpacing: 4,
     );
 
+/// A label builder drawing [label] in the bundled pixel font.
+///
+/// Sizes step down as labels grow, so START fits its pill without
+/// shrinking the single letters on the face buttons.
+KeyLabelBuilder _pixelLabel(String label) => (context, info) {
+  final size =
+      (label.length <= 1
+          ? 15.0
+          : label.length <= 3
+          ? 10.0
+          : 8.0) *
+      info.scaleFactor;
+  return FittedBox(
+    fit: BoxFit.scaleDown,
+    child: Text(
+      label,
+      maxLines: 1,
+      softWrap: false,
+      textAlign: TextAlign.center,
+      style: TextStyle(
+        fontFamily: 'PressStart2P',
+        fontSize: size,
+        height: 1,
+        color: info.color,
+      ),
+    ),
+  );
+};
+
 /// A face button in its printed color, as modern handhelds color them.
 KeyBinding _faceKey(
   String actionId,
@@ -119,20 +157,26 @@ KeyBinding _faceKey(
 }) => KeyBinding(
   action: KeyboardAction.custom(actionId),
   label: label,
+  labelBuilder: _pixelLabel(label),
   caption: caption,
   semanticLabel: '$label button',
   themeOverride: _faceTheme(base, pressed, text),
 );
 
 /// A dark system button: FN, Select or Start.
-KeyBinding _darkKey(String actionId, String label, String semanticLabel) =>
-    _faceKey(
-      actionId,
-      label,
-      const Color(0xFF232327),
-      const Color(0xFF45454C),
-      text: const Color(0xFFE8E8EC),
-    );
+KeyBinding _darkKey(
+  String actionId,
+  String label,
+  String semanticLabel, {
+  String? caption,
+}) => _faceKey(
+  actionId,
+  label,
+  const Color(0xFF232327),
+  const Color(0xFF45454C),
+  text: const Color(0xFFE8E8EC),
+  caption: caption,
+);
 
 /// The directions every stick-like control reports: named game inputs.
 ///
@@ -180,36 +224,81 @@ const Map<String, KeyboardSensor> layerBoySensors = {
 };
 
 /// The bindings of one layer; the [fn] layer remaps A to slow motion.
-Map<KeyId, KeyBinding> _bindings({required bool fn}) => {
-  'x': _faceKey('x', 'X', const Color(0xFF2B6FD4), const Color(0xFF5E8FE0)),
-  'y': _faceKey('y', 'Y', const Color(0xFF1E9E4A), const Color(0xFF46B96E)),
-  'a': _faceKey(
-    fn ? 'aFn' : 'a',
-    'A',
-    const Color(0xFFD83A2E),
-    const Color(0xFFE85D52),
-    caption: fn ? 'SLOW' : null,
-  ),
-  'b': _faceKey(
-    'b',
-    'B',
-    const Color(0xFFDE9C07),
-    const Color(0xFFF2BE45),
-    text: const Color(0xFF241A00),
-  ),
-  'fn': KeyBinding(
-    action: const KeyboardAction.layerMomentary('fn'),
-    label: 'FN',
-    semanticLabel: 'Function layer',
-    themeOverride: _faceTheme(
-      const Color(0xFF232327),
-      const Color(0xFF45454C),
-      const Color(0xFFE8E8EC),
+///
+/// Captions name what each button does on this cartridge, printed
+/// under its letter: the deck teaches itself, so the screen does not
+/// have to spend play-field height on control hints.
+Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
+  final aCaption = fn
+      ? 'SLOW'
+      : switch (layer) {
+          'snake' => 'BOOST',
+          'breakout' => 'LAUNCH',
+          'tetris' => 'TURN',
+          _ => 'PLAY',
+        };
+  final bCaption = fn
+      ? null
+      : switch (layer) {
+          'snake' => 'PAUSE',
+          'tetris' => 'TURN',
+          _ => null,
+        };
+  return {
+    'x': _faceKey(
+      'x',
+      'X',
+      const Color(0xFF2B6FD4),
+      const Color(0xFF5E8FE0),
+      caption: layer == 'tetris' ? 'HOLD' : null,
     ),
-  ),
-  'select': _darkKey('select', 'SEL', 'Select'),
-  'start': _darkKey('start', 'START', 'Start'),
-}.map((id, binding) => MapEntry(KeyId(id), binding));
+    'y': _faceKey(
+      'y',
+      'Y',
+      const Color(0xFF1E9E4A),
+      const Color(0xFF46B96E),
+      caption: layer == 'tetris' ? 'DROP' : null,
+    ),
+    'a': _faceKey(
+      fn ? 'aFn' : 'a',
+      'A',
+      const Color(0xFFD83A2E),
+      const Color(0xFFE85D52),
+      caption: aCaption,
+    ),
+    'b': _faceKey(
+      'b',
+      'B',
+      const Color(0xFFDE9C07),
+      const Color(0xFFF2BE45),
+      text: const Color(0xFF241A00),
+      caption: bCaption,
+    ),
+    'fn': KeyBinding(
+      action: const KeyboardAction.layerMomentary('fn'),
+      label: 'FN',
+      labelBuilder: _pixelLabel('FN'),
+      semanticLabel: 'Function layer',
+      themeOverride: _faceTheme(
+        const Color(0xFF232327),
+        const Color(0xFF45454C),
+        const Color(0xFFE8E8EC),
+      ),
+    ),
+    'select': _darkKey(
+      'select',
+      'SEL',
+      'Select',
+      caption: fn ? null : (layer == 'menu' ? 'SHELL' : 'EJECT'),
+    ),
+    'start': _darkKey(
+      'start',
+      'START',
+      'Start',
+      caption: fn ? null : (layer == 'menu' ? 'PLAY' : 'PAUSE'),
+    ),
+  }.map((id, binding) => MapEntry(KeyId(id), binding));
+}
 
 KeyboardKeymap _buildKeymap() {
   KeyboardLayer layer(
@@ -219,7 +308,7 @@ KeyboardKeymap _buildKeymap() {
   }) => KeyboardLayer(
     name: name,
     layoutId: layerBoyLayout.id,
-    bindings: _bindings(fn: fn),
+    bindings: _bindings(fn: fn, layer: name),
     sensorBindings: sensorBindings,
   );
   return KeyboardKeymap(
@@ -235,7 +324,14 @@ KeyboardKeymap _buildKeymap() {
         sensorBindings: _breakoutSensorBindings,
       ),
       'tetris': layer('tetris', fn: false),
-      'fn': layer('fn', fn: true),
+      // No sensor bindings here: while FN is held, each sensor falls
+      // through to the cartridge below, so Breakout keeps its gamepad
+      // sticks while FN+A slows time. Only A's binding changes.
+      'fn': layer(
+        'fn',
+        fn: true,
+        sensorBindings: const <String, SensorBinding>{},
+      ),
     },
     sensors: layerBoySensors,
   );

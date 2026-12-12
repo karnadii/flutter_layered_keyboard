@@ -21,3 +21,11 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/OFL.txt
+  fonts:
+    # Press Start 2P (SIL OFL): the 8-bit arcade face the LCD and deck
+    # labels are set in. Bundled, never fetched at runtime.
+    - family: PressStart2P
+      fonts:
+        - asset: assets/fonts/PressStart2P.ttf

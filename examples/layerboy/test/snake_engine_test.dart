@@ -86,6 +86,28 @@ void main() {
       expect(engine.isAlive, isFalse);
     });
 
+    test('starts with a custom length for difficulty', () {
+      final engine = SnakeEngine(
+        cols: 11,
+        rows: 9,
+        initialLength: 3,
+        initialFood: (x: 0, y: 0),
+      );
+
+      expect(engine.body, hasLength(3));
+      expect(engine.body.last, (x: 1, y: 4));
+    });
+
+    test('previousBody snapshots the cells before the last step', () {
+      final engine = SnakeEngine(cols: 11, rows: 9, initialFood: (x: 0, y: 0));
+      final beforeStep = engine.body;
+
+      engine.step();
+
+      expect(engine.previousBody, beforeStep);
+      expect(engine.previousBody, isNot(engine.body));
+    });
+
     test('reset restores the starting snake', () {
       final engine = SnakeEngine(cols: 11, rows: 9, initialFood: (x: 4, y: 4));
       engine.step();

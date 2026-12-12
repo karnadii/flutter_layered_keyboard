@@ -115,6 +115,37 @@ void main() {
       expect(engine.state, BreakoutState.gameOver);
     });
 
+    test('difficulty lives, paddle and speeds apply', () {
+      final engine = BreakoutEngine(
+        lives: 5,
+        paddleFactor: 1.25,
+        ballSpeedBase: 48,
+        ballSpeedMax: 78,
+      );
+
+      expect(engine.lives, 5);
+      expect(engine.ballSpeed, 48);
+      expect(engine.effectivePaddleWidth, 30);
+
+      engine.update(0.05, 10000);
+      expect(
+        engine.paddleX,
+        BreakoutEngine.fieldWidth - engine.effectivePaddleWidth / 2,
+      );
+    });
+
+    test('the ball leaves a short trail while in play', () {
+      final engine = BreakoutEngine()..launch();
+
+      for (var i = 0; i < 10; i++) {
+        engine.update(0.016, 0);
+      }
+
+      expect(engine.trail, isNotEmpty);
+      expect(engine.trail.length, lessThanOrEqualTo(6));
+      expect(engine.trail.last, (x: engine.ballX, y: engine.ballY));
+    });
+
     test('paddle clamps at the field edges', () {
       final engine = BreakoutEngine();
 

@@ -46,11 +46,17 @@ enum TetrisEvent {
 class TetrisEngine {
   /// Creates an engine on a [cols] by [rows] board, drawing pieces
   /// from a 7-bag shuffled by [random].
-  TetrisEngine({math.Random? random, int cols = 14, int rows = 18})
-    : _random = random ?? math.Random(),
-      cols = cols,
-      rows = rows,
-      board = List<Tetromino?>.filled(cols * rows, null) {
+  TetrisEngine({
+    math.Random? random,
+    int cols = 14,
+    int rows = 18,
+    this.dropBaseMs = 750,
+    this.dropMinMs = 90,
+    this.lockDelaySeconds = lockDelay,
+  }) : _random = random ?? math.Random(),
+       cols = cols,
+       rows = rows,
+       board = List<Tetromino?>.filled(cols * rows, null) {
     _current = _draw();
     _next = _draw();
     _placeAtSpawn();
@@ -62,8 +68,19 @@ class TetrisEngine {
   /// Board height in cells.
   final int rows;
 
-  /// Seconds a grounded piece rests before locking.
+  /// Seconds a grounded piece rests before locking, before any
+  /// per-difficulty override.
   static const double lockDelay = 0.45;
+
+  /// Gravity at level 1 in milliseconds per row; difficulty varies
+  /// it along the guideline curve (1000 ms at level 1, ~618 at 3).
+  final double dropBaseMs;
+
+  /// The fastest gravity ever gets, in milliseconds per row.
+  final double dropMinMs;
+
+  /// Seconds a grounded piece rests before locking on this run.
+  final double lockDelaySeconds;
 
   /// The settled cells, row-major; null is empty.
   final List<Tetromino?> board;
@@ -115,7 +132,8 @@ class TetrisEngine {
   int get level => lines ~/ 10 + 1;
 
   /// Seconds between gravity drops at the current level.
-  double get dropInterval => math.max(750 - (level - 1) * 65, 90) / 1000;
+  double get dropInterval =>
+      math.max(dropBaseMs - (level - 1) * 65, dropMinMs) / 1000;
 
   /// The settled cell at ([col], [row]), or null.
   Tetromino? cellAt(int col, int row) => board[row * cols + col];
@@ -137,6 +155,20 @@ class TetrisEngine {
 
   /// Whether the falling piece cannot move down.
   bool get isGrounded => _collides(_current, _rotation, _x, _y + 1);
+
+  /// Whether [hold] will swap the piece: once per falling piece.
+  bool get canHold => _canHold;
+
+  /// How far the piece has fallen toward its next cell, 0..1.
+  ///
+  /// The painter draws the piece this far below its cell while gravity
+  /// runs, so it glides rather than jumping a whole cell per drop.
+  double get fallProgress =>
+      isGrounded ? 0 : (_dropAccum / dropInterval).clamp(0, 1);
+
+  /// How far through its lock delay a grounded piece is, 0..1.
+  double get lockProgress =>
+      isGrounded ? (_lockAccum / lockDelaySeconds).clamp(0, 1) : 0;
 
   /// The cells of [piece] at [rotation], normalized to their top-left.
   static final Map<Tetromino, List<List<({int x, int y})>>> _rotations =
@@ -284,7 +316,7 @@ class TetrisEngine {
     final step = dt.clamp(0, 0.05);
     if (isGrounded) {
       _lockAccum += step;
-      if (_lockAccum >= lockDelay) return _lock();
+      if (_lockAccum >= lockDelaySeconds) return _lock();
       return const [];
     }
     _lockAccum = 0;

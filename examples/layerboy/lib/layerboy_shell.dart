@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart' show HapticFeedback, SystemNavigator;
+
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 import 'breakout_engine.dart';
@@ -51,7 +52,7 @@ SnakeDirection? _directionFor(String id) => switch (id) {
 };
 
 class _LayerBoyShellState extends State<LayerBoyShell>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final EmulatedDevices _devices = EmulatedDevices(
     gamepad: const EmulatedGamepadConfig(),
   );
@@ -61,6 +62,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   );
   final _LayerBoyFeedback _feedback = _LayerBoyFeedback();
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
+  final ValueNotifier<double> _snakeProgress = ValueNotifier<double>(0);
   final Set<String> _held = <String>{};
 
   late final Ticker _ticker;
@@ -69,7 +71,9 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   SnakeEngine _engine = SnakeEngine();
   BreakoutEngine _breakout = BreakoutEngine();
   TetrisEngine _tetris = TetrisEngine();
-  int _tetrisVersionSeen = 0;
+  bool _snakeStarted = false;
+  double _snakeAccum = 0;
+  double _snakeSpeedFactor = 1;
   LayerBoyGame _game = LayerBoyGame.snake;
   LayerBoyScreenKind _kind = LayerBoyScreenKind.boot;
   bool _isPaused = false;
@@ -81,9 +85,13 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   double _playWidth = 340;
   double _playHeight = 430;
   int _skinIndex = 0;
+  int _difficultyIndex = 1;
+  LayerBoyGame _pendingGame = LayerBoyGame.snake;
+
+  LayerBoyDifficulty get _difficulty =>
+      LayerBoyDifficulty.values[_difficultyIndex];
   int _hiScore = 0;
   String? _menuMessage;
-  Timer? _tickTimer;
   Timer? _bootTimer;
 
   bool get _playingLive =>
@@ -94,9 +102,26 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     super.initState();
     _ticker = createTicker(_onFrame);
     _controller.addKeyEventListener(_onKeyEvent);
-    _bootTimer = Timer(const Duration(milliseconds: 800), () {
-      if (mounted) setState(() => _kind = LayerBoyScreenKind.menu);
-    });
+    WidgetsBinding.instance.addObserver(this);
+    _bootTimer = Timer(const Duration(milliseconds: 800), _finishBoot);
+  }
+
+  /// Leaves the boot logo for the cartridge menu.
+  void _finishBoot() {
+    _bootTimer?.cancel();
+    if (!mounted) return;
+    setState(() => _kind = LayerBoyScreenKind.menu);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // A game left running in the background would be lost unattended:
+    // backgrounding the app pauses it, like pressing Start.
+    if ((state == AppLifecycleState.paused ||
+            state == AppLifecycleState.hidden) &&
+        _playingLive) {
+      _setPaused(true);
+    }
   }
 
   @override
@@ -113,13 +138,14 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.removeKeyEventListener(_onKeyEvent);
     _controller.dispose();
     _ticker.dispose();
     _devices.dispose();
-    _tickTimer?.cancel();
     _bootTimer?.cancel();
     _frame.dispose();
+    _snakeProgress.dispose();
     super.dispose();
   }
 
@@ -130,12 +156,9 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     switch (event.type) {
       case LayeredKeyboardEventType.keyDown:
         _held.add(id);
-        // Releasing or pressing a modifier can change the tick rate.
-        _rescheduleTick();
         if (_directionIds.contains(id)) _onDirection(id, fromTap: false);
       case LayeredKeyboardEventType.keyUp:
         _held.remove(id);
-        _rescheduleTick();
       case LayeredKeyboardEventType.keyTap:
         // Directions from sensors arrive as taps, not holds: stick-like
         // controls tap their keys (and repeat the tap while held), so a
@@ -153,6 +176,19 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   }
 
   void _onDirection(String id, {required bool fromTap}) {
+    if (_kind == LayerBoyScreenKind.boot) {
+      _finishBoot();
+      return;
+    }
+    if (_kind == LayerBoyScreenKind.difficulty) {
+      if (!fromTap || (id != 'up' && id != 'down')) return;
+      final delta = id == 'up' ? -1 : 1;
+      setState(() {
+        _difficultyIndex = (_difficultyIndex + delta) % 3;
+        if (_difficultyIndex < 0) _difficultyIndex += 3;
+      });
+      return;
+    }
     if (_kind == LayerBoyScreenKind.menu) {
       // Menus move one step per fresh press; a held direction repeats
       // would skip past the option the player is aiming for.
@@ -169,10 +205,9 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     if (_kind == LayerBoyScreenKind.playing && _isPaused) {
       if (!fromTap || (id != 'up' && id != 'down')) return;
       final delta = id == 'up' ? -1 : 1;
-      setState(() {
-        _pauseIndex = (_pauseIndex + delta) % 3;
-        if (_pauseIndex < 0) _pauseIndex += 3;
-      });
+      // Clamped, not wrapped: shaking the D-pad up from RESUME must
+      // never land on the destructive END GAME option.
+      setState(() => _pauseIndex = (_pauseIndex + delta).clamp(0, 2));
       return;
     }
     if (!_playingLive) return;
@@ -190,14 +225,29 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       return;
     }
     if (_game != LayerBoyGame.snake) return;
+    if (!_snakeStarted) {
+      // The cartridge waits, READY on screen, for the first steering
+      // input: the run begins when the player says so, not before.
+      setState(() => _snakeStarted = true);
+      _snakeAccum = 0;
+      _snakeProgress.value = 0;
+    }
     final direction = _directionFor(id);
     if (direction != null) _engine.queueDirection(direction);
+    if (!_ticker.isActive) _startTicker();
   }
 
   void _onTap(String id) {
     switch (_kind) {
       case LayerBoyScreenKind.boot:
+        _finishBoot();
         return;
+      case LayerBoyScreenKind.difficulty:
+        if (id == 'a' || id == 'start') {
+          _startPendingGame();
+        } else if (id == 'b' || id == 'select') {
+          setState(() => _kind = LayerBoyScreenKind.menu);
+        }
       case LayerBoyScreenKind.menu:
         if (id == 'a' || id == 'start') {
           _activateMenuCartridge();
@@ -235,23 +285,42 @@ class _LayerBoyShellState extends State<LayerBoyShell>
           _ejectCartridge();
         } else if (id == 'a' && _game == LayerBoyGame.breakout) {
           _breakout.launch(tilt: _paddleAxis());
+        } else if (id == 'b' && _game == LayerBoyGame.breakout) {
+          _breakout.launch(tilt: _paddleAxis());
+        } else if (id == 'b' && _game == LayerBoyGame.snake) {
+          _setPaused(true);
         } else if (_game == LayerBoyGame.tetris) {
           _tetrisAction(id);
         }
     }
   }
 
+  /// A cartridge chosen in the menu: ask how hard the run is first.
   void _activateMenuCartridge() {
     switch (_menuIndex) {
       case 0:
-        _startGame();
+        _pendingGame = LayerBoyGame.snake;
       case 1:
-        _startBreakout();
+        _pendingGame = LayerBoyGame.breakout;
       case 2:
-        _startTetris();
+        _pendingGame = LayerBoyGame.tetris;
       default:
         _feedback.deny();
         setState(() => _menuMessage = 'NO CARTRIDGE INSERTED');
+        return;
+    }
+    setState(() => _kind = LayerBoyScreenKind.difficulty);
+  }
+
+  /// Starts the cartridge picked in the menu, at the picked difficulty.
+  void _startPendingGame() {
+    switch (_pendingGame) {
+      case LayerBoyGame.snake:
+        _startGame();
+      case LayerBoyGame.breakout:
+        _startBreakout();
+      case LayerBoyGame.tetris:
+        _startTetris();
     }
   }
 
@@ -273,7 +342,22 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   }
 
   void _startGame() {
-    _engine = SnakeEngine(random: math.Random());
+    // Difficulty sizes the board, the starting snake and the pace.
+    final (cols, rows, length, speed) = switch (_difficulty) {
+      LayerBoyDifficulty.easy => (14, 21, 3, 1.35),
+      LayerBoyDifficulty.normal => (17, 25, 4, 1.0),
+      LayerBoyDifficulty.hard => (20, 29, 5, 0.78),
+    };
+    _snakeSpeedFactor = speed;
+    _engine = SnakeEngine(
+      cols: cols,
+      rows: rows,
+      initialLength: length,
+      random: math.Random(),
+    );
+    _snakeStarted = false;
+    _snakeAccum = 0;
+    _snakeProgress.value = 0;
     _frame.value++;
     setState(() {
       _kind = LayerBoyScreenKind.playing;
@@ -283,11 +367,22 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       _didWin = false;
     });
     _controller.switchLayer('snake');
-    _scheduleTick();
   }
 
   void _startBreakout() {
-    _breakout = BreakoutEngine();
+    // Difficulty trades lives and paddle width against ball speed.
+    final (lives, paddle, base, ramp, maxSpeed) = switch (_difficulty) {
+      LayerBoyDifficulty.easy => (5, 1.25, 48.0, 0.9, 78.0),
+      LayerBoyDifficulty.normal => (3, 1.0, 58.0, 1.2, 94.0),
+      LayerBoyDifficulty.hard => (2, 0.82, 68.0, 1.5, 112.0),
+    };
+    _breakout = BreakoutEngine(
+      lives: lives,
+      paddleFactor: paddle,
+      ballSpeedBase: base,
+      ballSpeedRamp: ramp,
+      ballSpeedMax: maxSpeed,
+    );
     _frame.value++;
     setState(() {
       _kind = LayerBoyScreenKind.playing;
@@ -305,8 +400,20 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     // instead of sitting in a narrow letterboxed column.
     final aspect = _playHeight > 0 ? _playWidth / _playHeight : 0.7;
     final cols = (20 * aspect).round().clamp(10, 18);
-    _tetris = TetrisEngine(cols: cols, rows: 20);
-    _tetrisVersionSeen = _tetris.version;
+    // Difficulty follows the guideline gravity curve's early levels:
+    // about a second a row easy, a third of a second faster hard.
+    final (dropBase, dropMin, lock) = switch (_difficulty) {
+      LayerBoyDifficulty.easy => (1000.0, 150.0, 0.55),
+      LayerBoyDifficulty.normal => (750.0, 90.0, 0.45),
+      LayerBoyDifficulty.hard => (550.0, 70.0, 0.38),
+    };
+    _tetris = TetrisEngine(
+      cols: cols,
+      rows: 20,
+      dropBaseMs: dropBase,
+      dropMinMs: dropMin,
+      lockDelaySeconds: lock,
+    );
     _frame.value++;
     setState(() {
       _kind = LayerBoyScreenKind.playing;
@@ -328,22 +435,63 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     if (_ticker.isActive) _ticker.stop();
   }
 
-  /// The frame loop for the continuous games: Breakout's ball and
-  /// Tetris's gravity both step on the display ticker, unlike Snake's
-  /// step timer. Tetris only bumps the frame when its version moved,
-  /// so the board repaints on changes, not on every vsync.
+  /// The frame loop shared by all three games: the display ticker
+  /// steps Breakout's ball and Tetris's gravity directly, and carries
+  /// Snake's accumulator, which lands a grid step whenever a tick's
+  /// worth of time has passed and glides between steps.
   void _onFrame(Duration elapsed) {
-    if (!_playingLive || _game == LayerBoyGame.snake) return;
+    if (!_playingLive) return;
     final dt =
         (elapsed - _lastFrame).inMicroseconds / Duration.microsecondsPerSecond;
     _lastFrame = elapsed;
     if (dt <= 0) return;
     final slow = _held.contains('aFn') ? 0.35 : 1.0;
-    if (_game == LayerBoyGame.breakout) {
-      _frameBreakout(dt * slow);
-    } else {
-      _frameTetris(dt * slow);
+    switch (_game) {
+      case LayerBoyGame.snake:
+        _frameSnake(dt);
+      case LayerBoyGame.breakout:
+        _frameBreakout(dt * slow);
+      case LayerBoyGame.tetris:
+        _frameTetris(dt * slow);
     }
+  }
+
+  /// Advances Snake by [dt] seconds: steps the grid when a tick is
+  /// due, and always publishes the glide progress for the painter.
+  void _frameSnake(double dt) {
+    if (!_snakeStarted) return;
+    _snakeAccum += dt;
+    var interval = _snakeIntervalSeconds;
+    while (_snakeAccum >= interval) {
+      _snakeAccum -= interval;
+      final result = _engine.step();
+      switch (result) {
+        case SnakeStep.moved:
+          break;
+        case SnakeStep.ate:
+          if (_engine.score > _hiScore) _hiScore = _engine.score;
+          _feedback.eat();
+        case SnakeStep.died:
+          _snakeProgress.value = 0;
+          if (_engine.didWin) {
+            _feedback.celebrate();
+          } else {
+            _feedback.die();
+          }
+          _stopTicker();
+          setState(() {
+            _isGameOver = true;
+            _didWin = _engine.didWin;
+          });
+          _frame.value++;
+          return;
+      }
+      // Eating changes the tick length; recompute before the next due
+      // step so a long frame lands the right number of steps.
+      interval = _snakeIntervalSeconds;
+    }
+    _snakeProgress.value = (_snakeAccum / interval).clamp(0.0, 1.0);
+    _frame.value++;
   }
 
   void _frameBreakout(double dt) {
@@ -362,6 +510,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     }
     if (_breakout.state == BreakoutState.gameOver ||
         _breakout.state == BreakoutState.won) {
+      if (_breakout.state == BreakoutState.won) _feedback.celebrate();
       _stopTicker();
       setState(() {
         _isGameOver = true;
@@ -372,19 +521,16 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   void _frameTetris(double dt) {
     final events = _tetris.update(dt);
-    // Pad actions between frames also change the version; repaint when
-    // it has moved since the last frame we painted.
-    if (_tetris.version != _tetrisVersionSeen) {
-      _tetrisVersionSeen = _tetris.version;
-      _frame.value++;
-    }
+    // Every frame repaints: the falling piece glides between cells,
+    // so the painter needs a fresh fall progress each vsync.
+    _frame.value++;
     for (final event in events) {
       switch (event) {
         case TetrisEvent.locked:
         case TetrisEvent.lineClear:
           _feedback.eat();
         case TetrisEvent.tetris:
-          _feedback.die();
+          _feedback.celebrate();
       }
     }
     if (_tetris.isGameOver) {
@@ -425,8 +571,9 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   double _paddleVelocity() => _paddleAxis() * 120;
 
   void _ejectCartridge() {
-    _tickTimer?.cancel();
     _stopTicker();
+    _snakeStarted = false;
+    _snakeProgress.value = 0;
     setState(() {
       _kind = LayerBoyScreenKind.menu;
       _isPaused = false;
@@ -441,11 +588,11 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       if (paused) _pauseIndex = 0;
     });
     if (paused) {
-      _tickTimer?.cancel();
       _stopTicker();
-    } else {
-      _scheduleTick();
-      if (_game != LayerBoyGame.snake && !_isGameOver) _startTicker();
+    } else if (_game == LayerBoyGame.snake) {
+      if (_snakeStarted) _startTicker();
+    } else if (!_isGameOver) {
+      _startTicker();
     }
   }
 
@@ -471,6 +618,10 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   /// Android Back: pause the game, then end it to the menu, then exit.
   void _handleBack() {
+    if (_kind == LayerBoyScreenKind.difficulty) {
+      setState(() => _kind = LayerBoyScreenKind.menu);
+      return;
+    }
     if (_kind != LayerBoyScreenKind.playing) {
       unawaited(SystemNavigator.pop());
       return;
@@ -482,9 +633,11 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     }
   }
 
-  /// The tick length: quicker as the snake grows, halved while A is held
-  /// (boost), stretched while FN+A is held (the fn layer's slow motion).
-  Duration get _tickInterval {
+  /// The tick length in seconds: quicker as the snake grows, halved
+  /// while A is held (boost), stretched while FN+A is held (the fn
+  /// layer's slow motion). Read every frame, so pressing or releasing
+  /// a modifier changes the pace immediately, with no rescheduling.
+  double get _snakeIntervalSeconds {
     var ms = 170 - (_engine.score ~/ 10) * 7;
     if (ms < 80) ms = 80;
     var factor = 1.0;
@@ -493,39 +646,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     } else if (_held.contains('a')) {
       factor = 0.55;
     }
-    return Duration(milliseconds: (ms * factor).round());
-  }
-
-  void _scheduleTick() {
-    _tickTimer?.cancel();
-    if (!_playingLive || _game != LayerBoyGame.snake || !_engine.isAlive) {
-      return;
-    }
-    _tickTimer = Timer(_tickInterval, _onTick);
-  }
-
-  void _rescheduleTick() {
-    if (_playingLive) _scheduleTick();
-  }
-
-  void _onTick() {
-    if (!mounted || !_playingLive) return;
-    final result = _engine.step();
-    _frame.value++;
-    switch (result) {
-      case SnakeStep.moved:
-        _scheduleTick();
-      case SnakeStep.ate:
-        if (_engine.score > _hiScore) _hiScore = _engine.score;
-        _feedback.eat();
-        _scheduleTick();
-      case SnakeStep.died:
-        _feedback.die();
-        setState(() {
-          _isGameOver = true;
-          _didWin = _engine.didWin;
-        });
-    }
+    return ms * factor * _snakeSpeedFactor / 1000;
   }
 
   @override
@@ -544,9 +665,9 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             final width = constraints.maxWidth;
             final deckHeight = (width - 16) * 7 / 12;
             _playWidth = width - 52;
-            // Bezel padding (24) + HUD row (~24) + painter padding (16).
+            // Bezel padding (24) + two-line HUD with rule (~46) + painter padding (16).
             _playHeight =
-                constraints.maxHeight - (10 + 30 + 36 + deckHeight + 24) - 64;
+                constraints.maxHeight - (10 + 30 + 36 + deckHeight + 24) - 86;
             return _buildDevice(skin, width: width, deckHeight: deckHeight);
           },
         ),
@@ -559,7 +680,11 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     required double width,
     required double deckHeight,
   }) {
-    return Container(
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
       color: skin.shell,
       child: SafeArea(
         child: Column(
@@ -620,9 +745,9 @@ class _LayerBoyShellState extends State<LayerBoyShell>
                   'LAYERBOY',
                   style: TextStyle(
                     color: skin.onShell,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 4,
+                    fontFamily: 'PressStart2P',
+                    fontSize: 11,
+                    letterSpacing: 1,
                   ),
                 ),
               ),
@@ -679,10 +804,16 @@ class _LayerBoyShellState extends State<LayerBoyShell>
               breakoutEngine: _breakout,
               tetrisEngine: _tetris,
               frame: _frame,
+              snakeProgress: _snakeProgress,
+              snakeWaiting: !_snakeStarted,
+              difficulty: _difficulty,
+              difficultyIndex: _difficultyIndex,
+              pendingGame: _pendingGame,
               isPaused: _isPaused,
               isGameOver: _isGameOver,
               overlayTitle: overlayTitle,
               overlayLines: overlayLines,
+              overlayHighlight: _isGameOver ? -1 : _pauseIndex,
               hiScore: _hiScore,
             ),
           ),
@@ -792,4 +923,9 @@ class _LayerBoyFeedback implements KeyboardFeedback {
 
   /// A short denial buzz for an empty cartridge slot.
   void deny() => die();
+
+  /// A firm tap for a Tetris, a win, or a cleared board.
+  void celebrate() {
+    unawaited(HapticFeedback.mediumImpact().catchError((Object _) {}));
+  }
 }

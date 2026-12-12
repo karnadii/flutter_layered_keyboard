@@ -11,12 +11,18 @@ class TetrisPainter extends CustomPainter {
   ///
   /// The version is copied in rather than read back from the mutable
   /// engine at repaint time, so [shouldRepaint] can tell frames apart.
+  ///
+  /// [fallProgress] (0..1) draws the falling piece gliding toward its
+  /// next cell, and [lockProgress] (0..1) flashes a grounded piece as
+  /// its lock delay runs out.
   const TetrisPainter(
     this.engine, {
     required this.version,
     required this.dark,
     required this.darker,
     required this.mid,
+    this.fallProgress = 0,
+    this.lockProgress = 0,
   });
 
   /// The game to draw.
@@ -24,6 +30,12 @@ class TetrisPainter extends CustomPainter {
 
   /// The engine version when this painter was created.
   final int version;
+
+  /// How far the falling piece is toward its next cell, 0..1.
+  final double fallProgress;
+
+  /// How far through the lock delay the piece is, 0..1.
+  final double lockProgress;
 
   /// A dark LCD shade, for some settled pieces.
   final Color dark;
@@ -45,7 +57,7 @@ class TetrisPainter extends CustomPainter {
     const origin = Offset(playFrameInset, playFrameInset);
     final radius = Radius.elliptical(cellW * 0.18, cellH * 0.18);
 
-    Rect cellRect(int col, int row) => Rect.fromLTWH(
+    Rect cellRect(int col, double row) => Rect.fromLTWH(
       origin.dx + col * cellW,
       origin.dy + row * cellH,
       cellW,
@@ -72,7 +84,7 @@ class TetrisPainter extends CustomPainter {
         final piece = engine.cellAt(col, row);
         if (piece == null) continue;
         canvas.drawRRect(
-          RRect.fromRectAndRadius(cellRect(col, row), radius),
+          RRect.fromRectAndRadius(cellRect(col, row.toDouble()), radius),
           Paint()..color = _settledColor(piece),
         );
       }
@@ -88,17 +100,24 @@ class TetrisPainter extends CustomPainter {
         final ghostRow = cellPos.y + (engine.ghostY - engine.y);
         if (ghostRow == cellPos.y) continue;
         canvas.drawRRect(
-          RRect.fromRectAndRadius(cellRect(cellPos.x, ghostRow), radius),
+          RRect.fromRectAndRadius(
+            cellRect(cellPos.x, ghostRow.toDouble()),
+            radius,
+          ),
           ghostPaint,
         );
       }
 
-      // The falling piece in the darkest shade.
-      final fallingPaint = Paint()..color = darker;
+      // The falling piece in the darkest shade, gliding down by
+      // [fallProgress] and flashing as its lock delay expires.
+      final flashing = lockProgress > 0 && (lockProgress * 6).floor().isOdd;
+      final fallingPaint = Paint()..color = flashing ? mid : darker;
+      final glide = fallProgress.clamp(0.0, 1.0);
       for (final cellPos in engine.cells) {
-        if (cellPos.y < 0) continue;
+        final row = cellPos.y + glide;
+        if (row < 0) continue;
         canvas.drawRRect(
-          RRect.fromRectAndRadius(cellRect(cellPos.x, cellPos.y), radius),
+          RRect.fromRectAndRadius(cellRect(cellPos.x, row), radius),
           fallingPaint,
         );
       }
@@ -115,6 +134,8 @@ class TetrisPainter extends CustomPainter {
   bool shouldRepaint(TetrisPainter oldDelegate) =>
       oldDelegate.engine != engine ||
       oldDelegate.version != version ||
+      oldDelegate.fallProgress != fallProgress ||
+      oldDelegate.lockProgress != lockProgress ||
       oldDelegate.dark != dark ||
       oldDelegate.darker != darker ||
       oldDelegate.mid != mid;

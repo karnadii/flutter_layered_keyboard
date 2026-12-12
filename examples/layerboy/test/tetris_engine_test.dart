@@ -118,6 +118,37 @@ void main() {
       expect(engine.holdPiece, first);
     });
 
+    test('custom gravity, fall and lock progress for difficulty', () {
+      final engine = TetrisEngine(
+        random: Random(4),
+        dropBaseMs: 1000,
+        lockDelaySeconds: 0.6,
+      );
+
+      expect(engine.dropInterval, 1.0);
+      for (var i = 0; i < 10; i++) {
+        engine.update(0.05);
+      }
+      expect(engine.fallProgress, closeTo(0.5, 0.01));
+
+      while (engine.softDropStep()) {}
+      expect(engine.lockProgress, 0);
+      for (var i = 0; i < 6; i++) {
+        engine.update(0.05);
+      }
+      expect(engine.lockProgress, closeTo(0.5, 0.01));
+    });
+
+    test('canHold reports the hold slot until the piece locks', () {
+      final engine = TetrisEngine(random: Random(4));
+
+      expect(engine.canHold, isTrue);
+      engine.hold();
+      expect(engine.canHold, isFalse);
+      engine.hardDrop();
+      expect(engine.canHold, isTrue);
+    });
+
     test('blocked spawn ends the game', () {
       final engine = TetrisEngine(random: Random(4));
       for (var row = 0; row < 3; row++) {

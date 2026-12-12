@@ -83,15 +83,30 @@ class BreakoutPainter extends CustomPainter {
 
     // Paddle.
     final paddleRect = Rect.fromLTWH(
-      origin.dx + (engine.paddleX - BreakoutEngine.paddleWidth / 2) * scaleX,
+      origin.dx + (engine.paddleX - engine.effectivePaddleWidth / 2) * scaleX,
       origin.dy + BreakoutEngine.paddleY * scaleY,
-      BreakoutEngine.paddleWidth * scaleX,
+      engine.effectivePaddleWidth * scaleX,
       BreakoutEngine.paddleHeight * scaleY,
     );
     canvas.drawRRect(
       RRect.fromRectAndRadius(paddleRect, radius),
       Paint()..color = darker,
     );
+
+    // The ball's trail: a fading echo of its last few positions.
+    final trail = engine.trail;
+    for (var i = 0; i < trail.length; i++) {
+      final point = trail[i];
+      final fade = (i + 1) / (trail.length + 1);
+      canvas.drawOval(
+        Rect.fromCenter(
+          center: toPx(point.x, point.y),
+          width: BreakoutEngine.ballRadius * 2 * scaleX * (0.55 + 0.4 * fade),
+          height: BreakoutEngine.ballRadius * 2 * scaleY * (0.55 + 0.4 * fade),
+        ),
+        Paint()..color = darker.withValues(alpha: 0.3 * fade),
+      );
+    }
 
     // Ball.
     canvas.drawOval(

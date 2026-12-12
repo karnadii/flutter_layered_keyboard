@@ -1,0 +1,54 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:layerboy/layerboy_layout.dart';
+
+void main() {
+  group('layerBoyKeymap', () {
+    test('the fn layer binds no sensors, so cartridges fall through', () {
+      expect(layerBoyKeymap.layers['fn']!.sensorBindings, isEmpty);
+    });
+
+    test('captions name each button per cartridge', () {
+      String? captionOf(String layer, String key) =>
+          layerBoyKeymap.layers[layer]!.bindings[KeyId(key)]!.caption;
+
+      expect(captionOf('snake', 'a'), 'BOOST');
+      expect(captionOf('snake', 'b'), 'PAUSE');
+      expect(captionOf('breakout', 'a'), 'LAUNCH');
+      expect(captionOf('tetris', 'x'), 'HOLD');
+      expect(captionOf('tetris', 'y'), 'DROP');
+      expect(captionOf('tetris', 'a'), 'TURN');
+      expect(captionOf('menu', 'select'), 'SHELL');
+      expect(captionOf('snake', 'select'), 'EJECT');
+      expect(captionOf('fn', 'a'), 'SLOW');
+    });
+
+    testWidgets('holding FN in Breakout keeps the gamepad sticks', (
+      tester,
+    ) async {
+      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      final controller = LayeredKeyboardController(
+        keymap: layerBoyKeymap,
+        devices: devices,
+      );
+      addTearDown(controller.dispose);
+      addTearDown(devices.dispose);
+
+      controller.switchLayer('breakout');
+      expect(controller.sensorBinding('leftStick'), isA<MotionBinding>());
+
+      final fnBinding =
+          layerBoyKeymap.layers['breakout']!.bindings[KeyId('fn')]!;
+      controller.pressKey(fnBinding);
+      await tester.pump();
+
+      expect(
+        controller.sensorBinding('leftStick'),
+        isA<MotionBinding>(),
+        reason: 'FN held must fall through to the breakout layer',
+      );
+
+      controller.releaseKey(fnBinding);
+    });
+  });
+}

@@ -38,6 +38,31 @@ enum BreakoutEvent {
 /// [update] with the elapsed seconds and the paddle's velocity, then
 /// paints from the public fields.
 class BreakoutEngine {
+  /// Creates an engine; difficulty varies the lives, paddle width
+  /// ([paddleFactor] times the standard) and ball speeds.
+  BreakoutEngine({
+    this.lives = 3,
+    this.paddleFactor = 1,
+    this.ballSpeedBase = 58,
+    this.ballSpeedRamp = 1.2,
+    this.ballSpeedMax = 94,
+  });
+
+  /// Balls left at the start, including the one in play.
+  int lives;
+
+  /// The paddle width as a factor of [paddleWidth].
+  final double paddleFactor;
+
+  /// The ball speed before any brick breaks, units per second.
+  final double ballSpeedBase;
+
+  /// Extra ball speed per brick broken.
+  final double ballSpeedRamp;
+
+  /// The fastest the ball ever gets.
+  final double ballSpeedMax;
+
   /// The field width in units.
   static const double fieldWidth = 100;
 
@@ -104,13 +129,14 @@ class BreakoutEngine {
   /// Points scored; each brick is worth 10.
   int score = 0;
 
-  /// Balls left, including the one in play.
-  int lives = 3;
+  /// This game's paddle width: [paddleWidth] scaled by difficulty.
+  double get effectivePaddleWidth => paddleWidth * paddleFactor;
 
   /// The current stage.
   BreakoutState state = BreakoutState.ready;
 
   final List<bool> _bricks = List<bool>.filled(brickCols * brickRows, true);
+  final List<({double x, double y})> _trail = <({double x, double y})>[];
 
   /// Whether brick ([col], [row]) is still standing.
   bool brickAt(int col, int row) => _bricks[row * brickCols + col];
@@ -118,10 +144,14 @@ class BreakoutEngine {
   /// How many bricks are still standing.
   int get bricksAlive => _bricks.where((alive) => alive).length;
 
+  /// The ball's last few positions, oldest first, for a motion trail.
+  List<({double x, double y})> get trail =>
+      List<({double x, double y})>.unmodifiable(_trail);
+
   /// The ball's current speed in units per second; rises as bricks break.
   double get ballSpeed {
     final broken = brickCols * brickRows - bricksAlive;
-    return math.min(58 + broken * 1.2, 94);
+    return math.min(ballSpeedBase + broken * ballSpeedRamp, ballSpeedMax);
   }
 
   /// Launches a ball resting on the paddle, tilted by [tilt]
@@ -133,6 +163,12 @@ class BreakoutEngine {
     velX = math.sin(angle) * speed;
     velY = -math.cos(angle) * speed;
     state = BreakoutState.playing;
+    _trail.clear();
+  }
+
+  void _rememberBall() {
+    _trail.add((x: ballX, y: ballY));
+    if (_trail.length > 6) _trail.removeAt(0);
   }
 
   /// Advances the game by [dt] seconds with the paddle moving at
@@ -145,12 +181,13 @@ class BreakoutEngine {
     }
     final step = dt.clamp(0, 0.05);
     paddleX = (paddleX + paddleVelocity * step).clamp(
-      paddleWidth / 2,
-      fieldWidth - paddleWidth / 2,
+      effectivePaddleWidth / 2,
+      fieldWidth - effectivePaddleWidth / 2,
     );
     if (state == BreakoutState.ready) {
       ballX = paddleX;
       ballY = paddleY - ballRadius;
+      _trail.clear();
       return const [];
     }
 
@@ -182,6 +219,7 @@ class BreakoutEngine {
       if (ballY > fieldHeight + ballRadius) {
         lives--;
         events.add(BreakoutEvent.lifeLost);
+        _trail.clear();
         if (lives <= 0) {
           state = BreakoutState.gameOver;
         } else {
@@ -207,10 +245,12 @@ class BreakoutEngine {
         _normalizeSpeed();
         if (bricksAlive == 0) {
           state = BreakoutState.won;
+          _rememberBall();
           return events;
         }
       }
     }
+    _rememberBall();
     return events;
   }
 
@@ -219,7 +259,7 @@ class BreakoutEngine {
         ballY - ballRadius > paddleY + paddleHeight) {
       return false;
     }
-    final half = paddleWidth / 2 + ballRadius;
+    final half = effectivePaddleWidth / 2 + ballRadius;
     return ballX >= paddleX - half && ballX <= paddleX + half;
   }
 

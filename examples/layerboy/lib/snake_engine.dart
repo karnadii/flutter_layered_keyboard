@@ -56,10 +56,15 @@ class SnakeEngine {
   SnakeEngine({
     this.cols = 17,
     this.rows = 25,
+    this.initialLength = 4,
     math.Random? random,
     SnakeCell? initialFood,
   }) : _random = random ?? math.Random(),
-       assert(cols >= 10 && rows >= 3, 'the starting snake needs room') {
+       assert(cols >= 10 && rows >= 3, 'the starting snake needs room'),
+       assert(
+         initialLength >= 1 && initialLength <= cols ~/ 2 - 1,
+         'the starting snake must fit left of the head',
+       ) {
     reset(initialFood: initialFood);
   }
 
@@ -69,8 +74,12 @@ class SnakeEngine {
   /// The board height in cells.
   final int rows;
 
+  /// How many segments the snake starts with; difficulty varies it.
+  final int initialLength;
+
   final math.Random _random;
   final List<SnakeCell> _body = <SnakeCell>[];
+  List<SnakeCell> _previousBody = <SnakeCell>[];
   final List<SnakeDirection> _queue = <SnakeDirection>[];
 
   SnakeDirection _direction = SnakeDirection.right;
@@ -86,6 +95,13 @@ class SnakeEngine {
 
   /// The snake's cells, head first.
   List<SnakeCell> get body => List<SnakeCell>.unmodifiable(_body);
+
+  /// The snake's cells before the last [step], head first.
+  ///
+  /// The painter interpolates each segment from here to [body], so the
+  /// snake glides between cells instead of jumping on every tick.
+  List<SnakeCell> get previousBody =>
+      List<SnakeCell>.unmodifiable(_previousBody);
 
   /// The head cell.
   SnakeCell get head => _body.first;
@@ -108,10 +124,10 @@ class SnakeEngine {
     final headX = cols ~/ 2 - 2;
     _body
       ..clear()
-      ..add((x: headX, y: centerY))
-      ..add((x: headX - 1, y: centerY))
-      ..add((x: headX - 2, y: centerY))
-      ..add((x: headX - 3, y: centerY));
+      ..addAll([
+        for (var i = 0; i < initialLength; i++) (x: headX - i, y: centerY),
+      ]);
+    _previousBody = List<SnakeCell>.of(_body);
     _queue.clear();
     _direction = SnakeDirection.right;
     score = 0;
@@ -133,6 +149,7 @@ class SnakeEngine {
   /// Advances the snake one cell.
   SnakeStep step() {
     if (!_isAlive) return SnakeStep.died;
+    _previousBody = List<SnakeCell>.of(_body);
     tickCount++;
     if (_queue.isNotEmpty) {
       _direction = _queue.removeAt(0);

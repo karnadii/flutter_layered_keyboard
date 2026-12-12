@@ -15,6 +15,9 @@ enum LayerBoyScreenKind {
   /// The cartridge menu.
   menu,
 
+  /// Picking a difficulty for the chosen cartridge.
+  difficulty,
+
   /// A game cartridge is inserted.
   playing,
 }
@@ -29,6 +32,38 @@ enum LayerBoyGame {
 
   /// Tetris.
   tetris,
+}
+
+/// How hard the next run is; each cartridge reads it differently.
+enum LayerBoyDifficulty {
+  /// Gentle: slower, roomier, more lives.
+  easy,
+
+  /// The standard run.
+  normal,
+
+  /// Fast and unforgiving.
+  hard;
+
+  /// The printed name, as on a difficulty select screen.
+  String get label => switch (this) {
+    LayerBoyDifficulty.easy => 'EASY',
+    LayerBoyDifficulty.normal => 'NORMAL',
+    LayerBoyDifficulty.hard => 'HARD',
+  };
+
+  /// A one-line summary of this difficulty on [game], for its row.
+  String blurbFor(LayerBoyGame game) => switch ((game, this)) {
+    (LayerBoyGame.snake, LayerBoyDifficulty.easy) => 'SLOWER - ROOMY',
+    (LayerBoyGame.breakout, LayerBoyDifficulty.easy) => '5 LIVES - WIDE',
+    (LayerBoyGame.tetris, LayerBoyDifficulty.easy) => 'SLOW GRAVITY',
+    (LayerBoyGame.snake, LayerBoyDifficulty.normal) ||
+    (LayerBoyGame.breakout, LayerBoyDifficulty.normal) ||
+    (LayerBoyGame.tetris, LayerBoyDifficulty.normal) => 'STANDARD',
+    (LayerBoyGame.snake, LayerBoyDifficulty.hard) => 'FAST - TIGHT',
+    (LayerBoyGame.breakout, LayerBoyDifficulty.hard) => '2 LIVES - FAST',
+    (LayerBoyGame.tetris, LayerBoyDifficulty.hard) => 'FAST GRAVITY',
+  };
 }
 
 /// One cartridge in the menu, as printed on its label.
@@ -62,10 +97,16 @@ class LayerBoyScreen extends StatelessWidget {
     required this.breakoutEngine,
     required this.tetrisEngine,
     required this.frame,
+    required this.snakeProgress,
+    required this.snakeWaiting,
+    required this.difficulty,
+    required this.difficultyIndex,
+    required this.pendingGame,
     required this.isPaused,
     required this.isGameOver,
     required this.overlayTitle,
     required this.overlayLines,
+    required this.overlayHighlight,
     required this.hiScore,
   });
 
@@ -93,6 +134,21 @@ class LayerBoyScreen extends StatelessWidget {
   /// Bumped on every game frame; rebuilds the play field only.
   final ValueNotifier<int> frame;
 
+  /// The snake's glide between cells, 0..1, read on every frame bump.
+  final ValueNotifier<double> snakeProgress;
+
+  /// Whether Snake is waiting for its first steering input.
+  final bool snakeWaiting;
+
+  /// The difficulty the next run starts at.
+  final LayerBoyDifficulty difficulty;
+
+  /// The highlighted difficulty row.
+  final int difficultyIndex;
+
+  /// The cartridge whose difficulty is being picked.
+  final LayerBoyGame pendingGame;
+
   /// Whether the game is paused.
   final bool isPaused;
 
@@ -104,6 +160,9 @@ class LayerBoyScreen extends StatelessWidget {
 
   /// The pause / game-over panel lines.
   final List<String> overlayLines;
+
+  /// Which overlay line is highlighted, or -1 for none.
+  final int overlayHighlight;
 
   /// The best score this session.
   final int hiScore;
@@ -121,23 +180,47 @@ class LayerBoyScreen extends StatelessWidget {
       child: Stack(
         children: [
           Positioned.fill(child: CustomPaint(painter: _LcdGridPainter())),
-          switch (kind) {
-            LayerBoyScreenKind.boot => const _BootScreen(),
-            LayerBoyScreenKind.menu => _MenuScreen(
-              menuIndex: menuIndex,
-              menuMessage: menuMessage,
+          Positioned.fill(
+            child: AnimatedSwitcher(
+              duration: MediaQuery.disableAnimationsOf(context)
+                  ? Duration.zero
+                  : const Duration(milliseconds: 150),
+              child: switch (kind) {
+                LayerBoyScreenKind.boot => const _BootScreen(
+                  key: ValueKey('boot'),
+                ),
+                LayerBoyScreenKind.menu => _MenuScreen(
+                  key: const ValueKey('menu'),
+                  menuIndex: menuIndex,
+                  menuMessage: menuMessage,
+                  difficulty: difficulty,
+                ),
+                LayerBoyScreenKind.difficulty => _DifficultyScreen(
+                  key: const ValueKey('difficulty'),
+                  game: pendingGame,
+                  difficultyIndex: difficultyIndex,
+                ),
+                LayerBoyScreenKind.playing => _GameScreen(
+                  key: ValueKey(game),
+                  game: game,
+                  engine: engine,
+                  breakoutEngine: breakoutEngine,
+                  tetrisEngine: tetrisEngine,
+                  frame: frame,
+                  snakeProgress: snakeProgress,
+                  snakeWaiting: snakeWaiting,
+                  difficulty: difficulty,
+                  hiScore: hiScore,
+                ),
+              },
             ),
-            LayerBoyScreenKind.playing => _GameScreen(
-              game: game,
-              engine: engine,
-              breakoutEngine: breakoutEngine,
-              tetrisEngine: tetrisEngine,
-              frame: frame,
-              hiScore: hiScore,
-            ),
-          },
+          ),
           if (kind == LayerBoyScreenKind.playing && (isPaused || isGameOver))
-            _OverlayPanel(title: overlayTitle, lines: overlayLines),
+            _OverlayPanel(
+              title: overlayTitle,
+              lines: overlayLines,
+              highlight: overlayHighlight,
+            ),
         ],
       ),
     );
@@ -151,37 +234,67 @@ TextStyle _lcdText(
   double? spacing,
 }) => TextStyle(
   color: color,
-  fontFamily: 'monospace',
+  // Press Start 2P has a single weight; asking for bold would make
+  // the engine synthesize one and smear the pixels.
+  fontFamily: 'PressStart2P',
   fontSize: size,
-  fontWeight: weight,
+  fontWeight: weight == null ? null : FontWeight.w400,
   letterSpacing: spacing,
 );
 
-/// The boot logo dropping in.
+/// An easing curve quantized into [steps] jumps, so decorative
+/// motion ticks in 8-bit steps instead of gliding.
+class _SteppedCurve extends Curve {
+  /// Jumps [steps] times over the animation.
+  const _SteppedCurve(this.steps);
+
+  /// How many steps the motion takes.
+  final int steps;
+
+  @override
+  double transform(double t) => (t * steps).floor() / steps;
+}
+
+/// The boot logo dropping in, then settling.
 class _BootScreen extends StatelessWidget {
-  const _BootScreen();
+  const _BootScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            'LAYERBOY',
-            style: _lcdText(
-              _lcdDarker,
-              24,
-              weight: FontWeight.w800,
-              spacing: 3,
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: reducedMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 500),
+        curve: const _SteppedCurve(6),
+        builder: (context, t, child) => Opacity(
+          opacity: t,
+          child: Transform.translate(
+            offset: Offset(0, (1 - t) * 14),
+            child: child,
+          ),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'LAYERBOY',
+              style: _lcdText(
+                _lcdDarker,
+                24,
+                weight: FontWeight.w800,
+                spacing: 3,
+              ),
             ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'DOT MATRIX HANDHELD',
-            style: _lcdText(_lcdDark, 10, spacing: 2),
-          ),
-        ],
+            const SizedBox(height: 6),
+            Text(
+              'DOT MATRIX HANDHELD',
+              style: _lcdText(_lcdDark, 10, spacing: 2),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -189,10 +302,16 @@ class _BootScreen extends StatelessWidget {
 
 /// The cartridge menu.
 class _MenuScreen extends StatelessWidget {
-  const _MenuScreen({required this.menuIndex, required this.menuMessage});
+  const _MenuScreen({
+    super.key,
+    required this.menuIndex,
+    required this.menuMessage,
+    required this.difficulty,
+  });
 
   final int menuIndex;
   final String? menuMessage;
+  final LayerBoyDifficulty difficulty;
 
   @override
   Widget build(BuildContext context) {
@@ -211,10 +330,15 @@ class _MenuScreen extends StatelessWidget {
             ),
           ),
           Text('SELECT CARTRIDGE', style: _lcdText(_lcdDark, 10, spacing: 1)),
+          Text(
+            'DIFFICULTY - ${difficulty.label}',
+            style: _lcdText(_lcdDark, 9, spacing: 1),
+          ),
           const Spacer(flex: 2),
           for (var i = 0; i < layerBoyCartridges.length; i++) ...[
             _MenuRow(
-              cartridge: layerBoyCartridges[i],
+              name: layerBoyCartridges[i].name,
+              rightLabel: layerBoyCartridges[i].ready ? 'READY' : 'NO PAK',
               selected: i == menuIndex,
             ),
             const SizedBox(height: 6),
@@ -230,40 +354,103 @@ class _MenuScreen extends StatelessWidget {
   }
 }
 
-/// One cartridge row; the highlighted one inverts.
+/// One inverted-highlight menu row; the highlighted one inverts.
 class _MenuRow extends StatelessWidget {
-  const _MenuRow({required this.cartridge, required this.selected});
+  const _MenuRow({
+    required this.name,
+    required this.rightLabel,
+    required this.selected,
+  });
 
-  final LayerBoyCartridge cartridge;
+  final String name;
+  final String rightLabel;
   final bool selected;
 
   @override
   Widget build(BuildContext context) {
     final foreground = selected ? _lcdLight : _lcdDarker;
     final labelColor = selected ? _lcdLight : _lcdDark;
-    return Container(
-      color: selected ? _lcdDarker : null,
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
-      child: Row(
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: name,
+      child: AnimatedContainer(
+        duration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : const Duration(milliseconds: 140),
+        curve: const _SteppedCurve(4),
+        color: selected ? _lcdDarker : null,
+        padding: EdgeInsets.symmetric(
+          horizontal: selected ? 12 : 8,
+          vertical: 9,
+        ),
+        child: Row(
+          children: [
+            Text(
+              selected ? '>' : ' ',
+              style: _lcdText(foreground, 13, weight: FontWeight.w800),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              name,
+              style: _lcdText(
+                foreground,
+                13,
+                weight: FontWeight.w800,
+                spacing: 1,
+              ),
+            ),
+            const Spacer(),
+            Text(rightLabel, style: _lcdText(labelColor, 10, spacing: 1)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Picking a difficulty for one cartridge before it starts.
+class _DifficultyScreen extends StatelessWidget {
+  const _DifficultyScreen({
+    super.key,
+    required this.game,
+    required this.difficultyIndex,
+  });
+
+  final LayerBoyGame game;
+  final int difficultyIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final difficulties = LayerBoyDifficulty.values;
+    return Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            selected ? '>' : ' ',
-            style: _lcdText(foreground, 13, weight: FontWeight.w800),
-          ),
-          const SizedBox(width: 6),
-          Text(
-            cartridge.name,
+            game.name.toUpperCase(),
             style: _lcdText(
-              foreground,
-              13,
+              _lcdDarker,
+              20,
               weight: FontWeight.w800,
-              spacing: 1,
+              spacing: 2,
             ),
           ),
-          const Spacer(),
+          Text('SELECT DIFFICULTY', style: _lcdText(_lcdDark, 10, spacing: 1)),
+          const Spacer(flex: 2),
+          for (var i = 0; i < difficulties.length; i++) ...[
+            _MenuRow(
+              name: difficulties[i].label,
+              rightLabel: difficulties[i].blurbFor(game),
+              selected: i == difficultyIndex,
+            ),
+            const SizedBox(height: 6),
+          ],
+          const Spacer(flex: 3),
           Text(
-            cartridge.ready ? 'READY' : 'NO PAK',
-            style: _lcdText(labelColor, 10, spacing: 1),
+            'A - START    B - BACK',
+            style: _lcdText(_lcdDark, 10, spacing: 1),
           ),
         ],
       ),
@@ -274,11 +461,15 @@ class _MenuRow extends StatelessWidget {
 /// The play field and its score header.
 class _GameScreen extends StatelessWidget {
   const _GameScreen({
+    super.key,
     required this.game,
     required this.engine,
     required this.breakoutEngine,
     required this.tetrisEngine,
     required this.frame,
+    required this.snakeProgress,
+    required this.snakeWaiting,
+    required this.difficulty,
     required this.hiScore,
   });
 
@@ -287,6 +478,9 @@ class _GameScreen extends StatelessWidget {
   final BreakoutEngine breakoutEngine;
   final TetrisEngine tetrisEngine;
   final ValueNotifier<int> frame;
+  final ValueNotifier<double> snakeProgress;
+  final bool snakeWaiting;
+  final LayerBoyDifficulty difficulty;
   final int hiScore;
 
   @override
@@ -308,20 +502,66 @@ class _GameScreen extends StatelessWidget {
             'LV${tetrisEngine.level} NEXT ${tetrisEngine.next.name.toUpperCase()}',
           ),
         };
+        // The second HUD line is fixed-height on every cartridge, so
+        // the play frame below it never moves when it changes: Snake
+        // waits for a first steering input, Breakout prompts to
+        // launch, and Tetris shows the held piece (dimmed once held).
+        final (subLabel, subColor) = switch (game) {
+          LayerBoyGame.snake =>
+            snakeWaiting
+                ? ('PRESS A DIRECTION', _lcdDarker)
+                : (
+                    'LENGTH ${engine.body.length} - ${difficulty.label}',
+                    _lcdDark,
+                  ),
+          LayerBoyGame.breakout =>
+            breakoutEngine.state == BreakoutState.ready
+                ? ('A - LAUNCH', _lcdDarker)
+                : (difficulty.label, _lcdDark),
+          LayerBoyGame.tetris => (
+            'HOLD ${tetrisEngine.holdPiece?.name.toUpperCase() ?? '--'}',
+            tetrisEngine.canHold ? _lcdDarker : _lcdMid,
+          ),
+        };
         return Column(
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-              child: Row(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
-                    'SCORE ${_pad3(score)}',
-                    style: _lcdText(_lcdDarker, 11, weight: FontWeight.w800),
+                  Row(
+                    children: [
+                      Text(
+                        'SCORE ${_pad3(score)}',
+                        style: _lcdText(
+                          _lcdDarker,
+                          11,
+                          weight: FontWeight.w800,
+                        ),
+                      ),
+                      const Spacer(),
+                      Text(
+                        rightLabel,
+                        style: _lcdText(_lcdDark, 11, weight: FontWeight.w800),
+                      ),
+                    ],
                   ),
-                  const Spacer(),
-                  Text(
-                    rightLabel,
-                    style: _lcdText(_lcdDark, 11, weight: FontWeight.w800),
+                  // A hard pixel rule under the score line.
+                  Container(
+                    height: 2,
+                    margin: const EdgeInsets.symmetric(vertical: 3),
+                    color: _lcdDarker,
+                  ),
+                  SizedBox(
+                    height: 14,
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        subLabel,
+                        style: _lcdText(subColor, 9, spacing: 1),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -334,8 +574,10 @@ class _GameScreen extends StatelessWidget {
                     LayerBoyGame.snake => SnakePainter(
                       engine,
                       tickCount: engine.tickCount,
+                      progress: snakeProgress.value,
                       dark: _lcdDark,
                       darker: _lcdDarker,
+                      light: _lcdLight,
                     ),
                     LayerBoyGame.breakout => BreakoutPainter(
                       breakoutEngine,
@@ -347,6 +589,8 @@ class _GameScreen extends StatelessWidget {
                     LayerBoyGame.tetris => TetrisPainter(
                       tetrisEngine,
                       version: tetrisEngine.version,
+                      fallProgress: tetrisEngine.fallProgress,
+                      lockProgress: tetrisEngine.lockProgress,
                       dark: _lcdDark,
                       darker: _lcdDarker,
                       mid: _lcdMid,
@@ -366,38 +610,71 @@ class _GameScreen extends StatelessWidget {
 String _pad3(int value) => value.toString().padLeft(3, '0');
 
 /// A dark panel centered on the screen, for pause and game over.
+///
+/// It pops in over a dimmed field; the highlighted line (the pause
+/// menu's cursor row) is bold while the rest sit in mid gray.
 class _OverlayPanel extends StatelessWidget {
-  const _OverlayPanel({required this.title, required this.lines});
+  const _OverlayPanel({
+    required this.title,
+    required this.lines,
+    required this.highlight,
+  });
 
   final String title;
   final List<String> lines;
 
+  /// The highlighted line index, or -1 for none.
+  final int highlight;
+
   @override
   Widget build(BuildContext context) {
+    final reducedMotion = MediaQuery.disableAnimationsOf(context);
     return Positioned.fill(
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-          decoration: BoxDecoration(
-            color: _lcdDarker.withValues(alpha: 0.88),
-            border: Border.all(color: _lcdLight, width: 2),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                title,
-                style: _lcdText(
-                  _lcdLight,
-                  16,
-                  weight: FontWeight.w800,
-                  spacing: 2,
-                ),
+      child: DecoratedBox(
+        decoration: BoxDecoration(color: _lcdDarker.withValues(alpha: 0.18)),
+        child: Center(
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: 1),
+            duration: reducedMotion
+                ? Duration.zero
+                : const Duration(milliseconds: 160),
+            curve: const _SteppedCurve(4),
+            builder: (context, t, child) => Opacity(
+              opacity: t,
+              child: Transform.scale(scale: 0.92 + 0.08 * t, child: child),
+            ),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+              decoration: BoxDecoration(
+                color: _lcdDarker.withValues(alpha: 0.92),
+                border: Border.all(color: _lcdLight, width: 2),
               ),
-              const SizedBox(height: 8),
-              for (final line in lines)
-                Text(line, style: _lcdText(_lcdLight, 11, spacing: 1)),
-            ],
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: _lcdText(
+                      _lcdLight,
+                      16,
+                      weight: FontWeight.w800,
+                      spacing: 2,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  for (var i = 0; i < lines.length; i++)
+                    Text(
+                      lines[i],
+                      style: _lcdText(
+                        i == highlight ? _lcdLight : _lcdMid,
+                        11,
+                        weight: i == highlight ? FontWeight.w800 : null,
+                        spacing: 1,
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

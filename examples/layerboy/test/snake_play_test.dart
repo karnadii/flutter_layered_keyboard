@@ -11,8 +11,11 @@ void main() {
     await tester.pumpWidget(const LayerBoyApp());
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
-    // Tap the D-pad down arm, then A: Breakout starts, ball on paddle.
+    // Tap the D-pad down arm, then A twice (cartridge, then the
+    // difficulty confirm): Breakout starts, ball on paddle.
     await tester.tapAt(const Offset(70, 648));
+    await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
     await tester.pump();
     await tester.tapAt(const Offset(357, 619));
     await tester.pump();
@@ -28,7 +31,9 @@ void main() {
     await tester.pumpWidget(const LayerBoyApp());
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
-    // Tap A to insert Snake.
+    // Tap A to insert Snake, and A again to confirm the difficulty.
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
     await tester.tapAt(const Offset(357, 619));
     await tester.pump();
     expect(find.text('GAME OVER'), findsNothing);
@@ -69,6 +74,8 @@ void main() {
     await tester.pump();
     await tester.tapAt(const Offset(357, 619));
     await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
     expect(find.textContaining('LV1 NEXT'), findsOneWidget);
 
     // Y is hard drop: the piece locks and scores by distance fallen.
@@ -100,6 +107,8 @@ void main() {
 
     await tester.tapAt(const Offset(357, 619));
     await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
     expect(find.text('LIVES 3'), findsOneWidget);
   });
 
@@ -116,6 +125,8 @@ void main() {
     // Start Snake, then open the pause menu with START.
     await tester.tapAt(const Offset(357, 619));
     await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
     await tester.tapAt(const Offset(228, 710));
     await tester.pump();
     expect(find.text('> RESUME'), findsOneWidget);
@@ -130,5 +141,110 @@ void main() {
     await tester.tapAt(const Offset(357, 619));
     await tester.pump();
     expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
+  });
+
+  testWidgets('difficulty: B on the select screen returns to the menu', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    expect(find.text('SELECT DIFFICULTY'), findsOneWidget);
+    expect(find.text('EASY'), findsOneWidget);
+    expect(find.text('HARD'), findsOneWidget);
+
+    // B is the bottom diamond button.
+    await tester.tapAt(const Offset(315, 661));
+    await tester.pump();
+    expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
+  });
+
+  testWidgets('snake waits for a direction, then starts', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    expect(find.text('PRESS A DIRECTION'), findsOneWidget);
+
+    // Two seconds pass with no steering: still waiting, still alive.
+    await tester.pump(const Duration(seconds: 2));
+    expect(find.text('PRESS A DIRECTION'), findsOneWidget);
+    expect(find.text('GAME OVER'), findsNothing);
+
+    // The right arm of the D-pad starts the run.
+    await tester.tapAt(const Offset(102, 616));
+    await tester.pump();
+    expect(find.textContaining('LENGTH'), findsOneWidget);
+  });
+
+  testWidgets('tapping during boot skips to the menu', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+
+    expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
+  });
+
+  testWidgets('pause menu clamps at RESUME instead of wrapping', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    await tester.tapAt(const Offset(228, 710));
+    await tester.pump();
+    expect(find.text('> RESUME'), findsOneWidget);
+
+    // Up from RESUME stays on RESUME; it must not wrap to END GAME.
+    await tester.tapAt(const Offset(70, 584));
+    await tester.pump();
+    expect(find.text('> RESUME'), findsOneWidget);
+    expect(find.text('> END GAME'), findsNothing);
+  });
+
+  testWidgets('backgrounding the app pauses a live game', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    await tester.tapAt(const Offset(102, 616));
+    await tester.pump();
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+
+    expect(find.text('> RESUME'), findsOneWidget);
   });
 }
