@@ -266,7 +266,7 @@ abstract final class HhkbKeymap {
       'mouseL',
       KeyBinding(
         action: KeyboardAction.mouseButton(MouseButton.left),
-        labelBuilder: _buttonLabel('L'),
+        labelBuilder: _redStripeLabel,
         role: KeyRole.action,
         semanticLabel: 'Left mouse button',
       ),
@@ -275,7 +275,7 @@ abstract final class HhkbKeymap {
       'mouseM',
       KeyBinding(
         action: KeyboardAction.mouseButton(MouseButton.middle),
-        labelBuilder: _buttonLabel('M'),
+        labelBuilder: _ledDotsLabel,
         role: KeyRole.action,
         semanticLabel: 'Middle mouse button',
       ),
@@ -284,7 +284,7 @@ abstract final class HhkbKeymap {
       'mouseR',
       KeyBinding(
         action: KeyboardAction.mouseButton(MouseButton.right),
-        labelBuilder: _buttonLabel('R'),
+        labelBuilder: _redStripeLabel,
         role: KeyRole.action,
         semanticLabel: 'Right mouse button',
       ),
@@ -603,19 +603,52 @@ Path _rightButtonShape(Rect rect) {
   ]);
 }
 
-/// The button's letter at its foot, where a thumb lands.
-Widget Function(BuildContext, KeyLabelInfo) _buttonLabel(String text) =>
-    (context, info) => Align(
-      alignment: Alignment.bottomCenter,
-      child: Padding(
-        padding: EdgeInsets.only(bottom: 2 * info.scaleFactor),
-        child: Text(
-          text,
-          style: TextStyle(
-            color: info.color,
-            fontSize: 9 * info.scaleFactor,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+/// The red stripe along the foot of the outer buttons, as on the
+/// touchpad page's buttons.
+Widget _redStripeLabel(BuildContext context, KeyLabelInfo info) {
+  final scale = info.scaleFactor;
+  return Align(
+    alignment: Alignment.bottomCenter,
+    child: Container(
+      height: 3 * scale,
+      margin: EdgeInsets.fromLTRB(10 * scale, 0, 10 * scale, 3 * scale),
+      decoration: BoxDecoration(
+        color: const Color(0xFFC1272D),
+        borderRadius: BorderRadius.circular(2 * scale),
       ),
-    );
+    ),
+  );
+}
+
+/// The five indicator lights on the middle button, as on the touchpad
+/// page's middle button — sized to the button, which is narrower here
+/// than there, so the row of dots shrinks to fit its width.
+Widget _ledDotsLabel(BuildContext context, KeyLabelInfo info) {
+  return LayoutBuilder(
+    builder: (context, constraints) {
+      final scale = info.scaleFactor;
+      // Five dots at this spacing measure 60 units at scale 1; never
+      // let them exceed the button, with a little air to spare.
+      final fit = constraints.maxWidth / 66;
+      final s = fit < scale ? fit : scale;
+      return Align(
+        alignment: const Alignment(0, -0.45),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 5; i++)
+              Container(
+                width: 5 * s,
+                height: 5 * s,
+                margin: EdgeInsets.symmetric(horizontal: 3.5 * s),
+                decoration: const BoxDecoration(
+                  color: Color(0xFF9CC8F5),
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+      );
+    },
+  );
+}
