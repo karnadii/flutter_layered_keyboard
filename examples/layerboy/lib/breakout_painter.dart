@@ -60,6 +60,47 @@ class BreakoutPainter extends CustomPainter {
         ..color = color,
     );
 
+    /// A bevelled block: [rect] with its corners cut by [cutPx]
+    /// whole pixels, a light top strip and a dark bottom strip, so
+    /// bricks and the paddle read as moulded tiles, not squares.
+    void beveled(Rect rect, Color base, {int cutPx = 1}) {
+      final cut = cutPx * grid.pixel;
+      final path = Path()
+        ..moveTo(rect.left + cut, rect.top)
+        ..lineTo(rect.right - cut, rect.top)
+        ..lineTo(rect.right, rect.top + cut)
+        ..lineTo(rect.right, rect.bottom - cut)
+        ..lineTo(rect.right - cut, rect.bottom)
+        ..lineTo(rect.left + cut, rect.bottom)
+        ..lineTo(rect.left, rect.bottom - cut)
+        ..lineTo(rect.left, rect.top + cut)
+        ..close();
+      canvas.drawPath(
+        path,
+        Paint()
+          ..isAntiAlias = false
+          ..color = base,
+      );
+      fill(
+        Rect.fromLTRB(
+          rect.left + cut,
+          rect.top,
+          rect.right - cut,
+          rect.top + grid.pixel,
+        ),
+        const Color(0xFFFFFFFF).withValues(alpha: 0.20),
+      );
+      fill(
+        Rect.fromLTRB(
+          rect.left + cut,
+          rect.bottom - grid.pixel,
+          rect.right - cut,
+          rect.bottom,
+        ),
+        const Color(0xFF000000).withValues(alpha: 0.20),
+      );
+    }
+
     /// A pixel ball: whole-pixel rows narrowing toward the poles.
     void pixelBall(int cx, int cy, int radius, Color color) {
       final paint = Paint()
@@ -80,7 +121,7 @@ class BreakoutPainter extends CustomPainter {
       final color = rowColors[row % rowColors.length];
       for (var col = 0; col < BreakoutEngine.brickCols; col++) {
         if (!engine.brickAt(col, row)) continue;
-        fill(
+        beveled(
           span(
             BreakoutEngine.brickLeft(col),
             BreakoutEngine.brickLeft(col) + BreakoutEngine.brickWidth,
@@ -92,9 +133,9 @@ class BreakoutPainter extends CustomPainter {
       }
     }
 
-    // Paddle.
+    // Paddle, with deeper corner cuts so its ends curve away.
     final halfPaddle = engine.effectivePaddleWidth / 2;
-    fill(
+    beveled(
       span(
         engine.paddleX - halfPaddle,
         engine.paddleX + halfPaddle,
@@ -102,6 +143,7 @@ class BreakoutPainter extends CustomPainter {
         BreakoutEngine.paddleY + BreakoutEngine.paddleHeight,
       ),
       darker,
+      cutPx: 2,
     );
 
     // Ball.

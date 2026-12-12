@@ -84,15 +84,51 @@ class SnakePainter extends CustomPainter {
         ..color = color,
     );
 
-    // Body segments as one-pixel-gapped blocks, tail first.
-    for (var i = engine.body.length - 1; i >= 1; i--) {
-      fill(grid.insetRect(segAt(i, t), 1), dark);
+    // The body is one continuous stroke through the segment
+    // centers, tail to head: a bent pixel tube instead of a row of
+    // separate squares. The stroke width is a whole number of
+    // virtual pixels, so its edges stay on the grid.
+    Offset centerAt(int i) {
+      final pos = glide(i, t);
+      final x0 = grid.boundaryX(pos.fx, engine.cols);
+      final x1 = grid.boundaryX(pos.fx + 1, engine.cols);
+      final y0 = grid.boundaryY(pos.fy, engine.rows);
+      final y1 = grid.boundaryY(pos.fy + 1, engine.rows);
+      return Offset(((x0 + x1) / 2) * grid.pixel, ((y0 + y1) / 2) * grid.pixel);
     }
 
-    // The head fills its cell, with two paper pixel eyes toward the
-    // way it travels.
+    if (engine.body.length > 1) {
+      final bodyPath = Path()
+        ..moveTo(
+          centerAt(engine.body.length - 1).dx,
+          centerAt(engine.body.length - 1).dy,
+        );
+      for (var i = engine.body.length - 2; i >= 0; i--) {
+        bodyPath.lineTo(centerAt(i).dx, centerAt(i).dy);
+      }
+      final cellPx = (grid.innerX1 - grid.innerX0) / engine.cols;
+      canvas.drawPath(
+        bodyPath,
+        Paint()
+          ..isAntiAlias = false
+          ..color = dark
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = cellPx * grid.pixel * 0.72
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    }
+
+    // The head is a pixel oval filling its whole cell — wider than
+    // the tube, so it reads as a head — with two paper pixel eyes
+    // toward the way it travels.
     final head = segAt(0, t);
-    fill(head, darker);
+    canvas.drawOval(
+      head,
+      Paint()
+        ..isAntiAlias = false
+        ..color = darker,
+    );
     final eyeColor = light;
     if (eyeColor != null) {
       final headPos = glide(0, t);
@@ -123,7 +159,7 @@ class SnakePainter extends CustomPainter {
       }
     }
 
-    // The food is a pixel block that swells a pixel mid-tick, then
+    // The food is a pixel pellet that swells a pixel mid-tick, then
     // settles: stepped, like everything else on this panel.
     final pulseStep = (t * 3).floor().clamp(0, 2);
     final foodInset = pulseStep == 1 ? 1 : 2;
@@ -133,7 +169,12 @@ class SnakePainter extends CustomPainter {
       engine.cols,
       engine.rows,
     );
-    fill(grid.insetRect(foodCell, foodInset), darker);
+    canvas.drawOval(
+      grid.insetRect(foodCell, foodInset),
+      Paint()
+        ..isAntiAlias = false
+        ..color = darker,
+    );
   }
 
   @override

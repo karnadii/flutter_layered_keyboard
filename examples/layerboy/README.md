@@ -61,8 +61,10 @@ backwards: pause, then menu, then exit.
 
 The screen is decided as a **160-column virtual LCD** (the DMG's
 width; height follows the panel): every game painter draws on that
-pixel grid with antialiasing off and square corners, so motion steps
-in whole pixels — no smooth gliding, and no ghost trails. The screen
+pixel grid with antialiasing off, so motion steps in whole pixels —
+no smooth gliding, and no ghost trails. Pieces are drawn as bevelled
+pixel sprites (a continuous tube for Snake, lit-centre blocks for
+Tetris, corner-cut bricks for Breakout) rather than plain squares. The screen
 is set in the bundled **Press Start 2P** pixel font (sil OFL, see
 `assets/fonts/OFL.txt`), with stepped — never gliding — decoration
 motion, a pixel grid under the ink, stair-cornered panels and menu

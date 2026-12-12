@@ -393,7 +393,7 @@ class _MenuRow extends StatelessWidget {
           logicalHeight: 11,
           width: constraints.maxWidth,
           style: PixelShapeStyle(
-            corners: PixelCorners.xs,
+            corners: PixelCorners.md,
             fillColor: selected ? _lcdDarker : const Color(0x00000000),
           ),
           padding: EdgeInsets.symmetric(
@@ -611,6 +611,7 @@ class _GameScreen extends StatelessWidget {
                       dark: _lcdDark,
                       darker: _lcdDarker,
                       mid: _lcdMid,
+                      light: _lcdLight,
                     ),
                   },
                   child: const SizedBox.expand(),
