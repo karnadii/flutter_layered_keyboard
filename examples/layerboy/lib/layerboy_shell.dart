@@ -2,12 +2,15 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart' show HapticFeedback;
+import 'package:flutter/scheduler.dart' show Ticker;
+import 'package:flutter/services.dart' show HapticFeedback, SystemNavigator;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
+import 'breakout_engine.dart';
 import 'layerboy_layout.dart';
 import 'layerboy_screen.dart';
 import 'snake_engine.dart';
+import 'tetris_engine.dart';
 
 /// The handheld itself: shell, screen and control deck.
 ///
@@ -47,21 +50,36 @@ SnakeDirection? _directionFor(String id) => switch (id) {
   _ => null,
 };
 
-class _LayerBoyShellState extends State<LayerBoyShell> {
-  final LayeredKeyboardController _controller = LayeredKeyboardController(
+class _LayerBoyShellState extends State<LayerBoyShell>
+    with SingleTickerProviderStateMixin {
+  late final EmulatedDevices _devices = EmulatedDevices(
+    gamepad: const EmulatedGamepadConfig(),
+  );
+  late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: layerBoyKeymap,
+    devices: _devices,
   );
   final _LayerBoyFeedback _feedback = _LayerBoyFeedback();
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
   final Set<String> _held = <String>{};
 
+  late final Ticker _ticker;
+  Duration _lastFrame = Duration.zero;
+
   SnakeEngine _engine = SnakeEngine();
+  BreakoutEngine _breakout = BreakoutEngine();
+  TetrisEngine _tetris = TetrisEngine();
+  int _tetrisVersionSeen = 0;
+  LayerBoyGame _game = LayerBoyGame.snake;
   LayerBoyScreenKind _kind = LayerBoyScreenKind.boot;
   bool _isPaused = false;
   bool _isGameOver = false;
   bool _didWin = false;
   bool _bootChecked = false;
   int _menuIndex = 0;
+  int _pauseIndex = 0;
+  double _playWidth = 340;
+  double _playHeight = 430;
   int _skinIndex = 0;
   int _hiScore = 0;
   String? _menuMessage;
@@ -74,6 +92,7 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
   @override
   void initState() {
     super.initState();
+    _ticker = createTicker(_onFrame);
     _controller.addKeyEventListener(_onKeyEvent);
     _bootTimer = Timer(const Duration(milliseconds: 800), () {
       if (mounted) setState(() => _kind = LayerBoyScreenKind.menu);
@@ -96,6 +115,8 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
   void dispose() {
     _controller.removeKeyEventListener(_onKeyEvent);
     _controller.dispose();
+    _ticker.dispose();
+    _devices.dispose();
     _tickTimer?.cancel();
     _bootTimer?.cancel();
     _frame.dispose();
@@ -111,7 +132,7 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
         _held.add(id);
         // Releasing or pressing a modifier can change the tick rate.
         _rescheduleTick();
-        if (_directionIds.contains(id)) _onDirection(id);
+        if (_directionIds.contains(id)) _onDirection(id, fromTap: false);
       case LayeredKeyboardEventType.keyUp:
         _held.remove(id);
         _rescheduleTick();
@@ -120,20 +141,22 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
         // controls tap their keys (and repeat the tap while held), so a
         // direction is acted on here as well as on keyDown.
         if (_directionIds.contains(id)) {
-          _onDirection(id);
+          _onDirection(id, fromTap: true);
         } else {
           _onTap(id);
         }
       case LayeredKeyboardEventType.keyRepeat:
-        if (_directionIds.contains(id)) _onDirection(id);
+        if (_directionIds.contains(id)) _onDirection(id, fromTap: false);
       case LayeredKeyboardEventType.keyLongPress:
         break;
     }
   }
 
-  void _onDirection(String id) {
+  void _onDirection(String id, {required bool fromTap}) {
     if (_kind == LayerBoyScreenKind.menu) {
-      if (id != 'up' && id != 'down') return;
+      // Menus move one step per fresh press; a held direction repeats
+      // would skip past the option the player is aiming for.
+      if (!fromTap || (id != 'up' && id != 'down')) return;
       final delta = id == 'up' ? -1 : 1;
       final count = layerBoyCartridges.length;
       setState(() {
@@ -143,7 +166,30 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
       });
       return;
     }
+    if (_kind == LayerBoyScreenKind.playing && _isPaused) {
+      if (!fromTap || (id != 'up' && id != 'down')) return;
+      final delta = id == 'up' ? -1 : 1;
+      setState(() {
+        _pauseIndex = (_pauseIndex + delta) % 3;
+        if (_pauseIndex < 0) _pauseIndex += 3;
+      });
+      return;
+    }
     if (!_playingLive) return;
+    if (_game == LayerBoyGame.tetris) {
+      switch (id) {
+        case 'left':
+          _tetris.move(-1);
+        case 'right':
+          _tetris.move(1);
+        case 'down':
+          _tetris.softDropStep();
+        case 'up':
+          _tetris.rotate(1);
+      }
+      return;
+    }
+    if (_game != LayerBoyGame.snake) return;
     final direction = _directionFor(id);
     if (direction != null) _engine.queueDirection(direction);
   }
@@ -164,30 +210,65 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
       case LayerBoyScreenKind.playing:
         if (_isGameOver) {
           if (id == 'a' || id == 'start') {
-            _startGame();
+            switch (_game) {
+              case LayerBoyGame.snake:
+                _startGame();
+              case LayerBoyGame.breakout:
+                _startBreakout();
+              case LayerBoyGame.tetris:
+                _startTetris();
+            }
           } else if (id == 'b' || id == 'select') {
             _ejectCartridge();
           }
         } else if (_isPaused) {
           if (id == 'a' || id == 'start') {
+            _confirmPauseOption();
+          } else if (id == 'b') {
             _setPaused(false);
-          } else if (id == 'b' || id == 'select') {
+          } else if (id == 'select') {
             _ejectCartridge();
           }
         } else if (id == 'start') {
           _setPaused(true);
         } else if (id == 'select') {
           _ejectCartridge();
+        } else if (id == 'a' && _game == LayerBoyGame.breakout) {
+          _breakout.launch(tilt: _paddleAxis());
+        } else if (_game == LayerBoyGame.tetris) {
+          _tetrisAction(id);
         }
     }
   }
 
   void _activateMenuCartridge() {
-    if (layerBoyCartridges[_menuIndex].ready) {
-      _startGame();
-    } else {
-      _feedback.deny();
-      setState(() => _menuMessage = 'NO CARTRIDGE INSERTED');
+    switch (_menuIndex) {
+      case 0:
+        _startGame();
+      case 1:
+        _startBreakout();
+      case 2:
+        _startTetris();
+      default:
+        _feedback.deny();
+        setState(() => _menuMessage = 'NO CARTRIDGE INSERTED');
+    }
+  }
+
+  /// Tetris buttons: A rotates clockwise, B counter-clockwise,
+  /// X holds the piece, Y hard-drops it.
+  void _tetrisAction(String id) {
+    switch (id) {
+      case 'a':
+        _tetris.rotate(1);
+      case 'b':
+        _tetris.rotate(-1);
+      case 'x':
+        _tetris.hold();
+      case 'y':
+        _tetris.hardDrop();
+      default:
+        break;
     }
   }
 
@@ -196,6 +277,7 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
     _frame.value++;
     setState(() {
       _kind = LayerBoyScreenKind.playing;
+      _game = LayerBoyGame.snake;
       _isPaused = false;
       _isGameOver = false;
       _didWin = false;
@@ -204,8 +286,147 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
     _scheduleTick();
   }
 
+  void _startBreakout() {
+    _breakout = BreakoutEngine();
+    _frame.value++;
+    setState(() {
+      _kind = LayerBoyScreenKind.playing;
+      _game = LayerBoyGame.breakout;
+      _isPaused = false;
+      _isGameOver = false;
+      _didWin = false;
+    });
+    _controller.switchLayer('breakout');
+    _startTicker();
+  }
+
+  void _startTetris() {
+    // Size the well to the play area's aspect, so it fills the screen
+    // instead of sitting in a narrow letterboxed column.
+    final aspect = _playHeight > 0 ? _playWidth / _playHeight : 0.7;
+    final cols = (20 * aspect).round().clamp(10, 18);
+    _tetris = TetrisEngine(cols: cols, rows: 20);
+    _tetrisVersionSeen = _tetris.version;
+    _frame.value++;
+    setState(() {
+      _kind = LayerBoyScreenKind.playing;
+      _game = LayerBoyGame.tetris;
+      _isPaused = false;
+      _isGameOver = false;
+      _didWin = false;
+    });
+    _controller.switchLayer('tetris');
+    _startTicker();
+  }
+
+  void _startTicker() {
+    _lastFrame = Duration.zero;
+    if (!_ticker.isActive) _ticker.start();
+  }
+
+  void _stopTicker() {
+    if (_ticker.isActive) _ticker.stop();
+  }
+
+  /// The frame loop for the continuous games: Breakout's ball and
+  /// Tetris's gravity both step on the display ticker, unlike Snake's
+  /// step timer. Tetris only bumps the frame when its version moved,
+  /// so the board repaints on changes, not on every vsync.
+  void _onFrame(Duration elapsed) {
+    if (!_playingLive || _game == LayerBoyGame.snake) return;
+    final dt =
+        (elapsed - _lastFrame).inMicroseconds / Duration.microsecondsPerSecond;
+    _lastFrame = elapsed;
+    if (dt <= 0) return;
+    final slow = _held.contains('aFn') ? 0.35 : 1.0;
+    if (_game == LayerBoyGame.breakout) {
+      _frameBreakout(dt * slow);
+    } else {
+      _frameTetris(dt * slow);
+    }
+  }
+
+  void _frameBreakout(double dt) {
+    final events = _breakout.update(dt, _paddleVelocity());
+    _frame.value++;
+    for (final event in events) {
+      switch (event) {
+        case BreakoutEvent.brickHit:
+        case BreakoutEvent.paddleHit:
+          _feedback.eat();
+        case BreakoutEvent.lifeLost:
+          _feedback.die();
+        case BreakoutEvent.wallHit:
+          break;
+      }
+    }
+    if (_breakout.state == BreakoutState.gameOver ||
+        _breakout.state == BreakoutState.won) {
+      _stopTicker();
+      setState(() {
+        _isGameOver = true;
+        _didWin = _breakout.state == BreakoutState.won;
+      });
+    }
+  }
+
+  void _frameTetris(double dt) {
+    final events = _tetris.update(dt);
+    // Pad actions between frames also change the version; repaint when
+    // it has moved since the last frame we painted.
+    if (_tetris.version != _tetrisVersionSeen) {
+      _tetrisVersionSeen = _tetris.version;
+      _frame.value++;
+    }
+    for (final event in events) {
+      switch (event) {
+        case TetrisEvent.locked:
+        case TetrisEvent.lineClear:
+          _feedback.eat();
+        case TetrisEvent.tetris:
+          _feedback.die();
+      }
+    }
+    if (_tetris.isGameOver) {
+      _stopTicker();
+      _feedback.die();
+      setState(() => _isGameOver = true);
+    }
+  }
+
+  /// The paddle axis from the emulated gamepad: either stick's lean, or
+  /// the D-pad hat, in -1..1.
+  double _paddleAxis() {
+    final state = _devices.gamepad?.state.value;
+    if (state == null) return 0;
+    var axis = 0.0;
+    switch (state.hat) {
+      case HatSwitchPosition.left:
+      case HatSwitchPosition.upLeft:
+      case HatSwitchPosition.downLeft:
+        axis = -1;
+      case HatSwitchPosition.right:
+      case HatSwitchPosition.upRight:
+      case HatSwitchPosition.downRight:
+        axis = 1;
+      default:
+        break;
+    }
+    final leftX = state.leftStick.x;
+    if (leftX.abs() > 0.12) {
+      axis = leftX;
+    } else {
+      final rightX = state.rightStick.x;
+      if (rightX.abs() > 0.12) axis = rightX;
+    }
+    return axis.clamp(-1, 1);
+  }
+
+  double _paddleVelocity() => _paddleAxis() * 120;
+
   void _ejectCartridge() {
     _tickTimer?.cancel();
+    _stopTicker();
     setState(() {
       _kind = LayerBoyScreenKind.menu;
       _isPaused = false;
@@ -215,11 +436,49 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
   }
 
   void _setPaused(bool paused) {
-    setState(() => _isPaused = paused);
+    setState(() {
+      _isPaused = paused;
+      if (paused) _pauseIndex = 0;
+    });
     if (paused) {
       _tickTimer?.cancel();
+      _stopTicker();
     } else {
       _scheduleTick();
+      if (_game != LayerBoyGame.snake && !_isGameOver) _startTicker();
+    }
+  }
+
+  /// The highlighted pause-menu option: resume, restart, or end the
+  /// game back to the cartridge menu.
+  void _confirmPauseOption() {
+    switch (_pauseIndex) {
+      case 0:
+        _setPaused(false);
+      case 1:
+        switch (_game) {
+          case LayerBoyGame.snake:
+            _startGame();
+          case LayerBoyGame.breakout:
+            _startBreakout();
+          case LayerBoyGame.tetris:
+            _startTetris();
+        }
+      default:
+        _ejectCartridge();
+    }
+  }
+
+  /// Android Back: pause the game, then end it to the menu, then exit.
+  void _handleBack() {
+    if (_kind != LayerBoyScreenKind.playing) {
+      unawaited(SystemNavigator.pop());
+      return;
+    }
+    if (_isGameOver || _isPaused) {
+      _ejectCartridge();
+    } else {
+      _setPaused(true);
     }
   }
 
@@ -239,7 +498,9 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
 
   void _scheduleTick() {
     _tickTimer?.cancel();
-    if (!_playingLive || !_engine.isAlive) return;
+    if (!_playingLive || _game != LayerBoyGame.snake || !_engine.isAlive) {
+      return;
+    }
     _tickTimer = Timer(_tickInterval, _onTick);
   }
 
@@ -271,14 +532,24 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
   Widget build(BuildContext context) {
     final skin = _skins[_skinIndex];
     return Scaffold(
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          // The shell is the whole screen: width-driven screen and deck,
-          // with the cartridge slot taking whatever height is left.
-          final width = constraints.maxWidth;
-          final deckHeight = (width - 16) * 7 / 12;
-          return _buildDevice(skin, width: width, deckHeight: deckHeight);
+      body: PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          if (!didPop) _handleBack();
         },
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // The shell is the whole screen: width-driven deck, and the
+            // framed screen taking all the height that leaves.
+            final width = constraints.maxWidth;
+            final deckHeight = (width - 16) * 7 / 12;
+            _playWidth = width - 52;
+            // Bezel padding (24) + HUD row (~24) + painter padding (16).
+            _playHeight =
+                constraints.maxHeight - (10 + 30 + 36 + deckHeight + 24) - 64;
+            return _buildDevice(skin, width: width, deckHeight: deckHeight);
+          },
+        ),
       ),
     );
   }
@@ -370,9 +641,24 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
     );
   }
 
-  /// The screen bezel, expanded to take all height the deck leaves:
+  /// The framed screen, expanded to take all height the deck leaves:
   /// the playable matrix grows vertically on tall screens.
   Widget _buildBezel() {
+    final overlayTitle = _isGameOver
+        ? (_didWin ? 'YOU WIN!' : 'GAME OVER')
+        : 'PAUSED';
+    final overlayScore = switch (_game) {
+      LayerBoyGame.snake => _engine.score,
+      LayerBoyGame.breakout => _breakout.score,
+      LayerBoyGame.tetris => _tetris.score,
+    };
+    const pauseOptions = ['RESUME', 'RESTART', 'END GAME'];
+    final overlayLines = _isGameOver
+        ? ['SCORE $overlayScore', 'A - RETRY   B - EJECT']
+        : [
+            for (var i = 0; i < pauseOptions.length; i++)
+              '${i == _pauseIndex ? '>' : ' '} ${pauseOptions[i]}',
+          ];
     return Expanded(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -388,11 +674,15 @@ class _LayerBoyShellState extends State<LayerBoyShell> {
               kind: _kind,
               menuIndex: _menuIndex,
               menuMessage: _menuMessage,
+              game: _game,
               engine: _engine,
+              breakoutEngine: _breakout,
+              tetrisEngine: _tetris,
               frame: _frame,
               isPaused: _isPaused,
               isGameOver: _isGameOver,
-              didWin: _didWin,
+              overlayTitle: overlayTitle,
+              overlayLines: overlayLines,
               hiScore: _hiScore,
             ),
           ),

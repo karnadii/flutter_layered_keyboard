@@ -1,7 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'breakout_engine.dart';
+import 'breakout_painter.dart';
 import 'snake_engine.dart';
 import 'snake_painter.dart';
+import 'tetris_engine.dart';
+import 'tetris_painter.dart';
 
 /// What the LCD is showing.
 enum LayerBoyScreenKind {
@@ -15,23 +19,37 @@ enum LayerBoyScreenKind {
   playing,
 }
 
+/// Which cartridge is inserted.
+enum LayerBoyGame {
+  /// Snake.
+  snake,
+
+  /// Breakout.
+  breakout,
+
+  /// Tetris.
+  tetris,
+}
+
 /// One cartridge in the menu, as printed on its label.
 typedef LayerBoyCartridge = ({String name, bool ready});
 
-/// The cartridges the shell knows about; only Snake is inserted today.
+/// The cartridges the shell knows about; all three are written.
 const List<LayerBoyCartridge> layerBoyCartridges = [
   (name: 'SNAKE', ready: true),
-  (name: 'BREAKOUT', ready: false),
-  (name: 'TETRIS', ready: false),
+  (name: 'BREAKOUT', ready: true),
+  (name: 'TETRIS', ready: true),
 ];
 
-const Color _lcdLight = Color(0xFFE0F8D0);
-const Color _lcdMid = Color(0xFF9BBC0F);
-const Color _lcdDark = Color(0xFF306230);
-const Color _lcdDarker = Color(0xFF0F380F);
+/// The e-ink palette: paper, two grays and ink. No glow, no color.
+const Color _lcdLight = Color(0xFFF4F3EC);
+const Color _lcdPaper = Color(0xFFE9E9E0);
+const Color _lcdMid = Color(0xFFB9B9AE);
+const Color _lcdDark = Color(0xFF55554C);
+const Color _lcdDarker = Color(0xFF141412);
 
 /// The handheld's screen: boot logo, cartridge menu and the game, all in
-/// the four greens of a dot-matrix LCD.
+/// black ink on paper, like an e-ink panel.
 class LayerBoyScreen extends StatelessWidget {
   /// Creates a screen showing [kind].
   const LayerBoyScreen({
@@ -39,11 +57,15 @@ class LayerBoyScreen extends StatelessWidget {
     required this.kind,
     required this.menuIndex,
     required this.menuMessage,
+    required this.game,
     required this.engine,
+    required this.breakoutEngine,
+    required this.tetrisEngine,
     required this.frame,
     required this.isPaused,
     required this.isGameOver,
-    required this.didWin,
+    required this.overlayTitle,
+    required this.overlayLines,
     required this.hiScore,
   });
 
@@ -56,10 +78,19 @@ class LayerBoyScreen extends StatelessWidget {
   /// A one-line message under the menu, or null for the key hints.
   final String? menuMessage;
 
-  /// The running game, when [kind] is [LayerBoyScreenKind.playing].
+  /// Which cartridge is inserted.
+  final LayerBoyGame game;
+
+  /// The running snake game.
   final SnakeEngine engine;
 
-  /// Bumped on every game step; rebuilds the play field only.
+  /// The running breakout game.
+  final BreakoutEngine breakoutEngine;
+
+  /// The running tetris game.
+  final TetrisEngine tetrisEngine;
+
+  /// Bumped on every game frame; rebuilds the play field only.
   final ValueNotifier<int> frame;
 
   /// Whether the game is paused.
@@ -68,8 +99,11 @@ class LayerBoyScreen extends StatelessWidget {
   /// Whether the game ended.
   final bool isGameOver;
 
-  /// Whether the snake filled the board.
-  final bool didWin;
+  /// The pause / game-over panel heading.
+  final String overlayTitle;
+
+  /// The pause / game-over panel lines.
+  final List<String> overlayLines;
 
   /// The best score this session.
   final int hiScore;
@@ -81,7 +115,7 @@ class LayerBoyScreen extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_lcdLight, _lcdMid],
+          colors: [_lcdLight, _lcdPaper],
         ),
       ),
       child: Stack(
@@ -94,21 +128,16 @@ class LayerBoyScreen extends StatelessWidget {
               menuMessage: menuMessage,
             ),
             LayerBoyScreenKind.playing => _GameScreen(
+              game: game,
               engine: engine,
+              breakoutEngine: breakoutEngine,
+              tetrisEngine: tetrisEngine,
               frame: frame,
               hiScore: hiScore,
             ),
           },
-          if (kind == LayerBoyScreenKind.playing && isPaused)
-            const _OverlayPanel(
-              title: 'PAUSED',
-              lines: ['START - RESUME', 'SELECT - EJECT'],
-            ),
-          if (kind == LayerBoyScreenKind.playing && isGameOver)
-            _OverlayPanel(
-              title: didWin ? 'YOU WIN!' : 'GAME OVER',
-              lines: ['SCORE ${engine.score}', 'A - RETRY   B - EJECT'],
-            ),
+          if (kind == LayerBoyScreenKind.playing && (isPaused || isGameOver))
+            _OverlayPanel(title: overlayTitle, lines: overlayLines),
         ],
       ),
     );
@@ -245,12 +274,18 @@ class _MenuRow extends StatelessWidget {
 /// The play field and its score header.
 class _GameScreen extends StatelessWidget {
   const _GameScreen({
+    required this.game,
     required this.engine,
+    required this.breakoutEngine,
+    required this.tetrisEngine,
     required this.frame,
     required this.hiScore,
   });
 
+  final LayerBoyGame game;
   final SnakeEngine engine;
+  final BreakoutEngine breakoutEngine;
+  final TetrisEngine tetrisEngine;
   final ValueNotifier<int> frame;
   final int hiScore;
 
@@ -258,8 +293,21 @@ class _GameScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
       valueListenable: frame,
-      builder: (context, _, _) {
-        final score = engine.score < hiScore ? engine.score : hiScore;
+      builder: (context, frameValue, _) {
+        final (score, rightLabel) = switch (game) {
+          LayerBoyGame.snake => (
+            engine.score,
+            'HI ${_pad3(engine.score < hiScore ? engine.score : hiScore)}',
+          ),
+          LayerBoyGame.breakout => (
+            breakoutEngine.score,
+            'LIVES ${breakoutEngine.lives}',
+          ),
+          LayerBoyGame.tetris => (
+            tetrisEngine.score,
+            'LV${tetrisEngine.level} NEXT ${tetrisEngine.next.name.toUpperCase()}',
+          ),
+        };
         return Column(
           children: [
             Padding(
@@ -267,12 +315,12 @@ class _GameScreen extends StatelessWidget {
               child: Row(
                 children: [
                   Text(
-                    'SCORE ${_pad3(engine.score)}',
+                    'SCORE ${_pad3(score)}',
                     style: _lcdText(_lcdDarker, 11, weight: FontWeight.w800),
                   ),
                   const Spacer(),
                   Text(
-                    'HI ${_pad3(score)}',
+                    rightLabel,
                     style: _lcdText(_lcdDark, 11, weight: FontWeight.w800),
                   ),
                 ],
@@ -282,12 +330,28 @@ class _GameScreen extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.all(8),
                 child: CustomPaint(
-                  painter: SnakePainter(
-                    engine,
-                    tickCount: engine.tickCount,
-                    dark: _lcdDark,
-                    darker: _lcdDarker,
-                  ),
+                  painter: switch (game) {
+                    LayerBoyGame.snake => SnakePainter(
+                      engine,
+                      tickCount: engine.tickCount,
+                      dark: _lcdDark,
+                      darker: _lcdDarker,
+                    ),
+                    LayerBoyGame.breakout => BreakoutPainter(
+                      breakoutEngine,
+                      frame: frameValue,
+                      dark: _lcdDark,
+                      darker: _lcdDarker,
+                      mid: _lcdMid,
+                    ),
+                    LayerBoyGame.tetris => TetrisPainter(
+                      tetrisEngine,
+                      version: tetrisEngine.version,
+                      dark: _lcdDark,
+                      darker: _lcdDarker,
+                      mid: _lcdMid,
+                    ),
+                  },
                   child: const SizedBox.expand(),
                 ),
               ),
@@ -346,7 +410,7 @@ class _LcdGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = _lcdDarker.withValues(alpha: 0.1)
+      ..color = _lcdDarker.withValues(alpha: 0.07)
       ..strokeWidth = 1;
     for (var x = 0.0; x <= size.width; x += 6) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);

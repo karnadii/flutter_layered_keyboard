@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'play_frame.dart';
 import 'snake_engine.dart';
 
 /// Paints a [SnakeEngine] board as squares on the LCD.
@@ -33,24 +34,26 @@ class SnakePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final cell = math.min(size.width / engine.cols, size.height / engine.rows);
-    final origin = Offset(
-      (size.width - cell * engine.cols) / 2,
-      (size.height - cell * engine.rows) / 2,
-    );
+    // The board fills the shared play frame exactly, in both axes.
+    final innerWidth = size.width - playFrameInset * 2;
+    final innerHeight = size.height - playFrameInset * 2;
+    final cellW = innerWidth / engine.cols;
+    final cellH = innerHeight / engine.rows;
+    final cell = math.min(cellW, cellH);
+    final origin = const Offset(playFrameInset, playFrameInset);
 
     Rect cellRect(SnakeCell c) => Rect.fromLTWH(
-      origin.dx + c.x * cell,
-      origin.dy + c.y * cell,
-      cell,
-      cell,
+      origin.dx + c.x * cellW,
+      origin.dy + c.y * cellH,
+      cellW,
+      cellH,
     );
 
     final border = Rect.fromLTWH(
-      origin.dx - 1.5,
-      origin.dy - 1.5,
-      cell * engine.cols + 3,
-      cell * engine.rows + 3,
+      playFrameInset - 1,
+      playFrameInset - 1,
+      innerWidth + 2,
+      innerHeight + 2,
     );
     canvas.drawRect(
       border,
@@ -78,13 +81,12 @@ class SnakePainter extends CustomPainter {
 
     // The food blinks on alternate ticks, like the real thing blinking
     // between frames.
-    final foodCenter = cellRect(engine.food).center;
+    final foodRect = cellRect(engine.food).deflate(cell * 0.2);
     if (engine.tickCount.isEven) {
-      canvas.drawCircle(foodCenter, cell * 0.3, Paint()..color = darker);
+      canvas.drawOval(foodRect, Paint()..color = darker);
     } else {
-      canvas.drawCircle(
-        foodCenter,
-        cell * 0.3,
+      canvas.drawOval(
+        foodRect,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = cell * 0.14

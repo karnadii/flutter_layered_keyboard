@@ -25,13 +25,18 @@ flutter run -d chrome
 - **FN is a layer.** Holding FN raises the `fn` layer
   (`KeyboardAction.layerMomentary`), remapping A to slow motion for as
   long as it is held. Boost is A held on its own.
-- **Shell skin = theme.** Select on the menu cycles shell colors; the
-  deck theme is rebuilt over the new shell color while the screen stays
-  dot-matrix green.
+- **Shell skin = theme.** Select on the menu cycles shell colors
+  (modern white, DMG grey, atomic purple); the deck theme is rebuilt
+  over the new shell color. The frame and buttons stay colorful —
+  only the screen is monochrome, black ink grays on paper like an
+  e-ink panel. The framed LCD takes all the height the deck leaves,
+  so the play field is as large as the device allows.
 
 Controls: D-pad or either stick steers, A confirms / boosts while held,
 Start pauses, Select ejects the cartridge (and changes the shell from
-the menu), B goes back.
+the menu), B goes back. In Breakout the same sticks drive the emulated
+gamepad instead — lean one to slide the paddle smoothly, A launches
+the ball, FN+A slows time.
 
 ## Layout of the code
 
@@ -41,5 +46,6 @@ the menu), B goes back.
 - `lib/snake_engine.dart` — the game rules, pure Dart, unit-tested
 - `lib/snake_painter.dart` — the play field as LCD squares
 
-Breakout and Tetris are listed on the menu as empty slots; each would
-arrive as another layer with its own sensor bindings over this deck.
+Snake and Breakout are playable cartridges; Tetris is listed as an
+empty slot and would arrive as another layer with its own sensor
+bindings over this deck.

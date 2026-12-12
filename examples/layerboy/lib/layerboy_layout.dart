@@ -151,6 +151,16 @@ const Map<String, SensorBinding> _sensorBindings = {
   'rightStick': _gameDirections,
 };
 
+/// Breakout binds the same hardware to the emulated gamepad instead:
+/// the sticks report their lean continuously and the D-pad reports as a
+/// hat, so the paddle follows a thumb smoothly. The face buttons stay
+/// custom actions, like every other layer.
+const Map<String, SensorBinding> _breakoutSensorBindings = {
+  'dpad': DirectionBinding.hat(),
+  'leftStick': MotionBinding.leftStick(),
+  'rightStick': MotionBinding.rightStick(),
+};
+
 /// The deck's sensors: a four-way D-pad and two four-way sticks.
 ///
 /// Four-way everywhere, so no control can emit a diagonal the game did not
@@ -202,11 +212,15 @@ Map<KeyId, KeyBinding> _bindings({required bool fn}) => {
 }.map((id, binding) => MapEntry(KeyId(id), binding));
 
 KeyboardKeymap _buildKeymap() {
-  KeyboardLayer layer(String name, {required bool fn}) => KeyboardLayer(
+  KeyboardLayer layer(
+    String name, {
+    required bool fn,
+    Map<String, SensorBinding> sensorBindings = _sensorBindings,
+  }) => KeyboardLayer(
     name: name,
     layoutId: layerBoyLayout.id,
     bindings: _bindings(fn: fn),
-    sensorBindings: _sensorBindings,
+    sensorBindings: sensorBindings,
   );
   return KeyboardKeymap(
     name: 'layerboy',
@@ -215,14 +229,21 @@ KeyboardKeymap _buildKeymap() {
     layers: {
       'menu': layer('menu', fn: false),
       'snake': layer('snake', fn: false),
+      'breakout': layer(
+        'breakout',
+        fn: false,
+        sensorBindings: _breakoutSensorBindings,
+      ),
+      'tetris': layer('tetris', fn: false),
       'fn': layer('fn', fn: true),
     },
     sensors: layerBoySensors,
   );
 }
 
-/// The handheld's keymap: menu and snake cartridges over one deck, with
-/// the FN layer floating above both while held.
+/// The handheld's keymap: menu, snake, breakout and tetris cartridges
+/// over one deck, with the FN layer floating above all of them while
+/// held.
 final KeyboardKeymap layerBoyKeymap = _buildKeymap();
 
 /// The deck theme over a shell of [shellColor].
