@@ -177,7 +177,8 @@ abstract final class HhkbKeymap {
       'tab',
       const KeyBinding(
         action: KeyboardAction.tab(),
-        label: '⇥',
+        icon: Symbols.keyboard_tab_rounded,
+        label: '',
         role: KeyRole.action,
         semanticLabel: 'Tab',
       ),
@@ -191,7 +192,8 @@ abstract final class HhkbKeymap {
       'delete',
       const KeyBinding(
         action: KeyboardAction.key(PhysicalKeyboardKey.delete),
-        label: '⌦',
+        labelBuilder: _deleteLabel,
+        label: '',
         role: KeyRole.action,
         semanticLabel: 'Delete',
       ),
@@ -600,6 +602,18 @@ Path _rightButtonShape(Rect rect) {
     (_buttonGroove - lean, 1),
   ]);
 }
+
+/// Forward Delete, drawn as Backspace mirrored: there is no
+/// erase-to-the-right glyph in Material Symbols, so the backspace
+/// arrow (erase to the left) is flipped to point right, ⌦.
+Widget _deleteLabel(BuildContext context, KeyLabelInfo info) => Transform.scale(
+  scaleX: -1,
+  child: Icon(
+    KeyboardIcons.backspace,
+    color: info.color,
+    size: 24 * info.scaleFactor,
+  ),
+);
 
 /// The red stripe along the foot of the outer buttons, as on the
 /// touchpad page's buttons.
