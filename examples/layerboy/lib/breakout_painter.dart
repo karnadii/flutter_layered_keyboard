@@ -130,8 +130,9 @@ class BreakoutPainter extends CustomPainter {
       }
     }
 
-    // Bricks, shaded by row, filling their snapped spans.
-    final rowColors = [darker, dark, mid, dark, darker];
+    // Bricks, shaded by row in mirrored bands (dark edges, light
+    // center rows) so a dozen rows circle through the shades.
+    final rowColors = [darker, dark, mid, dark, darker, dark, mid, dark];
     for (var row = 0; row < BreakoutEngine.brickRows; row++) {
       final color = rowColors[row % rowColors.length];
       for (var col = 0; col < BreakoutEngine.brickCols; col++) {

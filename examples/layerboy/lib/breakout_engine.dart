@@ -44,7 +44,6 @@ class BreakoutEngine {
     this.lives = 3,
     this.paddleFactor = 1,
     this.ballSpeedBase = 58,
-    this.ballSpeedRamp = 1.2,
     this.ballSpeedMax = 94,
   });
 
@@ -57,10 +56,7 @@ class BreakoutEngine {
   /// The ball speed before any brick breaks, units per second.
   final double ballSpeedBase;
 
-  /// Extra ball speed per brick broken.
-  final double ballSpeedRamp;
-
-  /// The fastest the ball ever gets.
+  /// The fastest the ball ever gets, reached as the last brick falls.
   final double ballSpeedMax;
 
   /// The field width in units.
@@ -82,10 +78,10 @@ class BreakoutEngine {
   static const double ballRadius = 2.2;
 
   /// Bricks across.
-  static const int brickCols = 8;
+  static const int brickCols = 10;
 
-  /// Brick rows.
-  static const int brickRows = 5;
+  /// Brick rows: a dozen bands pack the tall field's upper half.
+  static const int brickRows = 12;
 
   /// Gap between bricks in units.
   static const double brickGap = 1.5;
@@ -143,10 +139,12 @@ class BreakoutEngine {
   /// How many bricks are still standing.
   int get bricksAlive => _bricks.where((alive) => alive).length;
 
-  /// The ball's current speed in units per second; rises as bricks break.
+  /// The ball's current speed in units per second; rises steadily
+  /// from [ballSpeedBase] toward [ballSpeedMax] as the wall thins.
   double get ballSpeed {
-    final broken = brickCols * brickRows - bricksAlive;
-    return math.min(ballSpeedBase + broken * ballSpeedRamp, ballSpeedMax);
+    final total = brickCols * brickRows;
+    final brokenFraction = (total - bricksAlive) / total;
+    return ballSpeedBase + (ballSpeedMax - ballSpeedBase) * brokenFraction;
   }
 
   /// Launches a ball resting on the paddle, tilted by [tilt]

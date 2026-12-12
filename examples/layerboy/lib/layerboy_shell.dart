@@ -418,16 +418,15 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   void _startBreakout() {
     // Difficulty trades lives and paddle width against ball speed.
-    final (lives, paddle, base, ramp, maxSpeed) = switch (_difficulty) {
-      LayerBoyDifficulty.easy => (5, 1.25, 48.0, 0.9, 78.0),
-      LayerBoyDifficulty.normal => (3, 1.0, 58.0, 1.2, 94.0),
-      LayerBoyDifficulty.hard => (2, 0.82, 68.0, 1.5, 112.0),
+    final (lives, paddle, base, maxSpeed) = switch (_difficulty) {
+      LayerBoyDifficulty.easy => (5, 1.25, 48.0, 78.0),
+      LayerBoyDifficulty.normal => (3, 1.0, 58.0, 94.0),
+      LayerBoyDifficulty.hard => (2, 0.82, 68.0, 112.0),
     };
     _breakout = BreakoutEngine(
       lives: lives,
       paddleFactor: paddle,
       ballSpeedBase: base,
-      ballSpeedRamp: ramp,
       ballSpeedMax: maxSpeed,
     );
     _frame.value++;
