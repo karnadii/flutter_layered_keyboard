@@ -3,9 +3,10 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'hhkb_keymap.dart';
+import 'thinkpad_theme.dart';
 
 /// An HHKB-style board: fifteen keys to a row, the Fn layer from PFU's
-/// manual, the pointing stick between G and H, and the Studio's three
+/// manual, the pointing stick at the G/H/B corner, and the Studio's three
 /// mouse buttons under the spacebar. Output goes to both the emulated
 /// devices and a text line, so letters type here while the stick and
 /// buttons drive the pointer scene.
@@ -182,26 +183,9 @@ class _HhkbExampleState extends State<HhkbExample> {
 
   Widget _board(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    // The white Studio: light caps, square corners and tight gaps, with
-    // the red stick the region theme paints.
-    final theme = KeyboardThemes.materialLight.copyWith(
-      horizontalKeySpacing: 2,
-      keyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-      actionKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-      primaryKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-      layerKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
-      keyboardPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      region: const KeyboardRegionTheme(
-        backgroundColor: Color(0xFFF2F4F7),
-        pressedColor: Color(0xFFE4E8EE),
-        border: BorderSide(color: Color(0xFFD6DAE0)),
-        borderRadius: BorderRadius.all(Radius.circular(6)),
-        accentColor: Color(0xFFC1272D),
-        onAccentColor: Colors.white,
-        controlColor: Color(0xFFE8EBF0),
-        markColor: Color(0xFF5A6068),
-      ),
-    );
+    // The shared dark ThinkPad board, red stick and all, like the
+    // other device pages.
+    final theme = thinkpadTheme(colorScheme.primary);
     return Column(
       children: [
         Expanded(
@@ -219,7 +203,7 @@ class _HhkbExampleState extends State<HhkbExample> {
                 Text(
                   'Hold Fn for the front-face legends: F-keys on the '
                   'number row, arrows on [ ; \' /, Home and Page keys '
-                  'on K L , ., media on A–F. The stick between G and H '
+                  'on K L , ., media on A–F. The stick at the G/H/B corner '
                   'moves the pointer; the strip under the spacebar is '
                   'the three mouse buttons.',
                   style: Theme.of(context).textTheme.bodySmall

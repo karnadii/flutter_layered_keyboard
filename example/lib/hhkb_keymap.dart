@@ -3,7 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// An HHKB-style keymap: the 15-unit board of the Happy Hacking Keyboard
-/// (US layout) with its Fn layer, a pointing stick between G and H, and
+/// (US layout) with its Fn layer, a pointing stick at the G/H/B corner, and
 /// three mouse buttons below the spacebar, as on the HHKB Studio.
 ///
 /// The base layer follows the printed caps: Esc where `~` usually sits,
@@ -511,7 +511,11 @@ abstract final class HhkbKeymap {
         ),
       ]),
       floatingRegions: const [
-        FloatingRegion(stickId, between: [KeyId('g'), KeyId('h')], size: 0.5),
+        FloatingRegion(
+          stickId,
+          between: [KeyId('g'), KeyId('h'), KeyId('b')],
+          size: 0.5,
+        ),
       ],
     );
   }
@@ -535,20 +539,51 @@ Path _polygon(Rect rect, List<(double, double)> points) {
   return path..close();
 }
 
-/// The buttons' inner edges are one pair of parallel diagonals: every
-/// shape below offsets the same two boundary lines by half the groove,
-/// so the left and right buttons are trimmed by the middle one along
-/// lines of exactly the same angle.
-Path _leftButtonShape(Rect rect) =>
-    _polygon(rect, [(0, 0), (0.978, 0), (1.065, 1), (0, 1)]);
+/// How far the buttons' inner diagonals lean over their height, as a
+/// share of that height.
+const double _buttonLean = 0.45;
+
+/// Half the groove between two buttons, as a share of a button width.
+const double _buttonGroove = 0.03;
+
+/// The lean in [_polygon] x fractions for a button [rect]: the height
+/// share above, converted through the rect's aspect, so every inner
+/// edge leans by the same angle at any board width and the grooves
+/// between the buttons stay parallel and even.
+double _lean(Rect rect) => _buttonLean * rect.height / rect.width;
+
+/// The left button, trimmed on its right by the shared diagonal.
+Path _leftButtonShape(Rect rect) {
+  final lean = _lean(rect);
+  return _polygon(rect, [
+    (0, 0),
+    (1 - _buttonGroove, 0),
+    (1 - _buttonGroove + lean, 1),
+    (0, 1),
+  ]);
+}
 
 /// The middle button: a trapezoid between the same two diagonals.
-Path _middleButtonShape(Rect rect) =>
-    _polygon(rect, [(-0.005, 0), (1.005, 0), (0.83, 1), (0.17, 1)]);
+Path _middleButtonShape(Rect rect) {
+  final lean = _lean(rect);
+  return _polygon(rect, [
+    (_buttonGroove, 0),
+    (1 - _buttonGroove, 0),
+    (1 - _buttonGroove + lean, 1),
+    (_buttonGroove + lean, 1),
+  ]);
+}
 
-/// The right button: the left one's mirror.
-Path _rightButtonShape(Rect rect) =>
-    _polygon(rect, [(0.023, 0), (1, 0), (1, 1), (-0.065, 1)]);
+/// The right button, trimmed on its left by the shared diagonal.
+Path _rightButtonShape(Rect rect) {
+  final lean = _lean(rect);
+  return _polygon(rect, [
+    (_buttonGroove, 0),
+    (1, 0),
+    (1, 1),
+    (_buttonGroove + lean, 1),
+  ]);
+}
 
 /// The button's letter at its foot, where a thumb lands.
 Widget Function(BuildContext, KeyLabelInfo) _buttonLabel(String text) =>
