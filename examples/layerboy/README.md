@@ -41,13 +41,8 @@ flutter run -d chrome
 - **High scores persist** per cartridge in SharedPreferences
   (`hi_snake`, `hi_breakout`, `hi_tetris`, `hi_2048`), updated the
   moment a run beats them and shown in the HUD.
-- **Orientation adapts to the window.** Portrait stacks screen over
-  deck as before; landscape is split like a handheld with grip
-  controllers — left grip (stick over D-pad) on the left edge, right
-  grip (face buttons over stick) on the right edge, and the screen
-  clamped in the middle, so both thumbs play at once. The two grips
-  are separate layouts driven by synced controllers over the same
-  devices. FN+Start flips between the two from any screen.
+- **Portrait only.** The device is held upright, screen over deck,
+  exactly like the handheld it imitates; the app locks to portrait.
 
 ## Controls and difficulty
 

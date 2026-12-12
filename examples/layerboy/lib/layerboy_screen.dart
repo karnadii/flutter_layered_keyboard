@@ -499,7 +499,7 @@ class _MenuRow extends StatelessWidget {
           );
           return PixelBox(
             logicalWidth: logicalWidth,
-            logicalHeight: 9,
+            logicalHeight: 11,
             width: logicalWidth * 4.0,
             style: PixelShapeStyle(
               corners: PixelCorners.md,

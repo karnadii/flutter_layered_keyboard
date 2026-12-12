@@ -70,20 +70,6 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     devices: _devices,
   );
 
-  /// The landscape split decks: the same layers over the left and
-  /// right grip layouts, sharing the devices (so Breakout's gamepad
-  /// state is one) and kept on the same layer by [_switchAllLayers].
-  late final LayeredKeyboardController _controllerLeft =
-      LayeredKeyboardController(keymap: layerBoyKeymapLeft, devices: _devices);
-  late final LayeredKeyboardController _controllerRight =
-      LayeredKeyboardController(keymap: layerBoyKeymapRight, devices: _devices);
-
-  void _switchAllLayers(String name) {
-    _controller.switchLayer(name);
-    _controllerLeft.switchLayer(name);
-    _controllerRight.switchLayer(name);
-  }
-
   final _LayerBoyFeedback _feedback = _LayerBoyFeedback();
   final ValueNotifier<int> _frame = ValueNotifier<int>(0);
   final ValueNotifier<double> _snakeProgress = ValueNotifier<double>(0);
@@ -122,8 +108,6 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   };
   SharedPreferences? _prefs;
   int _screenThemeIndex = 0;
-  bool? _forceLandscape;
-  bool _isLandscape = false;
   String? _menuMessage;
   Timer? _bootTimer;
 
@@ -135,8 +119,6 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     super.initState();
     _ticker = createTicker(_onFrame);
     _controller.addKeyEventListener(_onKeyEvent);
-    _controllerLeft.addKeyEventListener(_onKeyEvent);
-    _controllerRight.addKeyEventListener(_onKeyEvent);
     _devices.gamepad?.state.addListener(_onGamepadStateChanged);
     WidgetsBinding.instance.addObserver(this);
     _bootTimer = Timer(const Duration(milliseconds: 800), _finishBoot);
@@ -221,11 +203,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     WidgetsBinding.instance.removeObserver(this);
     _devices.gamepad?.state.removeListener(_onGamepadStateChanged);
     _controller.removeKeyEventListener(_onKeyEvent);
-    _controllerLeft.removeKeyEventListener(_onKeyEvent);
-    _controllerRight.removeKeyEventListener(_onKeyEvent);
     _controller.dispose();
-    _controllerLeft.dispose();
-    _controllerRight.dispose();
     _ticker.dispose();
     _devices.dispose();
     _bootTimer?.cancel();
@@ -238,8 +216,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   void _onKeyEvent(LayeredKeyboardEvent event) {
     final action = event.effectiveAction;
     // The FN key itself is a momentary-layer action, not a custom
-    // one, so track it here for the FN chords (FN+Select theme,
-    // FN+Start orientation).
+    // one, so track it here for the FN+Select theme chord.
     if (action is LayerMomentaryAction && action.layerName == 'fn') {
       switch (event.type) {
         case LayeredKeyboardEventType.keyDown:
@@ -403,29 +380,14 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     if (!_ticker.isActive) _startTicker();
   }
 
-  /// Flips between portrait and landscape layouts (FN+Start).
-  void _toggleLandscape() {
-    setState(() {
-      _forceLandscape = !_isLandscape;
-      if (_kind == LayerBoyScreenKind.menu) {
-        _menuMessage =
-            'ORIENTATION - ${_forceLandscape! ? 'LANDSCAPE' : 'PORTRAIT'}';
-      }
-    });
-  }
-
   void _onTap(String id) {
-    // FN chords, in every screen: FN+Select cycles the screen
-    // theme, FN+Start flips the orientation.
-    if (_kind != LayerBoyScreenKind.boot && _held.contains('fn')) {
-      if (id == 'select') {
-        _cycleScreenTheme();
-        return;
-      }
-      if (id == 'start') {
-        _toggleLandscape();
-        return;
-      }
+    // The FN chord, in every screen: FN+Select cycles the screen
+    // theme instead of its plain-Select action.
+    if (_kind != LayerBoyScreenKind.boot &&
+        _held.contains('fn') &&
+        id == 'select') {
+      _cycleScreenTheme();
+      return;
     }
     switch (_kind) {
       case LayerBoyScreenKind.boot:
@@ -562,7 +524,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       _isGameOver = false;
       _didWin = false;
     });
-    _switchAllLayers('snake');
+    _controller.switchLayer('snake');
   }
 
   void _startBreakout() {
@@ -586,7 +548,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       _isGameOver = false;
       _didWin = false;
     });
-    _switchAllLayers('breakout');
+    _controller.switchLayer('breakout');
     _startTicker();
   }
 
@@ -618,7 +580,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       _isGameOver = false;
       _didWin = false;
     });
-    _switchAllLayers('tetris');
+    _controller.switchLayer('tetris');
     _startTicker();
   }
 
@@ -645,7 +607,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       _isGameOver = false;
       _didWin = false;
     });
-    _switchAllLayers('2048');
+    _controller.switchLayer('2048');
   }
 
   void _startTicker() {
@@ -805,7 +767,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       _isPaused = false;
       _isGameOver = false;
     });
-    _switchAllLayers('menu');
+    _controller.switchLayer('menu');
   }
 
   void _setPaused(bool paused) {
@@ -894,19 +856,6 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             // The shell is the whole screen: width-driven deck, and the
             // framed screen taking all the height that leaves.
             final width = constraints.maxWidth;
-            final height = constraints.maxHeight;
-            final landscape = _forceLandscape ?? width > height;
-            _isLandscape = landscape;
-            if (landscape) {
-              // Split grips, screen in the middle: each grip panel
-              // is at most 210dp wide and fits its 6x9 canvas in the
-              // available height.
-              final availH = height - 64;
-              final panelW = math.min(210.0, availH * 2 / 3);
-              _playWidth = width - panelW * 2 - 68;
-              _playHeight = math.max(50.0, height - 185);
-              return _buildDeviceLandscape(skin, panelWidth: panelW);
-            }
             final deckHeight = (width - 16) * 7 / 12;
             // The painter's own width: screen width minus its padding.
             _playWidth = width - 68;
@@ -938,57 +887,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             _buildTopBar(skin),
             _buildBezel(),
             _buildStrip(skin),
-            _buildDeck(
-              skin,
-              controller: _controller,
-              width: width,
-              height: deckHeight,
-            ),
-            _buildModelLine(skin),
-          ],
-        ),
-      ),
-    );
-  }
-
-  /// The landscape shell, held like a split-controller handheld:
-  /// left grip (stick over D-pad) on the left edge, right grip (face
-  /// buttons over stick) on the right edge, and the framed screen
-  /// clamped in the middle where both thumbs can reach the sides.
-  Widget _buildDeviceLandscape(_ShellSkin skin, {required double panelWidth}) {
-    Widget grip(LayeredKeyboardController controller) => SizedBox(
-      width: panelWidth,
-      child: Center(
-        child: _buildDeck(
-          skin,
-          controller: controller,
-          width: panelWidth,
-          height: (panelWidth - 16) * 1.5,
-        ),
-      ),
-    );
-    return AnimatedContainer(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-      curve: Curves.easeOut,
-      color: skin.shell,
-      child: SafeArea(
-        child: Column(
-          children: [
-            const SizedBox(height: 10),
-            _buildTopBar(skin),
-            Expanded(
-              child: Row(
-                children: [
-                  grip(_controllerLeft),
-                  Expanded(
-                    child: Column(children: [_buildBezel(), _buildStrip(skin)]),
-                  ),
-                  grip(_controllerRight),
-                ],
-              ),
-            ),
+            _buildDeck(skin, width: width, height: deckHeight),
             _buildModelLine(skin),
           ],
         ),
@@ -1149,7 +1048,6 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   Widget _buildDeck(
     _ShellSkin skin, {
-    required LayeredKeyboardController controller,
     required double width,
     required double height,
   }) {
@@ -1159,7 +1057,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
         child: LayeredKeyboard(
-          controller: controller,
+          controller: _controller,
           theme: layerBoyDeckTheme(skin.shell),
           width: width - 16,
           height: height,
