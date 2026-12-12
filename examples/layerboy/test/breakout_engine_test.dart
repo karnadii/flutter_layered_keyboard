@@ -6,7 +6,7 @@ void main() {
     test('the wall carries a full field of bricks', () {
       final engine = BreakoutEngine();
 
-      expect(engine.bricksAlive, 120);
+      expect(engine.bricksAlive, 224);
       expect(engine.ballSpeed, 58);
     });
 
@@ -82,15 +82,15 @@ void main() {
       // clear space below so exactly one brick breaks.
       final engine = BreakoutEngine()
         ..state = BreakoutState.playing
-        ..ballX = 44
-        ..ballY = 94
+        ..ballX = 46
+        ..ballY = 92
         ..velX = 0
         ..velY = -58;
 
       final events = engine.update(0.05, 0);
 
       expect(events, contains(BreakoutEvent.brickHit));
-      expect(engine.brickAt(4, 11), isFalse);
+      expect(engine.brickAt(6, 15), isFalse);
       expect(engine.score, 10);
       expect(engine.velY, greaterThan(0));
     });

@@ -75,25 +75,25 @@ class BreakoutEngine {
   static const double paddleY = fieldHeight - 14;
 
   /// The ball radius in units.
-  static const double ballRadius = 2.2;
+  static const double ballRadius = 1.9;
 
   /// Bricks across.
-  static const int brickCols = 10;
+  static const int brickCols = 14;
 
-  /// Brick rows: a dozen bands pack the tall field's upper half.
-  static const int brickRows = 12;
+  /// Brick rows: sixteen bands pack the tall field's upper half.
+  static const int brickRows = 16;
 
   /// Gap between bricks in units.
-  static const double brickGap = 1.5;
+  static const double brickGap = 1;
 
   /// Side margin of the brick area in units.
   static const double brickMargin = 6;
 
   /// The brick area's top edge in units from the top.
-  static const double brickTop = 14;
+  static const double brickTop = 10;
 
   /// One brick's height in units.
-  static const double brickHeight = 5;
+  static const double brickHeight = 4;
 
   /// One brick's width in units.
   static const double brickWidth =
