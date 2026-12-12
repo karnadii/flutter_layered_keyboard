@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'breakout_engine.dart';
 import 'play_frame.dart';
 
-/// Paints a [BreakoutEngine] field as LCD shapes.
+/// Paints a [BreakoutEngine] field as LCD pixels on the shared grid.
 class BreakoutPainter extends CustomPainter {
   /// Creates a painter for [engine] as of [frame].
   ///
@@ -25,10 +25,10 @@ class BreakoutPainter extends CustomPainter {
   /// The frame counter when this painter was created.
   final int frame;
 
-  /// A mid LCD shade, for the paddle and some bricks.
+  /// A mid LCD shade, for some bricks.
   final Color mid;
 
-  /// The ball and border color.
+  /// The ball, paddle and border color.
   final Color darker;
 
   /// A dark LCD shade, for bricks.
@@ -36,87 +36,96 @@ class BreakoutPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // The field fills the shared play frame exactly, in both axes.
-    final innerWidth = size.width - playFrameInset * 2;
-    final innerHeight = size.height - playFrameInset * 2;
-    final scaleX = innerWidth / BreakoutEngine.fieldWidth;
-    final scaleY = innerHeight / BreakoutEngine.fieldHeight;
-    final scale = math.min(scaleX, scaleY);
-    const origin = Offset(playFrameInset, playFrameInset);
+    final grid = PixelGrid(size);
+    grid.drawBorder(canvas, darker);
 
-    Offset toPx(double x, double y) =>
-        Offset(origin.dx + x * scaleX, origin.dy + y * scaleY);
+    final innerCols = grid.innerX1 - grid.innerX0;
+    final innerRows = grid.innerY1 - grid.innerY0;
 
-    // The full field border; crossing the bottom line loses the ball.
-    final wallPaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2
-      ..color = darker;
-    final topLeft = toPx(0, 0);
-    final bottomLeft = toPx(0, BreakoutEngine.fieldHeight);
-    final topRight = toPx(BreakoutEngine.fieldWidth, 0);
-    final bottomRight = toPx(
-      BreakoutEngine.fieldWidth,
-      BreakoutEngine.fieldHeight,
+    /// Field coordinates snapped to whole pixels.
+    int pxX(double fieldX) =>
+        grid.innerX0 +
+        ((fieldX / BreakoutEngine.fieldWidth) * innerCols).round();
+    int pxY(double fieldY) =>
+        grid.innerY0 +
+        ((fieldY / BreakoutEngine.fieldHeight) * innerRows).round();
+
+    Rect span(double x0, double x1, double y0, double y1) =>
+        grid.rect(pxX(x0), pxY(y0), pxX(x1), pxY(y1));
+
+    void fill(Rect rect, Color color) => canvas.drawRect(
+      rect,
+      Paint()
+        ..isAntiAlias = false
+        ..color = color,
     );
-    canvas.drawLine(topLeft, bottomLeft, wallPaint);
-    canvas.drawLine(topLeft, topRight, wallPaint);
-    canvas.drawLine(topRight, bottomRight, wallPaint);
-    canvas.drawLine(bottomLeft, bottomRight, wallPaint);
 
-    // Bricks, shaded by row in the four LCD greens.
+    /// A pixel ball: whole-pixel rows narrowing toward the poles.
+    void pixelBall(int cx, int cy, int radius, Color color) {
+      final paint = Paint()
+        ..isAntiAlias = false
+        ..color = color;
+      for (var dy = -radius; dy <= radius; dy++) {
+        final half = math.sqrt(radius * radius - dy * dy).floor();
+        canvas.drawRect(
+          grid.rect(cx - half, cy + dy, cx + half + 1, cy + dy + 1),
+          paint,
+        );
+      }
+    }
+
+    // Bricks, shaded by row, filling their snapped spans.
     final rowColors = [darker, dark, mid, dark, darker];
-    final radius = Radius.elliptical(2 * scaleX, 2 * scaleY);
     for (var row = 0; row < BreakoutEngine.brickRows; row++) {
-      final paint = Paint()..color = rowColors[row];
+      final color = rowColors[row % rowColors.length];
       for (var col = 0; col < BreakoutEngine.brickCols; col++) {
         if (!engine.brickAt(col, row)) continue;
-        final rect = Rect.fromLTWH(
-          origin.dx + BreakoutEngine.brickLeft(col) * scaleX,
-          origin.dy + BreakoutEngine.brickTopOf(row) * scaleY,
-          BreakoutEngine.brickWidth * scaleX,
-          BreakoutEngine.brickHeight * scaleY,
-        ).deflate(0.6 * scale);
-        canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), paint);
+        fill(
+          span(
+            BreakoutEngine.brickLeft(col),
+            BreakoutEngine.brickLeft(col) + BreakoutEngine.brickWidth,
+            BreakoutEngine.brickTopOf(row),
+            BreakoutEngine.brickTopOf(row) + BreakoutEngine.brickHeight,
+          ),
+          color,
+        );
       }
     }
 
     // Paddle.
-    final paddleRect = Rect.fromLTWH(
-      origin.dx + (engine.paddleX - engine.effectivePaddleWidth / 2) * scaleX,
-      origin.dy + BreakoutEngine.paddleY * scaleY,
-      engine.effectivePaddleWidth * scaleX,
-      BreakoutEngine.paddleHeight * scaleY,
-    );
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(paddleRect, radius),
-      Paint()..color = darker,
+    final halfPaddle = engine.effectivePaddleWidth / 2;
+    fill(
+      span(
+        engine.paddleX - halfPaddle,
+        engine.paddleX + halfPaddle,
+        BreakoutEngine.paddleY,
+        BreakoutEngine.paddleY + BreakoutEngine.paddleHeight,
+      ),
+      darker,
     );
 
-    // The ball's trail: a fading echo of its last few positions.
+    // The ball's trail: fading pixel echoes dragging behind it,
+    // half ball, half LCD shadow.
+    final diameterPx =
+        (pxX(engine.ballX + BreakoutEngine.ballRadius) -
+                pxX(engine.ballX - BreakoutEngine.ballRadius))
+            .clamp(4, 9);
+    final radiusPx = math.max(2, diameterPx ~/ 2);
     final trail = engine.trail;
     for (var i = 0; i < trail.length; i++) {
       final point = trail[i];
       final fade = (i + 1) / (trail.length + 1);
-      canvas.drawOval(
-        Rect.fromCenter(
-          center: toPx(point.x, point.y),
-          width: BreakoutEngine.ballRadius * 2 * scaleX * (0.55 + 0.4 * fade),
-          height: BreakoutEngine.ballRadius * 2 * scaleY * (0.55 + 0.4 * fade),
-        ),
-        Paint()..color = darker.withValues(alpha: 0.3 * fade),
+      final trailRadius = math.max(1, (radiusPx * (0.45 + 0.5 * fade)).round());
+      pixelBall(
+        pxX(point.x),
+        pxY(point.y),
+        trailRadius,
+        darker.withValues(alpha: 0.32 * fade),
       );
     }
 
     // Ball.
-    canvas.drawOval(
-      Rect.fromCenter(
-        center: toPx(engine.ballX, engine.ballY),
-        width: BreakoutEngine.ballRadius * 2 * scaleX,
-        height: BreakoutEngine.ballRadius * 2 * scaleY,
-      ),
-      Paint()..color = darker,
-    );
+    pixelBall(pxX(engine.ballX), pxY(engine.ballY), radiusPx, darker);
   }
 
   @override

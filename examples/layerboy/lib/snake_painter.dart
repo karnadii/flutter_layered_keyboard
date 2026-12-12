@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'play_frame.dart';
 import 'snake_engine.dart';
 
-/// Paints a [SnakeEngine] board as squares on the LCD.
+/// Paints a [SnakeEngine] board as LCD pixels on the shared grid.
 class SnakePainter extends CustomPainter {
   /// Creates a painter for [engine] as of [tickCount].
   ///
@@ -16,8 +16,8 @@ class SnakePainter extends CustomPainter {
   ///
   /// [progress] is how far the snake has travelled from its previous
   /// cells toward its current ones, 0..1, so motion glides between
-  /// ticks. [light] is the paper color for the head's eyes; when it is
-  /// null the head is painted plain.
+  /// ticks in whole-pixel steps. [light] is the paper color for the
+  /// head's eyes; when it is null the head is painted plain.
   const SnakePainter(
     this.engine, {
     required this.tickCount,
@@ -47,96 +47,105 @@ class SnakePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // The board fills the shared play frame exactly, in both axes.
-    final innerWidth = size.width - playFrameInset * 2;
-    final innerHeight = size.height - playFrameInset * 2;
-    final cellW = innerWidth / engine.cols;
-    final cellH = innerHeight / engine.rows;
-    final cell = math.min(cellW, cellH);
-    final origin = const Offset(playFrameInset, playFrameInset);
+    final grid = PixelGrid(size);
+    grid.drawBorder(canvas, darker);
     final t = progress.clamp(0.0, 1.0);
 
-    // Each segment's drawn position, gliding from the cell it came
-    // from. When the snake grows, the new tail segment stays where the
-    // old tail was, so it appears to grow out of it.
     final previous = engine.previousBody;
-    ({double x, double y}) drawn(int i) {
+
+    /// Segment [i]'s drawn cell at glide [at]: its fractional cell
+    /// position snapped to whole LCD pixels.
+    ({double fx, double fy}) glide(int i, double at) {
       final current = engine.body[i];
       if (previous.isEmpty) {
-        return (x: current.x.toDouble(), y: current.y.toDouble());
+        return (fx: current.x.toDouble(), fy: current.y.toDouble());
       }
       final from = previous[math.min(i, previous.length - 1)];
       return (
-        x: from.x + (current.x - from.x) * t,
-        y: from.y + (current.y - from.y) * t,
+        fx: from.x + (current.x - from.x) * at,
+        fy: from.y + (current.y - from.y) * at,
       );
     }
 
-    Rect cellRect(({double x, double y}) c) => Rect.fromLTWH(
-      origin.dx + c.x * cellW,
-      origin.dy + c.y * cellH,
-      cellW,
-      cellH,
-    );
+    Rect segAt(int i, double at) {
+      final pos = glide(i, at);
+      return grid.rect(
+        grid.boundaryX(pos.fx, engine.cols),
+        grid.boundaryY(pos.fy, engine.rows),
+        grid.boundaryX(pos.fx + 1, engine.cols),
+        grid.boundaryY(pos.fy + 1, engine.rows),
+      );
+    }
 
-    Rect at(int i) => cellRect(drawn(i));
-
-    final border = Rect.fromLTWH(
-      playFrameInset - 1,
-      playFrameInset - 1,
-      innerWidth + 2,
-      innerHeight + 2,
-    );
-    canvas.drawRect(
-      border,
+    void fill(Rect rect, Color color) => canvas.drawRect(
+      rect,
       Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = darker,
+        ..isAntiAlias = false
+        ..color = color,
     );
 
-    final bodyPaint = Paint()..color = dark;
-    final radius = Radius.elliptical(cellW * 0.22, cellH * 0.22);
-    for (var i = engine.body.length - 1; i >= 1; i--) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(at(i).deflate(cell * 0.1), radius),
-        bodyPaint,
-      );
+    // LCD ghosting: the snake's shadow drags behind it, two fading
+    // echoes of where each segment was moments ago, like a slow
+    // panel that cannot clear its pixels.
+    for (final (delay, alpha) in [(0.7, 0.14), (0.38, 0.26)]) {
+      final ghostAt = (t - delay).clamp(0.0, 1.0);
+      if (ghostAt == t) continue;
+      for (var i = engine.body.length - 1; i >= 0; i--) {
+        // Full cells, not inset: the echo halos past the body it lags.
+        fill(segAt(i, ghostAt), darker.withValues(alpha: alpha));
+      }
     }
 
-    final headPos = drawn(0);
-    final headRect = at(0).deflate(cell * 0.04);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(headRect, radius),
-      Paint()..color = darker,
-    );
+    // Body segments as one-pixel-gapped blocks, tail first.
+    for (var i = engine.body.length - 1; i >= 1; i--) {
+      fill(grid.insetRect(segAt(i, t), 1), dark);
+    }
 
-    // Two paper eyes on the head, toward the way it travels.
+    // The head fills its cell, with two paper pixel eyes toward the
+    // way it travels.
+    final head = segAt(0, t);
+    fill(head, darker);
     final eyeColor = light;
     if (eyeColor != null) {
-      final center = Offset(
-        origin.dx + (headPos.x + 0.5) * cellW,
-        origin.dy + (headPos.y + 0.5) * cellH,
-      );
+      final headPos = glide(0, t);
+      final hx0 = grid.boundaryX(headPos.fx, engine.cols);
+      final hx1 = grid.boundaryX(headPos.fx + 1, engine.cols);
+      final hy0 = grid.boundaryY(headPos.fy, engine.rows);
+      final hy1 = grid.boundaryY(headPos.fy + 1, engine.rows);
+      final cellPxX = hx1 - hx0;
+      final cellPxY = hy1 - hy0;
+      final eye = math.max(1, (math.min(cellPxX, cellPxY) * 0.2).round());
       final dir = engine.direction;
-      final forward = Offset(dir.dx * cellW * 0.16, dir.dy * cellH * 0.16);
-      final side = Offset(-dir.dy * cellW * 0.17, dir.dx * cellH * 0.17);
-      final eyePaint = Paint()..color = eyeColor;
-      final eyeRadius = cell * 0.075;
-      canvas.drawCircle(center + forward + side, eyeRadius, eyePaint);
-      canvas.drawCircle(center + forward - side, eyeRadius, eyePaint);
+      final cx = (hx0 + hx1) / 2 + dir.dx * cellPxX * 0.2;
+      final cy = (hy0 + hy1) / 2 + dir.dy * cellPxY * 0.2;
+      final sideX = -dir.dy * cellPxX * 0.18;
+      final sideY = dir.dx * cellPxY * 0.18;
+      for (final sign in [1, -1]) {
+        final ex = (cx + sign * sideX).round();
+        final ey = (cy + sign * sideY).round();
+        fill(
+          grid.rect(
+            ex - eye ~/ 2,
+            ey - eye ~/ 2,
+            ex - eye ~/ 2 + eye,
+            ey - eye ~/ 2 + eye,
+          ),
+          eyeColor,
+        );
+      }
     }
 
-    // The food pulses gently as the snake approaches it: it swells a
-    // little over each tick, then settles when the tick lands.
-    final foodPulse = 0.24 - 0.05 * t;
-    final foodRect = Rect.fromLTWH(
-      origin.dx + engine.food.x * cellW,
-      origin.dy + engine.food.y * cellH,
-      cellW,
-      cellH,
-    ).deflate(cell * foodPulse);
-    canvas.drawOval(foodRect, Paint()..color = darker);
+    // The food is a pixel block that swells a pixel mid-tick, then
+    // settles: stepped, like everything else on this panel.
+    final pulseStep = (t * 3).floor().clamp(0, 2);
+    final foodInset = pulseStep == 1 ? 1 : 2;
+    final foodCell = grid.cellRect(
+      engine.food.x,
+      engine.food.y,
+      engine.cols,
+      engine.rows,
+    );
+    fill(grid.insetRect(foodCell, foodInset), darker);
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'breakout_engine.dart';
+import 'play_frame.dart';
 import 'breakout_painter.dart';
 import 'snake_engine.dart';
 import 'snake_painter.dart';
@@ -185,6 +186,8 @@ class LayerBoyScreen extends StatelessWidget {
               duration: MediaQuery.disableAnimationsOf(context)
                   ? Duration.zero
                   : const Duration(milliseconds: 150),
+              switchInCurve: const _SteppedCurve(4),
+              switchOutCurve: const _SteppedCurve(4),
               child: switch (kind) {
                 LayerBoyScreenKind.boot => const _BootScreen(
                   key: ValueKey('boot'),
@@ -253,6 +256,48 @@ class _SteppedCurve extends Curve {
 
   @override
   double transform(double t) => (t * steps).floor() / steps;
+}
+
+/// Clips corners off in two pixel steps, for chunky 8-bit panels.
+class _PixelCornersClipper extends CustomClipper<Path> {
+  /// Cuts [cut] logical pixels from each corner, in two steps.
+  const _PixelCornersClipper(this.cut);
+
+  /// How much each corner loses.
+  final double cut;
+
+  @override
+  Path getClip(Size size) {
+    final c = cut;
+    final h = cut / 2;
+    final w = size.width;
+    final ht = size.height;
+    return Path()
+      ..moveTo(0, c)
+      ..lineTo(h, c)
+      ..lineTo(h, h)
+      ..lineTo(c, h)
+      ..lineTo(c, 0)
+      ..lineTo(w - c, 0)
+      ..lineTo(w - c, h)
+      ..lineTo(w - h, h)
+      ..lineTo(w - h, c)
+      ..lineTo(w, c)
+      ..lineTo(w, ht - c)
+      ..lineTo(w - h, ht - c)
+      ..lineTo(w - h, ht - h)
+      ..lineTo(w - c, ht - h)
+      ..lineTo(w - c, ht)
+      ..lineTo(c, ht)
+      ..lineTo(c, ht - h)
+      ..lineTo(h, ht - h)
+      ..lineTo(h, ht - c)
+      ..lineTo(0, ht - c)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(_PixelCornersClipper oldClipper) => oldClipper.cut != cut;
 }
 
 /// The boot logo dropping in, then settling.
@@ -643,36 +688,39 @@ class _OverlayPanel extends StatelessWidget {
               opacity: t,
               child: Transform.scale(scale: 0.92 + 0.08 * t, child: child),
             ),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-              decoration: BoxDecoration(
-                color: _lcdDarker.withValues(alpha: 0.92),
-                border: Border.all(color: _lcdLight, width: 2),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    title,
-                    style: _lcdText(
-                      _lcdLight,
-                      16,
-                      weight: FontWeight.w800,
-                      spacing: 2,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  for (var i = 0; i < lines.length; i++)
+            child: ClipPath(
+              clipper: const _PixelCornersClipper(6),
+              child: Container(
+                padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+                decoration: BoxDecoration(
+                  color: _lcdDarker.withValues(alpha: 0.92),
+                  border: Border.all(color: _lcdLight, width: 2),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                     Text(
-                      lines[i],
+                      title,
                       style: _lcdText(
-                        i == highlight ? _lcdLight : _lcdMid,
-                        11,
-                        weight: i == highlight ? FontWeight.w800 : null,
-                        spacing: 1,
+                        _lcdLight,
+                        16,
+                        weight: FontWeight.w800,
+                        spacing: 2,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 8),
+                    for (var i = 0; i < lines.length; i++)
+                      Text(
+                        lines[i],
+                        style: _lcdText(
+                          i == highlight ? _lcdLight : _lcdMid,
+                          11,
+                          weight: i == highlight ? FontWeight.w800 : null,
+                          spacing: 1,
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -682,17 +730,20 @@ class _OverlayPanel extends StatelessWidget {
   }
 }
 
-/// The faint pixel grid of the LCD.
+/// The faint pixel grid of the LCD: one line per virtual pixel of
+/// the [lcdPixelColumns]-wide panel, drawn hard-edged.
 class _LcdGridPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
+    final pixel = size.width / lcdPixelColumns;
     final paint = Paint()
-      ..color = _lcdDarker.withValues(alpha: 0.07)
-      ..strokeWidth = 1;
-    for (var x = 0.0; x <= size.width; x += 6) {
+      ..isAntiAlias = false
+      ..color = _lcdDarker.withValues(alpha: 0.06)
+      ..strokeWidth = pixel * 0.4;
+    for (var x = pixel; x < size.width; x += pixel) {
       canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
     }
-    for (var y = 0.0; y <= size.height; y += 6) {
+    for (var y = pixel; y < size.height; y += pixel) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     }
   }

@@ -31,6 +31,25 @@ Future<int> _pixelAt(ui.Image image, int x, int y) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('the pixel grid decides 160 columns and snaps boundaries', () {
+    final grid = PixelGrid(_size);
+
+    expect(grid.columns, 160);
+    expect(grid.pixel * grid.columns, closeTo(_size.width, 0.001));
+    expect(grid.rows, 235);
+    expect(grid.boundaryX(0, 17), grid.innerX0);
+    expect(grid.boundaryX(17, 17), grid.innerX1);
+    expect(grid.boundaryY(0, 25), grid.innerY0);
+    expect(grid.boundaryY(25, 25), grid.innerY1);
+    // Cell boundaries are whole pixels, strictly increasing.
+    final boundaries = [for (var i = 0; i <= 17; i++) grid.boundaryX(i, 17)];
+    for (var i = 1; i < boundaries.length; i++) {
+      expect(boundaries[i], greaterThan(boundaries[i - 1]));
+    }
+    // One virtual pixel is exactly `pixel` logical pixels wide.
+    expect(grid.rect(4, 4, 5, 5).width, grid.pixel);
+  });
+
   test('every game borders the same play frame', () async {
     final painters = <String, CustomPainter>{
       'snake': SnakePainter(

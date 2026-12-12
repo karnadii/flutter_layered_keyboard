@@ -1,11 +1,9 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import 'play_frame.dart';
 import 'tetris_engine.dart';
 
-/// Paints a [TetrisEngine] board as LCD blocks.
+/// Paints a [TetrisEngine] board as LCD pixels on the shared grid.
 class TetrisPainter extends CustomPainter {
   /// Creates a painter for [engine] as of [version].
   ///
@@ -13,8 +11,9 @@ class TetrisPainter extends CustomPainter {
   /// engine at repaint time, so [shouldRepaint] can tell frames apart.
   ///
   /// [fallProgress] (0..1) draws the falling piece gliding toward its
-  /// next cell, and [lockProgress] (0..1) flashes a grounded piece as
-  /// its lock delay runs out.
+  /// next cell in whole-pixel steps, trailing ghost shadows above
+  /// it, and [lockProgress] (0..1) flashes a grounded piece as its
+  /// lock delay runs out.
   const TetrisPainter(
     this.engine, {
     required this.version,
@@ -48,78 +47,104 @@ class TetrisPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    // The well fills the shared play frame exactly, in both axes.
-    final innerWidth = size.width - playFrameInset * 2;
-    final innerHeight = size.height - playFrameInset * 2;
-    final cellW = innerWidth / engine.cols;
-    final cellH = innerHeight / engine.rows;
-    final cell = math.min(cellW, cellH);
-    const origin = Offset(playFrameInset, playFrameInset);
-    final radius = Radius.elliptical(cellW * 0.18, cellH * 0.18);
+    final grid = PixelGrid(size);
+    grid.drawBorder(canvas, darker);
 
-    Rect cellRect(int col, double row) => Rect.fromLTWH(
-      origin.dx + col * cellW,
-      origin.dy + row * cellH,
-      cellW,
-      cellH,
-    ).deflate(cell * 0.06);
-
-    // The well border.
-    canvas.drawRect(
-      Rect.fromLTWH(
-        playFrameInset - 1,
-        playFrameInset - 1,
-        innerWidth + 2,
-        innerHeight + 2,
-      ),
+    void fill(Rect rect, Color color) => canvas.drawRect(
+      rect,
       Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..color = darker,
+        ..isAntiAlias = false
+        ..color = color,
     );
 
-    // Settled cells, shaded by piece kind.
+    /// A cell rect at fractional [row], inset one pixel for the
+    /// blocky gap between cells.
+    Rect at(int col, double row) => grid.insetRect(
+      grid.rect(
+        grid.boundaryX(col, engine.cols),
+        grid.boundaryY(row, engine.rows),
+        grid.boundaryX(col + 1, engine.cols),
+        grid.boundaryY(row + 1, engine.rows),
+      ),
+      1,
+    );
+
+    // Settled cells as pixel blocks, shaded by piece kind.
     for (var row = 0; row < engine.rows; row++) {
       for (var col = 0; col < engine.cols; col++) {
         final piece = engine.cellAt(col, row);
         if (piece == null) continue;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(cellRect(col, row.toDouble()), radius),
-          Paint()..color = _settledColor(piece),
-        );
+        fill(at(col, row.toDouble()), _settledColor(piece));
       }
     }
 
     if (!engine.isGameOver) {
-      // The ghost, where the falling piece would land.
+      // The ghost: a one-pixel outline where the piece would land.
       final ghostPaint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = cell * 0.12
+        ..isAntiAlias = false
         ..color = darker.withValues(alpha: 0.55);
       for (final cellPos in engine.cells) {
         final ghostRow = cellPos.y + (engine.ghostY - engine.y);
         if (ghostRow == cellPos.y) continue;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            cellRect(cellPos.x, ghostRow.toDouble()),
-            radius,
+        final outer = at(cellPos.x, ghostRow.toDouble());
+        canvas.drawRect(
+          Rect.fromLTRB(
+            outer.left,
+            outer.top,
+            outer.right,
+            outer.top + grid.pixel,
+          ),
+          ghostPaint,
+        );
+        canvas.drawRect(
+          Rect.fromLTRB(
+            outer.left,
+            outer.bottom - grid.pixel,
+            outer.right,
+            outer.bottom,
+          ),
+          ghostPaint,
+        );
+        canvas.drawRect(
+          Rect.fromLTRB(
+            outer.left,
+            outer.top,
+            outer.left + grid.pixel,
+            outer.bottom,
+          ),
+          ghostPaint,
+        );
+        canvas.drawRect(
+          Rect.fromLTRB(
+            outer.right - grid.pixel,
+            outer.top,
+            outer.right,
+            outer.bottom,
           ),
           ghostPaint,
         );
       }
 
-      // The falling piece in the darkest shade, gliding down by
-      // [fallProgress] and flashing as its lock delay expires.
-      final flashing = lockProgress > 0 && (lockProgress * 6).floor().isOdd;
-      final fallingPaint = Paint()..color = flashing ? mid : darker;
       final glide = fallProgress.clamp(0.0, 1.0);
+
+      // The falling piece drags two fading shadows above it, the
+      // lag of a panel still clearing the cells it just left.
+      for (final (offset, alpha) in [(1.0, 0.13), (0.5, 0.24)]) {
+        if (glide == 0) break;
+        for (final cellPos in engine.cells) {
+          final row = cellPos.y + glide - offset;
+          if (row < 0) continue;
+          fill(at(cellPos.x, row), darker.withValues(alpha: alpha));
+        }
+      }
+
+      // The falling piece itself, flashing as its lock delay expires.
+      final flashing = lockProgress > 0 && (lockProgress * 6).floor().isOdd;
+      final fallingColor = flashing ? mid : darker;
       for (final cellPos in engine.cells) {
         final row = cellPos.y + glide;
         if (row < 0) continue;
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(cellRect(cellPos.x, row), radius),
-          fallingPaint,
-        );
+        fill(at(cellPos.x, row), fallingColor);
       }
     }
   }

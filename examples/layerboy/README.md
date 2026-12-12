@@ -59,12 +59,16 @@ backwards: pause, then menu, then exit.
 
 ## Look and references
 
-The screen is set in the bundled **Press Start 2P** pixel font
+The screen is decided as a **160-column virtual LCD** (the DMG's
+width; height follows the panel): every game painter draws on that
+pixel grid with antialiasing off and square corners, so motion steps
+in whole pixels and drags fading ghost shadows like a laggy LCD
+panel. The screen is set in the bundled **Press Start 2P** pixel font
 (sil OFL, see `assets/fonts/OFL.txt`), with stepped — never gliding —
-decoration motion, a pixel grid under the ink, and a hard rule under
-the score line. Snake glides between cells with its eyes toward the
-travel direction, Tetris pieces fall smoothly and flash as their lock
-delay expires, and Breakout's ball trails.
+decoration motion, a pixel grid under the ink, hard pixel-cut panel
+corners, and a hard rule under the score line. Snake's eyes look the
+way it travels, Tetris pieces flash as their lock delay expires, and
+Breakout's ball trails echoes.
 
 Reference points consulted while building this: the Flutter
 `nes_ui` library and the DMG CSS recreations (`gameboy-css`,
@@ -80,7 +84,7 @@ the gravity formula in `elm-tetris`) for gravity bands and lock delay.
 - `lib/layerboy_shell.dart` — device chrome, frame loop, input routing, difficulty
 - `lib/layerboy_screen.dart` — boot logo, cartridge + difficulty menus, LCD overlays
 - `lib/layerboy_layout.dart` — deck canvas, sensors, layers and captions, deck theme
-- `lib/play_frame.dart` — the one play-frame inset every game borders at
+- `lib/play_frame.dart` — the shared play frame and the 160-column pixel grid
 - `lib/snake_engine.dart` / `lib/snake_painter.dart` — Snake rules and LCD squares
 - `lib/breakout_engine.dart` / `lib/breakout_painter.dart` — Breakout physics and field
 - `lib/tetris_engine.dart` / `lib/tetris_painter.dart` — Tetris rules and well
