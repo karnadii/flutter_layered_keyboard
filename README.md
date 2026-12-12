@@ -4,7 +4,8 @@
 [![CI](https://github.com/karnadii/flutter_layered_keyboard/actions/workflows/ci.yml/badge.svg)](https://github.com/karnadii/flutter_layered_keyboard/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Web demo](https://karnadii.github.io/flutter_layered_keyboard/)
+[Web demo](https://karnadii.github.io/flutter_layered_keyboard/) ·
+[LayerBoy demo](https://karnadii.github.io/flutter_layered_keyboard/layerboy/)
 
 An on-screen keyboard widget for Flutter. A layout is a set of layers, in the
 way [ZMK](https://zmk.dev) keyboard firmware describes them.

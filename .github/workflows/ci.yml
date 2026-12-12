@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - dev
+      - layerboy
   pull_request:
   workflow_dispatch:
 
@@ -98,12 +99,39 @@ jobs:
       - run: flutter analyze --fatal-infos
       - run: flutter test
       - run: flutter build web --release --wasm --base-href /flutter_layered_keyboard/
-      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/configure-pages@v6
-      - if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v5
+      # Held as a plain artifact and merged with the LayerBoy build
+      # by the site job below; deploy-pages takes one artifact only.
+      - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
         with:
+          name: example-web
           path: example/build/web
+          include-hidden-files: true
+
+  layerboy-web:
+    name: LayerBoy and web build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/layerboy
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+      - run: flutter build web --release --wasm --base-href /flutter_layered_keyboard/layerboy/
+      - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: layerboy-web
+          path: examples/layerboy/build/web
+          include-hidden-files: true
 
   haptics:
     name: Haptics package and Android example
@@ -131,12 +159,34 @@ jobs:
       - run: flutter build apk --debug
         working-directory: packages/flutter_layered_keyboard_haptics/example
 
+  site:
+    name: Assemble Pages site
+    needs:
+      - example-web
+      - layerboy-web
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: staging
+      # The main example stays at the site root; LayerBoy sits
+      # under /layerboy/.
+      - run: |
+          mkdir -p _site/layerboy
+          cp -R staging/example-web/. _site/
+          cp -R staging/layerboy-web/. _site/layerboy/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
   deploy-pages:
     name: Deploy web demo
     needs:
       - package
-      - example-web
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+      - site
+    if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
       pages: write
