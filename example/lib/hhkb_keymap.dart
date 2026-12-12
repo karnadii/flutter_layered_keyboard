@@ -177,7 +177,8 @@ abstract final class HhkbKeymap {
       'tab',
       const KeyBinding(
         action: KeyboardAction.tab(),
-        label: 'Tab',
+        icon: Symbols.tab_rounded,
+        label: '',
         role: KeyRole.action,
         semanticLabel: 'Tab',
       ),
@@ -189,10 +190,25 @@ abstract final class HhkbKeymap {
     put('rbracket', dual(']', '}'));
     put(
       'delete',
-      key(PhysicalKeyboardKey.delete, 'Delete', semanticLabel: 'Delete'),
+      const KeyBinding(
+        action: KeyboardAction.key(PhysicalKeyboardKey.delete),
+        icon: KeyboardIcons.delete,
+        label: '',
+        role: KeyRole.action,
+        semanticLabel: 'Delete',
+      ),
     );
 
-    put('ctrl', modifier(ModifierType.ctrl, 'Ctrl', 'Left Control'));
+    put(
+      'ctrl',
+      const KeyBinding(
+        action: KeyboardAction.modifier(ModifierType.ctrl),
+        icon: Symbols.keyboard_control_key_rounded,
+        label: '',
+        role: KeyRole.modifier,
+        semanticLabel: 'Left Control',
+      ),
+    );
     for (final letterValue in 'asdfghjkl'.split('')) {
       put(letterValue, letter(letterValue));
     }
@@ -201,8 +217,8 @@ abstract final class HhkbKeymap {
     put(
       'enter',
       const KeyBinding.enter(
-        label: 'Return',
-        icon: null,
+        label: '',
+        icon: KeyboardIcons.enter,
         role: KeyRole.action,
         semanticLabel: 'Return',
       ),
@@ -377,8 +393,7 @@ abstract final class HhkbKeymap {
     put(
       'delete',
       const KeyBinding.backspace(
-        label: 'BS',
-        icon: null,
+        label: '',
         role: KeyRole.action,
         semanticLabel: 'Backspace',
       ),
@@ -400,8 +415,8 @@ abstract final class HhkbKeymap {
     put(
       'enter',
       const KeyBinding.enter(
-        label: 'Enter',
-        icon: null,
+        label: '',
+        icon: KeyboardIcons.enter,
         role: KeyRole.action,
         semanticLabel: 'Keypad Enter',
       ),
