@@ -549,10 +549,13 @@ const double _buttonGroove = 0.03;
 /// The lean in [_polygon] x fractions for a button [rect]: the height
 /// share above, converted through the rect's aspect, so every inner
 /// edge leans by the same angle at any board width and the grooves
-/// between the buttons stay parallel and even.
+/// between the buttons stay even. The two grooves oppose each other,
+/// as on the touchpad page's buttons: the left groove's diagonals run
+/// down to the right, the right groove's down to the left, and the
+/// middle button between them is a trapezoid narrowing downward.
 double _lean(Rect rect) => _buttonLean * rect.height / rect.width;
 
-/// The left button, trimmed on its right by the shared diagonal.
+/// The left button, trimmed on its right by the left groove's diagonal.
 Path _leftButtonShape(Rect rect) {
   final lean = _lean(rect);
   return _polygon(rect, [
@@ -563,25 +566,25 @@ Path _leftButtonShape(Rect rect) {
   ]);
 }
 
-/// The middle button: a trapezoid between the same two diagonals.
+/// The middle button: a trapezoid between the two opposing diagonals.
 Path _middleButtonShape(Rect rect) {
   final lean = _lean(rect);
   return _polygon(rect, [
     (_buttonGroove, 0),
     (1 - _buttonGroove, 0),
-    (1 - _buttonGroove + lean, 1),
+    (1 - _buttonGroove - lean, 1),
     (_buttonGroove + lean, 1),
   ]);
 }
 
-/// The right button, trimmed on its left by the shared diagonal.
+/// The right button, trimmed on its left by the right groove's diagonal.
 Path _rightButtonShape(Rect rect) {
   final lean = _lean(rect);
   return _polygon(rect, [
     (_buttonGroove, 0),
     (1, 0),
     (1, 1),
-    (_buttonGroove + lean, 1),
+    (_buttonGroove - lean, 1),
   ]);
 }
 
