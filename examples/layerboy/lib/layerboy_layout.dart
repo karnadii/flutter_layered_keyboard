@@ -40,6 +40,46 @@ final KeyboardLayout layerBoyLayout = KeyboardLayout(
   ),
 );
 
+/// The left half of the deck in landscape, held like the left grip
+/// of a split controller: stick up top, D-pad below it, Select as a
+/// small pill at the bottom inner corner, screen in the middle.
+final KeyboardLayout layerBoyLayoutLeft = KeyboardLayout(
+  'deckLeft',
+  CanvasNode(
+    width: 6,
+    height: 9,
+    children: [
+      _stick('leftStick', 0.45, 0.35, size: 2.6),
+      _dpad(0.7, 4.5, size: 3.4),
+      _pill('select', 0.5, 7.95, width: 1.5, height: 0.8),
+    ],
+  ),
+);
+
+/// The right half of the deck in landscape, held like the right
+/// grip: face diamond up top, right stick below it, FN at the top
+/// inner corner and Start as a small pill at the bottom inner
+/// corner, screen in the middle.
+final KeyboardLayout layerBoyLayoutRight = KeyboardLayout(
+  'deckRight',
+  CanvasNode(
+    width: 6,
+    height: 9,
+    children: [
+      ..._diamond(
+        const ['y', 'a', 'b', 'x'],
+        3.5,
+        2.3,
+        size: 1.25,
+        spread: 1.25,
+      ),
+      _button('fn', 0.25, 0.25, size: 1.15),
+      _stick('rightStick', 1.75, 5.35, size: 2.5),
+      _pill('start', 3.9, 7.95, width: 1.5, height: 0.8),
+    ],
+  ),
+);
+
 /// A round button [id] at ([x], [y]).
 PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
     PlacedChild(
@@ -302,31 +342,48 @@ Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
   }.map((id, binding) => MapEntry(KeyId(id), binding));
 }
 
-KeyboardKeymap _buildKeymap() {
+/// Builds one keymap over [layout], declaring only the [sensorIds]
+/// and [keyIds] that layout actually holds — the split landscape
+/// halves each carry just their own grip's sensors and keys, which
+/// keymap validation requires.
+KeyboardKeymap _buildKeymap({
+  required KeyboardLayout layout,
+  required Set<String> sensorIds,
+  required Set<String> keyIds,
+}) {
+  Map<String, SensorBinding> pickBindings(Map<String, SensorBinding> all) => {
+    for (final entry in all.entries)
+      if (sensorIds.contains(entry.key)) entry.key: entry.value,
+  };
+  final directions = pickBindings(_sensorBindings);
+  final breakoutBindings = pickBindings(_breakoutSensorBindings);
   KeyboardLayer layer(
     String name, {
     required bool fn,
-    Map<String, SensorBinding> sensorBindings = _sensorBindings,
+    required Map<String, SensorBinding> sensorBindings,
   }) => KeyboardLayer(
     name: name,
-    layoutId: layerBoyLayout.id,
-    bindings: _bindings(fn: fn, layer: name),
+    layoutId: layout.id,
+    bindings: {
+      for (final entry in _bindings(fn: fn, layer: name).entries)
+        if (keyIds.contains(entry.key.value)) entry.key: entry.value,
+    },
     sensorBindings: sensorBindings,
   );
   return KeyboardKeymap(
     name: 'layerboy',
     defaultLayerName: 'menu',
-    layouts: {layerBoyLayout.id: layerBoyLayout},
+    layouts: {layout.id: layout},
     layers: {
-      'menu': layer('menu', fn: false),
-      'snake': layer('snake', fn: false),
+      'menu': layer('menu', fn: false, sensorBindings: directions),
+      'snake': layer('snake', fn: false, sensorBindings: directions),
       'breakout': layer(
         'breakout',
         fn: false,
-        sensorBindings: _breakoutSensorBindings,
+        sensorBindings: breakoutBindings,
       ),
-      'tetris': layer('tetris', fn: false),
-      '2048': layer('2048', fn: false),
+      'tetris': layer('tetris', fn: false, sensorBindings: directions),
+      '2048': layer('2048', fn: false, sensorBindings: directions),
       // No sensor bindings here: while FN is held, each sensor falls
       // through to the cartridge below, so Breakout keeps its gamepad
       // sticks while FN+A slows time. Only A's binding changes.
@@ -336,14 +393,37 @@ KeyboardKeymap _buildKeymap() {
         sensorBindings: const <String, SensorBinding>{},
       ),
     },
-    sensors: layerBoySensors,
+    sensors: {
+      for (final entry in layerBoySensors.entries)
+        if (sensorIds.contains(entry.key)) entry.key: entry.value,
+    },
   );
 }
 
 /// The handheld's keymap: menu, snake, breakout, tetris and 2048
 /// cartridges over one deck, with the FN layer floating above all of
 /// them while held.
-final KeyboardKeymap layerBoyKeymap = _buildKeymap();
+final KeyboardKeymap layerBoyKeymap = _buildKeymap(
+  layout: layerBoyLayout,
+  sensorIds: const {'dpad', 'leftStick', 'rightStick'},
+  keyIds: const {'x', 'y', 'a', 'b', 'fn', 'select', 'start'},
+);
+
+/// The landscape left half's keymap: same layers as the portrait
+/// deck, over [layerBoyLayoutLeft] with only its grip's sensors and
+/// Select declared. Driven by a second controller sharing devices.
+final KeyboardKeymap layerBoyKeymapLeft = _buildKeymap(
+  layout: layerBoyLayoutLeft,
+  sensorIds: const {'dpad', 'leftStick'},
+  keyIds: const {'select'},
+);
+
+/// The landscape right half's keymap, over [layerBoyLayoutRight].
+final KeyboardKeymap layerBoyKeymapRight = _buildKeymap(
+  layout: layerBoyLayoutRight,
+  sensorIds: const {'rightStick'},
+  keyIds: const {'fn', 'x', 'y', 'a', 'b', 'start'},
+);
 
 /// The deck theme over a shell of [shellColor].
 KeyboardTheme layerBoyDeckTheme(Color shellColor) {
