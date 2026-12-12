@@ -177,8 +177,7 @@ abstract final class HhkbKeymap {
       'tab',
       const KeyBinding(
         action: KeyboardAction.tab(),
-        icon: Symbols.tab_rounded,
-        label: '',
+        label: '⇥',
         role: KeyRole.action,
         semanticLabel: 'Tab',
       ),
@@ -192,8 +191,7 @@ abstract final class HhkbKeymap {
       'delete',
       const KeyBinding(
         action: KeyboardAction.key(PhysicalKeyboardKey.delete),
-        icon: KeyboardIcons.delete,
-        label: '',
+        label: '⌦',
         role: KeyRole.action,
         semanticLabel: 'Delete',
       ),
