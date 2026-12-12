@@ -50,8 +50,19 @@ class BreakoutPainter extends CustomPainter {
         grid.innerY0 +
         ((fieldY / BreakoutEngine.fieldHeight) * innerRows).round();
 
-    Rect span(double x0, double x1, double y0, double y1) =>
-        grid.rect(pxX(x0), pxY(y0), pxX(x1), pxY(y1));
+    // Bricks and paddle use unrounded field mapping: every
+    // brick stays exactly the same width as it moves through the
+    // pixel grid, instead of gaining or losing a pixel by position.
+    final innerLeft = grid.x(grid.innerX0);
+    final innerTop = grid.y(grid.innerY0);
+    final innerWidth = innerCols * grid.pixel;
+    final innerHeight = innerRows * grid.pixel;
+    Rect spanDp(double x0, double x1, double y0, double y1) => Rect.fromLTRB(
+      innerLeft + (x0 / BreakoutEngine.fieldWidth) * innerWidth,
+      innerTop + (y0 / BreakoutEngine.fieldHeight) * innerHeight,
+      innerLeft + (x1 / BreakoutEngine.fieldWidth) * innerWidth,
+      innerTop + (y1 / BreakoutEngine.fieldHeight) * innerHeight,
+    );
 
     void fill(Rect rect, Color color) => canvas.drawRect(
       rect,
@@ -122,7 +133,7 @@ class BreakoutPainter extends CustomPainter {
       for (var col = 0; col < BreakoutEngine.brickCols; col++) {
         if (!engine.brickAt(col, row)) continue;
         beveled(
-          span(
+          spanDp(
             BreakoutEngine.brickLeft(col),
             BreakoutEngine.brickLeft(col) + BreakoutEngine.brickWidth,
             BreakoutEngine.brickTopOf(row),
@@ -136,7 +147,7 @@ class BreakoutPainter extends CustomPainter {
     // Paddle, with deeper corner cuts so its ends curve away.
     final halfPaddle = engine.effectivePaddleWidth / 2;
     beveled(
-      span(
+      spanDp(
         engine.paddleX - halfPaddle,
         engine.paddleX + halfPaddle,
         BreakoutEngine.paddleY,
@@ -146,10 +157,11 @@ class BreakoutPainter extends CustomPainter {
       cutPx: 2,
     );
 
-    // Ball.
+    // Ball: a fixed pixel diameter wherever it travels.
     final diameterPx =
-        (pxX(engine.ballX + BreakoutEngine.ballRadius) -
-                pxX(engine.ballX - BreakoutEngine.ballRadius))
+        ((BreakoutEngine.ballRadius * 2 / BreakoutEngine.fieldWidth) *
+                innerCols)
+            .round()
             .clamp(4, 9);
     final radiusPx = math.max(2, diameterPx ~/ 2);
     pixelBall(pxX(engine.ballX), pxY(engine.ballY), radiusPx, darker);

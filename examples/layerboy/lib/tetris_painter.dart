@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'play_frame.dart';
@@ -61,22 +63,31 @@ class TetrisPainter extends CustomPainter {
         ..color = color,
     );
 
-    /// A cell rect at fractional [row], inset one pixel for the
-    /// blocky gap between cells.
-    Rect at(int col, double row) => grid.insetRect(
-      grid.rect(
-        grid.boundaryX(col, engine.cols),
-        grid.boundaryY(row, engine.rows),
-        grid.boundaryX(col + 1, engine.cols),
-        grid.boundaryY(row + 1, engine.rows),
-      ),
-      1,
-    );
+    // Every cell gets the same square size: the well is fitted into
+    // the shared frame at one uniform cell size and centered, with
+    // any sub-cell remainder split as equal margins. Snapping cell
+    // boundaries to whole pixels instead made some cells a pixel
+    // wider than others when the columns did not divide evenly.
+    final innerWidth = (grid.innerX1 - grid.innerX0) * grid.pixel;
+    final innerHeight = (grid.innerY1 - grid.innerY0) * grid.pixel;
+    final cell = math.min(innerWidth / engine.cols, innerHeight / engine.rows);
+    final wellX = grid.x(grid.innerX0) + (innerWidth - cell * engine.cols) / 2;
+    final wellY = grid.y(grid.innerY0) + (innerHeight - cell * engine.rows) / 2;
 
-    /// The block outline: [outer] with its four corners cut by one
-    /// pixel, so cells read as bevelled blocks, not plain squares.
+    /// A cell rect at fractional [row], inset for the gap between
+    /// blocks.
+    Rect at(int col, double row) => Rect.fromLTWH(
+      wellX + col * cell,
+      wellY + row * cell,
+      cell,
+      cell,
+    ).deflate(cell * 0.055);
+
+    /// The block outline: [outer] with its four corners bevelled by
+    /// a fifth of the cell, so cells read as bevelled blocks, not
+    /// plain squares.
     Path cutPath(Rect outer) {
-      final cut = grid.pixel;
+      final cut = cell * 0.22;
       return Path()
         ..moveTo(outer.left + cut, outer.top)
         ..lineTo(outer.right - cut, outer.top)
@@ -104,13 +115,14 @@ class TetrisPainter extends CustomPainter {
           ? mid
           : (light ?? mid);
       final shadow = base == mid ? dark : darker;
-      final cut = grid.pixel;
+      final cut = cell * 0.22;
+      final strip = cell * 0.09;
       fill(
         Rect.fromLTRB(
           outer.left + cut,
           outer.top,
           outer.right - cut,
-          outer.top + cut,
+          outer.top + strip,
         ),
         highlight,
       );
@@ -118,7 +130,7 @@ class TetrisPainter extends CustomPainter {
         Rect.fromLTRB(
           outer.left,
           outer.top + cut,
-          outer.left + cut,
+          outer.left + strip,
           outer.bottom - cut,
         ),
         highlight,
@@ -126,7 +138,7 @@ class TetrisPainter extends CustomPainter {
       fill(
         Rect.fromLTRB(
           outer.left + cut,
-          outer.bottom - cut,
+          outer.bottom - strip,
           outer.right - cut,
           outer.bottom,
         ),
@@ -134,19 +146,17 @@ class TetrisPainter extends CustomPainter {
       );
       fill(
         Rect.fromLTRB(
-          outer.right - cut,
+          outer.right - strip,
           outer.top + cut,
           outer.right,
           outer.bottom - cut,
         ),
         shadow,
       );
-      if (outer.width > grid.pixel * 5) {
-        fill(
-          grid.insetRect(outer, 2),
-          Color.lerp(base, light ?? mid, 0.35) ?? base,
-        );
-      }
+      fill(
+        outer.deflate(cell * 0.18),
+        Color.lerp(base, light ?? mid, 0.35) ?? base,
+      );
     }
 
     // Settled cells as bevelled blocks, shaded by piece kind.
@@ -165,7 +175,7 @@ class TetrisPainter extends CustomPainter {
         ..isAntiAlias = false
         ..color = darker.withValues(alpha: 0.55)
         ..style = PaintingStyle.stroke
-        ..strokeWidth = grid.pixel;
+        ..strokeWidth = cell * 0.09;
       for (final cellPos in engine.cells) {
         final ghostRow = cellPos.y + (engine.ghostY - engine.y);
         if (ghostRow == cellPos.y) continue;
