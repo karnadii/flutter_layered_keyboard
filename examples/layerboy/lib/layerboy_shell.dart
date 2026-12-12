@@ -37,10 +37,17 @@ class _ShellSkin {
   final Color onShell;
 }
 
+/// The shell colors, cycled with Select on the menu: the classics
+/// first, then the colorful special editions.
 const List<_ShellSkin> _skins = [
   _ShellSkin('MODERN WHITE', Color(0xFFF2F1EC), Color(0xFF1C1C1E)),
   _ShellSkin('DMG GREY', Color(0xFFC5C3BC), Color(0xFF2B2B28)),
   _ShellSkin('ATOMIC PURPLE', Color(0xFF6C4FA1), Color(0xFFF4EFFF)),
+  _ShellSkin('BERRY RED', Color(0xFFC1272D), Color(0xFFFFF3E8)),
+  _ShellSkin('PIKACHU YELLOW', Color(0xFFE8B10E), Color(0xFF241A00)),
+  _ShellSkin('GLACIER BLUE', Color(0xFF9FD4E8), Color(0xFF16323A)),
+  _ShellSkin('SAKURA PINK', Color(0xFFF2A7BB), Color(0xFF4A1626)),
+  _ShellSkin('INK BLACK', Color(0xFF232327), Color(0xFFF2F1EC)),
 ];
 
 /// The screen's shade sets, cycled with FN+Select.

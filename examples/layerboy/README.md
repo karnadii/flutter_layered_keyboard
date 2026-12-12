@@ -31,7 +31,8 @@ flutter run -d chrome
   buttons do under their letters (BOOST, LAUNCH, HOLD, DROP, EJECT…),
   so the deck teaches itself.
 - **Shell skin = theme.** Select on the menu cycles shell colors
-  (modern white, DMG grey, atomic purple). The frame and buttons stay
+  (eight shells from Modern White and DMG Grey through Berry Red,
+  Pikachu Yellow, Glacier Blue, Sakura Pink to Ink Black). The frame and buttons stay
   colorful — only the screen is monochrome. **FN+Select cycles the
   screen's shade set** — Paper (black on paper), Dark (pale ink on a
   near-black panel) and Invert (white on black) — through one shared

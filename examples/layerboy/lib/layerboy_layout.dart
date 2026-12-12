@@ -346,21 +346,25 @@ KeyboardKeymap _buildKeymap() {
 final KeyboardKeymap layerBoyKeymap = _buildKeymap();
 
 /// The deck theme over a shell of [shellColor].
+///
+/// On dark shells the stick/D-pad regions lift to a lighter gray so
+/// they stay readable against the shell instead of sinking into it.
 KeyboardTheme layerBoyDeckTheme(Color shellColor) {
   final seed = KeyboardTheme.fromSeed(
     seedColor: const Color(0xFF232327),
     brightness: Brightness.dark,
   );
+  final darkShell = shellColor.computeLuminance() < 0.25;
   return seed.copyWith(
     backgroundColor: shellColor,
     horizontalKeySpacing: 4,
     verticalKeySpacing: 4,
     keyPadding: const EdgeInsets.all(1),
     region: KeyboardRegionTheme(
-      backgroundColor: const Color(0xFF2A2A30),
+      backgroundColor: Color(darkShell ? 0xFF3D3D47 : 0xFF2A2A30),
       pressedColor: const Color(0xFF55555F),
       accentColor: const Color(0xFFFFFFFF),
-      border: BorderSide(color: const Color(0xFF131316)),
+      border: BorderSide(color: Color(darkShell ? 0xFF55555F : 0xFF131316)),
     ),
   );
 }

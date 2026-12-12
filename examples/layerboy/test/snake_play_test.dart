@@ -359,4 +359,27 @@ void main() {
 
     expect(find.text('HI 120'), findsOneWidget);
   });
+
+  testWidgets('SEL cycles through the shell colors', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    // White -> DMG Grey -> Atomic Purple -> Berry Red.
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(const Offset(172, 710));
+      await tester.pump();
+    }
+    expect(find.text('SHELL - BERRY RED'), findsOneWidget);
+
+    // Five more taps reach the last shell, Ink Black.
+    for (var i = 0; i < 4; i++) {
+      await tester.tapAt(const Offset(172, 710));
+      await tester.pump();
+    }
+    expect(find.text('SHELL - INK BLACK'), findsOneWidget);
+  });
 }
