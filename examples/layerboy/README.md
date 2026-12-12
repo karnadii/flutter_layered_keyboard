@@ -7,6 +7,10 @@ center column, following classic vertical handhelds. There are no
 sticks: every cartridge here is four-way digital, so the deck stays
 short and the screen gets the height.
 
+**Play it in the browser:**
+[karnadii.github.io/flutter_layered_keyboard/layerboy/](https://karnadii.github.io/flutter_layered_keyboard/layerboy/)
+— the WASM build of this app, no install needed.
+
 ## Run
 
 ```bash
