@@ -23,4 +23,18 @@ void main() {
       expect(find.text(label), findsOneWidget, reason: 'missing key $label');
     }
   });
+
+  testWidgets('landscape puts the deck beside the screen', (tester) async {
+    tester.view.physicalSize = const Size(800, 400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(milliseconds: 900));
+
+    expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
+    for (final label in ['X', 'Y', 'A', 'B', 'FN', 'SEL', 'START']) {
+      expect(find.text(label), findsOneWidget, reason: 'missing key $label');
+    }
+  });
 }

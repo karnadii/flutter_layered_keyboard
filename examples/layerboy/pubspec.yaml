@@ -18,6 +18,8 @@ dependencies:
   tetris_engine: ^1.4.0
   # Pixel-art UI primitives (MIT) for the LCD panels and menu rows.
   pixel_ui: ^0.5.1
+  # High scores per cartridge, kept between runs.
+  shared_preferences: ^2.5.0
 
 dev_dependencies:
   flutter_lints: ^6.0.0

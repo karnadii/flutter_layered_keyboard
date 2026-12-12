@@ -235,6 +235,7 @@ Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
           'snake' => 'BOOST',
           'breakout' => 'LAUNCH',
           'tetris' => 'TURN',
+          '2048' => null,
           _ => 'PLAY',
         };
   final bCaption = fn
@@ -242,6 +243,7 @@ Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
       : switch (layer) {
           'snake' => 'PAUSE',
           'tetris' => 'TURN',
+          '2048' => 'PAUSE',
           _ => null,
         };
   return {
@@ -324,6 +326,7 @@ KeyboardKeymap _buildKeymap() {
         sensorBindings: _breakoutSensorBindings,
       ),
       'tetris': layer('tetris', fn: false),
+      '2048': layer('2048', fn: false),
       // No sensor bindings here: while FN is held, each sensor falls
       // through to the cartridge below, so Breakout keeps its gamepad
       // sticks while FN+A slows time. Only A's binding changes.
@@ -337,9 +340,9 @@ KeyboardKeymap _buildKeymap() {
   );
 }
 
-/// The handheld's keymap: menu, snake, breakout and tetris cartridges
-/// over one deck, with the FN layer floating above all of them while
-/// held.
+/// The handheld's keymap: menu, snake, breakout, tetris and 2048
+/// cartridges over one deck, with the FN layer floating above all of
+/// them while held.
 final KeyboardKeymap layerBoyKeymap = _buildKeymap();
 
 /// The deck theme over a shell of [shellColor].

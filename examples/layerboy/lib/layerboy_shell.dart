@@ -6,8 +6,10 @@ import 'package:flutter/scheduler.dart' show Ticker;
 import 'package:flutter/services.dart' show HapticFeedback, SystemNavigator;
 
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'breakout_engine.dart';
+import 'game2048_engine.dart';
 import 'layerboy_layout.dart';
 import 'layerboy_screen.dart';
 import 'snake_engine.dart';
@@ -41,6 +43,13 @@ const List<_ShellSkin> _skins = [
   _ShellSkin('ATOMIC PURPLE', Color(0xFF6C4FA1), Color(0xFFF4EFFF)),
 ];
 
+/// The screen's shade sets, cycled with FN+Select.
+const List<LayerBoyLcdPalette> _lcdPalettes = [
+  LayerBoyLcdPalette.paperTheme,
+  LayerBoyLcdPalette.darkTheme,
+  LayerBoyLcdPalette.invertTheme,
+];
+
 const Set<String> _directionIds = {'up', 'down', 'left', 'right'};
 
 SnakeDirection? _directionFor(String id) => switch (id) {
@@ -71,6 +80,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   SnakeEngine _engine = SnakeEngine();
   BreakoutEngine _breakout = BreakoutEngine();
   TetrisEngine _tetris = TetrisEngine();
+  Game2048Engine _engine2048 = Game2048Engine();
+  bool _won2048 = false;
   bool _snakeStarted = false;
   double _snakeAccum = 0;
   double _snakeSpeedFactor = 1;
@@ -91,7 +102,13 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   LayerBoyDifficulty get _difficulty =>
       LayerBoyDifficulty.values[_difficultyIndex];
-  int _hiScore = 0;
+  final Map<LayerBoyGame, int> _hiScores = {
+    for (final game in LayerBoyGame.values) game: 0,
+  };
+  SharedPreferences? _prefs;
+  int _screenThemeIndex = 0;
+  bool? _forceLandscape;
+  bool _isLandscape = false;
   String? _menuMessage;
   Timer? _bootTimer;
 
@@ -106,6 +123,50 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     _devices.gamepad?.state.addListener(_onGamepadStateChanged);
     WidgetsBinding.instance.addObserver(this);
     _bootTimer = Timer(const Duration(milliseconds: 800), _finishBoot);
+    unawaited(_loadHiScores());
+  }
+
+  String _hiKey(LayerBoyGame game) => switch (game) {
+    LayerBoyGame.snake => 'hi_snake',
+    LayerBoyGame.breakout => 'hi_breakout',
+    LayerBoyGame.tetris => 'hi_tetris',
+    LayerBoyGame.g2048 => 'hi_2048',
+  };
+
+  /// Loads the saved best scores; unavailable storage (tests, web
+  /// without a store) just leaves the session scores at zero.
+  Future<void> _loadHiScores() async {
+    try {
+      _prefs = await SharedPreferences.getInstance();
+    } catch (_) {
+      _prefs = null;
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      for (final game in LayerBoyGame.values) {
+        _hiScores[game] = _prefs!.getInt(_hiKey(game)) ?? 0;
+      }
+    });
+  }
+
+  /// Records [score] for the current game when it beats the saved
+  /// best, persisting the new best right away.
+  void _recordScore(int score) {
+    if (score <= (_hiScores[_game] ?? 0)) return;
+    _hiScores[_game] = score;
+    final prefs = _prefs;
+    if (prefs != null) unawaited(prefs.setInt(_hiKey(_game), score));
+  }
+
+  /// Cycles the screen's shade set (Paper, Dark, Invert).
+  void _cycleScreenTheme() {
+    setState(() {
+      _screenThemeIndex = (_screenThemeIndex + 1) % _lcdPalettes.length;
+      if (_kind == LayerBoyScreenKind.menu) {
+        _menuMessage = 'SCREEN - ${_lcdPalettes[_screenThemeIndex].label}';
+      }
+    });
   }
 
   /// Leaves the boot logo for the cartridge menu.
@@ -155,6 +216,20 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     final action = event.effectiveAction;
+    // The FN key itself is a momentary-layer action, not a custom
+    // one, so track it here for the FN chords (FN+Select theme,
+    // FN+Start orientation).
+    if (action is LayerMomentaryAction && action.layerName == 'fn') {
+      switch (event.type) {
+        case LayeredKeyboardEventType.keyDown:
+          _held.add('fn');
+        case LayeredKeyboardEventType.keyUp:
+          _held.remove('fn');
+        default:
+          break;
+      }
+      return;
+    }
     if (action is! CustomAction) return;
     final id = action.id;
     switch (event.type) {
@@ -271,6 +346,29 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       }
       return;
     }
+    if (_game == LayerBoyGame.g2048) {
+      final direction = switch (id) {
+        'up' => Game2048Direction.up,
+        'down' => Game2048Direction.down,
+        'left' => Game2048Direction.left,
+        'right' => Game2048Direction.right,
+        _ => null,
+      };
+      if (direction != null && _engine2048.move(direction)) {
+        _recordScore(_engine2048.score);
+        if (_engine2048.lastGain > 0) _feedback.eat();
+        if (_engine2048.didWin && !_won2048) {
+          _won2048 = true;
+          _feedback.celebrate();
+        }
+        _frame.value++;
+        if (_engine2048.isGameOver) {
+          _feedback.die();
+          setState(() => _isGameOver = true);
+        }
+      }
+      return;
+    }
     if (_game != LayerBoyGame.snake) return;
     if (!_snakeStarted) {
       // The cartridge waits, READY on screen, for the first steering
@@ -284,7 +382,30 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     if (!_ticker.isActive) _startTicker();
   }
 
+  /// Flips between portrait and landscape layouts (FN+Start).
+  void _toggleLandscape() {
+    setState(() {
+      _forceLandscape = !_isLandscape;
+      if (_kind == LayerBoyScreenKind.menu) {
+        _menuMessage =
+            'ORIENTATION - ${_forceLandscape! ? 'LANDSCAPE' : 'PORTRAIT'}';
+      }
+    });
+  }
+
   void _onTap(String id) {
+    // FN chords, in every screen: FN+Select cycles the screen
+    // theme, FN+Start flips the orientation.
+    if (_kind != LayerBoyScreenKind.boot && _held.contains('fn')) {
+      if (id == 'select') {
+        _cycleScreenTheme();
+        return;
+      }
+      if (id == 'start') {
+        _toggleLandscape();
+        return;
+      }
+    }
     switch (_kind) {
       case LayerBoyScreenKind.boot:
         _finishBoot();
@@ -314,6 +435,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
                 _startBreakout();
               case LayerBoyGame.tetris:
                 _startTetris();
+              case LayerBoyGame.g2048:
+                _start2048();
             }
           } else if (id == 'b' || id == 'select') {
             _ejectCartridge();
@@ -334,7 +457,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
           _breakout.launch(tilt: _paddleAxis());
         } else if (id == 'b' && _game == LayerBoyGame.breakout) {
           _breakout.launch(tilt: _paddleAxis());
-        } else if (id == 'b' && _game == LayerBoyGame.snake) {
+        } else if (id == 'b' &&
+            (_game == LayerBoyGame.snake || _game == LayerBoyGame.g2048)) {
           _setPaused(true);
         } else if (_game == LayerBoyGame.tetris) {
           _tetrisAction(id);
@@ -351,6 +475,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         _pendingGame = LayerBoyGame.breakout;
       case 2:
         _pendingGame = LayerBoyGame.tetris;
+      case 3:
+        _pendingGame = LayerBoyGame.g2048;
       default:
         _feedback.deny();
         setState(() => _menuMessage = 'NO CARTRIDGE INSERTED');
@@ -368,6 +494,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         _startBreakout();
       case LayerBoyGame.tetris:
         _startTetris();
+      case LayerBoyGame.g2048:
+        _start2048();
     }
   }
 
@@ -473,6 +601,32 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     _startTicker();
   }
 
+  void _start2048() {
+    // Difficulty changes how often 4s spawn and how crowded the
+    // opening board is. Slides are instant events from the pad, so
+    // no ticker runs for this cartridge.
+    final (fourChance, initialTiles) = switch (_difficulty) {
+      LayerBoyDifficulty.easy => (0.05, 2),
+      LayerBoyDifficulty.normal => (0.1, 2),
+      LayerBoyDifficulty.hard => (0.2, 3),
+    };
+    _engine2048 = Game2048Engine(
+      fourChance: fourChance,
+      initialTiles: initialTiles,
+      random: math.Random(),
+    );
+    _won2048 = false;
+    _frame.value++;
+    setState(() {
+      _kind = LayerBoyScreenKind.playing;
+      _game = LayerBoyGame.g2048;
+      _isPaused = false;
+      _isGameOver = false;
+      _didWin = false;
+    });
+    _controller.switchLayer('2048');
+  }
+
   void _startTicker() {
     _lastFrame = Duration.zero;
     if (!_ticker.isActive) _ticker.start();
@@ -500,6 +654,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         _frameBreakout(dt * slow);
       case LayerBoyGame.tetris:
         _frameTetris(dt * slow);
+      case LayerBoyGame.g2048:
+        break;
     }
   }
 
@@ -516,7 +672,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         case SnakeStep.moved:
           break;
         case SnakeStep.ate:
-          if (_engine.score > _hiScore) _hiScore = _engine.score;
+          _recordScore(_engine.score);
           _feedback.eat();
         case SnakeStep.died:
           _snakeProgress.value = 0;
@@ -543,6 +699,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   void _frameBreakout(double dt) {
     final events = _breakout.update(dt, _paddleVelocity());
+    _recordScore(_breakout.score);
     _frame.value++;
     for (final event in events) {
       switch (event) {
@@ -568,6 +725,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
 
   void _frameTetris(double dt) {
     final events = _tetris.update(dt);
+    _recordScore(_tetris.score);
     // Every frame repaints: the falling piece glides between cells,
     // so the painter needs a fresh fall progress each vsync.
     _frame.value++;
@@ -641,7 +799,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       _stopTicker();
     } else if (_game == LayerBoyGame.snake) {
       if (_snakeStarted) _startTicker();
-    } else if (!_isGameOver) {
+    } else if (!_isGameOver && _game != LayerBoyGame.g2048) {
       _startTicker();
     }
   }
@@ -660,6 +818,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             _startBreakout();
           case LayerBoyGame.tetris:
             _startTetris();
+          case LayerBoyGame.g2048:
+            _start2048();
         }
       default:
         _ejectCartridge();
@@ -713,6 +873,19 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             // The shell is the whole screen: width-driven deck, and the
             // framed screen taking all the height that leaves.
             final width = constraints.maxWidth;
+            final height = constraints.maxHeight;
+            final landscape = _forceLandscape ?? width > height;
+            _isLandscape = landscape;
+            if (landscape) {
+              // Screen left, deck right: the deck panel keeps its
+              // 12:7 canvas, so the sticks stay on the device's
+              // left and right of the controls.
+              final availH = height - 64;
+              final deckW = math.min(width * 0.45, availH * 12 / 7);
+              _playWidth = width - deckW - 68;
+              _playHeight = math.max(50.0, height - 185);
+              return _buildDeviceLandscape(skin, deckWidth: deckW);
+            }
             final deckHeight = (width - 16) * 7 / 12;
             // The painter's own width: screen width minus its padding.
             _playWidth = width - 68;
@@ -745,20 +918,65 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             _buildBezel(),
             _buildStrip(skin),
             _buildDeck(skin, width: width, height: deckHeight),
-            SizedBox(
-              height: 24,
-              child: Center(
-                child: Text(
-                  'MODEL LB-01 - DOT MATRIX HANDHELD',
-                  style: TextStyle(
-                    color: skin.onShell.withValues(alpha: 0.55),
-                    fontSize: 8,
-                    letterSpacing: 2,
+            _buildModelLine(skin),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The landscape shell: screen on the left, the whole deck in a
+  /// panel on the right (D-pad and left stick beside the screen,
+  /// face buttons and right stick at the device's right edge).
+  Widget _buildDeviceLandscape(_ShellSkin skin, {required double deckWidth}) {
+    return AnimatedContainer(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      color: skin.shell,
+      child: SafeArea(
+        child: Column(
+          children: [
+            const SizedBox(height: 10),
+            _buildTopBar(skin),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(children: [_buildBezel(), _buildStrip(skin)]),
                   ),
-                ),
+                  SizedBox(
+                    width: deckWidth,
+                    child: Center(
+                      child: _buildDeck(
+                        skin,
+                        width: deckWidth,
+                        height: deckWidth * 7 / 12,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
+            _buildModelLine(skin),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModelLine(_ShellSkin skin) {
+    return SizedBox(
+      height: 24,
+      child: Center(
+        child: Text(
+          'MODEL LB-01 - DOT MATRIX HANDHELD',
+          style: TextStyle(
+            color: skin.onShell.withValues(alpha: 0.55),
+            fontSize: 8,
+            letterSpacing: 2,
+          ),
         ),
       ),
     );
@@ -827,6 +1045,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       LayerBoyGame.snake => _engine.score,
       LayerBoyGame.breakout => _breakout.score,
       LayerBoyGame.tetris => _tetris.score,
+      LayerBoyGame.g2048 => _engine2048.score,
     };
     const pauseOptions = ['RESUME', 'RESTART', 'END GAME'];
     final overlayLines = _isGameOver
@@ -854,6 +1073,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
               engine: _engine,
               breakoutEngine: _breakout,
               tetrisEngine: _tetris,
+              engine2048: _engine2048,
+              palette: _lcdPalettes[_screenThemeIndex],
               frame: _frame,
               snakeProgress: _snakeProgress,
               snakeWaiting: !_snakeStarted,
@@ -865,7 +1086,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
               overlayTitle: overlayTitle,
               overlayLines: overlayLines,
               overlayHighlight: _isGameOver ? -1 : _pauseIndex,
-              hiScore: _hiScore,
+              hiScore: _hiScores[_game] ?? 0,
             ),
           ),
         ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:layerboy/main.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   testWidgets('menu navigation: D-pad down starts Breakout', (tester) async {
@@ -283,5 +284,79 @@ void main() {
     await tester.tapAt(const Offset(70, 584));
     await tester.pump();
     expect(find.text('> RESTART'), findsOneWidget);
+  });
+
+  testWidgets('2048: navigate, start, slide and pause with B', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    // Down three times to the 2048 cartridge, then confirm twice.
+    for (var i = 0; i < 3; i++) {
+      await tester.tapAt(const Offset(70, 648));
+      await tester.pump();
+    }
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    expect(find.text('2048'), findsOneWidget);
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+
+    expect(find.text('SCORE 000'), findsOneWidget);
+    expect(find.text('HI 000'), findsOneWidget);
+
+    // Slide right; the game stays live either way.
+    await tester.tapAt(const Offset(102, 616));
+    await tester.pump();
+    expect(find.text('GAME OVER'), findsNothing);
+
+    // B pauses 2048, like Snake.
+    await tester.tapAt(const Offset(315, 661));
+    await tester.pump();
+    expect(find.text('> RESUME'), findsOneWidget);
+  });
+
+  testWidgets('FN+SEL cycles the screen theme in the menu', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    // Hold FN (center of the FN button), tap SEL with a second
+    // finger: the screen theme cycles Paper -> Dark.
+    final fnGesture = await tester.startGesture(
+      const Offset(200, 629),
+      pointer: 1,
+    );
+    await tester.pump();
+    await tester.tapAt(const Offset(172, 710), pointer: 2);
+    await tester.pump();
+
+    expect(find.text('SCREEN - DARK'), findsOneWidget);
+
+    await fnGesture.up();
+    await tester.pump();
+  });
+
+  testWidgets('a saved hi-score loads into the HUD', (tester) async {
+    SharedPreferences.setMockInitialValues({'hi_snake': 120});
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+
+    expect(find.text('HI 120'), findsOneWidget);
   });
 }

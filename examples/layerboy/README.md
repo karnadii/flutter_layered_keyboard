@@ -16,10 +16,10 @@ flutter run -d chrome
 
 ## How it maps to the package
 
-- **Cartridge = keymap layer.** The menu and the three cartridges
-  (Snake, Breakout, Tetris) are layers (`menu`, `snake`, `breakout`,
-  `tetris`) of one keymap sharing a single deck layout; inserting a
-  cartridge is `controller.switchLayer(...)`.
+- **Cartridge = keymap layer.** The menu and the four cartridges
+  (Snake, Breakout, Tetris, 2048) are layers (`menu`, `snake`,
+  `breakout`, `tetris`, `2048`) of one keymap sharing a single deck
+  layout; inserting a cartridge is `controller.switchLayer(...)`.
 - **Hardware stays, bindings change.** The same D-pad and sticks navigate
   the menus and steer the games, because each layer carries its own
   `sensorBindings`. Breakout binds the sticks to the emulated gamepad
@@ -32,9 +32,19 @@ flutter run -d chrome
   so the deck teaches itself.
 - **Shell skin = theme.** Select on the menu cycles shell colors
   (modern white, DMG grey, atomic purple). The frame and buttons stay
-  colorful — only the screen is monochrome, black ink grays on paper
-  like an e-ink panel. The framed LCD takes all the height the deck
-  leaves, and every game borders the same play frame inside it.
+  colorful — only the screen is monochrome. **FN+Select cycles the
+  screen's shade set** — Paper (black on paper), Dark (pale ink on a
+  near-black panel) and Invert (white on black) — through one shared
+  palette the painters already receive. The framed LCD takes all the
+  height the deck leaves, and every game borders the same play frame
+  inside it.
+- **High scores persist** per cartridge in SharedPreferences
+  (`hi_snake`, `hi_breakout`, `hi_tetris`, `hi_2048`), updated the
+  moment a run beats them and shown in the HUD.
+- **Orientation adapts to the window.** Portrait stacks screen over
+  deck as before; landscape puts the screen on the left and the whole
+  deck in a right-hand panel (sticks at both edges of the controls).
+  FN+Start flips between the two from any screen.
 
 ## Controls and difficulty
 
@@ -47,12 +57,14 @@ rest of the session and applied per cartridge:
 | Snake | roomy 14×21 board, short snake, slow | 17×25 | tight 20×29, long snake, fast |
 | Breakout | 5 lives, wide paddle, slow ball | 3 lives | 2 lives, narrow paddle, fast ball |
 | Tetris | gentle gravity, long lock delay | standard | fast guideline-style gravity |
+| 2048 | fewer 4s spawn | standard | more 4s, crowded opening |
 
 In game: D-pad or either stick steers, A confirms / boosts while held,
 Start pauses (Resume / Restart / End Game), Select ejects, B goes back.
 Snake waits for the first steering input before it moves. In Breakout
 lean a stick to slide the paddle, A or B launches. In Tetris: A/B
-rotate, X hold, Y hard drop, Down soft drop.
+rotate, X hold, Y hard drop, Down soft drop. In 2048 the directions
+slide and merge tiles; B pauses.
 
 Backgrounding the app pauses a live game, and Android Back walks
 backwards: pause, then menu, then exit.
@@ -63,8 +75,9 @@ The screen is decided as a **160-column virtual LCD** (the DMG's
 width; height follows the panel): every game painter draws on that
 pixel grid with antialiasing off, so motion steps in whole pixels —
 no smooth gliding, and no ghost trails. Pieces are drawn as bevelled
-pixel sprites (a continuous tube for Snake, lit-centre blocks for
-Tetris, corner-cut bricks for Breakout) rather than plain squares. The screen
+pixel sprites (pixel-rounded squares for Snake, lit-centre bevelled
+blocks for Tetris, corner-cut bricks for Breakout, numbered tiles
+for 2048) rather than plain squares. The screen
 is set in the bundled **Press Start 2P** pixel font (sil OFL, see
 `assets/fonts/OFL.txt`), with stepped — never gliding — decoration
 motion, a pixel grid under the ink, stair-cornered panels and menu
@@ -101,3 +114,4 @@ as their lock delay expires.
 - `lib/snake_engine.dart` / `lib/snake_painter.dart` — Snake rules and LCD squares
 - `lib/breakout_engine.dart` / `lib/breakout_painter.dart` — Breakout physics and field
 - `lib/tetris_engine.dart` / `lib/tetris_painter.dart` — Tetris adapter over `tetris_engine`, and its well
+- `lib/game2048_engine.dart` / `lib/game2048_painter.dart` — 2048 rules and numbered tiles

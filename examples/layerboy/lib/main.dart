@@ -15,7 +15,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['layerboy'], license);
   });
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  // No orientation lock: the shell lays out portrait or landscape
+  // (FN+Start flips between them) from the window's own shape.
   runApp(const LayerBoyApp());
 }
 
