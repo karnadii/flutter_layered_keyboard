@@ -62,22 +62,33 @@ backwards: pause, then menu, then exit.
 The screen is decided as a **160-column virtual LCD** (the DMG's
 width; height follows the panel): every game painter draws on that
 pixel grid with antialiasing off and square corners, so motion steps
-in whole pixels and drags fading ghost shadows like a laggy LCD
-panel. The screen is set in the bundled **Press Start 2P** pixel font
-(sil OFL, see `assets/fonts/OFL.txt`), with stepped — never gliding —
-decoration motion, a pixel grid under the ink, hard pixel-cut panel
-corners, and a hard rule under the score line. Snake's eyes look the
-way it travels, Tetris pieces flash as their lock delay expires, and
-Breakout's ball trails echoes.
+in whole pixels — no smooth gliding, and no ghost trails. The screen
+is set in the bundled **Press Start 2P** pixel font (sil OFL, see
+`assets/fonts/OFL.txt`), with stepped — never gliding — decoration
+motion, a pixel grid under the ink, stair-cornered panels and menu
+rows from the `pixel_ui` package, and a hard rule under the score
+line. Snake's eyes look the way it travels, and Tetris pieces flash
+as their lock delay expires.
 
-Reference points consulted while building this: the Flutter
-`nes_ui` library and the DMG CSS recreations (`gameboy-css`,
-`retro-design-system`) for bundling Press Start 2P and hard-shadowed
-pixel chrome; Gearboy/SameBoy's dot-matrix grid, ghosting and palette
-cycling for the LCD treatment; `tentone/dartboy` for a Flutter
-handheld shell; and Tetris Guideline implementations (`tetris_engine`,
-the gravity formula in `elm-tetris`) for gravity bands and lock delay.
-`0xsreejith/tetris-mobile`'s lifecycle-aware pause is mirrored here.
+## Ported code and licenses
+
+- **Tetris** runs on the `tetris_engine` package (MIT, © 2026 Rojan
+  Parajuli), adapted behind `lib/tetris_engine.dart` so the shell,
+  ticker and painter keep their interfaces. Guideline gravity bands
+  per difficulty come from the Tetris Guideline gravity curve (as in
+  `elm-tetris`).
+- **Panel and menu-row chrome** uses `pixel_ui` 0.5.1 (MIT, © 2026
+  Byeongho Park; its bundled Mulmaru font is *not* used — the LCD
+  stays in Press Start 2P, OFL, `assets/fonts/OFL.txt`).
+- **Snake and Breakout are original implementations** of rules that
+  are not themselves copyrightable. The open-source ports surveyed
+  were not legally portable here: the Flame Breakout sample carries
+  no license, and Snaake is GPL-3.0, which would copyleft the app.
+  (Game Boy *emulators* such as Gearboy/SameBoy/`dartboy` are
+  GPL/large native codebases and were consulted for LCD treatment
+  only — no code was taken.)
+- `0xsreejith/tetris-mobile`'s lifecycle-aware pause is mirrored here;
+  its code was not copied.
 
 ## Layout of the code
 
@@ -87,4 +98,4 @@ the gravity formula in `elm-tetris`) for gravity bands and lock delay.
 - `lib/play_frame.dart` — the shared play frame and the 160-column pixel grid
 - `lib/snake_engine.dart` / `lib/snake_painter.dart` — Snake rules and LCD squares
 - `lib/breakout_engine.dart` / `lib/breakout_painter.dart` — Breakout physics and field
-- `lib/tetris_engine.dart` / `lib/tetris_painter.dart` — Tetris rules and well
+- `lib/tetris_engine.dart` / `lib/tetris_painter.dart` — Tetris adapter over `tetris_engine`, and its well

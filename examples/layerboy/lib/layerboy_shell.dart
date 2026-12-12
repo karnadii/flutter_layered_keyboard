@@ -144,6 +144,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     _ticker.dispose();
     _devices.dispose();
     _bootTimer?.cancel();
+    _tetris.dispose();
     _frame.dispose();
     _snakeProgress.dispose();
     super.dispose();
@@ -407,6 +408,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       LayerBoyDifficulty.normal => (750.0, 90.0, 0.45),
       LayerBoyDifficulty.hard => (550.0, 70.0, 0.38),
     };
+    _tetris.dispose();
     _tetris = TetrisEngine(
       cols: cols,
       rows: 20,

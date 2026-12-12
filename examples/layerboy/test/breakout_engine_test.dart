@@ -134,18 +134,6 @@ void main() {
       );
     });
 
-    test('the ball leaves a short trail while in play', () {
-      final engine = BreakoutEngine()..launch();
-
-      for (var i = 0; i < 10; i++) {
-        engine.update(0.016, 0);
-      }
-
-      expect(engine.trail, isNotEmpty);
-      expect(engine.trail.length, lessThanOrEqualTo(6));
-      expect(engine.trail.last, (x: engine.ballX, y: engine.ballY));
-    });
-
     test('paddle clamps at the field edges', () {
       final engine = BreakoutEngine();
 

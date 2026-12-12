@@ -2,6 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import 'breakout_engine.dart';
 import 'play_frame.dart';
+
+// Only the box primitives: their names (PixelGrid, PixelText) would
+// collide with this app's own grid and LCD text helpers.
+import 'package:pixel_ui/pixel_ui.dart'
+    show PixelBox, PixelCorners, PixelShadow, PixelShapeStyle;
+
 import 'breakout_painter.dart';
 import 'snake_engine.dart';
 import 'snake_painter.dart';
@@ -258,48 +264,6 @@ class _SteppedCurve extends Curve {
   double transform(double t) => (t * steps).floor() / steps;
 }
 
-/// Clips corners off in two pixel steps, for chunky 8-bit panels.
-class _PixelCornersClipper extends CustomClipper<Path> {
-  /// Cuts [cut] logical pixels from each corner, in two steps.
-  const _PixelCornersClipper(this.cut);
-
-  /// How much each corner loses.
-  final double cut;
-
-  @override
-  Path getClip(Size size) {
-    final c = cut;
-    final h = cut / 2;
-    final w = size.width;
-    final ht = size.height;
-    return Path()
-      ..moveTo(0, c)
-      ..lineTo(h, c)
-      ..lineTo(h, h)
-      ..lineTo(c, h)
-      ..lineTo(c, 0)
-      ..lineTo(w - c, 0)
-      ..lineTo(w - c, h)
-      ..lineTo(w - h, h)
-      ..lineTo(w - h, c)
-      ..lineTo(w, c)
-      ..lineTo(w, ht - c)
-      ..lineTo(w - h, ht - c)
-      ..lineTo(w - h, ht - h)
-      ..lineTo(w - c, ht - h)
-      ..lineTo(w - c, ht)
-      ..lineTo(c, ht)
-      ..lineTo(c, ht - h)
-      ..lineTo(h, ht - h)
-      ..lineTo(h, ht - c)
-      ..lineTo(0, ht - c)
-      ..close();
-  }
-
-  @override
-  bool shouldReclip(_PixelCornersClipper oldClipper) => oldClipper.cut != cut;
-}
-
 /// The boot logo dropping in, then settling.
 class _BootScreen extends StatelessWidget {
   const _BootScreen({super.key});
@@ -419,35 +383,43 @@ class _MenuRow extends StatelessWidget {
       button: true,
       selected: selected,
       label: name,
-      child: AnimatedContainer(
-        duration: MediaQuery.disableAnimationsOf(context)
-            ? Duration.zero
-            : const Duration(milliseconds: 140),
-        curve: const _SteppedCurve(4),
-        color: selected ? _lcdDarker : null,
-        padding: EdgeInsets.symmetric(
-          horizontal: selected ? 12 : 8,
-          vertical: 9,
-        ),
-        child: Row(
-          children: [
-            Text(
-              selected ? '>' : ' ',
-              style: _lcdText(foreground, 13, weight: FontWeight.w800),
-            ),
-            const SizedBox(width: 6),
-            Text(
-              name,
-              style: _lcdText(
-                foreground,
-                13,
-                weight: FontWeight.w800,
-                spacing: 1,
+      child: LayoutBuilder(
+        builder: (context, constraints) => PixelBox(
+          // The row stretches to the menu width; its logical grid
+          // (80x11) keeps the pixel size chunky and the height in
+          // proportion. Selection switches styles instantly, in the
+          // stepped manner of the hardware this imitates.
+          logicalWidth: 80,
+          logicalHeight: 11,
+          width: constraints.maxWidth,
+          style: PixelShapeStyle(
+            corners: PixelCorners.xs,
+            fillColor: selected ? _lcdDarker : const Color(0x00000000),
+          ),
+          padding: EdgeInsets.symmetric(
+            horizontal: selected ? 12 : 8,
+            vertical: 9,
+          ),
+          child: Row(
+            children: [
+              Text(
+                selected ? '>' : ' ',
+                style: _lcdText(foreground, 13, weight: FontWeight.w800),
               ),
-            ),
-            const Spacer(),
-            Text(rightLabel, style: _lcdText(labelColor, 10, spacing: 1)),
-          ],
+              const SizedBox(width: 6),
+              Text(
+                name,
+                style: _lcdText(
+                  foreground,
+                  13,
+                  weight: FontWeight.w800,
+                  spacing: 1,
+                ),
+              ),
+              const Spacer(),
+              Text(rightLabel, style: _lcdText(labelColor, 10, spacing: 1)),
+            ],
+          ),
         ),
       ),
     );
@@ -688,39 +660,49 @@ class _OverlayPanel extends StatelessWidget {
               opacity: t,
               child: Transform.scale(scale: 0.92 + 0.08 * t, child: child),
             ),
-            child: ClipPath(
-              clipper: const _PixelCornersClipper(6),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
-                decoration: BoxDecoration(
-                  color: _lcdDarker.withValues(alpha: 0.92),
-                  border: Border.all(color: _lcdLight, width: 2),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: _lcdText(
-                        _lcdLight,
-                        16,
-                        weight: FontWeight.w800,
-                        spacing: 2,
-                      ),
+            child: PixelBox(
+              // A fixed logical panel (64x28, x4 on screen) with
+              // stair corners and a hard pixel shadow.
+              logicalWidth: 64,
+              logicalHeight: 28,
+              style: PixelShapeStyle(
+                corners: PixelCorners.md,
+                fillColor: _lcdDarker.withValues(alpha: 0.92),
+                borderColor: _lcdLight,
+                borderWidth: 1,
+                shadow: PixelShadow.sm(_lcdDarker.withValues(alpha: 0.35)),
+              ),
+              padding: const EdgeInsets.fromLTRB(18, 12, 18, 12),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: _lcdText(
+                      _lcdLight,
+                      16,
+                      weight: FontWeight.w800,
+                      spacing: 2,
                     ),
-                    const SizedBox(height: 8),
-                    for (var i = 0; i < lines.length; i++)
-                      Text(
-                        lines[i],
-                        style: _lcdText(
-                          i == highlight ? _lcdLight : _lcdMid,
-                          11,
-                          weight: i == highlight ? FontWeight.w800 : null,
-                          spacing: 1,
+                  ),
+                  const SizedBox(height: 8),
+                  // Lines align on their cursors, not their centers.
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (var i = 0; i < lines.length; i++)
+                        Text(
+                          lines[i],
+                          style: _lcdText(
+                            i == highlight ? _lcdLight : _lcdMid,
+                            11,
+                            weight: i == highlight ? FontWeight.w800 : null,
+                            spacing: 1,
+                          ),
                         ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ),
             ),
           ),

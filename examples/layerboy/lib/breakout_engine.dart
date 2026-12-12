@@ -136,17 +136,12 @@ class BreakoutEngine {
   BreakoutState state = BreakoutState.ready;
 
   final List<bool> _bricks = List<bool>.filled(brickCols * brickRows, true);
-  final List<({double x, double y})> _trail = <({double x, double y})>[];
 
   /// Whether brick ([col], [row]) is still standing.
   bool brickAt(int col, int row) => _bricks[row * brickCols + col];
 
   /// How many bricks are still standing.
   int get bricksAlive => _bricks.where((alive) => alive).length;
-
-  /// The ball's last few positions, oldest first, for a motion trail.
-  List<({double x, double y})> get trail =>
-      List<({double x, double y})>.unmodifiable(_trail);
 
   /// The ball's current speed in units per second; rises as bricks break.
   double get ballSpeed {
@@ -163,12 +158,6 @@ class BreakoutEngine {
     velX = math.sin(angle) * speed;
     velY = -math.cos(angle) * speed;
     state = BreakoutState.playing;
-    _trail.clear();
-  }
-
-  void _rememberBall() {
-    _trail.add((x: ballX, y: ballY));
-    if (_trail.length > 6) _trail.removeAt(0);
   }
 
   /// Advances the game by [dt] seconds with the paddle moving at
@@ -187,7 +176,6 @@ class BreakoutEngine {
     if (state == BreakoutState.ready) {
       ballX = paddleX;
       ballY = paddleY - ballRadius;
-      _trail.clear();
       return const [];
     }
 
@@ -219,7 +207,6 @@ class BreakoutEngine {
       if (ballY > fieldHeight + ballRadius) {
         lives--;
         events.add(BreakoutEvent.lifeLost);
-        _trail.clear();
         if (lives <= 0) {
           state = BreakoutState.gameOver;
         } else {
@@ -231,7 +218,10 @@ class BreakoutEngine {
       }
 
       if (velY > 0 && _hitsPaddle()) {
-        final offset = ((ballX - paddleX) / (paddleWidth / 2)).clamp(-1, 1);
+        final offset = ((ballX - paddleX) / (effectivePaddleWidth / 2)).clamp(
+          -1,
+          1,
+        );
         final angle = offset * 1.05;
         final speed = ballSpeed;
         velX = math.sin(angle) * speed;
@@ -245,12 +235,10 @@ class BreakoutEngine {
         _normalizeSpeed();
         if (bricksAlive == 0) {
           state = BreakoutState.won;
-          _rememberBall();
           return events;
         }
       }
     }
-    _rememberBall();
     return events;
   }
 

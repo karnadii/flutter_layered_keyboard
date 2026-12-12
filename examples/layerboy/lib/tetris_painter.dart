@@ -11,9 +11,8 @@ class TetrisPainter extends CustomPainter {
   /// engine at repaint time, so [shouldRepaint] can tell frames apart.
   ///
   /// [fallProgress] (0..1) draws the falling piece gliding toward its
-  /// next cell in whole-pixel steps, trailing ghost shadows above
-  /// it, and [lockProgress] (0..1) flashes a grounded piece as its
-  /// lock delay runs out.
+  /// next cell in whole-pixel steps, and [lockProgress] (0..1)
+  /// flashes a grounded piece as its lock delay runs out.
   const TetrisPainter(
     this.engine, {
     required this.version,
@@ -126,17 +125,6 @@ class TetrisPainter extends CustomPainter {
       }
 
       final glide = fallProgress.clamp(0.0, 1.0);
-
-      // The falling piece drags two fading shadows above it, the
-      // lag of a panel still clearing the cells it just left.
-      for (final (offset, alpha) in [(1.0, 0.13), (0.5, 0.24)]) {
-        if (glide == 0) break;
-        for (final cellPos in engine.cells) {
-          final row = cellPos.y + glide - offset;
-          if (row < 0) continue;
-          fill(at(cellPos.x, row), darker.withValues(alpha: alpha));
-        }
-      }
 
       // The falling piece itself, flashing as its lock delay expires.
       final flashing = lockProgress > 0 && (lockProgress * 6).floor().isOdd;

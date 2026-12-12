@@ -84,18 +84,6 @@ class SnakePainter extends CustomPainter {
         ..color = color,
     );
 
-    // LCD ghosting: the snake's shadow drags behind it, two fading
-    // echoes of where each segment was moments ago, like a slow
-    // panel that cannot clear its pixels.
-    for (final (delay, alpha) in [(0.7, 0.14), (0.38, 0.26)]) {
-      final ghostAt = (t - delay).clamp(0.0, 1.0);
-      if (ghostAt == t) continue;
-      for (var i = engine.body.length - 1; i >= 0; i--) {
-        // Full cells, not inset: the echo halos past the body it lags.
-        fill(segAt(i, ghostAt), darker.withValues(alpha: alpha));
-      }
-    }
-
     // Body segments as one-pixel-gapped blocks, tail first.
     for (var i = engine.body.length - 1; i >= 1; i--) {
       fill(grid.insetRect(segAt(i, t), 1), dark);

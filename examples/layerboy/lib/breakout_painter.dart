@@ -104,27 +104,12 @@ class BreakoutPainter extends CustomPainter {
       darker,
     );
 
-    // The ball's trail: fading pixel echoes dragging behind it,
-    // half ball, half LCD shadow.
+    // Ball.
     final diameterPx =
         (pxX(engine.ballX + BreakoutEngine.ballRadius) -
                 pxX(engine.ballX - BreakoutEngine.ballRadius))
             .clamp(4, 9);
     final radiusPx = math.max(2, diameterPx ~/ 2);
-    final trail = engine.trail;
-    for (var i = 0; i < trail.length; i++) {
-      final point = trail[i];
-      final fade = (i + 1) / (trail.length + 1);
-      final trailRadius = math.max(1, (radiusPx * (0.45 + 0.5 * fade)).round());
-      pixelBall(
-        pxX(point.x),
-        pxY(point.y),
-        trailRadius,
-        darker.withValues(alpha: 0.32 * fade),
-      );
-    }
-
-    // Ball.
     pixelBall(pxX(engine.ballX), pxY(engine.ballY), radiusPx, darker);
   }
 
