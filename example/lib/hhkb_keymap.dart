@@ -485,20 +485,20 @@ abstract final class HhkbKeymap {
         ),
         LayoutChild.flex(
           RowNode([
-            _gap(1.5),
+            _gap(2),
             _key('altL'),
             _key('metaL', 1.5),
             _key('space', 6),
             _key('metaR', 1.5),
             _key('altR'),
-            _gap(1),
+            _gap(2),
           ]),
           1,
         ),
         // The Studio's three mouse buttons, centred under the spacebar.
         LayoutChild.flex(
           RowNode([
-            _gap(4),
+            _gap(4.5),
             LayoutChild.flex(
               KeySlot(
                 const KeyId('mouseL'),
@@ -520,7 +520,7 @@ abstract final class HhkbKeymap {
               ),
               2,
             ),
-            _gap(5),
+            _gap(4.5),
           ]),
           0.55,
         ),
