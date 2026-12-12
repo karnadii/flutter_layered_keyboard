@@ -14,11 +14,11 @@ void main() {
 
     // Tap the D-pad down arm, then A twice (cartridge, then the
     // difficulty confirm): Breakout starts, ball on paddle.
-    await tester.tapAt(const Offset(70, 648));
+    await tester.tapAt(const Offset(88, 730));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
 
     expect(find.text('LIVES 3'), findsOneWidget);
@@ -33,16 +33,16 @@ void main() {
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
     // Tap A to insert Snake, and A again to confirm the difficulty.
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
     expect(find.text('GAME OVER'), findsNothing);
 
     // Tap the D-pad up arm immediately after starting, before the
     // first step turns the snake right any further.
     await tester.pump(const Duration(milliseconds: 50));
-    await tester.tapAt(const Offset(70, 584));
+    await tester.tapAt(const Offset(88, 646));
     await tester.pump();
 
     // On the portrait board the head starts at (6, 12): heading right
@@ -69,24 +69,24 @@ void main() {
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
     // Down, down to Tetris, then A to insert it.
-    await tester.tapAt(const Offset(70, 648));
+    await tester.tapAt(const Offset(88, 730));
     await tester.pump();
-    await tester.tapAt(const Offset(70, 648));
+    await tester.tapAt(const Offset(88, 730));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
     expect(find.textContaining('LV1 NEXT'), findsOneWidget);
 
     // Y is hard drop: the piece locks and scores by distance fallen.
-    await tester.tapAt(const Offset(315, 578));
+    await tester.tapAt(const Offset(318, 630));
     await tester.pump(const Duration(milliseconds: 100));
 
     expect(find.text('SCORE 000'), findsNothing);
 
     // START pauses Tetris too (pause menu over the game actions).
-    await tester.tapAt(const Offset(228, 710));
+    await tester.tapAt(const Offset(228, 743));
     await tester.pump();
     expect(find.text('> RESUME'), findsOneWidget);
   });
@@ -101,14 +101,14 @@ void main() {
 
     // Hold the down arm for a second: key repeats must not cycle the
     // selection past Breakout.
-    final gesture = await tester.startGesture(const Offset(70, 648));
+    final gesture = await tester.startGesture(const Offset(88, 730));
     await tester.pump(const Duration(seconds: 1));
     await gesture.up();
     await tester.pump();
 
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
     expect(find.text('LIVES 3'), findsOneWidget);
   });
@@ -124,22 +124,22 @@ void main() {
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
     // Start Snake, then open the pause menu with START.
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(228, 710));
+    await tester.tapAt(const Offset(228, 743));
     await tester.pump();
     expect(find.text('> RESUME'), findsOneWidget);
 
     // D-pad down twice highlights END GAME; A confirms it.
-    await tester.tapAt(const Offset(70, 648));
+    await tester.tapAt(const Offset(88, 730));
     await tester.pump();
-    await tester.tapAt(const Offset(70, 648));
+    await tester.tapAt(const Offset(88, 730));
     await tester.pump();
     expect(find.text('> END GAME'), findsOneWidget);
 
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
     expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
   });
@@ -154,14 +154,14 @@ void main() {
     await tester.pumpWidget(const LayerBoyApp());
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
     expect(find.text('SELECT DIFFICULTY'), findsOneWidget);
     expect(find.text('EASY'), findsOneWidget);
     expect(find.text('HARD'), findsOneWidget);
 
     // B is the bottom diamond button.
-    await tester.tapAt(const Offset(315, 661));
+    await tester.tapAt(const Offset(318, 726));
     await tester.pump();
     expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
   });
@@ -174,9 +174,9 @@ void main() {
     await tester.pumpWidget(const LayerBoyApp());
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
     expect(find.text('PRESS A DIRECTION'), findsOneWidget);
 
@@ -186,7 +186,7 @@ void main() {
     expect(find.text('GAME OVER'), findsNothing);
 
     // The right arm of the D-pad starts the run.
-    await tester.tapAt(const Offset(102, 616));
+    await tester.tapAt(const Offset(130, 688));
     await tester.pump();
     expect(find.textContaining('LENGTH'), findsOneWidget);
   });
@@ -197,7 +197,7 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(const LayerBoyApp());
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
 
     expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
@@ -213,16 +213,16 @@ void main() {
     await tester.pumpWidget(const LayerBoyApp());
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(228, 710));
+    await tester.tapAt(const Offset(228, 743));
     await tester.pump();
     expect(find.text('> RESUME'), findsOneWidget);
 
     // Up from RESUME stays on RESUME; it must not wrap to END GAME.
-    await tester.tapAt(const Offset(70, 584));
+    await tester.tapAt(const Offset(88, 646));
     await tester.pump();
     expect(find.text('> RESUME'), findsOneWidget);
     expect(find.text('> END GAME'), findsNothing);
@@ -236,11 +236,11 @@ void main() {
     await tester.pumpWidget(const LayerBoyApp());
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(102, 616));
+    await tester.tapAt(const Offset(130, 688));
     await tester.pump();
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
@@ -261,27 +261,27 @@ void main() {
 
     // Breakout reports the D-pad as a gamepad hat, not up/down keys:
     // the pause menu must still cycle on fresh hat presses.
-    await tester.tapAt(const Offset(70, 648));
+    await tester.tapAt(const Offset(88, 730));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
     expect(find.text('LIVES 3'), findsOneWidget);
 
-    await tester.tapAt(const Offset(228, 710));
+    await tester.tapAt(const Offset(228, 743));
     await tester.pump();
     expect(find.text('> RESUME'), findsOneWidget);
 
-    await tester.tapAt(const Offset(70, 648));
+    await tester.tapAt(const Offset(88, 730));
     await tester.pump();
     expect(find.text('> RESTART'), findsOneWidget);
 
-    await tester.tapAt(const Offset(70, 648));
+    await tester.tapAt(const Offset(88, 730));
     await tester.pump();
     expect(find.text('> END GAME'), findsOneWidget);
 
-    await tester.tapAt(const Offset(70, 584));
+    await tester.tapAt(const Offset(88, 646));
     await tester.pump();
     expect(find.text('> RESTART'), findsOneWidget);
   });
@@ -296,25 +296,25 @@ void main() {
 
     // Down three times to the 2048 cartridge, then confirm twice.
     for (var i = 0; i < 3; i++) {
-      await tester.tapAt(const Offset(70, 648));
+      await tester.tapAt(const Offset(88, 730));
       await tester.pump();
     }
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
     expect(find.text('2048'), findsOneWidget);
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
 
     expect(find.text('SCORE 000'), findsOneWidget);
     expect(find.text('HI 000'), findsOneWidget);
 
     // Slide right; the game stays live either way.
-    await tester.tapAt(const Offset(102, 616));
+    await tester.tapAt(const Offset(130, 688));
     await tester.pump();
     expect(find.text('GAME OVER'), findsNothing);
 
     // B pauses 2048, like Snake.
-    await tester.tapAt(const Offset(315, 661));
+    await tester.tapAt(const Offset(318, 726));
     await tester.pump();
     expect(find.text('> RESUME'), findsOneWidget);
   });
@@ -330,11 +330,11 @@ void main() {
     // Hold FN (center of the FN button), tap SEL with a second
     // finger: the screen theme cycles Paper -> Dark.
     final fnGesture = await tester.startGesture(
-      const Offset(200, 629),
+      const Offset(200, 669),
       pointer: 1,
     );
     await tester.pump();
-    await tester.tapAt(const Offset(172, 710), pointer: 2);
+    await tester.tapAt(const Offset(172, 743), pointer: 2);
     await tester.pump();
 
     expect(find.text('SCREEN - DARK'), findsOneWidget);
@@ -352,9 +352,9 @@ void main() {
     await tester.pumpWidget(const LayerBoyApp());
     await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
 
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
-    await tester.tapAt(const Offset(357, 619));
+    await tester.tapAt(const Offset(366, 678));
     await tester.pump();
 
     expect(find.text('HI 120'), findsOneWidget);
@@ -370,14 +370,14 @@ void main() {
 
     // White -> DMG Grey -> Atomic Purple -> Berry Red.
     for (var i = 0; i < 3; i++) {
-      await tester.tapAt(const Offset(172, 710));
+      await tester.tapAt(const Offset(172, 743));
       await tester.pump();
     }
     expect(find.text('SHELL - BERRY RED'), findsOneWidget);
 
     // Five more taps reach the last shell, Ink Black.
     for (var i = 0; i < 4; i++) {
-      await tester.tapAt(const Offset(172, 710));
+      await tester.tapAt(const Offset(172, 743));
       await tester.pump();
     }
     expect(find.text('SHELL - INK BLACK'), findsOneWidget);

@@ -259,9 +259,9 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     }
   }
 
-  /// Breakout binds the deck to the emulated gamepad, so its pause
-  /// menu never sees the custom up/down actions other cartridges
-  /// navigate with. While paused, translate fresh hat/stick
+  /// Breakout binds the D-pad to the emulated gamepad as a hat, so
+  /// its pause menu never sees the custom up/down actions other
+  /// cartridges navigate with. While paused, translate fresh hat
   /// directions into menu steps instead (one step per press: only
   /// the entry edge into a direction counts).
   void _onGamepadStateChanged() {
@@ -283,16 +283,6 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         dir = 1;
       default:
         break;
-    }
-    if (dir == 0) {
-      final y = state.leftStick.y.abs() >= state.rightStick.y.abs()
-          ? state.leftStick.y
-          : state.rightStick.y;
-      if (y < -0.4) {
-        dir = -1;
-      } else if (y > 0.4) {
-        dir = 1;
-      }
     }
     if (dir == 0 || dir == _pausePadDir) {
       _pausePadDir = dir;
@@ -735,8 +725,8 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     }
   }
 
-  /// The paddle axis from the emulated gamepad: either stick's lean, or
-  /// the D-pad hat, in -1..1.
+  /// The paddle axis from the emulated gamepad: the D-pad hat,
+  /// -1..1.
   double _paddleAxis() {
     final state = _devices.gamepad?.state.value;
     if (state == null) return 0;
@@ -752,13 +742,6 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         axis = 1;
       default:
         break;
-    }
-    final leftX = state.leftStick.x;
-    if (leftX.abs() > 0.12) {
-      axis = leftX;
-    } else {
-      final rightX = state.rightStick.x;
-      if (rightX.abs() > 0.12) axis = rightX;
     }
     return axis.clamp(-1, 1);
   }
@@ -863,7 +846,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
             // The shell is the whole screen: width-driven deck, and the
             // framed screen taking all the height that leaves.
             final width = constraints.maxWidth;
-            final deckHeight = (width - 16) * 7 / 12;
+            final deckHeight = (width - 16) * 5.5 / 12;
             // The painter's own width: screen width minus its padding.
             _playWidth = width - 68;
             // Bezel padding (24) + two-line HUD with rule (~46) + painter padding (16).

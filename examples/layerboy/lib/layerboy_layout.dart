@@ -13,29 +13,30 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// The control deck of the handheld, as one shared layout.
 ///
-/// The arrangement follows modern vertical retro handhelds: D-pad and face
-/// buttons in the upper thumb spots, sticks demoted to the lower corners,
-/// and system buttons in the center column. Every cartridge layer uses
-/// this same layout; what changes per layer is what the controls *do*.
+/// The arrangement follows classic vertical handhelds: a large
+/// D-pad under the left thumb, the ABXY diamond under the right,
+/// and FN / Select / Start in the center column. No sticks: every
+/// cartridge here is four-way digital, so the deck stays short and
+/// the D-pad and buttons take the room. Every cartridge layer uses
+/// this same layout; what changes per layer is what the controls
+/// *do*.
 final KeyboardLayout layerBoyLayout = KeyboardLayout(
   'deck',
   CanvasNode(
     width: 12,
-    height: 7,
+    height: 5.5,
     children: [
-      _dpad(0.4, 0.45, size: 3.1),
-      _stick('leftStick', 0.65, 4.1, size: 2.6),
+      _dpad(0.5, 0.75, size: 4.0),
       ..._diamond(
         const ['y', 'a', 'b', 'x'],
-        9.6,
-        2.1,
-        size: 1.35,
-        spread: 1.3,
+        9.7,
+        2.45,
+        size: 1.55,
+        spread: 1.5,
       ),
-      _stick('rightStick', 8.95, 4.1, size: 2.6),
-      _button('fn', 5.35, 1.75, size: 1.3),
-      _pill('select', 4.35, 4.35, width: 1.55, height: 1.15),
-      _pill('start', 6.1, 4.35, width: 1.55, height: 1.15),
+      _button('fn', 5.35, 1.5, size: 1.3),
+      _pill('select', 4.35, 3.9, width: 1.55, height: 1.15),
+      _pill('start', 6.1, 3.9, width: 1.55, height: 1.15),
     ],
   ),
 );
@@ -64,16 +65,6 @@ PlacedChild _pill(
   width: width,
   height: height,
 );
-
-/// A round stick region [id] at ([x], [y]).
-PlacedChild _stick(String id, double x, double y, {double size = 2.7}) =>
-    PlacedChild(
-      RegionSlot(id, shape: const KeyShape.ellipse()),
-      x: x,
-      y: y,
-      width: size,
-      height: size,
-    );
 
 /// The four-way D-pad region at ([x], [y]).
 PlacedChild _dpad(double x, double y, {double size = 3.1}) => PlacedChild(
@@ -178,10 +169,11 @@ KeyBinding _darkKey(
   caption: caption,
 );
 
-/// The directions every stick-like control reports: named game inputs.
+/// The directions the D-pad reports: named game inputs.
 ///
-/// The same binding serves the menu layer (navigate) and the snake layer
-/// (steer); the shell interprets the ids by what is on screen.
+/// The same binding serves the menu layer (navigate) and the game
+/// layers (steer, slide, move); the shell interprets the ids by
+/// what is on screen.
 const DirectionBinding _gameDirections = DirectionBinding(
   up: KeyboardAction.custom('up'),
   down: KeyboardAction.custom('down'),
@@ -189,38 +181,19 @@ const DirectionBinding _gameDirections = DirectionBinding(
   right: KeyboardAction.custom('right'),
 );
 
-const Map<String, SensorBinding> _sensorBindings = {
-  'dpad': _gameDirections,
-  'leftStick': _gameDirections,
-  'rightStick': _gameDirections,
-};
+const Map<String, SensorBinding> _sensorBindings = {'dpad': _gameDirections};
 
-/// Breakout binds the same hardware to the emulated gamepad instead:
-/// the sticks report their lean continuously and the D-pad reports as a
-/// hat, so the paddle follows a thumb smoothly. The face buttons stay
-/// custom actions, like every other layer.
+/// Breakout binds the D-pad to the emulated gamepad instead, as a
+/// hat the shell reads for the paddle's velocity. The face buttons
+/// stay custom actions, like every other layer.
 const Map<String, SensorBinding> _breakoutSensorBindings = {
   'dpad': DirectionBinding.hat(),
-  'leftStick': MotionBinding.leftStick(),
-  'rightStick': MotionBinding.rightStick(),
 };
 
-/// The deck's sensors: a four-way D-pad and two four-way sticks.
-///
-/// Four-way everywhere, so no control can emit a diagonal the game did not
-/// ask for. Sticks add a dead zone, so a resting thumb reads as centered.
+/// The deck's one sensor: a four-way D-pad, so the deck can never
+/// emit a diagonal the game did not ask for.
 const Map<String, KeyboardSensor> layerBoySensors = {
   'dpad': DPadSensor(directions: 4, semanticLabel: 'Direction pad'),
-  'leftStick': JoystickSensor(
-    directions: 4,
-    response: StickResponse(deadZone: 0.25),
-    semanticLabel: 'Left stick',
-  ),
-  'rightStick': JoystickSensor(
-    directions: 4,
-    response: StickResponse(deadZone: 0.25),
-    semanticLabel: 'Right stick',
-  ),
 };
 
 /// The bindings of one layer; the [fn] layer remaps A to slow motion.
@@ -327,9 +300,9 @@ KeyboardKeymap _buildKeymap() {
       ),
       'tetris': layer('tetris', fn: false),
       '2048': layer('2048', fn: false),
-      // No sensor bindings here: while FN is held, each sensor falls
-      // through to the cartridge below, so Breakout keeps its gamepad
-      // sticks while FN+A slows time. Only A's binding changes.
+      // No sensor bindings here: while FN is held, the D-pad falls
+      // through to the cartridge below, so Breakout keeps its
+      // gamepad hat while FN+A slows time. Only A's binding changes.
       'fn': layer(
         'fn',
         fn: true,
@@ -347,8 +320,8 @@ final KeyboardKeymap layerBoyKeymap = _buildKeymap();
 
 /// The deck theme over a shell of [shellColor].
 ///
-/// On dark shells the stick/D-pad regions lift to a lighter gray so
-/// they stay readable against the shell instead of sinking into it.
+/// On dark shells the D-pad region lifts to a lighter gray so it
+/// stays readable against the shell instead of sinking into it.
 KeyboardTheme layerBoyDeckTheme(Color shellColor) {
   final seed = KeyboardTheme.fromSeed(
     seedColor: const Color(0xFF232327),

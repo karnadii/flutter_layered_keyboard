@@ -2,8 +2,10 @@
 
 A modern Game Boy-style handheld, as an app: a dot-matrix screen on top,
 and the bottom half of the device is a `flutter_layered_keyboard` deck —
-four-way D-pad, colored ABXY diamond, twin sticks, and FN / Select /
-Start in the center column, following modern vertical retro handhelds.
+four-way D-pad, colored ABXY diamond, and FN / Select / Start in the
+center column, following classic vertical handhelds. There are no
+sticks: every cartridge here is four-way digital, so the deck stays
+short and the screen gets the height.
 
 ## Run
 
@@ -20,13 +22,13 @@ flutter run -d chrome
   (Snake, Breakout, Tetris, 2048) are layers (`menu`, `snake`,
   `breakout`, `tetris`, `2048`) of one keymap sharing a single deck
   layout; inserting a cartridge is `controller.switchLayer(...)`.
-- **Hardware stays, bindings change.** The same D-pad and sticks navigate
-  the menus and steer the games, because each layer carries its own
-  `sensorBindings`. Breakout binds the sticks to the emulated gamepad
-  instead, so the paddle follows a thumb smoothly.
-- **FN is a layer with no sensor bindings,** so while it is held each
-  sensor falls through to the cartridge below: FN+A is slow motion in
-  every game, Breakout included, without losing its gamepad sticks.
+- **Hardware stays, bindings change.** The same D-pad navigates the
+  menus and steers the games, because each layer carries its own
+  `sensorBindings`. Breakout binds the D-pad to the emulated gamepad
+  as a hat instead, and the shell reads the hat for paddle velocity.
+- **FN is a layer with no sensor bindings,** so while it is held the
+  D-pad falls through to the cartridge below: FN+A is slow motion in
+  every game, Breakout included, without losing its gamepad hat.
 - **Button captions are per cartridge.** Each layer prints what its
   buttons do under their letters (BOOST, LAUNCH, HOLD, DROP, EJECT…),
   so the deck teaches itself.
@@ -58,10 +60,10 @@ rest of the session and applied per cartridge:
 | Tetris | gentle gravity, long lock delay | standard | fast guideline-style gravity |
 | 2048 | fewer 4s spawn | standard | more 4s, crowded opening |
 
-In game: D-pad or either stick steers, A confirms / boosts while held,
+In game: the D-pad steers, A confirms / boosts while held,
 Start pauses (Resume / Restart / End Game), Select ejects, B goes back.
 Snake waits for the first steering input before it moves. In Breakout
-lean a stick to slide the paddle, A or B launches. In Tetris: A/B
+hold the D-pad left or right to slide the paddle, A or B launches. In Tetris: A/B
 rotate, X hold, Y hard drop, Down soft drop. In 2048 the directions
 slide and merge tiles; B pauses.
 

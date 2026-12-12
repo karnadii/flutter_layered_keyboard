@@ -23,9 +23,7 @@ void main() {
       expect(captionOf('fn', 'a'), 'SLOW');
     });
 
-    testWidgets('holding FN in Breakout keeps the gamepad sticks', (
-      tester,
-    ) async {
+    testWidgets('holding FN in Breakout keeps the hat binding', (tester) async {
       final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
       final controller = LayeredKeyboardController(
         keymap: layerBoyKeymap,
@@ -35,7 +33,9 @@ void main() {
       addTearDown(devices.dispose);
 
       controller.switchLayer('breakout');
-      expect(controller.sensorBinding('leftStick'), isA<MotionBinding>());
+      final breakoutDpad =
+          layerBoyKeymap.layers['breakout']!.sensorBindings['dpad'];
+      expect(controller.sensorBinding('dpad'), same(breakoutDpad));
 
       final fnBinding =
           layerBoyKeymap.layers['breakout']!.bindings[KeyId('fn')]!;
@@ -43,8 +43,8 @@ void main() {
       await tester.pump();
 
       expect(
-        controller.sensorBinding('leftStick'),
-        isA<MotionBinding>(),
+        controller.sensorBinding('dpad'),
+        same(breakoutDpad),
         reason: 'FN held must fall through to the breakout layer',
       );
 
