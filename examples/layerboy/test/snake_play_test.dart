@@ -247,4 +247,41 @@ void main() {
 
     expect(find.text('> RESUME'), findsOneWidget);
   });
+
+  testWidgets('pause menu cycles in Breakout via the gamepad hat', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    // Breakout reports the D-pad as a gamepad hat, not up/down keys:
+    // the pause menu must still cycle on fresh hat presses.
+    await tester.tapAt(const Offset(70, 648));
+    await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    await tester.tapAt(const Offset(357, 619));
+    await tester.pump();
+    expect(find.text('LIVES 3'), findsOneWidget);
+
+    await tester.tapAt(const Offset(228, 710));
+    await tester.pump();
+    expect(find.text('> RESUME'), findsOneWidget);
+
+    await tester.tapAt(const Offset(70, 648));
+    await tester.pump();
+    expect(find.text('> RESTART'), findsOneWidget);
+
+    await tester.tapAt(const Offset(70, 648));
+    await tester.pump();
+    expect(find.text('> END GAME'), findsOneWidget);
+
+    await tester.tapAt(const Offset(70, 584));
+    await tester.pump();
+    expect(find.text('> RESTART'), findsOneWidget);
+  });
 }

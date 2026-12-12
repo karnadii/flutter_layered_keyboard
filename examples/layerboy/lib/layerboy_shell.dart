@@ -82,6 +82,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   bool _bootChecked = false;
   int _menuIndex = 0;
   int _pauseIndex = 0;
+  int _pausePadDir = 0;
   double _playWidth = 340;
   double _playHeight = 430;
   int _skinIndex = 0;
@@ -102,6 +103,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
     super.initState();
     _ticker = createTicker(_onFrame);
     _controller.addKeyEventListener(_onKeyEvent);
+    _devices.gamepad?.state.addListener(_onGamepadStateChanged);
     WidgetsBinding.instance.addObserver(this);
     _bootTimer = Timer(const Duration(milliseconds: 800), _finishBoot);
   }
@@ -139,6 +141,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _devices.gamepad?.state.removeListener(_onGamepadStateChanged);
     _controller.removeKeyEventListener(_onKeyEvent);
     _controller.dispose();
     _ticker.dispose();
@@ -174,6 +177,49 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       case LayeredKeyboardEventType.keyLongPress:
         break;
     }
+  }
+
+  /// Breakout binds the deck to the emulated gamepad, so its pause
+  /// menu never sees the custom up/down actions other cartridges
+  /// navigate with. While paused, translate fresh hat/stick
+  /// directions into menu steps instead (one step per press: only
+  /// the entry edge into a direction counts).
+  void _onGamepadStateChanged() {
+    if (!(_kind == LayerBoyScreenKind.playing && _isPaused)) {
+      _pausePadDir = 0;
+      return;
+    }
+    final state = _devices.gamepad?.state.value;
+    if (state == null) return;
+    var dir = 0;
+    switch (state.hat) {
+      case HatSwitchPosition.up ||
+          HatSwitchPosition.upLeft ||
+          HatSwitchPosition.upRight:
+        dir = -1;
+      case HatSwitchPosition.down ||
+          HatSwitchPosition.downLeft ||
+          HatSwitchPosition.downRight:
+        dir = 1;
+      default:
+        break;
+    }
+    if (dir == 0) {
+      final y = state.leftStick.y.abs() >= state.rightStick.y.abs()
+          ? state.leftStick.y
+          : state.rightStick.y;
+      if (y < -0.4) {
+        dir = -1;
+      } else if (y > 0.4) {
+        dir = 1;
+      }
+    }
+    if (dir == 0 || dir == _pausePadDir) {
+      _pausePadDir = dir;
+      return;
+    }
+    _pausePadDir = dir;
+    _onDirection(dir < 0 ? 'up' : 'down', fromTap: true);
   }
 
   void _onDirection(String id, {required bool fromTap}) {
@@ -587,7 +633,10 @@ class _LayerBoyShellState extends State<LayerBoyShell>
   void _setPaused(bool paused) {
     setState(() {
       _isPaused = paused;
-      if (paused) _pauseIndex = 0;
+      if (paused) {
+        _pauseIndex = 0;
+        _pausePadDir = 0;
+      }
     });
     if (paused) {
       _stopTicker();
