@@ -1,0 +1,246 @@
+import 'package:flutter/widgets.dart'
+    show BorderSide, Brightness, Color, EdgeInsets;
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+
+/// The control deck of the handheld, as one shared layout.
+///
+/// The arrangement follows modern vertical retro handhelds: D-pad and face
+/// buttons in the upper thumb spots, sticks demoted to the lower corners,
+/// and system buttons in the center column. Every cartridge layer uses
+/// this same layout; what changes per layer is what the controls *do*.
+final KeyboardLayout layerBoyLayout = KeyboardLayout(
+  'deck',
+  CanvasNode(
+    width: 12,
+    height: 7,
+    children: [
+      _dpad(0.4, 0.45, size: 3.1),
+      _stick('leftStick', 0.65, 4.1, size: 2.6),
+      ..._diamond(
+        const ['y', 'a', 'b', 'x'],
+        9.6,
+        2.1,
+        size: 1.35,
+        spread: 1.3,
+      ),
+      _stick('rightStick', 8.95, 4.1, size: 2.6),
+      _button('fn', 5.35, 1.75, size: 1.3),
+      _pill('select', 4.35, 4.35, width: 1.55, height: 1.15),
+      _pill('start', 6.1, 4.35, width: 1.55, height: 1.15),
+    ],
+  ),
+);
+
+/// A round button [id] at ([x], [y]).
+PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
+    PlacedChild(
+      KeySlot(KeyId(id), shape: const KeyShape.ellipse()),
+      x: x,
+      y: y,
+      width: size,
+      height: size,
+    );
+
+/// A pill button [id] at ([x], [y]), for Select and Start.
+PlacedChild _pill(
+  String id,
+  double x,
+  double y, {
+  double width = 1.55,
+  double height = 1.15,
+}) => PlacedChild(
+  KeySlot(KeyId(id), shape: const KeyShape.stadium()),
+  x: x,
+  y: y,
+  width: width,
+  height: height,
+);
+
+/// A round stick region [id] at ([x], [y]).
+PlacedChild _stick(String id, double x, double y, {double size = 2.7}) =>
+    PlacedChild(
+      RegionSlot(id, shape: const KeyShape.ellipse()),
+      x: x,
+      y: y,
+      width: size,
+      height: size,
+    );
+
+/// The four-way D-pad region at ([x], [y]).
+PlacedChild _dpad(double x, double y, {double size = 3.1}) => PlacedChild(
+  RegionSlot('dpad', shape: const KeyShape.ellipse()),
+  x: x,
+  y: y,
+  width: size,
+  height: size,
+);
+
+/// Four face buttons in a diamond around ([x], [y]), from the top clockwise.
+List<PlacedChild> _diamond(
+  List<String> ids,
+  double x,
+  double y, {
+  double size = 1.35,
+  double spread = 1.3,
+}) => [
+  _button(ids[0], x - size / 2, y - spread - size / 2, size: size),
+  _button(ids[1], x + spread - size / 2, y - size / 2, size: size),
+  _button(ids[2], x - size / 2, y + spread - size / 2, size: size),
+  _button(ids[3], x - spread - size / 2, y - size / 2, size: size),
+];
+
+/// The button colors of a key in [base], pressed toward [pressed].
+KeyboardTheme _faceTheme(Color base, Color pressed, Color text) =>
+    KeyboardTheme.fromSeed(
+      seedColor: base,
+      brightness: Brightness.dark,
+    ).copyWith(
+      keyColor: base,
+      keyPressedColor: pressed,
+      textColor: text,
+      actionKeyColor: base,
+      actionKeyPressedColor: pressed,
+      actionKeyTextColor: text,
+      keyBorder: BorderSide(color: pressed),
+      // Square spacing, so an ellipse slot gives a round button.
+      keySpacing: 4,
+      horizontalKeySpacing: 4,
+      verticalKeySpacing: 4,
+    );
+
+/// A face button in its printed color, as modern handhelds color them.
+KeyBinding _faceKey(
+  String actionId,
+  String label,
+  Color base,
+  Color pressed, {
+  Color text = const Color(0xFFFFFFFF),
+  String? caption,
+}) => KeyBinding(
+  action: KeyboardAction.custom(actionId),
+  label: label,
+  caption: caption,
+  semanticLabel: '$label button',
+  themeOverride: _faceTheme(base, pressed, text),
+);
+
+/// A dark system button: FN, Select or Start.
+KeyBinding _darkKey(String actionId, String label, String semanticLabel) =>
+    _faceKey(
+      actionId,
+      label,
+      const Color(0xFF232327),
+      const Color(0xFF45454C),
+      text: const Color(0xFFE8E8EC),
+    );
+
+/// The directions every stick-like control reports: named game inputs.
+///
+/// The same binding serves the menu layer (navigate) and the snake layer
+/// (steer); the shell interprets the ids by what is on screen.
+const DirectionBinding _gameDirections = DirectionBinding(
+  up: KeyboardAction.custom('up'),
+  down: KeyboardAction.custom('down'),
+  left: KeyboardAction.custom('left'),
+  right: KeyboardAction.custom('right'),
+);
+
+const Map<String, SensorBinding> _sensorBindings = {
+  'dpad': _gameDirections,
+  'leftStick': _gameDirections,
+  'rightStick': _gameDirections,
+};
+
+/// The deck's sensors: a four-way D-pad and two four-way sticks.
+///
+/// Four-way everywhere, so no control can emit a diagonal the game did not
+/// ask for. Sticks add a dead zone, so a resting thumb reads as centered.
+const Map<String, KeyboardSensor> layerBoySensors = {
+  'dpad': DPadSensor(directions: 4, semanticLabel: 'Direction pad'),
+  'leftStick': JoystickSensor(
+    directions: 4,
+    response: StickResponse(deadZone: 0.25),
+    semanticLabel: 'Left stick',
+  ),
+  'rightStick': JoystickSensor(
+    directions: 4,
+    response: StickResponse(deadZone: 0.25),
+    semanticLabel: 'Right stick',
+  ),
+};
+
+/// The bindings of one layer; the [fn] layer remaps A to slow motion.
+Map<KeyId, KeyBinding> _bindings({required bool fn}) => {
+  'x': _faceKey('x', 'X', const Color(0xFF2B6FD4), const Color(0xFF5E8FE0)),
+  'y': _faceKey('y', 'Y', const Color(0xFF1E9E4A), const Color(0xFF46B96E)),
+  'a': _faceKey(
+    fn ? 'aFn' : 'a',
+    'A',
+    const Color(0xFFD83A2E),
+    const Color(0xFFE85D52),
+    caption: fn ? 'SLOW' : null,
+  ),
+  'b': _faceKey(
+    'b',
+    'B',
+    const Color(0xFFDE9C07),
+    const Color(0xFFF2BE45),
+    text: const Color(0xFF241A00),
+  ),
+  'fn': KeyBinding(
+    action: const KeyboardAction.layerMomentary('fn'),
+    label: 'FN',
+    semanticLabel: 'Function layer',
+    themeOverride: _faceTheme(
+      const Color(0xFF232327),
+      const Color(0xFF45454C),
+      const Color(0xFFE8E8EC),
+    ),
+  ),
+  'select': _darkKey('select', 'SEL', 'Select'),
+  'start': _darkKey('start', 'START', 'Start'),
+}.map((id, binding) => MapEntry(KeyId(id), binding));
+
+KeyboardKeymap _buildKeymap() {
+  KeyboardLayer layer(String name, {required bool fn}) => KeyboardLayer(
+    name: name,
+    layoutId: layerBoyLayout.id,
+    bindings: _bindings(fn: fn),
+    sensorBindings: _sensorBindings,
+  );
+  return KeyboardKeymap(
+    name: 'layerboy',
+    defaultLayerName: 'menu',
+    layouts: {layerBoyLayout.id: layerBoyLayout},
+    layers: {
+      'menu': layer('menu', fn: false),
+      'snake': layer('snake', fn: false),
+      'fn': layer('fn', fn: true),
+    },
+    sensors: layerBoySensors,
+  );
+}
+
+/// The handheld's keymap: menu and snake cartridges over one deck, with
+/// the FN layer floating above both while held.
+final KeyboardKeymap layerBoyKeymap = _buildKeymap();
+
+/// The deck theme over a shell of [shellColor].
+KeyboardTheme layerBoyDeckTheme(Color shellColor) {
+  final seed = KeyboardTheme.fromSeed(
+    seedColor: const Color(0xFF232327),
+    brightness: Brightness.dark,
+  );
+  return seed.copyWith(
+    backgroundColor: shellColor,
+    horizontalKeySpacing: 4,
+    verticalKeySpacing: 4,
+    keyPadding: const EdgeInsets.all(1),
+    region: KeyboardRegionTheme(
+      backgroundColor: const Color(0xFF2A2A30),
+      pressedColor: const Color(0xFF55555F),
+      accentColor: const Color(0xFFFFFFFF),
+      border: BorderSide(color: const Color(0xFF131316)),
+    ),
+  );
+}
