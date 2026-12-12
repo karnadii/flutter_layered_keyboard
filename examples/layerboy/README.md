@@ -22,6 +22,9 @@ flutter run -d chrome
   (Snake, Breakout, Tetris, 2048) are layers (`menu`, `snake`,
   `breakout`, `tetris`, `2048`) of one keymap sharing a single deck
   layout; inserting a cartridge is `controller.switchLayer(...)`.
+  The menu lists two more empty slots (`EMPTY SLOT`, `NO PAK`)
+  reserved for future cartridges; selecting one just buzzes with
+  `NO CARTRIDGE INSERTED`.
 - **Hardware stays, bindings change.** The same D-pad navigates the
   menus and steers the games, because each layer carries its own
   `sensorBindings`. Breakout binds the D-pad to the emulated gamepad

@@ -24,6 +24,38 @@ void main() {
     expect(find.text('LIVES 3'), findsOneWidget);
   });
 
+  testWidgets('empty slots deny entry and stay in the menu', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const LayerBoyApp());
+    await tester.pump(const Duration(seconds: 1)); // Boot -> menu.
+
+    expect(find.text('EMPTY SLOT'), findsNWidgets(2));
+    expect(find.text('NO PAK'), findsNWidgets(2));
+
+    // Down four times from Snake reaches the first empty slot
+    // (Breakout, Tetris, 2048, then empty)...
+    for (var i = 0; i < 4; i++) {
+      await tester.tapAt(const Offset(88, 730));
+      await tester.pump();
+    }
+    // ...and A answers with a denial, staying in the menu.
+    await tester.tapAt(const Offset(366, 678));
+    await tester.pump();
+    expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
+    expect(find.text('NO CARTRIDGE INSERTED'), findsOneWidget);
+
+    // One more down reaches the second empty slot, with the same answer.
+    await tester.tapAt(const Offset(88, 730));
+    await tester.pump();
+    await tester.tapAt(const Offset(366, 678));
+    await tester.pump();
+    expect(find.text('SELECT CARTRIDGE'), findsOneWidget);
+    expect(find.text('NO CARTRIDGE INSERTED'), findsOneWidget);
+  });
+
   testWidgets('steering up turns the snake', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;

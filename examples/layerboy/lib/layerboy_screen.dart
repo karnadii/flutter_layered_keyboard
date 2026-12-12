@@ -95,12 +95,16 @@ enum LayerBoyDifficulty {
 /// One cartridge in the menu, as printed on its label.
 typedef LayerBoyCartridge = ({String name, bool ready});
 
-/// The cartridges the shell knows about; all four are written.
+/// The menu slots: four written cartridges, then two empty slots
+/// reserved for future ones. An empty slot is selectable but starts
+/// nothing; the shell answers with a denial buzz.
 const List<LayerBoyCartridge> layerBoyCartridges = [
   (name: 'SNAKE', ready: true),
   (name: 'BREAKOUT', ready: true),
   (name: 'TETRIS', ready: true),
   (name: '2048', ready: true),
+  (name: 'EMPTY SLOT', ready: false),
+  (name: 'EMPTY SLOT', ready: false),
 ];
 
 /// One LCD shade set: gradient light to paper, mid and dark grays,
@@ -423,42 +427,57 @@ class _MenuScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'LAYERBOY',
-            style: _lcdText(
-              palette.darker,
-              20,
-              weight: FontWeight.w800,
-              spacing: 2,
-            ),
-          ),
-          Text(
-            'SELECT CARTRIDGE',
-            style: _lcdText(palette.dark, 10, spacing: 1),
-          ),
-          Text(
-            'DIFFICULTY - ${difficulty.label}',
-            style: _lcdText(palette.dark, 9, spacing: 1),
-          ),
-          const Spacer(flex: 2),
-          for (var i = 0; i < layerBoyCartridges.length; i++) ...[
-            _MenuRow(
-              name: layerBoyCartridges[i].name,
-              rightLabel: layerBoyCartridges[i].ready ? 'READY' : 'NO PAK',
-              selected: i == menuIndex,
-              palette: palette,
-            ),
-            const SizedBox(height: 6),
-          ],
-          const Spacer(flex: 3),
-          Text(
-            menuMessage ?? 'A - START    SEL - SHELL',
-            style: _lcdText(palette.dark, 10, spacing: 1),
-          ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // Rows are 44dp tall (11 logical px at x4) while they fit;
+          // on a short screen they shrink (never below the corner
+          // stairs) so all six slots stay on the LCD.
+          const fixedHeight = 98.0; // Headers, row gaps and footer.
+          final rowLogicalHeight =
+              ((constraints.maxHeight - fixedHeight) /
+                      (layerBoyCartridges.length * 4))
+                  .floor()
+                  .clamp(7, 11);
+          final rowGap = rowLogicalHeight >= 10 ? 6.0 : 3.0;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'LAYERBOY',
+                style: _lcdText(
+                  palette.darker,
+                  20,
+                  weight: FontWeight.w800,
+                  spacing: 2,
+                ),
+              ),
+              Text(
+                'SELECT CARTRIDGE',
+                style: _lcdText(palette.dark, 10, spacing: 1),
+              ),
+              Text(
+                'DIFFICULTY - ${difficulty.label}',
+                style: _lcdText(palette.dark, 9, spacing: 1),
+              ),
+              const Spacer(flex: 2),
+              for (var i = 0; i < layerBoyCartridges.length; i++) ...[
+                _MenuRow(
+                  name: layerBoyCartridges[i].name,
+                  rightLabel: layerBoyCartridges[i].ready ? 'READY' : 'NO PAK',
+                  selected: i == menuIndex,
+                  rowLogicalHeight: rowLogicalHeight,
+                  palette: palette,
+                ),
+                SizedBox(height: rowGap),
+              ],
+              const Spacer(flex: 3),
+              Text(
+                menuMessage ?? 'A - START    SEL - SHELL',
+                style: _lcdText(palette.dark, 10, spacing: 1),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -470,12 +489,17 @@ class _MenuRow extends StatelessWidget {
     required this.name,
     required this.rightLabel,
     required this.selected,
+    required this.rowLogicalHeight,
     required this.palette,
   });
 
   final String name;
   final String rightLabel;
   final bool selected;
+
+  /// The row's height in logical pixels; the menu shrinks it on
+  /// short screens so every slot stays visible.
+  final int rowLogicalHeight;
   final LayerBoyLcdPalette palette;
 
   @override
@@ -499,7 +523,7 @@ class _MenuRow extends StatelessWidget {
           );
           return PixelBox(
             logicalWidth: logicalWidth,
-            logicalHeight: 11,
+            logicalHeight: rowLogicalHeight,
             width: logicalWidth * 4.0,
             style: PixelShapeStyle(
               corners: PixelCorners.md,
@@ -507,7 +531,11 @@ class _MenuRow extends StatelessWidget {
             ),
             padding: EdgeInsets.symmetric(
               horizontal: selected ? 12 : 8,
-              vertical: 9,
+              vertical: rowLogicalHeight >= 10
+                  ? 9
+                  : rowLogicalHeight == 9
+                  ? 7
+                  : 5,
             ),
             child: Row(
               children: [
@@ -576,6 +604,7 @@ class _DifficultyScreen extends StatelessWidget {
               name: difficulties[i].label,
               rightLabel: difficulties[i].blurbFor(game),
               selected: i == difficultyIndex,
+              rowLogicalHeight: 11,
               palette: palette,
             ),
             const SizedBox(height: 6),
