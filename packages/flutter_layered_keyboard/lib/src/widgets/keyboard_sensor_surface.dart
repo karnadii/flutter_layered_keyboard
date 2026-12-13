@@ -1,3 +1,5 @@
+import 'dart:math' show min;
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
@@ -17,7 +19,10 @@ import '../gestures/sensor_press_owner.dart';
 import '../gestures/sensor_press_session.dart';
 import '../layout/sensor_geometry.dart';
 import '../models/key_binding.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
 import '../models/keyboard_action.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/keyboard_sensor.dart';
 import '../models/sensor_binding.dart';
 import '../popup/popup_host_space.dart';
@@ -76,6 +81,10 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
   SensorEngine? _attachedEngine;
   OverlayEntry? _gestureOverlay;
   bool _isFocused = false;
+  KeyMarks? _marksListenable;
+  int? _selectDownPointer;
+  Offset? _selectDownPosition;
+  bool _selectDown = false;
   KeyboardSensorTheme _overlaySensorTheme = const KeyboardSensorTheme();
   KeyboardPopupTheme _overlayPopupTheme = const KeyboardPopupTheme();
   Color _overlayTextColor = const Color(0xFF000000);
@@ -91,6 +100,17 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = LayeredKeyboardScope.maybeOf(context);
+    final marks = scope?.marks;
+    if (!identical(marks, _marksListenable)) {
+      _marksListenable?.removeListener(_onMarksChanged);
+      _marksListenable = marks;
+      marks?.addListener(_onMarksChanged);
+    }
+    if (scope?.interaction == KeyboardInteraction.typing) {
+      _selectDownPointer = null;
+      _selectDownPosition = null;
+      _selectDown = false;
+    }
     _sharedOwner = KeyboardPressOwnersScope.maybeOf(context)?.sensorPressOwner;
     final slot = scope == null
         ? null
@@ -104,8 +124,31 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     _syncAttachment();
   }
 
+  void _onMarksChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// Selects this sensor in select mode. No engine runs; the host's
+  /// `onKeySelected` hears of the sensor slot instead.
+  void _selectThis() {
+    final scope = LayeredKeyboardScope.maybeOf(context);
+    if (scope == null || scope.interaction != KeyboardInteraction.select) {
+      return;
+    }
+    scope.onKeySelected?.call(
+      KeySelection(
+        slotId: widget.sensorId,
+        layerName: scope.controller.currentLayerName,
+        bounds: widget.geometry.bounds,
+        isSensor: true,
+        sensorBinding: scope.controller.sensorBinding(widget.sensorId),
+      ),
+    );
+  }
+
   @override
   void dispose() {
+    _marksListenable?.removeListener(_onMarksChanged);
     _removeGestureOverlay();
     _session = null;
     // The listener goes first: detaching notifies the slot, and ancestors are
@@ -158,6 +201,19 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
           );
 
   void _handlePointerDown(PointerDownEvent event) {
+    final interaction =
+        LayeredKeyboardScope.maybeOf(context)?.interaction ??
+        KeyboardInteraction.typing;
+    if (interaction == KeyboardInteraction.display) return;
+    if (interaction == KeyboardInteraction.select) {
+      if (_selectDownPointer != null) return;
+      setState(() {
+        _selectDownPointer = event.pointer;
+        _selectDownPosition = event.position;
+        _selectDown = true;
+      });
+      return;
+    }
     final current = _session;
     if (current != null && current.isHeld) {
       _owner.addPointer(event.pointer, current, event);
@@ -202,10 +258,30 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
   }
 
   void _handlePointerUp(PointerUpEvent event) {
+    if (_selectDownPointer == event.pointer) {
+      final down = _selectDownPosition;
+      setState(() {
+        _selectDownPointer = null;
+        _selectDownPosition = null;
+        _selectDown = false;
+      });
+      if (down != null && (event.position - down).distance <= kTouchSlop) {
+        _selectThis();
+      }
+      return;
+    }
     if (_sharedOwner == null) _localOwner.handlePointerUp(event);
   }
 
   void _handlePointerCancel(PointerCancelEvent event) {
+    if (_selectDownPointer == event.pointer) {
+      setState(() {
+        _selectDownPointer = null;
+        _selectDownPosition = null;
+        _selectDown = false;
+      });
+      return;
+    }
     if (_sharedOwner == null) _localOwner.handlePointerCancel(event);
   }
 
@@ -346,8 +422,65 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
         event.logicalKey == LogicalKeyboardKey.select ||
         event.logicalKey == LogicalKeyboardKey.space;
     if (!isSelect || event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (LayeredKeyboardScope.of(context).interaction ==
+        KeyboardInteraction.select) {
+      _selectThis();
+      return KeyEventResult.handled;
+    }
+    if (LayeredKeyboardScope.of(context).interaction ==
+        KeyboardInteraction.display) {
+      return KeyEventResult.ignored;
+    }
     _slot?.engine?.tapPressKey();
     return KeyEventResult.handled;
+  }
+
+  /// [face] with this sensor's mark over it: tint and border, then
+  /// the badge in a square a quarter of the slot's shorter side.
+  /// Paint only; the face and its touch area are untouched.
+  Widget _withMark(Widget face, LayeredKeyboardScope scope) {
+    final mark = scope.marks?[widget.sensorId];
+    if (mark == null) return face;
+    final kindStyle = mark.kind == null
+        ? null
+        : scope.theme.effectiveMark.styleFor(mark.kind!);
+    final style = mark.style == null ? kindStyle : mark.style!.over(kindStyle);
+    final badge = mark.badge;
+    if (style == null && badge == null) return face;
+    final borderRadius = _borderRadius(
+      scope.theme.effectiveSensor,
+      scope.scaleFactor,
+    );
+    final slotSize = widget.geometry.bounds.size;
+    final side = min(slotSize.width, slotSize.height) / 4;
+    return Stack(
+      children: [
+        face,
+        if (style?.color != null || style?.border != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: style?.color,
+                  borderRadius: borderRadius,
+                  border: style?.border == null
+                      ? null
+                      : Border.fromBorderSide(style!.border!),
+                ),
+              ),
+            ),
+          ),
+        if (badge != null)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Align(
+                alignment: mark.badgeAlignment,
+                child: SizedBox.square(dimension: side, child: badge),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   /// The corners of a plain sensor. A key-sized one matches the keys, whose
@@ -459,10 +592,22 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     final sensorTheme = scope.theme.effectiveSensor;
     final engine = _slot?.engine;
     final sensor = _sensor;
-    final isPressed = engine?.hasContacts ?? false;
+    final interaction = scope.interaction;
+    final isPressed = (engine?.hasContacts ?? false) || _selectDown;
     final visuals = engine?.visuals ?? const SensorPressVisuals();
-    final label = sensor.semanticLabel ?? sensor.defaultSemanticLabel;
-    final actions = _customActions();
+    var label = sensor.semanticLabel ?? sensor.defaultSemanticLabel;
+    final markLabel = scope.marks?[widget.sensorId]?.semanticLabel;
+    if (markLabel != null && markLabel.isNotEmpty) {
+      label = label.isEmpty ? markLabel : '$label, $markLabel';
+    }
+    final Map<CustomSemanticsAction, VoidCallback> actions;
+    if (interaction == KeyboardInteraction.display) {
+      actions = const {};
+    } else if (interaction == KeyboardInteraction.select) {
+      actions = {const CustomSemanticsAction(label: 'Select'): _selectThis};
+    } else {
+      actions = _customActions();
+    }
     final value = _semanticsValue(sensor, visuals);
     final custom = sensor is CustomSensor ? sensor : null;
 
@@ -511,10 +656,17 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
                   : const [],
             ),
     );
+    face = _withMark(face, scope);
     if (custom != null && custom.enableFocus) {
       face = Focus(
-        canRequestFocus: scope.enableFocusNavigation,
-        skipTraversal: !scope.enableFocusNavigation,
+        canRequestFocus:
+            interaction != KeyboardInteraction.display &&
+            (scope.enableFocusNavigation ||
+                interaction == KeyboardInteraction.select),
+        skipTraversal:
+            interaction == KeyboardInteraction.display ||
+            !(scope.enableFocusNavigation ||
+                interaction == KeyboardInteraction.select),
         onFocusChange: (focused) {
           if (!mounted || focused == _isFocused) return;
           setState(() => _isFocused = focused);
@@ -528,6 +680,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
       container: true,
       label: label,
       value: value,
+      onTap: interaction == KeyboardInteraction.select ? _selectThis : null,
       customSemanticsActions: actions.isEmpty ? null : actions,
       child: Listener(
         behavior: HitTestBehavior.opaque,
@@ -535,20 +688,25 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
         onPointerMove: _handlePointerMove,
         onPointerUp: _handlePointerUp,
         onPointerCancel: _handlePointerCancel,
-        child: RawGestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // A sensor owns every drag that starts on it. The eager recognizer
-          // wins the arena at pointer-down, so a scroll strip or the pinned
-          // grid above it never turns the drag into a scroll.
-          gestures: {
-            EagerGestureRecognizer:
-                GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
-                  () => EagerGestureRecognizer(),
-                  (EagerGestureRecognizer instance) {},
-                ),
-          },
-          child: face,
-        ),
+        child: interaction == KeyboardInteraction.typing
+            ? RawGestureDetector(
+                behavior: HitTestBehavior.opaque,
+                // A sensor owns every drag that starts on it. The eager
+                // recognizer wins the arena at pointer-down, so a scroll
+                // strip or the pinned grid above it never turns the drag
+                // into a scroll.
+                gestures: {
+                  EagerGestureRecognizer:
+                      GestureRecognizerFactoryWithHandlers<
+                        EagerGestureRecognizer
+                      >(
+                        () => EagerGestureRecognizer(),
+                        (EagerGestureRecognizer instance) {},
+                      ),
+                },
+                child: face,
+              )
+            : face,
       ),
     );
   }

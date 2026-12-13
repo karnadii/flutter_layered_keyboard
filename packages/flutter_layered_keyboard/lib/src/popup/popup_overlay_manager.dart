@@ -11,6 +11,9 @@ import '../input/layered_keyboard_input_scope.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
 import '../widgets/custom_key_label.dart';
@@ -761,6 +764,9 @@ class LayeredKeyboardOverlay extends StatelessWidget {
     this.pressPopupBuilder,
     this.semanticLabelBuilder,
     this.tapRegionGroupId,
+    this.interaction = KeyboardInteraction.typing,
+    this.onKeySelected,
+    this.marks,
   });
 
   /// The controller of the hosted keys.
@@ -808,6 +814,21 @@ class LayeredKeyboardOverlay extends StatelessWidget {
   /// The [TapRegion] group of the popups; null joins that of text fields.
   final Object? tapRegionGroupId;
 
+  /// How the hosted keys respond to touches: typing, selecting or
+  /// display, as on `LayeredKeyboard`.
+  ///
+  /// A hand-laid key selects through its binding and bounds; pass
+  /// `LayeredKeyboardKey(slotId: …)` so marks, `showPressed` and the
+  /// selection name its slot. In display mode touches pass through
+  /// the hosted keys to the widgets behind them.
+  final KeyboardInteraction interaction;
+
+  /// Called with a selected key in [KeyboardInteraction.select].
+  final ValueChanged<KeySelection>? onKeySelected;
+
+  /// The marks drawn on the hosted keys, by slot id.
+  final KeyMarks? marks;
+
   @override
   Widget build(BuildContext context) {
     final inputScope = LayeredKeyboardInputScope.maybeOf(context);
@@ -826,6 +847,10 @@ class LayeredKeyboardOverlay extends StatelessWidget {
       feedback:
           feedback ?? inputScope?.feedback ?? const KeyboardHapticFeedback(),
       pressedBindings: controller.pressedBindings,
+      pressedKeyIds: controller.pressedKeyIds,
+      interaction: interaction,
+      onKeySelected: onKeySelected,
+      marks: marks,
       showPressPopups: behavior.showPressPopups ?? true,
       showKeyHints: behavior.showKeyHints,
       showKeyCaptions: behavior.showKeyCaptions,
@@ -842,7 +867,9 @@ class LayeredKeyboardOverlay extends StatelessWidget {
         pressPopupBuilder: pressPopupBuilder,
         iconResolver: iconResolver,
         tapRegionGroupId: tapRegionGroupId,
-        child: child,
+        child: interaction == KeyboardInteraction.display
+            ? IgnorePointer(child: child)
+            : child,
       ),
     );
   }

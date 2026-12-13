@@ -13,7 +13,10 @@ import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../keymaps/default_keymap_resolver.dart';
 import '../keymaps/us_en_keymap.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
 import '../models/keyboard_action.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/keymap.dart';
 import '../models/keyboard_language.dart';
 import '../models/keyboard_panel.dart';
@@ -106,6 +109,9 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.fallbackLanguageId,
     this.showSwitchBar = true,
     this.switchBarBuilder,
+    this.interaction = KeyboardInteraction.typing,
+    this.onKeySelected,
+    this.marks,
   });
 
   /// The app.
@@ -246,6 +252,21 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// Replaces the default switch strip.
   final LayeredKeyboardSwitchBarBuilder? switchBarBuilder;
 
+  /// How the keyboard's keys respond to touches.
+  ///
+  /// Passed through to the keyboard the default builder makes, and
+  /// to a custom [keyboardBuilder] as
+  /// [LayeredKeyboardInputDetails.interaction]. Typing is the
+  /// default; select and display are for editors and testers built
+  /// over fields.
+  final KeyboardInteraction interaction;
+
+  /// Called with a selected slot in [KeyboardInteraction.select].
+  final ValueChanged<KeySelection>? onKeySelected;
+
+  /// The marks drawn on the keyboard's keys and sensors.
+  final KeyMarks? marks;
+
   /// The nearest input's handle.
   static LayeredKeyboardInputHandle of(BuildContext context) {
     final handle = maybeOf(context);
@@ -308,6 +329,9 @@ class LayeredKeyboardInput extends StatefulWidget {
       iconResolver: details.options?.iconResolver,
       sizing: effectiveSizing,
       behavior: effectiveBehavior,
+      interaction: details.interaction,
+      onKeySelected: details.onKeySelected,
+      marks: details.marks,
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
@@ -839,6 +863,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       languages: widget.languages,
       useSystemLanguage: widget.useSystemLanguage,
       fallbackLanguageId: widget.fallbackLanguageId,
+      interaction: widget.interaction,
+      onKeySelected: widget.onKeySelected,
+      marks: widget.marks,
     );
   }
 

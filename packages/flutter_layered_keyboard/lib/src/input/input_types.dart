@@ -5,6 +5,9 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/keymap.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/keyboard_language.dart';
 import '../models/keyboard_panel.dart';
 import '../models/layered_keyboard_event.dart';
@@ -59,6 +62,9 @@ class LayeredKeyboardInputDetails {
     this.languages,
     this.useSystemLanguage = false,
     this.fallbackLanguageId,
+    this.interaction = KeyboardInteraction.typing,
+    this.onKeySelected,
+    this.marks,
   });
 
   /// The controller the keyboard must be built with.
@@ -127,6 +133,15 @@ class LayeredKeyboardInputDetails {
 
   /// Language id system selection falls back to.
   final String? fallbackLanguageId;
+
+  /// How the keyboard's keys respond to touches.
+  final KeyboardInteraction interaction;
+
+  /// Called with a selected slot in [KeyboardInteraction.select].
+  final ValueChanged<KeySelection>? onKeySelected;
+
+  /// The marks drawn on the keyboard's keys and sensors.
+  final KeyMarks? marks;
 }
 
 /// Controls the nearest [LayeredKeyboardInput].
