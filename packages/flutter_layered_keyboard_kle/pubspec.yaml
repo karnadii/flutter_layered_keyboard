@@ -1,0 +1,29 @@
+name: flutter_layered_keyboard_kle
+description: >-
+  Import keyboard-layout-editor.com (KLE) layouts into
+  flutter_layered_keyboard: parse KLE JSON into keys, a layout and a
+  layer.
+version: 0.1.0-dev.1
+
+resolution: workspace
+repository: https://github.com/karnadii/flutter_layered_keyboard
+homepage: https://karnadii.github.io/flutter_layered_keyboard/
+issue_tracker: https://github.com/karnadii/flutter_layered_keyboard/issues
+topics:
+  - keyboard
+  - keymap
+
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_layered_keyboard: ^0.6.0-dev.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+  material_ui: ^1.2.0

@@ -26,6 +26,7 @@ This repository is a Dart pub workspace. The packages:
 | ------- | ---------- |
 | [`flutter_layered_keyboard`](packages/flutter_layered_keyboard) | The keyboard widget: layers, panels, sensors, emulated devices and built-in keymaps and themes. [Full documentation](packages/flutter_layered_keyboard/README.md). |
 | [`flutter_layered_keyboard_haptics`](packages/flutter_layered_keyboard_haptics) | Haptic pulses with a mode and strength of their own, on Android and iOS. |
+| [`flutter_layered_keyboard_kle`](packages/flutter_layered_keyboard_kle) | KLE import: layouts drawn at keyboard-layout-editor.com as layouts and layers, rotations and stepped keys included. |
 | [`example/`](example) | The example app: fields, typing, layers, a math keyboard, devices and sensors. |
 | [`examples/layerboy/`](examples/layerboy) | LayerBoy: a Game Boy-style handheld whose cartridges (Snake, Breakout, Tetris, 2048) are keymap layers over one deck. |
 
