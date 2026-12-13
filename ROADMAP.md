@@ -130,15 +130,20 @@ first.
 
 The user changes it from the toolbar, and the app can save the choice.
 
-Also in 0.7.0: **key groups** — several keys under one shared custom
-outline, the way a gamepad's ABXY cluster or a D-pad hat reads as a
-single shape. A group occupies one cell of the layout tree, paints its
-outline as a baseplate behind its keys, and lays the keys out inside it
-(a small grid or free positions). The hat variant is one shape split
-into sectors (up/down/left/right, or four lobes), resolved by angle
-from the group's centre, reusing the hat composition the emulated
-gamepad already has. Cursor clusters (an inverted-T of arrows) and
-media clusters are the other obvious shapes.
+Also in 0.7.0, after polygon keys: **key groups**, specified in
+`doc/design/key-groups.md`. Several ordinary keys that look and feel
+like one control, such as an ABXY cluster, a D-pad, an inverted-T of
+arrows or a media cluster.
+
+- **Members stay keys,** with their own shapes and bindings on every
+  layer, so behaviours, marks and editor selection all work.
+- **Three outlines:** a plate of the group's own shape, an outline taken
+  from the members (hull or union), or one shape cut into member slices.
+- **Touch rules:** `roll` slides from member to member without lifting,
+  and `chord` presses two neighbours at once, giving a 4-key D-pad its
+  diagonals.
+- **One look with `DPadSensor`,** and a rule for which to use: a group
+  when the directions are keys, the sensor for one gamepad hat value.
 
 Also in 0.7.0, first: **keyboard testers and keymap editors**, specified in
 `doc/design/tester-and-editor.md`.
@@ -211,7 +216,7 @@ relative estimates.
 |                 | README by task                                     | S      |                                        |                            |
 | **0.7**         | One-handed, floating (with resize) and split       | L      | Popups and sensors at the new edges    | layout resolver            |
 |                 | D-pad typing through LayeredKeyboardInput          | M      | The field has to keep its focus        |                            |
-|                 | Key groups with a shared custom outline (ABXY, hat) | M      | Group hit area vs child keys; paint order | shaped keys            |
+|                 | Key groups with a shared custom outline (ABXY, hat) | M      | Group hit area vs child keys; paint order | polygon keys (G2)      |
 |                 | Shuffled digits for PIN pads                       | S      | Screen readers and muscle memory       |                            |
 |                 | Emoji and key text styles (Font in the menu)       | S      | Font size on the web                   |                            |
 |                 | Voice input interface and UI                       | M      | Permissions, platform gaps             | text target, composing     |
@@ -243,9 +248,9 @@ come:
 - **Scroll strip pages.** A listenable for the current page of a paged strip,
   so a page indicator such as dots on the spacebar can follow it.
 - **Rotation** of freely placed children.
-- **Key groups** (0.7.0): a node that lays its keys out inside one cell
-  under a shared custom outline — as a baseplate behind individual
-  keycaps, or as one shape split into hat sectors by angle.
+- **Key groups** (0.7.0, `doc/design/key-groups.md`): ordinary keys
+  under one outline, as a plate, a hull of the members or one shape cut
+  into slices, with roll and chord touch rules.
 - User remapping is an overlay, `{layer: {keyId: binding}}`. A saved overlay
   needs a schema version from the first release, and must not contain widgets,
   so serialisable fields are kept apart from builders, icons and style
