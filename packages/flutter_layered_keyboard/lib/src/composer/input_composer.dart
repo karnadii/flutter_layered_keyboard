@@ -905,6 +905,7 @@ class InputComposer {
       case LayerStickyAction():
       case TransparentAction():
       case HoldTapAction():
+      case BehaviorAction():
       case NoopAction():
       case CustomAction():
       case DeviceKeyAction():

@@ -512,6 +512,46 @@ void main() {
       DPadDirection.right,
     });
   });
+  test('key behaviours are public keymap types', () {
+    const morph = ModMorphBehavior(
+      normal: KeyboardAction.character('/'),
+      morphed: KeyboardAction.character('?'),
+    );
+    const dance = TapDanceBehavior(
+      taps: [KeyboardAction.character('a'), KeyboardAction.character('b')],
+    );
+    final behaviorKey = KeyBinding.behavior(morph, label: '/', data: 'm');
+    final danceKey = KeyBinding.behavior(dance, label: 'a');
+
+    expect(KeyBehavior, isA<Type>());
+    expect(KeyBehaviorState, isA<Type>());
+    expect(KeyBehaviorContext, isA<Type>());
+    expect(behaviorKey.action, isA<BehaviorAction>());
+    expect((behaviorKey.action as BehaviorAction).behavior, same(morph));
+    expect(behaviorKey.data, 'm');
+    expect(dance.hintLabelForCount(0), 'a');
+    expect(dance.hintLabelForCount(1), 'b');
+    expect(
+      morph.resolve(isShifted: true, activeModifiers: const {}),
+      const KeyboardAction.character('?'),
+    );
+    expect(
+      morph.resolve(isShifted: false, activeModifiers: const {}),
+      const KeyboardAction.character('/'),
+    );
+    expect(
+      Keymap(
+        name: 'behaviors',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [behaviorKey, danceKey],
+          ]),
+        ],
+      ).validate,
+      returnsNormally,
+    );
+  });
 }
 
 /// A host-side input stage, to show the interface is implementable.

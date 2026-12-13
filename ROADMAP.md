@@ -171,7 +171,8 @@ Then **free-form geometry**, specified in
   plus keys placed along a curve.
 
 **Combos**, several keys pressed together for one action as in ZMK, come
-later. A combo resolves before key behaviours.
+later as a keymap feature, after the key behaviours of 0.6.0-dev.1. A combo
+resolves before key behaviours.
 
 **Also planned:** voice input, with the level of the microphone, partial text as it
 is heard, pause, retry and clear errors.

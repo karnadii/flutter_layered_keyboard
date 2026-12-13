@@ -21,6 +21,7 @@ import 'pointing_stick_example.dart';
 import 'radial_menu_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
+import 'caps_behavior_example.dart';
 import 'xy_pad_example.dart';
 import 'devices_example.dart';
 
@@ -185,6 +186,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       label: 'XY pad',
       icon: Icons.straighten,
       builder: (_) => const XyPadExample(),
+    ),
+    _ShowcasePage(
+      label: 'Caps behaviour',
+      icon: Icons.keyboard_capslock,
+      builder: (_) => const CapsBehaviorExample(),
     ),
   ];
 

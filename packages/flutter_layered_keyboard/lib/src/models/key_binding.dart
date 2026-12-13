@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../behaviors/key_behavior.dart';
 import '../icons/keyboard_icons.dart';
 import '../theme/key_style.dart';
 import 'key_alternate.dart';
@@ -206,13 +207,14 @@ class KeyBinding implements RowItem {
     this.enableBackspaceWordSwipe = true,
     this.alternatePopupOrientation,
     this.fallThroughId,
+    this.data,
   });
 
   /// Creates a slot that shows the key of the layer below (`&trans`).
   ///
   /// With [fallThroughId], the key below is found by that id instead of by
   /// position, so the layers may arrange their keys differently.
-  const KeyBinding.transparent({this.fallThroughId})
+  const KeyBinding.transparent({this.fallThroughId, this.data})
     : action = const KeyboardAction.transparent(),
       label = '',
       icon = null,
@@ -235,7 +237,7 @@ class KeyBinding implements RowItem {
       alternatePopupOrientation = null;
 
   /// Creates a blank key that does nothing (`&none`).
-  const KeyBinding.noop()
+  const KeyBinding.noop({this.data})
     : action = const KeyboardAction.noop(),
       label = '',
       icon = null,
@@ -266,6 +268,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = const KeyboardAction.shift(),
        alternates = const [],
        shiftedLabel = null,
@@ -289,6 +292,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = const KeyboardAction.backspace(),
        activeIcon = null,
        alternates = const [],
@@ -313,6 +317,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = const KeyboardAction.enter(),
        activeIcon = null,
        alternates = const [],
@@ -338,6 +343,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.hintLabel,
     this.hintAlignment,
+    this.data,
   }) : action = const KeyboardAction.space(),
        icon = null,
        activeIcon = null,
@@ -371,6 +377,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.character(value),
        label = label ?? value,
        icon = null,
@@ -394,6 +401,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.layerTo(layerName),
        label = label ?? layerName,
        activeIcon = null,
@@ -420,6 +428,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.layerMomentary(layerName),
        label = label ?? layerName,
        activeIcon = null,
@@ -446,6 +455,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.layerToggle(layerName),
        label = label ?? layerName,
        activeIcon = null,
@@ -472,6 +482,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.layerSticky(layerName),
        label = label ?? layerName,
        activeIcon = null,
@@ -505,6 +516,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.holdTap(
          tap: tap,
          hold: hold,
@@ -526,6 +538,37 @@ class KeyBinding implements RowItem {
        alternatePopupOrientation = null,
        fallThroughId = null;
 
+  /// Creates a key driven by [behavior] deciding over time what its press
+  /// means.
+  ///
+  /// The presentation parameters are the other factories': [label] or
+  /// [icon] shows at rest, [hintLabel] takes the corner, and [alternates]
+  /// are offered by a long press as for any key.
+  KeyBinding.behavior(
+    KeyBehavior behavior, {
+    this.label,
+    this.icon,
+    this.activeIcon,
+    this.hintLabel,
+    this.hintAlignment,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
+    this.hintBuilder,
+    this.caption,
+    this.role,
+    this.style,
+    this.semanticLabel,
+    this.data,
+  }) : action = KeyboardAction.behavior(behavior),
+       shiftedLabel = null,
+       shiftedAction = null,
+       showPressPopup = null,
+       showLongPressSemantics = null,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
+       enableBackspaceWordSwipe = true,
+       fallThroughId = null;
+
   /// Creates a Ctrl, Alt, Meta or Shift key.
   KeyBinding.modifier(
     ModifierType type, {
@@ -534,6 +577,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.modifier(type),
        activeIcon = null,
        alternates = const [],
@@ -559,6 +603,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.macro(value),
        label = label ?? value,
        activeIcon = null,
@@ -585,6 +630,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.style,
     this.semanticLabel,
+    this.data,
   }) : action = KeyboardAction.macroSequence(actions),
        activeIcon = null,
        alternates = const [],
@@ -700,6 +746,14 @@ class KeyBinding implements RowItem {
   /// [fallThroughId] with [copyWith]. [copyWith] keeps it when the action
   /// changes, and cannot clear it; build a new key to drop it.
   final String? fallThroughId;
+
+  /// Arbitrary host metadata for this key.
+  ///
+  /// The package never reads it: `keyBuilder`, `labelBuilder` (through
+  /// `KeyLabelInfo.binding`) and event listeners (`event.binding.data`) can
+  /// read it to recognise or annotate the key from their own code. It is part
+  /// of equality and hashing, like every other field.
+  final Object? data;
 
   /// [role], or the role that suits [action].
   KeyRole get effectiveRole => role ?? _inferRole(action);
@@ -846,6 +900,7 @@ class KeyBinding implements RowItem {
     bool? shouldTypeKeyOnReleaseWithoutMoving,
     bool? enableBackspaceWordSwipe,
     String? fallThroughId,
+    Object? data,
   }) {
     return KeyBinding(
       action: action ?? this.action,
@@ -874,6 +929,7 @@ class KeyBinding implements RowItem {
       enableBackspaceWordSwipe:
           enableBackspaceWordSwipe ?? this.enableBackspaceWordSwipe,
       fallThroughId: fallThroughId ?? this.fallThroughId,
+      data: data ?? this.data,
     );
   }
 
@@ -902,6 +958,7 @@ class KeyBinding implements RowItem {
           other.enableBackspaceWordSwipe == enableBackspaceWordSwipe &&
           other.alternatePopupOrientation == alternatePopupOrientation &&
           other.fallThroughId == fallThroughId &&
+          other.data == data &&
           _alternatesEqual(other.alternates);
 
   bool _alternatesEqual(List<KeyAlternate> other) {
@@ -932,7 +989,7 @@ class KeyBinding implements RowItem {
     shouldTypeKeyOnReleaseWithoutMoving,
     enableBackspaceWordSwipe,
     alternatePopupOrientation,
-    fallThroughId,
+    Object.hash(fallThroughId, data),
     Object.hashAll(alternates),
   );
 }

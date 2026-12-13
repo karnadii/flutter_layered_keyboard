@@ -368,6 +368,9 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
       const CustomSemanticsAction(label: 'Decrease'): engine.decrease,
     };
     final key = engine.pressKey;
+    // A press key without a spoken name gets no custom action: an empty
+    // label is an assertion in CustomSemanticsAction.
+    final pressLabel = key?.semanticLabel ?? key?.action.defaultSemanticLabel;
     return {
       ...switch (engine.sensor) {
         TouchpadSensor() => _touchpadActions(engine),
@@ -380,10 +383,8 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
         _ => const {},
       },
       ..._bindingActions(engine),
-      if (key != null)
-        CustomSemanticsAction(
-          label: key.semanticLabel ?? key.action.defaultSemanticLabel,
-        ): engine.tapPressKey,
+      if (key != null && pressLabel != null && pressLabel.isNotEmpty)
+        CustomSemanticsAction(label: pressLabel): engine.tapPressKey,
     };
   }
 

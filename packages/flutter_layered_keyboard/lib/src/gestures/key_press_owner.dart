@@ -36,6 +36,14 @@ class KeyPressOwner {
     _sessions[session.pointer] = session;
     session.onRemove = _remove;
 
+    // Unfinished behaviours hear of the new key before it resolves, as
+    // hold-preferred hold-taps do below; one that defers holds this press
+    // until it finishes.
+    final interrupt = KeyboardRuntime.of(
+      session.controller,
+    ).interruptBehaviors(other: session.binding, slotId: session.slotId);
+    session.markBehaviorsNotified();
+
     var activated = false;
     for (final held in sessions) {
       if (!identical(held, session) &&
@@ -48,7 +56,14 @@ class KeyPressOwner {
     session.priorIdle = KeyboardRuntime.of(
       session.controller,
     ).markKeyPressIdle();
-    if (activated && session.slotId != null) {
+    if (interrupt.deferred.isNotEmpty) {
+      session.deferForBehaviors(interrupt.deferred);
+    }
+    // A hold-tap activated above, or a behaviour that finished resolving its
+    // interruption, may have changed the layers under this press, so it
+    // re-resolves by slot. Re-resolving unconditionally would map a stale
+    // slot from a transitioning layout onto the wrong key.
+    if ((activated || interrupt.resolvedAny) && session.slotId != null) {
       final resolved = session.controller.currentLayer.bindings[session.slotId];
       if (resolved != null && !identical(resolved, session.binding)) {
         session.binding = resolved;

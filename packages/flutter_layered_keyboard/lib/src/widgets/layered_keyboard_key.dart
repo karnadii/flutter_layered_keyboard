@@ -5,6 +5,8 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../behaviors/mod_morph_behavior.dart';
+import '../behaviors/tap_dance_behavior.dart';
 import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
@@ -420,11 +422,71 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     isShiftAutomatic: _controller.isShiftAutomatic,
   );
 
-  String get _label => widget.binding.resolveLabel(
-    isShifted: _controller.isShifted,
-    isShiftAutomatic: _controller.isShiftAutomatic,
-    isCapsLocked: _controller.isCapsLockShown,
-  );
+  String get _label {
+    final binding = widget.binding;
+    final action = binding.action;
+    if (action is BehaviorAction && binding.labelBuilder == null) {
+      final behavior = action.behavior;
+      if (behavior is ModMorphBehavior) {
+        // The label follows the morphed action while the morph applies.
+        if (behavior.applies(
+          isShifted: _controller.isShifted,
+          activeModifiers: _controller.activeModifiers,
+        )) {
+          return _behaviorActionLabel(behavior.morphed);
+        }
+        if (binding.label == null) {
+          return _behaviorActionLabel(behavior.normal);
+        }
+      } else if (behavior is TapDanceBehavior &&
+          binding.label == null &&
+          behavior.taps.isNotEmpty) {
+        return _behaviorActionLabel(behavior.taps.first);
+      }
+    }
+    return binding.resolveLabel(
+      isShifted: _controller.isShifted,
+      isShiftAutomatic: _controller.isShiftAutomatic,
+      isCapsLocked: _controller.isCapsLockShown,
+    );
+  }
+
+  /// [action] as a key label, with the casing a character key shows.
+  String _behaviorActionLabel(KeyboardAction action) {
+    if (action is CharacterAction &&
+        action.value.length == 1 &&
+        _controller.isUpperCase) {
+      return action.value.toUpperCase();
+    }
+    return action.defaultLabel;
+  }
+
+  /// The spoken name of the action a built-in behaviour shows now, or null.
+  String? _behaviorSemanticLabel() {
+    final action = widget.binding.action;
+    if (action is! BehaviorAction || widget.binding.semanticLabel != null) {
+      return null;
+    }
+    final behavior = action.behavior;
+    final KeyboardAction? chosen;
+    if (behavior is ModMorphBehavior) {
+      chosen =
+          behavior.applies(
+            isShifted: _controller.isShifted,
+            activeModifiers: _controller.activeModifiers,
+          )
+          ? behavior.morphed
+          : behavior.normal;
+    } else {
+      return null;
+    }
+    if (chosen is CharacterAction &&
+        chosen.value.length == 1 &&
+        _controller.isUpperCase) {
+      return chosen.value.toUpperCase();
+    }
+    return chosen.defaultSemanticLabel;
+  }
 
   String _resolvedLabel(LayeredKeyboardScope scope) {
     if (widget.binding.action is EnterAction) {
@@ -446,7 +508,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: binding),
     );
-    if (_runtime.isDeviceKey(binding)) {
+    if (binding.action is BehaviorAction) {
+      // A semantics tap runs the press and release at once; the behaviour's
+      // own tap between them would run its press a second time.
+      _runtime.pressBinding(binding);
+      _runtime.releaseBinding(binding);
+    } else if (_runtime.isDeviceKey(binding)) {
       _runtime.activateDeviceKey(binding);
     } else {
       _runtime.pressBinding(binding);
@@ -683,6 +750,22 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
     if (widget.binding.hintLabel != null) {
       return widget.binding.hintLabel;
+    }
+    final action = widget.binding.action;
+    if (action is BehaviorAction && action.behavior is TapDanceBehavior) {
+      final behavior = action.behavior as TapDanceBehavior;
+      final count =
+          _runtime.behaviorSharedValue(behavior, TapDanceBehavior.countKey)
+              as int? ??
+          0;
+      if (count > 0) {
+        final hint = behavior.hintLabelForCount(count);
+        if (hint != null) {
+          return _controller.isUpperCase && hint.length == 1
+              ? hint.toUpperCase()
+              : hint;
+        }
+      }
     }
     if (widget.binding.alternates.isNotEmpty) {
       final first = widget.binding.alternates.first;
@@ -1106,6 +1189,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               isShiftAutomatic: _controller.isShiftAutomatic,
               isCapsLocked: _controller.isCapsLockShown,
             );
+        final behaviorSemantic = _behaviorSemanticLabel();
+        if (behaviorSemantic != null && behaviorSemantic.isNotEmpty) {
+          semanticsLabel = behaviorSemantic;
+        }
         if (widget.binding.semanticLabel == null &&
             widget.binding.action is EnterAction) {
           final actionLabel = scope.textInputActionLabel;
@@ -1168,7 +1255,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 _focusPressedController = null;
                 if (key != null && controller != null) {
                   if (identical(key, widget.binding) &&
-                      !KeyboardRuntime.of(controller).isDeviceKey(key)) {
+                      !KeyboardRuntime.of(controller).isDeviceKey(key) &&
+                      key.action is! BehaviorAction) {
+                    // A behaviour press already ran onPress on the way down.
                     KeyboardRuntime.of(controller).tapBinding(key);
                   }
                   KeyboardRuntime.of(controller).releaseBinding(key);
@@ -1230,6 +1319,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                               highlightedIndex < _alternates.length
                           ? _alternates[highlightedIndex]
                           : null;
+                      final behaviorPreview = _runtime
+                          .behaviorPreviewForBinding(widget.binding);
                       final isMoving =
                           scope.enableKeyPressAnimation && !animationsDisabled;
                       // Visual margin lives INSIDE the gesture handler so the
@@ -1252,7 +1343,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                             isSpacebarTrackpad: isSpacebarTrackpad,
                             alternatePreview: isMoving
                                 ? null
-                                : previewAlternate,
+                                : behaviorPreview ?? previewAlternate,
                             slide: slide,
                           ),
                         ),

@@ -99,6 +99,21 @@ repository.
   the press and release of a custom action whose `isDeviceAction` is
   true, when the output includes devices — from keys, hold-taps, macros
   and sensors alike. `EmulatedInputSource` extends it.
+- Key behaviours decide over time what a press means. Subclass the exported
+  `KeyBehavior` (`createState`, `semanticLabel`), drive the press through
+  its `KeyBehaviorContext` (`tap`/`press`/`release`, `startTimer`, the
+  layer, Shift, modifiers and timing to read, `showAlternate`, `finish`,
+  `sharedState` keyed by slot and behaviour, and `deferOtherKey`), and put
+  it on a key with `KeyboardAction.behavior` or `KeyBinding.behavior`. A
+  behaviour action works in keys, alternates, toolbar and radial items and
+  a sensor's press key; `Keymap.validate` rejects it inside a macro, a
+  hold-tap or another behaviour's emitted actions. The built-in
+  `TapDanceBehavior` (ZMK `&td`) and `ModMorphBehavior` (ZMK `&mm`) are
+  written on the public API only.
+- `KeyBinding` gains `data`, host metadata the package never reads. It is
+  part of equality, hashing and `copyWith`, every factory takes it, and it
+  is readable from `keyBuilder`, `labelBuilder` and event listeners through
+  the binding.
 - `LayeredKeyboardEvent.isActivation` is true for taps and repeats, and the
   controller takes an `onActivation:` constructor listener plus
   `addActivationListener`/`removeActivationListener`, fired for activations
