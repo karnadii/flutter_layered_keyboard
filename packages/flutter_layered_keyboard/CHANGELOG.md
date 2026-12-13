@@ -241,6 +241,11 @@ repository.
   nullable `bool?` where null decides from the field (off when obscured,
   on otherwise). `LayeredKeyboard.feedback` is now nullable too: null
   takes the surrounding `LayeredKeyboardInput`'s feedback.
+- Breaking: `LayeredKeyboardHost` takes `behavior:` (a
+  `KeyboardBehavior`) in place of its `showPressPopups`, `showKeyHints`,
+  `showKeyCaptions`, `alternatePopupOrientation`, `enableAlternateSlide`,
+  `alternateSlideThreshold`, `enableKeyPressAnimation`,
+  `enableFocusNavigation` and `longPressDuration` parameters.
 - Breaking: `LayeredKeyboard.animationDuration`/`animationCurve` and
   `LayeredKeyboardInput.animationDuration`/`animationCurve` are removed.
   Showing and hiding now reads `showDuration`/`showCurve` from

@@ -191,6 +191,55 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  testWidgets('the host passes its behavior to the hosted keys', (
+    tester,
+  ) async {
+    final controller = controllerFor([
+      [KeyBinding.char('a')],
+    ]);
+    await pumpHosted(
+      tester,
+      LayeredKeyboardHost(
+        controller: controller,
+        theme: KeyboardThemes.materialLight,
+        behavior: const KeyboardBehavior(
+          showPressPopups: false,
+          showKeyHints: false,
+          longPressDuration: Duration(milliseconds: 500),
+        ),
+        child: const SizedBox(width: 100, height: 100),
+      ),
+    );
+
+    final scope = tester.widget<LayeredKeyboardScope>(
+      find.byType(LayeredKeyboardScope),
+    );
+    expect(scope.showPressPopups, isFalse);
+    expect(scope.showKeyHints, isFalse);
+    expect(scope.longPressDuration, const Duration(milliseconds: 500));
+  });
+
+  testWidgets('the host shows press popups when behavior leaves it null', (
+    tester,
+  ) async {
+    final controller = controllerFor([
+      [KeyBinding.char('a')],
+    ]);
+    await pumpHosted(
+      tester,
+      LayeredKeyboardHost(
+        controller: controller,
+        theme: KeyboardThemes.materialLight,
+        child: const SizedBox(width: 100, height: 100),
+      ),
+    );
+
+    final scope = tester.widget<LayeredKeyboardScope>(
+      find.byType(LayeredKeyboardScope),
+    );
+    expect(scope.showPressPopups, isTrue);
+  });
+
   testWidgets('an open popup keeps sending to the controller it opened with', (
     tester,
   ) async {
