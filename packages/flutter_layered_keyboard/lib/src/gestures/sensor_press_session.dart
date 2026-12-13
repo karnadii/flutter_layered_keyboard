@@ -6,32 +6,32 @@ import 'package:flutter/scheduler.dart';
 import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
-import 'sensor_engines/region_contact.dart';
+import 'sensor_engines/sensor_contact.dart';
 import 'sensor_engines/sensor_engine.dart';
 import 'sensor_engines/sensor_engine_host.dart';
 
-/// One touch sequence on a region, owned by the keyboard.
+/// One touch sequence on a sensor, owned by the keyboard.
 ///
-/// It is plain Dart: it holds the region id and controller captured at
-/// pointer-down, the pointers that joined, and the region's bounds. It only
+/// It is plain Dart: it holds the sensor id and controller captured at
+/// pointer-down, the pointers that joined, and the sensor's bounds. It only
 /// captures pointer events and routes them to the long-lived engine of its
-/// region, as [RegionContact]s that carry the full contact data. The engine
+/// sensor, as [SensorContact]s that carry the full contact data. The engine
 /// keeps the behaviour, the visuals and the start and end events.
 ///
-/// When the region widget goes away the session stays with the owner, so the
+/// When the sensor widget goes away the session stays with the owner, so the
 /// sequence still ends exactly once when the last pointer lifts or the
 /// keyboard is disposed.
-class RegionPressSession {
-  /// Creates the sequence started by [pointer] on [regionId].
+class SensorPressSession {
+  /// Creates the sequence started by [pointer] on [sensorId].
   ///
-  /// [regionRect] is the region's bounds in global coordinates, for contacts
-  /// and for regions that work from their centre. [scaleFactor] is the
+  /// [sensorRect] is the sensor's bounds in global coordinates, for contacts
+  /// and for sensors that work from their centre. [scaleFactor] is the
   /// keyboard's scale, for distances that are given in logical pixels.
-  RegionPressSession({
+  SensorPressSession({
     required this.pointer,
-    required this.regionId,
+    required this.sensorId,
     required this.controller,
-    this.regionRect = Rect.zero,
+    this.sensorRect = Rect.zero,
     this.hostRect = Rect.zero,
     this.hostTopInset = 0,
     this.scaleFactor = 1,
@@ -45,14 +45,14 @@ class RegionPressSession {
   /// The pointer that started the sequence.
   final int pointer;
 
-  /// The region the sequence started on.
-  final String regionId;
+  /// The sensor the sequence started on.
+  final String sensorId;
 
-  /// The controller the region reports to.
+  /// The controller the sensor reports to.
   final LayeredKeyboardController controller;
 
-  /// The region's bounds in global coordinates at pointer-down.
-  final Rect regionRect;
+  /// The sensor's bounds in global coordinates at pointer-down.
+  final Rect sensorRect;
 
   /// The popup host's bounds in global coordinates at pointer-down.
   ///
@@ -65,17 +65,17 @@ class RegionPressSession {
   /// The keyboard's scale factor at pointer-down.
   final double scaleFactor;
 
-  /// How long a region must be held to count as a long press.
+  /// How long a sensor must be held to count as a long press.
   final Duration longPressDuration;
 
-  /// What responds to the region's touches.
+  /// What responds to the sensor's touches.
   final KeyboardFeedback feedback;
 
   /// Lets the owner forget the session after its end.
-  void Function(RegionPressSession session)? onRemove;
+  void Function(SensorPressSession session)? onRemove;
 
-  /// Tells the region widget that the session ended.
-  void Function(RegionPressSession session)? onFinished;
+  /// Tells the sensor widget that the session ended.
+  void Function(SensorPressSession session)? onFinished;
 
   final Set<int> _pointers = {};
   bool _ended = false;
@@ -83,7 +83,7 @@ class RegionPressSession {
   SensorEngineHost get _engines => KeyboardRuntime.of(controller).sensorEngines;
 
   /// The environment captured for the contacts of this sequence.
-  RegionEnvironment get environment => RegionEnvironment(
+  SensorEnvironment get environment => SensorEnvironment(
     feedback: feedback,
     scaleFactor: scaleFactor,
     longPressDuration: longPressDuration,
@@ -106,7 +106,7 @@ class RegionPressSession {
   /// Routes the pointer-down that started the sequence.
   void start(PointerDownEvent event) {
     if (_ended) return;
-    final engine = _engines.engineFor(regionId);
+    final engine = _engines.engineFor(sensorId);
     if (engine == null) {
       _finish();
       return;
@@ -114,17 +114,17 @@ class RegionPressSession {
     engine.down(_contactFor(event), environment);
   }
 
-  /// Adds a finger that landed on the same region.
+  /// Adds a finger that landed on the same sensor.
   void addPointer(int pointer, PointerDownEvent event) {
     if (_ended || !_pointers.add(pointer)) return;
-    final engine = _engines.engineFor(regionId);
+    final engine = _engines.engineFor(sensorId);
     engine?.down(_contactFor(event), environment);
   }
 
   /// Feeds a move of one of the sequence's pointers.
   void handlePointerMove(PointerMoveEvent event) {
     if (_ended || !_pointers.contains(event.pointer)) return;
-    final engine = _engines.engineFor(regionId);
+    final engine = _engines.engineFor(sensorId);
     if (engine == null) {
       _finish();
       return;
@@ -137,7 +137,7 @@ class RegionPressSession {
   /// Every lift is forwarded, also when other fingers stay down.
   void handlePointerUp(PointerUpEvent event) {
     if (_ended || !_pointers.remove(event.pointer)) return;
-    final engine = _engines.engineFor(regionId);
+    final engine = _engines.engineFor(sensorId);
     engine?.up(_contactFor(event));
     if (_pointers.isEmpty) _finish();
   }
@@ -147,16 +147,16 @@ class RegionPressSession {
   /// Every cancel is forwarded, also when other fingers stay down.
   void handlePointerCancel(PointerCancelEvent event) {
     if (_ended || !_pointers.remove(event.pointer)) return;
-    final engine = _engines.engineFor(regionId);
+    final engine = _engines.engineFor(sensorId);
     engine?.cancel(_contactFor(event));
     if (_pointers.isEmpty) _finish();
   }
 
-  RegionContact _contactFor(PointerEvent event) => RegionContact(
+  SensorContact _contactFor(PointerEvent event) => SensorContact(
     pointer: event.pointer,
-    localPosition: event.position - regionRect.topLeft,
+    localPosition: event.position - sensorRect.topLeft,
     delta: event.delta,
-    regionRect: regionRect,
+    sensorRect: sensorRect,
     timeStamp: event.timeStamp,
     pressure: event.pressure,
     pressureMin: event.pressureMin,
@@ -167,7 +167,7 @@ class RegionPressSession {
   void _handleControllerChanged() {
     if (_ended || _pointers.isEmpty) return;
     // A hand-over to a layer without a binding ended the engine already.
-    if (_engines.engineFor(regionId) == null) _finish();
+    if (_engines.engineFor(sensorId) == null) _finish();
   }
 
   /// The keyboard is going away: end the sequence after the frame.
@@ -182,7 +182,7 @@ class RegionPressSession {
 
   void _forceEnd() {
     if (_ended) return;
-    final engine = _engines.engineFor(regionId);
+    final engine = _engines.engineFor(sensorId);
     if (engine != null && !engine.isDisposed) engine.finish();
     _pointers.clear();
     _finish();

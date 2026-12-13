@@ -18,7 +18,7 @@ import 'package:material_ui/material_ui.dart';
 /// Backspace on the Delete key. The Studio's Bluetooth profile keys
 /// ride on Fn+Q/W/E as custom actions for the host to answer.
 abstract final class HhkbKeymap {
-  /// The region and sensor id of the pointing stick.
+  /// The sensor and sensor id of the pointing stick.
   static const String stickId = 'pointingStick';
 
   /// The HHKB board with its Fn layer and mouse buttons.

@@ -77,7 +77,7 @@ class KeyboardLayout {
   /// [root] scrolls. Its key ids share the layer's bindings with [root].
   final LayoutNode? pinnedRoot;
 
-  /// The regions between keys, from back to front.
+  /// The sensors between keys, from back to front.
   final List<FloatingSensor> floatingSensors;
 
   /// How many row units [root] needs, before a body unit count overrides it.
@@ -95,65 +95,65 @@ class KeyboardLayout {
     }
   }
 
-  /// Every region id in [root], [pinnedRoot] and [floatingSensors], in order.
-  Iterable<String> get regionIds sync* {
+  /// Every sensor id in [root], [pinnedRoot] and [floatingSensors], in order.
+  Iterable<String> get sensorIds sync* {
     yield* walkLayout(root).whereType<SensorSlot>().map((slot) => slot.id);
     final pinned = pinnedRoot;
     if (pinned != null) {
       yield* walkLayout(pinned).whereType<SensorSlot>().map((slot) => slot.id);
     }
-    yield* floatingSensors.map((region) => region.id);
+    yield* floatingSensors.map((sensor) => sensor.id);
   }
 
   /// Checks the trees, throwing an [ArgumentError] when one is invalid.
   ///
   /// It rejects a key id that appears twice, in one tree or across both, a
-  /// region id that appears twice or that equals a key id, a region inside a
+  /// sensor id that appears twice or that equals a key id, a sensor inside a
   /// scroll strip, a scroll strip id that appears twice, a grid cell outside
   /// its grid, two grid cells that overlap, a scroll strip without a positive
   /// visible extent, a canvas without a positive size, a placed child outside
   /// its canvas or with a non-positive size, a negative or non-finite fixed
-  /// size, a non-positive or non-finite flex, and a floating region that names
+  /// size, a non-positive or non-finite flex, and a floating sensor that names
   /// no keys, or keys that are not together outside the scroll strips.
   void validate() {
     final seenIds = <String>{};
-    final seenRegions = <String>{};
+    final seenSensors = <String>{};
     final seenStrips = <String>{};
-    _validateTree(root, seenIds, seenRegions, seenStrips);
+    _validateTree(root, seenIds, seenSensors, seenStrips);
     final pinned = pinnedRoot;
     if (pinned != null) {
-      _validateTree(pinned, seenIds, seenRegions, seenStrips);
+      _validateTree(pinned, seenIds, seenSensors, seenStrips);
     }
-    for (final region in floatingSensors) {
-      _validateFloating(region, seenIds, seenRegions);
+    for (final sensor in floatingSensors) {
+      _validateFloating(sensor, seenIds, seenSensors);
     }
   }
 
   void _validateFloating(
-    FloatingSensor region,
+    FloatingSensor sensor,
     Set<String> keyIds,
-    Set<String> seenRegions,
+    Set<String> seenSensors,
   ) {
     ArgumentError invalid(String message) =>
-        ArgumentError.value(region, 'layout "$id"', message);
+        ArgumentError.value(sensor, 'layout "$id"', message);
 
-    if (keyIds.contains(region.id)) {
-      throw invalid('Region id "${region.id}" is also a key id');
+    if (keyIds.contains(sensor.id)) {
+      throw invalid('Sensor id "${sensor.id}" is also a key id');
     }
-    if (!seenRegions.add(region.id)) {
-      throw invalid('Duplicate region id "${region.id}"');
+    if (!seenSensors.add(sensor.id)) {
+      throw invalid('Duplicate sensor id "${sensor.id}"');
     }
-    if (!region.size.isFinite || region.size <= 0) {
-      throw invalid('Floating region size must be finite and positive');
+    if (!sensor.size.isFinite || sensor.size <= 0) {
+      throw invalid('Floating sensor size must be finite and positive');
     }
-    if (region.between.isEmpty) {
-      throw invalid('A floating region needs at least one key');
+    if (sensor.between.isEmpty) {
+      throw invalid('A floating sensor needs at least one key');
     }
     final pinned = pinnedRoot;
-    if (!_hasFixedKeys(root, region.between) &&
-        (pinned == null || !_hasFixedKeys(pinned, region.between))) {
+    if (!_hasFixedKeys(root, sensor.between) &&
+        (pinned == null || !_hasFixedKeys(pinned, sensor.between))) {
       throw invalid(
-        'The keys of a floating region must be in one part of the layout, '
+        'The keys of a floating sensor must be in one part of the layout, '
         'outside its scroll strips',
       );
     }
@@ -166,17 +166,17 @@ class KeyboardLayout {
   void _validateTree(
     LayoutNode tree,
     Set<String> seenIds,
-    Set<String> seenRegions,
+    Set<String> seenSensors,
     Set<String> seenStrips,
   ) {
     for (final node in walkLayout(tree)) {
       switch (node) {
         case KeySlot(:final id):
-          if (seenRegions.contains(id)) {
+          if (seenSensors.contains(id)) {
             throw ArgumentError.value(
               id,
               'layout "${this.id}"',
-              'Key id "$id" is also a region id',
+              'Key id "$id" is also a sensor id',
             );
           }
           if (!seenIds.add(id)) {
@@ -191,14 +191,14 @@ class KeyboardLayout {
             throw ArgumentError.value(
               id,
               'layout "${this.id}"',
-              'Region id "$id" is also a key id',
+              'Sensor id "$id" is also a key id',
             );
           }
-          if (!seenRegions.add(id)) {
+          if (!seenSensors.add(id)) {
             throw ArgumentError.value(
               id,
               'layout "${this.id}"',
-              'Duplicate region id "$id"',
+              'Duplicate sensor id "$id"',
             );
           }
         case RowNode(:final children) || ColumnNode(:final children):
@@ -285,8 +285,8 @@ class KeyboardLayout {
                 throw ArgumentError.value(
                   descendant.id,
                   'layout "${this.id}"',
-                  'Region "${descendant.id}" cannot be inside scroll strip '
-                      '"$id": its scrolling would compete with the region',
+                  'Sensor "${descendant.id}" cannot be inside scroll strip '
+                      '"$id": its scrolling would compete with the sensor',
                 );
               }
             }

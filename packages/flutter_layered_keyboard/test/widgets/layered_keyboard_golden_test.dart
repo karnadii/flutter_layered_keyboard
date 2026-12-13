@@ -213,8 +213,8 @@ Keymap _canvasGamepadKeymap() => Keymap(
   ],
 );
 
-const _touchpadRegionLayout = KeyboardLayout(
-  'touchpad-region',
+const _touchpadSensorLayout = KeyboardLayout(
+  'touchpad-sensor',
   CanvasNode(
     width: 8,
     height: 4,
@@ -260,14 +260,14 @@ const _touchpadRegionLayout = KeyboardLayout(
   ),
 );
 
-Keymap _touchpadRegionKeymap() => const Keymap(
-  name: 'touchpad-region',
+Keymap _touchpadSensorKeymap() => const Keymap(
+  name: 'touchpad-sensor',
   defaultLayerName: 'default',
-  layouts: [_touchpadRegionLayout],
+  layouts: [_touchpadSensorLayout],
   layers: [
     KeyboardLayer(
       name: 'default',
-      layoutId: 'touchpad-region',
+      layoutId: 'touchpad-sensor',
       bindings: {
         'up': KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
         'left': KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
@@ -280,8 +280,8 @@ Keymap _touchpadRegionKeymap() => const Keymap(
   sensors: {'touchpad': TouchpadSensor()},
 );
 
-const _stickRegionLayout = KeyboardLayout(
-  'stick-regions',
+const _stickSensorLayout = KeyboardLayout(
+  'stick-sensors',
   CanvasNode(
     width: 8,
     height: 4,
@@ -312,14 +312,14 @@ const _stickRegionLayout = KeyboardLayout(
   ),
 );
 
-Keymap _stickRegionKeymap() => const Keymap(
-  name: 'stick-regions',
+Keymap _stickSensorKeymap() => const Keymap(
+  name: 'stick-sensors',
   defaultLayerName: 'default',
-  layouts: [_stickRegionLayout],
+  layouts: [_stickSensorLayout],
   layers: [
     KeyboardLayer(
       name: 'default',
-      layoutId: 'stick-regions',
+      layoutId: 'stick-sensors',
       bindings: {
         'a': KeyBinding(action: KeyboardAction.character('a'), label: 'A'),
         'press': KeyBinding(action: KeyboardAction.enter()),
@@ -338,8 +338,8 @@ Keymap _stickRegionKeymap() => const Keymap(
   },
 );
 
-const _controlRegionLayout = KeyboardLayout(
-  'control-regions',
+const _controlSensorLayout = KeyboardLayout(
+  'control-sensors',
   CanvasNode(
     width: 8,
     height: 4,
@@ -402,14 +402,14 @@ const _controlRegionLayout = KeyboardLayout(
   ),
 );
 
-Keymap _controlRegionKeymap() => const Keymap(
-  name: 'control-regions',
+Keymap _controlSensorKeymap() => const Keymap(
+  name: 'control-sensors',
   defaultLayerName: 'default',
-  layouts: [_controlRegionLayout],
+  layouts: [_controlSensorLayout],
   layers: [
     KeyboardLayer(
       name: 'default',
-      layoutId: 'control-regions',
+      layoutId: 'control-sensors',
       bindings: {},
       sensorBindings: {
         'triggerLeft': MotionBinding.leftTrigger(),
@@ -443,12 +443,12 @@ Keymap _controlRegionKeymap() => const Keymap(
   },
 );
 
-Keymap _valueRegionKeymap() => Keymap(
-  name: 'value-regions',
+Keymap _valueSensorKeymap() => Keymap(
+  name: 'value-sensors',
   defaultLayerName: 'default',
   layouts: const [
     KeyboardLayout(
-      'value-regions',
+      'value-sensors',
       ColumnNode([
         LayoutChild.flex(
           RowNode([
@@ -483,7 +483,7 @@ Keymap _valueRegionKeymap() => Keymap(
   layers: [
     KeyboardLayer(
       name: 'default',
-      layoutId: 'value-regions',
+      layoutId: 'value-sensors',
       bindings: {
         for (final letter in ['a', 'b', 'c'])
           letter: KeyBinding.character(letter),
@@ -507,8 +507,8 @@ Keymap _valueRegionKeymap() => Keymap(
   },
 );
 
-const _radialRegionLayout = KeyboardLayout(
-  'radial-region',
+const _radialSensorLayout = KeyboardLayout(
+  'radial-sensor',
   CanvasNode(
     width: 8,
     height: 4,
@@ -524,14 +524,14 @@ const _radialRegionLayout = KeyboardLayout(
   ),
 );
 
-Keymap _radialRegionKeymap() => const Keymap(
-  name: 'radial-region',
+Keymap _radialSensorKeymap() => const Keymap(
+  name: 'radial-sensor',
   defaultLayerName: 'default',
-  layouts: [_radialRegionLayout],
+  layouts: [_radialSensorLayout],
   layers: [
     KeyboardLayer(
       name: 'default',
-      layoutId: 'radial-region',
+      layoutId: 'radial-sensor',
       bindings: {},
       sensorBindings: {
         'radial': RadialMenuBinding([
@@ -801,11 +801,11 @@ void main() {
     );
   });
 
-  testWidgets('touchpad region golden', (tester) async {
+  testWidgets('touchpad sensor golden', (tester) async {
     final devices = FakeDeviceOutput(mouseButtons: 3);
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
-      keymap: _touchpadRegionKeymap(),
+      keymap: _touchpadSensorKeymap(),
       deviceOutput: devices,
     );
     await pumpKeyboard(
@@ -820,13 +820,13 @@ void main() {
     );
   });
 
-  testWidgets('joystick, D-pad and pointing stick regions golden', (
+  testWidgets('joystick, D-pad and pointing stick sensors golden', (
     tester,
   ) async {
     final devices = FakeDeviceOutput(hasGamepad: true);
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
-      keymap: _stickRegionKeymap(),
+      keymap: _stickSensorKeymap(),
       deviceOutput: devices,
     );
     await pumpKeyboard(
@@ -841,7 +841,7 @@ void main() {
     );
   });
 
-  testWidgets('trigger, wheel, 8-way D-pad and throttle regions golden', (
+  testWidgets('trigger, wheel, 8-way D-pad and throttle sensors golden', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 400);
@@ -857,7 +857,7 @@ void main() {
     );
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
-      keymap: _controlRegionKeymap(),
+      keymap: _controlSensorKeymap(),
       deviceOutput: devices,
     );
     await pumpKeyboard(
@@ -867,14 +867,14 @@ void main() {
       height: surfaceSize.height,
     );
 
-    Rect regionRect(String id) =>
-        tester.getRect(find.byKey(ValueKey('region:$id')));
-    final triggerLeft = regionRect('triggerLeft');
-    final triggerRight = regionRect('triggerRight');
-    final wheelVertical = regionRect('wheelVertical');
-    final wheelHorizontal = regionRect('wheelHorizontal');
-    final hat = regionRect('hatEight');
-    final throttle = regionRect('throttle');
+    Rect sensorRect(String id) =>
+        tester.getRect(find.byKey(ValueKey('sensor:$id')));
+    final triggerLeft = sensorRect('triggerLeft');
+    final triggerRight = sensorRect('triggerRight');
+    final wheelVertical = sensorRect('wheelVertical');
+    final wheelHorizontal = sensorRect('wheelHorizontal');
+    final hat = sensorRect('hatEight');
+    final throttle = sensorRect('throttle');
 
     final gestures = <TestGesture>[];
     Future<void> hold(int pointer, Offset from, Offset to) async {
@@ -923,7 +923,7 @@ void main() {
     ('light', KeyboardTheme.materialLight),
     ('dark', KeyboardTheme.materialDark),
   ]) {
-    testWidgets('knob, slider and encoder regions $name golden', (
+    testWidgets('knob, slider and encoder sensors $name golden', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 400);
@@ -934,7 +934,7 @@ void main() {
       await pumpKeyboard(
         tester,
         controller: LayeredKeyboardController(
-          keymap: _valueRegionKeymap(),
+          keymap: _valueSensorKeymap(),
           deviceOutput: devices,
         ),
         theme: theme,
@@ -953,7 +953,7 @@ void main() {
     tester.view.physicalSize = const Size(400, 400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final controller = LayeredKeyboardController(keymap: _radialRegionKeymap());
+    final controller = LayeredKeyboardController(keymap: _radialSensorKeymap());
     await pumpKeyboard(
       tester,
       controller: controller,
@@ -961,7 +961,7 @@ void main() {
       height: surfaceSize.height,
     );
     final centre = tester.getCenter(
-      find.byKey(const ValueKey('region:radial')),
+      find.byKey(const ValueKey('sensor:radial')),
     );
     final gesture = await tester.startGesture(centre);
     await tester.pump();

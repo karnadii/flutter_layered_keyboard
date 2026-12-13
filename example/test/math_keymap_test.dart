@@ -281,7 +281,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final stick = find.byKey(
-      const ValueKey('region:${MathSensorIds.trackpoint}'),
+      const ValueKey('sensor:${MathSensorIds.trackpoint}'),
     );
     expect(stick, findsOneWidget);
     final gesture = await tester.startGesture(tester.getCenter(stick));

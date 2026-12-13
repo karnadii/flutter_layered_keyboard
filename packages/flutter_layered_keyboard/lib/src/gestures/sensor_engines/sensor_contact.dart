@@ -3,19 +3,19 @@ import 'dart:ui' show Rect;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
-/// One pointer event as a region engine sees it.
+/// One pointer event as a sensor engine sees it.
 ///
-/// The session builds it from the raw pointer event and the region's bounds
+/// The session builds it from the raw pointer event and the sensor's bounds
 /// captured at pointer-down, so an engine keeps the full contact data after
 /// the widget that started it is gone.
 @immutable
-class RegionContact {
+class SensorContact {
   /// Creates a contact for [pointer].
-  const RegionContact({
+  const SensorContact({
     required this.pointer,
     required this.localPosition,
     required this.delta,
-    required this.regionRect,
+    required this.sensorRect,
     required this.timeStamp,
     this.pressure = 0,
     this.pressureMin = 0,
@@ -26,14 +26,14 @@ class RegionContact {
   /// The pointer this contact belongs to.
   final int pointer;
 
-  /// The position, in the region's own coordinates.
+  /// The position, in the sensor's own coordinates.
   final Offset localPosition;
 
   /// The movement since this pointer's previous event.
   final Offset delta;
 
-  /// The region's bounds in global coordinates at pointer-down.
-  final Rect regionRect;
+  /// The sensor's bounds in global coordinates at pointer-down.
+  final Rect sensorRect;
 
   /// The event's monotonic time stamp.
   final Duration timeStamp;
@@ -51,15 +51,15 @@ class RegionContact {
   final double radiusMajor;
 
   /// The position in global coordinates.
-  Offset get globalPosition => regionRect.topLeft + localPosition;
+  Offset get globalPosition => sensorRect.topLeft + localPosition;
 
   /// A copy at another position, keeping the pointer and device data.
-  RegionContact at(Offset localPosition, {Offset delta = Offset.zero}) =>
-      RegionContact(
+  SensorContact at(Offset localPosition, {Offset delta = Offset.zero}) =>
+      SensorContact(
         pointer: pointer,
         localPosition: localPosition,
         delta: delta,
-        regionRect: regionRect,
+        sensorRect: sensorRect,
         timeStamp: timeStamp,
         pressure: pressure,
         pressureMin: pressureMin,
@@ -70,11 +70,11 @@ class RegionContact {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RegionContact &&
+      other is SensorContact &&
           other.pointer == pointer &&
           other.localPosition == localPosition &&
           other.delta == delta &&
-          other.regionRect == regionRect &&
+          other.sensorRect == sensorRect &&
           other.timeStamp == timeStamp &&
           other.pressure == pressure &&
           other.pressureMin == pressureMin &&
@@ -86,7 +86,7 @@ class RegionContact {
     pointer,
     localPosition,
     delta,
-    regionRect,
+    sensorRect,
     timeStamp,
     pressure,
     pressureMin,
@@ -96,6 +96,6 @@ class RegionContact {
 
   @override
   String toString() =>
-      'RegionContact(pointer: $pointer, localPosition: $localPosition, '
-      'regionRect: $regionRect)';
+      'SensorContact(pointer: $pointer, localPosition: $localPosition, '
+      'sensorRect: $sensorRect)';
 }

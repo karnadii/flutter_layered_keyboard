@@ -53,37 +53,37 @@ final class KeySlot extends LayoutNode {
 
 /// A non-key touch area of the layout, identified by [id].
 ///
-/// A region takes its share of the row or column like a key, but it has no
+/// A sensor takes its share of the row or column like a key, but it has no
 /// label and types nothing: it is a surface for touches, such as a touchpad.
 /// The keymap puts a sensor in it with `Keymap.sensors`, by [id]; a
-/// region slot without a sensor is inert.
+/// sensor slot without a sensor is inert.
 ///
-/// Region ids are their own namespace. They must be unique in a layout and
-/// must not equal any key id, and a region cannot sit inside a [ScrollNode],
-/// whose scrolling would compete with the region's drag.
+/// Sensor ids are their own namespace. They must be unique in a layout and
+/// must not equal any key id, and a sensor cannot sit inside a [ScrollNode],
+/// whose scrolling would compete with the sensor's drag.
 ///
-/// A region is not focusable: it is skipped by D-pad traversal, since a
+/// A sensor is not focusable: it is skipped by D-pad traversal, since a
 /// touchpad or joystick cannot be operated by a D-pad. It never takes focus
 /// from the text field.
 final class SensorSlot extends LayoutNode {
-  /// Creates a region slot for [id], with an optional [shape].
+  /// Creates a sensor slot for [id], with an optional [shape].
   const SensorSlot(this.id, {this.shape, this.isKeySized = false});
 
-  /// The id of the region, and of the sensor it shows.
+  /// The id of the sensor, and of the sensor it shows.
   final String id;
 
-  /// The outline of the region, or null for a plain rectangle.
+  /// The outline of the sensor, or null for a plain rectangle.
   ///
   /// The shape is geometry, so it follows the slot through every layer that
-  /// uses this layout. It decides how the region is painted and where it is
+  /// uses this layout. It decides how the sensor is painted and where it is
   /// touched.
   final KeyShape? shape;
 
-  /// Whether the region is drawn as large as a key in this slot would be.
+  /// Whether the sensor is drawn as large as a key in this slot would be.
   ///
-  /// Then the key gap stays free around it, for a region that stands among
-  /// keys. Touches in the gap still reach the region, as they reach a key.
-  /// Otherwise the region fills its slot.
+  /// Then the key gap stays free around it, for a sensor that stands among
+  /// keys. Touches in the gap still reach the sensor, as they reach a key.
+  /// Otherwise the sensor fills its slot.
   final bool isKeySized;
 
   @override

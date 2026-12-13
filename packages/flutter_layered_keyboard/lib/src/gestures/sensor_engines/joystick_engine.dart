@@ -6,21 +6,16 @@ import '../../devices/engines/hat_switch_composer.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import '../region_direction.dart';
+import '../sensor_direction.dart';
 import 'direction_output.dart';
 import 'motion_ticker.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// A stick whose shaped lean drives the gamepad, the mouse or directions.
 final class JoystickEngine extends SensorEngine {
-  /// Creates a joystick engine for [sensor].
-  JoystickEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required JoystickSensor super.sensor,
-  });
+  /// Creates a joystick engine for the sensor of [context].
+  JoystickEngine({required super.context});
 
   /// How far the stick must come back before the rim answers again.
   static const double _rimReturn = 0.9;
@@ -35,11 +30,10 @@ final class JoystickEngine extends SensorEngine {
   static const Duration _pressWindow = Duration(milliseconds: 200);
 
   late final DirectionOutput _output = DirectionOutput(
-    controller: controller,
-    runtime: runtime,
+    context: context,
     defaultRepeat: DirectionRepeat.hold,
   );
-  late final MotionTicker _ticker = MotionTicker(runtime, _moveMouse);
+  late final MotionTicker _ticker = MotionTicker(context, _moveMouse);
 
   Offset _vector = Offset.zero;
 
@@ -66,11 +60,11 @@ final class JoystickEngine extends SensorEngine {
       from is DirectionBinding && to is DirectionBinding;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _downTime = contact.timeStamp;
     _rawAtDown = _rawHeld;
-    final rect = contact.regionRect;
+    final rect = contact.sensorRect;
     _origin = _sensor.origin == StickOrigin.floating
         ? contact.localPosition
         : rect.center - rect.topLeft;
@@ -81,14 +75,14 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
-    // The first finger steers; another finger on the region does not move it.
+  void onPointerMove(SensorContact contact, SensorContact previous) {
+    // The first finger steers; another finger on the sensor does not move it.
     if (contact.pointer != _primaryPointer) return;
     _update(contact);
   }
 
-  void _update(RegionContact contact) {
-    final rect = contact.regionRect;
+  void _update(SensorContact contact) {
+    final rect = contact.sensorRect;
     final radius = math.min(rect.width, rect.height) / 2;
     if (radius <= 0) {
       _setVector(Offset.zero);
@@ -124,7 +118,7 @@ final class JoystickEngine extends SensorEngine {
       case final DirectionBinding binding:
         final directions = DPadSectors(
           directions: _sensor.directions,
-        ).resolve(_vector.dx, _vector.dy).map(RegionDirection.ofDPad).toSet();
+        ).resolve(_vector.dx, _vector.dy).map(SensorDirection.ofDPad).toSet();
         _output.update(directions, binding, feedback);
       case LeftStickMotionBinding() ||
           RightStickMotionBinding() ||
@@ -141,7 +135,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   void _send(SensorBinding binding, Offset vector) {
-    final source = controller.deviceOutput;
+    final source = context.deviceOutput;
     switch (binding) {
       case LeftStickMotionBinding():
         source?.setLeftStick(vector.dx, vector.dy);
@@ -158,15 +152,14 @@ final class JoystickEngine extends SensorEngine {
   void _moveMouse(Duration elapsed) {
     if (_vector == Offset.zero) return;
     final seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    final source = controller.deviceOutput;
+    final source = context.deviceOutput;
     switch (binding) {
       case MouseMotionBinding(:final speed):
         final delta = _vector * _pointerSpeed * speed * seconds;
         source?.moveMouse(delta.dx, delta.dy);
       case ScrollMotionBinding(:final speed):
         final detents = _vector * _scrollSpeed * speed * seconds;
-        final hasHorizontal =
-            controller.deviceOutput?.hasHorizontalWheel ?? false;
+        final hasHorizontal = context.deviceOutput?.hasHorizontalWheel ?? false;
         // HID wheel signs: up and right are positive, screen Y is down.
         source?.scrollMouse(
           vertical: -detents.dy,
@@ -182,7 +175,7 @@ final class JoystickEngine extends SensorEngine {
   /// The negative half of a unipolar axis reaches its minimum, and the resting
   /// value is what a centred stick gives.
   double _axisValue(AuxiliaryAxis axis, double value) {
-    final config = controller.deviceOutput?.auxiliaryAxis(axis);
+    final config = context.deviceOutput?.auxiliaryAxis(axis);
     if (config == null) return value;
     final rest = config.restingValue;
     final mapped = value >= 0
@@ -198,7 +191,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     final isTap =
         !hasMoved &&
@@ -209,7 +202,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerCancel(RegionContact contact, {required bool isLast}) {
+  void onPointerCancel(SensorContact contact, {required bool isLast}) {
     if (isLast) _letGo();
   }
 
@@ -268,7 +261,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(
+  SensorPressVisuals get visuals => SensorPressVisuals(
     vector: _vector,
     stickOrigin: hasContacts && _sensor.origin == StickOrigin.floating
         ? _origin

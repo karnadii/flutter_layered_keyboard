@@ -65,7 +65,7 @@ class Keymap {
 
   /// The touchpads, sticks, wheels, knobs and other controls, by id.
   ///
-  /// A sensor is shown in every region slot with its id.
+  /// A sensor is shown in every sensor slot with its id.
   final Map<String, KeyboardSensor> sensors;
 
   final List<KeyboardLayout> _layouts;
@@ -156,7 +156,7 @@ class Keymap {
   /// Throws an [ArgumentError] for two layers with one name, two layouts
   /// with one id, a layer that names a layout the keymap does not have, a
   /// key binding that has neither a slot in its layer's layout nor a sensor
-  /// that presses it, a sensor without a region slot in any layout, a sensor
+  /// that presses it, a sensor without a sensor slot in any layout, a sensor
   /// binding without a sensor or that its sensor does not support, options
   /// out of range, and an invalid layout tree. A slot without a binding is
   /// not an error: it is empty space.
@@ -243,13 +243,13 @@ class Keymap {
   }
 
   void _validateSensors() {
-    final regionIds = {for (final layout in layouts) ...layout.regionIds};
+    final sensorIds = {for (final layout in layouts) ...layout.sensorIds};
     for (final MapEntry(key: id, value: sensor) in sensors.entries) {
-      if (!regionIds.contains(id)) {
+      if (!sensorIds.contains(id)) {
         throw ArgumentError.value(
           id,
           'Keymap "$name"',
-          'Sensor "$id" has no region slot in any layout',
+          'Sensor "$id" has no sensor slot in any layout',
         );
       }
       sensor.validate();
@@ -359,7 +359,7 @@ class Keymap {
     );
   }
 
-  /// A copy with [sensor] in a [floating] region between keys of a layer.
+  /// A copy with [sensor] in a [floating] sensor between keys of a layer.
   ///
   /// It works on any keymap, a built-in one too, and on any layout. The keys
   /// are named by slot id, by their own id or by the character they type:
@@ -376,12 +376,12 @@ class Keymap {
   /// ```
   ///
   /// [layerName] is the layer to change, or null for the default one. Other
-  /// layers with the same layout get the region and the [binding] too, because
+  /// layers with the same layout get the sensor and the [binding] too, because
   /// the cut keycaps belong to the layout. A layer that binds the sensor
   /// already keeps its binding.
   ///
   /// Throws an [ArgumentError] when the layer, its layout or a key is missing,
-  /// when the layout already has a region or key with the region's id, or when
+  /// when the layout already has a sensor or key with the sensor's id, or when
   /// the keymap has another sensor with it.
   Keymap withFloatingSensor(
     FloatingSensor floating,

@@ -41,12 +41,12 @@ KeyboardLayer sensorLayer(
   Map<String, KeyBinding> bindings = const {},
 ]) => KeyboardLayer(
   name: name,
-  layoutId: 'regions',
+  layoutId: 'sensors',
   bindings: bindings,
   sensorBindings: sensorBindings,
 );
 
-/// A keymap with [layers] over [sensors] in [layout], which is `regions`.
+/// A keymap with [layers] over [sensors] in [layout], which is `sensors`.
 ///
 /// The first layer is the default one.
 Keymap layeredSensorKeymap(
@@ -54,17 +54,17 @@ Keymap layeredSensorKeymap(
   Map<String, KeyboardSensor> sensors,
   List<KeyboardLayer> layers,
 ) => Keymap(
-  name: 'regions',
+  name: 'sensors',
   defaultLayerName: layers.first.name,
-  layouts: [_renamed(layout, 'regions')],
+  layouts: [_renamed(layout, 'sensors')],
   sensors: sensors,
   layers: [for (final layer in layers) layer],
 );
 
 /// A pumped keyboard with its key events recorded.
-class RegionHarness {
+class SensorHarness {
   /// Records the events of [controller].
-  RegionHarness(this.controller) {
+  SensorHarness(this.controller) {
     controller.addKeyEventListener(keyEvents.add);
   }
 
@@ -98,8 +98,8 @@ class RegionHarness {
 /// Pumps a keyboard with one layer of [controls] and a layer without a place for
 /// them.
 ///
-/// The plain layer is there to remove a region in the middle of a touch.
-Future<RegionHarness> pumpRegionKeyboard(
+/// The plain layer is there to remove a sensor in the middle of a touch.
+Future<SensorHarness> pumpSensorKeyboard(
   WidgetTester tester, {
   required KeyboardLayout layout,
   required Map<String, Control> controls,
@@ -115,16 +115,16 @@ Future<RegionHarness> pumpRegionKeyboard(
   bool disableAnimations = false,
 }) {
   final keymap = Keymap(
-    name: 'regions',
+    name: 'sensors',
     defaultLayerName: 'default',
-    layouts: [_renamed(layout, 'regions'), _plainLayout],
+    layouts: [_renamed(layout, 'sensors'), _plainLayout],
     sensors: {
       for (final MapEntry(:key, :value) in controls.entries) key: value.sensor,
     },
     layers: [
       KeyboardLayer(
         name: 'default',
-        layoutId: 'regions',
+        layoutId: 'sensors',
         bindings: {
           ...bindings,
           for (final control in controls.values)
@@ -139,7 +139,7 @@ Future<RegionHarness> pumpRegionKeyboard(
       const KeyboardLayer(name: 'plain', layoutId: 'plain', bindings: {}),
     ],
   );
-  return pumpRegionKeymap(
+  return pumpSensorKeymap(
     tester,
     keymap,
     repeatConfig: repeatConfig,
@@ -155,7 +155,7 @@ Future<RegionHarness> pumpRegionKeyboard(
 }
 
 /// Pumps a keyboard showing [keymap].
-Future<RegionHarness> pumpRegionKeymap(
+Future<SensorHarness> pumpSensorKeymap(
   WidgetTester tester,
   Keymap keymap, {
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
@@ -178,7 +178,7 @@ Future<RegionHarness> pumpRegionKeymap(
     clock: () => tester.binding.clock.now(),
   );
   addTearDown(controller.dispose);
-  final harness = RegionHarness(controller);
+  final harness = SensorHarness(controller);
   await pumpHosted(
     tester,
     LayeredKeyboard(
@@ -200,9 +200,9 @@ const _plainLayout = KeyboardLayout(
   RowNode([LayoutChild.flex(KeySlot('plainKey'), 1)]),
 );
 
-/// The box of region [id] in a pumped keyboard.
-Finder regionBox(String id) => find.byKey(ValueKey('region:$id'));
+/// The box of sensor [id] in a pumped keyboard.
+Finder sensorBox(String id) => find.byKey(ValueKey('sensor:$id'));
 
-/// The centre of region [id].
-Offset regionCenter(WidgetTester tester, String id) =>
-    tester.getCenter(regionBox(id));
+/// The centre of sensor [id].
+Offset sensorCenter(WidgetTester tester, String id) =>
+    tester.getCenter(sensorBox(id));

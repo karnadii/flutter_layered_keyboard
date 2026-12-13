@@ -265,6 +265,28 @@ repository.
   words, icon resolver, least key-area height, obscured press
   previews) now takes it from the focused field instead of its
   builder having to copy those values by hand.
+- A host's own sensor works like a built-in one: `CustomSensor` (with
+  its `createEngine` and `buildFace`) and `CustomSensorBinding` are
+  exported from the main library, placed and bound like any sensor,
+  focused when it asks for focus, and themed and announced the same
+  way. A keymap accepts any binding on a `CustomSensor`, and
+  `CustomSensorBinding` may bind any sensor, which a built-in engine
+  treats as no binding. A custom engine reports its own events with
+  `CustomSensorEvent` (`id`, `data`, `layerName`). The third public library,
+  `package:flutter_layered_keyboard/sensor_kit.dart`, holds what a
+  sensor package builds with: `SensorEngine`, the new
+  `SensorEngineContext` facade (which never exposes the runtime), and
+  every helper a built-in engine uses.
+- `KeyboardTheme` gains `extensions` (by type) and `extension<T>()`,
+  mirroring `ThemeData.extensions`, with the new exported
+  `KeyboardThemeExtension<T>`; `copyWith`, the new `KeyboardTheme.lerp`,
+  equality and hashing include them.
+- Breaking: the remaining region names follow the sensors they became,
+  and the ones now public are in `sensor_kit.dart`: `SensorContact`
+  (with `sensorRect`), `SensorPressVisuals`, `SensorEnvironment`,
+  `SensorPalette`, `SensorOutline`, `SensorDirection`,
+  `KeyboardLayout.sensorIds` (was `regionIds`), sensor error messages,
+  and the `sensor:` widget keys (was `region:`).
 
 - Breaking: the renames of the last phase: `KeyboardKeymap` is `Keymap`,
   a `LayeredKeyboardEvent`'s key is its `binding`, `KeyBinding`'s id is
@@ -278,7 +300,7 @@ repository.
   children, `LayeredKeyboardHost` is `LayeredKeyboardOverlay`, the host
   layout is the target layout, and the boolean fields that did not read
   as questions now do. The table below lists every rename and removal
-  from all five phases.
+  from all six phases.
 
 ### Migrating from 0.5.0-dev.1
 
@@ -392,6 +414,14 @@ column.
 | 5 | `ignorePointer` | `shouldIgnorePointer` |
 | 5 | `revealCursor` | `shouldRevealCursor` |
 | 5 | `releaseWithoutMovingTypesKey` | `shouldTypeKeyOnReleaseWithoutMoving` |
+| 6 | `KeyboardLayout.regionIds` | `sensorIds` |
+| 6 | `RegionContact` (internal) | `SensorContact` in `sensor_kit.dart` (its `regionRect` is `sensorRect`) |
+| 6 | `RegionPressVisuals` (internal) | `SensorPressVisuals` in `sensor_kit.dart` |
+| 6 | `RegionEnvironment` (internal) | `SensorEnvironment` in `sensor_kit.dart` |
+| 6 | `RegionPalette` (internal) | `SensorPalette` in `sensor_kit.dart` |
+| 6 | `RegionOutline` (internal) | `SensorOutline` in `sensor_kit.dart` |
+| 6 | `RegionDirection` (internal) | `SensorDirection` in `sensor_kit.dart` |
+| 6 | `SensorEngine`, `SensorEngineContext` (internal) | The same names, public in `sensor_kit.dart` |
 
 ## 0.5.0-dev.1
 

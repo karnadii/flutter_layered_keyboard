@@ -9,8 +9,8 @@ import 'radial_menu_geometry.dart';
 /// The arc of actions shown above the keys while a radial menu is open.
 ///
 /// It lives in the app's overlay and ignores pointers: the finger keeps
-/// driving the menu through the region below. The highlighted item grows and
-/// takes the region's accent colour, the rest the popup's surface colour.
+/// driving the menu through the sensor below. The highlighted item grows and
+/// takes the sensor's accent colour, the rest the popup's surface colour.
 @internal
 class RadialMenuPopup extends StatelessWidget {
   /// Creates the arc of [items] at [geometry].
@@ -36,7 +36,7 @@ class RadialMenuPopup extends StatelessWidget {
   /// The item drawn highlighted, or -1.
   final int highlightedIndex;
 
-  /// The region colours the arc is drawn with.
+  /// The sensor colours the arc is drawn with.
   final KeyboardSensorTheme sensorTheme;
 
   /// The popup colours the arc is drawn with.

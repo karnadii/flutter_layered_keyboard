@@ -1,7 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../controller/keyboard_runtime.dart';
 import '../../controller/layered_keyboard_controller.dart';
 import '../../models/keyboard_action.dart';
 import '../../models/keyboard_sensor.dart';
@@ -11,6 +10,7 @@ import 'pointing_stick_engine.dart';
 import 'radial_menu_engine.dart';
 import 'rotary_encoder_engine.dart';
 import 'sensor_engine.dart';
+import 'sensor_engine_context.dart';
 import 'touchpad_engine.dart';
 import 'trigger_engine.dart';
 import 'value_engine.dart';
@@ -82,16 +82,21 @@ class SensorEngineSlot extends ChangeNotifier {
 /// Every sensor of the keymap has an engine, also while the shown layout has no
 /// place for it, as a sensor on a real keyboard does not go away either. A
 /// throttle therefore stays where it was left.
+/// Makes the context of one sensor's engine.
+typedef _CreateEngineContext =
+    SensorEngineContext Function(String sensorId, KeyboardSensor sensor);
+
 @internal
 class SensorEngineHost {
-  /// Creates the host of a controller with the engines of its keymap.
-  SensorEngineHost(this._controller, this._runtime) {
+  /// Creates the host of a controller with the engines of its keymap,
+  /// making each engine's context with the given factory.
+  SensorEngineHost(this._controller, this._createContext) {
     _controller.addListener(sync);
     sync();
   }
 
   final LayeredKeyboardController _controller;
-  final KeyboardRuntime _runtime;
+  final _CreateEngineContext _createContext;
   final Map<String, SensorEngineSlot> _slots = {};
   bool _isSyncing = false;
   bool _needsSync = false;
@@ -174,7 +179,7 @@ class SensorEngineHost {
       _controller.currentLayer.layoutId,
     );
     if (layout == null) return;
-    for (final id in layout.regionIds) {
+    for (final id in layout.sensorIds) {
       final engine = _slots[id]?.engine;
       if (engine != null) yield engine;
     }
@@ -222,62 +227,21 @@ class SensorEngineHost {
     }
   }
 
-  SensorEngine _create(String id, KeyboardSensor sensor) => switch (sensor) {
-    TouchpadSensor() => TouchpadEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-    JoystickSensor() => JoystickEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-    PointingStickSensor() => PointingStickEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-    DPadSensor() => DPadEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-    RadialMenuSensor() => RadialMenuEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-    TriggerSensor() => TriggerEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-    WheelSensor() => WheelEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-    RotaryEncoderSensor() => RotaryEncoderEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-    ValueSensor() => ValueEngine(
-      sensorId: id,
-      controller: _controller,
-      runtime: _runtime,
-      sensor: sensor,
-    ),
-  };
+  SensorEngine _create(String id, KeyboardSensor sensor) {
+    final context = _createContext(id, sensor);
+    return switch (sensor) {
+      TouchpadSensor() => TouchpadEngine(context: context),
+      JoystickSensor() => JoystickEngine(context: context),
+      PointingStickSensor() => PointingStickEngine(context: context),
+      DPadSensor() => DPadEngine(context: context),
+      RadialMenuSensor() => RadialMenuEngine(context: context),
+      TriggerSensor() => TriggerEngine(context: context),
+      WheelSensor() => WheelEngine(context: context),
+      RotaryEncoderSensor() => RotaryEncoderEngine(context: context),
+      CustomSensor(:final createEngine) => createEngine(context),
+      ValueSensor() => ValueEngine(context: context),
+    };
+  }
 
   /// Stops every engine and drops the slots.
   void dispose() {

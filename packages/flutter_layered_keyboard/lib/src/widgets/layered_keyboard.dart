@@ -15,7 +15,7 @@ import '../gestures/key_press_owner.dart';
 import '../icons/keyboard_icons.dart';
 import '../input/layered_keyboard_input_scope.dart';
 import '../input/text_target.dart';
-import '../gestures/region_press_owner.dart';
+import '../gestures/sensor_press_owner.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
 import '../models/keymap.dart';
@@ -295,11 +295,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   /// The keyboard-level owner of pointer bindings, shared by every key below.
   final KeyPressOwner _keyPressOwner = KeyPressOwner();
 
-  /// The keyboard-level owner of region pointer bindings.
+  /// The keyboard-level owner of sensor pointer bindings.
   ///
-  /// It is separate from [_keyPressOwner], so a pointer bound to a region can
+  /// It is separate from [_keyPressOwner], so a pointer bound to a sensor can
   /// never type a key.
-  final RegionPressOwner _regionPressOwner = RegionPressOwner();
+  final SensorPressOwner _sensorPressOwner = SensorPressOwner();
 
   /// Where each pointer down in the scrolling key area is, by pointer.
   ///
@@ -417,7 +417,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         dimController: oldWidget.controller,
       );
       _keyPressOwner.releaseForController(oldWidget.controller);
-      _regionPressOwner.releaseForController(oldWidget.controller);
+      _sensorPressOwner.releaseForController(oldWidget.controller);
 
       widget.controller.addListener(_onControllerChanged);
       widget.controller.addKeyEventListener(_handleKeyEvent);
@@ -449,7 +449,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _focusNode.dispose();
     _panelFocusNode.dispose();
     _keyPressOwner.dispose();
-    _regionPressOwner.dispose();
+    _sensorPressOwner.dispose();
     _gridPointerPositions.clear();
     _suggestionChanges?.cancel();
     _suggestionSession?.dispose();
@@ -952,17 +952,17 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                             child: Listener(
                               onPointerMove: (event) {
                                 _keyPressOwner.handlePointerMove(event);
-                                _regionPressOwner.handlePointerMove(event);
+                                _sensorPressOwner.handlePointerMove(event);
                               },
                               onPointerUp: (event) {
                                 _gridPointerPositions.remove(event.pointer);
                                 _keyPressOwner.handlePointerUp(event);
-                                _regionPressOwner.handlePointerUp(event);
+                                _sensorPressOwner.handlePointerUp(event);
                               },
                               onPointerCancel: (event) {
                                 _gridPointerPositions.remove(event.pointer);
                                 _keyPressOwner.handlePointerCancel(event);
-                                _regionPressOwner.handlePointerCancel(event);
+                                _sensorPressOwner.handlePointerCancel(event);
                               },
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
@@ -1078,7 +1078,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                             behavior.enableKeyPressAnimation,
                         longPressDuration: behavior.longPressDuration,
                         keyPressOwner: _keyPressOwner,
-                        regionPressOwner: _regionPressOwner,
+                        sensorPressOwner: _sensorPressOwner,
                         textInputAction:
                             widget.textInputAction ??
                             inputScope?.textInputAction,
@@ -1220,7 +1220,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 size: split.scrolling.size,
                 geometry: split.scrolling.geometry,
                 sensors: widget.controller.keymap.sensors,
-                regionGeometry: split.scrolling.regions,
+                sensorGeometry: split.scrolling.sensors,
                 strips: split.scrolling.strips,
                 stripControllerFor: _stripController,
                 bindings: bindings,
@@ -1245,7 +1245,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   size: split.pinned.size,
                   geometry: split.pinned.geometry,
                   sensors: widget.controller.keymap.sensors,
-                  regionGeometry: split.pinned.regions,
+                  sensorGeometry: split.pinned.sensors,
                   strips: split.pinned.strips,
                   stripControllerFor: _stripController,
                   bindings: bindings,

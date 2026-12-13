@@ -3,16 +3,16 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/radial_menu_geometry.dart';
-import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
+import 'package:flutter_layered_keyboard/src/widgets/sensor_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'radial';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
@@ -24,17 +24,17 @@ const _items = [
 
 final _menuKey = LayeredKeyboardWidgetKeys.radialMenu;
 
-Future<RegionHarness> _pump(
+Future<SensorHarness> _pump(
   WidgetTester tester, {
-  Control region = const Control(RadialMenuSensor(), RadialMenuBinding(_items)),
+  Control sensor = const Control(RadialMenuSensor(), RadialMenuBinding(_items)),
   KeyboardFeedback feedback = KeyboardFeedback.none,
   KeyboardLayout layout = _layout,
   double textScale = 1,
   bool disableAnimations = false,
-}) => pumpRegionKeyboard(
+}) => pumpSensorKeyboard(
   tester,
   layout: layout,
-  controls: {_pad: region},
+  controls: {_pad: sensor},
   feedback: feedback,
   textScale: textScale,
   disableAnimations: disableAnimations,
@@ -44,12 +44,12 @@ Finder _item(int index) =>
     find.byKey(LayeredKeyboardWidgetKeys.radialMenuItem(index));
 
 void main() {
-  group('radial menu region', () {
+  group('radial menu sensor', () {
     testWidgets('a flick opens the arc and the lift sends the item', (
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await tester.startGesture(centre);
       await tester.pump();
@@ -73,7 +73,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await tester.startGesture(centre);
       await tester.pump(const Duration(milliseconds: 310));
@@ -88,7 +88,7 @@ void main() {
 
     testWidgets('a hold then a slide picks the item', (tester) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await tester.startGesture(centre);
       await tester.pump(const Duration(milliseconds: 310));
@@ -107,7 +107,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       var gesture = await tester.startGesture(centre);
       await tester.pump(const Duration(milliseconds: 310));
@@ -131,7 +131,7 @@ void main() {
     testWidgets('a layer action switches layers', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           RadialMenuSensor(),
           RadialMenuBinding([
             RadialMenuItem(
@@ -142,7 +142,7 @@ void main() {
           ]),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await tester.startGesture(centre);
       await tester.pump();
@@ -157,7 +157,7 @@ void main() {
     testWidgets('a custom action reaches the host', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           RadialMenuSensor(),
           RadialMenuBinding([
             RadialMenuItem(
@@ -168,7 +168,7 @@ void main() {
           ]),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await tester.startGesture(centre);
       await tester.pump();
@@ -182,11 +182,11 @@ void main() {
       ]);
     });
 
-    testWidgets('the dim is released when the region is removed mid-gesture', (
+    testWidgets('the dim is released when the sensor is removed mid-gesture', (
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await tester.startGesture(centre);
       await tester.pump();
@@ -196,7 +196,7 @@ void main() {
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
-      expect(regionBox(_pad), findsNothing);
+      expect(sensorBox(_pad), findsNothing);
       expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
       expect(find.byKey(_menuKey), findsNothing);
 
@@ -229,7 +229,7 @@ void main() {
         ),
       );
 
-      final gesture = await tester.startGesture(regionCenter(tester, _pad));
+      final gesture = await tester.startGesture(sensorCenter(tester, _pad));
       await tester.pump();
       await gesture.moveBy(const Offset(0, -50));
       await tester.pump();
@@ -262,7 +262,7 @@ void main() {
       final harness = await _pump(tester);
       final handle = tester.ensureSemantics();
       final semantics = find.descendant(
-        of: regionBox(_pad),
+        of: sensorBox(_pad),
         matching: find.byType(Semantics),
       );
       final node = tester.getSemantics(semantics);
@@ -295,7 +295,7 @@ void main() {
 
     testWidgets('item labels follow text scaling', (tester) async {
       await _pump(tester, textScale: 2);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final gesture = await tester.startGesture(centre);
       await tester.pump(const Duration(milliseconds: 310));
 
@@ -310,7 +310,7 @@ void main() {
 
     testWidgets('reduced motion drops the open animation', (tester) async {
       await _pump(tester, disableAnimations: true);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final gesture = await tester.startGesture(centre);
       await tester.pump();
       await gesture.moveBy(const Offset(0, -50));
@@ -334,7 +334,7 @@ void main() {
     testWidgets('records the open and highlight feedback', (tester) async {
       final feedback = RecordingFeedback();
       await _pump(tester, feedback: feedback);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await tester.startGesture(centre);
       await tester.pump();
@@ -484,7 +484,7 @@ void main() {
     testWidgets('shows the icon and label of the sensor', (tester) async {
       await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           RadialMenuSensor(icon: KeyboardIcons.search, label: 'Edit'),
           RadialMenuBinding(_items),
         ),
@@ -497,7 +497,7 @@ void main() {
     testWidgets('a binding shows its own label instead', (tester) async {
       await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           RadialMenuSensor(icon: KeyboardIcons.search),
           RadialMenuBinding(_items, label: 'Fn'),
         ),
@@ -536,7 +536,7 @@ void main() {
         final harness = await pumpKeymap(tester, keymap);
         expect(button(tester).style, style);
 
-        final gesture = await tester.startGesture(regionCenter(tester, _pad));
+        final gesture = await tester.startGesture(sensorCenter(tester, _pad));
         await gesture.moveBy(const Offset(0, -50));
         await tester.pump();
         expect(find.byKey(_menuKey), findsOneWidget);

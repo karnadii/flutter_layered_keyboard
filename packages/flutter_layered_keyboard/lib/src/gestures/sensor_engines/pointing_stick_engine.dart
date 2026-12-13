@@ -11,10 +11,10 @@ import '../../devices/engines/hat_switch_composer.dart';
 import '../../devices/engines/pointing_stick_transfer.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import '../region_direction.dart';
+import '../sensor_direction.dart';
 import 'direction_output.dart';
 import 'motion_ticker.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// A small stick that moves the pointer, scrolls or runs directions while held.
@@ -27,13 +27,8 @@ import 'sensor_engine.dart';
 /// It releases everything it holds on lift, cancel, a forced end, disposal and
 /// an app pause.
 final class PointingStickEngine extends SensorEngine {
-  /// Creates a pointing stick engine for [sensor].
-  PointingStickEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required PointingStickSensor super.sensor,
-  });
+  /// Creates a pointing stick engine for the sensor of [context].
+  PointingStickEngine({required super.context});
 
   /// The longest touch that still presses the stick.
   static const Duration _pressWindow = Duration(milliseconds: 200);
@@ -51,15 +46,14 @@ final class PointingStickEngine extends SensorEngine {
 
   // Directions.
   late final DirectionOutput _output = DirectionOutput(
-    controller: controller,
-    runtime: runtime,
+    context: context,
     defaultRepeat: DirectionRepeat.pulsed,
     pulseInterval: _pulseInterval,
   );
   bool _isDimmed = false;
 
   // Pointer and wheel.
-  late final MotionTicker _ticker = MotionTicker(runtime, _move);
+  late final MotionTicker _ticker = MotionTicker(context, _move);
   bool _hasLeftRest = false;
   int _middlePresses = 0;
   bool _isMiddleHeld = false;
@@ -88,7 +82,7 @@ final class PointingStickEngine extends SensorEngine {
       _isMoving && _sensor.middleButton == MiddleButtonScrolling.onDevice;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _downPosition = contact.globalPosition;
     _pointerPosition = contact.globalPosition;
@@ -101,7 +95,7 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
     final down = _downPosition;
     if (down == null) return;
@@ -126,7 +120,7 @@ final class PointingStickEngine extends SensorEngine {
           ? const {}
           : DPadSectors(
               directions: _sensor.directions,
-            ).resolve(offset.dx, offset.dy).map(RegionDirection.ofDPad).toSet(),
+            ).resolve(offset.dx, offset.dy).map(SensorDirection.ofDPad).toSet(),
       binding,
       feedback,
       timeStamp: contact.timeStamp,
@@ -134,7 +128,7 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     _lastTimeStamp = contact.timeStamp;
     // A flick can be over before any move is reported, so the lift is the only
@@ -179,7 +173,7 @@ final class PointingStickEngine extends SensorEngine {
   void _syncDim() {
     if (_isDimmed || !isSequenceActive || binding is! DirectionBinding) return;
     _isDimmed = true;
-    runtime.incrementDimmedPopupCount();
+    internals.incrementDimmedPopupCount();
   }
 
   double get _distance {
@@ -236,7 +230,7 @@ final class PointingStickEngine extends SensorEngine {
     final magnitude = processed.distance;
     if (magnitude <= _sensor.curve.deadZone) return;
     final velocity = processed / magnitude * _sensor.curve.speedFor(magnitude);
-    final output = controller.deviceOutput;
+    final output = context.deviceOutput;
     switch (binding) {
       case ScrollMotionBinding(:final speed):
         if (_isMiddleHeld) _hasScrolled = true;
@@ -272,7 +266,7 @@ final class PointingStickEngine extends SensorEngine {
   @internal
   bool pressMiddle() {
     if (isDisposed || !handlesMiddleButton) return false;
-    if ((controller.deviceOutput?.mouseButtonCount ?? 0) == 0) return false;
+    if ((context.deviceOutput?.mouseButtonCount ?? 0) == 0) return false;
     _middlePresses++;
     if (_middlePresses == 1) {
       _isMiddleHeld = true;
@@ -295,7 +289,7 @@ final class PointingStickEngine extends SensorEngine {
       _hasScrolled = false;
       return;
     }
-    final output = controller.deviceOutput;
+    final output = context.deviceOutput;
     if (output == null) return;
     output.pressMouseButton(MouseButton.middle);
     _isMiddleClickDown = true;
@@ -305,7 +299,7 @@ final class PointingStickEngine extends SensorEngine {
   void _scheduleMiddleRelease() {
     _middleReleaseTimer?.cancel();
     _middleReleaseTimer = Timer(
-      controller.minimumTapDuration,
+      internals.minimumTapDuration,
       _releaseMiddleClick,
     );
   }
@@ -315,7 +309,7 @@ final class PointingStickEngine extends SensorEngine {
     _middleReleaseTimer = null;
     if (!_isMiddleClickDown) return;
     _isMiddleClickDown = false;
-    controller.deviceOutput?.releaseMouseButton(MouseButton.middle);
+    context.deviceOutput?.releaseMouseButton(MouseButton.middle);
   }
 
   void _releaseMouse() {
@@ -330,15 +324,15 @@ final class PointingStickEngine extends SensorEngine {
   void _releaseDim() {
     if (!_isDimmed) return;
     _isDimmed = false;
-    // A region can be removed while the tree is locked, so the count is
+    // A sensor can be removed while the tree is locked, so the count is
     // released after the frame, as an alternates popup does.
     SchedulerBinding.instance.addPostFrameCallback(
-      (_) => runtime.decrementDimmedPopupCount(),
+      (_) => internals.decrementDimmedPopupCount(),
     );
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(
+  SensorPressVisuals get visuals => SensorPressVisuals(
     direction: _output.directions.length == 1
         ? _output.directions.single
         : null,

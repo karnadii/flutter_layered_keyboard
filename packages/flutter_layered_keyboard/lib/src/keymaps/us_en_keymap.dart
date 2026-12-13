@@ -137,7 +137,7 @@ abstract final class UsEnKeymap {
     );
   }
 
-  /// The region id of the stick [build] installs.
+  /// The sensor id of the stick [build] installs.
   static const String pointingStickId = 'pointingStick';
 
   /// The stick size [build] uses for a floating stick when none is given.

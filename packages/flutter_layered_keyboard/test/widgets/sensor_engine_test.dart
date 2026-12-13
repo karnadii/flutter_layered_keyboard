@@ -7,19 +7,19 @@ import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'pad';
 
 const _padLayout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 const _touchpad = Control(TouchpadSensor(), TouchpadBinding());
 
-/// The region is in the scrolling key area of this layout.
-const _regionInScrolling = KeyboardLayout(
+/// The sensor is in the scrolling key area of this layout.
+const _sensorInScrolling = KeyboardLayout(
   'scrolling',
   ColumnNode([
     LayoutChild.flex(SensorSlot(_pad), 1),
@@ -27,8 +27,8 @@ const _regionInScrolling = KeyboardLayout(
   ]),
 );
 
-/// The same region id, but in the pinned rows.
-const _regionInPinned = KeyboardLayout(
+/// The same sensor id, but in the pinned rows.
+const _sensorInPinned = KeyboardLayout(
   'pinned',
   ColumnNode([LayoutChild.flex(RowNode([]), 1)]),
   pinnedRoot: RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
@@ -50,12 +50,12 @@ Keymap _keymap({
 
 /// A pumped keyboard with a mouse and its device events.
 class _Harness {
-  _Harness(this.region, this.devices);
+  _Harness(this.sensor, this.devices);
 
-  final RegionHarness region;
+  final SensorHarness sensor;
   final FakeDeviceOutput devices;
 
-  LayeredKeyboardController get controller => region.controller;
+  LayeredKeyboardController get controller => sensor.controller;
 
   List<({double dx, double dy})> get motions => devices.mouseMoves;
 
@@ -67,17 +67,17 @@ Future<_Harness> _pump(
   WidgetTester tester, {
   Keymap? keymap,
   KeyboardLayout? layout,
-  Map<String, Control> regions = const {_pad: _touchpad},
+  Map<String, Control> sensors = const {_pad: _touchpad},
   double? height,
 }) async {
   final devices = FakeDeviceOutput(mouseButtons: 3);
   addTearDown(devices.dispose);
   final harness = keymap != null
-      ? await pumpRegionKeymap(tester, keymap, deviceOutput: devices)
-      : await pumpRegionKeyboard(
+      ? await pumpSensorKeymap(tester, keymap, deviceOutput: devices)
+      : await pumpSensorKeyboard(
           tester,
           layout: layout ?? _padLayout,
-          controls: regions,
+          controls: sensors,
           deviceOutput: devices,
           height: height,
         );
@@ -85,7 +85,7 @@ Future<_Harness> _pump(
 }
 
 void main() {
-  group('region engine lifecycle', () {
+  group('sensor engine lifecycle', () {
     testWidgets('every sensor has an engine on every layer', (tester) async {
       final harness = await _pump(tester);
       final engine = KeyboardRuntime.of(
@@ -120,7 +120,7 @@ void main() {
         keymap: const Keymap(
           name: 'remount',
           defaultLayerName: 'default',
-          layouts: [_regionInScrolling, _regionInPinned],
+          layouts: [_sensorInScrolling, _sensorInPinned],
           layers: [
             KeyboardLayer(
               name: 'default',
@@ -133,7 +133,7 @@ void main() {
           sensors: {_pad: JoystickSensor()},
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
@@ -146,7 +146,7 @@ void main() {
       await tester.pump();
       expect(engine!.visuals.vector.dx, greaterThan(0));
 
-      // The region moves from the scrolling body to the pinned rows, so its
+      // The sensor moves from the scrolling body to the pinned rows, so its
       // widget is disposed and a new one is mounted while the finger stays.
       // The layer above keeps what the layer below binds.
       harness.controller.toggleLayer('moved');
@@ -171,7 +171,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final first = await tester.startGesture(
         centre - const Offset(20, 0),
         pointer: 1,
@@ -205,7 +205,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final first = await tester.startGesture(
         centre - const Offset(20, 0),
         pointer: 1,
@@ -232,7 +232,7 @@ void main() {
 
     testWidgets('contacts carry pressure, radius and time', (tester) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final centre = rect.center;
       const pointer = 7;
 
@@ -255,7 +255,7 @@ void main() {
       ).sensorEngines.engineFor(_pad)!;
       var contact = engine.contacts[pointer]!;
       expect(contact.localPosition, centre - rect.topLeft);
-      expect(contact.regionRect, rect);
+      expect(contact.sensorRect, rect);
       expect(contact.pressure, 0.5);
       expect(contact.pressureMin, 0.1);
       expect(contact.pressureMax, 0.9);
@@ -298,7 +298,7 @@ void main() {
     });
   });
 
-  group('region layers', () {
+  group('sensor layers', () {
     testWidgets('an unbound sensor falls through to a lower layer', (
       tester,
     ) async {
@@ -306,7 +306,7 @@ void main() {
       harness.controller.toggleLayer('overlay');
       await tester.pump();
 
-      await tester.tapAt(regionCenter(tester, _pad));
+      await tester.tapAt(sensorCenter(tester, _pad));
       await tester.pump();
 
       expect(harness.buttons, [(button: MouseButton.left, isPressed: true)]);
@@ -328,7 +328,7 @@ void main() {
       await tester.pump();
 
       final gesture = await tester.startGesture(
-        regionCenter(tester, _pad),
+        sensorCenter(tester, _pad),
         pointer: 1,
       );
       await tester.pump(const Duration(milliseconds: 40));
@@ -375,7 +375,7 @@ void main() {
         label: 'fn',
       );
       final gesture = await tester.startGesture(
-        regionCenter(tester, _pad),
+        sensorCenter(tester, _pad),
         pointer: 1,
       );
       await tester.pump(const Duration(milliseconds: 40));
@@ -404,7 +404,7 @@ void main() {
     ) async {
       final harness = await _pump(tester);
       final gesture = await tester.startGesture(
-        regionCenter(tester, _pad),
+        sensorCenter(tester, _pad),
         pointer: 1,
       );
       await tester.pump(const Duration(milliseconds: 40));
@@ -416,7 +416,7 @@ void main() {
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
-      expect(regionBox(_pad), findsNothing);
+      expect(sensorBox(_pad), findsNothing);
       expect(
         KeyboardRuntime.of(harness.controller).sensorEngines.engineFor(_pad),
         same(engine),
@@ -445,7 +445,7 @@ void main() {
         ),
       );
       Future<void> push() async {
-        final gesture = await tester.startGesture(regionCenter(tester, _pad));
+        final gesture = await tester.startGesture(sensorCenter(tester, _pad));
         await gesture.moveBy(const Offset(100, 0));
         await tester.pump();
         await gesture.up();
@@ -455,13 +455,13 @@ void main() {
       harness.controller.toggleLayer('overlay');
       await tester.pump();
       await push();
-      expect(harness.region.keyEvents, isEmpty);
+      expect(harness.sensor.keyEvents, isEmpty);
       expect(harness.devices.eventCount, 0);
 
       harness.controller.toggleLayer('overlay');
       await tester.pump();
       await push();
-      expect(harness.region.keyEvents, isNotEmpty);
+      expect(harness.sensor.keyEvents, isNotEmpty);
     });
   });
 
@@ -470,7 +470,7 @@ void main() {
   ) async {
     final harness = await _pump(tester);
     final gesture = await tester.startGesture(
-      regionCenter(tester, _pad),
+      sensorCenter(tester, _pad),
       pointer: 1,
     );
     await tester.pump();

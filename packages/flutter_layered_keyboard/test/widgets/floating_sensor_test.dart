@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'keyboard_harness.dart';
 
 final _stick = find.byKey(
-  const ValueKey('region:${UsEnKeymap.pointingStickId}'),
+  const ValueKey('sensor:${UsEnKeymap.pointingStickId}'),
 );
 
 List<String> _typed(KeyboardHarness harness) => [

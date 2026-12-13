@@ -678,7 +678,7 @@ final keymap = Keymap(
 
 Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
 `RowSpan(binding, units)` gives a key another width and `RowGap(flex: units)`
-leaves empty space. `RowSensor(id)` puts a [region](#region-slots) in a key's
+leaves empty space. `RowSensor(id)` puts a [sensor](#sensor-slots) in a key's
 place, as large as the keys around it. `KeyboardLayer` and `Keymap` have `copyWith` and
 `mapBindings` to derive one keymap from another.
 
@@ -995,7 +995,7 @@ then left to right, not list order. A child must lie inside the canvas, since
 the canvas does not clip; `KeyboardLayout.validate` rejects one that does not,
 along with non-finite sizes and a canvas without a positive size.
 
-### Region slots
+### Sensor slots
 
 A `SensorSlot` is a non-key touch area placed by the layout, such as a
 touchpad on a remote control. It takes a cell like a key and may carry a
@@ -1027,18 +1027,18 @@ final remote = Keymap(
 );
 ```
 
-A pointer that lands on a region belongs to it: it never types a key, even
-when it slides over one, and a second finger on the same region joins the
-same sequence. A region slot without a sensor is inert. Regions are
+A pointer that lands on a sensor belongs to it: it never types a key, even
+when it slides over one, and a second finger on the same sensor joins the
+same sequence. A sensor slot without a sensor is inert. Sensors are
 pointer-only: they take no focus, are skipped by D-pad traversal and never
-take focus from the text field. Region ids must be unique, must not equal a
-key id, and a region cannot sit inside a scroll strip, whose scrolling would
+take focus from the text field. Sensor ids must be unique, must not equal a
+key id, and a sensor cannot sit inside a scroll strip, whose scrolling would
 compete with its drag; `KeyboardLayout.validate` rejects it.
 
 The sensors, what they can do and the devices they drive are described in
 [Emulated devices and sensors](#emulated-devices-and-sensors).
 
-Set `isKeySized` on a slot among keys: the region is then drawn with the keys'
+Set `isKeySized` on a slot among keys: the sensor is then drawn with the keys'
 gap and corners around it, and touches in the gap still reach it. In
 `KeyboardLayer.rows`, `RowSensor` does this:
 
@@ -1052,7 +1052,7 @@ KeyboardLayer.rows(
 )
 ```
 
-### Regions between keys
+### Sensors between keys
 
 A `FloatingSensor` sits on the corner or edge its keys share. The keys keep
 their places and their touch areas around it; only the keycaps lose a bite:
@@ -1082,7 +1082,7 @@ It binds the sensor on every layer that shows the same layout.
 A key is named by its slot id, its own id or the character it types. In a
 layout of your own you can also pass it in `KeyboardLayout.floatingSensors`,
 which knows slot ids only, or to `KeyboardLayer.rows`, and give its id a sensor
-like a region slot's. `size` is its diameter as a fraction of the smallest of
+like a sensor slot's. `size` is its diameter as a fraction of the smallest of
 those keys. A hint whose corner is cut moves to the other top corner, or to the
 middle when both are cut.
 
@@ -1483,8 +1483,11 @@ colors. Beyond colors, a theme carries the shapes (border radius per
 key role, spacing, key height and padding), the keycap shadow
 (`keyShadowStyle`, `keyElevation`, `keyShadowColor`), the fonts (key
 and hint text styles), and sub-themes for popups (colors, radius,
-blur, gap, and item size/padding/margin), focus, regions and
-suggestions. Motion is themed too: `KeyboardMotionTheme` holds the
+blur, gap, and item size/padding/margin), focus, sensors and
+suggestions. Hosts add their own tokens with `KeyboardThemeExtension`
+and `KeyboardTheme.extensions` (see
+[Extending the keyboard](#extending-the-keyboard)). Motion is themed
+too: `KeyboardMotionTheme` holds the
 durations for key press and release, the slide-down label, panel
 open/close, the key-area resize, popup entrances, bar color changes
 and the suggestion swap, each falling back to its built-in value
@@ -1626,7 +1629,7 @@ KeyBinding(
 
 A sensor is a control that is not a key: a touchpad, a stick, a wheel, a knob.
 As with the encoders of a ZMK keyboard, installing one and giving it a job are
-two things. `Keymap.sensors` lists the hardware by region id, and each
+two things. `Keymap.sensors` lists the hardware by sensor id, and each
 layer says in `sensorBindings` what it does there:
 
 ```dart
@@ -1980,8 +1983,8 @@ actions need no host code. Lifting in the centre cancels. The keys dim while it
 is open, it respects reduced motion and text scaling, and each item is a
 screen-reader custom action.
 
-The button can sit among the letters, as a [region between
-keys](#regions-between-keys) or in a key's place with `RowSensor`, where it is as
+The button can sit among the letters, as a [sensor between
+keys](#sensors-between-keys) or in a key's place with `RowSensor`, where it is as
 large as the keys beside it. Give it an `icon` or a `label` to show what it
 opens; without one it has three dots. A layer's binding can show another one:
 
@@ -2012,12 +2015,12 @@ wheel turns with the finger and rests in a detent, and a touchpad lights up
 around every finger. They settle with a short animation after the lift, or at
 once when the system asks for reduced motion.
 
-`KeyboardTheme.region` styles them. Without it, the colours come from the key
+`KeyboardTheme.sensor` styles them. Without it, the colours come from the key
 theme, with the primary key's colour as the accent:
 
 ```dart
 KeyboardTheme.materialDark.copyWith(
-  region: const KeyboardSensorTheme(
+  sensor: const KeyboardSensorTheme(
     accentColor: Color(0xFFFF7043),
     controlColor: Color(0xFF5F6368),
   ),
@@ -2035,6 +2038,106 @@ slider without steps gives `limit` at the end of its travel. A touchpad
 gesture that is recognised, and a drag that locks, give `gesture`. Where a
 sensor made the moment, the event names it in `sensorId` and `sensor`; a key
 leaves both null. While a field hides its text, `isObscured` is true.
+
+## Extending the keyboard
+
+A sensor, a panel, a key behaviour or a theme token of your own is
+written in your own code against the package's public libraries — no
+fork, and nothing private. Each sealed family has one documented
+`Custom…` escape hatch, the way `KeyShape` has `CustomKeyShape`.
+
+### Your own sensors
+
+A host-made sensor works exactly like a built-in one: it is placed with
+`SensorSlot`, `RowSensor` or `FloatingSensor`, layers bind it in
+`sensorBindings`, its presses go through `SensorKeyPress` and the
+controller, and it is themed, focused and announced the same way. It is
+a `CustomSensor` from the main library, built on the third public
+library, `sensor_kit.dart`:
+
+```dart
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/sensor_kit.dart';
+
+final class VolumePadEngine extends SensorEngine {
+  VolumePadEngine({required super.context});
+
+  @override
+  void onPointerMove(SensorContact contact, SensorContact previous) {
+    // Read the binding at each step: it follows the layers.
+    if (context.currentBinding
+        case StepBinding(:final increase, :final decrease)) {
+      if (contact.delta.dy < 0) context.tapAction(increase);
+      if (contact.delta.dy > 0) context.tapAction(decrease);
+    }
+  }
+
+  @override
+  SensorPressVisuals get visuals => const SensorPressVisuals();
+}
+
+const volumePad = CustomSensor(
+  createEngine: (context) => VolumePadEngine(context: context),
+  buildFace: (context, details) => const SizedBox.shrink(),
+  semanticLabel: 'Volume pad',
+);
+```
+
+`createEngine` receives a `SensorEngineContext`: the binding now
+(`currentBinding`), the sensor and its id, `pressKey`/`releaseKey` by
+key id through the sensor's switch, `tapAction`, `emit` for
+`SensorEvent`s, `feedback`, the value the sensor stands at
+(`storedValue`/`storeValue`), the `deviceOutput` and `output`, the
+`clock`, and `announce` for screen readers. It never exposes the
+keyboard's runtime. `buildFace` builds the face from
+`SensorFaceDetails` — the engine, the resolved `KeyboardSensorTheme`,
+the slot's shape and size, and whether the sensor is focused, pressed
+and disabled — drawing with `SensorPalette` and `SensorOutline` from
+the same library, plus the pure engines in `devices/engines/` that the
+built-in sensors use (`StickResponse`, `PointingStickCurve`,
+`ScrollCoasting`, and the rest). An engine overrides
+`SensorEngine.canSwitch` to say whether a held touch may follow a layer
+change, just like a built-in.
+
+Layers bind a custom sensor with any binding at all: a keymap accepts
+every binding on a `CustomSensor`, and the engine decides what it
+understands. `CustomSensorBinding(id: …, data: …)` is the binding
+for what only the engine knows; it may bind any sensor, and a built-in
+engine treats it as no binding. A custom sensor takes D-pad focus when
+its `enableFocus` is set (the default), and `SensorFaceDetails.isFocused`
+says so to its face; built-in sensors never take focus.
+
+An engine reports what the built-in events don't describe with
+`CustomSensorEvent(sensorId, id: …, data: …)`, which reaches
+`addSensorEventListener` like any sensor event. Give `data` a value
+equality (a record works) so equal events compare equal.
+
+The example app's XY pad (`example/lib/extensions/xy_pad.dart`, its page
+in `example/lib/xy_pad_example.dart`) is the worked example: a
+`CustomSensorBinding('xy')` makes it report its point as
+`CustomSensorEvent`s, a
+`DirectionBinding` on the FN layer turns it into arrow keys through a
+`DirectionOutput`, and its colour comes from a theme extension.
+
+### Your own theme tokens
+
+`KeyboardThemeExtension<T>` carries a host's own tokens the way
+`ThemeData` extensions do: register them by type in
+`KeyboardTheme.extensions` and read them back with
+`theme.extension<MyTokens>()`. `copyWith`, `lerp` (also new on
+`KeyboardTheme`), equality and hashing include them, and a custom
+sensor's face reads its own tokens that way.
+
+### Panels, devices and the rest
+
+Panels are registered `KeyboardPanel`s, built with the second public
+library, `panel_kit.dart` (see [Panels](#panels) and the
+`flutter_layered_keyboard_panels` package). A device sink of your own
+implements `DeviceOutput` from the main library; custom key content is
+a `labelBuilder`; touch responses are answered through a
+`KeyboardFeedback` of your own. All of it uses only the three public
+libraries — `flutter_layered_keyboard.dart`, `panel_kit.dart` and
+`sensor_kit.dart` — never a `src/` import.
 
 ## Haptics and sound
 

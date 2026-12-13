@@ -65,8 +65,8 @@ and look at the new images before committing them.
   can replace wholesale — a catalog, a settings screen, a history, a
   device model — goes in a companion package instead.
 - Companion packages use only the core's public libraries
-  (`flutter_layered_keyboard.dart` and `panel_kit.dart`), never `src/`
-  imports or `@internal` members.
+  (`flutter_layered_keyboard.dart`, `panel_kit.dart` and
+  `sensor_kit.dart`), never `src/` imports or `@internal` members.
 - The host wires the rest: text state, suggestions, fonts,
   persistence, services and OS integration. The core has no plugins,
   large data or account-backed features.
@@ -86,6 +86,10 @@ and look at the new images before committing them.
   public library. Anything it does not export is private to the package.
   `packages/flutter_layered_keyboard/lib/panel_kit.dart` is the second public
   library, for panel packages: the bar, key motion and `StoredListSync`.
+  `packages/flutter_layered_keyboard/lib/sensor_kit.dart` is the third public
+  library, for packages that implement sensors: `SensorEngine`,
+  `SensorEngineContext`, the contacts, visuals and painters of a sensor,
+  and the pure engines of `devices/engines/`.
 - `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`Keymap` in `keymap.dart`, `KeyboardLayer`,
   `KeyBinding`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
   `ConditionalLayer`, `KeyboardLanguage` (with `KeyboardLanguage.builtIns`) and its registry), the sensors (`KeyboardSensor`) with what layers make them
@@ -133,8 +137,9 @@ and look at the new images before committing them.
 - `packages/flutter_layered_keyboard/lib/src/gestures/`: the key press owner and session, which bind pointers to
   keys across layer and layout changes, key repeat, spacebar trackpad and
   Backspace swipe state, free of widgets and side effects. `sensor_engines/`
-  has the behaviour of each sensor (`SensorEngine`) and their host, which the
-  controller owns.
+  has the behaviour of each sensor (`SensorEngine`, public through
+  `sensor_kit.dart`, working through its `SensorEngineContext` facade and
+  never the runtime) and their host, which the controller owns.
 - `packages/flutter_layered_keyboard/lib/src/theme/`: `KeyboardTheme` (with the preset themes as its static members), its sub-themes, and `KeyStyle` (the per-key style merged over the theme).
 - `packages/flutter_layered_keyboard_haptics/`: the haptics companion
   plugin. `KeyboardVibrationFeedback` and `VibrationCapabilities`, with

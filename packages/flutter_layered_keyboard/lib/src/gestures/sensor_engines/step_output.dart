@@ -15,14 +15,14 @@ void sendSteps(
   required double detents,
   required int crossed,
 }) {
-  final controller = engine.controller;
+  final deviceOutput = engine.context.deviceOutput;
   switch (engine.binding) {
     case ScrollMotionBinding(:final speed) when detents != 0:
       switch (axis) {
         case Axis.vertical:
-          controller.deviceOutput?.scrollMouse(vertical: detents * speed);
+          deviceOutput?.scrollMouse(vertical: detents * speed);
         case Axis.horizontal:
-          controller.deviceOutput?.scrollMouse(horizontal: detents * speed);
+          deviceOutput?.scrollMouse(horizontal: detents * speed);
       }
     case StepBinding(:final increase, :final decrease):
       for (var i = 0; i < crossed.abs(); i++) {
@@ -32,8 +32,6 @@ void sendSteps(
       break;
   }
   if (crossed != 0) {
-    engine.runtime.emitSensorEvent(
-      SensorStepEvent(engine.sensorId, steps: crossed),
-    );
+    engine.context.emit(SensorStepEvent(engine.sensorId, steps: crossed));
   }
 }

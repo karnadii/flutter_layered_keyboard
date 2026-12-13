@@ -8,12 +8,12 @@ import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/touchpad_en
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'pad';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
@@ -21,12 +21,12 @@ const _click = KeyBinding(action: KeyboardAction.touchpadClick());
 
 /// A pumped touchpad with its devices and events.
 class _TouchpadHarness {
-  _TouchpadHarness({required this.region, required this.devices});
+  _TouchpadHarness({required this.sensor, required this.devices});
 
-  final RegionHarness region;
+  final SensorHarness sensor;
   final FakeDeviceOutput devices;
 
-  LayeredKeyboardController get controller => region.controller;
+  LayeredKeyboardController get controller => sensor.controller;
 
   TouchpadEngine get engine =>
       KeyboardRuntime.of(controller).sensorEngines.engineFor(_pad)
@@ -48,7 +48,7 @@ class _TouchpadHarness {
 
 Future<_TouchpadHarness> _pump(
   WidgetTester tester, {
-  Control region = const Control(TouchpadSensor(), TouchpadBinding()),
+  Control sensor = const Control(TouchpadSensor(), TouchpadBinding()),
   int mouseButtons = 3,
   bool hasHorizontalWheel = true,
   double countsPerPixel = 1,
@@ -65,8 +65,8 @@ Future<_TouchpadHarness> _pump(
     hasTouchpad: hasTouchpad,
   );
   addTearDown(devices.dispose);
-  final regionHarness = keymap != null
-      ? await pumpRegionKeymap(
+  final sensorHarness = keymap != null
+      ? await pumpSensorKeymap(
           tester,
           keymap,
           deviceOutput: devices,
@@ -74,16 +74,16 @@ Future<_TouchpadHarness> _pump(
           width: width,
           height: height,
         )
-      : await pumpRegionKeyboard(
+      : await pumpSensorKeyboard(
           tester,
           layout: _layout,
-          controls: {_pad: region},
+          controls: {_pad: sensor},
           deviceOutput: devices,
           feedback: feedback,
           width: width,
           height: height,
         );
-  return _TouchpadHarness(region: regionHarness, devices: devices);
+  return _TouchpadHarness(sensor: sensorHarness, devices: devices);
 }
 
 Future<TestGesture> _down(
@@ -143,7 +143,7 @@ Future<void> _tap(
 }
 
 SemanticsNode _semantics(WidgetTester tester) => tester.getSemantics(
-  find.descendant(of: regionBox(_pad), matching: find.byType(Semantics)),
+  find.descendant(of: sensorBox(_pad), matching: find.byType(Semantics)),
 );
 
 void _perform(WidgetTester tester, SemanticsNode node, String label) {
@@ -162,7 +162,7 @@ void main() {
   group('pointer motion', () {
     testWidgets('one finger moves the mouse by its travel', (tester) async {
       final harness = await _pump(tester);
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
 
       await _move(tester, gesture, const Offset(20, -10));
@@ -178,12 +178,12 @@ void main() {
     testWidgets('sensitivity multiplies the travel', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(sensitivity: 2),
           TouchpadBinding(),
         ),
       );
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
 
       await _move(tester, gesture, const Offset(20, 0));
@@ -195,7 +195,7 @@ void main() {
 
     testWidgets('the mouse resolution applies on the device', (tester) async {
       final harness = await _pump(tester, countsPerPixel: 2);
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
 
       await _move(tester, gesture, const Offset(20, 0));
@@ -208,12 +208,12 @@ void main() {
     testWidgets('a finger in the clickpad zone moves nothing', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(clickpadZone: ClickpadZone(width: 0.5, height: 0.5)),
           TouchpadBinding(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await _down(
         tester,
         Offset(rect.right - 10, rect.bottom - 10),
@@ -232,12 +232,12 @@ void main() {
         'into scrolling', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(clickpadZone: ClickpadZone()),
           TouchpadBinding(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final thumb = await _down(
         tester,
         Offset(rect.right - 10, rect.bottom - 5),
@@ -269,7 +269,7 @@ void main() {
         (3, MouseButton.middle),
       ]) {
         final harness = await _pump(tester);
-        await _tap(tester, regionCenter(tester, _pad), fingers: fingers);
+        await _tap(tester, sensorCenter(tester, _pad), fingers: fingers);
         expect(harness.buttons, [(button: button, isPressed: true)]);
         await harness.advance(tester, const Duration(milliseconds: 20));
         expect(harness.buttons.last, (button: button, isPressed: false));
@@ -280,7 +280,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final first = await _down(tester, centre - const Offset(20, 0));
       await harness.advance(tester, const Duration(milliseconds: 20));
       final second = await _down(
@@ -306,7 +306,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final first = await _down(tester, centre - const Offset(20, 0));
       await harness.advance(tester, const Duration(milliseconds: 60));
       final second = await _down(
@@ -323,7 +323,7 @@ void main() {
 
     testWidgets('movement within the slop is still a tap', (tester) async {
       final harness = await _pump(tester);
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
 
       await _move(tester, gesture, const Offset(10, 0));
       await gesture.up();
@@ -337,7 +337,7 @@ void main() {
 
     testWidgets('movement past the slop is no tap', (tester) async {
       final harness = await _pump(tester);
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
 
       await _move(tester, gesture, const Offset(25, 0));
@@ -350,7 +350,7 @@ void main() {
 
     testWidgets('a hold past the timeout is no tap', (tester) async {
       final harness = await _pump(tester);
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
 
       await harness.advance(tester, const Duration(milliseconds: 200));
       await gesture.up();
@@ -362,7 +362,7 @@ void main() {
     testWidgets('after a two-finger gesture one finger does not move the '
         'pointer until every finger lifts', (tester) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final fingers = await _fingers(tester, centre);
       final mark = harness.motions.length;
 
@@ -390,12 +390,12 @@ void main() {
     testWidgets('a tap is delayed by the timeout', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(enableTapAndDrag: true),
           TouchpadBinding(),
         ),
       );
-      await _tap(tester, regionCenter(tester, _pad));
+      await _tap(tester, sensorCenter(tester, _pad));
       expect(harness.buttons, isEmpty);
 
       await harness.advance(tester, const Duration(milliseconds: 180));
@@ -410,13 +410,13 @@ void main() {
     testWidgets('a second touch that moves drags', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(enableTapAndDrag: true),
           TouchpadBinding(),
         ),
       );
-      await _tap(tester, regionCenter(tester, _pad));
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      await _tap(tester, sensorCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       expect(harness.buttons.single, (
         button: MouseButton.left,
         isPressed: true,
@@ -435,14 +435,14 @@ void main() {
     testWidgets('a double tap clicks twice', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(enableTapAndDrag: true),
           TouchpadBinding(),
         ),
       );
-      await _tap(tester, regionCenter(tester, _pad));
+      await _tap(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
-      await _tap(tester, regionCenter(tester, _pad));
+      await _tap(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 200));
 
       expect(harness.buttons, [
@@ -458,13 +458,13 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(enableTapAndDrag: true, enableDragLock: true),
           TouchpadBinding(),
         ),
       );
-      await _tap(tester, regionCenter(tester, _pad));
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      await _tap(tester, sensorCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
       await _move(tester, gesture, const Offset(30, 0));
       await gesture.up();
@@ -475,7 +475,7 @@ void main() {
         reason: 'the drag button stays held',
       );
 
-      await _tap(tester, regionCenter(tester, _pad));
+      await _tap(tester, sensorCenter(tester, _pad));
       expect(harness.devices.heldMouseButtons, isEmpty);
     });
   });
@@ -483,7 +483,7 @@ void main() {
   group('scrolling', () {
     testWidgets('two fingers send fractional detents', (tester) async {
       final harness = await _pump(tester);
-      final fingers = await _fingers(tester, regionCenter(tester, _pad));
+      final fingers = await _fingers(tester, sensorCenter(tester, _pad));
 
       for (final finger in fingers) {
         await finger.moveBy(const Offset(0, -24));
@@ -498,14 +498,14 @@ void main() {
     testWidgets('natural scrolling follows the fingers', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(
             scrolling: TouchpadScrolling(isNaturalScrolling: true),
           ),
           TouchpadBinding(),
         ),
       );
-      final fingers = await _fingers(tester, regionCenter(tester, _pad));
+      final fingers = await _fingers(tester, sensorCenter(tester, _pad));
 
       for (final finger in fingers) {
         await finger.moveBy(const Offset(0, -24));
@@ -518,7 +518,7 @@ void main() {
 
     testWidgets('the dominant axis locks with hysteresis', (tester) async {
       final harness = await _pump(tester);
-      final fingers = await _fingers(tester, regionCenter(tester, _pad));
+      final fingers = await _fingers(tester, sensorCenter(tester, _pad));
 
       for (final finger in fingers) {
         await finger.moveBy(const Offset(0, -24));
@@ -545,7 +545,7 @@ void main() {
 
     testWidgets('coasting is off by default', (tester) async {
       final harness = await _pump(tester);
-      final fingers = await _fingers(tester, regionCenter(tester, _pad));
+      final fingers = await _fingers(tester, sensorCenter(tester, _pad));
       await tester.pump(const Duration(milliseconds: 16));
       for (final finger in fingers) {
         await finger.moveBy(const Offset(0, -24));
@@ -563,7 +563,7 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(scrolling: TouchpadScrolling(enableCoasting: true)),
           TouchpadBinding(),
         ),
@@ -571,7 +571,7 @@ void main() {
       // Test gestures carry no timestamp, so the flick sends its events
       // with the times a real finger would: the pad reads its scrolling
       // velocity from them.
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final first = centre + const Offset(-12, 0);
       final second = centre + const Offset(12, 0);
       Future<void> send(PointerEvent event) async {
@@ -637,7 +637,7 @@ void main() {
 
       // A new touch stops the coasting.
       final stopped = harness.wheels.length;
-      await _down(tester, regionCenter(tester, _pad));
+      await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 100));
       expect(harness.wheels, hasLength(stopped));
     });
@@ -647,12 +647,12 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(edgeScrolling: EdgeScrolling()),
           TouchpadBinding(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await _down(
         tester,
         Offset(rect.right - 4, rect.center.dy),
@@ -672,12 +672,12 @@ void main() {
     testWidgets('the bottom edge pans with a horizontal wheel', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(edgeScrolling: EdgeScrolling()),
           TouchpadBinding(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await _down(
         tester,
         Offset(rect.center.dx, rect.bottom - 4),
@@ -699,12 +699,12 @@ void main() {
       final harness = await _pump(
         tester,
         hasHorizontalWheel: false,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(edgeScrolling: EdgeScrolling()),
           TouchpadBinding(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await _down(
         tester,
         Offset(rect.center.dx, rect.bottom - 4),
@@ -723,12 +723,12 @@ void main() {
         'pointer', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.scroll),
         ),
       );
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
 
       await _move(tester, gesture, const Offset(0, -24));
@@ -770,24 +770,24 @@ void main() {
       };
       final harness = await _pump(
         tester,
-        region: const Control(TouchpadSensor(), swipes),
+        sensor: const Control(TouchpadSensor(), swipes),
       );
 
       for (final fingers in [3, 4]) {
         for (final entry in expected[fingers]!.entries) {
-          final mark = harness.region.keyEvents.length;
+          final mark = harness.sensor.keyEvents.length;
           final markMotions = harness.motions.length;
           final markWheels = harness.wheels.length;
           final gestures = await _fingers(
             tester,
-            regionCenter(tester, _pad),
+            sensorCenter(tester, _pad),
             fingers: fingers,
           );
           for (final gesture in gestures) {
             await gesture.moveBy(entry.key);
           }
           await tester.pump();
-          expect(harness.region.tappedActionsAfter(mark), [
+          expect(harness.sensor.tappedActionsAfter(mark), [
             entry.value,
           ], reason: '$fingers fingers, ${entry.key.direction}');
           expect(harness.motions, hasLength(markMotions));
@@ -798,7 +798,7 @@ void main() {
             await gesture.moveBy(entry.key);
           }
           await tester.pump();
-          expect(harness.region.tappedActionsAfter(mark), hasLength(1));
+          expect(harness.sensor.tappedActionsAfter(mark), hasLength(1));
 
           await _lift(tester, gestures);
         }
@@ -812,12 +812,12 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(clickpadZone: ClickpadZone()),
           TouchpadBinding(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await _down(
         tester,
         Offset(rect.right - 10, rect.bottom - 10),
@@ -844,12 +844,12 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(clickpadZone: ClickpadZone()),
           TouchpadBinding(),
         ),
       );
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
 
       KeyboardRuntime.of(harness.controller).pressBinding(_click);
       await tester.pump();
@@ -871,12 +871,12 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(clickpadZone: ClickpadZone()),
           TouchpadBinding(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await _down(
         tester,
         Offset(rect.right - 10, rect.bottom - 10),
@@ -902,12 +902,12 @@ void main() {
         tester,
         mouseButtons: 0,
         hasTouchpad: true,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.multiTouch),
         ),
       );
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
 
       KeyboardRuntime.of(harness.controller).pressBinding(_click);
       await tester.pump();
@@ -923,17 +923,17 @@ void main() {
   });
 
   group('multi-touch contacts', () {
-    testWidgets('contacts are normalised to the region', (tester) async {
+    testWidgets('contacts are normalised to the sensor', (tester) async {
       final harness = await _pump(
         tester,
         mouseButtons: 0,
         hasTouchpad: true,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.multiTouch),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await _down(
         tester,
         Offset(rect.left + rect.width * 0.25, rect.top + rect.height * 0.5),
@@ -968,12 +968,12 @@ void main() {
         tester,
         mouseButtons: 0,
         hasTouchpad: true,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.multiTouch),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final first = await _down(tester, centre - const Offset(20, 0));
       final second = await _down(
         tester,
@@ -1003,12 +1003,12 @@ void main() {
         tester,
         mouseButtons: 0,
         hasTouchpad: true,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.multiTouch),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final centre = rect.center;
 
       await tester.sendEventToBinding(
@@ -1082,7 +1082,7 @@ void main() {
             ],
           ),
         );
-        final gesture = await _down(tester, regionCenter(tester, _pad));
+        final gesture = await _down(tester, sensorCenter(tester, _pad));
         await harness.advance(tester, const Duration(milliseconds: 40));
         await _move(tester, gesture, const Offset(30, 0));
         final engine = harness.engine;
@@ -1118,7 +1118,7 @@ void main() {
           ],
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await _down(
         tester,
         Offset(rect.right - 10, rect.bottom - 10),
@@ -1158,7 +1158,7 @@ void main() {
           ],
         ),
       );
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       expect(harness.devices.touchContacts.values, hasLength(1));
 
       harness.controller.toggleLayer('overlay');
@@ -1189,7 +1189,7 @@ void main() {
           ],
         ),
       );
-      final fingers = await _fingers(tester, regionCenter(tester, _pad));
+      final fingers = await _fingers(tester, sensorCenter(tester, _pad));
       await tester.pump(const Duration(milliseconds: 16));
       for (final finger in fingers) {
         await finger.moveBy(const Offset(0, -24));
@@ -1207,13 +1207,13 @@ void main() {
     testWidgets('a pause releases a locked drag', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TouchpadSensor(enableTapAndDrag: true, enableDragLock: true),
           TouchpadBinding(),
         ),
       );
-      await _tap(tester, regionCenter(tester, _pad));
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      await _tap(tester, sensorCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
       await _move(tester, gesture, const Offset(30, 0));
       await gesture.up();
@@ -1226,36 +1226,36 @@ void main() {
     });
   });
 
-  group('region ownership', () {
-    testWidgets('an unbound region draws nothing and takes no touches', (
+  group('sensor ownership', () {
+    testWidgets('an unbound sensor draws nothing and takes no touches', (
       tester,
     ) async {
       final harness = await _pump(
         tester,
         keymap: const Keymap(
-          name: 'regions',
+          name: 'sensors',
           defaultLayerName: 'default',
           layouts: [_layout],
           layers: [
-            KeyboardLayer(name: 'default', layoutId: 'regions', bindings: {}),
+            KeyboardLayer(name: 'default', layoutId: 'sensors', bindings: {}),
           ],
         ),
         height: 200,
       );
-      expect(regionBox(_pad), findsNothing);
+      expect(sensorBox(_pad), findsNothing);
       final body = tester.getRect(find.byType(LayeredKeyboard));
 
       await tester.tapAt(Offset(body.right - 20, body.center.dy));
       await tester.pumpAndSettle();
 
-      expect(harness.region.keyEvents, isEmpty);
+      expect(harness.sensor.keyEvents, isEmpty);
       expect(harness.buttons, isEmpty);
     });
 
-    testWidgets('a region over a key wins the touch there', (tester) async {
+    testWidgets('a sensor over a key wins the touch there', (tester) async {
       final harness = await _pump(
         tester,
-        keymap: _overlapKeymap(regionLast: true),
+        keymap: _overlapKeymap(sensorLast: true),
         height: 200,
       );
       final body = tester.getRect(find.byType(LayeredKeyboard));
@@ -1264,14 +1264,14 @@ void main() {
       await tester.tapAt(overlap);
       await tester.pumpAndSettle();
 
-      expect(harness.region.keyEvents, isEmpty);
+      expect(harness.sensor.keyEvents, isEmpty);
       expect(harness.buttons, isNotEmpty);
     });
 
-    testWidgets('a key over a region wins the touch there', (tester) async {
+    testWidgets('a key over a sensor wins the touch there', (tester) async {
       final harness = await _pump(
         tester,
-        keymap: _overlapKeymap(regionLast: false),
+        keymap: _overlapKeymap(sensorLast: false),
         height: 200,
       );
       final body = tester.getRect(find.byType(LayeredKeyboard));
@@ -1281,7 +1281,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        harness.region.keyEvents.where(
+        harness.sensor.keyEvents.where(
           (event) => event.type == LayeredKeyboardEventType.keyTap,
         ),
         hasLength(1),
@@ -1289,10 +1289,10 @@ void main() {
       expect(harness.buttons, isEmpty);
     });
 
-    testWidgets('a drag from a region over keys types nothing', (tester) async {
+    testWidgets('a drag from a sensor over keys types nothing', (tester) async {
       final harness = await _pump(
         tester,
-        keymap: _overlapKeymap(regionLast: true),
+        keymap: _overlapKeymap(sensorLast: true),
         height: 200,
       );
       final body = tester.getRect(find.byType(LayeredKeyboard));
@@ -1306,12 +1306,12 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(harness.region.keyEvents, isEmpty);
-      expect(harness.region.controller.pressedKeys.value, isEmpty);
+      expect(harness.sensor.keyEvents, isEmpty);
+      expect(harness.sensor.controller.pressedKeys.value, isEmpty);
       expect(harness.motions, hasLength(1));
     });
 
-    testWidgets('a region drag does not scroll the pinned grid', (
+    testWidgets('a sensor drag does not scroll the pinned grid', (
       tester,
     ) async {
       final harness = await _pump(tester, keymap: _tallKeymap(), height: 200);
@@ -1320,28 +1320,28 @@ void main() {
           .position;
       expect(scroll.maxScrollExtent, greaterThan(0));
 
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
       await _move(tester, gesture, const Offset(0, -40));
       await _move(tester, gesture, const Offset(0, -40));
 
-      expect(scroll.pixels, 0, reason: 'the region owns its drag');
+      expect(scroll.pixels, 0, reason: 'the sensor owns its drag');
       expect(harness.motions, hasLength(2));
 
       await gesture.up();
       await tester.pumpAndSettle();
     });
 
-    testWidgets('a removed region still ends its touch exactly once', (
+    testWidgets('a removed sensor still ends its touch exactly once', (
       tester,
     ) async {
       final harness = await _pump(tester);
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       final engine = harness.engine;
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
-      expect(regionBox(_pad), findsNothing);
+      expect(sensorBox(_pad), findsNothing);
       expect(
         engine.isSequenceActive,
         isTrue,
@@ -1352,12 +1352,12 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(engine.isSequenceActive, isFalse);
-      expect(harness.region.keyEvents, isEmpty);
+      expect(harness.sensor.keyEvents, isEmpty);
     });
 
     testWidgets('disposing the keyboard ends a held touch', (tester) async {
       final harness = await _pump(tester);
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
@@ -1369,8 +1369,8 @@ void main() {
     });
   });
 
-  group('region accessibility', () {
-    testWidgets('the region has a label, no focus and click actions', (
+  group('sensor accessibility', () {
+    testWidgets('the sensor has a label, no focus and click actions', (
       tester,
     ) async {
       await _pump(tester);
@@ -1386,7 +1386,7 @@ void main() {
           .toList();
       expect(labels, containsAll(['Click', 'Right click']));
       expect(
-        find.descendant(of: regionBox(_pad), matching: find.byType(Focus)),
+        find.descendant(of: sensorBox(_pad), matching: find.byType(Focus)),
         findsNothing,
       );
       handle.dispose();
@@ -1422,9 +1422,9 @@ void main() {
 
 const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
-Keymap _overlapKeymap({required bool regionLast}) {
+Keymap _overlapKeymap({required bool sensorLast}) {
   const key = CanvasChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1);
-  const region = CanvasChild(SensorSlot(_pad), x: 0, y: 0, width: 1, height: 1);
+  const sensor = CanvasChild(SensorSlot(_pad), x: 0, y: 0, width: 1, height: 1);
   return Keymap(
     name: 'overlap',
     defaultLayerName: 'default',
@@ -1434,7 +1434,7 @@ Keymap _overlapKeymap({required bool regionLast}) {
         CanvasNode(
           width: 2,
           height: 1,
-          children: regionLast ? [key, region] : [region, key],
+          children: sensorLast ? [key, sensor] : [sensor, key],
         ),
       ),
     ],

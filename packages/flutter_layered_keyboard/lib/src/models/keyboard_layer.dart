@@ -43,7 +43,7 @@ class KeyboardLayer {
   /// indexes that count gaps, so a transparent key without an id falls
   /// through to the same position of the layer below, as rows did before.
   /// A [KeyBinding] is one unit wide; [RowSpan] sets another width,
-  /// [RowSplit] shares one cell between several keys, [RowSensor] puts a region
+  /// [RowSplit] shares one cell between several keys, [RowSensor] puts a sensor
   /// in a key's place and [RowGap] leaves space with no key. The parts of a split are named
   /// `auto:<row>:<column>:<part>`, so the ids of the other keys do not move.
   ///

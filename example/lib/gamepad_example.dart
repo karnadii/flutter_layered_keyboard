@@ -13,7 +13,7 @@ import 'gamepad_scene.dart';
 /// Four gamepad-style demos that drive an emulated gamepad.
 ///
 /// Each style is a freely placed [CanvasNode] with shaped keys and touch
-/// regions. The scene shows what the sticks are for, the readout shows the
+/// sensors. The scene shows what the sticks are for, the readout shows the
 /// live gamepad snapshot, and the log shows the last device events. The
 /// Home button rumbles the phone, as a host would command it.
 class GamepadExample extends StatefulWidget {
@@ -365,7 +365,7 @@ KeyboardTheme _padTheme(ColorScheme colorScheme) {
     verticalKeySpacing: 4,
     keyPadding: const EdgeInsets.all(1),
     // A thumb covers the button it presses, so the colour must be strong
-    // enough to show around it. The regions keep the quieter one, so a
+    // enough to show around it. The sensors keep the quieter one, so a
     // touchpad lights only around the finger instead of filling solid.
     actionKeyPressedColor: colorScheme.inversePrimary,
     sensor: KeyboardSensorTheme(pressedColor: theme.actionKeyPressedColor),

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/sensor_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -27,7 +28,7 @@ void main() {
     );
     const span = RowSpan(key, 2);
     const rowGap = RowGap();
-    const rowRegion = RowSensor('stick');
+    const rowSensor = RowSensor('stick');
     const split = RowSplit.horizontal([key, key], units: 2);
     const pinnedLayout = KeyboardLayout(
       'pinned',
@@ -98,7 +99,7 @@ void main() {
     expect(geometry.focusOrder, 0);
     expect(span.flex, 2);
     expect(rowGap.flex, 1);
-    expect(rowRegion.flex, 1);
+    expect(rowSensor.flex, 1);
     expect(split.units, 2);
     expect(split.axis, Axis.horizontal);
     expect(split.keys, [key, key]);
@@ -431,6 +432,69 @@ void main() {
     ]) {
       expect(keymap.layer(keymap.defaultLayerName), isNotNull);
     }
+  });
+
+  test('the sensor kit library exports what a sensor package builds with', () {
+    expect(SensorEngine, isA<Type>());
+    expect(SensorEngineContext, isA<Type>());
+    expect(MotionTicker, isA<Type>());
+    expect(SensorContact, isA<Type>());
+    expect(SensorPressVisuals, isA<Type>());
+    expect(SensorEnvironment, isA<Type>());
+    expect(DirectionOutput, isA<Type>());
+    expect(SensorPalette, isA<Type>());
+    expect(SensorOutline, isA<Type>());
+    expect(SensorFaceDetails, isA<Type>());
+    expect(SensorDirection, isA<Type>());
+    expect(SensorKeyPress, isA<Type>());
+    expect(CustomSensor, isA<Type>());
+    expect(CustomSensorBinding, isA<Type>());
+    expect(KeyboardThemeExtension, isA<Type>());
+
+    const contact = SensorContact(
+      pointer: 1,
+      localPosition: Offset(10, 20),
+      delta: Offset(2, 3),
+      sensorRect: Rect.fromLTWH(100, 200, 50, 60),
+      timeStamp: Duration(milliseconds: 16),
+    );
+    expect(contact.globalPosition, const Offset(110, 220));
+    expect(contact.at(const Offset(5, 5)).localPosition, const Offset(5, 5));
+
+    const visuals = SensorPressVisuals();
+    expect(visuals.direction, isNull);
+    expect(visuals.directions, isEmpty);
+    expect(visuals.value, 0);
+    const environment = SensorEnvironment();
+    expect(environment.scaleFactor, 1);
+    expect(SensorDirection.up.binding.action, const KeyboardAction.arrowUp());
+    expect(SensorDirection.sectorOf(const Offset(3, 1)), SensorDirection.right);
+    expect(SensorDirection.ofDPad(DPadDirection.down), SensorDirection.down);
+
+    final theme = KeyboardTheme.materialLight;
+    final palette = SensorPalette(theme.effectiveSensor);
+    expect(palette.surface, theme.effectiveSensor.backgroundColor);
+    final outline = SensorOutline(
+      shape: null,
+      borderRadius: BorderRadius.circular(8),
+      textDirection: TextDirection.ltr,
+    );
+    expect(
+      outline.pathFor(const Size(40, 30)).getBounds().size,
+      const Size(40, 30),
+    );
+
+    const shaped = StickResponse();
+    final lean = shaped.apply(1, 0);
+    expect(lean.x, greaterThan(0));
+    expect(PointingStickCurve.standard.speedFor(20), greaterThan(0));
+    final coasting = ScrollCoasting()..start(velocityX: 100, velocityY: 0);
+    expect(coasting.speed, greaterThan(0));
+    expect(coasting.step().x, greaterThan(0));
+    expect(WheelDetents(detentPixels: 10).add(25).crossed, 2);
+    expect(const DPadSectors(directions: 4).resolve(1, 0), {
+      DPadDirection.right,
+    });
   });
 }
 

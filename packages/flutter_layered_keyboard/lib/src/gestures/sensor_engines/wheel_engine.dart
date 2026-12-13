@@ -4,19 +4,14 @@ import '../../devices/engines/wheel_detents.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 import 'step_output.dart';
 
 /// Finger travel that turns into wheel detents, scrolling or tapping actions.
 final class WheelEngine extends SensorEngine {
-  /// Creates a wheel engine for [sensor].
-  WheelEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required WheelSensor super.sensor,
-  });
+  /// Creates a wheel engine for the sensor of [context].
+  WheelEngine({required super.context});
 
   WheelDetents? _detents;
   int? _primaryPointer;
@@ -31,13 +26,13 @@ final class WheelEngine extends SensorEngine {
   bool canSwitch(SensorBinding? from, SensorBinding? to) => true;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _detents = WheelDetents(detentPixels: _sensor.detentPixels);
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
     final detents = _detents;
     if (detents == null) return;
@@ -96,7 +91,7 @@ final class WheelEngine extends SensorEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(
+  SensorPressVisuals get visuals => SensorPressVisuals(
     detentFraction: _detents?.fraction ?? 0,
     travel: _travel,
   );

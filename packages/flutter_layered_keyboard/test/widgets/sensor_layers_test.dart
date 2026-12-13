@@ -6,12 +6,12 @@ import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _id = 'control';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_id), 1)]),
 );
 
@@ -26,12 +26,12 @@ const _tracks = StepBinding(increase: _next, decrease: _previous);
 KeyboardAction _act(String name) => KeyboardAction.character(name);
 
 class _Harness {
-  _Harness(this.region, this.devices);
+  _Harness(this.sensor, this.devices);
 
-  final RegionHarness region;
+  final SensorHarness sensor;
   final FakeDeviceOutput devices;
 
-  LayeredKeyboardController get controller => region.controller;
+  LayeredKeyboardController get controller => sensor.controller;
 
   /// The keys that went down on the emulated keyboard.
   List<KeyboardAction> get pressed => [
@@ -39,7 +39,7 @@ class _Harness {
       if (event.isPressed) KeyboardAction.deviceKey(event.key),
   ];
 
-  List<KeyboardAction> get typed => region.tappedActionsAfter(0);
+  List<KeyboardAction> get typed => sensor.tappedActionsAfter(0);
 
   Iterable<({double dx, double dy})> get motions => devices.mouseMoves;
 
@@ -75,7 +75,7 @@ Future<_Harness> _pump(
     },
   );
   addTearDown(devices.dispose);
-  final region = await pumpRegionKeymap(
+  final harness = await pumpSensorKeymap(
     tester,
     layeredSensorKeymap(
       _layout,
@@ -90,7 +90,7 @@ Future<_Harness> _pump(
     width: 240,
     height: 240,
   );
-  return _Harness(region, devices);
+  return _Harness(harness, devices);
 }
 
 /// Moves [gesture] along the rim of a knob by [degrees] from [from].
@@ -108,12 +108,12 @@ Future<void> _turn(
 }
 
 Offset _rim(WidgetTester tester, double degrees) =>
-    regionCenter(tester, _id) +
+    sensorCenter(tester, _id) +
     Offset.fromDirection(degrees * math.pi / 180 - math.pi / 2, 80);
 
-/// Pushes the region's middle by [offset] and leaves the finger down.
+/// Pushes the sensor's middle by [offset] and leaves the finger down.
 Future<TestGesture> _push(WidgetTester tester, Offset offset) async {
-  final gesture = await tester.startGesture(regionCenter(tester, _id));
+  final gesture = await tester.startGesture(sensorCenter(tester, _id));
   await gesture.moveBy(offset);
   await tester.pump();
   return gesture;
@@ -121,7 +121,7 @@ Future<TestGesture> _push(WidgetTester tester, Offset offset) async {
 
 /// Swipes three fingers by [offset].
 Future<void> _swipe(WidgetTester tester, Offset offset) async {
-  final center = regionCenter(tester, _id);
+  final center = sensorCenter(tester, _id);
   final fingers = [
     for (var i = 0; i < 3; i++)
       await tester.startGesture(
@@ -258,7 +258,7 @@ void main() {
       expect(harness.pressed, [_previous]);
       expect(harness.typed, [_act('back'), _act('overview')]);
 
-      final gesture = await tester.startGesture(regionCenter(tester, _id));
+      final gesture = await tester.startGesture(sensorCenter(tester, _id));
       await harness.advance(tester, 50);
       await gesture.moveBy(const Offset(40, 0));
       await tester.pump();
@@ -424,7 +424,7 @@ void main() {
       controller.addSensorEventListener(
         (event) => events.add(event as SensorValueEvent),
       );
-      await tester.tapAt(regionCenter(tester, _id));
+      await tester.tapAt(sensorCenter(tester, _id));
       await tester.pumpAndSettle();
       final volume = controller.sensorValue(_id)!;
       expect(volume, closeTo(0.5, 0.01));
@@ -437,7 +437,7 @@ void main() {
       expect(harness.axis(AuxiliaryAxis.slider), volume);
 
       await tester.tapAt(
-        tester.getRect(regionBox(_id)).topCenter + const Offset(0, 1),
+        tester.getRect(sensorBox(_id)).topCenter + const Offset(0, 1),
       );
       await tester.pumpAndSettle();
       expect(events.last.layerName, 'fn');
@@ -504,7 +504,7 @@ void main() {
   });
 
   testWidgets('a press key can be another key on each layer', (tester) async {
-    final harness = await pumpRegionKeymap(
+    final harness = await pumpSensorKeymap(
       tester,
       layeredSensorKeymap(
         _layout,
@@ -519,10 +519,10 @@ void main() {
         ],
       ),
     );
-    await tester.tap(regionBox(_id));
+    await tester.tap(sensorBox(_id));
     harness.controller.toggleLayer('fn');
     await tester.pump();
-    await tester.tap(regionBox(_id));
+    await tester.tap(sensorBox(_id));
     await tester.pump();
     expect(harness.tappedActionsAfter(0), [_act('a'), _act('b')]);
   });

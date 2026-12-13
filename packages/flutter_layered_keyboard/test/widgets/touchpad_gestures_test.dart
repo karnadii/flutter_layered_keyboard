@@ -3,33 +3,33 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
+import 'package:flutter_layered_keyboard/src/widgets/sensor_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'pad';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 KeyboardAction _act(String name) => KeyboardAction.character(name);
 
 class _Harness {
-  _Harness(this.region, this.devices) {
-    region.controller.addSensorEventListener(
+  _Harness(this.sensor, this.devices) {
+    sensor.controller.addSensorEventListener(
       (event) => gestures.add(event as TouchpadGestureEvent),
     );
   }
 
-  final RegionHarness region;
+  final SensorHarness sensor;
   final FakeDeviceOutput devices;
   final List<TouchpadGestureEvent> gestures = [];
 
-  List<KeyboardAction> get taps => region.tappedActionsAfter(0);
+  List<KeyboardAction> get taps => sensor.tappedActionsAfter(0);
 
   double get wheel =>
       devices.mouseScrolls.fold(0.0, (sum, event) => sum + event.vertical);
@@ -61,7 +61,7 @@ Future<_Harness> _pump(
 }) async {
   final devices = FakeDeviceOutput(mouseButtons: 3, hasHorizontalWheel: true);
   addTearDown(devices.dispose);
-  final region = await pumpRegionKeyboard(
+  final sensor = await pumpSensorKeyboard(
     tester,
     layout: _layout,
     controls: {
@@ -77,7 +77,7 @@ Future<_Harness> _pump(
     deviceOutput: devices,
     feedback: feedback,
   );
-  return _Harness(region, devices);
+  return _Harness(sensor, devices);
 }
 
 /// Puts a finger down at each of [offsets] from the middle of the pad.
@@ -85,7 +85,7 @@ Future<List<TestGesture>> _land(
   WidgetTester tester,
   List<Offset> offsets,
 ) async {
-  final center = regionCenter(tester, _pad);
+  final center = sensorCenter(tester, _pad);
   final fingers = [
     for (final (index, offset) in offsets.indexed)
       await tester.startGesture(center + offset, pointer: index + 1),
@@ -103,7 +103,7 @@ Future<void> _moveTo(
   List<Offset> targets, {
   int steps = 20,
 }) async {
-  final center = regionCenter(tester, _pad);
+  final center = sensorCenter(tester, _pad);
   for (var step = 1; step <= steps; step++) {
     for (final (index, finger) in fingers.indexed) {
       final position = Offset.lerp(from[index], targets[index], step / steps)!;
@@ -337,7 +337,7 @@ void main() {
       ),
       rotationStep: 20,
     );
-    final center = regionCenter(tester, _pad);
+    final center = sensorCenter(tester, _pad);
     final fingers = await _land(tester, _row(2, 120));
     for (var degrees = 5; degrees <= 85; degrees += 5) {
       final turned = Offset.fromDirection(degrees * math.pi / 180, 60);

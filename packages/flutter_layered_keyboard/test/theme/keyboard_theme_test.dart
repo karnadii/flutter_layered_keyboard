@@ -30,7 +30,7 @@ void main() {
       expect(bare.effectiveFocus.border, isNull);
     });
 
-    test('bare theme resolves region colors from the keys', () {
+    test('bare theme resolves sensor colors from the keys', () {
       expect(bare.effectiveSensor.backgroundColor, bare.keyColor);
       expect(bare.effectiveSensor.pressedColor, bare.keyPressedColor);
       expect(bare.effectiveSensor.border, bare.keyBorder);
@@ -331,4 +331,126 @@ void main() {
       expect(KeyboardSensorTheme.lerp(base, other, 1), other);
     });
   });
+
+  group('theme extensions', () {
+    const bare = KeyboardTheme(
+      backgroundColor: Color(0xFFF0F2F5),
+      keyColor: Color(0xFFE0E0E0),
+      keyPressedColor: Color(0xFFC0C0C0),
+      textColor: Color(0xFF000000),
+    );
+
+    test('extensions register by type and read back by type', () {
+      const tokens = _TestTokens(color: Color(0xFF112233), gap: 4);
+      final theme = bare.copyWith(extensions: {_TestTokens: tokens});
+      expect(theme.extension<_TestTokens>(), tokens);
+      expect(theme.extension<_MissingTokens>(), isNull);
+      expect(bare.extension<_TestTokens>(), isNull);
+      expect(
+        theme
+            .copyWith(keyColor: const Color(0xFF000000))
+            .extension<_TestTokens>(),
+        tokens,
+      );
+      expect(theme.copyWith(extensions: {}).extension<_TestTokens>(), isNull);
+    });
+
+    test('extensions take part in equality and hashing', () {
+      const tokens = _TestTokens(color: Color(0xFF112233), gap: 4);
+      final theme = bare.copyWith(extensions: {_TestTokens: tokens});
+      final same = bare.copyWith(
+        extensions: {
+          _TestTokens: const _TestTokens(color: Color(0xFF112233), gap: 4),
+        },
+      );
+      final other = bare.copyWith(
+        extensions: {
+          _TestTokens: const _TestTokens(color: Color(0xFF445566), gap: 4),
+        },
+      );
+      expect(theme, same);
+      expect(theme.hashCode, same.hashCode);
+      expect(theme, isNot(other));
+      expect(bare.copyWith().extensions, isEmpty);
+    });
+
+    test('lerp blends extensions by type and switches lone ones', () {
+      const fromTokens = _TestTokens(color: Color(0xFF000000), gap: 0);
+      const toTokens = _TestTokens(color: Color(0xFFFFFFFF), gap: 10);
+      const lone = _MissingTokens(size: 3);
+      final from = bare.copyWith(
+        extensions: {_TestTokens: fromTokens, _MissingTokens: lone},
+      );
+      final to = bare.copyWith(extensions: {_TestTokens: toTokens});
+
+      final start = KeyboardTheme.lerp(from, to, 0);
+      expect(start.extension<_TestTokens>()!.color, fromTokens.color);
+      expect(start.extension<_TestTokens>()!.gap, 0);
+      expect(start.extension<_MissingTokens>(), lone);
+
+      final middle = KeyboardTheme.lerp(from, to, 0.5);
+      expect(
+        middle.extension<_TestTokens>()!.color,
+        Color.lerp(fromTokens.color, toTokens.color, 0.5),
+      );
+      expect(middle.extension<_TestTokens>()!.gap, 5);
+      expect(middle.extension<_MissingTokens>(), isNull);
+
+      final end = KeyboardTheme.lerp(from, to, 1);
+      expect(end.extension<_TestTokens>(), toTokens);
+      expect(end.extension<_MissingTokens>(), isNull);
+
+      expect(KeyboardTheme.lerp(from, from, 0.5), from);
+      expect(KeyboardTheme.lerp(null, null, 0.5), KeyboardTheme.materialLight);
+      expect(KeyboardTheme.lerp(null, to, 0).extension<_TestTokens>(), isNull);
+    });
+  });
+}
+
+/// Tokens a host might register on a theme.
+class _TestTokens extends KeyboardThemeExtension<_TestTokens> {
+  const _TestTokens({required this.color, required this.gap});
+
+  final Color color;
+  final double gap;
+
+  @override
+  _TestTokens copyWith({Color? color, double? gap}) =>
+      _TestTokens(color: color ?? this.color, gap: gap ?? this.gap);
+
+  @override
+  _TestTokens lerp(_TestTokens other, double t) => _TestTokens(
+    color: Color.lerp(color, other.color, t)!,
+    gap: gap + (other.gap - gap) * t,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _TestTokens && other.color == color && other.gap == gap;
+
+  @override
+  int get hashCode => Object.hash(color, gap);
+}
+
+/// A second kind of host tokens, for lone-extension lerps.
+class _MissingTokens extends KeyboardThemeExtension<_MissingTokens> {
+  const _MissingTokens({required this.size});
+
+  final double size;
+
+  @override
+  _MissingTokens copyWith({double? size}) =>
+      _MissingTokens(size: size ?? this.size);
+
+  @override
+  _MissingTokens lerp(_MissingTokens other, double t) =>
+      _MissingTokens(size: size + (other.size - size) * t);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is _MissingTokens && other.size == size;
+
+  @override
+  int get hashCode => size.hashCode;
 }

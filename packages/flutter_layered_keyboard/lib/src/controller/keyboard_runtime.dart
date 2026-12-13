@@ -34,6 +34,7 @@ import '../models/sensor_event.dart';
 import '../models/touchpad_options.dart';
 import 'keyboard_panel_controller.dart';
 import 'layered_keyboard_controller.dart';
+import 'sensor_engine_context_adapter.dart';
 
 /// The working state and key handling of one `LayeredKeyboardController`.
 ///
@@ -85,7 +86,10 @@ class KeyboardRuntime {
   /// the host in the runtime's own constructor would read the controller
   /// before it has one.
   void startSensorEngines() {
-    _sensorEngines = SensorEngineHost(_controller, this);
+    _sensorEngines = SensorEngineHost(
+      _controller,
+      (sensorId, sensor) => createSensorEngineContext(this, sensorId, sensor),
+    );
   }
 
   /// The runtimes of the controllers made so far, by controller.
@@ -460,7 +464,14 @@ class KeyboardRuntime {
   /// through.
   KeyBinding? keyOfSensor(KeyboardSensor sensor) {
     final id = sensor.pressKey;
-    if (id == null) return null;
+    return id == null ? null : keyBindingById(id);
+  }
+
+  /// The key [id] on the active layers, if any.
+  ///
+  /// The highest layer that binds it wins. A transparent key falls
+  /// through.
+  KeyBinding? keyBindingById(String id) {
     for (final name in activeLayerNames.reversed) {
       final key = _keymap.layer(name)?.bindings[id];
       if (key != null && key.action is! TransparentAction) return key;
@@ -528,7 +539,7 @@ class KeyboardRuntime {
 
   /// The long-lived engines of the sensors, by sensor id.
   ///
-  /// The keyboard's region widgets route their pointers here, and this
+  /// The keyboard's sensor widgets route their pointers here, and this
   /// controller owns their lifetime.
   SensorEngineHost get sensorEngines => _sensorEngines;
 
@@ -2328,6 +2339,7 @@ class KeyboardRuntime {
         case StepBinding() ||
             DirectionBinding() ||
             RadialMenuBinding() ||
+            CustomSensorBinding() ||
             NoSensorBinding():
           break;
       }

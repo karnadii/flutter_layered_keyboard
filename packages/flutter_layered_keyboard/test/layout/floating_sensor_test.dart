@@ -22,8 +22,8 @@ FloatingSensor _stick(String keys, {double size = 0.5}) => FloatingSensor(
 );
 
 /// Three rows of three cells of 100 by 50, with keycaps 10 apart.
-LayoutResolution _resolve(FloatingSensor region) => resolveLayoutFully(
-  KeyboardLayout.validated('test', _grid, floatingSensors: [region]),
+LayoutResolution _resolve(FloatingSensor sensor) => resolveLayoutFully(
+  KeyboardLayout.validated('test', _grid, floatingSensors: [sensor]),
   const LayoutMetrics(width: 300, unitHeight: 50, keyGap: Size(10, 10)),
 );
 
@@ -36,20 +36,20 @@ void main() {
   group('FloatingSensor placement', () {
     test('sits on the corner four keys share and cuts those four', () {
       final resolution = _resolve(_stick('abde'));
-      final region = resolution.regions['stick']!;
+      final sensor = resolution.sensors['stick']!;
 
       expect(
-        region.bounds,
+        sensor.bounds,
         Rect.fromCircle(center: const Offset(100, 50), radius: 12.5),
       );
-      expect(region.isFloating, isTrue);
+      expect(sensor.isFloating, isTrue);
       expect(_cutKeys(resolution), {'a', 'b', 'd', 'e'});
     });
 
     test('sits on the edge two keys share and cuts only those two', () {
       final resolution = _resolve(_stick('be'));
 
-      expect(resolution.regions['stick']!.bounds.center, const Offset(150, 50));
+      expect(resolution.sensors['stick']!.bounds.center, const Offset(150, 50));
       expect(_cutKeys(resolution), {'b', 'e'});
     });
 
@@ -66,7 +66,7 @@ void main() {
         ],
       ),
       const LayoutMetrics(width: 400, unitHeight: 100),
-    ).regions['stick']!.bounds.center;
+    ).sensors['stick']!.bounds.center;
 
     RowNode row(Map<String, double> keys) => RowNode([
       for (final MapEntry(:key, :value) in keys.entries)
@@ -121,7 +121,7 @@ void main() {
       }
     });
 
-    test('leaves the key gap between the region and the keycaps', () {
+    test('leaves the key gap between the sensor and the keycaps', () {
       final resolution = _resolve(_stick('abde'));
       final cutout = resolution.geometry['a']!.cutouts.single;
 
@@ -139,8 +139,8 @@ void main() {
         const LayoutMetrics(width: 300, unitHeight: 50),
       );
 
-      expect(resolution.scrolling.regions, isEmpty);
-      expect(resolution.pinned.regions.keys, ['stick']);
+      expect(resolution.scrolling.sensors, isEmpty);
+      expect(resolution.pinned.sensors.keys, ['stick']);
     });
   });
 
@@ -152,36 +152,36 @@ void main() {
       ),
     );
 
-    KeyboardLayout layout(List<FloatingSensor> regions) =>
-        KeyboardLayout('test', _grid, floatingSensors: regions);
+    KeyboardLayout layout(List<FloatingSensor> sensors) =>
+        KeyboardLayout('test', _grid, floatingSensors: sensors);
 
     test('rejects no keys, unknown keys and a bad size', () {
       const unplaced =
-          'The keys of a floating region must be in one part of the layout, '
+          'The keys of a floating sensor must be in one part of the layout, '
           'outside its scroll strips';
       expectInvalid(
         layout([const FloatingSensor('stick', between: [])]),
-        'A floating region needs at least one key',
+        'A floating sensor needs at least one key',
       );
       expectInvalid(layout([_stick('az')]), unplaced);
       for (final size in [0.0, -1.0, double.nan, double.infinity]) {
         expectInvalid(
           layout([_stick('ab', size: size)]),
-          'Floating region size must be finite and positive',
+          'Floating sensor size must be finite and positive',
         );
       }
     });
 
-    test('rejects an id another region or a key has', () {
+    test('rejects an id another sensor or a key has', () {
       expectInvalid(
         layout([_stick('ab'), _stick('de')]),
-        'Duplicate region id "stick"',
+        'Duplicate sensor id "stick"',
       );
       expectInvalid(
         layout([
           const FloatingSensor('a', between: ['b']),
         ]),
-        'Region id "a" is also a key id',
+        'Sensor id "a" is also a key id',
       );
     });
 
@@ -204,14 +204,14 @@ void main() {
     });
   });
 
-  test('layouts compare their floating regions', () {
+  test('layouts compare their floating sensors', () {
     KeyboardLayout layout(String keys) =>
         KeyboardLayout('test', _grid, floatingSensors: [_stick(keys)]);
 
     expect(layout('ab'), layout('ab'));
     expect(layout('ab').hashCode, layout('ab').hashCode);
     expect(layout('ab'), isNot(layout('de')));
-    expect(layout('ab').regionIds, ['stick']);
+    expect(layout('ab').sensorIds, ['stick']);
   });
 
   group('cutKeycap', () {

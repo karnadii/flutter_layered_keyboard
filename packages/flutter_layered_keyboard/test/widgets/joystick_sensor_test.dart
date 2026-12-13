@@ -8,26 +8,26 @@ import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'pad';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
-Future<RegionHarness> _pump(
+Future<SensorHarness> _pump(
   WidgetTester tester, {
-  Control region = const Control(JoystickSensor(), MotionBinding.leftStick()),
+  Control sensor = const Control(JoystickSensor(), MotionBinding.leftStick()),
   KeyboardOutput? output,
 }) async {
   final devices = FakeDeviceOutput(hasGamepad: true);
   addTearDown(devices.dispose);
-  final harness = await pumpRegionKeyboard(
+  final harness = await pumpSensorKeyboard(
     tester,
     layout: _layout,
-    controls: {_pad: region},
+    controls: {_pad: sensor},
     deviceOutput: devices,
     output: output,
   );
@@ -40,9 +40,9 @@ Future<RegionHarness> _pump(
 ///
 /// The engine notifies only when its visuals change, so the list is exactly
 /// the reported changes.
-final Map<RegionHarness, List<Offset>> _recordedVectors = {};
+final Map<SensorHarness, List<Offset>> _recordedVectors = {};
 
-List<Offset> _moves(RegionHarness harness) =>
+List<Offset> _moves(SensorHarness harness) =>
     _recordedVectors.putIfAbsent(harness, () {
       final engine = harness.engineFor(_pad)!;
       final vectors = <Offset>[];
@@ -57,11 +57,11 @@ List<Offset> _moves(RegionHarness harness) =>
     });
 
 void main() {
-  group('joystick region', () {
+  group('joystick sensor', () {
     testWidgets('reports the vector from the centre, normalised to the '
         'inscribed circle', (tester) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -80,7 +80,7 @@ void main() {
 
     testWidgets('clamps a vector past the edge to length one', (tester) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -100,12 +100,12 @@ void main() {
     testWidgets('a finger inside the dead zone reports zero', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           JoystickSensor(response: StickResponse(deadZone: 0.5)),
           MotionBinding.leftStick(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -139,11 +139,11 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('a non-square region uses the shorter side as its radius', (
+    testWidgets('a non-square sensor uses the shorter side as its radius', (
       tester,
     ) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
       expect(rect.width, isNot(rect.height));
 
@@ -167,7 +167,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
       final offset = Offset(radius * 0.5, radius * 0.25);
 
@@ -199,7 +199,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(
@@ -213,11 +213,11 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('a removed region still ends its touch exactly once', (
+    testWidgets('a removed sensor still ends its touch exactly once', (
       tester,
     ) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -246,7 +246,7 @@ void main() {
       await _pump(tester);
       final handle = tester.ensureSemantics();
       final semantics = find.descendant(
-        of: regionBox(_pad),
+        of: sensorBox(_pad),
         matching: find.byType(Semantics),
       );
       final data = tester.getSemantics(semantics).getSemanticsData();
@@ -255,7 +255,7 @@ void main() {
       expect(data.customSemanticsActionIds ?? const <int>[], isEmpty);
       expect(data.hasAction(SemanticsAction.focus), isFalse);
       expect(
-        find.descendant(of: regionBox(_pad), matching: find.byType(Focus)),
+        find.descendant(of: sensorBox(_pad), matching: find.byType(Focus)),
         findsNothing,
       );
       handle.dispose();
@@ -266,9 +266,9 @@ void main() {
     testWidgets('drives the left stick of the gamepad', (tester) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(JoystickSensor(), MotionBinding.leftStick()),
+        sensor: const Control(JoystickSensor(), MotionBinding.leftStick()),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -286,9 +286,9 @@ void main() {
     testWidgets('drives the right stick of the gamepad', (tester) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(JoystickSensor(), MotionBinding.rightStick()),
+        sensor: const Control(JoystickSensor(), MotionBinding.rightStick()),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -307,7 +307,7 @@ void main() {
     ) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(
+        sensor: const Control(
           JoystickSensor(),
           MotionBinding.axes(x: AuxiliaryAxis.twist, y: AuxiliaryAxis.throttle),
         ),
@@ -316,7 +316,7 @@ void main() {
           AuxiliaryAxis.throttle: (min: 0.0, max: 1.0, restingValue: 0.0),
         },
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -339,9 +339,9 @@ void main() {
     testWidgets('feeds the hat and releases it', (tester) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(JoystickSensor(), DirectionBinding.hat()),
+        sensor: const Control(JoystickSensor(), DirectionBinding.hat()),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -360,17 +360,17 @@ void main() {
     ) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(JoystickSensor(), DirectionBinding.arrows()),
+        sensor: const Control(JoystickSensor(), DirectionBinding.arrows()),
         output: KeyboardOutput.textInput,
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
       await gesture.moveBy(Offset(radius * 0.7, -radius * 0.7));
       await tester.pump();
-      expect(harness.region.tappedActionsAfter(0), [
+      expect(harness.sensor.tappedActionsAfter(0), [
         const KeyboardAction.arrowUp(),
         const KeyboardAction.arrowRight(),
       ]);
@@ -384,9 +384,9 @@ void main() {
     ) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(JoystickSensor(), DirectionBinding.arrows()),
+        sensor: const Control(JoystickSensor(), DirectionBinding.arrows()),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
       List<PhysicalKeyboardKey> held() => harness.devices.heldKeys;
 
@@ -410,25 +410,25 @@ void main() {
     ) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(
+        sensor: const Control(
           JoystickSensor(),
           DirectionBinding.arrows(repeat: DirectionRepeat.pulsed),
         ),
         output: KeyboardOutput.textInput,
         repeatConfig: _fastRepeat,
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
       await gesture.moveBy(Offset(radius * 0.5, 0));
       await tester.pump();
-      expect(harness.region.tappedActionsAfter(0), [
+      expect(harness.sensor.tappedActionsAfter(0), [
         const KeyboardAction.arrowRight(),
       ]);
       await tester.pump(const Duration(milliseconds: 120));
-      expect(harness.region.repeatedActionsAfter(0), isNotEmpty);
+      expect(harness.sensor.repeatedActionsAfter(0), isNotEmpty);
 
       await gesture.up();
       await tester.pump();
@@ -437,12 +437,12 @@ void main() {
     testWidgets('a floating origin starts at the down point', (tester) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(
+        sensor: const Control(
           JoystickSensor(origin: StickOrigin.floating),
           MotionBinding.leftStick(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(
@@ -463,12 +463,12 @@ void main() {
     ) async {
       final harness = await _pumpDevices(
         tester,
-        region: const Control(
+        sensor: const Control(
           JoystickSensor(isSelfCentering: false),
           MotionBinding.leftStick(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
 
       final gesture = await tester.startGesture(rect.center);
@@ -480,7 +480,7 @@ void main() {
 
       expect(harness.gamepad.leftStick.x, closeTo(0.5, 1e-9));
       final engine = KeyboardRuntime.of(
-        harness.region.controller,
+        harness.sensor.controller,
       ).sensorEngines.engineFor(_pad)!;
       expect(engine.visuals.vector.dx, closeTo(0.5, 1e-9));
     });
@@ -490,7 +490,7 @@ void main() {
     ) async {
       final devices = FakeDeviceOutput(hasGamepad: true);
       addTearDown(devices.dispose);
-      final harness = await pumpRegionKeymap(
+      final harness = await pumpSensorKeymap(
         tester,
         _layerKeymap(
           const MotionBinding.leftStick(),
@@ -498,7 +498,7 @@ void main() {
         ),
         deviceOutput: devices,
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
@@ -527,7 +527,7 @@ void main() {
     testWidgets('the next touch drives what the layer binds', (tester) async {
       final devices = FakeDeviceOutput(hasGamepad: true);
       addTearDown(devices.dispose);
-      final harness = await pumpRegionKeymap(
+      final harness = await pumpSensorKeymap(
         tester,
         _layerKeymap(
           const MotionBinding.leftStick(),
@@ -535,7 +535,7 @@ void main() {
         ),
         deviceOutput: devices,
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
       harness.controller.toggleLayer('overlay');
       await tester.pumpAndSettle();
@@ -569,9 +569,9 @@ Keymap _layerKeymap(SensorBinding base, SensorBinding overlay) =>
     );
 
 class _DeviceHarness {
-  _DeviceHarness(this.region, this.devices);
+  _DeviceHarness(this.sensor, this.devices);
 
-  final RegionHarness region;
+  final SensorHarness sensor;
   final FakeDeviceOutput devices;
 
   FakeDeviceOutput get gamepad => devices;
@@ -579,7 +579,7 @@ class _DeviceHarness {
 
 Future<_DeviceHarness> _pumpDevices(
   WidgetTester tester, {
-  required Control region,
+  required Control sensor,
   Map<AuxiliaryAxis, ({double min, double max, double restingValue})>
       auxiliaryAxes =
       const {},
@@ -591,10 +591,10 @@ Future<_DeviceHarness> _pumpDevices(
     auxiliaryAxes: auxiliaryAxes,
   );
   addTearDown(devices.dispose);
-  final harness = await pumpRegionKeyboard(
+  final harness = await pumpSensorKeyboard(
     tester,
     layout: _layout,
-    controls: {_pad: region},
+    controls: {_pad: sensor},
     deviceOutput: devices,
     output: output,
     repeatConfig: repeatConfig,

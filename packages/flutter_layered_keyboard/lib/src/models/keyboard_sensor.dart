@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
-import 'package:flutter/widgets.dart' show Axis, IconData;
+import 'package:flutter/widgets.dart' show Axis, BuildContext, IconData, Widget;
 
 import '../devices/device_output.dart';
 import '../devices/engines/hat_switch_composer.dart';
@@ -10,6 +10,9 @@ import '../devices/engines/pointing_stick_transfer.dart';
 import '../devices/engines/stick_response.dart';
 import '../devices/engines/trigger_threshold.dart';
 import '../devices/engines/wheel_detents.dart';
+import '../gestures/sensor_engines/sensor_engine.dart';
+import '../gestures/sensor_engines/sensor_engine_context.dart';
+import '../gestures/sensor_engines/sensor_face_details.dart';
 import 'sensor_binding.dart';
 import 'touchpad_options.dart';
 
@@ -17,11 +20,11 @@ import 'touchpad_options.dart';
 /// wheel, a knob and so on.
 ///
 /// `Keymap.sensors` names the sensors, as the devicetree of a ZMK
-/// keyboard does. A sensor sits in every region slot with its name, and says
+/// keyboard does. A sensor sits in every sensor slot with its name, and says
 /// how the control feels: its detents, its dead zone, its curve. What it does
 /// is up to the layers, see [SensorBinding].
 ///
-/// A region slot without a sensor is inert: it draws nothing and takes no
+/// A sensor slot without a sensor is inert: it draws nothing and takes no
 /// touches.
 ///
 /// Some sensors can be pressed, like the switch under a rotary encoder. They
@@ -162,7 +165,9 @@ final class TouchpadSensor extends KeyboardSensor {
 
   @override
   bool supports(SensorBinding binding) =>
-      binding is TouchpadBinding || binding is NoSensorBinding;
+      binding is TouchpadBinding ||
+      binding is NoSensorBinding ||
+      binding is CustomSensorBinding;
 
   @override
   void validate() {
@@ -221,7 +226,7 @@ final class TouchpadSensor extends KeyboardSensor {
 
 /// Where a stick takes its centre.
 enum StickOrigin {
-  /// The centre of the region.
+  /// The centre of the sensor.
   fixed,
 
   /// The point where the finger went down.
@@ -230,9 +235,9 @@ enum StickOrigin {
 
 /// A joystick: a thumb cap that leans towards the finger.
 ///
-/// The lean points from the region's centre, or from the finger's down point
+/// The lean points from the sensor's centre, or from the finger's down point
 /// when [origin] is [StickOrigin.floating], to the finger. The edge of the
-/// region's inscribed circle is a lean of 1. [response] shapes it, including
+/// sensor's inscribed circle is a lean of 1. [response] shapes it, including
 /// its dead zone.
 ///
 /// It takes a [DirectionBinding], or a [MotionBinding] of a gamepad stick,
@@ -282,6 +287,7 @@ final class JoystickSensor extends KeyboardSensor {
     AxesMotionBinding() ||
     MouseMotionBinding() ||
     ScrollMotionBinding() ||
+    CustomSensorBinding() ||
     NoSensorBinding() => true,
     _ => false,
   };
@@ -391,6 +397,7 @@ final class PointingStickSensor extends KeyboardSensor {
     DirectionBinding() ||
     MouseMotionBinding() ||
     ScrollMotionBinding() ||
+    CustomSensorBinding() ||
     NoSensorBinding() => true,
     _ => false,
   };
@@ -491,7 +498,9 @@ final class DPadSensor extends KeyboardSensor {
 
   @override
   bool supports(SensorBinding binding) =>
-      binding is DirectionBinding || binding is NoSensorBinding;
+      binding is DirectionBinding ||
+      binding is NoSensorBinding ||
+      binding is CustomSensorBinding;
 
   @override
   void validate() {
@@ -569,6 +578,7 @@ final class TriggerSensor extends KeyboardSensor {
     LeftTriggerMotionBinding() ||
     RightTriggerMotionBinding() ||
     AxisMotionBinding() ||
+    CustomSensorBinding() ||
     NoSensorBinding() => true,
     _ => false,
   };
@@ -637,7 +647,10 @@ final class WheelSensor extends KeyboardSensor {
 }
 
 bool _supportsSteps(SensorBinding binding) => switch (binding) {
-  StepBinding() || ScrollMotionBinding() || NoSensorBinding() => true,
+  StepBinding() ||
+  ScrollMotionBinding() ||
+  CustomSensorBinding() ||
+  NoSensorBinding() => true,
   _ => false,
 };
 
@@ -751,7 +764,7 @@ sealed class ValueSensor extends KeyboardSensor {
   @override
   bool supports(SensorBinding binding) => switch (binding) {
     StepBinding() => steps != null,
-    AxisMotionBinding() || NoSensorBinding() => true,
+    AxisMotionBinding() || CustomSensorBinding() || NoSensorBinding() => true,
     _ => false,
   };
 
@@ -880,7 +893,7 @@ final class SliderSensor extends ValueSensor {
 ///
 /// The button shows an [icon] or a [label], or else three dots. Between keys it
 /// is a round button, in a key's place it looks like the keys beside it, and a
-/// large region fans out a dot for each item.
+/// large sensor fans out a dot for each item.
 ///
 /// Distances are in logical pixels and are multiplied by the keyboard's scale
 /// factor. A screen reader can trigger every item through custom actions, and
@@ -923,7 +936,9 @@ final class RadialMenuSensor extends KeyboardSensor {
 
   @override
   bool supports(SensorBinding binding) =>
-      binding is RadialMenuBinding || binding is NoSensorBinding;
+      binding is RadialMenuBinding ||
+      binding is NoSensorBinding ||
+      binding is CustomSensorBinding;
 
   @override
   void validate() {
@@ -960,5 +975,62 @@ final class RadialMenuSensor extends KeyboardSensor {
     'openThreshold': openThreshold,
     'icon': icon,
     'label': label,
+  };
+}
+
+/// A sensor of a host's own making, with its own engine and face.
+///
+/// [createEngine] makes its engine from the context the keyboard hands
+/// it, and [buildFace] builds its face from the details of its slot.
+/// It is placed with `SensorSlot`, `RowSensor` and `FloatingSensor` like
+/// any built-in sensor, layers bind it in `sensorBindings` with any
+/// binding at all — a keymap accepts every binding on it, and the engine
+/// decides what it understands — and its presses go through its
+/// [pressKey] like any sensor's.
+///
+/// Gesture routing, the cutouts around a floating one, D-pad focus (when
+/// [enableFocus] is set) and screen-reader semantics work as they do for
+/// built-in sensors.
+final class CustomSensor extends KeyboardSensor {
+  /// Creates a custom sensor.
+  const CustomSensor({
+    required this.createEngine,
+    required this.buildFace,
+    this.pressKey,
+    super.semanticLabel,
+    this.enableFocus = true,
+  });
+
+  /// Makes the sensor's engine from its context.
+  ///
+  /// The host calls it in place of a built-in engine, with a context
+  /// that works through the public sensor API alone.
+  final SensorEngine Function(SensorEngineContext context) createEngine;
+
+  /// Builds the sensor's face from its details.
+  ///
+  /// The sensor's widget calls it in place of a built-in painter.
+  final Widget Function(BuildContext context, SensorFaceDetails details)
+  buildFace;
+
+  /// The key that pressing the sensor presses, or null for none.
+  @override
+  final String? pressKey;
+
+  /// Whether the sensor takes part in D-pad and remote focus traversal.
+  final bool enableFocus;
+
+  @override
+  String get defaultSemanticLabel => 'Custom sensor';
+
+  @override
+  bool supports(SensorBinding binding) => true;
+
+  @override
+  Map<String, Object?> get _options => {
+    'createEngine': createEngine,
+    'buildFace': buildFace,
+    'pressKey': pressKey,
+    'enableFocus': enableFocus,
   };
 }
