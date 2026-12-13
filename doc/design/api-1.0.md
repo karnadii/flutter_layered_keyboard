@@ -5,7 +5,7 @@ changes with no deprecation period. Every change goes under the top
 `## 0.6.0-dev.1` section of `packages/flutter_layered_keyboard/CHANGELOG.md`
 as a `Breaking:` entry. The last phase adds a migration table there.
 
-Work happens in seven phases, one PR each, merged into `dev` in order. Each
+Work happens in eight phases, one PR each, merged into `dev` in order. Each
 phase starts from the `dev` that holds the phase before it. **The names in
 this document are fixed.** If a name doesn't fit, stop and say so in the PR
 description instead of inventing another one.
@@ -21,7 +21,7 @@ description instead of inventing another one.
 3. **Unambiguous names.** One word for one concept, and one concept per
    word.
 4. **Extensible without a fork.** A host adds a sensor, a binding, an
-   action, a typing stage, a device sink or a themed widget of its own in
+   action, a key behaviour, a typing stage, a device sink or a themed widget of its own in
    its own code or package, using only public libraries, without a PR to
    this repository. Every sealed family has one documented `Custom…`
    escape hatch, the way `KeyShape` has `CustomKeyShape`.
@@ -778,5 +778,162 @@ checks those imports.
   `example/`.
 - Korean typing tests pass unchanged through the language-carried
   `HangulStage`.
+- Goldens don't change.
+- All the checks under "Rules for every phase" pass.
+
+---
+
+## Phase 8: your own key behaviours
+
+A *behaviour*, in ZMK's sense, decides over time what a press means. Today
+every behaviour (hold-tap, sticky layer, one-shot modifier, repeat) is
+decided by closed type checks in `key_press_session.dart` and the
+controller. This phase lets hosts write their own, and adds two built-in
+behaviours written only on the public API to prove it.
+
+### `KeyBehavior`
+
+Add `abstract class KeyBehavior` in `lib/src/behaviors/key_behavior.dart`,
+exported from the main library. A behaviour instance is immutable
+configuration. Its per-press state lives in a `KeyBehaviorState` that it
+creates for each press:
+
+```dart
+abstract class KeyBehavior {
+  const KeyBehavior();
+  KeyBehaviorState createState();
+  String? get semanticLabel => null;
+}
+
+abstract class KeyBehaviorState {
+  void onPress(KeyBehaviorContext context);
+  void onRelease(KeyBehaviorContext context);
+  void onOtherKeyPress(KeyBehaviorContext context, KeyBinding other) {}
+  void onTimer(KeyBehaviorContext context, Object timerId) {}
+  void onCancel(KeyBehaviorContext context) {}
+}
+```
+
+- **One state per press.** A press creates the state. It lives until the
+  behaviour calls `context.finish()`, or until the press is cancelled (key
+  widget removed, keymap changed, controller disposed), which calls
+  `onCancel`.
+- **State that spans presses.** A behaviour such as tap-dance needs state
+  across presses of the same key. `context.sharedState`, keyed by the
+  binding's slot id and the behaviour instance, holds it and is cleared
+  when the behaviour calls `context.resetShared()` or the keymap changes.
+- **Hold-tap ordering.** `onOtherKeyPress` runs before the other key
+  resolves, the way the hold-preferred flavour of hold-tap needs.
+  `context.deferOtherKey()` holds that key's resolution until this
+  behaviour finishes. The existing hold-tap code has this ordering
+  already; reuse its mechanism.
+
+### `KeyBehaviorContext`
+
+A facade over `KeyboardRuntime`, exported, that never exposes it:
+- **Act:** `void tap(KeyboardAction action)`,
+  `void press(KeyboardAction action)`,
+  `void release(KeyboardAction action)`. These go through the same path as
+  a key's own action. Every `press` must be matched by a `release` before
+  `finish()`; `finish()` releases anything still pressed and asserts in
+  debug mode.
+- **Time:** `void startTimer(Object id, Duration duration)`,
+  `void cancelTimer(Object id)` and `KeyboardClock get clock`. Timers stop
+  when the state finishes or is cancelled.
+- **Read:** `String get currentLayerName`, `bool get isShifted`,
+  `bool get isCapsLocked`, `Set<ModifierType> get activeModifiers`,
+  `bool get isPrivate`, `KeyBinding get binding`,
+  `Duration get tappingTerm`.
+- **Look:** `void showAlternate(KeyAlternate? alternate)` previews what a
+  release would type, in the key and its press popup.
+- `void feedback(KeyboardFeedbackEvent event)` and
+  `void announce(String message)`.
+- `void finish()`, `Map<Object, Object?> get sharedState` and
+  `void resetShared()`.
+
+### Wiring
+
+- Add `final class BehaviorAction extends KeyboardAction` with
+  `final KeyBehavior behavior`, and the factory
+  `const KeyboardAction.behavior(KeyBehavior behavior)`, plus
+  `KeyBinding.behavior(KeyBehavior behavior, {label, icon, …})` with the
+  same presentation parameters as the other `KeyBinding` factories.
+- A `BehaviorAction` works anywhere an action does: a key, an alternate,
+  a toolbar item, a radial menu item, and the press key of a sensor. It may
+  not appear inside a macro, a hold-tap or another behaviour's emitted
+  actions, because those would nest timelines; `validate()` rejects that
+  with a clear message.
+- Events: `LayeredKeyboardEvent` for a behaviour key reports `keyDown` and
+  `keyUp` for the physical press. The actions the behaviour emits arrive as
+  their own events with `effectiveAction` set and `isActivation` true,
+  with the source binding as `binding`.
+- The one-release-per-press invariant holds for the physical key and for
+  every action the behaviour pressed.
+- Screen readers: a double tap on a behaviour key with a screen reader on
+  runs `onPress` then `onRelease` at once.
+
+### Built-in behaviours on the public API
+
+Both live in `lib/src/behaviors/` and import only what a host package could
+(the main library's public types). A test checks the imports of that
+directory:
+- **`TapDanceBehavior({required List<KeyboardAction> taps, KeyboardAction? hold, Duration? tappingTerm})`.**
+  - Each tap within `tappingTerm` (default: the controller's) of the last
+    advances the count.
+  - After the term with no further tap, it taps `taps[count - 1]`.
+  - A tap past the end taps the last action.
+  - Holding past the term on any tap presses `hold` until release. With no
+    `hold`, the held tap counts as a tap.
+  - Another key pressed during a dance resolves the dance first, then lets
+    that key through.
+  - The key shows the next tap's label as its hint when `taps` are
+    characters.
+- **`ModMorphBehavior({required KeyboardAction normal, required KeyboardAction morphed, Set<ModifierType> modifiers = const {}, bool whenShifted = true, bool keepModifiers = false})`.**
+  - Emits `morphed` when Shift is on (if `whenShifted`) or any of
+    `modifiers` is active, and `normal` otherwise.
+  - With `keepModifiers` false, the triggering modifiers are released for
+    the morphed action, as ZMK does.
+  - The key's label follows the morphed action while it applies.
+
+### Key data
+
+`KeyBinding` gains `final Object? data`, for host metadata.
+- It is part of `==`/`hashCode` and `copyWith`, and each factory takes it.
+- `keyBuilder`, `labelBuilder` (through `KeyLabelInfo.binding`) and events
+  (`event.binding.data`) can all read it.
+- The package never reads it.
+
+### Worked example
+
+Add `example/lib/extensions/caps_behavior.dart`, a behaviour for a letter
+key:
+- tap types the letter
+- hold past the tapping term types its first alternate
+- double tap turns on Caps Lock
+
+It is used on a page of the example app, with tests, and the same
+public-imports-only test as phases 6 and 7.
+
+### Docs
+
+- Add "Key behaviour | `KeyBehavior` | main" to the "Extending the
+  keyboard" table. Document tap-dance and mod-morph next to hold-tap in the
+  README's Layers section, with their ZMK names (`&td`, `&mm`).
+- Add combos (keys pressed together that trigger an action, ZMK's combos)
+  to `ROADMAP.md` as a later keymap feature, noting that a combo resolves
+  before behaviours.
+
+### Exit gate
+
+- Tap-dance and mod-morph have unit tests in `fake_async` for:
+  - tap counts and timeouts
+  - holds
+  - interruption by another key
+  - Shift and modifier morphing
+  - modifier release
+  - cancellation when the keymap changes mid-press
+  - one release per press
+- The example behaviour has widget tests.
+- The existing hold-tap, sticky and one-shot tests pass unchanged.
 - Goldens don't change.
 - All the checks under "Rules for every phase" pass.
