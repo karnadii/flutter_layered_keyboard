@@ -1,4 +1,4 @@
-import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 
 /// Listens to [devices] and returns the list the events collect in.
 List<EmulatedDeviceEvent> recordEvents(EmulatedDevices devices) {

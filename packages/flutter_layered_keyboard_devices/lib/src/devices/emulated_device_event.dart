@@ -1,11 +1,15 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import 'emulated_gamepad.dart';
-import 'emulated_mouse.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
+    show
+        AuxiliaryAxis,
+        GamepadAxis,
+        GamepadButton,
+        HatSwitchPosition,
+        MouseButton;
+
 import 'emulated_touchpad.dart';
-import 'engines/hat_switch_composer.dart';
 
 /// One thing an emulated device did.
 ///
@@ -238,10 +242,7 @@ final class TouchpadFrameEvent extends EmulatedDeviceEvent {
       identical(this, other) ||
       other is TouchpadFrameEvent &&
           other.scanTime == scanTime &&
-          const ListEquality<TouchpadContact>().equals(
-            other.contacts,
-            contacts,
-          ) &&
+          listEquals(other.contacts, contacts) &&
           other.isButtonPressed == isButtonPressed;
 
   @override

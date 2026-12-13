@@ -94,7 +94,7 @@ Future<RegionHarness> pumpRegionKeyboard(
   Map<KeyId, KeyBinding> bindings = const {},
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   KeyboardFeedback feedback = KeyboardFeedback.none,
-  EmulatedDevices? devices,
+  DeviceOutput? deviceOutput,
   KeyboardOutput? output,
   double width = 400,
   double? height,
@@ -136,7 +136,7 @@ Future<RegionHarness> pumpRegionKeyboard(
     keymap,
     repeatConfig: repeatConfig,
     feedback: feedback,
-    devices: devices,
+    deviceOutput: deviceOutput,
     output: output,
     width: width,
     height: height,
@@ -152,7 +152,7 @@ Future<RegionHarness> pumpRegionKeymap(
   KeyboardKeymap keymap, {
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   KeyboardFeedback feedback = KeyboardFeedback.none,
-  EmulatedDevices? devices,
+  DeviceOutput? deviceOutput,
   KeyboardOutput? output,
   double width = 400,
   double? height,
@@ -163,8 +163,11 @@ Future<RegionHarness> pumpRegionKeymap(
   final controller = LayeredKeyboardController(
     keymap: keymap,
     repeatConfig: repeatConfig,
-    devices: devices,
+    deviceOutput: deviceOutput,
     output: output,
+    // The test clock, so motion measured by the sensor engines follows
+    // `tester.pump` instead of the wall clock.
+    clock: () => tester.binding.clock.now(),
   );
   addTearDown(controller.dispose);
   final harness = RegionHarness(controller);

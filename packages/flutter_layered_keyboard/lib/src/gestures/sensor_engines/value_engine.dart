@@ -126,9 +126,9 @@ final class ValueEngine extends SensorEngine {
 
   void _applyAxisOf(SensorBinding? binding, double value) {
     if (binding case AxisMotionBinding(:final axis)) {
-      final config = controller.devices?.gamepad?.config.auxiliaryAxes[axis];
+      final config = controller.deviceOutput?.auxiliaryAxis(axis);
       if (config == null) return;
-      controller.deviceSource?.setAuxiliaryAxis(
+      controller.deviceOutput?.setAuxiliaryAxis(
         axis,
         config.min + value * (config.max - config.min),
       );

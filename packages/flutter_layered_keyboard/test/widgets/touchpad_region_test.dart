@@ -6,7 +6,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/touchpad_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 import 'region_harness.dart';
 
 const _pad = 'pad';
@@ -20,75 +20,54 @@ const _click = KeyBinding(action: KeyboardAction.touchpadClick());
 
 /// A pumped touchpad with its devices and events.
 class _TouchpadHarness {
-  _TouchpadHarness({
-    required this.region,
-    required this.devices,
-    required this.events,
-    required this.scheduler,
-  });
+  _TouchpadHarness({required this.region, required this.devices});
 
   final RegionHarness region;
-  final EmulatedDevices devices;
-  final List<EmulatedDeviceEvent> events;
-  final FakeEmulationScheduler scheduler;
+  final FakeDeviceOutput devices;
 
   LayeredKeyboardController get controller => region.controller;
 
   TouchpadEngine get engine =>
       controller.sensorEngines.engineFor(_pad) as TouchpadEngine;
 
-  List<MouseMotionEvent> get motions =>
-      events.whereType<MouseMotionEvent>().toList();
+  List<({double dx, double dy})> get motions => devices.mouseMoves;
 
-  List<MouseWheelEvent> get wheels =>
-      events.whereType<MouseWheelEvent>().toList();
+  List<({double vertical, double horizontal})> get wheels =>
+      devices.mouseScrolls;
 
-  List<EmulatedMouseButtonEvent> get buttons =>
-      events.whereType<EmulatedMouseButtonEvent>().toList();
+  List<({MouseButton button, bool isPressed})> get buttons =>
+      devices.mouseButtonEvents;
 
-  List<TouchpadFrameEvent> get frames =>
-      events.whereType<TouchpadFrameEvent>().toList();
-
-  List<TouchpadContact> get contacts =>
-      frames.expand((frame) => frame.contacts).toList();
-
-  EmulatedMouseState get mouse => devices.mouse!.state.value;
-
-  EmulatedTouchpadState get touchpad => devices.touchpad!.state.value;
-
-  /// Advances the emulation clock and pumps the frame.
+  /// Advances the test clock by [duration], running the pad's timers.
   Future<void> advance(WidgetTester tester, Duration duration) async {
-    scheduler.advance(duration);
-    await tester.pump();
+    await tester.pump(duration);
   }
 }
 
 Future<_TouchpadHarness> _pump(
   WidgetTester tester, {
   Control region = const Control(TouchpadSensor(), TouchpadBinding()),
-  EmulatedMouseConfig? mouse = const EmulatedMouseConfig(
-    hasHorizontalWheel: true,
-  ),
-  EmulatedTouchpadConfig? touchpad,
+  int mouseButtons = 3,
+  bool hasHorizontalWheel = true,
+  double countsPerPixel = 1,
+  bool hasTouchpad = false,
   KeyboardFeedback feedback = KeyboardFeedback.none,
   KeyboardKeymap? keymap,
   double width = 400,
   double? height,
 }) async {
-  final scheduler = FakeEmulationScheduler();
-  final devices = EmulatedDevices(
-    mouse: mouse,
-    touchpad: touchpad,
-    clock: scheduler,
-    scheduler: scheduler,
+  final devices = FakeDeviceOutput(
+    mouseButtons: mouseButtons,
+    hasHorizontalWheel: hasHorizontalWheel,
+    countsPerPixel: countsPerPixel,
+    hasTouchpad: hasTouchpad,
   );
   addTearDown(devices.dispose);
-  final events = recordEvents(devices);
   final regionHarness = keymap != null
       ? await pumpRegionKeymap(
           tester,
           keymap,
-          devices: devices,
+          deviceOutput: devices,
           feedback: feedback,
           width: width,
           height: height,
@@ -97,17 +76,12 @@ Future<_TouchpadHarness> _pump(
           tester,
           layout: _layout,
           controls: {_pad: region},
-          devices: devices,
+          deviceOutput: devices,
           feedback: feedback,
           width: width,
           height: height,
         );
-  return _TouchpadHarness(
-    region: regionHarness,
-    devices: devices,
-    events: events,
-    scheduler: scheduler,
-  );
+  return _TouchpadHarness(region: regionHarness, devices: devices);
 }
 
 Future<TestGesture> _down(
@@ -218,13 +192,7 @@ void main() {
     });
 
     testWidgets('the mouse resolution applies on the device', (tester) async {
-      final harness = await _pump(
-        tester,
-        mouse: const EmulatedMouseConfig(
-          hasHorizontalWheel: true,
-          countsPerPixel: 2,
-        ),
-      );
+      final harness = await _pump(tester, countsPerPixel: 2);
       final gesture = await _down(tester, regionCenter(tester, _pad));
       await harness.advance(tester, const Duration(milliseconds: 40));
 
@@ -300,14 +268,9 @@ void main() {
       ]) {
         final harness = await _pump(tester);
         await _tap(tester, regionCenter(tester, _pad), fingers: fingers);
-        expect(harness.buttons, [
-          EmulatedMouseButtonEvent(button, isPressed: true),
-        ]);
+        expect(harness.buttons, [(button: button, isPressed: true)]);
         await harness.advance(tester, const Duration(milliseconds: 20));
-        expect(
-          harness.buttons.last,
-          EmulatedMouseButtonEvent(button, isPressed: false),
-        );
+        expect(harness.buttons.last, (button: button, isPressed: false));
       }
     });
 
@@ -332,9 +295,9 @@ void main() {
       await first.up();
       await second.up();
       await tester.pump();
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.right, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.right, isPressed: true)]);
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('a finger landing after the grace window is not the tap', (
@@ -365,9 +328,9 @@ void main() {
       await tester.pump();
 
       expect(harness.motions, isEmpty);
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.left, isPressed: true)]);
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('movement past the slop is no tap', (tester) async {
@@ -434,14 +397,12 @@ void main() {
       expect(harness.buttons, isEmpty);
 
       await harness.advance(tester, const Duration(milliseconds: 180));
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.left, isPressed: true)]);
       await harness.advance(tester, const Duration(milliseconds: 20));
-      expect(
-        harness.buttons.last,
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
-      );
+      expect(harness.buttons.last, (
+        button: MouseButton.left,
+        isPressed: false,
+      ));
     });
 
     testWidgets('a second touch that moves drags', (tester) async {
@@ -454,19 +415,19 @@ void main() {
       );
       await _tap(tester, regionCenter(tester, _pad));
       final gesture = await _down(tester, regionCenter(tester, _pad));
-      expect(
-        harness.buttons.single,
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-      );
+      expect(harness.buttons.single, (
+        button: MouseButton.left,
+        isPressed: true,
+      ));
       await harness.advance(tester, const Duration(milliseconds: 40));
 
       await _move(tester, gesture, const Offset(30, 0));
       await gesture.up();
       await tester.pump();
-      expect(
-        harness.buttons.last,
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
-      );
+      expect(harness.buttons.last, (
+        button: MouseButton.left,
+        isPressed: false,
+      ));
     });
 
     testWidgets('a double tap clicks twice', (tester) async {
@@ -483,10 +444,10 @@ void main() {
       await harness.advance(tester, const Duration(milliseconds: 200));
 
       expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
+        (button: MouseButton.left, isPressed: true),
+        (button: MouseButton.left, isPressed: false),
+        (button: MouseButton.left, isPressed: true),
+        (button: MouseButton.left, isPressed: false),
       ]);
     });
 
@@ -507,13 +468,13 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(
-        harness.mouse.buttons,
+        harness.devices.heldMouseButtons,
         contains(MouseButton.left),
         reason: 'the drag button stays held',
       );
 
       await _tap(tester, regionCenter(tester, _pad));
-      expect(harness.mouse.buttons, isEmpty);
+      expect(harness.devices.heldMouseButtons, isEmpty);
     });
   });
 
@@ -605,13 +566,68 @@ void main() {
           TouchpadBinding(),
         ),
       );
-      final fingers = await _fingers(tester, regionCenter(tester, _pad));
-      await harness.advance(tester, const Duration(milliseconds: 40));
-      for (final finger in fingers) {
-        await finger.moveBy(const Offset(0, -24));
-        await harness.advance(tester, const Duration(milliseconds: 16));
+      // Test gestures carry no timestamp, so the flick sends its events
+      // with the times a real finger would: the pad reads its scrolling
+      // velocity from them.
+      final centre = regionCenter(tester, _pad);
+      final first = centre + const Offset(-12, 0);
+      final second = centre + const Offset(12, 0);
+      Future<void> send(PointerEvent event) async {
+        await tester.sendEventToBinding(event);
+        await tester.pump();
       }
-      await _lift(tester, fingers);
+
+      await send(
+        PointerDownEvent(
+          pointer: 1,
+          position: first,
+          viewId: tester.view.viewId,
+        ),
+      );
+      await send(
+        PointerDownEvent(
+          pointer: 2,
+          position: second,
+          viewId: tester.view.viewId,
+        ),
+      );
+      await harness.advance(tester, const Duration(milliseconds: 40));
+      await send(
+        PointerMoveEvent(
+          pointer: 1,
+          position: first + const Offset(0, -24),
+          delta: const Offset(0, -24),
+          viewId: tester.view.viewId,
+          timeStamp: const Duration(milliseconds: 40),
+        ),
+      );
+      await harness.advance(tester, const Duration(milliseconds: 16));
+      await send(
+        PointerMoveEvent(
+          pointer: 2,
+          position: second + const Offset(0, -24),
+          delta: const Offset(0, -24),
+          viewId: tester.view.viewId,
+          timeStamp: const Duration(milliseconds: 56),
+        ),
+      );
+      await harness.advance(tester, const Duration(milliseconds: 16));
+      await send(
+        PointerUpEvent(
+          pointer: 1,
+          position: first + const Offset(0, -24),
+          viewId: tester.view.viewId,
+          timeStamp: const Duration(milliseconds: 72),
+        ),
+      );
+      await send(
+        PointerUpEvent(
+          pointer: 2,
+          position: second + const Offset(0, -24),
+          viewId: tester.view.viewId,
+          timeStamp: const Duration(milliseconds: 72),
+        ),
+      );
       final count = harness.wheels.length;
 
       await harness.advance(tester, const Duration(milliseconds: 16));
@@ -647,6 +663,8 @@ void main() {
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('the bottom edge pans with a horizontal wheel', (tester) async {
@@ -670,13 +688,15 @@ void main() {
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('without a horizontal wheel the bottom edge is pointer '
         'motion', (tester) async {
       final harness = await _pump(
         tester,
-        mouse: const EmulatedMouseConfig(),
+        hasHorizontalWheel: false,
         region: const Control(
           TouchpadSensor(edgeScrolling: EdgeScrolling()),
           TouchpadBinding(),
@@ -803,18 +823,18 @@ void main() {
 
       harness.controller.pressKey(_click);
       await tester.pump();
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.right, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.right, isPressed: true)]);
 
       harness.controller.releaseKey(_click);
       await tester.pump();
-      expect(
-        harness.buttons.last,
-        const EmulatedMouseButtonEvent(MouseButton.right, isPressed: false),
-      );
+      expect(harness.buttons.last, (
+        button: MouseButton.right,
+        isPressed: false,
+      ));
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('touchpadClick outside the zone is a left click', (
@@ -840,6 +860,8 @@ void main() {
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('the release is what the press was, after leaving the zone', (
@@ -865,8 +887,8 @@ void main() {
       await tester.pump();
 
       expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.right, isPressed: true),
-        const EmulatedMouseButtonEvent(MouseButton.right, isPressed: false),
+        (button: MouseButton.right, isPressed: true),
+        (button: MouseButton.right, isPressed: false),
       ]);
       await gesture.up();
       await tester.pump();
@@ -876,8 +898,8 @@ void main() {
         'button', (tester) async {
       final harness = await _pump(
         tester,
-        mouse: null,
-        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
+        mouseButtons: 0,
+        hasTouchpad: true,
         region: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.multiTouch),
@@ -887,11 +909,11 @@ void main() {
 
       harness.controller.pressKey(_click);
       await tester.pump();
-      expect(harness.touchpad.isButtonPressed, isTrue);
+      expect(harness.devices.isTouchpadButtonPressed, isTrue);
 
       harness.controller.releaseKey(_click);
       await tester.pump();
-      expect(harness.touchpad.isButtonPressed, isFalse);
+      expect(harness.devices.isTouchpadButtonPressed, isFalse);
 
       await gesture.up();
       await tester.pump();
@@ -902,8 +924,8 @@ void main() {
     testWidgets('contacts are normalised to the region', (tester) async {
       final harness = await _pump(
         tester,
-        mouse: null,
-        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
+        mouseButtons: 0,
+        hasTouchpad: true,
         region: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.multiTouch),
@@ -915,16 +937,25 @@ void main() {
         Offset(rect.left + rect.width * 0.25, rect.top + rect.height * 0.5),
       );
 
-      expect(harness.touchpad.contacts.single.x, closeTo(0.25, 1e-9));
-      expect(harness.touchpad.contacts.single.y, closeTo(0.5, 1e-9));
+      expect(
+        harness.devices.touchContacts.values.single.x,
+        closeTo(0.25, 1e-9),
+      );
+      expect(harness.devices.touchContacts.values.single.y, closeTo(0.5, 1e-9));
 
       await _move(
         tester,
         gesture,
         Offset(rect.width * 0.5, -rect.height * 0.25),
       );
-      expect(harness.touchpad.contacts.single.x, closeTo(0.75, 1e-9));
-      expect(harness.touchpad.contacts.single.y, closeTo(0.25, 1e-9));
+      expect(
+        harness.devices.touchContacts.values.single.x,
+        closeTo(0.75, 1e-9),
+      );
+      expect(
+        harness.devices.touchContacts.values.single.y,
+        closeTo(0.25, 1e-9),
+      );
 
       await gesture.up();
       await tester.pump();
@@ -933,8 +964,8 @@ void main() {
     testWidgets('each finger lifts and cancels on its own', (tester) async {
       final harness = await _pump(
         tester,
-        mouse: null,
-        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
+        mouseButtons: 0,
+        hasTouchpad: true,
         region: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.multiTouch),
@@ -947,29 +978,29 @@ void main() {
         centre + const Offset(20, 0),
         pointer: 2,
       );
-      expect(harness.touchpad.contacts, hasLength(2));
+      expect(harness.devices.touchContacts.values, hasLength(2));
 
       await first.up();
       await tester.pump();
-      expect(harness.touchpad.contacts, hasLength(1));
+      expect(harness.devices.touchContacts.values, hasLength(1));
       expect(
-        harness.contacts.where((contact) => !contact.isTouching),
+        harness.devices.touchHistory.where((contact) => !contact.isTouching),
         hasLength(1),
       );
 
       await second.cancel();
       await tester.pump();
-      final cancelled = harness.contacts.last;
+      final cancelled = harness.devices.touchHistory.last;
       expect(cancelled.isTouching, isFalse);
       expect(cancelled.isConfident, isFalse);
-      expect(harness.touchpad.contacts, isEmpty);
+      expect(harness.devices.touchContacts.values, isEmpty);
     });
 
     testWidgets('pressure and radius come only from real data', (tester) async {
       final harness = await _pump(
         tester,
-        mouse: null,
-        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
+        mouseButtons: 0,
+        hasTouchpad: true,
         region: const Control(
           TouchpadSensor(),
           TouchpadBinding(motion: TouchpadMotion.multiTouch),
@@ -990,8 +1021,8 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(harness.touchpad.contacts.single.pressure, isNull);
-      expect(harness.touchpad.contacts.single.radius, isNull);
+      expect(harness.devices.touchContacts.values.single.pressure, isNull);
+      expect(harness.devices.touchContacts.values.single.radius, isNull);
 
       await tester.sendEventToBinding(
         PointerUpEvent(
@@ -1014,7 +1045,7 @@ void main() {
         ),
       );
       await tester.pump();
-      final contact = harness.touchpad.contacts.single;
+      final contact = harness.devices.touchContacts.values.single;
       expect(contact.pressure, closeTo(0.5, 1e-9));
       expect(
         contact.radius,
@@ -1092,24 +1123,26 @@ void main() {
       );
       harness.controller.pressKey(_click);
       await tester.pump();
-      expect(harness.mouse.buttons, [MouseButton.right]);
+      expect(harness.devices.heldMouseButtons, [MouseButton.right]);
 
       harness.controller.toggleLayer('overlay');
       await tester.pump();
-      expect(harness.mouse.buttons, [MouseButton.right]);
+      expect(harness.devices.heldMouseButtons, [MouseButton.right]);
       harness.controller.releaseKey(_click);
       await tester.pump();
-      expect(harness.mouse.buttons, isEmpty);
+      expect(harness.devices.heldMouseButtons, isEmpty);
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('multi-touch contacts stay until the lift', (tester) async {
       final harness = await _pump(
         tester,
-        mouse: const EmulatedMouseConfig(),
-        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
+        hasHorizontalWheel: false,
+        hasTouchpad: true,
         keymap: layeredSensorKeymap(
           _layout,
           const {_pad: TouchpadSensor()},
@@ -1124,16 +1157,16 @@ void main() {
         ),
       );
       final gesture = await _down(tester, regionCenter(tester, _pad));
-      expect(harness.touchpad.contacts, hasLength(1));
+      expect(harness.devices.touchContacts.values, hasLength(1));
 
       harness.controller.toggleLayer('overlay');
       await tester.pump();
-      expect(harness.touchpad.contacts, hasLength(1));
+      expect(harness.devices.touchContacts.values, hasLength(1));
 
       await gesture.up();
       await tester.pump();
-      expect(harness.touchpad.contacts, isEmpty);
-      expect(harness.contacts.last.isConfident, isTrue);
+      expect(harness.devices.touchContacts.values, isEmpty);
+      expect(harness.devices.touchHistory.last.isConfident, isTrue);
     });
 
     testWidgets('a layer change stops coasting', (tester) async {
@@ -1183,11 +1216,11 @@ void main() {
       await _move(tester, gesture, const Offset(30, 0));
       await gesture.up();
       await tester.pump();
-      expect(harness.mouse.buttons, contains(MouseButton.left));
+      expect(harness.devices.heldMouseButtons, contains(MouseButton.left));
 
       harness.controller.releaseAllDevices();
       await tester.pump();
-      expect(harness.mouse.buttons, isEmpty);
+      expect(harness.devices.heldMouseButtons, isEmpty);
     });
   });
 
@@ -1334,7 +1367,7 @@ void main() {
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.mouse.buttons, isEmpty);
+      expect(harness.devices.heldMouseButtons, isEmpty);
     });
   });
 
@@ -1370,21 +1403,19 @@ void main() {
 
       _perform(tester, node, 'Click');
       await tester.pump();
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.left, isPressed: true)]);
       await harness.advance(tester, const Duration(milliseconds: 20));
-      expect(
-        harness.buttons.last,
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
-      );
+      expect(harness.buttons.last, (
+        button: MouseButton.left,
+        isPressed: false,
+      ));
 
       _perform(tester, node, 'Right click');
       await tester.pump();
-      expect(
-        harness.buttons.last,
-        const EmulatedMouseButtonEvent(MouseButton.right, isPressed: true),
-      );
+      expect(harness.buttons.last, (
+        button: MouseButton.right,
+        isPressed: true,
+      ));
       await harness.advance(tester, const Duration(milliseconds: 20));
       handle.dispose();
     });

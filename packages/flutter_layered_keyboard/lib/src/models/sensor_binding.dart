@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter/widgets.dart' show IconData;
 
-import '../devices/emulated_gamepad.dart';
+import '../devices/gamepad_button.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import 'keyboard_action.dart';
 import 'radial_menu_item.dart';

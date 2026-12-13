@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../devices/fake_device_output.dart';
 import 'region_harness.dart';
 
 const _pad = 'pad';
@@ -20,13 +21,13 @@ Future<RegionHarness> _pump(
   Control region = const Control(JoystickSensor(), MotionBinding.leftStick()),
   KeyboardOutput? output,
 }) async {
-  final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+  final devices = FakeDeviceOutput(hasGamepad: true);
   addTearDown(devices.dispose);
   final harness = await pumpRegionKeyboard(
     tester,
     layout: _layout,
     controls: {_pad: region},
-    devices: devices,
+    deviceOutput: devices,
     output: output,
   );
   // Attach the vector recorder before any gesture.
@@ -309,12 +310,10 @@ void main() {
           JoystickSensor(),
           MotionBinding.axes(x: AuxiliaryAxis.twist, y: AuxiliaryAxis.throttle),
         ),
-        gamepad: const EmulatedGamepadConfig(
-          auxiliaryAxes: {
-            AuxiliaryAxis.twist: AuxiliaryAxisConfig(isBipolar: true),
-            AuxiliaryAxis.throttle: AuxiliaryAxisConfig(isBipolar: false),
-          },
-        ),
+        auxiliaryAxes: {
+          AuxiliaryAxis.twist: (min: -1.0, max: 1.0, restingValue: 0.0),
+          AuxiliaryAxis.throttle: (min: 0.0, max: 1.0, restingValue: 0.0),
+        },
       );
       final rect = tester.getRect(regionBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
@@ -324,11 +323,11 @@ void main() {
       await gesture.moveBy(Offset(radius * 0.5, radius * 0.5));
       await tester.pump();
       expect(
-        harness.gamepad.auxiliaryAxes[AuxiliaryAxis.twist],
+        harness.gamepad.auxiliaryValues[AuxiliaryAxis.twist],
         closeTo(0.5, 1e-9),
       );
       expect(
-        harness.gamepad.auxiliaryAxes[AuxiliaryAxis.throttle],
+        harness.gamepad.auxiliaryValues[AuxiliaryAxis.throttle],
         closeTo(0.5, 1e-9),
       );
 
@@ -388,8 +387,7 @@ void main() {
       );
       final rect = tester.getRect(regionBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
-      List<PhysicalKeyboardKey> held() =>
-          harness.devices.keyboard.state.value.heldKeys;
+      List<PhysicalKeyboardKey> held() => harness.devices.heldKeys;
 
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
@@ -487,7 +485,7 @@ void main() {
     testWidgets('a held stick keeps its axes when the layer changes', (
       tester,
     ) async {
-      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      final devices = FakeDeviceOutput(hasGamepad: true);
       addTearDown(devices.dispose);
       final harness = await pumpRegionKeymap(
         tester,
@@ -495,7 +493,7 @@ void main() {
           const MotionBinding.leftStick(),
           const MotionBinding.rightStick(),
         ),
-        devices: devices,
+        deviceOutput: devices,
       );
       final rect = tester.getRect(regionBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
@@ -511,15 +509,15 @@ void main() {
 
       await gesture.moveBy(Offset(radius * 0.25, 0));
       await tester.pump();
-      expect(devices.gamepad!.state.value.leftStick.x, closeTo(0.75, 1e-9));
-      expect(devices.gamepad!.state.value.rightStick, (x: 0.0, y: 0.0));
+      expect(devices.leftStick.x, closeTo(0.75, 1e-9));
+      expect(devices.rightStick, (x: 0.0, y: 0.0));
 
       await gesture.up();
       await tester.pumpAndSettle();
     });
 
     testWidgets('the next touch drives what the layer binds', (tester) async {
-      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      final devices = FakeDeviceOutput(hasGamepad: true);
       addTearDown(devices.dispose);
       final harness = await pumpRegionKeymap(
         tester,
@@ -527,7 +525,7 @@ void main() {
           const MotionBinding.leftStick(),
           const MotionBinding.rightStick(),
         ),
-        devices: devices,
+        deviceOutput: devices,
       );
       final rect = tester.getRect(regionBox(_pad));
       final radius = math.min(rect.width, rect.height) / 2;
@@ -536,8 +534,8 @@ void main() {
       final gesture = await tester.startGesture(rect.center);
       await gesture.moveBy(Offset(radius * 0.5, 0));
       await tester.pump();
-      expect(devices.gamepad!.state.value.leftStick, (x: 0.0, y: 0.0));
-      expect(devices.gamepad!.state.value.rightStick.x, closeTo(0.5, 1e-9));
+      expect(devices.leftStick, (x: 0.0, y: 0.0));
+      expect(devices.rightStick.x, closeTo(0.5, 1e-9));
       await gesture.up();
       await tester.pumpAndSettle();
     });
@@ -566,25 +564,30 @@ class _DeviceHarness {
   _DeviceHarness(this.region, this.devices);
 
   final RegionHarness region;
-  final EmulatedDevices devices;
+  final FakeDeviceOutput devices;
 
-  EmulatedGamepadState get gamepad => devices.gamepad!.state.value;
+  FakeDeviceOutput get gamepad => devices;
 }
 
 Future<_DeviceHarness> _pumpDevices(
   WidgetTester tester, {
   required Control region,
-  EmulatedGamepadConfig gamepad = const EmulatedGamepadConfig(),
+  Map<AuxiliaryAxis, ({double min, double max, double restingValue})>
+      auxiliaryAxes =
+      const {},
   KeyboardOutput? output,
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
 }) async {
-  final devices = EmulatedDevices(gamepad: gamepad);
+  final devices = FakeDeviceOutput(
+    hasGamepad: true,
+    auxiliaryAxes: auxiliaryAxes,
+  );
   addTearDown(devices.dispose);
   final harness = await pumpRegionKeyboard(
     tester,
     layout: _layout,
     controls: {_pad: region},
-    devices: devices,
+    deviceOutput: devices,
     output: output,
     repeatConfig: repeatConfig,
   );

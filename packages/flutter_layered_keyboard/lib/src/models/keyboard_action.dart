@@ -2,9 +2,10 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../devices/emulated_gamepad.dart';
+import '../devices/gamepad_button.dart';
+import '../devices/device_output.dart';
 import '../devices/emulated_key.dart';
-import '../devices/emulated_mouse.dart';
+import '../devices/mouse_button.dart';
 import '../devices/engines/hat_switch_composer.dart';
 
 /// How a [KeyboardAction.holdTap] key decides between its tap and hold
@@ -239,8 +240,8 @@ sealed class KeyboardAction {
   /// Presses a physical key while the action is held.
   ///
   /// [key] is a HID usage, such as [PhysicalKeyboardKey.keyA] or one of the
-  /// [ConsumerKeys] and [SystemKeys] aliases. The emulated keyboard validates
-  /// it like any key.
+  /// [ConsumerKeys] and [SystemKeys] aliases. The controller validates it
+  /// like any key.
   const factory KeyboardAction.key(PhysicalKeyboardKey key) = KeyAction._;
 
   /// Presses [keys] together while the action is held.
@@ -253,19 +254,19 @@ sealed class KeyboardAction {
 
   /// Presses a mouse button while the action is held.
   ///
-  /// Needs a mouse in the controller's `EmulatedDevices`.
+  /// Needs a mouse in the controller's [DeviceOutput].
   const factory KeyboardAction.mouseButton(MouseButton button) =
       MouseButtonAction._;
 
   /// Presses a gamepad button while the action is held.
   ///
-  /// Needs a gamepad in the controller's `EmulatedDevices`.
+  /// Needs a gamepad in the controller's [DeviceOutput].
   const factory KeyboardAction.gamepadButton(GamepadButton button) =
       GamepadButtonAction._;
 
   /// Presses a D-pad direction while the action is held, feeding the hat.
   ///
-  /// Needs a gamepad in the controller's `EmulatedDevices`.
+  /// Needs a gamepad in the controller's [DeviceOutput].
   const factory KeyboardAction.gamepadDPad(DPadDirection direction) =
       GamepadDPadAction._;
 

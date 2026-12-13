@@ -20,9 +20,9 @@ void sendSteps(
     case ScrollMotionBinding(:final speed) when detents != 0:
       switch (axis) {
         case Axis.vertical:
-          controller.deviceSource?.scrollMouse(vertical: detents * speed);
+          controller.deviceOutput?.scrollMouse(vertical: detents * speed);
         case Axis.horizontal:
-          controller.deviceSource?.scrollMouse(horizontal: detents * speed);
+          controller.deviceOutput?.scrollMouse(horizontal: detents * speed);
       }
     case StepBinding(:final increase, :final decrease):
       for (var i = 0; i < crossed.abs(); i++) {

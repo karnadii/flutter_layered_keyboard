@@ -3,6 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../devices/fake_device_output.dart';
 import 'input_harness.dart';
 
 /// A US host that turns key edges back into the text they type.
@@ -13,19 +14,18 @@ class _Host {
   /// The letters and symbols typed so far, with other keys by name.
   String text = '';
 
-  void handle(EmulatedDeviceEvent event) {
-    if (event is! EmulatedKeyEvent) return;
-    if (!event.isPressed) {
-      _held.remove(event.key);
+  void handle(PhysicalKeyboardKey key, bool isPressed) {
+    if (!isPressed) {
+      _held.remove(key);
       return;
     }
-    _held.add(event.key);
-    if (event.key == PhysicalKeyboardKey.shiftLeft) return;
-    if (event.key == PhysicalKeyboardKey.capsLock) {
+    _held.add(key);
+    if (key == PhysicalKeyboardKey.shiftLeft) return;
+    if (key == PhysicalKeyboardKey.capsLock) {
       _isCapsLocked = !_isCapsLocked;
       return;
     }
-    text += _characterOf(event.key);
+    text += _characterOf(key);
   }
 
   String _characterOf(PhysicalKeyboardKey key) {
@@ -45,23 +45,18 @@ class _Host {
 }
 
 void main() {
-  late FakeEmulationScheduler scheduler;
-  late EmulatedDevices devices;
+  late FakeDeviceOutput fakeOutput;
   late _Host host;
   late DateTime now;
 
   setUp(() {
     now = DateTime(2026);
-    scheduler = FakeEmulationScheduler();
     host = _Host();
-    devices = EmulatedDevices(
-      keyboard: const EmulatedKeyboardConfig(hostLayout: HostKeyboardLayout.us),
-      clock: scheduler,
-      scheduler: scheduler,
-    )..addEventListener(host.handle);
+    fakeOutput = FakeDeviceOutput(hostLayout: HostKeyboardLayout.us)
+      ..keyListeners.add(host.handle);
   });
 
-  tearDown(() => devices.dispose());
+  tearDown(() => fakeOutput.dispose());
 
   Future<(LayeredKeyboardController, TextEditingController)> pumpKeyboard(
     WidgetTester tester,
@@ -70,7 +65,7 @@ void main() {
   }) async {
     final controller = LayeredKeyboardController(
       keymap: keymap ?? UsEnKeymap.defaultKeymap,
-      devices: devices,
+      deviceOutput: fakeOutput,
       output: output,
       clock: () => now,
     );
@@ -94,7 +89,6 @@ void main() {
   Future<void> wait(WidgetTester tester, [int milliseconds = 50]) async {
     final duration = Duration(milliseconds: milliseconds);
     now = now.add(duration);
-    scheduler.advance(duration);
     await tester.pump(duration);
   }
 
@@ -375,7 +369,7 @@ void main() {
 
     testWidgets('a host that already has it is left alone', (tester) async {
       final (_, text) = await pumpKeyboard(tester, output);
-      devices.keyboard.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      fakeOutput.setHostLeds(const KeyboardLeds(isCapsLock: true));
       host._isCapsLocked = true;
 
       await type(tester, [shift(), shift(), charKey('q')]);

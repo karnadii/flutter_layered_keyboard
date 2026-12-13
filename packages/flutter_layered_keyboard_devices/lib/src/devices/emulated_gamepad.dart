@@ -1,100 +1,11 @@
 import 'dart:math' as math;
 
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
+    show AuxiliaryAxis, GamepadButton, HatSwitchPosition;
+
 import 'emulation_time.dart';
-import 'engines/hat_switch_composer.dart';
-
-/// A button of an emulated gamepad, named by position.
-///
-/// The names follow SDL and the W3C standard gamepad, not brand letters:
-/// [south] is the bottom button, [east] the right one, and so on.
-enum GamepadButton {
-  /// The bottom face button (A on an Xbox pad, cross on a PlayStation pad).
-  south,
-
-  /// The right face button (B, circle).
-  east,
-
-  /// The left face button (X, square).
-  west,
-
-  /// The top face button (Y, triangle).
-  north,
-
-  /// The shoulder bumper above the left trigger.
-  leftShoulder,
-
-  /// The shoulder bumper above the right trigger.
-  rightShoulder,
-
-  /// The left stick pressed in.
-  leftStickPress,
-
-  /// The right stick pressed in.
-  rightStickPress,
-
-  /// Select, back or share.
-  select,
-
-  /// Start, forward or options.
-  start,
-
-  /// The guide or home button.
-  home,
-
-  /// The first extra button.
-  misc1,
-
-  /// The second extra button.
-  misc2,
-
-  /// The third extra button.
-  misc3,
-
-  /// The fourth extra button.
-  misc4,
-}
-
-/// One of the six fixed analog axes of a gamepad.
-enum GamepadAxis {
-  /// The horizontal axis of the left stick.
-  leftStickX,
-
-  /// The vertical axis of the left stick, positive down.
-  leftStickY,
-
-  /// The horizontal axis of the right stick.
-  rightStickX,
-
-  /// The vertical axis of the right stick, positive down.
-  rightStickY,
-
-  /// The left trigger, from 0 to 1.
-  leftTrigger,
-
-  /// The right trigger, from 0 to 1.
-  rightTrigger,
-}
-
-/// An analog axis of a gamepad beyond the two sticks and triggers.
-enum AuxiliaryAxis {
-  /// Throttle, usually unipolar.
-  throttle,
-
-  /// Rudder, usually bipolar.
-  rudder,
-
-  /// Twist of the stick, usually bipolar.
-  twist,
-
-  /// A slider, usually unipolar.
-  slider,
-
-  /// A dial, usually bipolar.
-  dial,
-}
 
 /// The range and resting value of an [AuxiliaryAxis].
 @immutable
@@ -150,14 +61,10 @@ class EmulatedGamepadConfig {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EmulatedGamepadConfig &&
-          const MapEquality<AuxiliaryAxis, AuxiliaryAxisConfig>().equals(
-            other.auxiliaryAxes,
-            auxiliaryAxes,
-          );
+          _mapEquals(other.auxiliaryAxes, auxiliaryAxes);
 
   @override
-  int get hashCode => const MapEquality<AuxiliaryAxis, AuxiliaryAxisConfig>()
-      .hash(auxiliaryAxes);
+  int get hashCode => _mapHash(auxiliaryAxes);
 }
 
 /// A rumble command for a gamepad.
@@ -304,15 +211,12 @@ class EmulatedGamepadState {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EmulatedGamepadState &&
-          const ListEquality<GamepadButton>().equals(other.buttons, buttons) &&
+          listEquals(other.buttons, buttons) &&
           other.leftStick == leftStick &&
           other.rightStick == rightStick &&
           other.leftTrigger == leftTrigger &&
           other.rightTrigger == rightTrigger &&
-          const MapEquality<AuxiliaryAxis, double>().equals(
-            other.auxiliaryAxes,
-            auxiliaryAxes,
-          ) &&
+          _mapEquals(other.auxiliaryAxes, auxiliaryAxes) &&
           other.hat == hat;
 
   @override
@@ -322,7 +226,7 @@ class EmulatedGamepadState {
     rightStick,
     leftTrigger,
     rightTrigger,
-    const MapEquality<AuxiliaryAxis, double>().hash(auxiliaryAxes),
+    _mapHash(auxiliaryAxes),
     hat,
   );
 
@@ -417,7 +321,7 @@ class EmulatedGamepad {
   @internal
   void updateButtons(List<GamepadButton> buttons) {
     final current = _state.value;
-    if (const ListEquality<GamepadButton>().equals(current.buttons, buttons)) {
+    if (listEquals(current.buttons, buttons)) {
       return;
     }
     _state.value = EmulatedGamepadState(
@@ -562,3 +466,19 @@ class EmulatedGamepad {
     return (x: x / length, y: y / length);
   }
 }
+
+/// Whether [a] and [b] hold the same entries.
+bool _mapEquals<K, V>(Map<K, V> a, Map<K, V> b) {
+  if (identical(a, b)) return true;
+  if (a.length != b.length) return false;
+  for (final entry in a.entries) {
+    if (b[entry.key] != entry.value || !b.containsKey(entry.key)) return false;
+  }
+  return true;
+}
+
+/// A hash of [map]'s entries that does not depend on their order.
+int _mapHash<K, V>(Map<K, V> map) => map.entries.fold(
+  0,
+  (hash, entry) => hash ^ Object.hash(entry.key, entry.value),
+);

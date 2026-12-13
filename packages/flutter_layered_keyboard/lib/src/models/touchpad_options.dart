@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../devices/emulated_mouse.dart';
+import '../devices/mouse_button.dart';
 import '../devices/engines/pointer_acceleration.dart';
 import '../devices/engines/wheel_detents.dart';
 import 'keyboard_action.dart';

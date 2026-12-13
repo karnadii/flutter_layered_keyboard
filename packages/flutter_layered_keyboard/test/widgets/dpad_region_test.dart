@@ -5,7 +5,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/gestures/region_direction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 import 'region_harness.dart';
 
 const _pad = 'pad';
@@ -28,7 +28,7 @@ Future<RegionHarness> _pump(
   Control region = const Control(DPadSensor(), DirectionBinding.arrows()),
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   bool enableFocusNavigation = false,
-  EmulatedDevices? devices,
+  FakeDeviceOutput? devices,
   KeyboardOutput? output,
 }) => pumpRegionKeyboard(
   tester,
@@ -36,7 +36,7 @@ Future<RegionHarness> _pump(
   controls: {_pad: region},
   repeatConfig: repeatConfig,
   enableFocusNavigation: enableFocusNavigation,
-  devices: devices,
+  deviceOutput: devices,
   output: output,
 );
 
@@ -296,7 +296,7 @@ void main() {
     testWidgets('the hat output presses two cardinals on a diagonal', (
       tester,
     ) async {
-      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      final devices = FakeDeviceOutput(hasGamepad: true);
       addTearDown(devices.dispose);
       await _pump(
         tester,
@@ -309,25 +309,25 @@ void main() {
       final centre = regionCenter(tester, _pad);
       final gesture = await tester.startGesture(centre + const Offset(20, -20));
       await tester.pump();
-      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.upRight);
+      expect(devices.hat, HatSwitchPosition.upRight);
 
       await gesture.moveTo(centre + const Offset(20, 0));
       await tester.pump();
-      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.right);
+      expect(devices.hat, HatSwitchPosition.right);
 
       await gesture.up();
       await tester.pump();
-      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.neutral);
+      expect(devices.hat, HatSwitchPosition.neutral);
     });
 
     testWidgets('the arrows are held on the keyboard in device output', (
       tester,
     ) async {
-      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      final devices = FakeDeviceOutput(hasGamepad: true);
       addTearDown(devices.dispose);
       await _pump(tester, devices: devices);
       final centre = regionCenter(tester, _pad);
-      List<PhysicalKeyboardKey> held() => devices.keyboard.state.value.heldKeys;
+      List<PhysicalKeyboardKey> held() => devices.heldKeys;
 
       final gesture = await tester.startGesture(centre + const Offset(20, 0));
       await tester.pump();
@@ -345,9 +345,8 @@ void main() {
     testWidgets('pulsed arrows tap the emulated keyboard on every repeat', (
       tester,
     ) async {
-      final devices = EmulatedDevices();
+      final devices = FakeDeviceOutput();
       addTearDown(devices.dispose);
-      final events = recordEvents(devices);
       await _pump(
         tester,
         region: const Control(
@@ -357,8 +356,7 @@ void main() {
         repeatConfig: _fastRepeat,
         devices: devices,
       );
-      int presses() => events
-          .whereType<EmulatedKeyEvent>()
+      int presses() => devices.keyEvents
           .where(
             (event) =>
                 event.isPressed && event.key == PhysicalKeyboardKey.arrowRight,
@@ -376,13 +374,13 @@ void main() {
 
       await gesture.up();
       await tester.pump(const Duration(milliseconds: 100));
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(devices.heldKeys, isEmpty);
     });
 
     testWidgets('both outputs hold the arrow and still type it', (
       tester,
     ) async {
-      final devices = EmulatedDevices();
+      final devices = FakeDeviceOutput();
       addTearDown(devices.dispose);
       final harness = await _pump(
         tester,
@@ -394,9 +392,7 @@ void main() {
 
       final gesture = await tester.startGesture(centre + const Offset(20, 0));
       await tester.pump();
-      expect(devices.keyboard.state.value.heldKeys, [
-        PhysicalKeyboardKey.arrowRight,
-      ]);
+      expect(devices.heldKeys, [PhysicalKeyboardKey.arrowRight]);
       expect(harness.tappedActionsAfter(0), [
         const KeyboardAction.arrowRight(),
       ]);
@@ -411,15 +407,14 @@ void main() {
 
       await gesture.up();
       await tester.pump();
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(devices.heldKeys, isEmpty);
     });
 
     testWidgets('the centre action reaches the emulated keyboard', (
       tester,
     ) async {
-      final devices = EmulatedDevices();
+      final devices = FakeDeviceOutput();
       addTearDown(devices.dispose);
-      final events = recordEvents(devices);
       await _pump(
         tester,
         region: const Control(
@@ -432,16 +427,16 @@ void main() {
 
       await tester.tapAt(regionCenter(tester, _pad));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(events.whereType<EmulatedKeyEvent>(), [
-        const EmulatedKeyEvent(PhysicalKeyboardKey.enter, isPressed: true),
-        const EmulatedKeyEvent(PhysicalKeyboardKey.enter, isPressed: false),
+      expect(devices.keyEvents, [
+        (key: PhysicalKeyboardKey.enter, isPressed: true),
+        (key: PhysicalKeyboardKey.enter, isPressed: false),
       ]);
     });
 
     testWidgets('a held finger follows a layer from the hat to the arrows', (
       tester,
     ) async {
-      final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+      final devices = FakeDeviceOutput(hasGamepad: true);
       addTearDown(devices.dispose);
       final harness = await pumpRegionKeymap(
         tester,
@@ -453,28 +448,26 @@ void main() {
             sensorLayer('overlay', const {_pad: DirectionBinding.arrows()}),
           ],
         ),
-        devices: devices,
+        deviceOutput: devices,
       );
       final centre = regionCenter(tester, _pad);
       final gesture = await tester.startGesture(centre + const Offset(20, 0));
       await tester.pump();
-      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.right);
+      expect(devices.hat, HatSwitchPosition.right);
 
       harness.controller.toggleLayer('overlay');
       await tester.pumpAndSettle();
-      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.right);
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(devices.hat, HatSwitchPosition.right);
+      expect(devices.heldKeys, isEmpty);
 
       await gesture.moveTo(centre - const Offset(20, 0));
       await tester.pumpAndSettle();
-      expect(devices.gamepad!.state.value.hat, HatSwitchPosition.neutral);
-      expect(devices.keyboard.state.value.heldKeys, [
-        PhysicalKeyboardKey.arrowLeft,
-      ]);
+      expect(devices.hat, HatSwitchPosition.neutral);
+      expect(devices.heldKeys, [PhysicalKeyboardKey.arrowLeft]);
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(devices.heldKeys, isEmpty);
     });
   });
 }

@@ -6,13 +6,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/services.dart';
 
-import '../devices/emulated_devices.dart';
-import '../devices/emulated_gamepad.dart';
-import '../devices/emulated_keyboard.dart';
-import '../devices/emulated_mouse.dart';
-import '../devices/emulation_time.dart';
+import '../devices/device_output.dart';
 import '../devices/engines/hat_switch_composer.dart';
+import '../devices/gamepad_button.dart';
 import '../devices/host_keyboard_layout.dart';
+import '../devices/keyboard_leds.dart';
+import '../devices/mouse_button.dart';
 import '../gestures/sensor_engines/pointing_stick_engine.dart';
 import '../gestures/sensor_engines/sensor_engine_host.dart';
 import '../gestures/sensor_engines/value_engine.dart';
@@ -47,15 +46,15 @@ class LayeredKeyboardController extends ChangeNotifier {
   ///
   /// [clock] replaces [DateTime.now] for the double-tap timing, for tests.
   ///
-  /// Pass [devices] to let the keys drive emulated input devices, and
-  /// [output] to choose where text-capable actions go. Without devices,
+  /// Pass [deviceOutput] to let the keys drive an output device, and
+  /// [output] to choose where text-capable actions go. Without an output,
   /// [output] must stay [KeyboardOutput.textInput]. [minimumTapDuration] is
   /// how long a synthetic device tap, such as a chord in a macro, holds its
   /// keys.
   LayeredKeyboardController({
     required KeyboardKeymap keymap,
     ValueChanged<LayeredKeyboardEvent>? onKeyEvent,
-    EmulatedDevices? devices,
+    DeviceOutput? deviceOutput,
     KeyboardOutput? output,
     this.minimumTapDuration = const Duration(milliseconds: 10),
     this._latchModifiers = false,
@@ -68,17 +67,16 @@ class LayeredKeyboardController extends ChangeNotifier {
   }) : _keymap = keymap,
        _baseLayerName = keymap.defaultLayerName,
        _clock = clock ?? DateTime.now,
-       _devices = devices,
+       _deviceOutput = deviceOutput,
        _output =
            output ??
-           (devices == null
+           (deviceOutput == null
                ? KeyboardOutput.textInput
                : KeyboardOutput.emulatedDevices) {
     keymap.validate();
-    _validateDeviceActions(keymap, devices);
-    _validateDeviceSensors(keymap, devices);
-    _deviceSource = devices?.attach();
-    devices?.keyboard.state.addListener(_onHostLedsChanged);
+    _validateDeviceActions(keymap, deviceOutput);
+    _validateDeviceSensors(keymap, deviceOutput);
+    deviceOutput?.keyboardLeds.addListener(_onHostLedsChanged);
     _sensorEngines = SensorEngineHost(this);
     if (onKeyEvent != null) {
       addKeyEventListener(onKeyEvent);
@@ -90,9 +88,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// They exist for every sensor of the keymap, with or without devices.
   late final SensorEngineHost _sensorEngines;
 
-  final EmulatedDevices? _devices;
-
-  EmulatedInputSource? _deviceSource;
+  final DeviceOutput? _deviceOutput;
 
   KeyboardOutput _output;
 
@@ -108,7 +104,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   final Map<KeyBinding, List<_DeviceHold>> _deviceHolds = Map.identity();
 
   /// Timers that release scheduled device taps and macro steps.
-  final List<EmulationTimer> _deviceTimers = [];
+  final List<Timer> _deviceTimers = [];
   final Queue<List<_DeviceInput>> _waitingDeviceTaps = Queue();
 
   /// The one-shot layer that was on when each held key went down, which a
@@ -219,6 +215,13 @@ class LayeredKeyboardController extends ChangeNotifier {
   final KeyboardRepeatConfig repeatConfig;
 
   final DateTime Function() _clock;
+
+  /// The time now, by the clock this controller was given.
+  ///
+  /// Sensor engines measure motion with it, so tests that pass a fake clock
+  /// control how far a held stick moves.
+  @internal
+  DateTime now() => _clock();
 
   /// Active modifiers (Ctrl, Alt, Meta, Shift).
   final Set<ModifierType> _activeModifiers = {};
@@ -398,7 +401,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   void releaseAllDevices() {
     _waitingDeviceTaps.clear();
     _sensorEngines.releaseAll();
-    _devices?.releaseAll();
+    _deviceOutput?.releaseAll();
   }
 
   static String? _momentaryLayerNameFor(KeyBinding key) => switch (key.action) {
@@ -532,27 +535,24 @@ class LayeredKeyboardController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The emulated devices this controller drives, or null when it has none.
-  EmulatedDevices? get devices => _devices;
-
-  /// The input source this controller's regions and keys drive the devices
-  /// with, or null without devices.
-  @internal
-  EmulatedInputSource? get deviceSource => _deviceSource;
+  /// The device output this controller drives, or null when it has none.
+  ///
+  /// Keys and sensors send their device actions here.
+  DeviceOutput? get deviceOutput => _deviceOutput;
 
   /// Where text-capable actions go.
   ///
-  /// It defaults to [KeyboardOutput.textInput] without devices and to
-  /// [KeyboardOutput.emulatedDevices] with them. Setting
-  /// [KeyboardOutput.emulatedDevices] or [KeyboardOutput.both] without devices
-  /// throws a [StateError].
+  /// It defaults to [KeyboardOutput.textInput] without an output and to
+  /// [KeyboardOutput.emulatedDevices] with one. Setting
+  /// [KeyboardOutput.emulatedDevices] or [KeyboardOutput.both] without an
+  /// output throws a [StateError].
   KeyboardOutput get output => _output;
 
   set output(KeyboardOutput value) {
-    if (value != KeyboardOutput.textInput && _devices == null) {
+    if (value != KeyboardOutput.textInput && _deviceOutput == null) {
       throw StateError(
-        'KeyboardOutput.${value.name} needs EmulatedDevices. '
-        'Pass them to the LayeredKeyboardController constructor.',
+        'KeyboardOutput.${value.name} needs a DeviceOutput. '
+        'Pass one to the LayeredKeyboardController constructor.',
       );
     }
     if (_output == value) return;
@@ -567,7 +567,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// is the local state.
   bool get isCapsLockShown {
     if (_output == KeyboardOutput.textInput) return _isCapsLocked;
-    final hostLeds = _devices?.keyboard.state.value.hostLeds;
+    final hostLeds = _deviceOutput?.keyboardLeds.value;
     return hostLeds?.isCapsLock ?? _isCapsLocked;
   }
 
@@ -575,9 +575,7 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   void _onHostLedsChanged() {
     if (_disposed) return;
-    // The keyboard state also changes on every held key; only the host LEDs
-    // matter here.
-    final hostLeds = _devices?.keyboard.state.value.hostLeds;
+    final hostLeds = _deviceOutput?.keyboardLeds.value;
     if (hostLeds == _lastHostLeds) return;
     _lastHostLeds = hostLeds;
     if (_output == KeyboardOutput.textInput) return;
@@ -742,17 +740,16 @@ class LayeredKeyboardController extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     _sensorEngines.dispose();
-    _devices?.keyboard.state.removeListener(_onHostLedsChanged);
+    _deviceOutput?.keyboardLeds.removeListener(_onHostLedsChanged);
     for (final timer in _deviceTimers) {
       timer.cancel();
     }
     _deviceTimers.clear();
     _waitingDeviceTaps.clear();
     _deviceHolds.clear();
-    // Releases everything this controller still holds on the devices, before
+    // Releases everything this controller still holds on the output, before
     // the host goes away.
-    _deviceSource?.detach();
-    _deviceSource = null;
+    _deviceOutput?.releaseAll();
     _pressedKeys
       ..clearForDispose()
       ..dispose();
@@ -1645,7 +1642,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// goes out.
   bool get _latchesHostShift =>
       _output == KeyboardOutput.emulatedDevices &&
-      _devices?.keyboard.config.hostLayout != null;
+      _deviceOutput?.hostLayout != null;
 
   void _toggleHostShiftLatch() {
     if (!_latchesHostShift) return;
@@ -1662,9 +1659,9 @@ class LayeredKeyboardController extends ChangeNotifier {
     if (_output != KeyboardOutput.both || _isCapsLocked == wasCapsLocked) {
       return;
     }
-    final keyboard = _devices?.keyboard;
-    if (keyboard == null || keyboard.config.hostLayout == null) return;
-    if (keyboard.state.value.hostLeds?.isCapsLock == _isCapsLocked) return;
+    final output = _deviceOutput;
+    if (output == null || output.hostLayout == null) return;
+    if (output.keyboardLeds.value?.isCapsLock == _isCapsLocked) return;
     _tapDeviceInputs(const [_KeyInput(PhysicalKeyboardKey.capsLock)]);
   }
 
@@ -1809,11 +1806,10 @@ class LayeredKeyboardController extends ChangeNotifier {
   }
 
   void _holdDevice(KeyBinding key, _DeviceHold hold) {
-    final devices = _devices;
-    final source = _deviceSource;
-    if (devices == null || source == null) return;
+    final output = _deviceOutput;
+    if (output == null) return;
     _hostShiftPressTime = null;
-    hold.press(devices, source);
+    hold.press(output);
     (_deviceHolds[key] ??= []).add(hold);
   }
 
@@ -1821,26 +1817,24 @@ class LayeredKeyboardController extends ChangeNotifier {
     final holds = _deviceHolds[key];
     if (holds == null || holds.isEmpty) return;
     final hold = holds.removeLast();
-    final devices = _devices;
-    final source = _deviceSource;
-    if (devices != null && source != null) hold.release(devices, source);
+    final output = _deviceOutput;
+    if (output != null) hold.release(output);
     if (holds.isEmpty) _deviceHolds.remove(key);
   }
 
   void _tapDeviceInputs(List<_DeviceInput> inputs) {
-    final devices = _devices;
-    final source = _deviceSource;
-    if (devices == null || source == null) return;
+    final output = _deviceOutput;
+    if (output == null) return;
     // Taps of a fast wheel or knob come in the same moment. Overlapping ones
     // would merge into a single press, so each waits for the one before.
     if (_isDeviceTapHeld) {
       _waitingDeviceTaps.add(inputs);
       return;
     }
-    final hold = _DeviceHold(inputs)..press(devices, source);
+    final hold = _DeviceHold(inputs)..press(output);
     _isDeviceTapHeld = true;
     _scheduleDevice(minimumTapDuration, () {
-      hold.release(devices, source);
+      hold.release(output);
       _isDeviceTapHeld = false;
       if (_waitingDeviceTaps.isNotEmpty) {
         _tapDeviceInputs(_waitingDeviceTaps.removeFirst());
@@ -1890,25 +1884,18 @@ class LayeredKeyboardController extends ChangeNotifier {
       _scheduleDevice(step, () => _runMacroStep(steps, index + 1));
       return;
     }
-    final devices = _devices;
-    final source = _deviceSource;
-    if (devices == null || source == null) return;
-    final hold = _DeviceHold(step as List<_DeviceInput>)
-      ..press(devices, source);
+    final output = _deviceOutput;
+    if (output == null) return;
+    final hold = _DeviceHold(step as List<_DeviceInput>)..press(output);
     _scheduleDevice(minimumTapDuration, () {
-      hold.release(devices, source);
+      hold.release(output);
       _runMacroStep(steps, index + 1);
     });
   }
 
   void _scheduleDevice(Duration delay, void Function() callback) {
-    final scheduler = _devices?.scheduler;
-    if (scheduler == null) {
-      callback();
-      return;
-    }
-    late final EmulationTimer timer;
-    timer = scheduler.schedule(delay, () {
+    late final Timer timer;
+    timer = Timer(delay, () {
       _deviceTimers.remove(timer);
       if (_disposed) return;
       callback();
@@ -1975,7 +1962,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// types whole or not at all, so a host never sees half of it.
   List<_DeviceInput>? _hostTextInputs(KeyboardAction action) {
     if (_output == KeyboardOutput.textInput) return null;
-    final layout = _devices?.keyboard.config.hostLayout;
+    final layout = _deviceOutput?.hostLayout;
     if (layout == null) return null;
     final text = switch (action) {
       CharacterAction(:final value) => _hostCharacter(value),
@@ -2140,17 +2127,17 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   void _warnIfDropped(KeyboardAction action) {
     if (_output != KeyboardOutput.emulatedDevices) return;
-    final hasLayout = _devices?.keyboard.config.hostLayout != null;
+    final hasLayout = _deviceOutput?.hostLayout != null;
     final reason = switch (action) {
       CharacterAction(:final value) || MacroAction(:final value) =>
         hasLayout
             ? 'the host layout cannot type "$value"'
-            : 'characters need EmulatedKeyboardConfig.hostLayout',
+            : 'characters need a host layout on the device output',
       MultiTapAction(:final characters) =>
         hasLayout
             ? 'the host layout cannot type '
                   '"${characters.isEmpty ? '' : characters.last}"'
-            : 'characters need EmulatedKeyboardConfig.hostLayout',
+            : 'characters need a host layout on the device output',
       DismissKeyboardAction() => 'it has no device meaning',
       ClearAction() => 'it has no device meaning',
       OpenPanelAction() => 'it has no device meaning',
@@ -2164,10 +2151,36 @@ class LayeredKeyboardController extends ChangeNotifier {
     );
   }
 
+  /// Throws an [ArgumentError] when [key] is not a real HID usage.
+  ///
+  /// Rejected are page 0, Flutter's game-button page 5 and the reserved
+  /// Keyboard page error codes.
+  static void _validateDeviceKey(PhysicalKeyboardKey key) {
+    final usage = key.usbHidUsage;
+    final page = usage >> 16;
+    if (page == 0x0000) {
+      throw ArgumentError.value(key, 'key', 'has HID usage page 0');
+    }
+    if (page == 0x0005) {
+      throw ArgumentError.value(
+        key,
+        'key',
+        'is a Flutter game button, not a keyboard key',
+      );
+    }
+    if (usage >= 0x00070000 && usage <= 0x00070003) {
+      throw ArgumentError.value(
+        key,
+        'key',
+        'is a reserved Keyboard page error code',
+      );
+    }
+  }
+
   /// Validates that every binding's device actions have their device.
   static void _validateDeviceActions(
     KeyboardKeymap keymap,
-    EmulatedDevices? devices,
+    DeviceOutput? output,
   ) {
     void validate(KeyboardAction action) {
       switch (action) {
@@ -2177,7 +2190,7 @@ class LayeredKeyboardController extends ChangeNotifier {
         case MacroSequenceAction(:final actions):
           actions.forEach(validate);
         case KeyAction(:final key):
-          EmulatedDevices.validateKey(key);
+          _validateDeviceKey(key);
         case KeyChordAction(:final keys):
           if (keys.isEmpty) {
             throw ArgumentError.value(
@@ -2186,28 +2199,28 @@ class LayeredKeyboardController extends ChangeNotifier {
               'needs at least one key',
             );
           }
-          keys.forEach(EmulatedDevices.validateKey);
+          keys.forEach(_validateDeviceKey);
         case MouseButtonAction():
-          if (devices?.mouse == null) {
+          if (output == null || output.mouseButtonCount == 0) {
             throw StateError(
               'KeyboardAction.mouseButton needs a mouse. '
-              'Pass an EmulatedMouseConfig to EmulatedDevices.',
+              'Give the controller a DeviceOutput with one.',
             );
           }
         case GamepadButtonAction():
         case GamepadDPadAction():
-          if (devices?.gamepad == null) {
+          if (output == null || !output.hasGamepad) {
             throw StateError(
               '${action.runtimeType} needs a gamepad. '
-              'Pass an EmulatedGamepadConfig to EmulatedDevices.',
+              'Give the controller a DeviceOutput with one.',
             );
           }
         case TouchpadClickAction():
-          if (devices?.touchpad == null && devices?.mouse == null) {
+          if (output == null ||
+              (!output.hasTouchpad && output.mouseButtonCount == 0)) {
             throw StateError(
               'KeyboardAction.touchpadClick needs a touchpad, or a mouse to '
-              'click. Pass an EmulatedTouchpadConfig or an '
-              'EmulatedMouseConfig to EmulatedDevices.',
+              'click. Give the controller a DeviceOutput with one.',
             );
           }
         case MultiTapAction():
@@ -2240,36 +2253,36 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// wheel it turns.
   static void _validateDeviceSensors(
     KeyboardKeymap keymap,
-    EmulatedDevices? devices,
+    DeviceOutput? output,
   ) {
     void requireDevice(bool hasDevice, String what, String device) {
       if (hasDevice) return;
       throw StateError(
         '$what needs a ${device.toLowerCase()}. '
-        'Pass an Emulated${device}Config to EmulatedDevices.',
+        'Give the controller a DeviceOutput with one.',
       );
     }
 
     void requireAxis(AuxiliaryAxis? axis, String what) {
       if (axis == null) return;
-      requireDevice(devices?.gamepad != null, what, 'Gamepad');
-      if (!devices!.gamepad!.config.auxiliaryAxes.containsKey(axis)) {
+      requireDevice(output?.hasGamepad ?? false, what, 'Gamepad');
+      if (output?.auxiliaryAxis(axis) == null) {
         throw StateError(
           '$what needs the ${axis.name} auxiliary axis. '
-          'Declare it in EmulatedGamepadConfig.auxiliaryAxes.',
+          'Declare it on the controller\'s DeviceOutput.',
         );
       }
     }
 
     void validate(String what, KeyboardSensor? sensor, SensorBinding binding) {
-      final hasMouse = devices?.mouse != null;
-      final hasTouchpad = devices?.touchpad != null;
+      final hasMouse = (output?.mouseButtonCount ?? 0) > 0;
+      final hasTouchpad = output?.hasTouchpad ?? false;
       switch (binding) {
         case LeftStickMotionBinding() ||
             RightStickMotionBinding() ||
             LeftTriggerMotionBinding() ||
             RightTriggerMotionBinding():
-          requireDevice(devices?.gamepad != null, what, 'Gamepad');
+          requireDevice(output?.hasGamepad ?? false, what, 'Gamepad');
         case AxesMotionBinding(:final x, :final y):
           requireAxis(x, what);
           requireAxis(y, what);
@@ -2281,10 +2294,10 @@ class LayeredKeyboardController extends ChangeNotifier {
           requireDevice(hasMouse, what, 'Mouse');
           if (sensor is WheelSensor &&
               sensor.axis == Axis.horizontal &&
-              !devices!.mouse!.config.hasHorizontalWheel) {
+              !(output?.hasHorizontalWheel ?? false)) {
             throw StateError(
               '$what scrolls sideways, which needs a mouse with a horizontal '
-              'wheel. Pass EmulatedMouseConfig(hasHorizontalWheel: true).',
+              'wheel. Give the controller a DeviceOutput whose mouse has one.',
             );
           }
         case TouchpadBinding(motion: TouchpadMotion.multiTouch):
@@ -2320,8 +2333,8 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   set keymap(KeyboardKeymap value) {
     value.validate();
-    _validateDeviceActions(value, _devices);
-    _validateDeviceSensors(value, _devices);
+    _validateDeviceActions(value, _deviceOutput);
+    _validateDeviceSensors(value, _deviceOutput);
     _keymap = value;
     _baseLayerName = value.defaultLayerName;
     _toggledLayers.clear();
@@ -2545,9 +2558,9 @@ class _PressedKeys extends ChangeNotifier
 
 /// One device input of a press, released exactly as it was sent.
 abstract interface class _DeviceInput {
-  void press(EmulatedDevices devices, EmulatedInputSource source);
+  void press(DeviceOutput output);
 
-  void release(EmulatedDevices devices, EmulatedInputSource source);
+  void release(DeviceOutput output);
 }
 
 final class _KeyInput implements _DeviceInput {
@@ -2556,12 +2569,10 @@ final class _KeyInput implements _DeviceInput {
   final PhysicalKeyboardKey key;
 
   @override
-  void press(EmulatedDevices devices, EmulatedInputSource source) =>
-      source.pressKey(key);
+  void press(DeviceOutput output) => output.pressKey(key);
 
   @override
-  void release(EmulatedDevices devices, EmulatedInputSource source) =>
-      source.releaseKey(key);
+  void release(DeviceOutput output) => output.releaseKey(key);
 }
 
 /// One character of text, typed as the host key that types it.
@@ -2571,15 +2582,15 @@ final class _TextInput implements _DeviceInput {
   final HostKeyStroke stroke;
 
   @override
-  void press(EmulatedDevices devices, EmulatedInputSource source) {
-    if (stroke.isShifted) source.pressKey(PhysicalKeyboardKey.shiftLeft);
-    source.pressKey(stroke.key);
+  void press(DeviceOutput output) {
+    if (stroke.isShifted) output.pressKey(PhysicalKeyboardKey.shiftLeft);
+    output.pressKey(stroke.key);
   }
 
   @override
-  void release(EmulatedDevices devices, EmulatedInputSource source) {
-    source.releaseKey(stroke.key);
-    if (stroke.isShifted) source.releaseKey(PhysicalKeyboardKey.shiftLeft);
+  void release(DeviceOutput output) {
+    output.releaseKey(stroke.key);
+    if (stroke.isShifted) output.releaseKey(PhysicalKeyboardKey.shiftLeft);
   }
 }
 
@@ -2589,16 +2600,16 @@ final class _ChordInput implements _DeviceInput {
   final List<PhysicalKeyboardKey> keys;
 
   @override
-  void press(EmulatedDevices devices, EmulatedInputSource source) {
+  void press(DeviceOutput output) {
     for (final key in keys) {
-      source.pressKey(key);
+      output.pressKey(key);
     }
   }
 
   @override
-  void release(EmulatedDevices devices, EmulatedInputSource source) {
+  void release(DeviceOutput output) {
     for (final key in keys.reversed) {
-      source.releaseKey(key);
+      output.releaseKey(key);
     }
   }
 }
@@ -2609,12 +2620,10 @@ final class _MouseButtonInput implements _DeviceInput {
   final MouseButton button;
 
   @override
-  void press(EmulatedDevices devices, EmulatedInputSource source) =>
-      source.pressMouseButton(button);
+  void press(DeviceOutput output) => output.pressMouseButton(button);
 
   @override
-  void release(EmulatedDevices devices, EmulatedInputSource source) =>
-      source.releaseMouseButton(button);
+  void release(DeviceOutput output) => output.releaseMouseButton(button);
 }
 
 final class _GamepadButtonInput implements _DeviceInput {
@@ -2623,12 +2632,10 @@ final class _GamepadButtonInput implements _DeviceInput {
   final GamepadButton button;
 
   @override
-  void press(EmulatedDevices devices, EmulatedInputSource source) =>
-      source.pressGamepadButton(button);
+  void press(DeviceOutput output) => output.pressGamepadButton(button);
 
   @override
-  void release(EmulatedDevices devices, EmulatedInputSource source) =>
-      source.releaseGamepadButton(button);
+  void release(DeviceOutput output) => output.releaseGamepadButton(button);
 }
 
 final class _DPadInput implements _DeviceInput {
@@ -2637,12 +2644,10 @@ final class _DPadInput implements _DeviceInput {
   final DPadDirection direction;
 
   @override
-  void press(EmulatedDevices devices, EmulatedInputSource source) =>
-      source.pressDPad(direction);
+  void press(DeviceOutput output) => output.pressDPad(direction);
 
   @override
-  void release(EmulatedDevices devices, EmulatedInputSource source) =>
-      source.releaseDPad(direction);
+  void release(DeviceOutput output) => output.releaseDPad(direction);
 }
 
 /// The touchpad button, or the button of the touchpad on the keyboard.
@@ -2661,23 +2666,23 @@ final class _TouchpadClickInput implements _DeviceInput {
   bool _fallbackTouchpad = false;
 
   @override
-  void press(EmulatedDevices devices, EmulatedInputSource source) {
+  void press(DeviceOutput output) {
     final engine = _engines.touchpadEngine;
     if (engine != null && engine.pressClick()) {
       _engine = engine;
       return;
     }
-    if (devices.touchpad != null) {
-      source.setTouchpadButton(true);
+    if (output.hasTouchpad) {
+      output.setTouchpadButton(true);
       _fallbackTouchpad = true;
     } else {
-      source.pressMouseButton(MouseButton.left);
+      output.pressMouseButton(MouseButton.left);
       _fallbackButton = MouseButton.left;
     }
   }
 
   @override
-  void release(EmulatedDevices devices, EmulatedInputSource source) {
+  void release(DeviceOutput output) {
     final engine = _engine;
     if (engine != null) {
       _engine = null;
@@ -2686,13 +2691,13 @@ final class _TouchpadClickInput implements _DeviceInput {
     }
     if (_fallbackTouchpad) {
       _fallbackTouchpad = false;
-      source.setTouchpadButton(false);
+      output.setTouchpadButton(false);
       return;
     }
     final button = _fallbackButton;
     if (button == null) return;
     _fallbackButton = null;
-    source.releaseMouseButton(button);
+    output.releaseMouseButton(button);
   }
 }
 
@@ -2712,19 +2717,19 @@ final class _PointingStickMiddleInput implements _DeviceInput {
   bool _isHeld = false;
 
   @override
-  void press(EmulatedDevices devices, EmulatedInputSource source) {
+  void press(DeviceOutput output) {
     final engine = _engines.pointingStickEngine;
     if (engine != null && engine.pressMiddle()) {
       _engine = engine;
       _isHeld = true;
       return;
     }
-    source.pressMouseButton(MouseButton.middle);
+    output.pressMouseButton(MouseButton.middle);
     _isHeld = true;
   }
 
   @override
-  void release(EmulatedDevices devices, EmulatedInputSource source) {
+  void release(DeviceOutput output) {
     if (!_isHeld) return;
     _isHeld = false;
     final engine = _engine;
@@ -2733,7 +2738,7 @@ final class _PointingStickMiddleInput implements _DeviceInput {
       engine.releaseMiddle();
       return;
     }
-    source.releaseMouseButton(MouseButton.middle);
+    output.releaseMouseButton(MouseButton.middle);
   }
 }
 
@@ -2743,15 +2748,15 @@ final class _DeviceHold {
 
   final List<_DeviceInput> inputs;
 
-  void press(EmulatedDevices devices, EmulatedInputSource source) {
+  void press(DeviceOutput output) {
     for (final input in inputs) {
-      input.press(devices, source);
+      input.press(output);
     }
   }
 
-  void release(EmulatedDevices devices, EmulatedInputSource source) {
+  void release(DeviceOutput output) {
     for (final input in inputs.reversed) {
-      input.release(devices, source);
+      input.release(output);
     }
   }
 }

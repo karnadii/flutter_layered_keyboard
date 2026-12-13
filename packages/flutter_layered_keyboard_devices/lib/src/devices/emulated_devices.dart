@@ -1,6 +1,17 @@
 import 'dart:collection';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
+    show
+        AuxiliaryAxis,
+        DeviceOutput,
+        DPadDirection,
+        GamepadAxis,
+        GamepadButton,
+        HostKeyboardLayout,
+        KeyboardLeds,
+        MouseButton;
 
 import 'emulated_device_event.dart';
 import 'emulated_gamepad.dart';
@@ -44,7 +55,8 @@ class EmulatedDevices {
   /// A null config leaves that device out; the keyboard defaults to
   /// [EmulatedKeyboardConfig]. [rumble] receives gamepad rumble commands, and
   /// [clock] and [scheduler] drive time-based behaviour such as rumble
-  /// timeouts. Pass a [FakeEmulationScheduler] as both in tests.
+  /// timeouts. Pass a fake clock and scheduler from
+  /// `package:flutter_layered_keyboard_devices/testing.dart` as both in tests.
   EmulatedDevices({
     EmulatedKeyboardConfig keyboard = const EmulatedKeyboardConfig(),
     EmulatedMouseConfig? mouse,
@@ -67,6 +79,14 @@ class EmulatedDevices {
     _touchpad = touchpad == null
         ? null
         : EmulatedTouchpad(config: touchpad, clock: _clock, emitFrame: _emit);
+    _keyboard.state.addListener(_syncHostLeds);
+  }
+
+  final ValueNotifier<KeyboardLeds?> _hostLeds = ValueNotifier(null);
+
+  void _syncHostLeds() {
+    final leds = _keyboard.state.value.hostLeds;
+    if (_hostLeds.value != leds) _hostLeds.value = leds;
   }
 
   final EmulationClock _clock;
@@ -191,6 +211,8 @@ class EmulatedDevices {
     _isDisposed = true;
     _eventListeners.clear();
     _eventQueue.clear();
+    _keyboard.state.removeListener(_syncHostLeds);
+    _hostLeds.dispose();
     _keyboard.dispose();
     _mouse?.dispose();
     _gamepad?.dispose();
@@ -430,6 +452,10 @@ class EmulatedDevices {
 
   void _detachSource(EmulatedInputSource source) {
     _sources.remove(source);
+    _releaseSource(source);
+  }
+
+  void _releaseSource(EmulatedInputSource source) {
     if (_isDisposed) return;
     final keys = _keyPresses.releaseSource(source);
     _keyboard.updateHeldKeys(_keyPresses.held);
@@ -661,8 +687,10 @@ class EmulatedDevices {
 /// Get one from [EmulatedDevices.attach]. A source holds its own presses and
 /// axes: two sources holding the same key keep it held until both release it,
 /// and the source that last moved an axis owns it. [detach] releases only what
-/// this source holds.
-class EmulatedInputSource {
+/// this source holds, and [releaseAll] does the same without detaching, so
+/// the source stays usable. A source implements [DeviceOutput], which is
+/// what a controller drives.
+class EmulatedInputSource implements DeviceOutput {
   EmulatedInputSource._(this._devices);
 
   final EmulatedDevices _devices;
@@ -670,6 +698,47 @@ class EmulatedInputSource {
   bool _isDetached = false;
 
   bool get _isActive => !_isDetached && !_devices._isDisposed;
+
+  @override
+  HostKeyboardLayout? get hostLayout => _devices._keyboard.config.hostLayout;
+
+  @override
+  ValueListenable<KeyboardLeds?> get keyboardLeds => _devices._hostLeds;
+
+  @override
+  int get mouseButtonCount => _devices._mouse?.config.buttons ?? 0;
+
+  @override
+  bool get hasHorizontalWheel =>
+      _devices._mouse?.config.hasHorizontalWheel ?? false;
+
+  @override
+  bool get hasGamepad => _devices._gamepad != null;
+
+  @override
+  bool get hasTouchpad => _devices._touchpad != null;
+
+  @override
+  ({double min, double max, double restingValue})? auxiliaryAxis(
+    AuxiliaryAxis axis,
+  ) {
+    final config = _devices._gamepad?.config.auxiliaryAxes[axis];
+    if (config == null) return null;
+    return (
+      min: config.min,
+      max: config.max,
+      restingValue: config.restingValue,
+    );
+  }
+
+  /// Releases everything this source holds, without detaching.
+  ///
+  /// The source stays attached and usable, unlike after [detach].
+  @override
+  void releaseAll() {
+    if (!_isActive) return;
+    _devices._releaseSource(this);
+  }
 
   /// Detaches from the devices, releasing this source's presses and resetting
   /// only the axes it owns.
@@ -685,6 +754,7 @@ class EmulatedInputSource {
   ///
   /// Throws an [ArgumentError] for a key that is not a real HID usage: page 0,
   /// Flutter's game-button page 5, or the reserved Keyboard page error codes.
+  @override
   void pressKey(PhysicalKeyboardKey key) {
     if (!_isActive) return;
     _devices._pressKey(this, key);
@@ -694,6 +764,7 @@ class EmulatedInputSource {
   ///
   /// The key stays held while another source, or another press of this one,
   /// still holds it. Releasing a key this source does not hold does nothing.
+  @override
   void releaseKey(PhysicalKeyboardKey key) {
     if (!_isActive) return;
     _devices._releaseKey(this, key);
@@ -702,12 +773,14 @@ class EmulatedInputSource {
   /// Presses [button] of the mouse.
   ///
   /// Throws an [ArgumentError] when the mouse has fewer buttons.
+  @override
   void pressMouseButton(MouseButton button) {
     if (!_isActive) return;
     _devices._pressMouseButton(this, button);
   }
 
   /// Releases one press of [button].
+  @override
   void releaseMouseButton(MouseButton button) {
     if (!_isActive) return;
     _devices._releaseMouseButton(this, button);
@@ -716,6 +789,7 @@ class EmulatedInputSource {
   /// Moves the mouse by [dx] and [dy] counts.
   ///
   /// Y is positive down, as in HID. A zero move emits nothing.
+  @override
   void moveMouse(double dx, double dy) {
     if (!_isActive) return;
     _devices._moveMouse(dx, dy);
@@ -726,18 +800,21 @@ class EmulatedInputSource {
   /// The vertical amount is positive up and the horizontal one positive right,
   /// as in HID. A non-zero horizontal amount throws an [ArgumentError] when
   /// the mouse has no horizontal wheel.
+  @override
   void scrollMouse({double vertical = 0, double horizontal = 0}) {
     if (!_isActive) return;
     _devices._scrollMouse(vertical, horizontal);
   }
 
   /// Presses [button] of the gamepad.
+  @override
   void pressGamepadButton(GamepadButton button) {
     if (!_isActive) return;
     _devices._pressGamepadButton(this, button);
   }
 
   /// Releases one press of [button].
+  @override
   void releaseGamepadButton(GamepadButton button) {
     if (!_isActive) return;
     _devices._releaseGamepadButton(this, button);
@@ -746,6 +823,7 @@ class EmulatedInputSource {
   /// Sets the left stick, clamped to the unit circle.
   ///
   /// Y is positive down, as in HID. This source owns both axes afterwards.
+  @override
   void setLeftStick(double x, double y) {
     if (!_isActive) return;
     _devices._setLeftStick(this, x, y);
@@ -754,18 +832,21 @@ class EmulatedInputSource {
   /// Sets the right stick, clamped to the unit circle.
   ///
   /// Y is positive down, as in HID. This source owns both axes afterwards.
+  @override
   void setRightStick(double x, double y) {
     if (!_isActive) return;
     _devices._setRightStick(this, x, y);
   }
 
   /// Sets the left trigger, clamped from 0 to 1.
+  @override
   void setLeftTrigger(double value) {
     if (!_isActive) return;
     _devices._setLeftTrigger(this, value);
   }
 
   /// Sets the right trigger, clamped from 0 to 1.
+  @override
   void setRightTrigger(double value) {
     if (!_isActive) return;
     _devices._setRightTrigger(this, value);
@@ -774,18 +855,21 @@ class EmulatedInputSource {
   /// Sets an auxiliary axis, clamped to its configured range.
   ///
   /// Throws an [ArgumentError] when the gamepad does not configure [axis].
+  @override
   void setAuxiliaryAxis(AuxiliaryAxis axis, double value) {
     if (!_isActive) return;
     _devices._setAuxiliaryAxis(this, axis, value);
   }
 
   /// Presses a D-pad cardinal, which feeds the hat switch.
+  @override
   void pressDPad(DPadDirection direction) {
     if (!_isActive) return;
     _devices._pressDPad(this, direction);
   }
 
   /// Releases one press of a D-pad cardinal.
+  @override
   void releaseDPad(DPadDirection direction) {
     if (!_isActive) return;
     _devices._releaseDPad(this, direction);
@@ -796,6 +880,7 @@ class EmulatedInputSource {
   /// [x] and [y] are normalised from 0 to 1 and clamped. A contact beyond the
   /// touchpad's maximum is ignored. Calling it again for a pointer that is
   /// already down moves it.
+  @override
   void touchDown(
     int pointerId, {
     required double x,
@@ -818,6 +903,7 @@ class EmulatedInputSource {
   ///
   /// Omitted [pressure] and [radius] keep their previous value. An unknown
   /// pointer does nothing.
+  @override
   void touchMove(
     int pointerId, {
     required double x,
@@ -837,12 +923,14 @@ class EmulatedInputSource {
   }
 
   /// Lifts the contact of [pointerId] with a lift frame.
+  @override
   void touchUp(int pointerId) {
     if (!_isActive) return;
     _devices._touchEnd(this, pointerId, isCancelled: false);
   }
 
   /// Cancels the contact of [pointerId] with a frame that is not confident.
+  @override
   void touchCancel(int pointerId) {
     if (!_isActive) return;
     _devices._touchEnd(this, pointerId, isCancelled: true);
@@ -852,6 +940,7 @@ class EmulatedInputSource {
   ///
   /// The button stays pressed while any source holds it, and [detach]
   /// releases this source's hold.
+  @override
   void setTouchpadButton(bool isPressed) {
     if (!_isActive) return;
     _devices._setTouchpadButton(this, isPressed);

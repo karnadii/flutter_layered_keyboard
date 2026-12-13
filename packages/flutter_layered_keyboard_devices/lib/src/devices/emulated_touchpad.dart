@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import 'emulated_device_event.dart';
@@ -135,10 +134,7 @@ class EmulatedTouchpadState {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EmulatedTouchpadState &&
-          const ListEquality<TouchpadContact>().equals(
-            other.contacts,
-            contacts,
-          ) &&
+          listEquals(other.contacts, contacts) &&
           other.isButtonPressed == isButtonPressed;
 
   @override

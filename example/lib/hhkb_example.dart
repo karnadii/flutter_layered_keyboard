@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'hhkb_keymap.dart';
@@ -51,7 +52,7 @@ class _HhkbExampleState extends State<HhkbExample> {
     );
     _controller = LayeredKeyboardController(
       keymap: HhkbKeymap.keymap,
-      devices: _devices,
+      deviceOutput: _devices.attach(),
       output: KeyboardOutput.both,
       onKeyEvent: _onKeyEvent,
     );

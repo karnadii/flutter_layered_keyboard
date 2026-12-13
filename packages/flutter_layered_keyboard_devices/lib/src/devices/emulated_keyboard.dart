@@ -1,8 +1,8 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import 'host_keyboard_layout.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
+    show HostKeyboardLayout, KeyboardLeds;
 
 /// Settings for the emulated keyboard.
 @immutable
@@ -26,56 +26,6 @@ class EmulatedKeyboardConfig {
 
   @override
   int get hashCode => Object.hash(EmulatedKeyboardConfig, hostLayout);
-}
-
-/// The LED state a host reports for a keyboard.
-///
-/// A host sends it in response to output reports, so it describes the host's
-/// view of Num Lock, Caps Lock and the other lock keys, not the keyboard's own.
-@immutable
-class KeyboardLeds {
-  /// Creates an LED state. Every LED is off by default.
-  const KeyboardLeds({
-    this.isNumLock = false,
-    this.isCapsLock = false,
-    this.isScrollLock = false,
-    this.isCompose = false,
-    this.isKana = false,
-  });
-
-  /// Whether Num Lock is on.
-  final bool isNumLock;
-
-  /// Whether Caps Lock is on.
-  final bool isCapsLock;
-
-  /// Whether Scroll Lock is on.
-  final bool isScrollLock;
-
-  /// Whether Compose is on.
-  final bool isCompose;
-
-  /// Whether Kana is on.
-  final bool isKana;
-
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      other is KeyboardLeds &&
-          other.isNumLock == isNumLock &&
-          other.isCapsLock == isCapsLock &&
-          other.isScrollLock == isScrollLock &&
-          other.isCompose == isCompose &&
-          other.isKana == isKana;
-
-  @override
-  int get hashCode =>
-      Object.hash(isNumLock, isCapsLock, isScrollLock, isCompose, isKana);
-
-  @override
-  String toString() =>
-      'KeyboardLeds(num: $isNumLock, caps: $isCapsLock, '
-      'scroll: $isScrollLock, compose: $isCompose, kana: $isKana)';
 }
 
 /// An immutable snapshot of the emulated keyboard.
@@ -102,10 +52,7 @@ class EmulatedKeyboardState {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is EmulatedKeyboardState &&
-          const ListEquality<PhysicalKeyboardKey>().equals(
-            other.heldKeys,
-            heldKeys,
-          ) &&
+          listEquals(other.heldKeys, heldKeys) &&
           other.hostLeds == hostLeds;
 
   @override
@@ -154,10 +101,7 @@ class EmulatedKeyboard {
   @internal
   void updateHeldKeys(List<PhysicalKeyboardKey> keys) {
     final current = _state.value;
-    if (const ListEquality<PhysicalKeyboardKey>().equals(
-      current.heldKeys,
-      keys,
-    )) {
+    if (listEquals(current.heldKeys, keys)) {
       return;
     }
     _state.value = EmulatedKeyboardState(

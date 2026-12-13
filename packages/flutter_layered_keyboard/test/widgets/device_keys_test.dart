@@ -4,24 +4,21 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../devices/fake_device_output.dart';
 import 'keyboard_harness.dart';
 
 void main() {
-  late FakeEmulationScheduler scheduler;
-  late EmulatedDevices devices;
+  late FakeDeviceOutput fakeOutput;
 
   setUp(() {
-    scheduler = FakeEmulationScheduler();
-    devices = EmulatedDevices(
-      mouse: const EmulatedMouseConfig(buttons: 5),
-      gamepad: const EmulatedGamepadConfig(),
-      touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
-      clock: scheduler,
-      scheduler: scheduler,
+    fakeOutput = FakeDeviceOutput(
+      mouseButtons: 5,
+      hasGamepad: true,
+      hasTouchpad: true,
     );
   });
 
-  tearDown(() => devices.dispose());
+  tearDown(() => fakeOutput.dispose());
 
   Future<LayeredKeyboardController> pumpDeviceKeyboard(
     WidgetTester tester,
@@ -31,14 +28,12 @@ void main() {
     HostKeyboardLayout? hostLayout,
   }) async {
     if (hostLayout != null) {
-      devices.dispose();
-      devices = EmulatedDevices(
-        keyboard: EmulatedKeyboardConfig(hostLayout: hostLayout),
-        mouse: const EmulatedMouseConfig(buttons: 5),
-        gamepad: const EmulatedGamepadConfig(),
-        touchpad: const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65),
-        clock: scheduler,
-        scheduler: scheduler,
+      fakeOutput.dispose();
+      fakeOutput = FakeDeviceOutput(
+        hostLayout: hostLayout,
+        mouseButtons: 5,
+        hasGamepad: true,
+        hasTouchpad: true,
       );
     }
     final controller = LayeredKeyboardController(
@@ -49,7 +44,7 @@ void main() {
           'default': KeyboardLayer.rows('default', [keys]),
         },
       ),
-      devices: devices,
+      deviceOutput: fakeOutput,
       output: output,
     );
     addTearDown(controller.dispose);
@@ -73,12 +68,12 @@ void main() {
     final gesture = await tester.startGesture(tester.getCenter(find.text('A')));
     await tester.pump();
 
-    expect(devices.keyboard.state.value.heldKeys, [PhysicalKeyboardKey.keyA]);
+    expect(fakeOutput.heldKeys, [PhysicalKeyboardKey.keyA]);
 
     await gesture.up();
     await tester.pump();
 
-    expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    expect(fakeOutput.heldKeys, isEmpty);
   });
 
   testWidgets('a moved finger keeps the device key held', (tester) async {
@@ -89,12 +84,12 @@ void main() {
     await gesture.moveBy(const Offset(200, 200));
     await tester.pump();
 
-    expect(devices.keyboard.state.value.heldKeys, [PhysicalKeyboardKey.keyA]);
+    expect(fakeOutput.heldKeys, [PhysicalKeyboardKey.keyA]);
 
     await gesture.up();
     await tester.pump();
 
-    expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    expect(fakeOutput.heldKeys, isEmpty);
   });
 
   testWidgets('holds without repeat or long press', (tester) async {
@@ -144,7 +139,7 @@ void main() {
     await gesture.up();
     await tester.pump();
 
-    expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    expect(fakeOutput.heldKeys, isEmpty);
   });
 
   testWidgets('a removed key still releases on lift', (tester) async {
@@ -162,12 +157,12 @@ void main() {
       },
     );
     await tester.pump();
-    expect(devices.keyboard.state.value.heldKeys, [PhysicalKeyboardKey.keyA]);
+    expect(fakeOutput.heldKeys, [PhysicalKeyboardKey.keyA]);
 
     await gesture.up();
     await tester.pump();
 
-    expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    expect(fakeOutput.heldKeys, isEmpty);
   });
 
   group('hold-tap', () {
@@ -186,14 +181,14 @@ void main() {
         tester.getCenter(find.text('LT')),
       );
       await tester.pump(const Duration(milliseconds: 50));
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(fakeOutput.heldKeys, isEmpty);
 
       await gesture.up();
       await tester.pump();
 
-      expect(devices.keyboard.state.value.heldKeys, [PhysicalKeyboardKey.keyA]);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(fakeOutput.heldKeys, [PhysicalKeyboardKey.keyA]);
+      await tester.pump(const Duration(milliseconds: 10));
+      expect(fakeOutput.heldKeys, isEmpty);
     });
 
     testWidgets('a hold presses the hold action until lift', (tester) async {
@@ -204,13 +199,13 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 250));
 
-      expect(devices.mouse!.state.value.buttons, [MouseButton.left]);
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(fakeOutput.heldMouseButtons, [MouseButton.left]);
+      expect(fakeOutput.heldKeys, isEmpty);
 
       await gesture.up();
       await tester.pump();
 
-      expect(devices.mouse!.state.value.buttons, isEmpty);
+      expect(fakeOutput.heldMouseButtons, isEmpty);
     });
   });
 
@@ -221,9 +216,9 @@ void main() {
     tester.semantics.tap(find.semantics.byLabel('A'));
     await tester.pump();
 
-    expect(devices.keyboard.state.value.heldKeys, [PhysicalKeyboardKey.keyA]);
-    scheduler.advance(const Duration(milliseconds: 10));
-    expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    expect(fakeOutput.heldKeys, [PhysicalKeyboardKey.keyA]);
+    await tester.pump(const Duration(milliseconds: 10));
+    expect(fakeOutput.heldKeys, isEmpty);
     handle.dispose();
   });
 
@@ -236,16 +231,14 @@ void main() {
         semanticLabel: 'Enter',
       ),
     ], output: KeyboardOutput.both);
-    final deviceEvents = <EmulatedDeviceEvent>[];
-    devices.addEventListener(deviceEvents.add);
     final events = <LayeredKeyboardEventType>[];
     controller.addKeyEventListener((event) => events.add(event.type));
 
     tester.semantics.tap(find.semantics.byLabel('Enter'));
     await tester.pump();
-    scheduler.advance(const Duration(milliseconds: 10));
+    await tester.pump(const Duration(milliseconds: 10));
 
-    expect(deviceEvents.whereType<EmulatedKeyEvent>(), hasLength(2));
+    expect(fakeOutput.keyEvents, hasLength(2));
     expect(events, [
       LayeredKeyboardEventType.keyDown,
       LayeredKeyboardEventType.keyTap,
@@ -262,8 +255,6 @@ void main() {
     ], output: KeyboardOutput.both);
     final events = <LayeredKeyboardEvent>[];
     controller.addKeyEventListener(events.add);
-    final deviceEvents = <EmulatedDeviceEvent>[];
-    devices.addEventListener(deviceEvents.add);
 
     await tester.tap(find.text('↵'));
     await tester.pump();
@@ -272,8 +263,8 @@ void main() {
       events.map((event) => event.type),
       contains(LayeredKeyboardEventType.keyTap),
     );
-    expect(deviceEvents.whereType<EmulatedKeyEvent>(), hasLength(2));
-    expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    expect(fakeOutput.keyEvents, hasLength(2));
+    expect(fakeOutput.heldKeys, isEmpty);
   });
 
   testWidgets('both output repeats text but not the device', (tester) async {
@@ -290,9 +281,7 @@ void main() {
       events.where((event) => event.type == LayeredKeyboardEventType.keyRepeat),
       isNotEmpty,
     );
-    expect(devices.keyboard.state.value.heldKeys, [
-      PhysicalKeyboardKey.arrowLeft,
-    ]);
+    expect(fakeOutput.heldKeys, [PhysicalKeyboardKey.arrowLeft]);
 
     await gesture.up();
     await tester.pump();
@@ -302,7 +291,7 @@ void main() {
     final controller = await pumpDeviceKeyboard(tester, [deviceKey]);
     expect(controller.isCapsLockShown, isFalse);
 
-    devices.keyboard.setHostLeds(const KeyboardLeds(isCapsLock: true));
+    fakeOutput.setHostLeds(const KeyboardLeds(isCapsLock: true));
     await tester.pump();
 
     expect(controller.isCapsLockShown, isTrue);
@@ -313,12 +302,12 @@ void main() {
     await pumpDeviceKeyboard(tester, [deviceKey]);
     final gesture = await tester.startGesture(tester.getCenter(find.text('A')));
     await tester.pump();
-    expect(devices.keyboard.state.value.heldKeys, isNotEmpty);
+    expect(fakeOutput.heldKeys, isNotEmpty);
 
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
     await tester.pump();
 
-    expect(devices.keyboard.state.value.heldKeys, isEmpty);
+    expect(fakeOutput.heldKeys, isEmpty);
 
     await gesture.up();
     await tester.pump();
@@ -329,32 +318,30 @@ void main() {
       await pumpDeviceKeyboard(tester, const [
         KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
       ], hostLayout: HostKeyboardLayout.us);
-      final deviceEvents = <EmulatedDeviceEvent>[];
-      devices.addEventListener(deviceEvents.add);
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('a')),
       );
       await tester.pump();
       expect(
-        deviceEvents.whereType<EmulatedKeyEvent>(),
+        fakeOutput.keyEvents,
         isEmpty,
         reason: 'a character has nothing to hold',
       );
 
       await gesture.up();
       await tester.pump();
-      scheduler.advance(const Duration(milliseconds: 10));
+      await tester.pump(const Duration(milliseconds: 10));
 
       expect(
         [
-          for (final event in deviceEvents.whereType<EmulatedKeyEvent>())
+          for (final event in fakeOutput.keyEvents)
             '${event.isPressed ? "down" : "up"} '
                 '${(event.key.usbHidUsage & 0xFFFF).toRadixString(16)}',
         ],
         ['down 4', 'up 4'],
       );
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(fakeOutput.heldKeys, isEmpty);
     });
 
     testWidgets('a character key keeps its long-press alternates', (
@@ -393,14 +380,12 @@ void main() {
       await pumpDeviceKeyboard(tester, const [
         KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
       ], hostLayout: HostKeyboardLayout.us);
-      final deviceEvents = <EmulatedDeviceEvent>[];
-      devices.addEventListener(deviceEvents.add);
 
       tester.semantics.tap(find.semantics.byLabel('a'));
       await tester.pump();
-      scheduler.advance(const Duration(milliseconds: 10));
+      await tester.pump(const Duration(milliseconds: 10));
 
-      expect(deviceEvents.whereType<EmulatedKeyEvent>(), hasLength(2));
+      expect(fakeOutput.keyEvents, hasLength(2));
       handle.dispose();
     });
 
@@ -411,8 +396,6 @@ void main() {
         output: KeyboardOutput.both,
         hostLayout: HostKeyboardLayout.us,
       );
-      final deviceEvents = <EmulatedDeviceEvent>[];
-      devices.addEventListener(deviceEvents.add);
       final events = <LayeredKeyboardEvent>[];
       controller.addKeyEventListener(events.add);
 
@@ -421,9 +404,9 @@ void main() {
       );
       await gesture.up();
       await tester.pump();
-      scheduler.advance(const Duration(milliseconds: 10));
+      await tester.pump(const Duration(milliseconds: 10));
 
-      expect(deviceEvents.whereType<EmulatedKeyEvent>(), hasLength(2));
+      expect(fakeOutput.keyEvents, hasLength(2));
       expect(find.text('é'), findsNothing);
       expect(
         events.where((event) => event.type == LayeredKeyboardEventType.keyTap),

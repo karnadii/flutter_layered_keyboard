@@ -1,23 +1,7 @@
-import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
-/// A button of an emulated mouse, in HID button-bit order.
-enum MouseButton {
-  /// The primary button, the left one on a right-handed mouse.
-  left,
-
-  /// The secondary button, the right one on a right-handed mouse.
-  right,
-
-  /// The middle button, usually the wheel click.
-  middle,
-
-  /// The back button.
-  back,
-
-  /// The forward button.
-  forward,
-}
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
+    show MouseButton;
 
 /// Settings for the emulated mouse.
 @immutable
@@ -77,8 +61,7 @@ class EmulatedMouseState {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EmulatedMouseState &&
-          const ListEquality<MouseButton>().equals(other.buttons, buttons);
+      other is EmulatedMouseState && listEquals(other.buttons, buttons);
 
   @override
   int get hashCode => Object.hashAll(buttons);
@@ -110,7 +93,7 @@ class EmulatedMouse {
   @internal
   void updateButtons(List<MouseButton> buttons) {
     final current = _state.value;
-    if (const ListEquality<MouseButton>().equals(current.buttons, buttons)) {
+    if (listEquals(current.buttons, buttons)) {
       return;
     }
     _state.value = EmulatedMouseState(
