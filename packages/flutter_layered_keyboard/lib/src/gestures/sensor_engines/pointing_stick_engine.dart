@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../../devices/emulated_devices.dart';
-import '../../devices/emulated_mouse.dart';
+import '../../devices/mouse_button.dart';
 import '../../devices/emulation_time.dart';
 import '../../devices/engines/hat_switch_composer.dart';
 import '../../devices/engines/pointing_stick_transfer.dart';

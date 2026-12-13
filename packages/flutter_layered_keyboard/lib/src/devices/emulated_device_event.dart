@@ -2,8 +2,8 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import 'emulated_gamepad.dart';
-import 'emulated_mouse.dart';
+import 'gamepad_button.dart';
+import 'mouse_button.dart';
 import 'emulated_touchpad.dart';
 import 'engines/hat_switch_composer.dart';
 

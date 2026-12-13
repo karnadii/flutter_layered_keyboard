@@ -2,9 +2,9 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../devices/emulated_gamepad.dart';
+import '../devices/gamepad_button.dart';
 import '../devices/emulated_key.dart';
-import '../devices/emulated_mouse.dart';
+import '../devices/mouse_button.dart';
 import '../devices/engines/hat_switch_composer.dart';
 
 /// How a [KeyboardAction.holdTap] key decides between its tap and hold

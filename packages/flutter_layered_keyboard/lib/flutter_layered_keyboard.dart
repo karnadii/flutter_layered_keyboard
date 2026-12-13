@@ -25,9 +25,13 @@ export 'src/devices/emulated_gamepad.dart';
 export 'src/devices/emulated_key.dart';
 export 'src/devices/emulated_keyboard.dart';
 export 'src/devices/emulated_mouse.dart';
+export 'src/devices/device_output.dart';
 export 'src/devices/emulated_touchpad.dart';
 export 'src/devices/emulation_time.dart';
+export 'src/devices/gamepad_button.dart';
 export 'src/devices/host_keyboard_layout.dart';
+export 'src/devices/keyboard_leds.dart';
+export 'src/devices/mouse_button.dart';
 export 'src/devices/engines/hat_switch_composer.dart'
     show DPadDirection, HatSwitchPosition;
 export 'src/devices/engines/pointing_stick_transfer.dart'

@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
-import '../../devices/emulated_mouse.dart';
+import '../../devices/mouse_button.dart';
 import '../../devices/emulation_time.dart';
 import '../../devices/engines/finger_transform.dart';
 import '../../devices/engines/scroll_axis_lock.dart';

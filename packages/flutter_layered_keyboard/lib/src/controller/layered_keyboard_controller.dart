@@ -7,9 +7,9 @@ import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/services.dart';
 
 import '../devices/emulated_devices.dart';
-import '../devices/emulated_gamepad.dart';
-import '../devices/emulated_keyboard.dart';
-import '../devices/emulated_mouse.dart';
+import '../devices/gamepad_button.dart';
+import '../devices/keyboard_leds.dart';
+import '../devices/mouse_button.dart';
 import '../devices/emulation_time.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import '../devices/host_keyboard_layout.dart';

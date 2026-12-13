@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
-import '../../devices/emulated_gamepad.dart';
+import '../../devices/gamepad_button.dart';
 import '../../devices/engines/hat_switch_composer.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_sensor.dart';

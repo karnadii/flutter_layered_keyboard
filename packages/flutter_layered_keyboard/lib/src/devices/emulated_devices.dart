@@ -7,6 +7,8 @@ import 'emulated_gamepad.dart';
 import 'emulated_keyboard.dart';
 import 'emulated_mouse.dart';
 import 'emulated_touchpad.dart';
+import 'gamepad_button.dart';
+import 'mouse_button.dart';
 import 'emulation_time.dart';
 import 'engines/hat_switch_composer.dart';
 
