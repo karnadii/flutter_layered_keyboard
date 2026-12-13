@@ -10,6 +10,9 @@ class MotionTicker {
 
   static const Duration _interval = Duration(milliseconds: 8);
 
+  /// The longest step passed on at once, so a stalled timer cannot jump.
+  static const Duration _maxStep = Duration(milliseconds: 50);
+
   /// The controller whose devices are moved.
   final LayeredKeyboardController controller;
 
@@ -17,10 +20,12 @@ class MotionTicker {
   final void Function(Duration elapsed) onTick;
 
   Timer? _timer;
+  DateTime? _lastTime;
 
   /// Starts ticking from now, unless it ticks already.
   void start() {
     if (_timer != null) return;
+    _lastTime = controller.now();
     _schedule();
   }
 
@@ -34,9 +39,14 @@ class MotionTicker {
 
   void _tick() {
     _timer = null;
-    // The timer is the clock: one tick counts one interval, so a stalled
-    // frame slows the motion instead of making it jump.
+    // Timers fire late on a busy device, so the step is the time that went
+    // by, not the interval: motion keeps its speed under load.
+    final now = controller.now();
+    final elapsed = now.difference(_lastTime ?? now);
+    _lastTime = now;
     _schedule();
-    onTick(_interval);
+    if (elapsed > Duration.zero) {
+      onTick(elapsed > _maxStep ? _maxStep : elapsed);
+    }
   }
 }

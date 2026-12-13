@@ -165,6 +165,9 @@ Future<RegionHarness> pumpRegionKeymap(
     repeatConfig: repeatConfig,
     deviceOutput: deviceOutput,
     output: output,
+    // The test clock, so motion measured by the sensor engines follows
+    // `tester.pump` instead of the wall clock.
+    clock: () => tester.binding.clock.now(),
   );
   addTearDown(controller.dispose);
   final harness = RegionHarness(controller);

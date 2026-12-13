@@ -216,6 +216,13 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   final DateTime Function() _clock;
 
+  /// The time now, by the clock this controller was given.
+  ///
+  /// Sensor engines measure motion with it, so tests that pass a fake clock
+  /// control how far a held stick moves.
+  @internal
+  DateTime now() => _clock();
+
   /// Active modifiers (Ctrl, Alt, Meta, Shift).
   final Set<ModifierType> _activeModifiers = {};
 
