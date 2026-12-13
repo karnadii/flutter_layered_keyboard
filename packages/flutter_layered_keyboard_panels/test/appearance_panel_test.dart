@@ -33,7 +33,7 @@ class _AppearanceHost extends StatefulWidget {
 }
 
 class _AppearanceHostState extends State<_AppearanceHost> {
-  KeyboardTheme _theme = KeyboardThemes.materialLight;
+  KeyboardTheme _theme = KeyboardTheme.materialLight;
   String? _fontFamily;
   String? _emojiFamily;
   String _iconFamily = 'MaterialSymbolsRounded';
@@ -222,7 +222,7 @@ void main() {
               widget is Container &&
               widget.decoration is BoxDecoration &&
               (widget.decoration as BoxDecoration).color ==
-                  KeyboardThemes.windowsDark.backgroundColor,
+                  KeyboardTheme.windowsDark.backgroundColor,
         ),
       ),
       findsWidgets,
@@ -231,7 +231,7 @@ void main() {
     await tester.tap(row);
     await tester.pumpAndSettle();
 
-    expect(env.pickedThemes, [KeyboardThemes.windowsDark]);
+    expect(env.pickedThemes, [KeyboardTheme.windowsDark]);
     // The panel stays open, on the theme it just applied.
     expect(find.byType(AppearancePanel), findsOneWidget);
     expect(cardSelected(tester, 'Windows Dark'), isTrue);

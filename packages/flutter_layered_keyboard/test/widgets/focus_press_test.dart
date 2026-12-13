@@ -73,7 +73,7 @@ void main() {
     controller: controller,
     behavior: const KeyboardBehavior(enableFocusNavigation: true),
     feedback: KeyboardFeedback.none,
-    theme: KeyboardThemes.materialLight,
+    theme: KeyboardTheme.materialLight,
   );
 
   group('select key press ownership', () {

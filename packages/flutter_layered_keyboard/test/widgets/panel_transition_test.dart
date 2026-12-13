@@ -37,7 +37,7 @@ void main() {
         children: [
           LayeredKeyboard(
             controller: controller,
-            theme: theme ?? KeyboardThemes.materialLight,
+            theme: theme ?? KeyboardTheme.materialLight,
             feedback: KeyboardFeedback.none,
             toolbar: toolbar,
             panels: panels,
@@ -120,7 +120,7 @@ void main() {
   ) async {
     final controller = await pump(
       tester,
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         motion: const KeyboardMotionTheme(
           panelOpenDuration: Duration(milliseconds: 1000),
         ),

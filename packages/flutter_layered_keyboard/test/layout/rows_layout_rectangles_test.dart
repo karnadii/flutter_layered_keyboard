@@ -50,7 +50,7 @@ void main() {
       final keymap = entry.value;
       for (final width in _widths) {
         final scale = (width / 400).clamp(0.85, 1.4);
-        final theme = KeyboardThemes.forPlatform(
+        final theme = KeyboardTheme.forPlatform(
           defaultTargetPlatform,
           Brightness.light,
         ).scaled(scale);

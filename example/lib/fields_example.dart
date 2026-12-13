@@ -96,7 +96,7 @@ class AppKeyboard extends StatelessWidget {
     );
     return LayeredKeyboard(
       controller: details.controller,
-      theme: KeyboardThemes.forPlatform(
+      theme: KeyboardTheme.forPlatform(
         defaultTargetPlatform,
         configuration.keyboardAppearance,
       ),

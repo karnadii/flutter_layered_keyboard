@@ -416,7 +416,7 @@ feedback filled in for you:
 
 ```dart
 LayeredKeyboardInput(
-  theme: KeyboardThemes.materialDark,
+  theme: KeyboardTheme.materialDark,
   sizing: const KeyboardSizing(bodyUnits: 4),
   behavior: const KeyboardBehavior(showKeyHints: false),
   // The layout of fields that give none in their options.
@@ -443,7 +443,7 @@ from the field and the input for you:
 ```dart
 keyboardBuilder: (context, details) => LayeredKeyboard(
   controller: details.controller,
-  theme: KeyboardThemes.materialDark,
+  theme: KeyboardTheme.materialDark,
 ),
 ```
 
@@ -1461,21 +1461,21 @@ final fromSeed = KeyboardTheme.fromSeed(
   brightness: Brightness.dark,
 );
 
-final adjusted = KeyboardThemes.materialLight.copyWith(
+final adjusted = KeyboardTheme.materialLight.copyWith(
   keyHeight: 48,
   keyShadowStyle: KeyShadowStyle.none,
 );
 ```
 
-`KeyboardThemes` has `materialLight`, `materialDark`, `iosLight`, `iosDark`,
+`KeyboardTheme` has `materialLight`, `materialDark`, `iosLight`, `iosDark`,
 `windowsLight`, `windowsDark` and `forPlatform`, which a keyboard without a
 theme uses: the iOS and Windows themes on their platforms and the Material
 ones elsewhere. The Material themes carry Gboard's colors and spacing.
 
 To match your app, build a Material theme from its colors with
-`KeyboardThemes.material(colors, brightness: ...)`, where `colors` is a
+`KeyboardTheme.material(colors, brightness: ...)`, where `colors` is a
 `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles, or
-generate one from a single seed with `KeyboardThemes.materialFromSeed(seed)`
+generate one from a single seed with `KeyboardTheme.fromSeed(seed)`
 (also available as `KeyboardTheme.fromSeed`): different seeds give different
 themes. `KeyboardTheme.fromPalette` takes your own surface and accent
 colors. Beyond colors, a theme carries the shapes (border radius per
@@ -2015,7 +2015,7 @@ once when the system asks for reduced motion.
 theme, with the primary key's colour as the accent:
 
 ```dart
-KeyboardThemes.materialDark.copyWith(
+KeyboardTheme.materialDark.copyWith(
   region: const KeyboardRegionTheme(
     accentColor: Color(0xFFFF7043),
     controlColor: Color(0xFF5F6368),
@@ -2139,7 +2139,7 @@ For layouts that rows cannot express, put `LayeredKeyboardKey` widgets under a
 ```dart
 LayeredKeyboardHost(
   controller: keyboard,
-  theme: KeyboardThemes.materialLight,
+  theme: KeyboardTheme.materialLight,
   child: SizedBox(
     height: 52,
     child: Row(

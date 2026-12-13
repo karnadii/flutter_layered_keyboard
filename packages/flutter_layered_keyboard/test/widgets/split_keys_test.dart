@@ -30,7 +30,7 @@ Future<_Harness> _pump(
             width: width,
             child: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
               behavior: const KeyboardBehavior(showPressPopups: false),
             ),

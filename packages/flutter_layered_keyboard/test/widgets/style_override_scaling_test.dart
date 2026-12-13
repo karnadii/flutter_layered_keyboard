@@ -116,7 +116,7 @@ void main() {
       MaterialApp(
         home: LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight.copyWith(
+          theme: KeyboardTheme.materialLight.copyWith(
             focus: const KeyboardFocusTheme(keyColor: focusColor),
           ),
           behavior: const KeyboardBehavior(

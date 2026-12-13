@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('KeyboardMotionTheme', () {
     test('a theme without motion resolves to all-null timings', () {
-      final motion = KeyboardThemes.materialLight.effectiveMotion;
+      final motion = KeyboardTheme.materialLight.effectiveMotion;
       expect(motion.keyPressDuration, isNull);
       expect(motion.panelOpenDuration, isNull);
       expect(motion.keyPressDepth, isNull);
@@ -42,20 +42,20 @@ void main() {
       const motion = KeyboardMotionTheme(
         panelOpenDuration: Duration(milliseconds: 400),
       );
-      final themed = KeyboardThemes.materialLight.copyWith(motion: motion);
+      final themed = KeyboardTheme.materialLight.copyWith(motion: motion);
       expect(
         themed.effectiveMotion.panelOpenDuration,
         motion.panelOpenDuration,
       );
-      expect(themed, isNot(KeyboardThemes.materialLight));
-      expect(KeyboardThemes.materialLight.copyWith(motion: motion), themed);
+      expect(themed, isNot(KeyboardTheme.materialLight));
+      expect(KeyboardTheme.materialLight.copyWith(motion: motion), themed);
     });
   });
 
   group('key shadow color', () {
     test('the theme shadow color tints every style at its own opacity', () {
       const tint = Color(0xFF112233);
-      final theme = KeyboardThemes.materialLight.copyWith(
+      final theme = KeyboardTheme.materialLight.copyWith(
         keyShadowColor: tint,
         keyElevation: 2,
         keyShadowStyle: KeyShadowStyle.soft,
@@ -69,7 +69,7 @@ void main() {
     });
 
     test('without a shadow color the shadows stay black', () {
-      final theme = KeyboardThemes.materialLight.copyWith(keyElevation: 2);
+      final theme = KeyboardTheme.materialLight.copyWith(keyElevation: 2);
       final resting = keycapShadows(theme, isPressed: false, scaleFactor: 1);
       expect(
         resting.single.color,

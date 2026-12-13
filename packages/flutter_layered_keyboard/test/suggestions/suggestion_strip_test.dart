@@ -63,7 +63,7 @@ void main() {
               width: 400,
               child: LayeredKeyboard(
                 controller: controller,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
                 suggestionProvider: provider,
                 suggestionTarget: target,

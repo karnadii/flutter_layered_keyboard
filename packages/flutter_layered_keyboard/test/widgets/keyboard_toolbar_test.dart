@@ -58,7 +58,7 @@ void main() {
                 const Spacer(),
                 LayeredKeyboard(
                   controller: keyboard,
-                  theme: theme ?? KeyboardThemes.materialLight,
+                  theme: theme ?? KeyboardTheme.materialLight,
                   toolbar: toolbar,
                   sizing: KeyboardSizing(bodyUnits: bodyUnits),
                   panels: panels,
@@ -240,9 +240,9 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('Gboard', KeyboardThemes.materialLight),
-    ('iOS', KeyboardThemes.iosLight),
-    ('Material', KeyboardThemes.materialLight),
+    ('Gboard', KeyboardTheme.materialLight),
+    ('iOS', KeyboardTheme.iosLight),
+    ('Material', KeyboardTheme.materialLight),
   ]) {
     for (final width in [390.0, 800.0]) {
       testWidgets('$name buttons are evenly spaced at width $width', (
@@ -341,7 +341,7 @@ void main() {
           .color;
 
   testWidgets('only a prominent button is filled at rest', (tester) async {
-    const theme = KeyboardThemes.materialLight;
+    const theme = KeyboardTheme.materialLight;
     Future<void> show({required bool isOn}) async {
       await pump(
         tester,

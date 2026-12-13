@@ -27,7 +27,6 @@ import '../popup/popup_overlay_manager.dart';
 import '../popup/popup_types.dart';
 import '../suggestions/suggestion.dart';
 import '../suggestions/suggestion_session.dart';
-import '../theme/keyboard_themes.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_announcement.dart';
 import 'keyboard_body.dart';
@@ -51,7 +50,7 @@ export 'keyboard_body.dart' show KeyBuilder;
 /// ```dart
 /// LayeredKeyboard(
 ///   controller: controller,
-///   theme: KeyboardThemes.materialLight,
+///   theme: KeyboardTheme.materialLight,
 ///   spacebarLabel: 'English',
 /// )
 /// ```
@@ -85,7 +84,7 @@ class LayeredKeyboard extends StatefulWidget {
   /// The layers, Shift state and key events of the keyboard.
   final LayeredKeyboardController controller;
 
-  /// How the keyboard looks. Null picks [KeyboardThemes.forPlatform].
+  /// How the keyboard looks. Null picks [KeyboardTheme.forPlatform].
   final KeyboardTheme? theme;
 
   /// The keyboard's own words (panel titles, button labels, spoken
@@ -781,7 +780,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   KeyboardTheme get _effectiveTheme =>
       widget.theme ??
-      KeyboardThemes.forPlatform(
+      KeyboardTheme.forPlatform(
         defaultTargetPlatform,
         MediaQuery.platformBrightnessOf(context),
       );

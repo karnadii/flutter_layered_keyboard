@@ -47,9 +47,9 @@ List<String?> alternatesOf(Keymap keymap, String char) {
 }
 
 void main() {
-  group('KeyboardLanguages.builtIns', () {
+  group('KeyboardLanguage.builtIns', () {
     test('the built-in languages follow US English, with keymaps', () {
-      expect(KeyboardLanguages.builtIns.map((language) => language.id), [
+      expect(KeyboardLanguage.builtIns.map((language) => language.id), [
         'en',
         'id',
         'es',
@@ -59,7 +59,7 @@ void main() {
         'ar',
         'ko',
       ]);
-      for (final language in KeyboardLanguages.builtIns) {
+      for (final language in KeyboardLanguage.builtIns) {
         expect(
           language.textKeymap,
           isNotNull,
@@ -74,7 +74,7 @@ void main() {
     });
 
     test('Arabic reads right to left, the rest left to right', () {
-      for (final language in KeyboardLanguages.builtIns) {
+      for (final language in KeyboardLanguage.builtIns) {
         expect(
           language.direction,
           language.id == 'ar' ? TextDirection.rtl : TextDirection.ltr,
@@ -82,7 +82,7 @@ void main() {
         );
       }
       expect(
-        KeyboardLanguages.builtIns
+        KeyboardLanguage.builtIns
             .firstWhere((language) => language.id == 'ar')
             .nativeName,
         'العربية',
@@ -93,7 +93,7 @@ void main() {
   group('KeyboardLanguageRegistry', () {
     test('starts from the built-ins and finds by id', () {
       final registry = KeyboardLanguageRegistry();
-      expect(registry.languages, KeyboardLanguages.builtIns);
+      expect(registry.languages, KeyboardLanguage.builtIns);
       expect(registry.byId('fr')?.name, 'French');
       expect(registry.byId('xx'), isNull);
     });
@@ -245,7 +245,7 @@ void main() {
   });
 
   group('DefaultKeymapResolver with a language', () {
-    final french = KeyboardLanguages.builtIns.firstWhere(
+    final french = KeyboardLanguage.builtIns.firstWhere(
       (language) => language.id == 'fr',
     );
 
@@ -304,7 +304,7 @@ void main() {
       tester.platformDispatcher.localeTestValue = const Locale('fr');
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
-      final spanish = KeyboardLanguages.builtIns.firstWhere(
+      final spanish = KeyboardLanguage.builtIns.firstWhere(
         (language) => language.id == 'es',
       );
       final resolver = DefaultKeymapResolver(
@@ -365,7 +365,7 @@ void main() {
 
     test('built-in languages carry their strings', () {
       String field(String id, String Function(KeyboardStrings) pick) => pick(
-        KeyboardLanguages.builtIns
+        KeyboardLanguage.builtIns
             .firstWhere((language) => language.id == id)
             .strings!,
       );

@@ -103,6 +103,93 @@ class KeyboardLanguage {
   /// it to the keyboard as its `strings`.
   final KeyboardStrings? strings;
 
+  /// Every built-in language.
+  static final List<KeyboardLanguage> builtIns = [
+    KeyboardLanguage(
+      id: 'en',
+      name: 'English (US)',
+      alphabet: 'abcdefghijklmnopqrstuvwxyz',
+      accents: const {
+        'a': 'àáâäãå',
+        'c': 'ç',
+        'e': 'éèêë',
+        'i': 'íìîï',
+        'n': 'ñ',
+        'o': 'óòôöõ',
+        'u': 'úùûü',
+        'y': 'ýÿ',
+      },
+      textKeymap: UsEnKeymap.standard,
+      strings: KeyboardStrings.english,
+    ),
+    KeyboardLanguage(
+      id: 'id',
+      name: 'Indonesian',
+      nativeName: 'Bahasa Indonesia',
+      alphabet: 'abcdefghijklmnopqrstuvwxyz',
+      accents: IndonesianKeymap.accents,
+      textKeymap: IndonesianKeymap.standard,
+      strings: _indonesianStrings,
+    ),
+    KeyboardLanguage(
+      id: 'es',
+      name: 'Spanish',
+      nativeName: 'Español',
+      alphabet: 'abcdefghijklmnñopqrstuvwxyz',
+      accents: SpanishKeymap.accents,
+      textKeymap: SpanishKeymap.standard,
+      strings: _spanishStrings,
+    ),
+    KeyboardLanguage(
+      id: 'fr',
+      name: 'French',
+      nativeName: 'Français',
+      alphabet: 'abcdefghijklmnopqrstuvwxyz',
+      accents: FrenchKeymap.accents,
+      textKeymap: FrenchKeymap.standard,
+      strings: _frenchStrings,
+    ),
+    KeyboardLanguage(
+      id: 'de',
+      name: 'German',
+      nativeName: 'Deutsch',
+      alphabet: 'abcdefghijklmnopqrstuvwxyzäöüß',
+      accents: GermanKeymap.accents,
+      textKeymap: GermanKeymap.standard,
+      strings: _germanStrings,
+    ),
+    KeyboardLanguage(
+      id: 'pt',
+      name: 'Portuguese',
+      nativeName: 'Português',
+      alphabet: 'abcdefghijklmnopqrstuvwxyzç',
+      accents: PortugueseKeymap.accents,
+      textKeymap: PortugueseKeymap.standard,
+      strings: _portugueseStrings,
+    ),
+    KeyboardLanguage(
+      id: 'ar',
+      name: 'Arabic',
+      nativeName: 'العربية',
+      direction: TextDirection.rtl,
+      alphabet: 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةؤئءآأإ',
+      accents: ArabicKeymap.accents,
+      textKeymap: ArabicKeymap.standard,
+      strings: _arabicStrings,
+    ),
+    KeyboardLanguage(
+      id: 'ko',
+      name: 'Korean',
+      nativeName: '한국어',
+      // The compatibility jamo the Korean keymap types; syllables
+      // are composed by the input composer's Hangul stage.
+      alphabet: 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅢㅣ',
+      accents: KoreanKeymap.accents,
+      textKeymap: KoreanKeymap.standard,
+      strings: _koreanStrings,
+    ),
+  ];
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -646,100 +733,9 @@ const KeyboardStrings _koreanStrings = KeyboardStrings(
   hideKeyboard: '키보드 숨기기',
 );
 
-/// The languages the package ships, in picker order: US English first,
-/// then the other shipped languages.
-abstract final class KeyboardLanguages {
-  /// Every built-in language.
-  static final List<KeyboardLanguage> builtIns = [
-    KeyboardLanguage(
-      id: 'en',
-      name: 'English (US)',
-      alphabet: 'abcdefghijklmnopqrstuvwxyz',
-      accents: const {
-        'a': 'àáâäãå',
-        'c': 'ç',
-        'e': 'éèêë',
-        'i': 'íìîï',
-        'n': 'ñ',
-        'o': 'óòôöõ',
-        'u': 'úùûü',
-        'y': 'ýÿ',
-      },
-      textKeymap: UsEnKeymap.standard,
-      strings: KeyboardStrings.english,
-    ),
-    KeyboardLanguage(
-      id: 'id',
-      name: 'Indonesian',
-      nativeName: 'Bahasa Indonesia',
-      alphabet: 'abcdefghijklmnopqrstuvwxyz',
-      accents: IndonesianKeymap.accents,
-      textKeymap: IndonesianKeymap.standard,
-      strings: _indonesianStrings,
-    ),
-    KeyboardLanguage(
-      id: 'es',
-      name: 'Spanish',
-      nativeName: 'Español',
-      alphabet: 'abcdefghijklmnñopqrstuvwxyz',
-      accents: SpanishKeymap.accents,
-      textKeymap: SpanishKeymap.standard,
-      strings: _spanishStrings,
-    ),
-    KeyboardLanguage(
-      id: 'fr',
-      name: 'French',
-      nativeName: 'Français',
-      alphabet: 'abcdefghijklmnopqrstuvwxyz',
-      accents: FrenchKeymap.accents,
-      textKeymap: FrenchKeymap.standard,
-      strings: _frenchStrings,
-    ),
-    KeyboardLanguage(
-      id: 'de',
-      name: 'German',
-      nativeName: 'Deutsch',
-      alphabet: 'abcdefghijklmnopqrstuvwxyzäöüß',
-      accents: GermanKeymap.accents,
-      textKeymap: GermanKeymap.standard,
-      strings: _germanStrings,
-    ),
-    KeyboardLanguage(
-      id: 'pt',
-      name: 'Portuguese',
-      nativeName: 'Português',
-      alphabet: 'abcdefghijklmnopqrstuvwxyzç',
-      accents: PortugueseKeymap.accents,
-      textKeymap: PortugueseKeymap.standard,
-      strings: _portugueseStrings,
-    ),
-    KeyboardLanguage(
-      id: 'ar',
-      name: 'Arabic',
-      nativeName: 'العربية',
-      direction: TextDirection.rtl,
-      alphabet: 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةؤئءآأإ',
-      accents: ArabicKeymap.accents,
-      textKeymap: ArabicKeymap.standard,
-      strings: _arabicStrings,
-    ),
-    KeyboardLanguage(
-      id: 'ko',
-      name: 'Korean',
-      nativeName: '한국어',
-      // The compatibility jamo the Korean keymap types; syllables
-      // are composed by the input composer's Hangul stage.
-      alphabet: 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅢㅣ',
-      accents: KoreanKeymap.accents,
-      textKeymap: KoreanKeymap.standard,
-      strings: _koreanStrings,
-    ),
-  ];
-}
-
 /// The languages a host offers, in picker order.
 ///
-/// Starts from [KeyboardLanguages.builtIns] unless given its own list.
+/// Starts from [KeyboardLanguage.builtIns] unless given its own list.
 /// [register] adds a language or replaces the one with its id (keeping
 /// its place), so a host can override a built-in layout. The host
 /// owns the instance and the selected language's id; the registry
@@ -747,7 +743,7 @@ abstract final class KeyboardLanguages {
 class KeyboardLanguageRegistry {
   /// Creates a registry holding [languages], or the built-ins.
   KeyboardLanguageRegistry([Iterable<KeyboardLanguage>? languages])
-    : _languages = [...(languages ?? KeyboardLanguages.builtIns)];
+    : _languages = [...(languages ?? KeyboardLanguage.builtIns)];
 
   final List<KeyboardLanguage> _languages;
 

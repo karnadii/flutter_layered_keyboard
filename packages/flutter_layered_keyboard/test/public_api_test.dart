@@ -48,7 +48,7 @@ void main() {
       ),
       LayeredKeyboardHost(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         child: const LayeredKeyboardKey(binding: key),
       ),
       const KeyboardToolbar(),
@@ -374,13 +374,13 @@ void main() {
     );
 
     final input = LayeredKeyboardInput(
-      theme: KeyboardThemes.materialDark,
+      theme: KeyboardTheme.materialDark,
       sizing: const KeyboardSizing(height: 200),
       behavior: const KeyboardBehavior(enableFocusNavigation: true),
-      language: KeyboardLanguages.builtIns.first,
+      language: KeyboardLanguage.builtIns.first,
       child: const SizedBox(),
     );
-    expect(input.theme, KeyboardThemes.materialDark);
+    expect(input.theme, KeyboardTheme.materialDark);
     expect(input.sizing?.height, 200);
     expect(input.behavior?.enableFocusNavigation, isTrue);
     expect(input.language?.id, 'en');

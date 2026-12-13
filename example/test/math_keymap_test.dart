@@ -219,7 +219,7 @@ void main() {
       ),
     );
     final style = enter.binding.style!;
-    final theme = KeyboardThemes.materialDark;
+    final theme = KeyboardTheme.materialDark;
     // Fill and pressed both come from the theme's primary pair, so the
     // chosen state stays vivid instead of the muted action tone.
     expect(style.color, theme.primaryKeyColor);

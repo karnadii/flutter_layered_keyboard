@@ -35,7 +35,7 @@ class _LanguageHostState extends State<_LanguageHost> {
   Widget build(BuildContext context) {
     return LayeredKeyboard(
       controller: widget.controller,
-      theme: KeyboardThemes.materialDark,
+      theme: KeyboardTheme.materialDark,
       feedback: KeyboardFeedback.none,
       panels: widget.withLanguagePanel
           ? LanguagePanel.panels(
@@ -177,7 +177,7 @@ void main() {
   ) async {
     final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
-    final french = KeyboardLanguages.builtIns.firstWhere(
+    final french = KeyboardLanguage.builtIns.firstWhere(
       (language) => language.id == 'fr',
     );
 
@@ -188,7 +188,7 @@ void main() {
             alignment: Alignment.bottomCenter,
             child: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialDark,
+              theme: KeyboardTheme.materialDark,
               strings: french.strings,
               feedback: KeyboardFeedback.none,
               panels: MenuPanel.panels(),

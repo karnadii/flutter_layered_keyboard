@@ -89,7 +89,7 @@ void main() {
               feedback: feedback,
               keyboardBuilder: (context, details) => LayeredKeyboard(
                 controller: details.controller,
-                theme: KeyboardThemes.materialDark,
+                theme: KeyboardTheme.materialDark,
                 feedback: details.feedback,
                 behavior: KeyboardBehavior(
                   enableFocusNavigation: enableFocusNavigation,

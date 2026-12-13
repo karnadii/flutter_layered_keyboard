@@ -37,7 +37,7 @@ LayoutMetrics _metrics({
   final scale = (width / 400).clamp(0.85, 1.4);
   return keyboardBodyMetrics(
     width: width,
-    theme: KeyboardThemes.materialLight.scaled(scale),
+    theme: KeyboardTheme.materialLight.scaled(scale),
     scaleFactor: scale,
     height: height,
     bodyUnits: bodyUnits,
@@ -62,7 +62,7 @@ Future<LayeredKeyboardController> _pumpKeyboard(
             width: width,
             child: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
               sizing: KeyboardSizing(height: height, bodyUnits: bodyUnits),
             ),

@@ -37,7 +37,7 @@ void main() {
         home: Scaffold(
           body: LayeredKeyboard(
             controller: controller,
-            theme: theme ?? KeyboardThemes.materialLight,
+            theme: theme ?? KeyboardTheme.materialLight,
             behavior: KeyboardBehavior(
               enableFocusNavigation: enableFocusNavigation,
               showPressPopups: showPressPopups,
@@ -86,7 +86,7 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: c1,
-              theme: KeyboardThemes.materialLight.copyWith(
+              theme: KeyboardTheme.materialLight.copyWith(
                 motion: const KeyboardMotionTheme(
                   showDuration: Duration(milliseconds: 1),
                 ),
@@ -502,7 +502,7 @@ void main() {
 
     testWidgets('glass theme alternate popup', (tester) async {
       final c = createController();
-      await pumpKeyboard(tester, controller: c, theme: KeyboardThemes.iosLight);
+      await pumpKeyboard(tester, controller: c, theme: KeyboardTheme.iosLight);
       await tester.pumpAndSettle();
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('e').first),
@@ -751,7 +751,7 @@ void main() {
               child: KeyGestureHandler(
                 binding: binding,
                 controller: controller,
-                theme: theme ?? KeyboardThemes.materialLight,
+                theme: theme ?? KeyboardTheme.materialLight,
                 scaleFactor: 1.0,
                 isPressedOverride: isPressedOverride,
                 builder:
@@ -1333,7 +1333,7 @@ void main() {
             body: Center(
               child: LayeredKeyboardScope(
                 controller: c,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
                 showPressPopups: false,
                 enableFocusNavigation: false,
@@ -1345,7 +1345,7 @@ void main() {
                 child: KeyGestureHandler(
                   binding: const KeyBinding(action: KeyboardAction.space()),
                   controller: c,
-                  theme: KeyboardThemes.materialLight,
+                  theme: KeyboardTheme.materialLight,
                   scaleFactor: 1.0,
                   builder:
                       (
@@ -1392,7 +1392,7 @@ void main() {
                     action: KeyboardAction.layerMomentary('symbols'),
                   ),
                   controller: c,
-                  theme: KeyboardThemes.materialLight,
+                  theme: KeyboardTheme.materialLight,
                   scaleFactor: 1.0,
                   builder:
                       (

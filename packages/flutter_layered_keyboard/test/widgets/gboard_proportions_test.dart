@@ -12,10 +12,10 @@ void main() {
   const gboardHomeRow = [66, 173, 279, 385, 492, 599, 706, 813, 920];
 
   final themes = {
-    'Gboard light': KeyboardThemes.materialLight,
-    'Gboard dark': KeyboardThemes.materialDark,
-    'Material light': KeyboardThemes.materialLight,
-    'Material dark': KeyboardThemes.materialDark,
+    'Gboard light': KeyboardTheme.materialLight,
+    'Gboard dark': KeyboardTheme.materialDark,
+    'Material light': KeyboardTheme.materialLight,
+    'Material dark': KeyboardTheme.materialDark,
   };
 
   for (final MapEntry(key: name, value: theme) in themes.entries) {

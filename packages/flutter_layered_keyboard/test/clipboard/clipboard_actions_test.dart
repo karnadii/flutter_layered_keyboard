@@ -421,7 +421,7 @@ void main() {
             resolveKeymap: (_) => keymap ?? _clipKeymap(),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
-              theme: KeyboardThemes.materialDark,
+              theme: KeyboardTheme.materialDark,
               feedback: details.feedback,
               panels: panels,
             ),
@@ -536,7 +536,7 @@ void main() {
             resolveKeymap: (_) => _clipKeymap(),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
-              theme: KeyboardThemes.materialDark,
+              theme: KeyboardTheme.materialDark,
               feedback: details.feedback,
             ),
             child: Scaffold(
@@ -737,7 +737,7 @@ void main() {
             resolveKeymap: (_) => keymap,
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
-              theme: KeyboardThemes.materialDark,
+              theme: KeyboardTheme.materialDark,
               feedback: details.feedback,
             ),
             child: Scaffold(

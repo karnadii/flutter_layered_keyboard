@@ -32,7 +32,7 @@ void main() {
             const Spacer(),
             LayeredKeyboard(
               controller: keyboard,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
             ),
           ],
         ),

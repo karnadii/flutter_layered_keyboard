@@ -638,7 +638,7 @@ void main() {
   testWidgets('materialLight keyboard golden', (tester) async {
     await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       spacebarLabel: 'English (US)',
     );
     await expectLater(
@@ -650,7 +650,7 @@ void main() {
   testWidgets('materialDark keyboard golden', (tester) async {
     await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialDark,
+      theme: KeyboardTheme.materialDark,
       spacebarLabel: 'English (US)',
     );
     await expectLater(
@@ -665,7 +665,7 @@ void main() {
       controller: LayeredKeyboardController(
         keymap: UsEnKeymap.build(pointingStick: PointingStickPlacement.ghvb),
       ),
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       spacebarLabel: 'English (US)',
     );
     await expectLater(
@@ -677,7 +677,7 @@ void main() {
   testWidgets('shifted uppercase state golden', (tester) async {
     final controller = await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
     );
     KeyboardRuntime.of(
       controller,
@@ -694,7 +694,7 @@ void main() {
   testWidgets('symbols layer golden', (tester) async {
     final controller = await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
     );
     KeyboardRuntime.of(controller).tapBinding(
       const KeyBinding(
@@ -711,8 +711,8 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
     testWidgets('phone keypad $name golden', (tester) async {
       final controller = LayeredKeyboardController(
@@ -731,7 +731,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     await expectLater(
@@ -747,7 +747,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     await expectLater(
@@ -761,7 +761,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
     );
     await expectLater(
       find.byType(LayeredKeyboard),
@@ -772,7 +772,7 @@ void main() {
   testWidgets('open panel with keys below golden', (tester) async {
     final controller = await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
       panels: {
         'symbols': KeyboardPanel(
@@ -811,7 +811,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     await expectLater(
@@ -832,7 +832,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     await expectLater(
@@ -863,7 +863,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
 
@@ -920,8 +920,8 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
     testWidgets('knob, slider and encoder regions $name golden', (
       tester,
@@ -957,7 +957,7 @@ void main() {
     await pumpKeyboard(
       tester,
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       height: surfaceSize.height,
     );
     final centre = tester.getCenter(
@@ -999,8 +999,8 @@ void main() {
     );
 
     for (final (name, theme) in [
-      ('light', KeyboardThemes.materialLight),
-      ('dark', KeyboardThemes.materialDark),
+      ('light', KeyboardTheme.materialLight),
+      ('dark', KeyboardTheme.materialDark),
     ]) {
       testWidgets('between keys golden, $name', (tester) async {
         // Three dots, an icon and a label, on a corner and on an edge.
@@ -1076,8 +1076,8 @@ void main() {
   });
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
     testWidgets('toolbar buttons golden $name', (tester) async {
       final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
@@ -1153,7 +1153,7 @@ void main() {
               size: surfaceSize,
               child: LayeredKeyboard(
                 controller: controller,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
                 suggestionProvider: const _ThreeSuggestionProvider(),
                 suggestionTarget: target,

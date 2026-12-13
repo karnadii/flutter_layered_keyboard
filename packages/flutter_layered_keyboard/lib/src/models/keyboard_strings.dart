@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 ///
 /// Every field defaults to its English word, so a host overrides only
 /// the words it wants to change. The built-in languages carry full
-/// sets (see `KeyboardLanguages`); widgets read the set the host
+/// sets (see `KeyboardLanguage`); widgets read the set the host
 /// passes through `LayeredKeyboard.strings`, falling back to
 /// [KeyboardStrings.english].
 @immutable

@@ -223,12 +223,12 @@ void main() {
 
     test('every preset resolves a usable suggestion theme', () {
       for (final theme in <KeyboardTheme>[
-        KeyboardThemes.materialLight,
-        KeyboardThemes.materialDark,
-        KeyboardThemes.iosLight,
-        KeyboardThemes.iosDark,
-        KeyboardThemes.windowsLight,
-        KeyboardThemes.windowsDark,
+        KeyboardTheme.materialLight,
+        KeyboardTheme.materialDark,
+        KeyboardTheme.iosLight,
+        KeyboardTheme.iosDark,
+        KeyboardTheme.windowsLight,
+        KeyboardTheme.windowsDark,
       ]) {
         expect(theme.effectiveSuggestion.textColor, isNotNull);
         expect(theme.effectiveSuggestion.emphasisTextColor, isNotNull);
@@ -269,13 +269,13 @@ void main() {
     });
 
     test('the resolved accent is the primary key colour', () {
-      const theme = KeyboardThemes.materialLight;
+      const theme = KeyboardTheme.materialLight;
       expect(theme.effectiveRegion.accentColor, theme.primaryKeyColor);
       expect(theme.effectiveRegion.onAccentColor, theme.primaryKeyTextColor);
     });
 
     test('a raised control stands out from the plate in a dark theme', () {
-      final region = KeyboardThemes.materialDark.effectiveRegion;
+      final region = KeyboardTheme.materialDark.effectiveRegion;
       expect(
         region.controlColor!.computeLuminance(),
         greaterThan(region.backgroundColor!.computeLuminance()),

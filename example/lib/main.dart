@@ -581,19 +581,19 @@ class _TypingTabState extends State<_TypingTab> {
         switch (_themeKey) {
           'Material Auto' =>
             brightness == Brightness.dark
-                ? KeyboardThemes.materialDark
-                : KeyboardThemes.materialLight,
-          'iOS Light' => KeyboardThemes.iosLight,
-          'iOS Dark' => KeyboardThemes.iosDark,
-          'Material Light' => KeyboardThemes.materialLight,
-          'Material Dark' => KeyboardThemes.materialDark,
-          'Windows Light' => KeyboardThemes.windowsLight,
-          'Windows Dark' => KeyboardThemes.windowsDark,
+                ? KeyboardTheme.materialDark
+                : KeyboardTheme.materialLight,
+          'iOS Light' => KeyboardTheme.iosLight,
+          'iOS Dark' => KeyboardTheme.iosDark,
+          'Material Light' => KeyboardTheme.materialLight,
+          'Material Dark' => KeyboardTheme.materialDark,
+          'Windows Light' => KeyboardTheme.windowsLight,
+          'Windows Dark' => KeyboardTheme.windowsDark,
           'Dynamic Seed' => KeyboardTheme.fromSeed(
             seedColor: _seedColor,
             brightness: brightness,
           ),
-          'App Colors' => KeyboardThemes.material(
+          'App Colors' => KeyboardTheme.material(
             KeyboardMaterialColors(
               primary: scheme.primary,
               onPrimary: scheme.onPrimary,

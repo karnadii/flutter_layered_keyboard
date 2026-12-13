@@ -37,7 +37,7 @@ void main() {
           clipboardHistory: clipboard,
           keyboardBuilder: (context, details) => LayeredKeyboard(
             controller: details.controller,
-            theme: KeyboardThemes.materialDark,
+            theme: KeyboardTheme.materialDark,
             feedback: details.feedback,
             panels: {
               ...MenuPanel.panels(),

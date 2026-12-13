@@ -22,7 +22,6 @@ import '../models/keyboard_output.dart';
 import '../models/layered_keyboard_event.dart';
 import '../suggestions/suggestion.dart';
 import '../theme/keyboard_theme.dart';
-import '../theme/keyboard_themes.dart';
 import '../widgets/keyboard_footer.dart';
 import '../widgets/keyboard_options.dart';
 import '../widgets/keyboard_toolbar.dart';
@@ -280,7 +279,7 @@ class LayeredKeyboardInput extends StatefulWidget {
       controller: details.controller,
       theme:
           details.theme ??
-          KeyboardThemes.forPlatform(
+          KeyboardTheme.forPlatform(
             defaultTargetPlatform,
             configuration.keyboardAppearance,
           ),
@@ -491,7 +490,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         _configuration?.keyboardAppearance ??
         MediaQuery.platformBrightnessOf(context);
     return widget.theme ??
-        KeyboardThemes.forPlatform(defaultTargetPlatform, brightness);
+        KeyboardTheme.forPlatform(defaultTargetPlatform, brightness);
   }
 
   void _syncDuration() {
@@ -1181,7 +1180,7 @@ class _PlainTextStyle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KeyboardThemes.forPlatform(defaultTargetPlatform, brightness);
+    final theme = KeyboardTheme.forPlatform(defaultTargetPlatform, brightness);
     return DefaultTextStyle(
       style: TextStyle(
         color: theme.textColor,

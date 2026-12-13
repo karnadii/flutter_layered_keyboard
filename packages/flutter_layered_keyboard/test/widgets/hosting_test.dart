@@ -148,7 +148,7 @@ void main() {
       LayeredKeyboard(
         controller: controller,
         isVisible: visible,
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           motion: const KeyboardMotionTheme(showDuration: Duration.zero),
         ),
         feedback: KeyboardFeedback.none,
@@ -201,7 +201,7 @@ void main() {
       tester,
       LayeredKeyboardHost(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         behavior: const KeyboardBehavior(
           showPressPopups: false,
           showKeyHints: false,
@@ -229,7 +229,7 @@ void main() {
       tester,
       LayeredKeyboardHost(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         child: const SizedBox(width: 100, height: 100),
       ),
     );
@@ -257,7 +257,7 @@ void main() {
       tester,
       LayeredKeyboardHost(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         child: const SizedBox(width: 100, height: 100),
       ),
     );
@@ -269,7 +269,7 @@ void main() {
           owner: withAlternates,
           alternates: withAlternates.alternates,
           highlightedIndex: 0,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           offset: const Offset(100, 100),
           size: const Size(48, 48),
           scaleFactor: 1,
@@ -297,7 +297,7 @@ void main() {
       tester,
       LayeredKeyboardHost(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         feedback: KeyboardFeedback.none,
         child: SizedBox(
           height: 56,

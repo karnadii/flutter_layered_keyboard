@@ -640,7 +640,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) => LayeredKeyboardInput(
-            theme: KeyboardThemes.materialDark,
+            theme: KeyboardTheme.materialDark,
             feedback: feedback,
             child: child!,
           ),
@@ -658,13 +658,13 @@ void main() {
 
       expect(keyboard, findsOneWidget);
       final keyboardWidget = tester.widget<LayeredKeyboard>(keyboard);
-      expect(keyboardWidget.theme, KeyboardThemes.materialDark);
+      expect(keyboardWidget.theme, KeyboardTheme.materialDark);
       final scope = tester.widget<LayeredKeyboardScope>(
         find.byType(LayeredKeyboardScope),
       );
       expect(
         scope.theme.backgroundColor,
-        KeyboardThemes.materialDark.backgroundColor,
+        KeyboardTheme.materialDark.backgroundColor,
       );
       expect(scope.showPressPopups, isFalse);
       expect(scope.textInputAction, TextInputAction.search);
@@ -690,7 +690,7 @@ void main() {
             feedback: feedback,
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
-              theme: KeyboardThemes.materialDark,
+              theme: KeyboardTheme.materialDark,
             ),
             child: child!,
           ),
@@ -742,7 +742,7 @@ void main() {
     });
 
     testWidgets('the input language chooses keymap and words', (tester) async {
-      final french = KeyboardLanguages.builtIns.firstWhere(
+      final french = KeyboardLanguage.builtIns.firstWhere(
         (language) => language.id == 'fr',
       );
       await tester.pumpWidget(
@@ -767,7 +767,7 @@ void main() {
     testWidgets('options language chooses keymap and words for its field', (
       tester,
     ) async {
-      final french = KeyboardLanguages.builtIns.firstWhere(
+      final french = KeyboardLanguage.builtIns.firstWhere(
         (language) => language.id == 'fr',
       );
       await tester.pumpWidget(

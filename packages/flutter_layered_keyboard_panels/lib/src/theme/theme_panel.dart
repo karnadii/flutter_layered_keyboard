@@ -12,12 +12,12 @@ class KeyboardThemeOption {
 
   /// The built-in themes, Material first.
   static const List<KeyboardThemeOption> builtIns = [
-    KeyboardThemeOption('Material Light', KeyboardThemes.materialLight),
-    KeyboardThemeOption('Material Dark', KeyboardThemes.materialDark),
-    KeyboardThemeOption('iOS Light', KeyboardThemes.iosLight),
-    KeyboardThemeOption('iOS Dark', KeyboardThemes.iosDark),
-    KeyboardThemeOption('Windows Light', KeyboardThemes.windowsLight),
-    KeyboardThemeOption('Windows Dark', KeyboardThemes.windowsDark),
+    KeyboardThemeOption('Material Light', KeyboardTheme.materialLight),
+    KeyboardThemeOption('Material Dark', KeyboardTheme.materialDark),
+    KeyboardThemeOption('iOS Light', KeyboardTheme.iosLight),
+    KeyboardThemeOption('iOS Dark', KeyboardTheme.iosDark),
+    KeyboardThemeOption('Windows Light', KeyboardTheme.windowsLight),
+    KeyboardThemeOption('Windows Dark', KeyboardTheme.windowsDark),
   ];
 
   /// What the option is called, shown on its preview.

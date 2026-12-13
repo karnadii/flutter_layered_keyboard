@@ -53,7 +53,7 @@ void main() {
         style: const TextStyle(height: 1.43),
         child: LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
         ),
       ),
@@ -76,7 +76,7 @@ void main() {
   testWidgets('a caption without room is hidden', (tester) async {
     await pumpRows(tester, const [
       [gamma],
-    ], theme: KeyboardThemes.materialLight.copyWith(keyHeight: 34));
+    ], theme: KeyboardTheme.materialLight.copyWith(keyHeight: 34));
     expect(captionShown(tester), isFalse);
   });
 
@@ -106,7 +106,7 @@ void main() {
       const [
         [gamma],
       ],
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         captionColor: const Color(0xFF102030),
         captionFontSize: 8,
       ),

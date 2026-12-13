@@ -19,7 +19,7 @@ void main() {
     tester,
   ) async {
     final seen = <KeyLabelInfo>[];
-    final theme = KeyboardThemes.materialLight.copyWith(
+    final theme = KeyboardTheme.materialLight.copyWith(
       popup: const KeyboardPopupTheme(highlightSourceKey: true),
     );
     await pumpRows(tester, [
@@ -75,7 +75,7 @@ void main() {
           ),
         ],
       ],
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         popup: const KeyboardPopupTheme(
           highlightSourceKey: true,
           textStyle: TextStyle(fontFamily: 'Brand'),
@@ -132,7 +132,7 @@ void main() {
           ),
         ],
       ],
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         hintColor: const Color(0xFF112233),
         hintFontSize: 11,
       ),
@@ -144,9 +144,7 @@ void main() {
   });
 
   testWidgets('a scaling hint follows the key width', (tester) async {
-    final theme = KeyboardThemes.materialLight.copyWith(
-      hintScalesWithKey: true,
-    );
+    final theme = KeyboardTheme.materialLight.copyWith(hintScalesWithKey: true);
     const key = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
@@ -178,7 +176,7 @@ void main() {
         const [
           [key],
         ],
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           keyBorderRadius: BorderRadius.circular(radius),
         ),
       );
@@ -206,7 +204,7 @@ void main() {
           ),
         ],
       ],
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         keyBorder: border,
         modifierActiveColor: active,
       ),
@@ -248,7 +246,7 @@ void main() {
             ),
           ],
         ],
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           popup: KeyboardPopupTheme(gapAboveKey: gap),
         ),
       );

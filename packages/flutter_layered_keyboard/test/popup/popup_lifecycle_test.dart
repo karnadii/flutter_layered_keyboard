@@ -345,7 +345,7 @@ void main() {
             KeyAlternate(action: KeyboardAction.character('$i'), label: '$i'),
       ),
       highlightedIndex: 0,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       offset: Offset.zero,
       size: const Size(36, 52),
       scaleFactor: 1.0,

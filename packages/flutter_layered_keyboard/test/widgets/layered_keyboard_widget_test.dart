@@ -375,11 +375,11 @@ void main() {
     });
   });
 
-  group('KeyboardThemes with sub-themes', () {
+  group('KeyboardTheme with sub-themes', () {
     test('material presets have no focus sub-theme (uses flat fields)', () {
       for (final theme in <KeyboardTheme>[
-        KeyboardThemes.materialLight,
-        KeyboardThemes.materialDark,
+        KeyboardTheme.materialLight,
+        KeyboardTheme.materialDark,
       ]) {
         expect(theme.focus, isNull);
         // effectiveFocus should still work
@@ -448,7 +448,7 @@ void main() {
             home: LayeredKeyboard(
               controller: controller,
               isVisible: visible,
-              theme: KeyboardThemes.materialLight.copyWith(
+              theme: KeyboardTheme.materialLight.copyWith(
                 motion: KeyboardMotionTheme(showCurve: curve),
               ),
             ),
@@ -506,7 +506,7 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               // Width 400 with the default baseWidth 400 gives a scale
               // factor of 1.0, so intrinsic row height is exactly
               // keyHeight (52).
@@ -557,14 +557,14 @@ void main() {
       final rowSize = tester.getSize(find.byType(LayeredKeyboardKey).first);
       expect(
         rowSize.height,
-        closeTo(KeyboardThemes.materialLight.keyHeight, 1.0),
+        closeTo(KeyboardTheme.materialLight.keyHeight, 1.0),
       );
       final bodyHeight = tester
           .getSize(find.byKey(const ValueKey('layered-keyboard-body')))
           .height;
       expect(
         bodyHeight,
-        closeTo(4 * KeyboardThemes.materialLight.keyHeight, 2.0),
+        closeTo(4 * KeyboardTheme.materialLight.keyHeight, 2.0),
       );
     });
 

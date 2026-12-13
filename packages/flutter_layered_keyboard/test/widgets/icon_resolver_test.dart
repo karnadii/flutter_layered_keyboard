@@ -29,7 +29,7 @@ Future<void> pumpKeyboard(
       children: [
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
           iconResolver: iconResolver,
           textInputAction: textInputAction,

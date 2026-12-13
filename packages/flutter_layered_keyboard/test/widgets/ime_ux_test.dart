@@ -33,7 +33,7 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight.copyWith(
+              theme: KeyboardTheme.materialLight.copyWith(
                 horizontalKeySpacing: 16,
                 verticalKeySpacing: 16,
               ),
@@ -142,8 +142,8 @@ void main() {
         ];
 
         final themes = <String, KeyboardTheme>{
-          'materialLight': KeyboardThemes.materialLight,
-          'materialDark': KeyboardThemes.materialDark,
+          'materialLight': KeyboardTheme.materialLight,
+          'materialDark': KeyboardTheme.materialDark,
           'fromSeedLight': KeyboardTheme.fromSeed(
             seedColor: const Color(0xFF1A73E8),
           ),
@@ -238,8 +238,8 @@ void main() {
         ];
 
         for (final theme in [
-          KeyboardThemes.materialLight,
-          KeyboardThemes.materialDark,
+          KeyboardTheme.materialLight,
+          KeyboardTheme.materialDark,
         ]) {
           await tester.pumpWidget(
             MaterialApp(
