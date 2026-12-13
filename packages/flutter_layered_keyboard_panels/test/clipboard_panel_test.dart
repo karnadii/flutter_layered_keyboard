@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,7 +87,7 @@ void main() {
             ),
             child: LayeredKeyboardInput(
               controller: keyboard,
-              clipboard: clipboard,
+              clipboardHistory: clipboard,
               feedback: feedback,
               keyboardBuilder: (context, details) => LayeredKeyboard(
                 controller: details.controller,
@@ -116,7 +117,7 @@ void main() {
     WidgetTester tester,
     LayeredKeyboardController keyboard,
   ) async {
-    keyboard.openPanel(ClipboardPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.clipboard);
     await tester.pumpAndSettle();
     expect(find.byType(ClipboardPanel), findsOneWidget);
   }
@@ -192,7 +193,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(env.field.text, 'first entry');
-    expect(env.keyboard.topPanelId, ClipboardPanel.defaultPanelId);
+    expect(env.keyboard.topPanelId, KeyboardPanelIds.clipboard);
     expect(
       env.feedback.events.where(
         (event) => event.type == KeyboardFeedbackType.press,
@@ -448,7 +449,7 @@ void main() {
       find.byKey(const ValueKey('clipboard-panel-switch')),
       findsOneWidget,
     );
-    expect(env.keyboard.topPanelId, ClipboardPanel.defaultPanelId);
+    expect(env.keyboard.topPanelId, KeyboardPanelIds.clipboard);
   });
 
   testWidgets('the switch turns keeping off and on in the panel', (
@@ -525,7 +526,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 selected'), findsNothing);
     expect(find.text('Clipboard'), findsOneWidget);
-    expect(env.keyboard.topPanelId, ClipboardPanel.defaultPanelId);
+    expect(env.keyboard.topPanelId, KeyboardPanelIds.clipboard);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -700,7 +701,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    keyboard.openPanel(ClipboardPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.clipboard);
     await tester.pumpAndSettle();
 
     Focus.of(tester.element(find.text('focusable entry'))).requestFocus();
@@ -741,7 +742,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    keyboard.openPanel(ClipboardPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.clipboard);
     await tester.pumpAndSettle();
     expect(find.byType(ClipboardPanel), findsNothing);
 
@@ -758,7 +759,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    keyboard.openPanel(ClipboardPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.clipboard);
     await tester.pumpAndSettle();
     expect(find.byType(ClipboardPanel), findsOneWidget);
 

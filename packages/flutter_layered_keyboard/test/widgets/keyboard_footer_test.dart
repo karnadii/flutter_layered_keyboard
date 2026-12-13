@@ -26,6 +26,7 @@ void main() {
     double inset = 0,
     double? height,
     TextDirection direction = TextDirection.ltr,
+    Map<String, KeyboardPanel> panels = const {},
   }) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -43,6 +44,7 @@ void main() {
                     feedback: KeyboardFeedback.none,
                     footer: footer,
                     height: height,
+                    panels: panels,
                   ),
                 ),
               ],
@@ -138,9 +140,14 @@ void main() {
     await pump(
       tester,
       footer: KeyboardFooter.forPlatform(TargetPlatform.android),
+      panels: {
+        'test': KeyboardPanel(
+          builder: (context, panel) => const SizedBox.expand(),
+        ),
+      },
     );
     final before = tester.getRect(hide());
-    controller.openPanel(EmojiPanel.defaultPanelId);
+    controller.openPanel('test');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     expect(tester.getRect(hide()), before);

@@ -111,36 +111,5 @@ void main() {
       expect(find.byIcon(customUndo), findsOneWidget);
       expect(find.byIcon(KeyboardIcons.undo), findsNothing);
     });
-
-    test('a built-in pack resolves to its font family twins', () {
-      final outlined = KeyboardIconPack.builtIns.firstWhere(
-        (pack) => pack.name == 'Outlined',
-      );
-      final sharp = KeyboardIconPack.builtIns.firstWhere(
-        (pack) => pack.name == 'Sharp',
-      );
-      final rounded = KeyboardIconPack.builtIns.first;
-
-      expect(outlined.resolveIcon(KeyboardIcons.backspace), Symbols.backspace);
-      expect(
-        sharp.resolveIcon(KeyboardIcons.backspace),
-        Symbols.backspace_sharp,
-      );
-      expect(
-        rounded.resolveIcon(KeyboardIcons.backspace),
-        KeyboardIcons.backspace,
-      );
-    });
-
-    test('a pack resolver wins over the family twins', () {
-      final pack = KeyboardIconPack(
-        'Custom',
-        'MaterialSymbolsOutlined',
-        const [],
-        resolver: (icon) => customBackspace,
-      );
-
-      expect(pack.resolveIcon(KeyboardIcons.backspace), customBackspace);
-    });
   });
 }

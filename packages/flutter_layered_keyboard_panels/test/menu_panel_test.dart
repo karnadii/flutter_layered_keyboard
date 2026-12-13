@@ -1,5 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,13 +36,14 @@ void main() {
       MaterialApp(
         home: LayeredKeyboardInput(
           controller: keyboard,
-          clipboard: clipboard,
+          clipboardHistory: clipboard,
           keyboardBuilder: (context, details) => LayeredKeyboard(
             controller: details.controller,
             theme: KeyboardThemes.materialDark,
             feedback: details.feedback,
             panels: {
               ...MenuPanel.panels(),
+              ...EmojiPanel.panels(),
               ...ClipboardPanel.panels(controller: clipboard),
               ...TextEditingPanel.panels(),
             },
@@ -63,7 +65,7 @@ void main() {
     WidgetTester tester,
     LayeredKeyboardController keyboard,
   ) async {
-    keyboard.openPanel(MenuPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.menu);
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsOneWidget);
   }
@@ -142,7 +144,7 @@ void main() {
     // keyboard, not to the menu.
     await tapItem(tester, 'Emoji');
     expect(find.byType(EmojiPanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [EmojiPanel.defaultPanelId]);
+    expect(env.keyboard.panelStack, [KeyboardPanelIds.emoji]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsNothing);
@@ -151,7 +153,7 @@ void main() {
     await openMenu(tester, env.keyboard);
     await tapItem(tester, 'Clipboard');
     expect(find.byType(ClipboardPanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [ClipboardPanel.defaultPanelId]);
+    expect(env.keyboard.panelStack, [KeyboardPanelIds.clipboard]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsNothing);
@@ -159,7 +161,7 @@ void main() {
     await openMenu(tester, env.keyboard);
     await tapItem(tester, 'Text editing');
     expect(find.byType(TextEditingPanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [TextEditingPanel.defaultPanelId]);
+    expect(env.keyboard.panelStack, [KeyboardPanelIds.textEditing]);
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsNothing);
@@ -226,13 +228,13 @@ void main() {
     await openMenu(tester, env.keyboard);
 
     await tapItem(tester, 'Emoji');
-    expect(env.keyboard.panelStack, [EmojiPanel.defaultPanelId]);
+    expect(env.keyboard.panelStack, [KeyboardPanelIds.emoji]);
 
     await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
     await tester.pumpAndSettle();
     expect(env.keyboard.panelStack, [
-      EmojiPanel.defaultPanelId,
-      EmojiPanel.defaultSearchPanelId,
+      KeyboardPanelIds.emoji,
+      KeyboardPanelIds.emojiSearch,
     ]);
 
     // Closing search returns to emoji; closing emoji returns to the
@@ -359,7 +361,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    keyboard.openPanel(MenuPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.menu);
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsNothing);
   });
