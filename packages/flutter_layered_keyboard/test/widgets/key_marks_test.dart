@@ -1,5 +1,4 @@
-import 'package:flutter/material.dart';
-import 'package:flutter/semantics.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -205,8 +204,8 @@ void main() {
 
     testWidgets('the badge sits in a quarter-size square', (tester) async {
       final marks = KeyMarks({
-        'a': KeyMark(
-          badge: const SizedBox(key: ValueKey('badge')),
+        'a': const KeyMark(
+          badge: SizedBox(key: ValueKey('badge')),
           semanticLabel: 'badged',
         ),
       });

@@ -24,8 +24,8 @@ Keymap _keymap() {
           KeyBinding.character('a'),
           lt,
           KeyBinding.behavior(
-            TapDanceBehavior(
-              taps: const [
+            const TapDanceBehavior(
+              taps: [
                 KeyboardAction.character('1'),
                 KeyboardAction.character('2'),
               ],
@@ -191,7 +191,7 @@ void main() {
         layers: [
           KeyboardLayer.rows('default', [
             [
-              KeyBinding(
+              const KeyBinding(
                 action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
                 label: 'A',
               ),

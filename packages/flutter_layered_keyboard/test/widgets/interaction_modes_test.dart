@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keyboard_sensor_surface.dart';
@@ -290,9 +290,8 @@ void main() {
   });
 }
 
-/// The widget [pumpHosted] of [keyboard_harness.dart] around a keyboard
-/// driven by [controller], for rebuilding the same keyboard in another
-/// interaction mode.
+/// The `pumpHosted` widget around a keyboard driven by [controller],
+/// for rebuilding the same keyboard in another interaction mode.
 Widget _hosted(
   LayeredKeyboardController controller, {
   required KeyboardInteraction interaction,
