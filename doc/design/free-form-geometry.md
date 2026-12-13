@@ -296,7 +296,9 @@ depends on `flutter` and the core.
 - **Real layouts:** KLE's "ANSI 104" and "ISO 105" presets, saved as
   fixtures, import with the right key count and no overlaps, and render
   through a golden: `kle_ansi_104.png`.
-- **Example:** an example page imports a pasted KLE JSON.
+- **Example:** an example page imports a pasted KLE JSON and shows it in
+  a `KeymapView` with `KeyboardSizing.units()`, from
+  `tester-and-editor.md`, so it keeps its true proportions.
 - All the checks under `api-1.0.md`'s "Rules for every phase" pass.
 
 ---

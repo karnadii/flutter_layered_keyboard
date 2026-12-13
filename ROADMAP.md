@@ -140,7 +140,18 @@ from the group's centre, reusing the hat composition the emulated
 gamepad already has. Cursor clusters (an inverted-T of arrows) and
 media clusters are the other obvious shapes.
 
-Also in 0.7.0: **free-form geometry**, specified in
+Also in 0.7.0, first: **keyboard testers and keymap editors**, specified in
+`doc/design/tester-and-editor.md`.
+
+- **Interaction modes:** `typing`, `select` (a tap selects a key and runs
+  nothing) and `display`.
+- **Pressing keys from code** by id, and key marks for selected, tested or
+  changed keys.
+- **True-unit sizing:** square 1u keys, with 1.25u, 1.5u and 2.25u keys at
+  their true widths.
+- **`KeymapView`, `HardwareKeyMirror`** and helpers for editing bindings.
+
+Then **free-form geometry**, specified in
 `doc/design/free-form-geometry.md`. It starts after the 1.0 API cleanup
 (`doc/design/api-1.0.md`).
 

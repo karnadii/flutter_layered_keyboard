@@ -296,7 +296,10 @@ After this phase, `layered_keyboard_controller.dart` has no `@internal`
 member.
 
 That covers, among others:
-- press, release, tap, hold and repeat entry points
+- press, release, tap, hold and repeat entry points that take a
+  `KeyBinding`. Name them so they don't clash with the public `pressKey`,
+  `releaseKey` and `tapKey` that take a key id, which
+  `doc/design/tester-and-editor.md` adds later; don't add those here
 - device helpers
 - sensor-engine access and stored sensor values
 - the `isFieldPrivate` setter
