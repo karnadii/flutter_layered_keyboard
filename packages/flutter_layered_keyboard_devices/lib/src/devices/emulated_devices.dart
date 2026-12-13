@@ -79,14 +79,14 @@ class EmulatedDevices {
     _touchpad = touchpad == null
         ? null
         : EmulatedTouchpad(config: touchpad, clock: _clock, emitFrame: _emit);
-    _keyboard.state.addListener(_syncHostLeds);
+    _keyboard.state.addListener(_syncTargetLeds);
   }
 
-  final ValueNotifier<KeyboardLeds?> _hostLeds = ValueNotifier(null);
+  final ValueNotifier<KeyboardLeds?> _targetLeds = ValueNotifier(null);
 
-  void _syncHostLeds() {
+  void _syncTargetLeds() {
     final leds = _keyboard.state.value.targetLeds;
-    if (_hostLeds.value != leds) _hostLeds.value = leds;
+    if (_targetLeds.value != leds) _targetLeds.value = leds;
   }
 
   final EmulationClock _clock;
@@ -211,8 +211,8 @@ class EmulatedDevices {
     _isDisposed = true;
     _eventListeners.clear();
     _eventQueue.clear();
-    _keyboard.state.removeListener(_syncHostLeds);
-    _hostLeds.dispose();
+    _keyboard.state.removeListener(_syncTargetLeds);
+    _targetLeds.dispose();
     _keyboard.dispose();
     _mouse?.dispose();
     _gamepad?.dispose();
@@ -704,7 +704,7 @@ class EmulatedInputSource extends DeviceOutput {
       _devices._keyboard.config.targetLayout;
 
   @override
-  ValueListenable<KeyboardLeds?> get keyboardLeds => _devices._hostLeds;
+  ValueListenable<KeyboardLeds?> get keyboardLeds => _devices._targetLeds;
 
   @override
   int get mouseButtonCount => _devices._mouse?.config.buttons ?? 0;

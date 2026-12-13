@@ -80,7 +80,7 @@ class KeyboardRuntime {
     keymap.validate();
     _validateDeviceActions(keymap, deviceOutput);
     _validateDeviceSensors(keymap, deviceOutput);
-    deviceOutput?.keyboardLeds.addListener(_onHostLedsChanged);
+    deviceOutput?.keyboardLeds.addListener(_onTargetLedsChanged);
     panels.onStackChanged = handlePanelStackChanged;
     _registry[_controller] = this;
   }
@@ -975,13 +975,13 @@ class KeyboardRuntime {
     return targetLeds?.isCapsLock ?? _isCapsLocked;
   }
 
-  KeyboardLeds? _lastHostLeds;
+  KeyboardLeds? _lastTargetLeds;
 
-  void _onHostLedsChanged() {
+  void _onTargetLedsChanged() {
     if (_disposed) return;
     final targetLeds = _deviceOutput?.keyboardLeds.value;
-    if (targetLeds == _lastHostLeds) return;
-    _lastHostLeds = targetLeds;
+    if (targetLeds == _lastTargetLeds) return;
+    _lastTargetLeds = targetLeds;
     if (_output == KeyboardOutput.textInput) return;
     _notify();
   }
@@ -1151,7 +1151,7 @@ class KeyboardRuntime {
     _textAttachment?.detach();
     _textAttachment = null;
     _sensorEngines.dispose();
-    _deviceOutput?.keyboardLeds.removeListener(_onHostLedsChanged);
+    _deviceOutput?.keyboardLeds.removeListener(_onTargetLedsChanged);
     for (final timer in _deviceTimers) {
       timer.cancel();
     }
@@ -1544,7 +1544,7 @@ class KeyboardRuntime {
 
     // The Caps Lock key reaches the host by itself.
     if (effectiveAction is! CapsLockAction) {
-      _matchHostCapsLock(wasCapsLocked: initialIsCapsLocked);
+      _matchTargetCapsLock(wasCapsLocked: initialIsCapsLocked);
     }
     _handleDeviceTap(key, effectiveAction);
     _syncShiftModifier();
@@ -1826,7 +1826,7 @@ class KeyboardRuntime {
         _shiftLongPressFired = true;
         final wasCapsLocked = _isCapsLocked;
         _isCapsLocked = true;
-        _matchHostCapsLock(wasCapsLocked: wasCapsLocked);
+        _matchTargetCapsLock(wasCapsLocked: wasCapsLocked);
         _isShifted = false;
         _shiftFromModifierAction = false;
         _syncShiftModifier();
@@ -1979,7 +1979,7 @@ class KeyboardRuntime {
   ///
   /// The host flips letters by its own Caps Lock, so text in the field and on
   /// the host agree only while both have the same one.
-  void _matchHostCapsLock({required bool wasCapsLocked}) {
+  void _matchTargetCapsLock({required bool wasCapsLocked}) {
     if (_output != KeyboardOutput.both || _isCapsLocked == wasCapsLocked) {
       return;
     }
@@ -2181,7 +2181,7 @@ class KeyboardRuntime {
         continue;
       }
       // Text is one step per character, so each one is typed in turn.
-      final text = _hostTextInputs(action);
+      final text = _targetTextInputs(action);
       if (text != null) {
         steps.addAll([
           for (final input in text) [input],
@@ -2250,7 +2250,7 @@ class KeyboardRuntime {
       _playMacroSequence(action.actions);
       return;
     }
-    final text = _hostTextInputs(action);
+    final text = _targetTextInputs(action);
     if (text != null) {
       // Each character is a tap of its own in the queue, so it keeps its order
       // with the taps around it.
@@ -2281,16 +2281,16 @@ class KeyboardRuntime {
   /// Null when [action] holds no text, the output leaves out the devices, no
   /// host layout is set, or the layout cannot type one of the characters: text
   /// types whole or not at all, so a host never sees half of it.
-  List<_DeviceInput>? _hostTextInputs(KeyboardAction action) {
+  List<_DeviceInput>? _targetTextInputs(KeyboardAction action) {
     if (_output == KeyboardOutput.textInput) return null;
     final layout = _deviceOutput?.targetLayout;
     if (layout == null) return null;
     final text = switch (action) {
-      CharacterAction(character: final value) => _hostCharacter(value),
+      CharacterAction(character: final value) => _targetCharacter(value),
       // A multi-tap key types its last character: a host cannot take a
       // shown letter back when the key is pressed again.
       MultiTapAction(:final characters) =>
-        characters.isEmpty ? null : _hostCharacter(characters.last),
+        characters.isEmpty ? null : _targetCharacter(characters.last),
       // A macro types what it says, as it does in a text field.
       MacroAction(:final value) => value,
       _ => null,
@@ -2310,7 +2310,7 @@ class KeyboardRuntime {
   ///
   /// Caps Lock is the host's: with it on the host flips letters itself, and a
   /// Shift would flip them back.
-  String _hostCharacter(String character) {
+  String _targetCharacter(String character) {
     if (character.length != 1 || !isUpperCase || isCapsLockShown) {
       return character;
     }
@@ -2321,7 +2321,8 @@ class KeyboardRuntime {
   /// Whether [action] types text on the emulated keyboard's host.
   ///
   /// That needs a host layout that can type every character of the action.
-  bool typesOnTarget(KeyboardAction action) => _hostTextInputs(action) != null;
+  bool typesOnTarget(KeyboardAction action) =>
+      _targetTextInputs(action) != null;
 
   /// The device inputs of [action] that need this controller's sensors.
   List<_DeviceInput>? _explicitDeviceInputsFor(KeyboardAction action) {
@@ -2444,7 +2445,7 @@ class KeyboardRuntime {
       default:
         return _output != KeyboardOutput.textInput &&
             (_structuralInputsFor(action) != null ||
-                _hostTextInputs(action) != null);
+                _targetTextInputs(action) != null);
     }
   }
 
