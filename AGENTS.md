@@ -40,6 +40,13 @@ flutter analyze --fatal-infos
 flutter test
 dart pub publish --dry-run
 
+cd ../flutter_layered_keyboard_kle
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart pub publish --dry-run
+
 cd ../../example
 flutter pub get
 flutter analyze --fatal-infos
@@ -79,6 +86,9 @@ and look at the new images before committing them.
     `DeviceOutput`.
   - `flutter_layered_keyboard_haptics`: vibration feedback through
     platform channels, published separately under its own tag.
+  - `flutter_layered_keyboard_kle`: import of
+    keyboard-layout-editor.com (KLE) layouts — parsing, `toLayout`
+    (fitted canvas, stepped-key polygons) and `toLayer` bindings.
 
 ## Architecture
 
@@ -136,6 +146,12 @@ and look at the new images before committing them.
   with their configs and states, their events, and the emulation clock and
   scheduler with `FakeEmulationScheduler` in its `testing.dart`), built only
   on the core's public libraries.
+- `packages/flutter_layered_keyboard_kle/`: KLE import (`KleLayout.parse`
+  with KLE's cursor, rotation and legend-alignment semantics,
+  `KleKey`, `KleMetadata`, `KleFormatException`), built only on the
+  core's public libraries. `toLayout` bakes rotations and pivots into
+  a fitted canvas and shapes stepped keys by their rectangle union;
+  `toLayer` supplies default bindings a host can override.
 - `packages/flutter_layered_keyboard/lib/src/behaviors/`: `KeyBehavior` and
   its context facade, the behaviour presses the runtime hosts, and the
   built-in `TapDanceBehavior` and `ModMorphBehavior`, which import only
