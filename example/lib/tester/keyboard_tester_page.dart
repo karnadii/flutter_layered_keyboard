@@ -71,6 +71,43 @@ final ansiTesterKeymap = Keymap(
   ],
 );
 
+/// The D-pad below the ANSI board: one key group, so the tester can
+/// mark the group as a whole, on its plate, under its members.
+final padTesterKeymap = Keymap(
+  name: 'tester-pad',
+  defaultLayerName: 'base',
+  layouts: [
+    KeyboardLayout(
+      'pad',
+      RowNode([
+        LayoutChild.flex(KeyGroups.dPad(id: 'pad', center: 'pad.press'), 1),
+      ]),
+    ),
+  ],
+  layers: [
+    KeyboardLayer(
+      name: 'base',
+      layoutId: 'pad',
+      bindings: const {
+        'pad.up': KeyBinding(action: KeyboardAction.arrowUp(), label: '\u2191'),
+        'pad.right': KeyBinding(
+          action: KeyboardAction.arrowRight(),
+          label: '\u2192',
+        ),
+        'pad.down': KeyBinding(
+          action: KeyboardAction.arrowDown(),
+          label: '\u2193',
+        ),
+        'pad.left': KeyBinding(
+          action: KeyboardAction.arrowLeft(),
+          label: '\u2190',
+        ),
+        'pad.press': KeyBinding(action: KeyboardAction.enter(), label: 'OK'),
+      },
+    ),
+  ],
+);
+
 /// A keyboard tester: a 60% ANSI keyboard drawn at true units.
 ///
 /// Physical key presses are mirrored onto it with
@@ -115,6 +152,15 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
     setState(() => _heldId = null);
   }
 
+  void _togglePadMark() {
+    if (_marks['pad'] != null) {
+      _marks['pad'] = null;
+    } else {
+      _marks['pad'] = const KeyMark.success();
+    }
+    setState(() {});
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
@@ -144,6 +190,14 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
                     onPressed: _reset,
                     child: const Text('Reset'),
                   ),
+                  FilledButton.tonal(
+                    onPressed: _togglePadMark,
+                    child: Text(
+                      _marks['pad'] != null
+                          ? 'Unmark the D-pad group'
+                          : 'Mark the D-pad group',
+                    ),
+                  ),
                   Text(_heldId == null ? 'No key held' : 'Holding $_heldId'),
                 ],
               ),
@@ -156,6 +210,18 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
           child: KeymapView(
             keymap: ansiTesterKeymap,
             controller: _controller,
+            marks: _marks,
+            theme: KeyboardTheme.forPlatform(
+              Theme.of(context).platform,
+              Theme.of(context).brightness,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 180,
+          child: KeymapView(
+            keymap: padTesterKeymap,
             marks: _marks,
             theme: KeyboardTheme.forPlatform(
               Theme.of(context).platform,
