@@ -47,6 +47,13 @@ flutter analyze --fatal-infos
 flutter test
 dart pub publish --dry-run
 
+cd ../flutter_layered_keyboard_ergo
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart pub publish --dry-run
+
 cd ../../example
 flutter pub get
 flutter analyze --fatal-infos
@@ -89,6 +96,10 @@ and look at the new images before committing them.
   - `flutter_layered_keyboard_kle`: import of
     keyboard-layout-editor.com (KLE) layouts — parsing, `toLayout`
     (fitted canvas, stepped-key polygons) and `toLayer` bindings.
+  - `flutter_layered_keyboard_ergo`: Ergogen-style placement in
+    millimetres — the typed `ErgoConfig` model and `points`-section
+    YAML parsing, resolved points and a fitted-canvas `toLayout`,
+    plus curved rows along a `Path` (`ErgoPathZone`).
 
 ## Architecture
 
@@ -153,6 +164,15 @@ and look at the new images before committing them.
   core's public libraries. `toLayout` bakes rotations and pivots into
   a fitted canvas and shapes stepped keys by their rectangle union;
   `toLayer` supplies default bindings a host can override.
+- `packages/flutter_layered_keyboard_ergo/`: Ergogen-style placement
+  (`ErgoConfig.parseYaml` for the `points` section — dotted keys,
+  `$unset`, `$extends`, units/variables expressions — and the typed
+  model of `ErgoZone`/`ErgoColumn`/`ErgoKey`/`ErgoAnchor` behind it,
+  `ErgoFormatException`/`ErgoUnsupportedException`), built only on
+  the core's public libraries plus `yaml`. `resolve()` places points
+  in millimetres with Ergogen's semantics; `ErgoResult.toLayout`
+  converts them to a fitted canvas in units, like the KLE import's.
+  `ErgoPathZone` places keys along a `Path` the same way.
 - `packages/flutter_layered_keyboard/lib/src/behaviors/`: `KeyBehavior` and
   its context facade, the behaviour presses the runtime hosts, and the
   built-in `TapDanceBehavior` and `ModMorphBehavior`, which import only

@@ -21,6 +21,7 @@ import 'pointing_stick_example.dart';
 import 'radial_menu_example.dart';
 import 'hexagon_example.dart';
 import 'kle_import_example.dart';
+import 'ergo_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
 import 'caps_behavior_example.dart';
@@ -190,6 +191,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       label: 'KLE import',
       icon: Icons.content_paste_outlined,
       builder: (_) => const KleImportExample(),
+    ),
+    _ShowcasePage(
+      label: 'Ergogen placement',
+      icon: Icons.keyboard_outlined,
+      builder: (_) => const ErgoExample(),
     ),
     _ShowcasePage(
       label: 'PC typing',
