@@ -162,7 +162,7 @@ bool simplePolygon(List<Offset> points) {
 @internal
 List<Offset>? insetPolygonPoints(List<Offset> points, double inset) {
   final count = points.length;
-  if (count < 3 || inset <= 0) return points;
+  if (count < 3 || inset == 0) return points;
   final area = signedPolygonArea(points);
   if (area == 0) return null;
   final clockwise = area > 0;
@@ -190,6 +190,58 @@ List<Offset>? insetPolygonPoints(List<Offset> points, double inset) {
             lineDirections[i],
           ) ??
           linePoints[i],
+  ];
+}
+
+/// The polygon [points] with every edge moved outward by [outset], its
+/// corners where the moved edges meet (mitred).
+///
+/// Internal: not exported from the main library.
+@internal
+List<Offset>? outsetPolygonPoints(List<Offset> points, double outset) =>
+    insetPolygonPoints(points, -outset);
+
+/// The convex hull of [points], in order, without repeated points.
+///
+/// Collinear points along an edge are left out: the hull's straight edges
+/// run between its corners.
+///
+/// Internal: not exported from the main library.
+@internal
+List<Offset> convexHullPoints(List<Offset> points) {
+  final sorted = [...points]
+    ..sort((a, b) {
+      final byX = a.dx.compareTo(b.dx);
+      return byX != 0 ? byX : a.dy.compareTo(b.dy);
+    });
+  final unique = <Offset>[];
+  for (final point in sorted) {
+    if (unique.isEmpty || unique.last != point) unique.add(point);
+  }
+  if (unique.length <= 1) return unique;
+  double cross(Offset origin, Offset a, Offset b) =>
+      (a.dx - origin.dx) * (b.dy - origin.dy) -
+      (a.dy - origin.dy) * (b.dx - origin.dx);
+  final lower = <Offset>[];
+  for (final point in unique) {
+    while (lower.length >= 2 &&
+        cross(lower[lower.length - 2], lower.last, point) <= 0) {
+      lower.removeLast();
+    }
+    lower.add(point);
+  }
+  final upper = <Offset>[];
+  for (final point in unique.reversed) {
+    while (upper.length >= 2 &&
+        cross(upper[upper.length - 2], upper.last, point) <= 0) {
+      upper.removeLast();
+    }
+    upper.add(point);
+  }
+  // The last point of each chain is the first of the other.
+  return [
+    ...lower.sublist(0, lower.length - 1),
+    ...upper.sublist(0, upper.length - 1),
   ];
 }
 

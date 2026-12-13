@@ -67,6 +67,20 @@ void main() {
     expect(_eventsText(tester), contains('pad south up'));
   });
 
+  testWidgets('key group face buttons press gamepad buttons', (tester) async {
+    await _pumpGamepad(tester);
+    await _selectStyle(tester, GamepadStyle.keyGroups);
+    await tester.tap(
+      find.descendant(
+        of: find.byType(LayeredKeyboard),
+        matching: find.text('A'),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_eventsText(tester), contains('pad south up'));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('dragging a stick moves it in the gamepad snapshot', (
     tester,
   ) async {
@@ -324,10 +338,19 @@ void main() {
         switch (child.node) {
           case KeySlot(:final shape) || SensorSlot(:final shape):
             if (shape != null) shapes.add(shape.runtimeType);
+          case KeyGroupNode(:final members):
+            for (final member in members) {
+              final node = member.node;
+              if (node is KeySlot && node.shape != null) {
+                shapes.add(node.shape.runtimeType);
+              }
+            }
           case _:
         }
       }
       expect(shapes.length, greaterThanOrEqualTo(2), reason: style.name);
+      // Key groups hold keys only, so that style demos no sensors.
+      if (style == GamepadStyle.keyGroups) continue;
       final kinds = style.keymap.sensors.values
           .map((sensor) => sensor.runtimeType)
           .toSet();

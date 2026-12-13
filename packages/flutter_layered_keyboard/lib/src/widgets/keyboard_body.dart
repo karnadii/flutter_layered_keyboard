@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 
 import '../layout/key_geometry.dart';
+import '../layout/key_group.dart';
 import '../layout/key_shape.dart';
 import '../layout/layout_resolver.dart';
 import '../layout/sensor_geometry.dart';
@@ -17,6 +18,7 @@ import '../models/keyboard_interaction.dart';
 import '../models/keyboard_sensor.dart';
 import '../theme/key_style.dart';
 import '../theme/keyboard_theme.dart';
+import 'key_group_plate.dart';
 import 'keyboard_press_owners_scope.dart';
 import 'keyboard_sensor_surface.dart';
 import 'rotated_paint.dart';
@@ -63,6 +65,7 @@ LayoutMetrics keyboardBodyMetrics({
     bodyUnits: bodyUnits,
     keyGap: keyGap,
     keyCornerRadius: keyboardThemeCornerRadius(theme, scaleFactor),
+    groupDefaultPadding: theme.effectiveKeyGroup.defaultPadding,
     padding: EdgeInsets.fromLTRB(
       keyboardPadding.left * scaleFactor + sideMargin,
       applyVerticalPadding ? keyboardPadding.top * scaleFactor : 0.0,
@@ -121,6 +124,23 @@ class _SensorBoxId {
   String toString() => 'sensor:$id';
 }
 
+/// The child id of the plate box of key group [id].
+@immutable
+class _GroupPlateBoxId {
+  const _GroupPlateBoxId(this.id);
+
+  final String id;
+
+  @override
+  bool operator ==(Object other) => other is _GroupPlateBoxId && other.id == id;
+
+  @override
+  int get hashCode => Object.hash(_GroupPlateBoxId, id);
+
+  @override
+  String toString() => 'group:$id';
+}
+
 /// The keys of a keyboard, placed at their resolved rectangles.
 ///
 /// Every key is a [LayoutId] named by its [String], so [KeyboardBodyLayout] can
@@ -144,6 +164,7 @@ class KeyboardBody extends StatelessWidget {
     this.strips = const [],
     this.stripControllerFor,
     this.hitPolicy = KeyShapeHitPolicy.nearest,
+    this.groups = const [],
   });
 
   /// The size of the key area, outer padding included.
@@ -176,13 +197,15 @@ class KeyboardBody extends StatelessWidget {
   /// What a touch outside every key shape does.
   final KeyShapeHitPolicy hitPolicy;
 
+  /// Where each key group is, plates included.
+  final List<KeyGroupGeometry> groups;
+
   @override
   Widget build(BuildContext context) {
     // A slot without a binding is empty space, so it gets no widget —
     // except in select mode, where it is selectable like any slot.
-    final selectMode =
-        LayeredKeyboardScope.maybeOf(context)?.interaction ==
-        KeyboardInteraction.select;
+    final scope = LayeredKeyboardScope.maybeOf(context);
+    final selectMode = scope?.interaction == KeyboardInteraction.select;
     final stripOfKey = <String, ScrollStripGeometry>{};
     for (final strip in strips) {
       for (final id in strip.keyIds) {
@@ -210,6 +233,28 @@ class KeyboardBody extends StatelessWidget {
           child: RepaintBoundary(child: _buildKey(context, id)),
         ),
       ));
+    }
+
+    // Plates paint behind every key, so their entry sorts first; the
+    // render object also stacks them first, whatever the entries order.
+    if (scope != null) {
+      for (final group in groups) {
+        if (group.platePath == null) continue;
+        entries.add((
+          order: -1,
+          child: LayoutId(
+            key: ValueKey('group:${group.id}'),
+            id: _GroupPlateBoxId(group.id),
+            child: RepaintBoundary(
+              child: KeyGroupPlate(
+                geometry: group,
+                theme: scope.theme,
+                scaleFactor: scope.scaleFactor,
+              ),
+            ),
+          ),
+        ));
+      }
     }
 
     // A sensor slot without a sensor is inert, so it gets no widget and no
@@ -275,6 +320,7 @@ class KeyboardBody extends StatelessWidget {
             keyBuilder: keyBuilder,
             showKeyHints: showKeyHints,
             controllerFor: controllerFor!,
+            groups: groups,
           ),
         ),
       ));
@@ -290,12 +336,14 @@ class KeyboardBody extends StatelessWidget {
         stripPaintOrders: {
           for (final strip in topLevel) _stripBoxId(strip.id): strip.paintOrder,
         },
+        groups: groups,
         delegate: KeyboardBodyLayout(
           geometry,
           sensorGeometry: sensorGeometry,
           stripViewports: {
             for (final strip in topLevel) strip.id: strip.viewport,
           },
+          groups: groups,
         ),
         children: [for (final entry in entries) entry.child],
       ),
@@ -342,6 +390,7 @@ class KeyboardScrollStrip extends StatefulWidget {
     required this.controllerFor,
     this.keyBuilder,
     this.showKeyHints = true,
+    this.groups = const [],
   });
 
   /// Where the strip is and which keys it shows.
@@ -364,6 +413,9 @@ class KeyboardScrollStrip extends StatefulWidget {
 
   /// Whether the keys show hints and slide down to them.
   final bool showKeyHints;
+
+  /// Where each key group is, plates included.
+  final List<KeyGroupGeometry> groups;
 
   @override
   State<KeyboardScrollStrip> createState() => _KeyboardScrollStripState();
@@ -445,9 +497,8 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
   Widget build(BuildContext context) {
     final strip = widget.strip;
     final viewport = strip.viewport;
-    final selectMode =
-        LayeredKeyboardScope.maybeOf(context)?.interaction ==
-        KeyboardInteraction.select;
+    final scope = LayeredKeyboardScope.maybeOf(context);
+    final selectMode = scope?.interaction == KeyboardInteraction.select;
     final entries = <({int order, Widget child})>[];
     for (final id in strip.keyIds) {
       if (!widget.bindings.containsKey(id) && !selectMode) continue;
@@ -483,11 +534,32 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
             keyBuilder: widget.keyBuilder,
             showKeyHints: widget.showKeyHints,
             controllerFor: widget.controllerFor,
+            groups: widget.groups,
           ),
         ),
       ));
     }
     entries.sort((a, b) => a.order.compareTo(b.order));
+
+    // Plates of groups whose members the strip shows paint behind them.
+    final plates = <Widget>[];
+    if (scope != null) {
+      for (final group in widget.groups) {
+        if (group.platePath == null) continue;
+        if (!group.memberIds.any(strip.keyIds.contains)) continue;
+        plates.add(
+          Positioned.fromRect(
+            key: ValueKey('group:${group.id}'),
+            rect: group.bounds.shift(-viewport.topLeft),
+            child: KeyGroupPlate(
+              geometry: group,
+              theme: scope.theme,
+              scaleFactor: scope.scaleFactor,
+            ),
+          ),
+        );
+      }
+    }
 
     final contentSize = switch (strip.axis) {
       Axis.horizontal => Size(strip.contentExtent, viewport.height),
@@ -518,7 +590,9 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
           onPointerCancel: (event) => _pointerPositions.remove(event.pointer),
           child: SizedBox.fromSize(
             size: contentSize,
-            child: Stack(children: [for (final entry in entries) entry.child]),
+            child: Stack(
+              children: [...plates, for (final entry in entries) entry.child],
+            ),
           ),
         ),
       ),
@@ -871,6 +945,7 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
     this.geometry, {
     this.sensorGeometry = const {},
     this.stripViewports = const {},
+    this.groups = const [],
   });
 
   /// Where each key goes.
@@ -881,6 +956,9 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
 
   /// Where each top-level strip viewport goes, by strip id.
   final Map<String, Rect> stripViewports;
+
+  /// Where each key group plate goes.
+  final List<KeyGroupGeometry> groups;
 
   @override
   void performLayout(Size size) {
@@ -908,13 +986,24 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
       layoutChild(id, BoxConstraints.tight(viewport.size));
       positionChild(id, viewport.topLeft);
     }
+    for (final group in groups) {
+      final plate = group.platePath;
+      if (plate == null) continue;
+      final bounds = plate.getBounds();
+      if (bounds.isEmpty) continue;
+      final id = _GroupPlateBoxId(group.id);
+      if (!hasChild(id)) continue;
+      layoutChild(id, BoxConstraints.tight(bounds.size));
+      positionChild(id, bounds.topLeft);
+    }
   }
 
   @override
   bool shouldRelayout(KeyboardBodyLayout oldDelegate) =>
       oldDelegate.geometry != geometry ||
       !mapEquals(oldDelegate.sensorGeometry, sensorGeometry) ||
-      !mapEquals(oldDelegate.stripViewports, stripViewports);
+      !mapEquals(oldDelegate.stripViewports, stripViewports) ||
+      !listEquals(oldDelegate.groups, groups);
 }
 
 /// A [CustomMultiChildLayout] whose children are hit through their shapes.
@@ -925,6 +1014,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
     required this.sensorGeometry,
     required this.hitPolicy,
     required this.stripPaintOrders,
+    required this.groups,
     super.children,
   });
 
@@ -932,6 +1022,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
   final Map<String, SensorGeometry> sensorGeometry;
   final KeyShapeHitPolicy hitPolicy;
   final Map<String, int> stripPaintOrders;
+  final List<KeyGroupGeometry> groups;
 
   @override
   RenderCustomMultiChildLayoutBox createRenderObject(BuildContext context) =>
@@ -941,6 +1032,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
         sensorGeometry: sensorGeometry,
         hitPolicy: hitPolicy,
         stripPaintOrders: stripPaintOrders,
+        groups: groups,
       );
 
   @override
@@ -953,7 +1045,8 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
       ..geometry = geometry
       ..sensorGeometry = sensorGeometry
       ..hitPolicy = hitPolicy
-      ..stripPaintOrders = stripPaintOrders;
+      ..stripPaintOrders = stripPaintOrders
+      ..groups = groups;
   }
 }
 
@@ -969,16 +1062,20 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     required this.sensorGeometry,
     required this.hitPolicy,
     required this.stripPaintOrders,
+    required this.groups,
   });
 
   Map<String, KeyGeometry> geometry;
   Map<String, SensorGeometry> sensorGeometry;
   KeyShapeHitPolicy hitPolicy;
   Map<String, int> stripPaintOrders;
+  List<KeyGroupGeometry> groups;
 
   /// The stacking position of [child], a key, sensor or strip box.
   int _paintOrderOf(RenderBox child) {
     final id = (child.parentData! as MultiChildLayoutParentData).id;
+    // Plates paint behind every key and sensor.
+    if (id is _GroupPlateBoxId) return -1;
     if (id is _SensorBoxId) {
       return sensorGeometry[id.id]?.paintOrder ?? 0;
     }
@@ -1030,6 +1127,11 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
       child = childAfter(child)
     ) {
       final Object id = (child.parentData! as MultiChildLayoutParentData).id!;
+      if (id is _GroupPlateBoxId) {
+        // A plate never takes a touch by itself.
+        index++;
+        continue;
+      }
       if (id is _SensorBoxId) {
         final sensor = sensorGeometry[id.id];
         if (sensor != null) {
@@ -1092,6 +1194,60 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
         hitTest: (result, transformed) =>
             child.hitTest(result, position: transformed),
       );
+    }
+
+    // A partitioned group owns its plate: a touch there resolves by angle
+    // and radius to a sector or the centre, also in the spacing gap
+    // between slices. A dead hole takes the touch and gives it nothing.
+    for (final group in groups.reversed) {
+      if (!group.isPartitioned) continue;
+      final plate = group.platePath;
+      if (plate == null || !plate.contains(position)) continue;
+      final memberId = group.resolvePartitionedMember(position);
+      if (memberId == null) return false;
+      for (final target in targets) {
+        if (target.keyId != memberId) continue;
+        final child = target.child;
+        final parentData = child.parentData! as MultiChildLayoutParentData;
+        final local = position - parentData.offset;
+        return child.hitTest(
+          result,
+          position: _clampedToKey(geometry[memberId]!, local, child.size),
+        );
+      }
+      return false;
+    }
+    // A touch on a free-form plate between its members goes to the nearest
+    // member still standing, as a touch between canvas keys does. A touch
+    // outside the plate is not the group's.
+    if (hitPolicy == KeyShapeHitPolicy.nearest) {
+      for (final group in groups.reversed) {
+        if (group.isPartitioned) continue;
+        final plate = group.platePath;
+        if (plate == null || !plate.contains(position)) continue;
+        String? nearest;
+        var best = double.infinity;
+        for (final target in targets) {
+          final id = target.keyId;
+          if (id == null || !group.memberIds.contains(id)) continue;
+          final distance = _distanceTo(geometry[id]!, position);
+          if (distance < best) {
+            best = distance;
+            nearest = id;
+          }
+        }
+        if (nearest == null) continue;
+        for (final target in targets) {
+          if (target.keyId != nearest) continue;
+          final child = target.child;
+          final parentData = child.parentData! as MultiChildLayoutParentData;
+          final local = position - parentData.offset;
+          return child.hitTest(
+            result,
+            position: _clampedToKey(geometry[nearest]!, local, child.size),
+          );
+        }
+      }
     }
 
     final ids = <String>{

@@ -1418,6 +1418,39 @@ void main() {
       ),
     );
   });
+
+  testWidgets('key group ABXY plate golden', (tester) async {
+    tester.view.physicalSize = const Size(60, 60);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(tester, _groupKeymap(_groupAbxyLayout()));
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_group_abxy.png'),
+    );
+  });
+
+  testWidgets('key group partitioned D-pad golden', (tester) async {
+    tester.view.physicalSize = const Size(60, 60);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(tester, _groupKeymap(_groupDpadLayout()));
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_group_dpad.png'),
+    );
+  });
+
+  testWidgets('key group inverted-T golden', (tester) async {
+    tester.view.physicalSize = const Size(150, 105);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(tester, _groupKeymap(_groupInvertedTLayout()));
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_group_inverted_t.png'),
+    );
+  });
 }
 
 /// Four keys turned 25 degrees about their shared centre.
@@ -1460,6 +1493,36 @@ Keymap _rotatedClusterKeymap({bool uprightLabels = false}) => Keymap(
     ),
   ],
 );
+
+/// One blank-labelled key per member of a key group layout, so the golden
+/// is pure plate and shape.
+Keymap _groupKeymap(KeyboardLayout layout) => Keymap(
+  name: layout.id,
+  defaultLayerName: 'default',
+  layouts: [layout],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: layout.id,
+      bindings: {
+        for (final id in layout.keyIds) id: KeyBinding.character(id, label: ''),
+      },
+    ),
+  ],
+);
+
+KeyboardLayout _groupAbxyLayout() => KeyboardLayout(
+  'group-abxy',
+  KeyGroups.diamond(id: 'face', top: 'y', right: 'b', bottom: 'a', left: 'x'),
+);
+
+KeyboardLayout _groupDpadLayout() => KeyboardLayout(
+  'group-dpad',
+  KeyGroups.dPad(id: 'dpad', center: 'dpad.press'),
+);
+
+KeyboardLayout _groupInvertedTLayout() =>
+    KeyboardLayout('group-inverted-t', KeyGroups.invertedT(id: 'arrows'));
 
 /// Pumps [keymap] at true units, small enough that its golden stays small.
 Future<void> _pumpPolygonGolden(WidgetTester tester, Keymap keymap) async {

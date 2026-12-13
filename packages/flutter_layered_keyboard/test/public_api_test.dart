@@ -219,6 +219,77 @@ void main() {
     expect(rhombi.children.single.width, closeTo(1.5, 1e-9));
     expect(Tessellations, isA<Type>());
 
+    const group = KeyGroupNode(
+      id: 'arrows',
+      width: 3,
+      height: 3,
+      outline: KeyGroupOutline.union(padding: 0.08),
+      semanticLabel: 'Arrows',
+      members: [
+        CanvasChild(KeySlot('up'), x: 1, y: 0, width: 1, height: 1),
+        CanvasChild(KeySlot('right'), x: 2, y: 1, width: 1, height: 1),
+        CanvasChild(KeySlot('down'), x: 1, y: 2, width: 1, height: 1),
+        CanvasChild(KeySlot('left'), x: 0, y: 1, width: 1, height: 1),
+      ],
+    );
+    expect(group, isA<KeyGroupNode>());
+    expect(group.intrinsicUnits, 3);
+    expect(group.isPartitioned, isFalse);
+    expect(group.touch, KeyGroupTouch.independent);
+    expect(group.outline, const KeyGroupOutline.union(padding: 0.08));
+    expect(const KeyGroupOutline.hull(), const KeyGroupOutline.hull());
+    expect(
+      const KeyGroupOutline.plate(KeyShape.ellipse()),
+      isNot(const KeyGroupOutline.none()),
+    );
+    const partitioned = KeyGroupNode.partitioned(
+      id: 'hat',
+      startAngle: -22.5,
+      centerRadius: 0.3,
+      centerId: 'hat.press',
+      sectorIds: ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'],
+    );
+    expect(partitioned.isPartitioned, isTrue);
+    expect(partitioned.sectorIds, hasLength(8));
+    expect(partitioned.centerId, 'hat.press');
+    expect(partitioned.touch, KeyGroupTouch.roll);
+    expect(KeyGroupTouch.chord, isA<KeyGroupTouch>());
+
+    final dPad = KeyGroups.dPad(id: 'dpad', center: 'ok');
+    expect(dPad.sectorIds, ['dpad.up', 'dpad.right', 'dpad.down', 'dpad.left']);
+    expect(dPad.centerId, 'ok');
+    expect(dPad.semanticLabel, 'D-pad');
+    expect(KeyGroups.cross(id: 'x').shape, isA<PolygonKeyShape>());
+    final diamond = KeyGroups.diamond(
+      id: 'face',
+      top: 'y',
+      right: 'b',
+      bottom: 'a',
+      left: 'x',
+    );
+    expect(diamond.members, hasLength(4));
+    expect(diamond.width, 1);
+    expect(KeyGroups.invertedT(id: 'arrows').height, 2);
+    expect(KeyGroups, isA<Type>());
+
+    const groupGeometry = KeyGroupGeometry(
+      id: 'arrows',
+      cell: Rect.fromLTWH(10, 20, 100, 50),
+      memberIds: ['up'],
+      width: 2,
+      height: 1,
+    );
+    expect(groupGeometry.center, const Offset(60, 45));
+    expect(groupGeometry.rotation, 0);
+    expect(groupGeometry.platePath, isNull);
+    expect(groupGeometry.bounds, groupGeometry.cell);
+    expect(groupGeometry.toLocal(const Offset(60, 45)), const Offset(1, 0.5));
+    expect(geometry.groupId, isNull);
+    expect(KeyGroupTheme, isA<Type>());
+    expect(KeyboardTheme.materialLight.keyGroup, isNull);
+    expect(KeyboardTheme.materialLight.effectiveKeyGroup.plateColor, isNotNull);
+    expect(KeyboardTheme.materialLight.effectiveKeyGroup.defaultPadding, 0.1);
+
     const turnedGeometry = KeyGeometry(
       hitBounds: Rect.fromLTWH(0, 0, 10, 10),
       keycap: Rect.fromLTWH(1, 1, 8, 8),

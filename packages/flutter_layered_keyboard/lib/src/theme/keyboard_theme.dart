@@ -16,6 +16,7 @@ final _sensorThemeCache = Expando<KeyboardSensorTheme>();
 final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
 final _motionThemeCache = Expando<KeyboardMotionTheme>();
 final _markThemeCache = Expando<KeyboardMarkTheme>();
+final _keyGroupThemeCache = Expando<KeyGroupTheme>();
 
 /// Theme tokens of a host's own making, carried by a [KeyboardTheme].
 ///
@@ -543,6 +544,102 @@ class KeyboardSensorTheme {
   );
 }
 
+/// Theme for the plates of key groups.
+///
+/// A plate is the surface behind a group's members. Unset fields take
+/// their value from the key theme: see [KeyboardTheme.effectiveKeyGroup].
+@immutable
+class KeyGroupTheme {
+  /// Creates a key group theme.
+  const KeyGroupTheme({
+    this.plateColor,
+    this.plateBorder,
+    this.plateShadows,
+    this.sectorDividerColor,
+    this.defaultPadding = 0.1,
+  });
+
+  /// Fill of a plate.
+  ///
+  /// Defaults to the action key colour, darkened a little so the plate
+  /// reads against the keyboard background and the keys on it.
+  final Color? plateColor;
+
+  /// Outline around a plate. Defaults to [KeyboardTheme.keyBorder].
+  final BorderSide? plateBorder;
+
+  /// Shadows below a plate. Defaults to none.
+  final List<BoxShadow>? plateShadows;
+
+  /// Colour of the lines between the sectors of a partitioned group,
+  /// drawn on its plate where the slices were inset apart.
+  ///
+  /// Defaults to the key text colour at reduced opacity.
+  final Color? sectorDividerColor;
+
+  /// How far a hull or union plate grows when its outline leaves the
+  /// padding unset, in group units.
+  final double defaultPadding;
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyGroupTheme copyWith({
+    Color? plateColor,
+    BorderSide? plateBorder,
+    List<BoxShadow>? plateShadows,
+    Color? sectorDividerColor,
+    double? defaultPadding,
+  }) {
+    return KeyGroupTheme(
+      plateColor: plateColor ?? this.plateColor,
+      plateBorder: plateBorder ?? this.plateBorder,
+      plateShadows: plateShadows ?? this.plateShadows,
+      sectorDividerColor: sectorDividerColor ?? this.sectorDividerColor,
+      defaultPadding: defaultPadding ?? this.defaultPadding,
+    );
+  }
+
+  /// Interpolates between [a] and [b], for a theme animation.
+  static KeyGroupTheme lerp(KeyGroupTheme? a, KeyGroupTheme? b, double t) {
+    if (identical(a, b)) return a ?? b ?? const KeyGroupTheme();
+    final from = a ?? const KeyGroupTheme();
+    final to = b ?? const KeyGroupTheme();
+    return KeyGroupTheme(
+      plateColor: Color.lerp(from.plateColor, to.plateColor, t),
+      plateBorder: BorderSide.lerp(
+        from.plateBorder ?? BorderSide.none,
+        to.plateBorder ?? BorderSide.none,
+        t,
+      ),
+      plateShadows: BoxShadow.lerpList(from.plateShadows, to.plateShadows, t),
+      sectorDividerColor: Color.lerp(
+        from.sectorDividerColor,
+        to.sectorDividerColor,
+        t,
+      ),
+      defaultPadding: lerpDouble(from.defaultPadding, to.defaultPadding, t)!,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyGroupTheme &&
+          other.plateColor == plateColor &&
+          other.plateBorder == plateBorder &&
+          listEquals(other.plateShadows, plateShadows) &&
+          other.sectorDividerColor == sectorDividerColor &&
+          other.defaultPadding == defaultPadding;
+
+  @override
+  int get hashCode => Object.hash(
+    plateColor,
+    plateBorder,
+    plateShadows == null ? null : Object.hashAll(plateShadows!),
+    sectorDividerColor,
+    defaultPadding,
+  );
+}
+
 /// Theme for the suggestion strip that shares the toolbar slot.
 @immutable
 class KeyboardSuggestionTheme {
@@ -1060,6 +1157,7 @@ class KeyboardTheme {
     this.suggestion,
     this.motion,
     this.mark,
+    this.keyGroup,
     this.extensions = const {},
   });
 
@@ -1810,6 +1908,10 @@ class KeyboardTheme {
   /// this theme's accent colour; see [effectiveMark].
   final KeyboardMarkTheme? mark;
 
+  /// Key group plate styling. Null resolves from this theme's key
+  /// colours; see [effectiveKeyGroup].
+  final KeyGroupTheme? keyGroup;
+
   /// Theme tokens of a host's own making, by the type that reads them.
   ///
   /// Register each kind under its type, as
@@ -1950,6 +2052,30 @@ class KeyboardTheme {
     );
   }
 
+  /// [keyGroup], with unset colours and outline taken from this theme.
+  KeyGroupTheme get effectiveKeyGroup {
+    return _keyGroupThemeCache[this] ??= _resolveKeyGroup();
+  }
+
+  KeyGroupTheme _resolveKeyGroup() {
+    final theme = keyGroup;
+    final base = actionKeyColor ?? keyColor;
+    final isDark = backgroundColor.computeLuminance() < 0.2;
+    return KeyGroupTheme(
+      plateColor:
+          theme?.plateColor ??
+          Color.alphaBlend(
+            const Color(0xFF000000).withValues(alpha: isDark ? 0.34 : 0.09),
+            base,
+          ),
+      plateBorder: theme?.plateBorder ?? keyBorder,
+      plateShadows: theme?.plateShadows ?? const [],
+      sectorDividerColor:
+          theme?.sectorDividerColor ?? textColor.withValues(alpha: 0.2),
+      defaultPadding: theme?.defaultPadding ?? 0.1,
+    );
+  }
+
   /// Resolved suggestion strip theme.
   KeyboardSuggestionTheme get effectiveSuggestion {
     return _suggestionThemeCache[this] ??= KeyboardSuggestionTheme(
@@ -2030,6 +2156,7 @@ class KeyboardTheme {
     KeyboardSuggestionTheme? suggestion,
     KeyboardMotionTheme? motion,
     KeyboardMarkTheme? mark,
+    KeyGroupTheme? keyGroup,
     Map<Object, KeyboardThemeExtension<dynamic>>? extensions,
   }) {
     return KeyboardTheme(
@@ -2085,6 +2212,7 @@ class KeyboardTheme {
       suggestion: suggestion ?? this.suggestion,
       motion: motion ?? this.motion,
       mark: mark ?? this.mark,
+      keyGroup: keyGroup ?? this.keyGroup,
       extensions: extensions ?? this.extensions,
     );
   }
@@ -2221,6 +2349,9 @@ class KeyboardTheme {
       ),
       motion: KeyboardMotionTheme.lerp(from.motion, to.motion, t),
       mark: KeyboardMarkTheme.lerp(from.mark, to.mark, t),
+      keyGroup: from.keyGroup == null && to.keyGroup == null
+          ? null
+          : KeyGroupTheme.lerp(from.keyGroup, to.keyGroup, t),
       extensions: _lerpExtensions(from.extensions, to.extensions, t),
     );
   }
@@ -2298,6 +2429,7 @@ class KeyboardTheme {
           other.suggestion == suggestion &&
           other.motion == motion &&
           other.mark == mark &&
+          other.keyGroup == keyGroup &&
           mapEquals(other.extensions, extensions);
 
   @override
@@ -2348,6 +2480,7 @@ class KeyboardTheme {
     suggestion,
     motion,
     mark,
+    keyGroup,
     Object.hashAllUnordered(
       extensions.entries.map((entry) => Object.hash(entry.key, entry.value)),
     ),

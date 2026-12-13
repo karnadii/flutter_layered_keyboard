@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show Offset, Rect, Size;
+import 'dart:ui' show Offset, Path, PathOperation, Rect, Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis, EdgeInsets;
@@ -7,6 +7,7 @@ import 'package:flutter/painting.dart' show Axis, EdgeInsets;
 import 'floating_sensor.dart';
 import 'key_cutout.dart';
 import 'key_geometry.dart';
+import 'key_group.dart';
 import 'key_shape.dart';
 import 'polygon_outline.dart';
 import 'keyboard_layout.dart';
@@ -35,6 +36,7 @@ class LayoutMetrics {
     this.keyGap = Size.zero,
     this.padding = EdgeInsets.zero,
     this.keyCornerRadius = 0,
+    this.groupDefaultPadding = 0.1,
   });
 
   /// The width of the keyboard body.
@@ -64,6 +66,13 @@ class LayoutMetrics {
   /// true-unit metrics supply it. Zero keeps polygon corners sharp.
   final double keyCornerRadius;
 
+  /// How far a key group's hull or union plate grows when its outline
+  /// leaves the padding at the theme default, in group units.
+  ///
+  /// The theme's default group padding, as `keyboardBodyMetrics` and the
+  /// true-unit metrics supply it.
+  final double groupDefaultPadding;
+
   @override
   bool operator ==(Object other) =>
       other is LayoutMetrics &&
@@ -73,7 +82,8 @@ class LayoutMetrics {
       other.bodyUnits == bodyUnits &&
       other.keyGap == keyGap &&
       other.padding == padding &&
-      other.keyCornerRadius == keyCornerRadius;
+      other.keyCornerRadius == keyCornerRadius &&
+      other.groupDefaultPadding == groupDefaultPadding;
 
   @override
   int get hashCode => Object.hash(
@@ -84,6 +94,7 @@ class LayoutMetrics {
     keyGap,
     padding,
     keyCornerRadius,
+    groupDefaultPadding,
   );
 
   @override
@@ -195,6 +206,7 @@ class LayoutResolution {
     required this.size,
     this.strips = const [],
     this.sensors = const {},
+    this.groups = const [],
   });
 
   /// Where each key of the layout is.
@@ -208,6 +220,9 @@ class LayoutResolution {
 
   /// The scroll strips of the layout, nested strips included.
   final List<ScrollStripGeometry> strips;
+
+  /// Where each key group of the layout is, in placement order.
+  final List<KeyGroupGeometry> groups;
 }
 
 /// Resolves [layout] into the geometry of each of its keys and sensors and its
@@ -239,6 +254,7 @@ LayoutResolution resolveLayoutFully(
     sensors: resolver.sensors,
     size: resolver.size,
     strips: resolver.strips,
+    groups: resolver.groups,
   );
 }
 
@@ -346,6 +362,7 @@ LayoutSplitResolution resolveLayoutSplit(
         keyGap: metrics.keyGap,
         padding: horizontalPadding,
         keyCornerRadius: metrics.keyCornerRadius,
+        groupDefaultPadding: metrics.groupDefaultPadding,
       ),
     ),
     pinned: resolveLayoutFully(
@@ -362,6 +379,7 @@ LayoutSplitResolution resolveLayoutSplit(
         keyGap: metrics.keyGap,
         padding: horizontalPadding,
         keyCornerRadius: metrics.keyCornerRadius,
+        groupDefaultPadding: metrics.groupDefaultPadding,
       ),
     ),
     scrollingViewportHeight: viewportHeight,
@@ -395,6 +413,7 @@ class _LayoutResolver {
   final LayoutMetrics _metrics;
   final Map<String, KeyGeometry> _geometry = {};
   final Map<String, SensorGeometry> _sensors = {};
+  final Map<String, KeyGroupGeometry> _groups = {};
   final List<ScrollStripGeometry> _strips = [];
   final List<String> _stripStack = [];
   late final double _unit;
@@ -413,6 +432,9 @@ class _LayoutResolver {
 
   /// The sensors placed so far, by sensor id.
   Map<String, SensorGeometry> get sensors => Map.unmodifiable(_sensors);
+
+  /// The key groups placed so far, in placement order.
+  List<KeyGroupGeometry> get groups => List.unmodifiable(_groups.values);
 
   Map<String, KeyGeometry> resolveKeys() {
     _place(_layout.root, _content);
@@ -462,6 +484,24 @@ class _LayoutResolver {
       );
       if ((nearest - localCenter).distance >= cutout.radius) continue;
       _geometry[id] = key.withCutouts([...key.cutouts, cutout]);
+      // The plate behind a cut member is cut like its keycap.
+      final groupId = key.groupId;
+      if (groupId != null && _groups.containsKey(groupId)) {
+        final group = _groups[groupId]!;
+        if (!group.cutouts.contains(cutout)) {
+          final plate = group.platePath;
+          final circle = Path()
+            ..addOval(
+              Rect.fromCircle(center: cutout.center, radius: cutout.radius),
+            );
+          _groups[groupId] = group.withCutouts(
+            [...group.cutouts, cutout],
+            plate == null
+                ? null
+                : Path.combine(PathOperation.difference, plate, circle),
+          );
+        }
+      }
     }
   }
 
@@ -649,6 +689,8 @@ class _LayoutResolver {
         _placeScroll(node, rect, hUnit, vUnit);
       case CanvasNode():
         _placeCanvas(node, rect);
+      case KeyGroupNode():
+        _placeGroup(node, rect);
     }
   }
 
@@ -734,6 +776,7 @@ class _LayoutResolver {
     ),
     GridNode(:final columns) => columns.toDouble(),
     CanvasNode(:final width) => width,
+    KeyGroupNode(:final width) => width,
     ScrollNode(:final axis, :final children, :final visibleUnits) =>
       axis == Axis.horizontal
           ? visibleUnits
@@ -764,6 +807,8 @@ class _LayoutResolver {
         for (final child in children) {
           yield* _stripKeyIds(child.node);
         }
+      case KeyGroupNode(:final memberIds):
+        yield* memberIds;
       case SensorSlot():
       case Gap():
         return;
@@ -848,6 +893,248 @@ class _LayoutResolver {
       isKeySized: slot.isKeySized,
       faceInset: slot.isKeySized ? _keycapInset(bounds) : EdgeInsets.zero,
       paintOrder: _paintOrder++,
+    );
+  }
+
+  /// Places a key group in [rect], fitting its frame inside the cell.
+  ///
+  /// The frame scales uniformly to fit and is centred, as a contained
+  /// canvas is, so members keep their proportions whatever the cell's
+  /// aspect ratio. Members are placed in declaration order and keep every
+  /// rule of a placed key, rotations included.
+  void _placeGroup(KeyGroupNode group, Rect rect) {
+    final double scale = math.min(
+      rect.width / group.width,
+      rect.height / group.height,
+    );
+    final fitted = Rect.fromLTWH(
+      rect.left + (rect.width - group.width * scale) / 2,
+      rect.top + (rect.height - group.height * scale) / 2,
+      group.width * scale,
+      group.height * scale,
+    );
+    if (group.isPartitioned) {
+      _placePartitionedGroup(group, fitted, scale);
+      return;
+    }
+    for (final member in group.members) {
+      final slot = member.node as KeySlot;
+      final raw = Rect.fromLTWH(
+        fitted.left + member.x * scale,
+        fitted.top + member.y * scale,
+        member.width * scale,
+        member.height * scale,
+      );
+      if (member.rotation == 0) {
+        _placeKey(slot, raw);
+      } else {
+        // As on a canvas: the pivot bakes the member's centre to its
+        // turned place in group units, the fitted frame maps it, and the
+        // member then turns about that centre.
+        final canvasCenter = canvasChildRotatedCenter(member);
+        final turnedCenter = Offset(
+          fitted.left + canvasCenter.dx * scale,
+          fitted.top + canvasCenter.dy * scale,
+        );
+        final beforeKeys = _geometry.keys.toSet();
+        final beforeSensors = _sensors.keys.toSet();
+        final beforeGroups = _groups.keys.toSet();
+        _placeKey(slot, raw.shift(turnedCenter - raw.center));
+        _rotatePlaced(
+          beforeKeys,
+          beforeSensors,
+          beforeGroups: beforeGroups,
+          center: turnedCenter,
+          radians: member.rotation * math.pi / 180,
+          isLabelUpright: member.isLabelUpright,
+        );
+      }
+      _geometry[slot.id] = _geometry[slot.id]!.withGroupId(group.id);
+    }
+    final memberGeometries = [
+      for (final member in group.members)
+        _geometry[(member.node as KeySlot).id]!,
+    ];
+    _groups[group.id] = KeyGroupGeometry(
+      id: group.id,
+      cell: fitted,
+      memberIds: group.memberIds,
+      width: group.width,
+      height: group.height,
+      platePath: groupPlatePath(
+        outline: group.outline,
+        frame: fitted,
+        scale: scale,
+        members: memberGeometries,
+        defaultPadding: _metrics.groupDefaultPadding,
+        cornerRadius: _metrics.keyCornerRadius,
+      ),
+      semanticLabel: group.semanticLabel,
+      plateStyle: group.plateStyle,
+    );
+  }
+
+  /// Places the slices of a partitioned [group] in its fitted [fitted]
+  /// frame, at [scale] pixels per group unit.
+  void _placePartitionedGroup(KeyGroupNode group, Rect fitted, double scale) {
+    final shape = group.shape!;
+    final platePath = shape.usesOutlineSpacing
+        ? shape.outlinePathFor(fitted, 0, 0)
+        : shape.pathFor(fitted);
+    final innerRadius = group.centerRadius * inscribedRadiusIn(shape, fitted);
+    final sweep = 360 / group.sectorIds.length;
+    final inset = _outlineInset;
+    final dividers = <(Offset, Offset)>[];
+    for (var i = 0; i < group.sectorIds.length; i++) {
+      final id = group.sectorIds[i];
+      final start = group.startAngle + i * sweep;
+      final points = partitionSlicePoints(
+        shape: shape,
+        rect: fitted,
+        startDegrees: start,
+        sweepDegrees: sweep,
+        innerRadius: innerRadius,
+      );
+      if (points.length < 3) {
+        throw ArgumentError.value(
+          id,
+          'layout "${_layout.id}"',
+          'Key group "${group.id}" sector "$id" collapses: its slice has '
+              'no area in the fitted frame',
+        );
+      }
+      final bbox = _polygonBounds(points);
+      if (bbox.width <= 0 || bbox.height <= 0) {
+        throw ArgumentError.value(
+          id,
+          'layout "${_layout.id}"',
+          'Key group "${group.id}" sector "$id" collapses: its slice has '
+              'no area in the fitted frame',
+        );
+      }
+      // The slice is spaced along its outline like a polygon key: its
+      // shape rebuilds the plate from the slice's box and insets the
+      // intersected slice by half the key spacing on every edge.
+      final probe = sliceOutlinePath(
+        plateShape: shape,
+        rect: fitted,
+        startDegrees: start,
+        sweepDegrees: sweep,
+        innerRadius: innerRadius,
+        inset: inset,
+        cornerRadius: _metrics.keyCornerRadius,
+      );
+      final probeBounds = probe.getBounds();
+      if (probeBounds.width <= 0 || probeBounds.height <= 0) {
+        throw ArgumentError.value(
+          id,
+          'layout "${_layout.id}"',
+          'Key group "${group.id}" sector "$id" collapses at a key '
+              'spacing of ${_metrics.keyGap.width} in a ${fitted.width} '
+              'by ${fitted.height} frame',
+        );
+      }
+      final plateFraction = Rect.fromLTWH(
+        (bbox.left - fitted.left) / fitted.width,
+        (bbox.top - fitted.top) / fitted.height,
+        bbox.width / fitted.width,
+        bbox.height / fitted.height,
+      );
+      final sliceShape = CustomKeyShape.outline((cell, insetPx) {
+        final plateWidth = plateFraction.width > 0
+            ? cell.width / plateFraction.width
+            : 0.0;
+        final plateHeight = plateFraction.height > 0
+            ? cell.height / plateFraction.height
+            : 0.0;
+        final plateRect = Rect.fromLTWH(
+          cell.left - plateFraction.left * plateWidth,
+          cell.top - plateFraction.top * plateHeight,
+          plateWidth,
+          plateHeight,
+        );
+        return sliceOutlinePath(
+          plateShape: shape,
+          rect: plateRect,
+          startDegrees: start,
+          sweepDegrees: sweep,
+          innerRadius: innerRadius,
+          inset: insetPx,
+          cornerRadius: _metrics.keyCornerRadius,
+        );
+      });
+      _placeKey(KeySlot(id, shape: sliceShape), bbox);
+      _geometry[id] = _geometry[id]!.withGroupId(group.id);
+      final outer = outlinePointAlongRay(shape, fitted, start);
+      if (outer != null) {
+        final fromRadius = innerRadius + inset;
+        final toRadius = (outer - fitted.center).distance - inset;
+        if (toRadius > fromRadius) {
+          final direction = groupDirection(start);
+          dividers.add((
+            fitted.center + direction * fromRadius,
+            fitted.center + direction * toRadius,
+          ));
+        }
+      }
+    }
+    final centerId = group.centerId;
+    if (centerId != null) {
+      if (innerRadius <= 0) {
+        throw ArgumentError.value(
+          centerId,
+          'layout "${_layout.id}"',
+          'Key group "${group.id}" centre member "$centerId" collapses: '
+              'its centre radius is zero',
+        );
+      }
+      if (innerRadius <= inset) {
+        throw ArgumentError.value(
+          centerId,
+          'layout "${_layout.id}"',
+          'Key group "${group.id}" centre member "$centerId" collapses '
+              'at a key spacing of ${_metrics.keyGap.width}',
+        );
+      }
+      final side = innerRadius * 2;
+      final bbox = Rect.fromCenter(
+        center: fitted.center,
+        width: side,
+        height: side,
+      );
+      // A disc, inset like the slices: the circle shrunk by the outline
+      // spacing the shape is given.
+      final discShape = CustomKeyShape.outline((cell, insetPx) {
+        final radius = cell.width / 2 - insetPx;
+        if (radius <= 0) return Path();
+        final center = cell.center;
+        return roundedPolygonPath([
+          for (var step = 0; step < 48; step++)
+            Offset(
+              center.dx + radius * math.cos(step * 2 * math.pi / 48),
+              center.dy + radius * math.sin(step * 2 * math.pi / 48),
+            ),
+        ], _metrics.keyCornerRadius);
+      });
+      _placeKey(KeySlot(centerId, shape: discShape), bbox);
+      _geometry[centerId] = _geometry[centerId]!.withGroupId(group.id);
+    }
+    _groups[group.id] = KeyGroupGeometry(
+      id: group.id,
+      cell: fitted,
+      memberIds: group.memberIds,
+      width: group.width,
+      height: group.height,
+      platePath: platePath,
+      semanticLabel: group.semanticLabel,
+      plateStyle: group.plateStyle,
+      isPartitioned: true,
+      sectorIds: group.sectorIds,
+      centerId: centerId,
+      startAngleDegrees: group.startAngle,
+      centerRadiusUnits: scale > 0 ? innerRadius / scale : 0,
+      sectorDividers: dividers,
+      dividerWidth: inset * 2,
     );
   }
 
@@ -1045,6 +1332,7 @@ class _LayoutResolver {
       }
       final beforeKeys = _geometry.keys.toSet();
       final beforeSensors = _sensors.keys.toSet();
+      final beforeGroups = _groups.keys.toSet();
       _place(
         child.node,
         shifted[index],
@@ -1054,6 +1342,7 @@ class _LayoutResolver {
       _rotatePlaced(
         beforeKeys,
         beforeSensors,
+        beforeGroups: beforeGroups,
         center: centers[index],
         radians: child.rotation * math.pi / 180,
         isLabelUpright: child.isLabelUpright,
@@ -1085,6 +1374,7 @@ class _LayoutResolver {
     required Offset center,
     required double radians,
     required bool isLabelUpright,
+    Set<String>? beforeGroups,
   }) {
     for (final id in _geometry.keys.toList()) {
       if (beforeKeys.contains(id)) continue;
@@ -1100,6 +1390,7 @@ class _LayoutResolver {
         shape: key.shape,
         cutouts: key.cutouts,
         slotId: key.slotId,
+        groupId: key.groupId,
         rotation: key.rotation + radians,
         isLabelUpright: key.isLabelUpright || isLabelUpright,
         outlineInset: key.outlineInset,
@@ -1121,6 +1412,12 @@ class _LayoutResolver {
         rotation: sensor.rotation + radians,
         isLabelUpright: sensor.isLabelUpright || isLabelUpright,
       );
+    }
+    if (beforeGroups != null) {
+      for (final id in _groups.keys.toList()) {
+        if (beforeGroups.contains(id)) continue;
+        _groups[id] = _groups[id]!.rotatedAbout(center, radians);
+      }
     }
   }
 

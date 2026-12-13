@@ -81,6 +81,21 @@ repository.
   `.rhombi` build canvases of edge-to-edge tiles. Polygon keys compose
   with rotation, floating-sensor cutouts (placed on the shared polygon
   edge), selection bounds (the outline's bounds) and marks.
+- New: key groups. `KeyGroupNode` holds ordinary keys in one fitted frame
+  behind a plate: `KeyGroupOutline.none`, `.plate(shape)`, `.hull` or
+  `.union`, themed by the new `KeyboardTheme.keyGroup` and overridable per
+  group with `plateStyle`. Each member keeps its id, shape and per-layer
+  binding, and works with behaviours, marks, select mode and focus like any
+  key; the group never types anything by itself. `KeyGroupNode.partitioned`
+  cuts one shape into sector slice keys, inset by half the key spacing on
+  every edge, with an optional centre disc member or dead hole, and
+  `KeyGroups.dPad`, `.cross`, `.diamond` and `.invertedT` preset the common
+  clusters. `LayoutResolution.groups` carries each group's `KeyGroupGeometry`
+  (fitted cell, rotation, plate path, member ids, centre and `toLocal`), and
+  `KeyGeometry.groupId` names a member's group. A touch on a plate goes to
+  the nearest member; a partitioned group resolves a touch by angle and
+  radius. Groups compose with rotation, polygon members, units sizing and
+  floating-sensor cutouts.
 - New: keymap lookups and edit helpers for editors.
   `Keymap.keyIdsWhere` finds the keys of a layer whose binding
   passes a test, `Keymap.keyIdForPhysical` prefers a device key or

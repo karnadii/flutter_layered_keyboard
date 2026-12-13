@@ -465,6 +465,14 @@ final class PointingStickSensor extends KeyboardSensor {
 ///
 /// Sliding into another direction switches at once, and sliding into the
 /// centre stops. It takes a [DirectionBinding].
+///
+/// Use this sensor when the output is one hat value for an emulated
+/// gamepad, with the sensor's exact composition and repeat. When the
+/// directions are keys instead — arrows, game buttons, anything bound
+/// per layer, selected in an editor or given a behaviour — use
+/// `KeyGroups.dPad`, a key group whose arms are ordinary keys. Members
+/// bound to the gamepad's D-pad buttons still compose into a hat through
+/// the devices package either way.
 final class DPadSensor extends KeyboardSensor {
   /// Creates a D-pad.
   const DPadSensor({

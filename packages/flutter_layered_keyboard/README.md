@@ -1179,6 +1179,56 @@ then left to right, not list order. A child must lie inside the canvas, since
 the canvas does not clip; `KeyboardLayout.validate` rejects one that does not,
 along with non-finite sizes and a canvas without a positive size.
 
+### Key groups
+
+A `KeyGroupNode` puts several ordinary keys in one frame behind one plate:
+an ABXY cluster on a round plate, a D-pad cut from one cross, an inverted-T
+of arrows. Its members stay ordinary keys — each has its own id, shape and
+binding on every layer, and works with behaviours, marks, select mode,
+focus and semantics like any key. The group only adds the frame, the plate
+and the touch rules; it never types anything by itself. The frame scales
+uniformly to fit the group's cell and centres in it, and the group is its
+frame height in row units tall, taking its share of a row or column like a
+key of that size. A group placed by a `CanvasChild` turns as a whole.
+
+```dart
+final layout = KeyboardLayout(
+  'gamepad',
+  RowNode([
+    LayoutChild.flex(KeyGroups.dPad(id: 'dpad'), 3),
+    LayoutChild.flex(const Gap(), 1),
+    LayoutChild.flex(
+      KeyGroups.diamond(id: 'face', top: 'y', right: 'b', bottom: 'a', left: 'x'),
+      3,
+    ),
+  ]),
+);
+```
+
+The free form places members as `CanvasChild`ren in a `width` by `height`
+frame. Its plate comes from `KeyGroupOutline`: `none`, a `plate(shape)`
+grown by `padding`, the convex `hull` of the members' outlines, or the
+`union` of their grown outlines — four arm keys make a cross. A partitioned
+group instead cuts one shape into sector slices (`KeyGroupNode.partitioned`,
+or the `KeyGroups.dPad` and `KeyGroups.cross` presets): each sector is a
+key whose shape is the slice, inset by half the key spacing on every edge
+so neighbours keep exactly one spacing, with an optional centre disc member
+or dead hole. `KeyGroups.diamond` and `KeyGroups.invertedT` cover the
+common clusters. A plate is paint only — it never takes a touch by itself,
+never moves a key, and a floating sensor cuts it like a keycap. Plates are
+themed by `KeyboardTheme.keyGroup` and can be overridden per group with
+`plateStyle`. A touch on a free-form plate goes to its nearest member; a
+partitioned group resolves a touch by angle and radius, centre included.
+
+| Use | When |
+|---|---|
+| `KeyGroups.dPad` | The directions are **keys**: arrows, game buttons, anything bound per layer, selected in an editor or given a behaviour |
+| `DPadSensor` | The output is **one hat value** for the emulated gamepad, with the sensor's exact 8-way composition and repeat |
+
+Members bound to the emulated gamepad's D-pad buttons still give a hat
+through the devices package's composition; the table says which one to
+prefer, it does not forbid the other.
+
 ### Sensor slots
 
 A `SensorSlot` is a non-key touch area placed by the layout, such as a
