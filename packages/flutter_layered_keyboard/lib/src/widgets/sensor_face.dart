@@ -324,6 +324,9 @@ class SensorFace extends StatelessWidget {
           press: press,
         ),
       ),
+      // A custom sensor's own face is built by its surface, which has its
+      // engine; this is only the fallback for one without.
+      CustomSensor() => const SizedBox.shrink(),
     };
   }
 }

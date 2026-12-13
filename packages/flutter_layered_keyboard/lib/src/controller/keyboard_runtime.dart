@@ -2339,6 +2339,7 @@ class KeyboardRuntime {
         case StepBinding() ||
             DirectionBinding() ||
             RadialMenuBinding() ||
+            CustomSensorBinding() ||
             NoSensorBinding():
           break;
       }

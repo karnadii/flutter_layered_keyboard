@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
+import 'package:flutter/services.dart'
+    show KeyDownEvent, KeyEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 
 import '../controller/keyboard_runtime.dart';
@@ -8,6 +10,7 @@ import '../gestures/sensor_direction.dart';
 import '../gestures/sensor_engines/direction_output.dart';
 import '../gestures/sensor_engines/sensor_engine.dart';
 import '../gestures/sensor_engines/sensor_engine_host.dart';
+import '../gestures/sensor_engines/sensor_face_details.dart';
 import '../gestures/sensor_engines/radial_menu_engine.dart';
 import '../gestures/sensor_engines/touchpad_engine.dart';
 import '../gestures/sensor_press_owner.dart';
@@ -33,11 +36,13 @@ import 'sensor_painters.dart';
 /// keyboard's [SensorPressOwner], so it survives this widget. The widget only
 /// reports pointers and draws the pressed state.
 ///
-/// A sensor takes no focus. It is skipped by D-pad traversal, because the
-/// keyboard's own D-pad focus already moves between its keys, and a stick or a
-/// pad is a second way to send the same arrows; it never takes focus from the
-/// text field either. Screen readers operate it through custom semantics
-/// actions instead.
+/// A built-in sensor takes no focus. It is skipped by D-pad traversal,
+/// because the keyboard's own D-pad focus already moves between its keys,
+/// and a stick or a pad is a second way to send the same arrows; it never
+/// takes focus from the text field either. Screen readers operate it
+/// through custom semantics actions instead. A [CustomSensor] that asks
+/// for focus with `enableFocus` takes part in traversal instead, and its
+/// face is built by its own `buildFace`.
 @internal
 class KeyboardSensorSurface extends StatefulWidget {
   /// Creates the surface of [sensor] at [geometry].
@@ -69,6 +74,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
   SensorEngineSlot? _slot;
   SensorEngine? _attachedEngine;
   OverlayEntry? _gestureOverlay;
+  bool _isFocused = false;
   KeyboardSensorTheme _overlaySensorTheme = const KeyboardSensorTheme();
   KeyboardPopupTheme _overlayPopupTheme = const KeyboardPopupTheme();
   Color _overlayTextColor = const Color(0xFF000000);
@@ -321,6 +327,28 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
 
   bool get _isKeySized => widget.geometry.isKeySized;
 
+  /// The size of the face, inside the slot's own inset.
+  Size get _faceSize {
+    final bounds = widget.geometry.bounds.size;
+    final inset = widget.geometry.faceInset;
+    return Size(
+      bounds.width - inset.horizontal,
+      bounds.height - inset.vertical,
+    );
+  }
+
+  /// A select key on a focused custom sensor taps its press key, as a
+  /// select key on a focused key taps the key.
+  KeyEventResult _handleFocusKey(FocusNode node, KeyEvent event) {
+    final isSelect =
+        event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.select ||
+        event.logicalKey == LogicalKeyboardKey.space;
+    if (!isSelect || event is! KeyDownEvent) return KeyEventResult.ignored;
+    _slot?.engine?.tapPressKey();
+    return KeyEventResult.handled;
+  }
+
   /// The corners of a plain sensor. A key-sized one matches the keys, whose
   /// corners follow the keyboard's scale.
   BorderRadiusGeometry _borderRadius(
@@ -347,7 +375,8 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
         TriggerSensor() ||
         WheelSensor() ||
         RotaryEncoderSensor() ||
-        ValueSensor() => steps,
+        ValueSensor() ||
+        CustomSensor() => steps,
         _ => const {},
       },
       ..._bindingActions(engine),
@@ -374,7 +403,8 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     final runtime = KeyboardRuntime.of(
       LayeredKeyboardScope.of(context).controller,
     );
-    VoidCallback tap(KeyBinding key) => () => runtime.tapBindingForOutput(key);
+    VoidCallback tap(KeyBinding key) =>
+        () => runtime.tapBindingForOutput(key);
     return switch (engine.binding) {
       DirectionBinding(:final up, :final down, :final left, :final right) => {
         for (final (direction, action) in [
@@ -432,33 +462,24 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     final label = sensor.semanticLabel ?? sensor.defaultSemanticLabel;
     final actions = _customActions();
     final value = _semanticsValue(sensor, visuals);
+    final custom = sensor is CustomSensor ? sensor : null;
 
-    return Semantics(
-      container: true,
-      label: label,
-      value: value,
-      customSemanticsActions: actions.isEmpty ? null : actions,
-      child: Listener(
-        behavior: HitTestBehavior.opaque,
-        onPointerDown: _handlePointerDown,
-        onPointerMove: _handlePointerMove,
-        onPointerUp: _handlePointerUp,
-        onPointerCancel: _handlePointerCancel,
-        child: RawGestureDetector(
-          behavior: HitTestBehavior.opaque,
-          // A sensor owns every drag that starts on it. The eager recognizer
-          // wins the arena at pointer-down, so a scroll strip or the pinned
-          // grid above it never turns the drag into a scroll.
-          gestures: {
-            EagerGestureRecognizer:
-                GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
-                  () => EagerGestureRecognizer(),
-                  (EagerGestureRecognizer instance) {},
-                ),
-          },
-          child: Padding(
-            padding: widget.geometry.faceInset,
-            child: SensorFace(
+    Widget face = Padding(
+      padding: widget.geometry.faceInset,
+      child: custom != null && engine != null
+          ? custom.buildFace(
+              context,
+              SensorFaceDetails(
+                engine: engine,
+                theme: sensorTheme,
+                shape: widget.geometry.shape,
+                size: _faceSize,
+                isFocused: _isFocused,
+                isPressed: isPressed,
+                isDisabled: engine.binding == null,
+              ),
+            )
+          : SensorFace(
               sensor: sensor,
               binding: engine?.binding,
               label: engine?.label ?? sensor.label,
@@ -487,7 +508,44 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
                     )
                   : const [],
             ),
-          ),
+    );
+    if (custom != null && custom.enableFocus) {
+      face = Focus(
+        canRequestFocus: scope.enableFocusNavigation,
+        skipTraversal: !scope.enableFocusNavigation,
+        onFocusChange: (focused) {
+          if (!mounted || focused == _isFocused) return;
+          setState(() => _isFocused = focused);
+        },
+        onKeyEvent: _handleFocusKey,
+        child: face,
+      );
+    }
+
+    return Semantics(
+      container: true,
+      label: label,
+      value: value,
+      customSemanticsActions: actions.isEmpty ? null : actions,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: _handlePointerDown,
+        onPointerMove: _handlePointerMove,
+        onPointerUp: _handlePointerUp,
+        onPointerCancel: _handlePointerCancel,
+        child: RawGestureDetector(
+          behavior: HitTestBehavior.opaque,
+          // A sensor owns every drag that starts on it. The eager recognizer
+          // wins the arena at pointer-down, so a scroll strip or the pinned
+          // grid above it never turns the drag into a scroll.
+          gestures: {
+            EagerGestureRecognizer:
+                GestureRecognizerFactoryWithHandlers<EagerGestureRecognizer>(
+                  () => EagerGestureRecognizer(),
+                  (EagerGestureRecognizer instance) {},
+                ),
+          },
+          child: face,
         ),
       ),
     );

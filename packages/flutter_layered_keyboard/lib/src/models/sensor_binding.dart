@@ -519,3 +519,31 @@ final class RadialMenuBinding extends SensorBinding {
   @override
   String toString() => 'RadialMenuBinding($items)';
 }
+
+/// A binding of a host's own making, for a sensor of its own.
+///
+/// It may bind any sensor: a built-in engine treats it as no binding,
+/// and a `CustomSensor`'s engine reads it from its context's
+/// `currentBinding` and decides what [id] and [data] mean, so it changes
+/// with the layers like any other binding.
+final class CustomSensorBinding extends SensorBinding {
+  /// Creates a binding named [id], carrying [data] for the engine.
+  const CustomSensorBinding({required this.id, this.data});
+
+  /// The name of the binding, for the engine to match on.
+  final String id;
+
+  /// Whatever the engine needs, which the package never reads.
+  final Object? data;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is CustomSensorBinding && other.id == id && other.data == data;
+
+  @override
+  int get hashCode => Object.hash(CustomSensorBinding, id, data);
+
+  @override
+  String toString() => 'CustomSensorBinding($id, data: $data)';
+}

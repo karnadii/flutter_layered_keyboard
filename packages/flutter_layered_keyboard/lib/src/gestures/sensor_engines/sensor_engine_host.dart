@@ -238,6 +238,7 @@ class SensorEngineHost {
       TriggerSensor() => TriggerEngine(context: context),
       WheelSensor() => WheelEngine(context: context),
       RotaryEncoderSensor() => RotaryEncoderEngine(context: context),
+      CustomSensor(:final createEngine) => createEngine(context),
       ValueSensor() => ValueEngine(context: context),
     };
   }
