@@ -151,7 +151,7 @@ class _MathExampleViewState extends State<MathExampleView> {
       setState(() => _lastAction = 'dismiss');
       return;
     }
-    if (action is CustomAction) {
+    if (action is NamedCustomAction) {
       final name = action.data?['name'] as String?;
       if (action.id == MathActionIds.fn && name != null) {
         _insertSnippet('$name()', 1);

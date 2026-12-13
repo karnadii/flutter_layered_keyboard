@@ -371,7 +371,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           widget.binding.icon;
     }
 
-    return widget.binding.icon;
+    final action = widget.binding.action;
+    return widget.binding.icon ?? (action is CustomAction ? action.icon : null);
   }
 
   static IconData? _iconForTextInputAction(TextInputAction action) =>

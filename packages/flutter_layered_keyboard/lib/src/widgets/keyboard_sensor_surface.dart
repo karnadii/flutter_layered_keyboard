@@ -423,7 +423,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
             KeyBinding(
               action: item.action,
               label: item.label,
-              icon: item.icon,
+              icon: item.effectiveIcon,
               semanticLabel: item.semanticLabel,
             ),
           ),

@@ -75,7 +75,10 @@ class KeyboardToolbarItem {
     this.isSelected = false,
     this.isProminent = false,
     this.fill = 0,
-  }) : assert(icon != null || label != null, 'An item needs an icon or label'),
+  }) : assert(
+         icon != null || label != null || action is CustomAction,
+         'An item needs an icon or label',
+       ),
        assert(
          (action == null) != (onPressed == null),
          'Provide exactly one of action or onPressed',
@@ -389,10 +392,17 @@ class KeyboardToolbarButton extends StatelessWidget {
       action: item.action ?? const KeyboardAction.noop(),
       semanticLabel: item.semanticLabel,
     );
+    final customAction = item.action;
     return KeyboardBarButton(
       semanticLabel: item.semanticLabel,
-      icon: item.icon,
-      label: item.label,
+      icon:
+          item.icon ??
+          (customAction is CustomAction ? customAction.icon : null),
+      label:
+          item.label ??
+          (customAction is CustomAction
+              ? (customAction.label ?? customAction.semanticLabel)
+              : null),
       isSelected: item.isSelected,
       isProminent: item.isProminent,
       fill: item.fill,

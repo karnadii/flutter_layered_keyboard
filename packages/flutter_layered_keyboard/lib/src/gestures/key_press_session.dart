@@ -1082,6 +1082,7 @@ class KeyPressSession {
     if (_bypassesRecognizers) return false;
     final action = binding.action;
     if (action is SpaceAction) return !_enableSpacebarTrackpad;
+    if (action is CustomAction && action.isRepeatable) return true;
     return action is BackspaceAction ||
         action is ArrowLeftAction ||
         action is ArrowRightAction ||

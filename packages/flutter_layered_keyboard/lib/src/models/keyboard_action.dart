@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show IconData;
 
 import '../devices/gamepad_button.dart';
 import '../devices/device_output.dart';
@@ -163,10 +164,12 @@ sealed class KeyboardAction {
 
   /// A user-defined custom action identified by [id].
   ///
-  /// The controller emits an event with this action intact; the consumer is
-  /// responsible for handling it. Use [data] to attach an arbitrary payload.
+  /// Builds a [NamedCustomAction]. The controller emits an event with this
+  /// action intact; the consumer is responsible for handling it. Use [data]
+  /// to attach an arbitrary payload. For an action of your own type, subclass
+  /// [CustomAction] instead.
   const factory KeyboardAction.custom(String id, {Map<String, Object?>? data}) =
-      CustomAction._;
+      NamedCustomAction._;
 
   /// Inserts a tab character.
   const factory KeyboardAction.tab() = TabAction._;
@@ -315,7 +318,8 @@ sealed class KeyboardAction {
     PageUpAction() => 'PgUp',
     PageDownAction() => 'PgDn',
     NoopAction() => '',
-    CustomAction(:final id) => id,
+    CustomAction(:final label, :final semanticLabel) =>
+      label ?? semanticLabel ?? '',
     TabAction() => '⇥',
     SelectAllAction() => 'Sel All',
     UndoAction() => '↶',
@@ -381,7 +385,8 @@ sealed class KeyboardAction {
     PageUpAction() => 'Page up',
     PageDownAction() => 'Page down',
     NoopAction() => 'No action',
-    CustomAction(:final id) => id,
+    CustomAction(:final semanticLabel, :final label) =>
+      semanticLabel ?? label ?? '',
     TabAction() => 'Tab',
     SelectAllAction() => 'Select all',
     UndoAction() => 'Undo',
@@ -760,14 +765,65 @@ final class DelayAction extends KeyboardAction {
   int get hashCode => duration.hashCode;
 }
 
-/// A user-defined custom action identified by [id].
+/// A user-defined action of a host's own type.
 ///
-/// The controller emits a keyboard event with this action intact; consumers
-/// should inspect [id] and handle it accordingly. The optional [data] map can
-/// carry arbitrary key-value pairs for the handler.
+/// Subclass it to give an action its own type, presentation and behavior:
+///
+/// ```dart
+/// final class ToggleTorchAction extends CustomAction {
+///   const ToggleTorchAction();
+///   @override
+///   String get semanticLabel => 'Torch';
+/// }
+/// ```
+///
+/// A subclass works everywhere an action does: in a `KeyBinding`, a
+/// `KeyAlternate`, a [HoldTapAction], a macro, a toolbar item, a radial menu
+/// item and every sensor binding. The controller reports it intact through
+/// `LayeredKeyboardEvent` and the activation listeners. A subclass with
+/// fields overrides `==` and `hashCode` for them, as the other actions do.
+///
+/// For a quick action named by a string, use `KeyboardAction.custom`, which
+/// builds a [NamedCustomAction].
 @immutable
-final class CustomAction extends KeyboardAction {
-  const CustomAction._(this.id, {this.data});
+abstract base class CustomAction extends KeyboardAction {
+  /// Creates a custom action.
+  const CustomAction();
+
+  /// What screen readers say for a key with this action, or null to fall
+  /// back to [label] and then to nothing.
+  String? get semanticLabel => null;
+
+  /// The text a key with this action shows when the binding has no label of
+  /// its own, or null for none.
+  String? get label => null;
+
+  /// An icon a key with this action shows when the binding has no icon of
+  /// its own, or null for none.
+  IconData? get icon => null;
+
+  /// Whether holding a key with this action repeats it, like Backspace and
+  /// the arrow keys do.
+  bool get isRepeatable => false;
+
+  /// Whether this action also goes to the controller's device output: the
+  /// output's `handleCustomAction` hears its press and its release, when
+  /// the output includes devices.
+  bool get isDeviceAction => false;
+}
+
+/// A [CustomAction] named by an [id], built by `KeyboardAction.custom`.
+///
+/// Match it to recognise an action by name:
+///
+/// ```dart
+/// if (event.effectiveAction case NamedCustomAction(id: 'emoji')) {
+///   // Open the emoji panel.
+/// }
+/// ```
+@immutable
+final class NamedCustomAction extends CustomAction {
+  const NamedCustomAction._(this.id, {this.data});
 
   /// Says which action this is, such as `copy` or `paste`.
   final String id;
@@ -776,9 +832,15 @@ final class CustomAction extends KeyboardAction {
   final Map<String, Object?>? data;
 
   @override
+  String get semanticLabel => id;
+
+  @override
+  String get label => id;
+
+  @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CustomAction &&
+      other is NamedCustomAction &&
           other.id == id &&
           const DeepCollectionEquality().equals(other.data, data);
 

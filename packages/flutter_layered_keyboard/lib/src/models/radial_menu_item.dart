@@ -43,6 +43,10 @@ class RadialMenuItem {
   String get effectiveSemanticLabel =>
       semanticLabel ?? label ?? action.defaultSemanticLabel;
 
+  /// The icon drawn in the item: [icon], or the custom action's own icon.
+  IconData? get effectiveIcon =>
+      icon ?? (action is CustomAction ? (action as CustomAction).icon : null);
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

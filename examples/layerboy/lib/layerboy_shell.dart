@@ -257,7 +257,7 @@ class _LayerBoyShellState extends State<LayerBoyShell>
       }
       return;
     }
-    if (action is! CustomAction) return;
+    if (action is! NamedCustomAction) return;
     final id = action.id;
     switch (event.type) {
       case LayeredKeyboardEventType.keyDown:

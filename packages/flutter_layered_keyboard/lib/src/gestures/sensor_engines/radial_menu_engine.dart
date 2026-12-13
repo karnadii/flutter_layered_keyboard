@@ -86,7 +86,7 @@ final class RadialMenuEngine extends SensorEngine {
   KeyBinding _bindingFor(RadialMenuItem item) => KeyBinding(
     action: item.action,
     label: item.label,
-    icon: item.icon,
+    icon: item.effectiveIcon,
     semanticLabel: item.semanticLabel,
   );
 

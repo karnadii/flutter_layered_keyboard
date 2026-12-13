@@ -5,6 +5,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
+/// A host's own device-free custom action, as a host would write one.
+final class _ToggleTorchAction extends CustomAction {
+  const _ToggleTorchAction();
+
+  @override
+  String get semanticLabel => 'Torch';
+}
+
 void main() {
   group('KeyboardAction', () {
     test('dismiss factory produces a DismissKeyboardAction', () {
@@ -135,7 +143,12 @@ void main() {
         );
       });
 
-      test('CustomAction keeps its deep data equality', () {
+      test('NamedCustomAction keeps its deep data equality', () {
+        expect(
+          KeyboardAction.custom('copy'),
+          isA<NamedCustomAction>().having((a) => a.id, 'id', 'copy'),
+        );
+        expect(KeyboardAction.custom('copy'), isA<CustomAction>());
         final a = KeyboardAction.custom(
           'copy',
           data: {
@@ -162,6 +175,27 @@ void main() {
         expect(a.hashCode, equals(b.hashCode));
         expect(a, isNot(equals(c)));
         expect(KeyboardAction.custom('copy'), isNot(equals(a)));
+      });
+
+      test('a CustomAction subclass carries its own presentation', () {
+        const action = _ToggleTorchAction();
+        expect(action, isA<CustomAction>());
+        expect(action.semanticLabel, 'Torch');
+        expect(action.label, isNull);
+        expect(action.defaultLabel, 'Torch');
+        expect(action.defaultSemanticLabel, 'Torch');
+        expect(action.isRepeatable, isFalse);
+        expect(action.isDeviceAction, isFalse);
+        expect(action.icon, isNull);
+        expect(action, equals(const _ToggleTorchAction()));
+      });
+
+      test('a NamedCustomAction presents its id', () {
+        const action = KeyboardAction.custom('copy');
+        expect(action.defaultLabel, 'copy');
+        expect(action.defaultSemanticLabel, 'copy');
+        expect((action as NamedCustomAction).label, 'copy');
+        expect(action.semanticLabel, 'copy');
       });
 
       test('MacroAction compares by value', () {
