@@ -195,9 +195,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       bounds: bounds,
       slotId: widget.slotId,
       onSpacebarLongPress: () {
-        if (!widget.controller.hasRegisteredPanel(
-          KeyboardPanelIds.language,
-        )) {
+        if (!widget.controller.hasRegisteredPanel(KeyboardPanelIds.language)) {
           return false;
         }
         widget.controller.openPanel(KeyboardPanelIds.language);
