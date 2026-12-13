@@ -61,6 +61,26 @@ repository.
   bounds), semantics rectangles and focus order follow the turn.
   `KeyboardLayout.validate` checks a turned child's rotated bounds
   inside its canvas.
+- New: polygon keys and outline spacing. `KeyShape.polygon(vertices)`
+  (fractions of the cell, concave allowed, compared by value) and
+  `KeyShape.regularPolygon(sides:, rotation:)` space along their outline:
+  the keycap is the whole cell, every edge moves inward by half the key
+  spacing (the units spacing under `KeyboardSizing.units`), corners are
+  mitred and rounded by the key corner radius, so tessellated neighbours
+  keep exactly one spacing on slanted edges too. A touch in the spacing
+  goes to the nearest outline under the default hit policy.
+  `CustomKeyShape.outline((cell, inset) => ...)` (also
+  `KeyShape.customOutline`) opts a custom shape into the same spacing;
+  the plain `KeyShape.custom` keeps the rectangle inset. `KeyGeometry`
+  gains `outlineInset` and `outlineCornerRadius`, and its `outlinePath`
+  is the inset outline a polygon key paints and is touched through.
+  `KeyboardLayout.validate` rejects polygon vertices that do not form one
+  simple polygon inside the cell, and resolving a layout reports the slot
+  whose inset would collapse its polygon at the resolved spacing.
+  `Tessellations.triangles`, `.hexagons` (pointy-top or flat-top) and
+  `.rhombi` build canvases of edge-to-edge tiles. Polygon keys compose
+  with rotation, floating-sensor cutouts (placed on the shared polygon
+  edge), selection bounds (the outline's bounds) and marks.
 - New: keymap lookups and edit helpers for editors.
   `Keymap.keyIdsWhere` finds the keys of a layer whose binding
   passes a test, `Keymap.keyIdForPhysical` prefers a device key or

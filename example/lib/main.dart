@@ -19,6 +19,7 @@ import 'letters_keymap.dart';
 import 'math_example.dart';
 import 'pointing_stick_example.dart';
 import 'radial_menu_example.dart';
+import 'hexagon_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
 import 'caps_behavior_example.dart';
@@ -178,6 +179,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       label: 'Radial menu',
       icon: Icons.donut_large,
       builder: (_) => const RadialMenuExample(),
+    ),
+    _ShowcasePage(
+      label: 'Hexagons',
+      icon: Icons.hexagon_outlined,
+      builder: (_) => const HexagonExample(),
     ),
     _ShowcasePage(
       label: 'PC typing',

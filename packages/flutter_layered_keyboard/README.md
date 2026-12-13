@@ -1025,6 +1025,21 @@ const faceButtons = KeyboardLayout(
 `KeyShape.custom(builder)` draws any path inside the keycap. Without a shape a
 key is a plain rectangle.
 
+`KeyShape.polygon(vertices)` draws any simple polygon — concave included, so
+an L-shaped ISO Enter is a polygon — with each vertex a fraction of the cell
+from (0, 0) to (1, 1), and `KeyShape.regularPolygon(sides: ..., rotation: ...)`
+the regular polygon inscribed in the cell (a vertex at the top when the
+rotation is 0). Polygon shapes space along their outline instead of insetting
+a rectangle: the keycap is the whole cell, every edge moves inward by half the
+key spacing (the units spacing in true-unit sizing), the corners are mitred
+and rounded by the key corner radius, and two neighbours sharing an edge keep
+exactly one key spacing between them. A custom shape can follow its outline
+the same way with `CustomKeyShape.outline((cell, inset) => ...)` (also
+`KeyShape.customOutline`), where the builder receives the cell and the inset.
+`Tessellations.triangles`, `.hexagons` and `.rhombi` build canvases of
+edge-to-edge polygon tiles to start from; give each tile a binding by its id
+(`t:0:0` by default, or name them with `idOf`).
+
 A plain rectangle keeps its whole cell tappable. For a shaped key,
 `KeyboardBehavior.shapeHitPolicy` decides what a touch in the cell but outside
 the outline does: `KeyShapeHitPolicy.nearest` (the default) gives it to the
@@ -2527,6 +2542,8 @@ its own with a `labelBuilder`:
 
 ```dart
 KeySlot('a', shape: KeyShape.custom((keycap) => keycapPath(keycap)));
+// Or spaced along its own outline, like a polygon, with the cell and inset:
+KeySlot('b', shape: CustomKeyShape.outline((cell, inset) => outlinePath(cell, inset)));
 KeyBinding(
   action: KeyboardAction.custom('integral'),
   labelBuilder: (context, info) => const IntegralLabel(),
