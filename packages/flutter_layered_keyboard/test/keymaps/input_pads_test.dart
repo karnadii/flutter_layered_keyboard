@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -271,16 +272,16 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(rowBindings('default', 3)[0]);
+      KeyboardRuntime.of(controller).tapBinding(rowBindings('default', 3)[0]);
       expect(controller.currentLayerName, 'symbols');
 
-      controller.tapKey(rowBindings('symbols', 1)[1]);
+      KeyboardRuntime.of(controller).tapBinding(rowBindings('symbols', 1)[1]);
       expect(events.last.effectiveAction, const KeyboardAction.character(','));
 
-      controller.tapKey(rowBindings('symbols', 2)[1]);
+      KeyboardRuntime.of(controller).tapBinding(rowBindings('symbols', 2)[1]);
       expect(events.last.effectiveAction, const KeyboardAction.character(';'));
 
-      controller.tapKey(rowBindings('symbols', 3)[0]);
+      KeyboardRuntime.of(controller).tapBinding(rowBindings('symbols', 3)[0]);
       expect(controller.currentLayerName, 'default');
     });
 

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
@@ -537,7 +538,9 @@ void main() {
       ),
       {'fn': const SensorBinding.none()},
     );
-    String? label() => harness.controller.sensorEngines.engineFor(_id)!.label;
+    String? label() => KeyboardRuntime.of(
+      harness.controller,
+    ).sensorEngines.engineFor(_id)!.label;
     expect(label(), 'VOL');
     harness.controller.toggleLayer('fn');
     await tester.pumpAndSettle();

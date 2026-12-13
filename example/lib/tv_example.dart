@@ -92,7 +92,7 @@ class _TVExampleViewState extends State<TVExampleView> {
   void _simulateSelect() {
     final focusedKey = _keyboardController.focusedKey;
     if (focusedKey != null) {
-      _keyboardController.tapKey(focusedKey);
+      _keyboardController.tapBinding(focusedKey);
     }
   }
 

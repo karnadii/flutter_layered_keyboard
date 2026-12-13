@@ -3,6 +3,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
 
 import '../controller/apply_event.dart';
@@ -37,10 +38,10 @@ void main() {
         clock: () => now,
       );
       const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
-      c.tapKey(shift);
+      KeyboardRuntime.of(c).tapBinding(shift);
       expect(c.isShifted, isTrue);
       now = now.add(const Duration(milliseconds: 200));
-      c.tapKey(shift);
+      KeyboardRuntime.of(c).tapBinding(shift);
       expect(c.isCapsLocked, isTrue);
       c.dispose();
     });
@@ -53,9 +54,9 @@ void main() {
         shiftDoubleTapTimeout: const Duration(milliseconds: 100),
       );
       const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
-      c.tapKey(shift);
+      KeyboardRuntime.of(c).tapBinding(shift);
       now = now.add(const Duration(milliseconds: 200));
-      c.tapKey(shift);
+      KeyboardRuntime.of(c).tapBinding(shift);
       expect(c.isCapsLocked, isFalse);
       expect(c.isShifted, isFalse);
       c.dispose();
@@ -70,11 +71,11 @@ void main() {
           clock: () => now,
         );
         const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
-        c.pressKey(shift);
+        KeyboardRuntime.of(c).pressBinding(shift);
         now = now.add(const Duration(milliseconds: 120));
         async.elapse(const Duration(milliseconds: 120));
         expect(c.isCapsLocked, isTrue);
-        c.releaseKey(shift);
+        KeyboardRuntime.of(c).releaseBinding(shift);
         c.dispose();
       });
     });
@@ -166,7 +167,7 @@ void main() {
         action: KeyboardAction.layerTo('nope'),
         label: 'bad',
       );
-      c.tapKey(bad);
+      KeyboardRuntime.of(c).tapBinding(bad);
       expect(c.currentLayerName, 'default');
       c.dispose();
     });
@@ -235,7 +236,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('a'), findsWidgets);
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       await tester.pump();

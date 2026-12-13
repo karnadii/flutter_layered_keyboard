@@ -1,6 +1,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
@@ -59,12 +60,12 @@ void main() {
         );
         final key = firstKey(controller);
 
-        controller.pressKey(key);
+        KeyboardRuntime.of(controller).pressBinding(key);
         expect(keyEdges(), isEmpty);
 
-        controller.tapKey(key);
+        KeyboardRuntime.of(controller).tapBinding(key);
         async.elapse(const Duration(milliseconds: 10));
-        controller.releaseKey(key);
+        KeyboardRuntime.of(controller).releaseBinding(key);
 
         expect(keyEdges(), ['down 4', 'up 4']);
       });
@@ -77,7 +78,7 @@ void main() {
         );
         final key = firstKey(controller);
 
-        controller.tapKey(key);
+        KeyboardRuntime.of(controller).tapBinding(key);
         async.elapse(const Duration(milliseconds: 10));
 
         expect(keyEdges(), ['down e1', 'down 4', 'up 4', 'up e1']);
@@ -91,7 +92,7 @@ void main() {
         );
         final key = firstKey(controller);
 
-        controller.tapKey(key);
+        KeyboardRuntime.of(controller).tapBinding(key);
         async.elapse(const Duration(milliseconds: 10));
 
         expect(keyEdges(), ['down e1', 'down 1e', 'up 1e', 'up e1']);
@@ -105,7 +106,7 @@ void main() {
         );
         final key = firstKey(controller);
 
-        controller.tapKey(key);
+        KeyboardRuntime.of(controller).tapBinding(key);
         expect(keyEdges(), ['down b']);
         async.elapse(const Duration(milliseconds: 10));
         expect(keyEdges(), ['down b', 'up b', 'down c']);
@@ -142,7 +143,7 @@ void main() {
         const KeyBinding(action: KeyboardAction.character('é')),
       );
 
-      controller.tapKey(firstKey(controller));
+      KeyboardRuntime.of(controller).tapBinding(firstKey(controller));
 
       expect(output.keyEvents, isEmpty);
       expect(logs.single, contains('cannot type "é"'));
@@ -158,7 +159,7 @@ void main() {
         const KeyBinding(action: KeyboardAction.macro('abé')),
       );
 
-      controller.tapKey(firstKey(controller));
+      KeyboardRuntime.of(controller).tapBinding(firstKey(controller));
 
       expect(output.keyEvents, isEmpty);
       expect(logs.single, contains('cannot type "abé"'));
@@ -172,7 +173,7 @@ void main() {
         const KeyBinding(action: KeyboardAction.character('a')),
       );
 
-      controller.tapKey(firstKey(controller));
+      KeyboardRuntime.of(controller).tapBinding(firstKey(controller));
 
       expect(output.keyEvents, isEmpty);
     });
@@ -187,10 +188,12 @@ void main() {
         );
         final key = firstKey(controller);
 
-        controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+        KeyboardRuntime.of(
+          controller,
+        ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
         expect(controller.isShifted, isTrue);
 
-        controller.tapKey(key);
+        KeyboardRuntime.of(controller).tapBinding(key);
         async.elapse(const Duration(milliseconds: 10));
 
         expect(keyEdges(), ['down e1', 'down 4', 'up 4', 'up e1']);
@@ -203,7 +206,7 @@ void main() {
         const KeyBinding(action: KeyboardAction.shift()),
       );
 
-      controller.tapKey(firstKey(controller));
+      KeyboardRuntime.of(controller).tapBinding(firstKey(controller));
 
       expect(controller.isShifted, isTrue);
       expect(controller.isCapsLocked, isFalse);
@@ -218,7 +221,7 @@ void main() {
         final key = firstKey(controller);
 
         controller.setCapsLock(true);
-        controller.tapKey(key);
+        KeyboardRuntime.of(controller).tapBinding(key);
         async.elapse(const Duration(milliseconds: 10));
 
         // The host flips the letter itself, so a Shift would flip it back.
@@ -236,7 +239,7 @@ void main() {
         );
         final key = firstKey(controller);
 
-        controller.tapKey(key);
+        KeyboardRuntime.of(controller).tapBinding(key);
         async.elapse(const Duration(milliseconds: 10));
 
         expect(keyEdges(), ['down 4', 'up 4']);
@@ -253,7 +256,7 @@ void main() {
         );
         final key = firstKey(controller);
 
-        controller.tapKeyForOutput(key);
+        KeyboardRuntime.of(controller).tapBindingForOutput(key);
         async.elapse(const Duration(milliseconds: 10));
 
         expect(keyEdges(), ['down 4', 'up 4']);

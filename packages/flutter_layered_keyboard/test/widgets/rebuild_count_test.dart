@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   testWidgets(
@@ -64,7 +65,7 @@ void main() {
           .toList();
 
       var before = decorations();
-      controller.pressKey(qKey);
+      KeyboardRuntime.of(controller).pressBinding(qKey);
       await tester.pump();
       var after = decorations();
       expect(
@@ -75,7 +76,7 @@ void main() {
       expect(scope.pressedKeys!.value, contains(qKey));
 
       before = after;
-      controller.releaseKey(qKey);
+      KeyboardRuntime.of(controller).releaseBinding(qKey);
       await tester.pump();
       after = decorations();
       expect(
@@ -86,7 +87,7 @@ void main() {
       expect(scope.pressedKeys!.value, isEmpty);
 
       before = after;
-      controller.tapKey(aKey);
+      KeyboardRuntime.of(controller).tapBinding(aKey);
       await tester.pump();
       after = decorations();
       expect(after, equals(before));

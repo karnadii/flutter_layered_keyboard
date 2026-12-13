@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   group('ZMK layer stack & transparent fall-through', () {
@@ -89,11 +90,11 @@ void main() {
       final c = LayeredKeyboardController(keymap: keymap);
       addTearDown(c.dispose);
 
-      c.tapKey(KeyBinding.layerToggle('lower'));
+      KeyboardRuntime.of(c).tapBinding(KeyBinding.layerToggle('lower'));
       expect(c.activeLayerNames, ['base', 'lower']);
       expect(c.toggledLayerNames, {'lower'});
 
-      c.tapKey(KeyBinding.layerToggle('lower'));
+      KeyboardRuntime.of(c).tapBinding(KeyBinding.layerToggle('lower'));
       expect(c.activeLayerNames, ['base']);
       expect(c.toggledLayerNames, isEmpty);
     });
@@ -103,24 +104,24 @@ void main() {
       addTearDown(c.dispose);
 
       final stickyKey = KeyBinding.layerSticky('raise');
-      c.tapKey(stickyKey);
+      KeyboardRuntime.of(c).tapBinding(stickyKey);
       expect(c.stickyLayerName, 'raise');
       expect(c.activeLayerNames, ['base', 'raise']);
 
       // Modifiers keep the sticky layer armed for modified keystrokes.
-      c.tapKey(const KeyBinding.shift());
+      KeyboardRuntime.of(c).tapBinding(const KeyBinding.shift());
       expect(c.stickyLayerName, 'raise');
       expect(c.isShifted, isTrue);
 
       // Re-tapping sticky layer cancels it.
-      c.tapKey(stickyKey);
+      KeyboardRuntime.of(c).tapBinding(stickyKey);
       expect(c.stickyLayerName, isNull);
       expect(c.activeLayerNames, ['base']);
 
       // Re-arm and consume with a character tap.
-      c.tapKey(stickyKey);
+      KeyboardRuntime.of(c).tapBinding(stickyKey);
       expect(c.currentLayerName, 'raise');
-      c.tapKey(KeyBinding.char('!'));
+      KeyboardRuntime.of(c).tapBinding(KeyBinding.char('!'));
       expect(c.stickyLayerName, isNull);
       expect(c.activeLayerNames, ['base']);
     });
@@ -134,7 +135,7 @@ void main() {
       expect(c.activeLayerNames, ['base', 'lower']);
 
       // Holding raise while lower is toggled triggers adjust tri-layer.
-      c.pressKey(moRaise);
+      KeyboardRuntime.of(c).pressBinding(moRaise);
       expect(c.activeLayerNames, ['base', 'lower', 'raise', 'adjust']);
       expect(c.currentLayerName, 'adjust');
 
@@ -155,7 +156,7 @@ void main() {
       );
 
       // Releasing momentary raise removes adjust cleanly, keeping lower active.
-      c.releaseKey(moRaise);
+      KeyboardRuntime.of(c).releaseBinding(moRaise);
       expect(c.activeLayerNames, ['base', 'lower']);
     });
 
@@ -172,7 +173,7 @@ void main() {
       expect(c.toggledLayerNames, isEmpty);
       expect(c.stickyLayerName, isNull);
 
-      c.tapKey(KeyBinding.layerTo('lower'));
+      KeyboardRuntime.of(c).tapBinding(KeyBinding.layerTo('lower'));
       expect(c.baseLayerName, 'lower');
       expect(c.activeLayerNames, ['lower']);
     });

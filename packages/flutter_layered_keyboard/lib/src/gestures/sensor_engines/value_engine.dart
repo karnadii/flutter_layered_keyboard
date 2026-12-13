@@ -17,6 +17,7 @@ final class ValueEngine extends SensorEngine {
   ValueEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required ValueSensor super.sensor,
   });
 
@@ -34,7 +35,7 @@ final class ValueEngine extends SensorEngine {
   ValueSensor get _sensor => sensor as ValueSensor;
 
   double get _value =>
-      controller.storedSensorValue(sensorId, binding) ?? _sensor.initialValue;
+      runtime.storedSensorValue(sensorId, binding) ?? _sensor.initialValue;
 
   @override
   void onSequenceStart(RegionContact contact) {
@@ -89,7 +90,7 @@ final class ValueEngine extends SensorEngine {
     final to = steps == null ? _rawValue : (_rawValue * steps).round() / steps;
     if (to == from) return;
     _hasChanged = true;
-    controller.storeSensorValue(sensorId, binding, to);
+    runtime.storeSensorValue(sensorId, binding, to);
     _applyAxis();
     if (steps == null) {
       _updateEnd(to);
@@ -135,7 +136,7 @@ final class ValueEngine extends SensorEngine {
     }
   }
 
-  void _report({required bool isChanging}) => controller.emitSensorEvent(
+  void _report({required bool isChanging}) => runtime.emitSensorEvent(
     SensorValueEvent(
       sensorId,
       value: _value,

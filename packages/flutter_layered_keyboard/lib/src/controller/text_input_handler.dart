@@ -15,6 +15,7 @@ import '../input/text_target_editing.dart';
 import '../input/text_target_edits.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
+import 'keyboard_runtime.dart';
 import 'layered_keyboard_controller.dart';
 
 /// Types keyboard events into a [TextEditingController], a [TextEditingValue]
@@ -468,7 +469,9 @@ class TextInputHandler {
     // A panel that redirected the keys (an emoji search box, a clipboard
     // draft) takes them instead of the field, as `LayeredKeyboardInput`
     // already does for its panels. Enter reports done to that target.
-    final redirect = keyboardController.redirectedTextTarget;
+    final redirect = KeyboardRuntime.of(
+      keyboardController,
+    ).redirectedTextTarget;
     if (redirect != null) {
       if (typesSomething(event) && event.effectiveAction is EnterAction) {
         redirect.finishComposing();
@@ -479,8 +482,10 @@ class TextInputHandler {
         redirect,
         event,
         isPrivate: keyboardController.isPrivate,
-        isStillAttached: () =>
-            identical(keyboardController.redirectedTextTarget, redirect),
+        isStillAttached: () => identical(
+          KeyboardRuntime.of(keyboardController).redirectedTextTarget,
+          redirect,
+        ),
       );
       return;
     }

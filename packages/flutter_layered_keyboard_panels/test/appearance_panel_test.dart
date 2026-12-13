@@ -182,7 +182,7 @@ void main() {
     WidgetTester tester,
     LayeredKeyboardController keyboard,
   ) async {
-    keyboard.openPanel(KeyboardPanelIds.appearance);
+    keyboard.panels.open(KeyboardPanelIds.appearance);
     await tester.pumpAndSettle();
     expect(find.byType(AppearancePanel), findsOneWidget);
   }
@@ -263,7 +263,7 @@ void main() {
   testWidgets("the menu's Appearance item opens the panel", (tester) async {
     final env = await pumpHost(tester);
 
-    env.keyboard.openPanel(KeyboardPanelIds.menu);
+    env.keyboard.panels.open(KeyboardPanelIds.menu);
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsOneWidget);
 
@@ -278,7 +278,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppearancePanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [KeyboardPanelIds.appearance]);
+    expect(env.keyboard.panels.stack, [KeyboardPanelIds.appearance]);
   });
 
   testWidgets('the Fonts tab applies the tapped font', (tester) async {
@@ -329,9 +329,9 @@ void main() {
     expect(cardSelected(tester, 'Noto Color Emoji'), isTrue);
 
     // The emoji panel now draws its glyphs with that family.
-    env.keyboard.closePanel();
+    env.keyboard.panels.close();
     await tester.pumpAndSettle();
-    env.keyboard.openPanel(KeyboardPanelIds.emoji);
+    env.keyboard.panels.open(KeyboardPanelIds.emoji);
     await tester.pumpAndSettle();
     expect(
       tester

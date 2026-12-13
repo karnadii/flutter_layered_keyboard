@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../controller/keyboard_runtime.dart';
 import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
@@ -45,12 +46,16 @@ class DirectionOutput {
   /// the keyboard's key repeat timing.
   DirectionOutput({
     required this.controller,
+    required this.runtime,
     required this.defaultRepeat,
     this.pulseInterval,
   });
 
-  /// The controller the keys go through.
+  /// The controller the keys go through, for its public state.
   final LayeredKeyboardController controller;
+
+  /// The runtime the keys go through.
+  final KeyboardRuntime runtime;
 
   /// How directions repeat when the binding does not say.
   final DirectionRepeat defaultRepeat;
@@ -154,32 +159,32 @@ class DirectionOutput {
   bool get _typesText => controller.output != KeyboardOutput.emulatedDevices;
 
   _DirectionKey _press(KeyBinding key, DirectionRepeat repeat) {
-    final isDevice = controller.isDeviceKey(key);
+    final isDevice = runtime.isDeviceKey(key);
     final isLayerKey = key.action is LayerMomentaryAction;
     // Text waits for the lift, so it is tapped like a text key.
-    final isText = controller.typesOnHost(key.action);
+    final isText = runtime.typesOnHost(key.action);
     if (repeat == DirectionRepeat.hold &&
         ((isDevice && !isText) || isLayerKey)) {
-      controller.pressKey(key);
+      runtime.pressBinding(key);
       final types =
           !isLayerKey &&
           _typesText &&
-          !controller.isExplicitDeviceAction(key.action);
+          !runtime.isExplicitDeviceAction(key.action);
       // The device holds the key and the host repeats it; the text side still
       // needs its own tap and repeat.
-      if (types) controller.tapKey(key);
+      if (types) runtime.tapBinding(key);
       return _DirectionKey(key, isHeld: true, repeats: types);
     }
-    controller.tapKeyForOutput(key);
+    runtime.tapBindingForOutput(key);
     return _DirectionKey(key, isHeld: false, repeats: true);
   }
 
   void _release(_DirectionKey? pressed) {
     if (pressed == null || !pressed.isHeld) return;
-    if (controller.isDeviceKey(pressed.key)) {
-      controller.completeDevicePress(pressed.key);
+    if (runtime.isDeviceKey(pressed.key)) {
+      runtime.completeDevicePress(pressed.key);
     }
-    controller.releaseKey(pressed.key);
+    runtime.releaseBinding(pressed.key);
   }
 
   /// Stops repeating while the surface is away, keeping what is held.
@@ -263,9 +268,9 @@ class DirectionOutput {
 
   void _repeatAll(int tickCount, KeyboardFeedback feedback) {
     for (final pressed in _repeating.toList()) {
-      controller.repeatKey(pressed.key);
-      if (!pressed.isHeld && controller.isDeviceKey(pressed.key)) {
-        controller.tapDeviceAction(pressed.key.action);
+      runtime.repeatBinding(pressed.key);
+      if (!pressed.isHeld && runtime.isDeviceKey(pressed.key)) {
+        runtime.tapDeviceAction(pressed.key.action);
       }
       if (tickCount % 3 == 0) {
         feedback.perform(

@@ -78,7 +78,7 @@ void main() {
     WidgetTester tester,
     LayeredKeyboardController keyboard,
   ) async {
-    keyboard.openPanel(KeyboardPanelIds.textEditing);
+    keyboard.panels.open(KeyboardPanelIds.textEditing);
     await tester.pumpAndSettle();
     expect(find.byType(TextEditingPanel), findsOneWidget);
   }
@@ -190,7 +190,7 @@ void main() {
     await tapKeyLabel(tester, 'Back');
     expect(find.byType(TextEditingPanel), findsNothing);
     expect(find.byType(LayeredKeyboard), findsOneWidget);
-    expect(env.keyboard.topPanelId, isNull);
+    expect(env.keyboard.panels.topPanelId, isNull);
   });
 
   testWidgets('delete word removes the word before the cursor', (tester) async {
@@ -227,7 +227,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    keyboard.openPanel(KeyboardPanelIds.textEditing);
+    keyboard.panels.open(KeyboardPanelIds.textEditing);
     await tester.pumpAndSettle();
     expect(find.byType(TextEditingPanel), findsNothing);
 
@@ -244,7 +244,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    keyboard.openPanel(KeyboardPanelIds.textEditing);
+    keyboard.panels.open(KeyboardPanelIds.textEditing);
     await tester.pumpAndSettle();
     expect(find.byType(TextEditingPanel), findsOneWidget);
 

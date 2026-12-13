@@ -1,6 +1,7 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 bool _isCharacterTap(LayeredKeyboardEvent event) =>
     event.type == LayeredKeyboardEventType.keyTap &&
@@ -31,10 +32,10 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       final event = events.last;
       expect(event.type, LayeredKeyboardEventType.keyTap);
@@ -62,8 +63,8 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(macroKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(macroKey);
 
       final event = events.last;
       expect(event.isShifted, isTrue);
@@ -80,7 +81,7 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
 
       final event = events.last;
       expect(event.isCapsLocked, isTrue);
@@ -94,13 +95,13 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
       expect(controller.isUpperCase, isTrue);
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
       expect(controller.isCapsLocked, isFalse);
       expect(controller.isShifted, isFalse);
       expect(controller.isUpperCase, isFalse);
@@ -115,9 +116,9 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       now = now.add(const Duration(milliseconds: 50));
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
 
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
@@ -135,7 +136,7 @@ void main() {
         );
         addTearDown(controller.dispose);
 
-        controller.pressKey(shiftKey);
+        KeyboardRuntime.of(controller).pressBinding(shiftKey);
         now = now.add(const Duration(milliseconds: 150));
         async.elapse(const Duration(milliseconds: 150));
 
@@ -144,7 +145,7 @@ void main() {
         expect(controller.isUpperCase, isTrue);
         expect(controller.activeModifiers, contains(ModifierType.shift));
 
-        controller.releaseKey(shiftKey);
+        KeyboardRuntime.of(controller).releaseBinding(shiftKey);
       });
     });
   });
@@ -189,23 +190,23 @@ void main() {
       addTearDown(controller.dispose);
 
       // Default: non-sticky, ctrl is released after a character.
-      controller.tapKey(ctrlKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isTrue);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
 
       // Flip to sticky at runtime: ctrl now survives the character.
       controller.latchModifiers = true;
-      controller.tapKey(ctrlKey);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isTrue);
 
       // Flip back off: the next character clears ctrl again.
       controller.latchModifiers = false;
-      controller.tapKey(ctrlKey); // toggle ctrl off
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey); // toggle ctrl off
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
-      controller.tapKey(ctrlKey); // toggle ctrl back on
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey); // toggle ctrl back on
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
     });
   });
@@ -230,7 +231,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       expect(notifications, 0);
     });
@@ -241,7 +242,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.longPressKey(charKey);
+      KeyboardRuntime.of(controller).longPressBinding(charKey);
 
       expect(notifications, 0);
     });
@@ -252,7 +253,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
 
       expect(notifications, 1);
     });
@@ -263,7 +264,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
 
       expect(notifications, 1);
     });
@@ -274,7 +275,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(ctrlKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey);
 
       expect(notifications, 1);
     });
@@ -285,7 +286,7 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(layerKey);
+      KeyboardRuntime.of(controller).tapBinding(layerKey);
 
       expect(controller.currentLayerName, 'symbols');
       expect(notifications, 1);
@@ -297,11 +298,11 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(notifications, 1);
       notifications = 0;
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       expect(controller.isShifted, isFalse);
       expect(notifications, 1);
@@ -317,8 +318,8 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       final event = events.last;
       expect(event.type, LayeredKeyboardEventType.keyTap);
@@ -398,11 +399,11 @@ void main() {
       addTearDown(controller.dispose);
       final baseLayerName = controller.currentLayer;
 
-      controller.pressKey(unknownMomentaryKey);
+      KeyboardRuntime.of(controller).pressBinding(unknownMomentaryKey);
 
       expect(controller.currentLayerName, 'default');
       expect(controller.currentLayer, same(baseLayerName));
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(events.last.type, LayeredKeyboardEventType.keyDown);
       expect(
         events.last.layerName,
@@ -410,31 +411,35 @@ void main() {
         reason: 'the keyDown event still describes the current layer',
       );
 
-      controller.releaseKey(unknownMomentaryKey);
+      KeyboardRuntime.of(controller).releaseBinding(unknownMomentaryKey);
 
       expect(events.last.type, LayeredKeyboardEventType.keyUp);
       expect(controller.currentLayerName, 'default');
       expect(controller.currentLayer, same(baseLayerName));
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
     });
 
     test('a later valid momentary key still stacks and releases', () {
       final controller = LayeredKeyboardController(keymap: twoLayerKeymap);
       addTearDown(controller.dispose);
 
-      controller.pressKey(unknownMomentaryKey);
-      controller.pressKey(validMomentaryKey);
+      KeyboardRuntime.of(controller).pressBinding(unknownMomentaryKey);
+      KeyboardRuntime.of(controller).pressBinding(validMomentaryKey);
 
       expect(controller.currentLayerName, 'symbols');
-      expect(controller.heldMomentaryKeys, [validMomentaryKey]);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, [
+        validMomentaryKey,
+      ]);
 
-      controller.releaseKey(unknownMomentaryKey);
+      KeyboardRuntime.of(controller).releaseBinding(unknownMomentaryKey);
       expect(controller.currentLayerName, 'symbols');
-      expect(controller.heldMomentaryKeys, [validMomentaryKey]);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, [
+        validMomentaryKey,
+      ]);
 
-      controller.releaseKey(validMomentaryKey);
+      KeyboardRuntime.of(controller).releaseBinding(validMomentaryKey);
       expect(controller.currentLayerName, 'default');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
     });
   });
 
@@ -448,13 +453,13 @@ void main() {
           events.add(event);
           if (event.type == LayeredKeyboardEventType.keyTap &&
               event.key.action is CharacterAction) {
-            controller.tapKey(shiftKey);
+            KeyboardRuntime.of(controller).tapBinding(shiftKey);
           }
         },
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
 
       final charEvents = events.where(_isCharacterTap).toList();
       expect(charEvents.single.character, 'a');
@@ -471,7 +476,7 @@ void main() {
       );
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
     });
 
@@ -484,13 +489,13 @@ void main() {
           onKeyEvent: (event) {
             if (event.type == LayeredKeyboardEventType.keyTap &&
                 event.key.action is CharacterAction) {
-              controller.tapKey(ctrlKey);
+              KeyboardRuntime.of(controller).tapBinding(ctrlKey);
             }
           },
         );
         addTearDown(controller.dispose);
 
-        controller.tapKey(charKey);
+        KeyboardRuntime.of(controller).tapBinding(charKey);
 
         expect(
           controller.isModifierActive(ModifierType.ctrl),
@@ -519,24 +524,24 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isTrue);
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
       expect(controller.isShifted, isTrue);
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isFalse);
       expect(controller.activeModifiers, isNot(contains(ModifierType.shift)));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
     });
 
@@ -548,13 +553,13 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftModifierKey);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
       expect(controller.isShifted, isFalse);
       expect(controller.activeModifiers, isNot(contains(ModifierType.shift)));
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
     });
 
@@ -567,12 +572,12 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'A');
       expect(controller.isShifted, isFalse);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
     });
 
@@ -580,10 +585,10 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(tabKey);
+      KeyboardRuntime.of(controller).tapBinding(tabKey);
 
       expect(controller.isShifted, isFalse);
       expect(controller.activeModifiers, isNot(contains(ModifierType.shift)));
@@ -597,11 +602,11 @@ void main() {
       addTearDown(controller.dispose);
 
       // An explicit shift modifier is persistent under latchModifiers.
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isTrue);
 
       // Tab does not consume sticky shift: sticky means "until toggled off".
-      controller.tapKey(tabKey);
+      KeyboardRuntime.of(controller).tapBinding(tabKey);
       expect(
         controller.isShifted,
         isTrue,
@@ -610,10 +615,10 @@ void main() {
       expect(controller.activeModifiers, contains(ModifierType.shift));
 
       // It survives further keystrokes and is released by its own toggle.
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isFalse);
       expect(controller.activeModifiers, isNot(contains(ModifierType.shift)));
     });
@@ -622,8 +627,8 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(spaceKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(spaceKey);
 
       expect(
         controller.isShifted,
@@ -637,8 +642,8 @@ void main() {
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftKey);
-      controller.tapKey(enterKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(enterKey);
 
       expect(
         controller.isShifted,
@@ -662,24 +667,24 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      controller.tapKey(shiftModifierKey);
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
-      controller.tapKey(capsKey);
+      KeyboardRuntime.of(controller).tapBinding(capsKey);
       expect(controller.isCapsLocked, isFalse);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
 
-      controller.tapKey(shiftModifierKey);
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isFalse);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
 
-      controller.tapKey(shiftModifierKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       controller.keymap = replacementKeymap;
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(events.where(_isCharacterTap).last.character, 'a');
     });
   });
@@ -692,14 +697,14 @@ void main() {
         onKeyEvent: calls.add,
       );
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(calls, hasLength(1));
 
       controller.dispose();
 
-      controller.tapKey(charKey);
-      controller.pressKey(charKey);
-      controller.releaseKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
+      KeyboardRuntime.of(controller).pressBinding(charKey);
+      KeyboardRuntime.of(controller).releaseBinding(charKey);
       expect(
         calls,
         hasLength(1),
@@ -713,9 +718,9 @@ void main() {
 
       controller.dispose();
       controller.addKeyEventListener(calls.add);
-      controller.tapKey(charKey);
-      controller.pressKey(charKey);
-      controller.releaseKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
+      KeyboardRuntime.of(controller).pressBinding(charKey);
+      KeyboardRuntime.of(controller).releaseBinding(charKey);
 
       expect(calls, isEmpty);
     });
@@ -729,7 +734,7 @@ void main() {
 
       controller.dispose();
       expect(controller.dispose, returnsNormally);
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(calls, isEmpty);
     });
   });

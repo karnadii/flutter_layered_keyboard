@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   group('momentary layer stacking (controller)', () {
@@ -27,23 +28,23 @@ void main() {
         expect(identical(keyA, keyB), isFalse);
         expect(keyA, equals(keyB));
 
-        controller.pressKey(keyA);
+        KeyboardRuntime.of(controller).pressBinding(keyA);
         expect(controller.currentLayerName, 'symbols');
-        expect(controller.heldMomentaryKeys.length, 1);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys.length, 1);
 
-        controller.pressKey(keyB);
+        KeyboardRuntime.of(controller).pressBinding(keyB);
         expect(controller.currentLayerName, 'symbols');
-        expect(controller.heldMomentaryKeys.length, 2);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys.length, 2);
 
         // Releasing one must keep the layer active.
-        controller.releaseKey(keyA);
+        KeyboardRuntime.of(controller).releaseBinding(keyA);
         expect(controller.currentLayerName, 'symbols');
-        expect(controller.heldMomentaryKeys.length, 1);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys.length, 1);
 
         // Both releases return to default.
-        controller.releaseKey(keyB);
+        KeyboardRuntime.of(controller).releaseBinding(keyB);
         expect(controller.currentLayerName, 'default');
-        expect(controller.heldMomentaryKeys, isEmpty);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       },
     );
 
@@ -62,17 +63,17 @@ void main() {
         label: '=\\<',
       );
 
-      controller.pressKey(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey);
       expect(controller.currentLayerName, 'symbols');
 
-      controller.pressKey(altKey);
+      KeyboardRuntime.of(controller).pressBinding(altKey);
       expect(controller.currentLayerName, 'symbolsAlt');
 
       // Release the bottom (out of order) — top stays.
-      controller.releaseKey(symKey);
+      KeyboardRuntime.of(controller).releaseBinding(symKey);
       expect(controller.currentLayerName, 'symbolsAlt');
 
-      controller.releaseKey(altKey);
+      KeyboardRuntime.of(controller).releaseBinding(altKey);
       expect(controller.currentLayerName, 'default');
     });
   });
@@ -95,21 +96,21 @@ void main() {
           label: 'a',
         );
 
-        controller.pressKey(shiftKey);
+        KeyboardRuntime.of(controller).pressBinding(shiftKey);
         await Future<void>.delayed(const Duration(milliseconds: 120));
         expect(controller.isCapsLocked, isTrue);
 
         // A long-press release is keyUp only; it consumes the flag so the
         // next distinct tap toggles caps off rather than being swallowed.
-        controller.releaseKey(shiftKey);
+        KeyboardRuntime.of(controller).releaseBinding(shiftKey);
         expect(controller.isCapsLocked, isTrue);
 
         // Typing a character must not clear caps lock.
-        controller.tapKey(charKey);
+        KeyboardRuntime.of(controller).tapBinding(charKey);
         expect(controller.isCapsLocked, isTrue);
 
         // Next distinct shift tap clears caps.
-        controller.tapKey(shiftKey);
+        KeyboardRuntime.of(controller).tapBinding(shiftKey);
         expect(controller.isCapsLocked, isFalse);
         expect(controller.isShifted, isFalse);
       },
@@ -123,15 +124,15 @@ void main() {
 
       const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isTrue);
 
       // Immediate second tap is within shiftDoubleTapTimeout (300ms).
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isCapsLocked, isFalse);
       expect(controller.isShifted, isFalse);
     });
@@ -151,14 +152,16 @@ void main() {
           label: 'b',
         );
 
-        controller.pressKey(shiftKey);
+        KeyboardRuntime.of(controller).pressBinding(shiftKey);
         await Future<void>.delayed(const Duration(milliseconds: 120));
-        controller.releaseKey(shiftKey); // release consumes the long-press flag
+        KeyboardRuntime.of(
+          controller,
+        ).releaseBinding(shiftKey); // release consumes the long-press flag
         expect(controller.isCapsLocked, isTrue);
 
         final events = <LayeredKeyboardEvent>[];
         controller.addKeyEventListener(events.add);
-        controller.tapKey(charKey);
+        KeyboardRuntime.of(controller).tapBinding(charKey);
         expect(events.last.character, 'B');
         expect(controller.isCapsLocked, isTrue);
       },
@@ -623,7 +626,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(controller.currentLayerName, 'default');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(find.text('?123'), findsOneWidget);
       expect(find.text('1'), findsNothing);
       final stateAfter = tester.state<State<LayeredKeyboard>>(
@@ -651,14 +654,14 @@ void main() {
           tester.getCenter(find.text('?123').first),
         );
         await tester.pump(const Duration(milliseconds: 16));
-        expect(controller.heldMomentaryKeys, hasLength(1));
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, hasLength(1));
 
         await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
         await tester.pumpAndSettle();
 
         expect(tester.takeException(), isNull);
         expect(controller.currentLayerName, 'default');
-        expect(controller.heldMomentaryKeys, isEmpty);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
 
         await gesture.up();
         await tester.pumpAndSettle();
@@ -694,9 +697,9 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(old.currentLayerName, 'default');
-      expect(old.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(old).heldMomentaryKeys, isEmpty);
       expect(replacement.currentLayerName, 'default');
-      expect(replacement.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(replacement).heldMomentaryKeys, isEmpty);
       expect(
         oldEvents.where((e) => e.type == LayeredKeyboardEventType.keyUp),
         hasLength(1),

@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../controller/keyboard_runtime.dart';
 import '../../controller/layered_keyboard_controller.dart';
 import '../../models/keyboard_action.dart';
 import '../../models/keyboard_sensor.dart';
@@ -84,12 +85,13 @@ class SensorEngineSlot extends ChangeNotifier {
 @internal
 class SensorEngineHost {
   /// Creates the host of a controller with the engines of its keymap.
-  SensorEngineHost(this._controller) {
+  SensorEngineHost(this._controller, this._runtime) {
     _controller.addListener(sync);
     sync();
   }
 
   final LayeredKeyboardController _controller;
+  final KeyboardRuntime _runtime;
   final Map<String, SensorEngineSlot> _slots = {};
   bool _isSyncing = false;
   bool _needsSync = false;
@@ -224,46 +226,55 @@ class SensorEngineHost {
     TouchpadSensor() => TouchpadEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
     JoystickSensor() => JoystickEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
     PointingStickSensor() => PointingStickEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
     DPadSensor() => DPadEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
     RadialMenuSensor() => RadialMenuEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
     TriggerSensor() => TriggerEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
     WheelSensor() => WheelEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
     RotaryEncoderSensor() => RotaryEncoderEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
     ValueSensor() => ValueEngine(
       sensorId: id,
       controller: _controller,
+      runtime: _runtime,
       sensor: sensor,
     ),
   };

@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/pointing_stick_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,7 +45,8 @@ class _StickHarness {
   LayeredKeyboardController get controller => keyboard.controller;
 
   PointingStickEngine get engine =>
-      controller.sensorEngines.engineFor(_pad)! as PointingStickEngine;
+      KeyboardRuntime.of(controller).sensorEngines.engineFor(_pad)!
+          as PointingStickEngine;
 
   List<({double dx, double dy})> get motions => devices!.mouseMoves;
 
@@ -321,7 +323,7 @@ void main() {
       final centre = regionCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
-      expect(harness.controller.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isTrue);
 
       await gesture.moveBy(const Offset(40, 0));
       await tester.pump();
@@ -332,7 +334,7 @@ void main() {
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
       expect(regionBox(_pad), findsNothing);
-      expect(harness.controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
 
       final repeats = harness.keyboard.repeatedActionsAfter(0).length;
       await tester.pump(const Duration(seconds: 2));
@@ -346,10 +348,12 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
       expect(
-        harness.controller.sensorEngines.engineFor(_pad)!.isSequenceActive,
+        KeyboardRuntime.of(
+          harness.controller,
+        ).sensorEngines.engineFor(_pad)!.isSequenceActive,
         isFalse,
       );
-      expect(harness.controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
     });
 
     testWidgets('releases the dim when the keyboard is disposed', (
@@ -375,20 +379,26 @@ void main() {
       );
 
       final gesture = await _down(tester, regionCenter(tester, _pad));
-      expect(controller.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-      expect(controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
       expect(
-        controller.sensorEngines.engineFor(_pad)?.hasContacts ?? false,
+        KeyboardRuntime.of(
+              controller,
+            ).sensorEngines.engineFor(_pad)?.hasContacts ??
+            false,
         isFalse,
       );
 
       await gesture.up();
       await tester.pumpAndSettle();
       expect(
-        controller.sensorEngines.engineFor(_pad)?.hasContacts ?? false,
+        KeyboardRuntime.of(
+              controller,
+            ).sensorEngines.engineFor(_pad)?.hasContacts ??
+            false,
         isFalse,
       );
     });
@@ -777,12 +787,12 @@ void main() {
       final centre = regionCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
-      expect(harness.controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
       expect(find.byKey(_overlayKey), findsNothing);
 
       await gesture.up();
       await tester.pump();
-      expect(harness.controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
     });
 
     testWidgets('middle click on release without motion', (tester) async {
@@ -975,7 +985,7 @@ void main() {
       await harness.advance(tester, const Duration(milliseconds: 8));
       expect(harness.motions, hasLength(1));
 
-      harness.controller.releaseAllDevices();
+      KeyboardRuntime.of(harness.controller).releaseAllDevices();
       await harness.advance(tester, const Duration(milliseconds: 100));
       expect(harness.motions, hasLength(1));
 
@@ -996,7 +1006,7 @@ void main() {
       await tester.pump();
       expect(harness.buttons, [(button: MouseButton.middle, isPressed: true)]);
 
-      harness.controller.releaseAllDevices();
+      KeyboardRuntime.of(harness.controller).releaseAllDevices();
       expect(harness.buttons, [
         (button: MouseButton.middle, isPressed: true),
         (button: MouseButton.middle, isPressed: false),
@@ -1048,14 +1058,19 @@ void main() {
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
-      expect(harness.controller.sensorEngines.engineFor(_pad), same(engine));
+      expect(
+        KeyboardRuntime.of(harness.controller).sensorEngines.engineFor(_pad),
+        same(engine),
+      );
       expect(harness.devices!.heldKeys, [PhysicalKeyboardKey.arrowRight]);
 
       await gesture.up();
       await tester.pumpAndSettle();
       expect(harness.devices!.heldKeys, isEmpty);
       expect(
-        harness.controller.sensorEngines.engineFor(_pad)!.isSequenceActive,
+        KeyboardRuntime.of(
+          harness.controller,
+        ).sensorEngines.engineFor(_pad)!.isSequenceActive,
         isFalse,
       );
     });

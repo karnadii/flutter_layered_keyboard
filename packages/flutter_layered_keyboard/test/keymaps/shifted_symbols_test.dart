@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../widgets/keyboard_harness.dart';
@@ -54,7 +55,7 @@ void main() {
     tester,
   ) async {
     final harness = await pumpKeymap(tester, PasswordKeymap.defaultKeymap);
-    harness.controller.tapKey(const KeyBinding.shift());
+    KeyboardRuntime.of(harness.controller).tapBinding(const KeyBinding.shift());
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('!').first);
@@ -84,12 +85,12 @@ void main() {
       ..setShift(true, isAutomatic: true);
     expect(controller.isShiftAutomatic, isTrue);
 
-    controller.tapKey(keyOf(controller.keymap, '.'));
+    KeyboardRuntime.of(controller).tapBinding(keyOf(controller.keymap, '.'));
     controller
       ..setShift(true, isAutomatic: true)
-      ..tapKey(keyOf(controller.keymap, 'q'))
+      ..tapBinding(keyOf(controller.keymap, 'q'))
       ..setShift(true)
-      ..tapKey(keyOf(controller.keymap, '.'));
+      ..tapBinding(keyOf(controller.keymap, '.'));
 
     expect(typed, ['.', 'Q', '…']);
   });

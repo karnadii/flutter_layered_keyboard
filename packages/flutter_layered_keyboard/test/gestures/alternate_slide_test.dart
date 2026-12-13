@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_layered_keyboard/src/gestures/key_press_session.dart';
 import 'package:flutter_layered_keyboard/src/popup/key_popup.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 /// Sliding down on a key with alternates previews and types its first
 /// alternate, while keys that own the downward drag keep their gestures.
@@ -212,7 +213,9 @@ void main() {
   testWidgets('Shift uppercases a character alternate', (tester) async {
     final key = charKey();
     final harness = await pumpKeyboard(tester, key: key);
-    harness.controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+    KeyboardRuntime.of(
+      harness.controller,
+    ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
     await tester.pump();
 
     final gesture = await pressAndSlide(tester);

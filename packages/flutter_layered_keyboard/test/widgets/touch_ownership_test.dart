@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -364,16 +365,22 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(harness.controller.currentLayerName, 'symbols');
-      expect(harness.controller.heldMomentaryKeys, hasLength(1));
+      expect(
+        KeyboardRuntime.of(harness.controller).heldMomentaryKeys,
+        hasLength(1),
+      );
 
       harness.controller.switchLayer('default');
       await tester.pumpAndSettle();
       expect(harness.count(LayeredKeyboardEventType.keyUp), 0);
-      expect(harness.controller.heldMomentaryKeys, hasLength(1));
+      expect(
+        KeyboardRuntime.of(harness.controller).heldMomentaryKeys,
+        hasLength(1),
+      );
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(harness.controller).heldMomentaryKeys, isEmpty);
       _expectOneRelease(harness, momentary);
     });
   });

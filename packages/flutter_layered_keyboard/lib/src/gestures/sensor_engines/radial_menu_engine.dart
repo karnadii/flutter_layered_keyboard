@@ -19,6 +19,7 @@ final class RadialMenuEngine extends SensorEngine {
   RadialMenuEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required RadialMenuSensor super.sensor,
   });
 
@@ -77,7 +78,7 @@ final class RadialMenuEngine extends SensorEngine {
     _isOpen = true;
     if (!_isDimmed) {
       _isDimmed = true;
-      controller.incrementDimmedPopupCount();
+      runtime.incrementDimmedPopupCount();
     }
     _performFeedback(KeyboardFeedbackType.longPress, _menuBinding());
   }
@@ -132,7 +133,7 @@ final class RadialMenuEngine extends SensorEngine {
     if (!isLast) return;
     if (_isOpen && _highlightedIndex >= 0 && _highlightedIndex < items.length) {
       final binding = _bindingFor(items[_highlightedIndex]);
-      controller.tapKeyForOutput(binding);
+      runtime.tapBindingForOutput(binding);
       _performFeedback(KeyboardFeedbackType.press, binding);
     }
     _close();
@@ -178,7 +179,7 @@ final class RadialMenuEngine extends SensorEngine {
     // A region can be removed while the tree is locked, so the count is
     // released after the frame, as an alternates popup does.
     SchedulerBinding.instance.addPostFrameCallback(
-      (_) => controller.decrementDimmedPopupCount(),
+      (_) => runtime.decrementDimmedPopupCount(),
     );
   }
 

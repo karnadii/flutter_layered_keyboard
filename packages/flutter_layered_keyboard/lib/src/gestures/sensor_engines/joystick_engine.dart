@@ -18,6 +18,7 @@ final class JoystickEngine extends SensorEngine {
   JoystickEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required JoystickSensor super.sensor,
   });
 
@@ -35,9 +36,10 @@ final class JoystickEngine extends SensorEngine {
 
   late final DirectionOutput _output = DirectionOutput(
     controller: controller,
+    runtime: runtime,
     defaultRepeat: DirectionRepeat.hold,
   );
-  late final MotionTicker _ticker = MotionTicker(controller, _moveMouse);
+  late final MotionTicker _ticker = MotionTicker(runtime, _moveMouse);
 
   Offset _vector = Offset.zero;
 

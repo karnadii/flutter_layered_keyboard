@@ -7,6 +7,7 @@ import 'package:flutter_layered_keyboard/src/popup/popup_container.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 /// Accessibility and motion of the popups.
 ///
@@ -428,7 +429,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
 
       expect(controller.isUpperCase, isTrue);
@@ -502,7 +505,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
 
       expect(find.text('gmail.com'), findsOneWidget);
@@ -634,7 +639,7 @@ void main() {
         isUpperCase: false,
       );
       await tester.pumpAndSettle();
-      expect(controller.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
       manager.showAlternatePopup(
         owner: owner,
@@ -650,7 +655,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
       expect(find.byType(AlternatePopup), findsOneWidget);
     });
 

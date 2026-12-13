@@ -129,9 +129,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
   /// Dispatches [action] to the keyboard, as a key press would.
   void _dispatch(KeyboardAction action) {
     _performFeedback();
-    widget.panelContext.controller.tapKey(
-      KeyBinding(action: action, label: ''),
-    );
+    widget.panelContext.tap(KeyBinding(action: action, label: ''));
   }
 
   /// Moves the cursor with [action]. While selecting, [intent] extends

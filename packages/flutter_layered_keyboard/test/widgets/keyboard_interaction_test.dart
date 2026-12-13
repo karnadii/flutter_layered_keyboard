@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/key_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
@@ -152,14 +153,18 @@ void main() {
       await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
       // One shift tap shifts; a second one caps.
-      c.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pump();
       expect(c.isShifted, isTrue);
       expect(c.isCapsLockShown, isFalse);
-      c.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pump();
       expect(c.isCapsLockShown, isTrue);
-      c.tapKey(
+      KeyboardRuntime.of(c).tapBinding(
         const KeyBinding(action: KeyboardAction.modifier(ModifierType.ctrl)),
       );
       await tester.pump();
@@ -469,7 +474,9 @@ void main() {
       addTearDown(c.dispose);
       await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
-      c.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pump();
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('E').first),
@@ -714,11 +721,11 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.byType(AlternatePopup), findsOneWidget);
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       await tester.pumpWidget(Container());
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(c.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(c).shouldDim, isFalse);
     });
   });
 
@@ -1547,7 +1554,7 @@ void main() {
       );
       await tester.pump();
       expect(find.byType(AlternatePopup), findsOneWidget);
-      expect(c.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(c).shouldDim, isFalse);
       manager.hideAlternatePopup(owner: owner);
       await tester.pump();
 
@@ -1566,14 +1573,14 @@ void main() {
         isUpperCase: false,
       );
       await tester.pump();
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       // Non-owner hide is ignored.
       manager.hideAlternatePopup(owner: otherOwner);
       await tester.pump();
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       manager.hideAlternatePopup(owner: owner);
       await tester.pump();
-      expect(c.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(c).shouldDim, isFalse);
     });
 
     testWidgets('alternate takes precedence, press returns after', (
@@ -1646,9 +1653,9 @@ void main() {
         isUpperCase: false,
       );
       await tester.pump();
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       await tester.pumpWidget(Container());
-      expect(c.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(c).shouldDim, isFalse);
     });
 
     testWidgets('no overlay aborts show gracefully', (tester) async {
@@ -1730,7 +1737,7 @@ void main() {
         isUpperCase: false,
       );
       await tester.pump();
-      expect(c.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(c).shouldDim, isTrue);
       c.dispose();
       manager.hideAlternatePopup(owner: owner);
       await tester.pump();
@@ -1760,7 +1767,7 @@ void main() {
       addTearDown(c.dispose);
       await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
-      c.tapKey(
+      KeyboardRuntime.of(c).tapBinding(
         const KeyBinding(action: KeyboardAction.modifier(ModifierType.ctrl)),
       );
       await tester.pump();

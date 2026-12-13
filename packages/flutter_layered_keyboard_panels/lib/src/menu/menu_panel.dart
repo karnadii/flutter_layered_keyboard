@@ -88,16 +88,14 @@ class _MenuPanelState extends State<MenuPanel> {
   /// Dispatches [action] to the keyboard, as a key press would.
   void _dispatch(BuildContext context, KeyboardAction action) {
     _performFeedback(context);
-    widget.panelContext.controller.tapKey(
-      KeyBinding(action: action, label: ''),
-    );
+    widget.panelContext.tap(KeyBinding(action: action, label: ''));
   }
 
   /// Opens the panel [panelId] in place of this menu, so closing it
   /// returns to the keyboard instead of reopening the menu.
   void _openPanel(BuildContext context, String panelId) {
     _performFeedback(context);
-    widget.panelContext.controller.replaceTopPanel(panelId);
+    widget.panelContext.controller.panels.replaceTop(panelId);
   }
 
   /// Turns to page [page], as a tap on its dot does.

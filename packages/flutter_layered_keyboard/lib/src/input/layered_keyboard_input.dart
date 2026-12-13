@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../clipboard/clipboard_history.dart';
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../controller/text_input_handler.dart';
 import '../feedback/keyboard_feedback.dart';
@@ -342,7 +343,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _fieldKeymap = null;
       _whenIdle(() {
         if (!identical(previousController, controller)) {
-          previousController?.isFieldPrivate = false;
+          KeyboardRuntime.of(previousController!).isFieldPrivate = false;
         }
         _syncFieldPrivate();
       });
@@ -580,7 +581,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
             !TextInputClientTarget.isLearningAllowed(
               _effectiveConfiguration(configuration),
             ));
-    controller.isFieldPrivate = value;
+    KeyboardRuntime.of(controller).isFieldPrivate = value;
   }
 
   /// Takes this keyboard's field back from a controller that outlives it.
@@ -595,7 +596,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       final isTakenOver = _mounted.any(
         (input) => identical(input.controller, controller),
       );
-      if (!isTakenOver) controller.isFieldPrivate = false;
+      if (!isTakenOver) KeyboardRuntime.of(controller).isFieldPrivate = false;
     });
   }
 
@@ -646,7 +647,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     }
     // A panel can take the keys for its own text, such as a search box, while
     // the focused field keeps focus and its connection.
-    final redirect = controller.redirectedTextTarget;
+    final redirect = KeyboardRuntime.of(controller).redirectedTextTarget;
     if (redirect != null) {
       _typeIntoRedirect(redirect, event);
       return;
@@ -701,8 +702,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         textCapitalization: TextCapitalization.none,
         clipboardHistory: widget.clipboardHistory,
         isPrivate: controller.isPrivate,
-        isStillAttached: () =>
-            identical(controller.redirectedTextTarget, target),
+        isStillAttached: () => identical(
+          KeyboardRuntime.of(controller).redirectedTextTarget,
+          target,
+        ),
       );
     } finally {
       _applying = false;
@@ -722,8 +725,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   /// A panel with a mode of its own takes back for itself first, while the
   /// panel stays open.
   void _handleBack() {
-    if (controller.hasOpenPanel) {
-      if (!controller.handlePanelBack()) controller.closePanel();
+    if (controller.panels.hasOpenPanel) {
+      if (!KeyboardRuntime.of(controller).handlePanelBack()) {
+        controller.panels.close();
+      }
       return;
     }
     hide();
@@ -866,9 +871,11 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
               child: Listener(
                 behavior: HitTestBehavior.translucent,
                 onPointerDown: (_) {
-                  final top = controller.topPanelId;
-                  if (top != null && controller.redirectedTextTarget != null) {
-                    controller.redirectPanelText(top, null);
+                  final top = controller.panels.topPanelId;
+                  if (top != null &&
+                      KeyboardRuntime.of(controller).redirectedTextTarget !=
+                          null) {
+                    KeyboardRuntime.of(controller).redirectPanelText(top, null);
                   }
                 },
                 child: widget.child,

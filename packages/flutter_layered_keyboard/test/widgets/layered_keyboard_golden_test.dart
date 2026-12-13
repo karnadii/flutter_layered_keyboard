@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../devices/fake_device_output.dart';
@@ -694,9 +695,9 @@ void main() {
       tester,
       theme: KeyboardThemes.materialLight,
     );
-    controller.tapKey(
-      const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
-    );
+    KeyboardRuntime.of(
+      controller,
+    ).tapBinding(const KeyBinding(action: KeyboardAction.shift(), label: '⇧'));
     await tester.pumpAndSettle();
     expect(controller.isShifted, isTrue);
     expect(find.text('Q'), findsOneWidget);
@@ -711,7 +712,7 @@ void main() {
       tester,
       theme: KeyboardThemes.materialLight,
     );
-    controller.tapKey(
+    KeyboardRuntime.of(controller).tapBinding(
       const KeyBinding(
         action: KeyboardAction.layerTo('symbols'),
         label: '?123',
@@ -808,7 +809,7 @@ void main() {
         ),
       },
     );
-    controller.openPanel('symbols');
+    controller.panels.open('symbols');
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(LayeredKeyboard),

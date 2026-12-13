@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -218,12 +219,12 @@ void main() {
       expect(keyOne.resolveLabel(isShifted: false, isCapsLocked: true), '1');
 
       controller.setShift(true);
-      controller.tapKey(keyOne);
+      KeyboardRuntime.of(controller).tapBinding(keyOne);
       expect(text.text, '!');
       expect(controller.isShifted, isFalse);
 
       controller.setCapsLock(true);
-      controller.tapKey(keyOne);
+      KeyboardRuntime.of(controller).tapBinding(keyOne);
       expect(text.text, '!1');
     });
 
@@ -254,7 +255,7 @@ void main() {
         (e) => handler.applyEventToController(text, e),
       );
 
-      controller.tapKey(pairMacro);
+      KeyboardRuntime.of(controller).tapBinding(pairMacro);
       expect(text.text, '()');
       expect(text.selection, const TextSelection.collapsed(offset: 1));
     });

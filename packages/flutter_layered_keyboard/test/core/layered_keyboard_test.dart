@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 import '../controller/apply_event.dart';
 
@@ -66,19 +67,19 @@ void main() {
 
     test('shift toggles on tap', () {
       expect(controller.isShifted, isFalse);
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(controller.isShifted, isTrue);
     });
 
     test('shift toggles off and enables caps lock on double tap', () {
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(controller.isShifted, isFalse);
@@ -86,14 +87,14 @@ void main() {
     });
 
     test('caps lock toggles', () {
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.capsLock(), label: '⇪'),
       );
       expect(controller.isCapsLocked, isTrue);
       // Caps lock and shift are mutually exclusive states.
       expect(controller.isShifted, isFalse);
 
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.capsLock(), label: '⇪'),
       );
       expect(controller.isCapsLocked, isFalse);
@@ -101,7 +102,7 @@ void main() {
     });
 
     test('layer switching works', () {
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
@@ -115,9 +116,9 @@ void main() {
         action: KeyboardAction.layerMomentary('symbols'),
         label: '?123',
       );
-      controller.pressKey(key);
+      KeyboardRuntime.of(controller).pressBinding(key);
       expect(controller.currentLayerName, 'symbols');
-      controller.releaseKey(key);
+      KeyboardRuntime.of(controller).releaseBinding(key);
       expect(controller.currentLayerName, 'default');
     });
 
@@ -127,13 +128,13 @@ void main() {
 
       // A plain character tap with no modifiers to release changes no tracked
       // state, so listeners are intentionally not notified.
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
       );
       expect(called, isFalse);
 
       // Shift toggles state and must notify.
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(called, isTrue);
@@ -157,7 +158,7 @@ void main() {
         action: KeyboardAction.character('ü'),
         label: 'ü',
       );
-      ctrl.tapKey(key, alternate: alternate);
+      KeyboardRuntime.of(ctrl).tapBinding(key, alternate: alternate);
 
       expect(captured, isNotNull);
       expect(captured!.type, LayeredKeyboardEventType.keyTap);
@@ -177,7 +178,7 @@ void main() {
       );
 
       const key = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
-      controller.tapKey(key);
+      KeyboardRuntime.of(controller).tapBinding(key);
 
       expect(captured, isNotNull);
       expect(captured!.type, LayeredKeyboardEventType.keyTap);
@@ -196,8 +197,8 @@ void main() {
       );
 
       const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
-      controller.pressKey(key);
-      controller.releaseKey(key);
+      KeyboardRuntime.of(controller).pressBinding(key);
+      KeyboardRuntime.of(controller).releaseBinding(key);
 
       expect(events.length, 2);
       expect(events[0].type, LayeredKeyboardEventType.keyDown);
@@ -213,10 +214,10 @@ void main() {
         onKeyEvent: (event) => captured = event,
       );
 
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.capsLock(), label: '⇪'),
       );
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
       );
 
@@ -233,10 +234,10 @@ void main() {
         onKeyEvent: (event) => captured = event,
       );
 
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
       );
 
@@ -257,10 +258,10 @@ void main() {
         onKeyEvent: events.add,
       );
 
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
       );
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.home(), label: 'Home'),
       );
 
@@ -645,13 +646,13 @@ void main() {
       const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
       // Simulate long-press (pressKey starts the timer)
-      controller.pressKey(shiftKey);
+      KeyboardRuntime.of(controller).pressBinding(shiftKey);
 
       // Simulate the timer firing (caps lock activated)
       // We can't easily wait 600ms in a test, so we'll test that the
       // _shiftLongPressFired flag logic works via tapKey.
       // When caps lock is set manually and then tap happens, it should clear.
-      controller.releaseKey(shiftKey);
+      KeyboardRuntime.of(controller).releaseBinding(shiftKey);
 
       controller.dispose();
     });
@@ -664,17 +665,17 @@ void main() {
       const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
       // First tap: shift on
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isTrue);
       expect(controller.isCapsLocked, isFalse);
 
       // Second tap within 300ms: caps lock on
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isCapsLocked, isTrue);
       expect(controller.isShifted, isFalse);
 
       // Third tap: release caps lock
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isCapsLocked, isFalse);
       expect(controller.isShifted, isFalse);
 
@@ -692,10 +693,10 @@ void main() {
         label: 'a',
       );
 
-      controller.tapKey(shiftKey);
+      KeyboardRuntime.of(controller).tapBinding(shiftKey);
       expect(controller.isShifted, isTrue);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isShifted, isFalse);
       expect(controller.isCapsLocked, isFalse);
 
@@ -715,12 +716,12 @@ void main() {
       );
 
       // Simulate duplicate keyDown (should not increment count twice)
-      controller.pressKey(symKey);
-      controller.pressKey(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey);
       expect(controller.currentLayerName, 'symbols');
 
       // Single keyUp should be enough to release
-      controller.releaseKey(symKey);
+      KeyboardRuntime.of(controller).releaseBinding(symKey);
       expect(controller.currentLayerName, 'default');
 
       controller.dispose();
@@ -736,10 +737,10 @@ void main() {
         label: '?123',
       );
 
-      controller.pressKey(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey);
       expect(controller.currentLayerName, 'symbols');
 
-      controller.releaseKey(symKey);
+      KeyboardRuntime.of(controller).releaseBinding(symKey);
       expect(controller.currentLayerName, 'default');
 
       controller.dispose();
@@ -756,10 +757,10 @@ void main() {
 
       expect(controller.focusedKey, isNull);
 
-      controller.focusedKey = key;
+      KeyboardRuntime.of(controller).focusedKey = key;
       expect(controller.focusedKey, key);
 
-      controller.focusedKey = null;
+      KeyboardRuntime.of(controller).focusedKey = null;
       expect(controller.focusedKey, isNull);
 
       controller.dispose();
@@ -774,11 +775,11 @@ void main() {
       var notifyCount = 0;
       controller.addListener(() => notifyCount++);
 
-      controller.focusedKey = key;
+      KeyboardRuntime.of(controller).focusedKey = key;
       expect(notifyCount, 1);
 
       // Setting same key again should not notify
-      controller.focusedKey = key;
+      KeyboardRuntime.of(controller).focusedKey = key;
       expect(notifyCount, 1);
 
       controller.dispose();
@@ -791,13 +792,13 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      expect(controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
 
-      controller.incrementDimmedPopupCount();
-      expect(controller.shouldDim, isTrue);
+      KeyboardRuntime.of(controller).incrementDimmedPopupCount();
+      expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
-      controller.decrementDimmedPopupCount();
-      expect(controller.shouldDim, isFalse);
+      KeyboardRuntime.of(controller).decrementDimmedPopupCount();
+      expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
 
       controller.dispose();
     });
@@ -807,8 +808,8 @@ void main() {
         keymap: UsEnKeymap.defaultKeymap,
       );
 
-      controller.decrementDimmedPopupCount();
-      expect(controller.shouldDim, isFalse);
+      KeyboardRuntime.of(controller).decrementDimmedPopupCount();
+      expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
 
       controller.dispose();
     });
@@ -1067,14 +1068,14 @@ void main() {
       );
 
       // Shift on
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.shift(), label: '⇧'),
       );
       expect(controller.isShifted, isTrue);
 
       // Repeat a character while shifted
       const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
-      controller.repeatKey(key);
+      KeyboardRuntime.of(controller).repeatBinding(key);
 
       final repeatEvent = events.last;
       expect(repeatEvent.type, LayeredKeyboardEventType.keyRepeat);
@@ -1094,7 +1095,7 @@ void main() {
       );
 
       const key = KeyBinding(action: KeyboardAction.backspace(), label: '⌫');
-      controller.repeatKey(key);
+      KeyboardRuntime.of(controller).repeatBinding(key);
 
       final repeatEvent = events.last;
       expect(repeatEvent.type, LayeredKeyboardEventType.keyRepeat);
@@ -1120,10 +1121,10 @@ void main() {
         label: 'a',
       );
 
-      controller.tapKey(ctrlKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isTrue);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       // With sticky modifiers, ctrl should still be active
       expect(controller.isModifierActive(ModifierType.ctrl), isTrue);
 
@@ -1145,10 +1146,10 @@ void main() {
         label: 'a',
       );
 
-      controller.tapKey(ctrlKey);
+      KeyboardRuntime.of(controller).tapBinding(ctrlKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isTrue);
 
-      controller.tapKey(charKey);
+      KeyboardRuntime.of(controller).tapBinding(charKey);
       // Without sticky modifiers, ctrl should be released
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
 

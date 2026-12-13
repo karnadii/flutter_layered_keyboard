@@ -3,6 +3,7 @@ import 'dart:ui' show Rect;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import 'sensor_engines/region_contact.dart';
@@ -79,7 +80,7 @@ class RegionPressSession {
   final Set<int> _pointers = {};
   bool _ended = false;
 
-  SensorEngineHost get _engines => controller.sensorEngines;
+  SensorEngineHost get _engines => KeyboardRuntime.of(controller).sensorEngines;
 
   /// The environment captured for the contacts of this sequence.
   RegionEnvironment get environment => RegionEnvironment(

@@ -1,6 +1,7 @@
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/radial_menu_geometry.dart';
 import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,7 +58,7 @@ void main() {
       await gesture.moveBy(const Offset(0, -50));
       await tester.pump();
       expect(find.byKey(_menuKey), findsOneWidget);
-      expect(harness.controller.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isTrue);
 
       await gesture.up();
       await tester.pumpAndSettle();
@@ -65,7 +66,7 @@ void main() {
         const KeyboardAction.character('b'),
       ]);
       expect(find.byKey(_menuKey), findsNothing);
-      expect(harness.controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
     });
 
     testWidgets('a hold opens the arc and a centre lift cancels', (
@@ -82,7 +83,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(harness.tappedActionsAfter(0), isEmpty);
       expect(find.byKey(_menuKey), findsNothing);
-      expect(harness.controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
     });
 
     testWidgets('a hold then a slide picks the item', (tester) async {
@@ -191,12 +192,12 @@ void main() {
       await tester.pump();
       await gesture.moveBy(const Offset(0, -50));
       await tester.pump();
-      expect(harness.controller.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isTrue);
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
       expect(regionBox(_pad), findsNothing);
-      expect(harness.controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
       expect(find.byKey(_menuKey), findsNothing);
 
       expect(harness.engineFor(_pad)?.hasContacts, isTrue);
@@ -232,21 +233,27 @@ void main() {
       await tester.pump();
       await gesture.moveBy(const Offset(0, -50));
       await tester.pump();
-      expect(controller.shouldDim, isTrue);
+      expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
       expect(find.byKey(_menuKey), findsOneWidget);
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-      expect(controller.shouldDim, isFalse);
+      expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
       expect(
-        controller.sensorEngines.engineFor(_pad)?.hasContacts ?? false,
+        KeyboardRuntime.of(
+              controller,
+            ).sensorEngines.engineFor(_pad)?.hasContacts ??
+            false,
         isFalse,
       );
 
       await gesture.up();
       await tester.pumpAndSettle();
       expect(
-        controller.sensorEngines.engineFor(_pad)?.hasContacts ?? false,
+        KeyboardRuntime.of(
+              controller,
+            ).sensorEngines.engineFor(_pad)?.hasContacts ??
+            false,
         isFalse,
       );
     });

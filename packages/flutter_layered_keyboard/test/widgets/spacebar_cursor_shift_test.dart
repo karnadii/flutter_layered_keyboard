@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -37,7 +38,7 @@ void main() {
     }
 
     void tap(KeyboardAction action) =>
-        keyboard.tapKey(KeyBinding(action: action));
+        KeyboardRuntime.of(keyboard).tapBinding(KeyBinding(action: action));
 
     testWidgets('sliding the spacebar to the start leaves Shift off', (
       tester,
@@ -103,7 +104,7 @@ void main() {
 
     test('a manual Shift in the middle of a word survives cursor moves', () {
       placeCursor('hello', 3);
-      keyboard.tapKey(const KeyBinding.shift());
+      KeyboardRuntime.of(keyboard).tapBinding(const KeyBinding.shift());
 
       tap(const KeyboardAction.arrowLeft());
 

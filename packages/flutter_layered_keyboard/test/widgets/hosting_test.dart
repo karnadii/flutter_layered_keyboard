@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart'
     hide LayeredKeyboardHost;
@@ -45,7 +46,7 @@ void main() {
 
     final gesture = await openAlternates(tester);
 
-    expect(controller.shouldDim, isTrue);
+    expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
     expect(find.byKey(const ValueKey('layered-keyboard-dim')), findsNothing);
     await gesture.up();
     await tester.pumpAndSettle();
@@ -129,7 +130,7 @@ void main() {
       scroll.jumpTo(0);
       await tester.pumpAndSettle();
 
-      controller.tapKey(key);
+      KeyboardRuntime.of(controller).tapBinding(key);
       await tester.pumpAndSettle();
 
       expect(scroll.offset, reveal ? greaterThan(0) : 0);

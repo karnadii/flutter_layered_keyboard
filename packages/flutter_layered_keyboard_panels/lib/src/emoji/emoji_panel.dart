@@ -541,7 +541,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
     if (target != null) {
       target.commitText(entry.char);
     } else {
-      widget.panelContext.controller.tapKey(
+      widget.panelContext.tap(
         KeyBinding(
           action: KeyboardAction.character(entry.char),
           label: entry.char,
@@ -561,7 +561,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
     if (target != null) {
       target.deleteSurrounding(1, 0);
     } else {
-      widget.panelContext.controller.tapKey(const KeyBinding.backspace());
+      widget.panelContext.tap(const KeyBinding.backspace());
     }
   }
 
@@ -705,7 +705,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
             expandedWidth: _searchPillWidth * metrics.scale,
             collapse: _searchCollapse,
             onTap: () =>
-                widget.panelContext.controller.openPanel(searchPanelId),
+                widget.panelContext.controller.panels.open(searchPanelId),
           ),
         Expanded(
           child: ListView.builder(

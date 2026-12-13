@@ -1,7 +1,9 @@
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../input/text_target.dart';
+import 'key_binding.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_strings.dart';
 
@@ -58,7 +60,7 @@ typedef KeyboardPanelBuilder =
 ///   panels: {
 ///     'emoji': KeyboardPanel(
 ///       builder: (context, panel) => EmojiGrid(
-///         onPick: (emoji) => controller.tapKey(
+///         onPick: (emoji) => panel.tap(
 ///           KeyBinding(action: KeyboardAction.character(emoji)),
 ///         ),
 ///       ),
@@ -166,10 +168,26 @@ class KeyboardPanelContext {
   /// `build`. The panel owns [target] and must dispose it after clearing the
   /// redirect.
   void redirectTextTo(TextTarget? target) =>
-      controller.redirectPanelText(panelId, target);
+      KeyboardRuntime.of(controller).redirectPanelText(panelId, target);
+
+  /// The text target the top panel redirected the keys to, if any.
+  ///
+  /// It is this panel's own target while it redirects, and null while no
+  /// panel redirects, so the keys edit the focused field as usual. A panel
+  /// reads it to know whether typing is going to its own box.
+  TextTarget? get redirectedTextTarget =>
+      KeyboardRuntime.of(controller).redirectedTextTarget;
+
+  /// Taps [binding] through the keyboard, as a key press would.
+  ///
+  /// A panel button that inserts text or runs an action dispatches it here,
+  /// so layers, Shift, modifiers and device output all apply, and the event
+  /// reaches the same listeners as a key's.
+  void tap(KeyBinding binding) =>
+      KeyboardRuntime.of(controller).tapBinding(binding);
 
   /// Closes this panel if it is the one on top.
   void close() {
-    if (controller.topPanelId == panelId) controller.closePanel();
+    if (controller.panels.topPanelId == panelId) controller.panels.close();
   }
 }

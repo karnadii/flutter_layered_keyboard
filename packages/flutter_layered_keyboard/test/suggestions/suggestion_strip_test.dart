@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -203,7 +204,7 @@ void main() {
 
         final events = <LayeredKeyboardEvent>[];
         controller.addKeyEventListener(events.add);
-        controller.tapKey(KeyBinding.char('b'));
+        KeyboardRuntime.of(controller).tapBinding(KeyBinding.char('b'));
         await tester.pumpAndSettle();
         expect(events, hasLength(1));
 
@@ -343,13 +344,13 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(SuggestionStrip), findsOneWidget);
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.byType(SuggestionStrip), findsNothing);
       expect(find.byType(KeyboardToolbar), findsOneWidget);
 
-      controller.closePanel();
+      controller.panels.close();
       await tester.pumpAndSettle();
 
       expect(find.byType(SuggestionStrip), findsOneWidget);

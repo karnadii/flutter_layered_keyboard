@@ -32,7 +32,7 @@ void sendSteps(
       break;
   }
   if (crossed != 0) {
-    controller.emitSensorEvent(
+    engine.runtime.emitSensorEvent(
       SensorStepEvent(engine.sensorId, steps: crossed),
     );
   }

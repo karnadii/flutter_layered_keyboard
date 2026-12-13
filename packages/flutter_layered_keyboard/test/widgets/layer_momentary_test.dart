@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 /// A `LayerMomentaryAction` key must keep its
 /// target layer active only while the pointer is down. Releasing must return
@@ -90,7 +91,7 @@ void main() {
         await shortTap(tester, finder: find.text('?123'), hold: hold);
 
         expect(controller.currentLayerName, 'default');
-        expect(controller.heldMomentaryKeys, isEmpty);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
 
         expect(count(events, LayeredKeyboardEventType.keyDown), 1);
         expect(count(events, LayeredKeyboardEventType.keyUp), 1);
@@ -130,7 +131,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.currentLayerName, 'default');
-    expect(controller.heldMomentaryKeys, isEmpty);
+    expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
     expect(count(events, LayeredKeyboardEventType.keyDown), 1);
     expect(count(events, LayeredKeyboardEventType.keyUp), 1);
     expect(
@@ -161,13 +162,13 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 150));
       expect(controller.currentLayerName, 'symbols');
-      expect(controller.heldMomentaryKeys, hasLength(1));
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, hasLength(1));
 
       await gesture.up();
       await tester.pumpAndSettle();
 
       expect(controller.currentLayerName, 'default');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(count(events, LayeredKeyboardEventType.keyDown), 1);
       expect(count(events, LayeredKeyboardEventType.keyUp), 1);
       expect(count(events, LayeredKeyboardEventType.keyTap), 0);
@@ -217,14 +218,14 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(controller.currentLayerName, 'symbols');
-      expect(controller.heldMomentaryKeys, hasLength(1));
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, hasLength(1));
       expect(find.text('?123'), findsNothing);
 
       await gesture.up();
       await tester.pumpAndSettle();
 
       expect(controller.currentLayerName, 'default');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(count(events, LayeredKeyboardEventType.keyDown), 1);
       expect(count(events, LayeredKeyboardEventType.keyUp), 1);
       expect(count(events, LayeredKeyboardEventType.keyTap), 0);
@@ -267,7 +268,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(controller.currentLayerName, 'default');
-    expect(controller.heldMomentaryKeys, isEmpty);
+    expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
     expect(count(events, LayeredKeyboardEventType.keyUp), 1);
   });
 
@@ -310,7 +311,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(controller.currentLayerName, 'default');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(count(events, LayeredKeyboardEventType.keyDown), 1);
       expect(count(events, LayeredKeyboardEventType.keyUp), 1);
       expect(count(events, LayeredKeyboardEventType.keyTap), 0);
@@ -365,7 +366,7 @@ void main() {
         await first.up();
         await tester.pumpAndSettle();
         expect(controller.currentLayerName, 'default');
-        expect(controller.heldMomentaryKeys, isEmpty);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
         final eventCount = events.length;
         await second.up();
         await tester.pumpAndSettle();
@@ -382,7 +383,7 @@ void main() {
         await first.up();
         await tester.pumpAndSettle();
         expect(controller.currentLayerName, 'default');
-        expect(controller.heldMomentaryKeys, isEmpty);
+        expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       }
 
       final keyUps = events
@@ -416,14 +417,14 @@ void main() {
       tester.getCenter(find.text('?123')),
     );
     await tester.pump(const Duration(milliseconds: 16));
-    expect(controller.heldMomentaryKeys, hasLength(1));
+    expect(KeyboardRuntime.of(controller).heldMomentaryKeys, hasLength(1));
 
     await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
     expect(controller.currentLayerName, 'default');
-    expect(controller.heldMomentaryKeys, isEmpty);
+    expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
 
     // Clean up the still-active gesture after the keyboard is gone.
     await gesture.up();

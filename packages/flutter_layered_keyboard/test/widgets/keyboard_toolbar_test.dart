@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -206,9 +207,9 @@ void main() {
     );
     // The field records history in 500 ms groups.
     await tester.pump(const Duration(seconds: 1));
-    keyboard.tapKey(KeyBinding.char('a'));
+    KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('a'));
     await tester.pump(const Duration(seconds: 1));
-    keyboard.tapKey(KeyBinding.char('b'));
+    KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('b'));
     await tester.pump(const Duration(seconds: 1));
     expect(text.text, 'ab');
 
@@ -452,7 +453,7 @@ void main() {
       final tab = tester.getRect(button('Letters'));
       final height = keyboardHeight(tester);
 
-      keyboard.openPanel('clips');
+      keyboard.panels.open('clips');
       await tester.pumpAndSettle();
 
       expect(tester.getRect(button('Back')).topLeft, tab.topLeft);
@@ -473,7 +474,7 @@ void main() {
       expect(keyboardHeight(tester), height);
 
       await press(tester, 'Back');
-      expect(keyboard.topPanelId, isNull);
+      expect(keyboard.panels.topPanelId, isNull);
     });
   }
 
@@ -507,7 +508,7 @@ void main() {
     expect(enabled(), isTrue);
 
     // The field's wish selects it and turns it off for touches.
-    keyboard.isFieldPrivate = true;
+    KeyboardRuntime.of(keyboard).isFieldPrivate = true;
     await tester.pumpAndSettle();
     expect(isSelected(tester, 'Private mode'), isTrue);
     expect(item.isProminent, isTrue);
@@ -518,7 +519,7 @@ void main() {
     expect(keyboard.isPrivate, isTrue);
     expect(focus.hasFocus, isTrue);
 
-    keyboard.isFieldPrivate = false;
+    KeyboardRuntime.of(keyboard).isFieldPrivate = false;
     await tester.pumpAndSettle();
     expect(isSelected(tester, 'Private mode'), isFalse);
     expect(enabled(), isTrue);

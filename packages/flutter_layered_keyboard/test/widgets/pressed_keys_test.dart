@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -40,20 +41,20 @@ void main() {
         () => seen.add(controller.pressedKeys.value),
       );
 
-      controller.pressKey(_a);
-      controller.pressKey(_a);
+      KeyboardRuntime.of(controller).pressBinding(_a);
+      KeyboardRuntime.of(controller).pressBinding(_a);
       expect(controller.pressedKeys.value, {_a});
 
-      controller.releaseKey(_a);
+      KeyboardRuntime.of(controller).releaseBinding(_a);
       expect(controller.pressedKeys.value, {
         _a,
       }, reason: 'one press of the same key is still down');
 
-      controller.releaseKey(_a);
+      KeyboardRuntime.of(controller).releaseBinding(_a);
       expect(controller.pressedKeys.value, isEmpty);
 
       // A release without a press changes nothing.
-      controller.releaseKey(_a);
+      KeyboardRuntime.of(controller).releaseBinding(_a);
       expect(controller.pressedKeys.value, isEmpty);
 
       expect(seen, [
@@ -68,7 +69,7 @@ void main() {
           [_a],
         ]),
       );
-      controller.pressKey(_a);
+      KeyboardRuntime.of(controller).pressBinding(_a);
       expect(controller.pressedKeys.value, {_a});
 
       controller.dispose();

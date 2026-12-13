@@ -147,7 +147,7 @@ void main() {
       },
     );
     final before = tester.getRect(hide());
-    controller.openPanel('test');
+    controller.panels.open('test');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 60));
     expect(tester.getRect(hide()), before);

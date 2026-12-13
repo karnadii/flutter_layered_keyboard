@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 import 'apply_event.dart';
 
@@ -49,20 +50,20 @@ void main() {
         onAction: (action) => doneAction = action,
       );
       addTearDown(target.dispose);
-      keyboard.openPanel('search');
-      keyboard.redirectPanelText('search', target);
+      keyboard.panels.open('search');
+      KeyboardRuntime.of(keyboard).redirectPanelText('search', target);
 
-      keyboard.tapKey(KeyBinding.char('r'));
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('r'));
       expect(search.text, 'r');
       expect(field.text, isEmpty);
 
-      keyboard.tapKey(const KeyBinding.enter());
+      KeyboardRuntime.of(keyboard).tapBinding(const KeyBinding.enter());
       expect(doneAction, TextInputAction.done);
       expect(search.text, 'r');
 
       // Giving the keys back types into the field again.
-      keyboard.redirectPanelText('search', null);
-      keyboard.tapKey(KeyBinding.char('x'));
+      KeyboardRuntime.of(keyboard).redirectPanelText('search', null);
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('x'));
       expect(field.text, 'x');
       expect(search.text, 'r');
     });
@@ -143,7 +144,7 @@ void main() {
       addTearDown(keyboard.dispose);
       expect(focus.hasFocus, isFalse);
 
-      keyboard.tapKey(KeyBinding.char('r'));
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('r'));
       await tester.pump();
 
       expect(focus.hasFocus, isTrue);

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../models/keyboard_action.dart';
 import 'key_press_session.dart';
@@ -43,8 +44,10 @@ class KeyPressOwner {
         activated = true;
       }
     }
-    session.controller.activatePendingSensorHoldTaps();
-    session.priorIdle = session.controller.markKeyPressIdle();
+    KeyboardRuntime.of(session.controller).activatePendingSensorHoldTaps();
+    session.priorIdle = KeyboardRuntime.of(
+      session.controller,
+    ).markKeyPressIdle();
     if (activated && session.slotId != null) {
       final resolved = session.controller.currentLayer.bindings[session.slotId];
       if (resolved != null && !identical(resolved, session.definition)) {

@@ -120,7 +120,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     final now = widget.panelContext;
     if (!identical(before.controller, now.controller) ||
         before.panelId != now.panelId) {
-      before.controller.setPanelBackHandler(before.panelId, null);
+      before.controller.panels.setBackHandler(before.panelId, null);
       _syncBackHandler();
     }
   }
@@ -129,7 +129,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
   void dispose() {
     // A plain field assignment on the controller, so nothing here can
     // notify while the keyboard is being torn down.
-    widget.panelContext.controller.setPanelBackHandler(
+    widget.panelContext.controller.panels.setBackHandler(
       widget.panelContext.panelId,
       null,
     );
@@ -139,7 +139,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
 
   /// Lets back leave selecting mode before it closes the panel.
   void _syncBackHandler() {
-    widget.panelContext.controller.setPanelBackHandler(
+    widget.panelContext.controller.panels.setBackHandler(
       widget.panelContext.panelId,
       _isEditing ? _handlePanelBack : null,
     );
@@ -179,13 +179,13 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
       ),
     );
     final panel = widget.panelContext;
-    final redirected = panel.controller.redirectedTextTarget;
+    final redirected = panel.redirectedTextTarget;
     final target =
         redirected ?? LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
     if (target != null) {
       target.commitText(entry.text);
     } else {
-      panel.controller.tapKey(
+      panel.tap(
         KeyBinding(
           action: KeyboardAction.character(entry.text),
           label: entry.text,
@@ -264,7 +264,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
   /// saved as a pinned entry, to insert later and again.
   void _openAddPanel() {
     if (widget.panelContext.controller.isPrivate) return;
-    widget.panelContext.controller.openPanel(ClipboardPanel.addPanelId);
+    widget.panelContext.controller.panels.open(ClipboardPanel.addPanelId);
   }
 
   @override
@@ -875,7 +875,7 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
   /// controller, so tapping the text field (which gives the keys back)
   /// shows here without the panel having to be told.
   bool get _typingInPanel =>
-      identical(widget.panelContext.controller.redirectedTextTarget, _target);
+      identical(widget.panelContext.redirectedTextTarget, _target);
 
   bool _caretVisible = true;
   Timer? _caretTimer;

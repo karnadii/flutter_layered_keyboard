@@ -2,6 +2,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
@@ -121,8 +122,8 @@ void main() {
         initialOutput: KeyboardOutput.textInput,
       );
 
-      controller.pressKey(binding);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
 
       expect(keyEdges(), ['down 4', 'up 4']);
     });
@@ -143,17 +144,19 @@ void main() {
         initialOutput: KeyboardOutput.textInput,
       );
 
-      controller.pressKey(controller.keymap.defaultLayer.bindings.values.first);
-      controller.releaseKey(
-        controller.keymap.defaultLayer.bindings.values.first,
-      );
+      KeyboardRuntime.of(
+        controller,
+      ).pressBinding(controller.keymap.defaultLayer.bindings.values.first);
+      KeyboardRuntime.of(
+        controller,
+      ).releaseBinding(controller.keymap.defaultLayer.bindings.values.first);
       final south = gamepad.keymap.defaultLayer.bindings.values.first;
-      gamepad.pressKey(south);
-      gamepad.releaseKey(south);
+      KeyboardRuntime.of(gamepad).pressBinding(south);
+      KeyboardRuntime.of(gamepad).releaseBinding(south);
       final click = touchpad.keymap.defaultLayer.bindings.values.first;
-      touchpad.pressKey(click);
+      KeyboardRuntime.of(touchpad).pressBinding(click);
       expect(output.isTouchpadButtonPressed, isTrue);
-      touchpad.releaseKey(click);
+      KeyboardRuntime.of(touchpad).releaseBinding(click);
       expect(output.isTouchpadButtonPressed, isFalse);
 
       expect(
@@ -177,9 +180,9 @@ void main() {
       final binding = const KeyBinding(action: KeyboardAction.touchpadClick());
       final controller = controllerFor(binding);
 
-      controller.pressKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
       expect(output.heldMouseButtons, [MouseButton.left]);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
       expect(output.mouseButtonEvents, hasLength(2));
     });
   });
@@ -192,8 +195,8 @@ void main() {
       output.keyEvents.clear();
       final binding = KeyBinding(action: action);
       final controller = controllerFor(binding, initialOutput: initialOutput);
-      controller.pressKey(binding);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
       controller.dispose();
       return keyEdges();
     }
@@ -319,13 +322,13 @@ void main() {
       fakeAsync((async) {
         final binding = const KeyBinding(action: KeyboardAction.shift());
         final controller = controllerFor(binding);
-        controller.pressKey(binding);
+        KeyboardRuntime.of(controller).pressBinding(binding);
 
         async.elapse(const Duration(seconds: 1));
 
         expect(controller.isCapsLocked, isFalse);
         expect(controller.isShifted, isFalse);
-        controller.releaseKey(binding);
+        KeyboardRuntime.of(controller).releaseBinding(binding);
         expect(keyEdges(), ['down e1', 'up e1']);
       });
     });
@@ -352,9 +355,9 @@ void main() {
         const KeyBinding(action: KeyboardAction.character('a')),
       );
       final binding = controller.keymap.defaultLayer.bindings.values.first;
-      controller.pressKey(binding);
-      controller.tapKey(binding);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
+      KeyboardRuntime.of(controller).tapBinding(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
 
       expect(logs, isNotEmpty);
       expect(logs.first, contains('dropped'));
@@ -371,9 +374,9 @@ void main() {
         const KeyBinding(action: KeyboardAction.openPanel('symbols')),
       );
       final binding = controller.keymap.defaultLayer.bindings.values.first;
-      controller.tapKey(binding);
+      KeyboardRuntime.of(controller).tapBinding(binding);
 
-      expect(controller.topPanelId, 'symbols');
+      expect(controller.panels.topPanelId, 'symbols');
       expect(logs, isNotEmpty);
     });
   });
@@ -384,12 +387,12 @@ void main() {
         action: KeyboardAction.key(PhysicalKeyboardKey.keyA),
       );
       final controller = controllerFor(binding);
-      controller.pressKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
 
       controller.keymap = keymapOf(
         const KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyB)),
       );
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
 
       expect(keyEdges(), ['down 4', 'up 4']);
     });
@@ -397,10 +400,10 @@ void main() {
     test('a release after an output change sends the original action', () {
       final binding = const KeyBinding(action: KeyboardAction.enter());
       final controller = controllerFor(binding);
-      controller.pressKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
 
       controller.output = KeyboardOutput.textInput;
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
 
       expect(keyEdges(), ['down 28', 'up 28']);
     });
@@ -408,10 +411,10 @@ void main() {
     test('a release after a Shift change sends the original action', () {
       final binding = const KeyBinding(action: KeyboardAction.shift());
       final controller = controllerFor(binding);
-      controller.pressKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
 
       controller.setCapsLock(true);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
 
       expect(keyEdges(), ['down e1', 'up e1']);
       expect(output.heldKeys, isEmpty);
@@ -423,12 +426,12 @@ void main() {
       );
       final controller = controllerFor(binding);
 
-      controller.pressKey(binding);
-      controller.pressKey(binding);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
 
       expect(output.heldKeys, [PhysicalKeyboardKey.keyA]);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
 
       expect(output.heldKeys, isEmpty);
       expect(keyEdges(), ['down 4', 'up 4']);
@@ -444,7 +447,7 @@ void main() {
         keymap: keymapOf(binding),
         deviceOutput: output,
       );
-      controller.pressKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
 
       controller.dispose();
 
@@ -574,13 +577,13 @@ void main() {
     test('a hold presses the hold action until release', () {
       final controller = controllerFor(binding);
 
-      controller.pressKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
       expect(output.keyEvents, isEmpty);
-      controller.activateHold(binding, hold);
+      KeyboardRuntime.of(controller).activateHold(binding, hold);
 
       expect(output.heldMouseButtons, [MouseButton.left]);
-      controller.releaseHold(binding, hold);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).releaseHold(binding, hold);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
 
       expect(output.heldMouseButtons, isEmpty);
       expect(keyEdges(), isEmpty);
@@ -599,11 +602,11 @@ void main() {
       final controller = controllerFor(chordBinding);
       final chordHold = (chordBinding.action as HoldTapAction).hold;
 
-      controller.pressKey(chordBinding);
-      controller.activateHold(chordBinding, chordHold);
+      KeyboardRuntime.of(controller).pressBinding(chordBinding);
+      KeyboardRuntime.of(controller).activateHold(chordBinding, chordHold);
       expect(keyEdges(), ['down e0', 'down 6']);
-      controller.releaseHold(chordBinding, chordHold);
-      controller.releaseKey(chordBinding);
+      KeyboardRuntime.of(controller).releaseHold(chordBinding, chordHold);
+      KeyboardRuntime.of(controller).releaseBinding(chordBinding);
       expect(keyEdges(), ['down e0', 'down 6', 'up 6', 'up e0']);
     });
 
@@ -611,9 +614,9 @@ void main() {
       fakeAsync((async) {
         final controller = controllerFor(binding);
 
-        controller.tapDeviceAction(
-          const KeyboardAction.key(PhysicalKeyboardKey.keyA),
-        );
+        KeyboardRuntime.of(
+          controller,
+        ).tapDeviceAction(const KeyboardAction.key(PhysicalKeyboardKey.keyA));
 
         expect(keyEdges(), ['down 4']);
         async.elapse(const Duration(milliseconds: 10));
@@ -633,7 +636,7 @@ void main() {
         );
         final controller = controllerFor(binding);
 
-        controller.pressKey(binding);
+        KeyboardRuntime.of(controller).pressBinding(binding);
         expect(keyEdges(), ['down 4']);
         async.elapse(const Duration(milliseconds: 10));
         expect(keyEdges(), ['down 4', 'up 4', 'down 5']);
@@ -652,7 +655,7 @@ void main() {
         );
         final controller = controllerFor(binding);
 
-        controller.pressKey(binding);
+        KeyboardRuntime.of(controller).pressBinding(binding);
         async.elapse(const Duration(milliseconds: 10));
 
         expect(keyEdges(), ['down 4', 'up 4', 'down 4']);
@@ -672,7 +675,7 @@ void main() {
         );
         final controller = controllerFor(binding);
 
-        controller.pressKey(binding);
+        KeyboardRuntime.of(controller).pressBinding(binding);
         expect(keyEdges(), ['down 4']);
         async.elapse(const Duration(milliseconds: 10));
         expect(keyEdges(), ['down 4', 'up 4']);
@@ -694,9 +697,9 @@ void main() {
       );
       final controller = controllerFor(binding);
 
-      controller.pressKey(binding);
+      KeyboardRuntime.of(controller).pressBinding(binding);
       expect(keyEdges(), ['down e0', 'down 6']);
-      controller.releaseKey(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
       expect(keyEdges(), ['down e0', 'down 6', 'up 6', 'up e0']);
     });
 
@@ -712,8 +715,8 @@ void main() {
           initialOutput: KeyboardOutput.both,
         );
 
-        controller.pressKey(binding);
-        controller.tapKey(binding);
+        KeyboardRuntime.of(controller).pressBinding(binding);
+        KeyboardRuntime.of(controller).tapBinding(binding);
         async.elapse(const Duration(milliseconds: 10));
 
         expect(keyEdges(), ['down 4', 'up 4']);
@@ -847,10 +850,10 @@ void main() {
           shiftLongPressDuration: const Duration(milliseconds: 100),
         );
         final key = controller.currentLayer.bindings.values.single;
-        controller.pressKey(key);
+        KeyboardRuntime.of(controller).pressBinding(key);
         async.elapse(const Duration(milliseconds: 150));
         expect(controller.isCapsLocked, isTrue);
-        controller.releaseKey(key);
+        KeyboardRuntime.of(controller).releaseBinding(key);
         controller.dispose();
       });
     });

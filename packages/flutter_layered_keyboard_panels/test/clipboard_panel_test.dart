@@ -117,7 +117,7 @@ void main() {
     WidgetTester tester,
     LayeredKeyboardController keyboard,
   ) async {
-    keyboard.openPanel(KeyboardPanelIds.clipboard);
+    keyboard.panels.open(KeyboardPanelIds.clipboard);
     await tester.pumpAndSettle();
     expect(find.byType(ClipboardPanel), findsOneWidget);
   }
@@ -193,7 +193,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(env.field.text, 'first entry');
-    expect(env.keyboard.topPanelId, KeyboardPanelIds.clipboard);
+    expect(env.keyboard.panels.topPanelId, KeyboardPanelIds.clipboard);
     expect(
       env.feedback.events.where(
         (event) => event.type == KeyboardFeedbackType.press,
@@ -318,7 +318,7 @@ void main() {
 
     // The keys below type into the draft, not the field behind the panel.
     for (final character in 'xyzab'.split('')) {
-      env.keyboard.tapKey(KeyBinding.char(character));
+      env.keyboard.tapBinding(KeyBinding.char(character));
     }
     await tester.pumpAndSettle();
     final draft = (tester.widget<Text>(field).textSpan as TextSpan).text;
@@ -355,7 +355,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('clipboard-panel-add')));
     await tester.pumpAndSettle();
     expect(find.text('Add to clipboard'), findsOneWidget);
-    env.keyboard.tapKey(KeyBinding.char('q'));
+    env.keyboard.tapBinding(KeyBinding.char('q'));
     await tester.pumpAndSettle();
     await tapBySemanticsLabel(tester, 'Cancel');
     expect(find.text('Add to clipboard'), findsNothing);
@@ -383,7 +383,7 @@ void main() {
                 as TextSpan)
             .text!;
 
-    env.keyboard.tapKey(KeyBinding.char('a'));
+    env.keyboard.tapBinding(KeyBinding.char('a'));
     await tester.pumpAndSettle();
     expect(draft(), 'a');
     expect(env.field.text, isEmpty);
@@ -391,7 +391,7 @@ void main() {
     // The toggle gives the keys back to the text field.
     await tester.tap(find.byKey(const ValueKey('clipboard-add-target-toggle')));
     await tester.pumpAndSettle();
-    env.keyboard.tapKey(KeyBinding.char('b'));
+    env.keyboard.tapBinding(KeyBinding.char('b'));
     await tester.pumpAndSettle();
     expect(env.field.text, 'b');
     expect(draft(), 'a');
@@ -399,7 +399,7 @@ void main() {
     // Tapping the draft aims the keys there again.
     await tester.tap(find.byKey(const ValueKey('clipboard-add-field')));
     await tester.pumpAndSettle();
-    env.keyboard.tapKey(KeyBinding.char('c'));
+    env.keyboard.tapBinding(KeyBinding.char('c'));
     await tester.pumpAndSettle();
     expect(draft(), 'ac');
     expect(env.field.text, 'b');
@@ -449,7 +449,7 @@ void main() {
       find.byKey(const ValueKey('clipboard-panel-switch')),
       findsOneWidget,
     );
-    expect(env.keyboard.topPanelId, KeyboardPanelIds.clipboard);
+    expect(env.keyboard.panels.topPanelId, KeyboardPanelIds.clipboard);
   });
 
   testWidgets('the switch turns keeping off and on in the panel', (
@@ -526,7 +526,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1 selected'), findsNothing);
     expect(find.text('Clipboard'), findsOneWidget);
-    expect(env.keyboard.topPanelId, KeyboardPanelIds.clipboard);
+    expect(env.keyboard.panels.topPanelId, KeyboardPanelIds.clipboard);
 
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -701,7 +701,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    keyboard.openPanel(KeyboardPanelIds.clipboard);
+    keyboard.panels.open(KeyboardPanelIds.clipboard);
     await tester.pumpAndSettle();
 
     Focus.of(tester.element(find.text('focusable entry'))).requestFocus();
@@ -742,7 +742,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    keyboard.openPanel(KeyboardPanelIds.clipboard);
+    keyboard.panels.open(KeyboardPanelIds.clipboard);
     await tester.pumpAndSettle();
     expect(find.byType(ClipboardPanel), findsNothing);
 
@@ -759,7 +759,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    keyboard.openPanel(KeyboardPanelIds.clipboard);
+    keyboard.panels.open(KeyboardPanelIds.clipboard);
     await tester.pumpAndSettle();
     expect(find.byType(ClipboardPanel), findsOneWidget);
 

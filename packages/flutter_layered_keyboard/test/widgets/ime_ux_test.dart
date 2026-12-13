@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/key_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_container.dart';
@@ -336,7 +337,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        controller.incrementDimmedPopupCount();
+        KeyboardRuntime.of(controller).incrementDimmedPopupCount();
         await tester.pump(const Duration(milliseconds: 300));
 
         final bodyRect = tester.getRect(

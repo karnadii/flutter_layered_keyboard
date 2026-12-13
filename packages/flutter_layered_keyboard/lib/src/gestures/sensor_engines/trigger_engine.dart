@@ -15,6 +15,7 @@ final class TriggerEngine extends SensorEngine {
   TriggerEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required TriggerSensor super.sensor,
   });
 
