@@ -39,25 +39,31 @@ class KeyPressOwner {
     // Unfinished behaviours hear of the new key before it resolves, as
     // hold-preferred hold-taps do below; one that defers holds this press
     // until it finishes.
-    final deferred = KeyboardRuntime.of(
+    final interrupt = KeyboardRuntime.of(
       session.controller,
     ).interruptBehaviors(other: session.binding, slotId: session.slotId);
     session.markBehaviorsNotified();
 
+    var activated = false;
     for (final held in sessions) {
       if (!identical(held, session) &&
-          identical(held.controller, session.controller)) {
-        held.tryActivateHoldTapOnInterrupt();
+          identical(held.controller, session.controller) &&
+          held.tryActivateHoldTapOnInterrupt()) {
+        activated = true;
       }
     }
     KeyboardRuntime.of(session.controller).activatePendingSensorHoldTaps();
     session.priorIdle = KeyboardRuntime.of(
       session.controller,
     ).markKeyPressIdle();
-    if (deferred.isNotEmpty) session.deferForBehaviors(deferred);
-    // A behaviour resolved above may have changed the layers under this
-    // press, as an activated hold-tap does, so re-resolve by slot either way.
-    if (session.slotId != null) {
+    if (interrupt.deferred.isNotEmpty) {
+      session.deferForBehaviors(interrupt.deferred);
+    }
+    // A hold-tap activated above, or a behaviour that finished resolving its
+    // interruption, may have changed the layers under this press, so it
+    // re-resolves by slot. Re-resolving unconditionally would map a stale
+    // slot from a transitioning layout onto the wrong key.
+    if ((activated || interrupt.resolvedAny) && session.slotId != null) {
       final resolved = session.controller.currentLayer.bindings[session.slotId];
       if (resolved != null && !identical(resolved, session.binding)) {
         session.binding = resolved;

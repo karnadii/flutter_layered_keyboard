@@ -494,9 +494,11 @@ class KeyboardRuntime {
   /// resolves.
   ///
   /// Returns the records that asked to defer it with
-  /// `KeyBehaviorContext.deferOtherKey` and are still unfinished. A re-press
-  /// of the same behaviour key is not another key.
-  List<BehaviorPressRecord> interruptBehaviors({
+  /// `KeyBehaviorContext.deferOtherKey` and are still unfinished, and whether
+  /// any record finished resolving here — its emitted actions may have
+  /// changed the layers under the interrupting press. A re-press of the same
+  /// behaviour key is not another key.
+  ({List<BehaviorPressRecord> deferred, bool resolvedAny}) interruptBehaviors({
     required KeyBinding other,
     String? slotId,
   }) {
@@ -506,6 +508,7 @@ class KeyboardRuntime {
       _ => null,
     };
     final deferred = <BehaviorPressRecord>[];
+    var resolvedAny = false;
     for (final record in List.of(_behaviorRecords)) {
       if (record.isFinished) continue;
       if (record.slotKey == slotKey && record.behavior == otherBehavior) {
@@ -513,9 +516,13 @@ class KeyboardRuntime {
       }
       record.defersOther = false;
       record.state.onOtherKeyPress(record.context, other);
-      if (!record.isFinished && record.defersOther) deferred.add(record);
+      if (record.isFinished) {
+        resolvedAny = true;
+      } else if (record.defersOther) {
+        deferred.add(record);
+      }
     }
-    return deferred;
+    return (deferred: deferred, resolvedAny: resolvedAny);
   }
 
   void _validateBehaviorEmission(KeyboardAction action) {
