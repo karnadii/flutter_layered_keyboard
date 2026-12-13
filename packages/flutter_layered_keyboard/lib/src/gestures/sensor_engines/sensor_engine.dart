@@ -159,8 +159,16 @@ class SensorEnvironment {
 ///
 /// An engine is owned by the controller's sensor engine host and survives
 /// touch sequences, widget rebuilds and layer changes. It receives every
-/// pointer event of the touches on the sensor's sensor. What it drives is in
+/// pointer event of the touches on the sensor. What it drives is in
 /// [binding], which depends on the active layers.
+///
+/// A sensor of a host's own making has an engine like the built-ins: it
+/// extends this class, is made with a `SensorEngineContext` by its
+/// `CustomSensor.createEngine`, overrides the `onPointer…` and
+/// `onSequence…` steps for its touches, reads its binding at each step
+/// with [binding] or `context.currentBinding`, presses keys through its
+/// switch and the context, and exposes what its face draws with
+/// [visuals].
 abstract class SensorEngine extends ChangeNotifier {
   /// Creates an engine working through [context], of the sensor the
   /// keymap names `context.sensorId`.

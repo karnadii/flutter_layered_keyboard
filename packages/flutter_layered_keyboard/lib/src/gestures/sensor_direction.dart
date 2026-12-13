@@ -1,7 +1,5 @@
 import 'dart:ui' show Offset;
 
-import 'package:flutter/foundation.dart';
-
 import '../devices/engines/hat_switch_composer.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
@@ -10,7 +8,6 @@ import '../models/keyboard_action.dart';
 ///
 /// A sensor reports a direction for its drawing. [binding] is the arrow key
 /// that points the same way.
-@internal
 enum SensorDirection {
   /// Towards the top of the sensor.
   up,
