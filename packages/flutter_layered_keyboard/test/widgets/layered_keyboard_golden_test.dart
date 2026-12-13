@@ -1363,6 +1363,45 @@ void main() {
     );
   });
 
+  testWidgets('hexagon tessellation golden', (tester) async {
+    tester.view.physicalSize = const Size(170, 105);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(
+      tester,
+      _tessellationKeymap(Tessellations.hexagons(rows: 2, columns: 3), 6),
+    );
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_hexagons.png'),
+    );
+  });
+
+  testWidgets('triangle tessellation golden', (tester) async {
+    tester.view.physicalSize = const Size(130, 95);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(
+      tester,
+      _tessellationKeymap(Tessellations.triangles(rows: 2, columns: 4), 8),
+    );
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_triangles.png'),
+    );
+  });
+
+  testWidgets('ISO enter polygon golden', (tester) async {
+    tester.view.physicalSize = const Size(130, 105);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(tester, _isoEnterKeymap());
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_iso_enter.png'),
+    );
+  });
+
   testWidgets('rotated cluster with upright labels golden', (tester) async {
     await pumpKeyboard(
       tester,
@@ -1417,6 +1456,94 @@ Keymap _rotatedClusterKeymap({bool uprightLabels = false}) => Keymap(
       bindings: {
         for (final id in ['a', 'b', 'c', 'd'])
           id: KeyBinding.character(id, label: id.toUpperCase()),
+      },
+    ),
+  ],
+);
+
+/// Pumps [keymap] at true units, small enough that its golden stays small.
+Future<void> _pumpPolygonGolden(WidgetTester tester, Keymap keymap) async {
+  final controller = LayeredKeyboardController(keymap: keymap);
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(
+    MaterialApp(
+      debugShowCheckedModeBanner: false,
+      home: KeymapView(
+        keymap: keymap,
+        controller: controller,
+        theme: KeyboardTheme.materialLight,
+        sizing: const KeyboardSizing.units(unitSize: 44),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// [count] blank character keys, one per tile of [canvas], by its slot id.
+///
+/// Blank, so the golden is pure shape: no glyph edges for the platform's
+/// font rasteriser to disagree on.
+Keymap _tessellationKeymap(CanvasNode canvas, int count) => Keymap(
+  name: 'tessellation',
+  defaultLayerName: 'default',
+  layouts: [KeyboardLayout('tessellation', canvas)],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'tessellation',
+      bindings: {
+        for (var i = 0; i < count; i++)
+          (canvas.children[i].node as KeySlot).id: KeyBinding.character(
+            String.fromCharCode(97 + i),
+            label: '',
+          ),
+      },
+    ),
+  ],
+);
+
+/// An ISO Enter: the stepped L polygon beside two plain keys.
+Keymap _isoEnterKeymap() => Keymap(
+  name: 'iso-enter',
+  defaultLayerName: 'default',
+  layouts: [
+    const KeyboardLayout(
+      'iso-enter',
+      CanvasNode(
+        width: 2.5,
+        height: 2,
+        children: [
+          CanvasChild(
+            KeySlot(
+              'enter',
+              shape: KeyShape.polygon([
+                Offset(0.33, 0),
+                Offset(1, 0),
+                Offset(1, 1),
+                Offset(0, 1),
+                Offset(0, 0.5),
+                Offset(0.33, 0.5),
+              ]),
+            ),
+            x: 0,
+            y: 0,
+            width: 1.5,
+            height: 2,
+          ),
+          CanvasChild(KeySlot('a'), x: 1.5, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('b'), x: 1.5, y: 1, width: 1, height: 1),
+        ],
+      ),
+    ),
+  ],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'iso-enter',
+      bindings: {
+        'enter': const KeyBinding.enter(label: ''),
+        'a': KeyBinding.character('a', label: ''),
+        'b': KeyBinding.character('b', label: ''),
       },
     ),
   ],
