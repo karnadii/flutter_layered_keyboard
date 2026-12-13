@@ -6,6 +6,7 @@ import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_device
 import 'package:material_ui/material_ui.dart';
 
 import 'device_event_text.dart';
+import 'extensions/log_device.dart';
 import 'gamepad_layouts.dart';
 import 'gamepad_readout.dart';
 import 'gamepad_scene.dart';
@@ -40,6 +41,8 @@ class _GamepadExampleState extends State<GamepadExample> {
     rumble: _rumbleSink,
   );
   final Map<GamepadStyle, LayeredKeyboardController> _controllers = {};
+  final List<String> _sinkLog = [];
+  bool _isDisposing = false;
   int _score = 0;
   int _targetIndex = 0;
   bool _collectQueued = false;
@@ -58,9 +61,26 @@ class _GamepadExampleState extends State<GamepadExample> {
       _controllers.putIfAbsent(style, () {
         return LayeredKeyboardController(
           keymap: style.keymap,
-          deviceOutput: _devices.attach(),
+          // The worked log-device example wraps the emulated source, so
+          // the sink log below shows what the keyboard asks for.
+          deviceOutput: LogDevice(_devices.attach(), onLog: _onSinkLog),
         );
       });
+
+  void _onSinkLog(String entry) {
+    // Disposing the controllers sends final axis values through the log
+    // device; the page is already going away then.
+    if (!mounted || _isDisposing) return;
+    setState(() {
+      _sinkLog.insert(0, entry);
+      if (_sinkLog.length > 20) _sinkLog.length = 20;
+    });
+  }
+
+  /// Taps the beacon action through the current style's controller, as a
+  /// key with the action would.
+  void _tapBeacon() => _controllerFor(_style)
+      .tapBinding(const KeyBinding(action: BeaconAction(), label: 'Beacon'));
 
   void _onDeviceEvent(EmulatedDeviceEvent event) {
     if (!mounted) return;
@@ -129,6 +149,7 @@ class _GamepadExampleState extends State<GamepadExample> {
 
   @override
   void dispose() {
+    _isDisposing = true;
     // Disposing a controller releases what it holds, which emits events;
     // unsubscribe first so none of them calls setState on a dying state.
     _devices.removeEventListener(_onDeviceEvent);
@@ -290,6 +311,62 @@ class _GamepadExampleState extends State<GamepadExample> {
                                           ),
                                           child: Text(
                                             deviceEventText(event),
+                                            style: const TextStyle(
+                                              fontFamily: 'monospace',
+                                              fontSize: 12,
+                                            ),
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                'Sink log',
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              const Spacer(),
+                              TextButton(
+                                key: const Key('log-device-beacon'),
+                                onPressed: _tapBeacon,
+                                child: const Text('Beacon'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            key: const Key('log-device-log'),
+                            width: double.infinity,
+                            height: 72,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: colorScheme.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: _sinkLog.isEmpty
+                                ? Text(
+                                    'No sink entries yet — the log device '
+                                    'records what it is asked for.',
+                                    style: muted,
+                                  )
+                                : ListView(
+                                    children: [
+                                      for (final entry in _sinkLog)
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                            vertical: 1,
+                                          ),
+                                          child: Text(
+                                            entry,
                                             style: const TextStyle(
                                               fontFamily: 'monospace',
                                               fontSize: 12,
