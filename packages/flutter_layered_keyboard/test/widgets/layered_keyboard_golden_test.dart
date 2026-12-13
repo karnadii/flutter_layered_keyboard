@@ -1441,6 +1441,21 @@ void main() {
     );
   });
 
+  testWidgets('key group marks golden', (tester) async {
+    tester.view.physicalSize = const Size(60, 60);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pumpPolygonGolden(
+      tester,
+      _groupKeymap(_groupDpadLayout()),
+      marks: KeyMarks({'dpad': const KeyMark.selected()}),
+    );
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_group_marks.png'),
+    );
+  });
+
   testWidgets('key group inverted-T golden', (tester) async {
     tester.view.physicalSize = const Size(150, 105);
     tester.view.devicePixelRatio = 1;
@@ -1525,9 +1540,14 @@ KeyboardLayout _groupInvertedTLayout() =>
     KeyboardLayout('group-inverted-t', KeyGroups.invertedT(id: 'arrows'));
 
 /// Pumps [keymap] at true units, small enough that its golden stays small.
-Future<void> _pumpPolygonGolden(WidgetTester tester, Keymap keymap) async {
+Future<void> _pumpPolygonGolden(
+  WidgetTester tester,
+  Keymap keymap, {
+  KeyMarks? marks,
+}) async {
   final controller = LayeredKeyboardController(keymap: keymap);
   addTearDown(controller.dispose);
+  addTearDown(() => marks?.dispose());
   await tester.pumpWidget(
     MaterialApp(
       debugShowCheckedModeBanner: false,
@@ -1536,6 +1556,7 @@ Future<void> _pumpPolygonGolden(WidgetTester tester, Keymap keymap) async {
         controller: controller,
         theme: KeyboardTheme.materialLight,
         sizing: const KeyboardSizing.units(unitSize: 44),
+        marks: marks,
       ),
     ),
   );

@@ -121,6 +121,15 @@ void main() {
     );
     expect(selection.binding, isNull);
     expect(selection.isSensor, isFalse);
+    expect(selection.groupId, isNull);
+    expect(KeyGroupSelection, isA<Type>());
+    const groupSelection = KeyGroupSelection(
+      groupId: 'd',
+      layerName: 'default',
+      memberIds: ['d.up', 'd.right'],
+      bounds: Rect.fromLTWH(0, 0, 10, 10),
+    );
+    expect(groupSelection.memberIds, ['d.up', 'd.right']);
     final selectable = LayeredKeyboard(
       controller: controller,
       interaction: KeyboardInteraction.select,
@@ -129,6 +138,14 @@ void main() {
     );
     expect(selectable.interaction, KeyboardInteraction.select);
     expect(selectable.onKeySelected, isNotNull);
+    expect(selectable.onGroupSelected, isNull);
+    expect(
+      LayeredKeyboard(
+        controller: controller,
+        onGroupSelected: (_) {},
+      ).onGroupSelected,
+      isNotNull,
+    );
     expect(selectable.marks, marks);
     final overlay = LayeredKeyboardOverlay(
       controller: controller,
@@ -236,6 +253,7 @@ void main() {
     expect(group.intrinsicUnits, 3);
     expect(group.isPartitioned, isFalse);
     expect(group.touch, KeyGroupTouch.independent);
+    expect(group.chordAngle, 30);
     expect(group.outline, const KeyGroupOutline.union(padding: 0.08));
     expect(const KeyGroupOutline.hull(), const KeyGroupOutline.hull());
     expect(
@@ -253,6 +271,7 @@ void main() {
     expect(partitioned.sectorIds, hasLength(8));
     expect(partitioned.centerId, 'hat.press');
     expect(partitioned.touch, KeyGroupTouch.roll);
+    expect(partitioned.chordAngle, 30);
     expect(KeyGroupTouch.chord, isA<KeyGroupTouch>());
 
     final dPad = KeyGroups.dPad(id: 'dpad', center: 'ok');

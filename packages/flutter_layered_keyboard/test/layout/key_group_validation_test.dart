@@ -25,6 +25,7 @@ KeyGroupNode freeGroup({
   ],
   KeyGroupOutline outline = const KeyGroupOutline.none(),
   KeyGroupTouch touch = KeyGroupTouch.independent,
+  double chordAngle = 30,
   double width = 2,
   double height = 2,
 }) => KeyGroupNode(
@@ -33,6 +34,7 @@ KeyGroupNode freeGroup({
   height: height,
   outline: outline,
   touch: touch,
+  chordAngle: chordAngle,
   members: members,
 );
 
@@ -230,14 +232,129 @@ void main() {
       );
     });
 
-    test('roll and chord are not supported on a free-form group yet', () {
+    test('roll and chord are supported on a free-form group', () {
+      expect(
+        () => KeyboardLayout.validated(
+          'test',
+          freeGroup(touch: KeyGroupTouch.roll),
+        ),
+        returnsNormally,
+      );
+      expect(
+        () => KeyboardLayout.validated(
+          'test',
+          freeGroup(touch: KeyGroupTouch.chord),
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('a chord angle out of range is rejected', () {
+      // A partitioned four-way group: neighbour gap 90, so the band may
+      // be at most 45 degrees wide.
       expectInvalid(
-        freeGroup(touch: KeyGroupTouch.roll),
-        'roll touch is not supported yet',
+        const KeyGroupNode.partitioned(
+          id: 'p',
+          sectorIds: ['a', 'b', 'c', 'd'],
+          touch: KeyGroupTouch.chord,
+          chordAngle: 46,
+        ),
+        'chord angle must be from 0 to half the narrowest gap',
+      );
+      expect(
+        () => KeyboardLayout.validated(
+          'test',
+          const KeyGroupNode.partitioned(
+            id: 'p',
+            sectorIds: ['a', 'b', 'c', 'd'],
+            touch: KeyGroupTouch.chord,
+            chordAngle: 45,
+          ),
+        ),
+        returnsNormally,
+      );
+      // Eight sectors: gap 45, so at most 22.5.
+      expectInvalid(
+        const KeyGroupNode.partitioned(
+          id: 'p',
+          sectorIds: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'],
+          touch: KeyGroupTouch.chord,
+          chordAngle: 23,
+        ),
+        'chord angle must be from 0 to half the narrowest gap',
       );
       expectInvalid(
-        freeGroup(touch: KeyGroupTouch.chord),
-        'chord touch is not supported yet',
+        freeGroup(touch: KeyGroupTouch.chord, chordAngle: -1),
+        'chord angle must be finite and not negative',
+      );
+      expectInvalid(
+        const KeyGroupNode.partitioned(
+          id: 'p',
+          sectorIds: ['a', 'b'],
+          touch: KeyGroupTouch.roll,
+          chordAngle: double.nan,
+        ),
+        'chord angle must be finite and not negative',
+      );
+    });
+
+    test('a free-form chord angle follows the neighbour gaps', () {
+      // Four arms of a cross: centres 90 degrees apart, so 46 is too wide.
+      KeyGroupNode cross(double chordAngle) => KeyGroupNode(
+        id: 'arrows',
+        width: 3,
+        height: 3,
+        touch: KeyGroupTouch.chord,
+        chordAngle: chordAngle,
+        members: const [
+          CanvasChild(KeySlot('up'), x: 1, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('right'), x: 2, y: 1, width: 1, height: 1),
+          CanvasChild(KeySlot('down'), x: 1, y: 2, width: 1, height: 1),
+          CanvasChild(KeySlot('left'), x: 0, y: 1, width: 1, height: 1),
+        ],
+      );
+      expectInvalid(cross(46), 'chord angle must be from 0 to half');
+      expect(
+        () => KeyboardLayout.validated('test', cross(45)),
+        returnsNormally,
+      );
+      // Two members opposite each other: gaps of 180, so a band of 90
+      // still fits, and presses the two together at the sides.
+      KeyGroupNode pair(double chordAngle) => KeyGroupNode(
+        id: 'pair',
+        width: 3,
+        height: 1,
+        touch: KeyGroupTouch.chord,
+        chordAngle: chordAngle,
+        members: const [
+          CanvasChild(KeySlot('left'), x: 0, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('right'), x: 2, y: 0, width: 1, height: 1),
+        ],
+      );
+      expect(() => KeyboardLayout.validated('test', pair(90)), returnsNormally);
+      expectInvalid(pair(91), 'chord angle must be from 0 to half');
+    });
+
+    test('a roll or chord group has at most one centre member', () {
+      KeyGroupNode twoCentres(KeyGroupTouch touch) => KeyGroupNode(
+        id: 'g',
+        width: 3,
+        height: 3,
+        touch: touch,
+        members: const [
+          CanvasChild(KeySlot('a'), x: 1, y: 1, width: 1, height: 1),
+          CanvasChild(KeySlot('b'), x: 1.25, y: 1.25, width: 0.5, height: 0.5),
+        ],
+      );
+      expectInvalid(twoCentres(KeyGroupTouch.roll), 'more than one centre');
+      expectInvalid(twoCentres(KeyGroupTouch.chord), 'more than one centre');
+      // Independent groups do not care: nothing resolves by radius.
+      expect(
+        () => KeyboardLayout.validated(
+          'test',
+          twoCentres(KeyGroupTouch.independent),
+        ),
+        returnsNormally,
       );
     });
 
