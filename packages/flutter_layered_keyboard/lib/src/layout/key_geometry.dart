@@ -21,6 +21,7 @@ class KeyGeometry {
     this.shape,
     this.cutouts = const [],
     this.slotId,
+    this.groupId,
     this.rotation = 0,
     this.isLabelUpright = false,
     this.outlineInset = 0,
@@ -33,6 +34,10 @@ class KeyGeometry {
   /// A press can re-resolve its binding by slot after a layer change
   /// that its own pointer-down interrupted.
   final String? slotId;
+
+  /// The id of the key group this key belongs to, or null for a key that
+  /// is in no group.
+  final String? groupId;
 
   /// The touch target: the keycap plus its share of the gaps around it.
   ///
@@ -218,6 +223,27 @@ class KeyGeometry {
     shape: shape,
     cutouts: cutouts,
     slotId: slotId,
+    groupId: groupId,
+    rotation: rotation,
+    isLabelUpright: isLabelUpright,
+    outlineInset: outlineInset,
+    outlineCornerRadius: outlineCornerRadius,
+  );
+
+  /// A copy in the key group [groupId].
+  ///
+  /// Internal: the resolver puts a placed member into its group this way.
+  @internal
+  KeyGeometry withGroupId(String? groupId) => KeyGeometry(
+    hitBounds: hitBounds,
+    keycap: keycap,
+    focusOrder: focusOrder,
+    paintOrder: paintOrder,
+    anchor: anchor,
+    shape: shape,
+    cutouts: cutouts,
+    slotId: slotId,
+    groupId: groupId,
     rotation: rotation,
     isLabelUpright: isLabelUpright,
     outlineInset: outlineInset,
@@ -236,6 +262,7 @@ class KeyGeometry {
           other.focusOrder == focusOrder &&
           other.paintOrder == paintOrder &&
           other.slotId == slotId &&
+          other.groupId == groupId &&
           other.rotation == rotation &&
           other.isLabelUpright == isLabelUpright &&
           other.outlineInset == outlineInset &&
@@ -251,6 +278,7 @@ class KeyGeometry {
     focusOrder,
     paintOrder,
     slotId,
+    groupId,
     rotation,
     isLabelUpright,
     outlineInset,

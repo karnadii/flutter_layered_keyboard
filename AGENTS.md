@@ -123,7 +123,9 @@ and look at the new images before committing them.
   (including rotated canvas children), rows-to-layout conversion and the geometry cache.
   `key_shape.dart` holds the key shapes (polygons space along their outline, so their
   keycap is the whole cell and `KeyGeometry` carries the inset and corner radius);
-  `tessellations.dart` builds triangle, hexagon and rhombus canvases of polygon keys.
+  `tessellations.dart` builds triangle, hexagon and rhombus canvases of polygon keys;
+  `key_group.dart` holds resolved key group geometry (`KeyGroupGeometry`), the `KeyGroups`
+  presets and the slice and plate outline construction behind `KeyGroupNode`.
 - `packages/flutter_layered_keyboard_panels/`: the built-in panels (emoji and
   its search, clipboard, text editing, menu, language and appearance),
   built only on the core's public libraries. The language picker a long

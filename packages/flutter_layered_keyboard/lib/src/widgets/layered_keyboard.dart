@@ -1024,6 +1024,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                             scaledTheme,
                             scaleFactor,
                           ),
+                          groupDefaultPadding:
+                              scaledTheme.effectiveKeyGroup.defaultPadding,
                         );
                       }
 
@@ -1434,6 +1436,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 sensors: widget.controller.keymap.sensors,
                 sensorGeometry: split.scrolling.sensors,
                 strips: split.scrolling.strips,
+                groups: split.scrolling.groups,
                 stripControllerFor: _stripController,
                 bindings: bindings,
                 showKeyHints: layer.showKeyHints,
@@ -1459,6 +1462,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   sensors: widget.controller.keymap.sensors,
                   sensorGeometry: split.pinned.sensors,
                   strips: split.pinned.strips,
+                  groups: split.pinned.groups,
                   stripControllerFor: _stripController,
                   bindings: bindings,
                   showKeyHints: layer.showKeyHints,

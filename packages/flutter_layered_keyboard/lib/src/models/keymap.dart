@@ -221,6 +221,10 @@ class Keymap {
           for (final child in children) {
             walk(child);
           }
+        case KeyGroupNode(:final memberIds):
+          for (final id in memberIds) {
+            addBinding(id);
+          }
       }
     }
 

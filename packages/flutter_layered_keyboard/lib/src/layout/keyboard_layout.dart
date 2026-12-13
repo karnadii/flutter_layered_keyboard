@@ -138,6 +138,7 @@ class KeyboardLayout {
     ),
     GridNode(:final columns) => columns.toDouble(),
     CanvasNode(:final width) => width,
+    KeyGroupNode(:final width) => width,
     ScrollNode(:final axis, :final children, :final visibleUnits) =>
       axis == Axis.horizontal
           ? visibleUnits
@@ -176,20 +177,25 @@ class KeyboardLayout {
   /// rotated bounds pass its canvas or with a non-positive size, a placed
   /// child with a non-finite rotation or pivot, a negative or non-finite fixed
   /// size, a non-positive or non-finite flex, a polygon shape whose vertices
-  /// do not form one simple polygon inside the cell, and a floating sensor
+  /// do not form one simple polygon inside the cell, a floating sensor
   /// that names no keys, or keys that are not together outside the scroll
-  /// strips.
+  /// strips, and a key group whose id collides with a key, sensor or group
+  /// id, whose member is not a key or lies outside its frame, that is nested
+  /// in another group, whose partitioned sectors or centre radius are out
+  /// of range, whose outline padding is negative, or whose touch mode the
+  /// form does not allow.
   void validate() {
     final seenIds = <String>{};
     final seenSensors = <String>{};
     final seenStrips = <String>{};
-    _validateTree(root, seenIds, seenSensors, seenStrips);
+    final seenGroups = <String>{};
+    _validateTree(root, seenIds, seenSensors, seenStrips, seenGroups);
     final pinned = pinnedRoot;
     if (pinned != null) {
-      _validateTree(pinned, seenIds, seenSensors, seenStrips);
+      _validateTree(pinned, seenIds, seenSensors, seenStrips, seenGroups);
     }
     for (final sensor in floatingSensors) {
-      _validateFloating(sensor, seenIds, seenSensors);
+      _validateFloating(sensor, seenIds, seenSensors, seenGroups);
     }
   }
 
@@ -197,10 +203,14 @@ class KeyboardLayout {
     FloatingSensor sensor,
     Set<String> keyIds,
     Set<String> seenSensors,
+    Set<String> seenGroups,
   ) {
     ArgumentError invalid(String message) =>
         ArgumentError.value(sensor, 'layout "$id"', message);
 
+    if (seenGroups.contains(sensor.id)) {
+      throw invalid('Sensor id "${sensor.id}" is also a key group id');
+    }
     if (keyIds.contains(sensor.id)) {
       throw invalid('Sensor id "${sensor.id}" is also a key id');
     }
@@ -257,11 +267,19 @@ class KeyboardLayout {
     Set<String> seenIds,
     Set<String> seenSensors,
     Set<String> seenStrips,
+    Set<String> seenGroups,
   ) {
     for (final node in walkLayout(tree)) {
       switch (node) {
         case KeySlot(:final id, :final shape):
           _validatePolygonShape(id, shape);
+          if (seenGroups.contains(id)) {
+            throw ArgumentError.value(
+              id,
+              'layout "${this.id}"',
+              'Key id "$id" is also a key group id',
+            );
+          }
           if (seenSensors.contains(id)) {
             throw ArgumentError.value(
               id,
@@ -278,6 +296,13 @@ class KeyboardLayout {
           }
         case SensorSlot(:final id, :final shape):
           _validatePolygonShape(id, shape);
+          if (seenGroups.contains(id)) {
+            throw ArgumentError.value(
+              id,
+              'layout "${this.id}"',
+              'Sensor id "$id" is also a key group id',
+            );
+          }
           if (seenIds.contains(id)) {
             throw ArgumentError.value(
               id,
@@ -394,52 +419,159 @@ class KeyboardLayout {
             );
           }
           for (final child in children) {
-            final validSize =
-                child.width.isFinite &&
-                child.width > 0 &&
-                child.height.isFinite &&
-                child.height > 0;
-            if (!validSize) {
-              throw ArgumentError.value(
-                child,
-                'layout "$id"',
-                'Placed child width and height must be finite and positive',
-              );
-            }
-            final validTurn =
-                child.rotation.isFinite &&
-                (child.pivot == null ||
-                    (child.pivot!.dx.isFinite && child.pivot!.dy.isFinite));
-            if (!validTurn) {
-              throw ArgumentError.value(
-                child,
-                'layout "$id"',
-                'Placed child rotation and pivot must be finite',
-              );
-            }
-            // A turned child may start outside the canvas, as a KLE key
-            // turned about a shared pivot does; what must fit is where it
-            // ends up. An upright child keeps the plain position check.
-            final validPosition = child.rotation == 0
-                ? child.x.isFinite &&
-                      child.y.isFinite &&
-                      child.x >= 0 &&
-                      child.y >= 0 &&
-                      child.x + child.width <= width + _canvasTolerance &&
-                      child.y + child.height <= height + _canvasTolerance
-                : child.x.isFinite &&
-                      child.y.isFinite &&
-                      _rotatedBoundsInside(child, width, height);
-            if (!validPosition) {
-              throw ArgumentError.value(
-                child,
-                'layout "$id"',
-                'Placed child is outside the $width x $height canvas',
-              );
-            }
+            _validatePlacedChild(child, width, height, 'canvas');
           }
+        case final KeyGroupNode group:
+          _validateGroup(group, seenIds, seenSensors, seenGroups);
         case Gap():
       }
+    }
+  }
+
+  /// Checks one placed child inside a [width] by [height] [frame].
+  void _validatePlacedChild(
+    CanvasChild child,
+    double width,
+    double height,
+    String frame,
+  ) {
+    final validSize =
+        child.width.isFinite &&
+        child.width > 0 &&
+        child.height.isFinite &&
+        child.height > 0;
+    if (!validSize) {
+      throw ArgumentError.value(
+        child,
+        'layout "$id"',
+        'Placed child width and height must be finite and positive',
+      );
+    }
+    final validTurn =
+        child.rotation.isFinite &&
+        (child.pivot == null ||
+            (child.pivot!.dx.isFinite && child.pivot!.dy.isFinite));
+    if (!validTurn) {
+      throw ArgumentError.value(
+        child,
+        'layout "$id"',
+        'Placed child rotation and pivot must be finite',
+      );
+    }
+    // A turned child may start outside the frame, as a KLE key turned
+    // about a shared pivot does; what must fit is where it ends up. An
+    // upright child keeps the plain position check.
+    final validPosition = child.rotation == 0
+        ? child.x.isFinite &&
+              child.y.isFinite &&
+              child.x >= 0 &&
+              child.y >= 0 &&
+              child.x + child.width <= width + _canvasTolerance &&
+              child.y + child.height <= height + _canvasTolerance
+        : child.x.isFinite &&
+              child.y.isFinite &&
+              _rotatedBoundsInside(child, width, height);
+    if (!validPosition) {
+      throw ArgumentError.value(
+        child,
+        'layout "$id"',
+        'Placed child is outside the $width x $height $frame',
+      );
+    }
+  }
+
+  /// Checks one key group node against the ids seen so far in its tree.
+  void _validateGroup(
+    KeyGroupNode group,
+    Set<String> seenIds,
+    Set<String> seenSensors,
+    Set<String> seenGroups,
+  ) {
+    ArgumentError invalid(Object? value, String message) =>
+        ArgumentError.value(value, 'layout "$id"', message);
+
+    final groupId = group.id;
+    if (seenIds.contains(groupId)) {
+      throw invalid(groupId, 'Key group id "$groupId" is also a key id');
+    }
+    if (seenSensors.contains(groupId)) {
+      throw invalid(groupId, 'Key group id "$groupId" is also a sensor id');
+    }
+    if (!seenGroups.add(groupId)) {
+      throw invalid(groupId, 'Duplicate key group id "$groupId"');
+    }
+    if (!group.width.isFinite ||
+        group.width <= 0 ||
+        !group.height.isFinite ||
+        group.height <= 0) {
+      throw invalid(
+        group,
+        'Key group "$groupId" width and height must be finite and positive',
+      );
+    }
+    final padding = group.outline.padding;
+    if (padding != null && (!padding.isFinite || padding < 0)) {
+      throw invalid(
+        padding,
+        'Key group "$groupId" outline padding must be finite and not negative',
+      );
+    }
+    if (group.isPartitioned) {
+      if (group.sectorIds.length < 2) {
+        throw invalid(
+          group,
+          'Key group "$groupId" partitioned needs at least two sectors',
+        );
+      }
+      if (!group.centerRadius.isFinite ||
+          group.centerRadius < 0 ||
+          group.centerRadius > 0.8) {
+        throw invalid(
+          group.centerRadius,
+          'Key group "$groupId" centre radius must be from 0 to 0.8',
+        );
+      }
+      if (!group.startAngle.isFinite) {
+        throw invalid(
+          group.startAngle,
+          'Key group "$groupId" start angle must be finite',
+        );
+      }
+      if (group.touch == KeyGroupTouch.independent) {
+        throw invalid(
+          group,
+          'Key group "$groupId" is partitioned: its touch must be roll or '
+          'chord, not independent',
+        );
+      }
+      _validatePolygonShape(groupId, group.shape);
+      return;
+    }
+    if (group.members.isEmpty) {
+      throw invalid(group, 'Key group "$groupId" needs at least one member');
+    }
+    if (group.touch != KeyGroupTouch.independent) {
+      throw invalid(
+        group,
+        'Key group "$groupId": ${group.touch.name} touch is not supported '
+        'yet; use independent',
+      );
+    }
+    for (final member in group.members) {
+      final memberNode = member.node;
+      if (memberNode is KeyGroupNode) {
+        throw invalid(
+          memberNode,
+          'Key group "$groupId" cannot contain another key group',
+        );
+      }
+      if (memberNode is! KeySlot) {
+        throw invalid(
+          memberNode,
+          'Key group "$groupId" members must be key slots',
+        );
+      }
+      _validatePlacedChild(member, group.width, group.height, 'group frame');
     }
   }
 
