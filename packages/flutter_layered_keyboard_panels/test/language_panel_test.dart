@@ -63,9 +63,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
     final picked = <KeyboardLanguage>[];
 
@@ -177,9 +175,7 @@ void main() {
   testWidgets('panels speak the strings the keyboard was given', (
     tester,
   ) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     final french = KeyboardLanguages.builtIns.firstWhere(
       (language) => language.id == 'fr',

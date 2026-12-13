@@ -21,9 +21,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     final clipboard = ClipboardPanelController();
     final field = TextEditingController(text: 'hello');
     final events = <LayeredKeyboardEvent>[];
@@ -258,9 +256,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
 
     // A keyboard 200dp tall: three minimum rows, the header and the
@@ -346,9 +342,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
 
     await tester.pumpWidget(

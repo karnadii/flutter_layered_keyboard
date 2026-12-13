@@ -35,9 +35,7 @@ void main() {
     WidgetTester tester,
     KeyboardFeedback feedback,
   ) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       WidgetsApp(

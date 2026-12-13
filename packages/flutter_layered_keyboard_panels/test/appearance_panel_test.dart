@@ -114,9 +114,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
     final pickedThemes = <KeyboardTheme>[];
     final pickedFonts = <KeyboardFontOption>[];
@@ -367,9 +365,7 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
 
     await tester.pumpWidget(

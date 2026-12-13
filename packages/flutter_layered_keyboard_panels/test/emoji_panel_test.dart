@@ -66,7 +66,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.withEmojiKey,
+        keymap: UsEnKeymap.build(emojiKey: true),
       );
       final emoji = EmojiPanelController(
         initialRecents: initialRecents,
@@ -81,7 +81,7 @@ void main() {
         MaterialApp(
           home: LayeredKeyboardInput(
             controller: keyboard,
-            resolveKeymap: (_) => UsEnKeymap.withEmojiKey,
+            resolveKeymap: (_) => UsEnKeymap.build(emojiKey: true),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
               theme: KeyboardThemes.materialDark,
@@ -285,7 +285,7 @@ void main() {
 
     testWidgets('the emoji key opens the registered panel', (tester) async {
       final keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.withEmojiKey,
+        keymap: UsEnKeymap.build(emojiKey: true),
       );
       addTearDown(keyboard.dispose);
       await tester.pumpWidget(
@@ -765,9 +765,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final field = TextEditingController();
-      final keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       final target = TextEditingControllerTarget(field);
       addTearDown(target.dispose);
       keyboard.attachTarget(target);

@@ -68,9 +68,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     final field = TextEditingController();
     final feedback = _RecordingFeedback();
     addTearDown(keyboard.dispose);
@@ -681,9 +679,7 @@ void main() {
 
     final clipboard = ClipboardPanelController()..add('focusable entry');
     addTearDown(clipboard.dispose);
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
     final events = <LayeredKeyboardEvent>[];
     keyboard.addKeyEventListener(events.add);
@@ -725,9 +721,7 @@ void main() {
     _MockClipboard().install(tester);
     final clipboard = ClipboardPanelController()..add('entry');
     addTearDown(clipboard.dispose);
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
     final events = <LayeredKeyboardEvent>[];
     keyboard.addKeyEventListener(events.add);
