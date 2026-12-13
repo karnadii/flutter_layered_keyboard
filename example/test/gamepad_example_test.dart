@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:flutter_layered_keyboard_example/gamepad_example.dart';
 import 'package:flutter_layered_keyboard_example/gamepad_layouts.dart';
 import 'package:flutter_layered_keyboard_example/gamepad_scene.dart';
@@ -267,7 +268,7 @@ void main() {
     for (final style in GamepadStyle.values) {
       final controller = LayeredKeyboardController(
         keymap: style.keymap,
-        devices: devices,
+        deviceOutput: devices.attach(),
       );
       addTearDown(controller.dispose);
     }

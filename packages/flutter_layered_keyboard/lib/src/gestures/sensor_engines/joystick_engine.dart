@@ -139,7 +139,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   void _send(SensorBinding binding, Offset vector) {
-    final source = controller.deviceSource;
+    final source = controller.deviceOutput;
     switch (binding) {
       case LeftStickMotionBinding():
         source?.setLeftStick(vector.dx, vector.dy);
@@ -156,7 +156,7 @@ final class JoystickEngine extends SensorEngine {
   void _moveMouse(Duration elapsed) {
     if (_vector == Offset.zero) return;
     final seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    final source = controller.deviceSource;
+    final source = controller.deviceOutput;
     switch (binding) {
       case MouseMotionBinding(:final speed):
         final delta = _vector * _pointerSpeed * speed * seconds;
@@ -164,7 +164,7 @@ final class JoystickEngine extends SensorEngine {
       case ScrollMotionBinding(:final speed):
         final detents = _vector * _scrollSpeed * speed * seconds;
         final hasHorizontal =
-            controller.devices?.mouse?.config.hasHorizontalWheel ?? false;
+            controller.deviceOutput?.hasHorizontalWheel ?? false;
         // HID wheel signs: up and right are positive, screen Y is down.
         source?.scrollMouse(
           vertical: -detents.dy,
@@ -180,13 +180,13 @@ final class JoystickEngine extends SensorEngine {
   /// The negative half of a unipolar axis reaches its minimum, and the resting
   /// value is what a centred stick gives.
   double _axisValue(AuxiliaryAxis axis, double value) {
-    final config = controller.devices?.gamepad?.config.auxiliaryAxes[axis];
+    final config = controller.deviceOutput?.auxiliaryAxis(axis);
     if (config == null) return value;
     final rest = config.restingValue;
     final mapped = value >= 0
         ? rest + value * (config.max - rest)
         : rest + value * (rest - config.min);
-    return config.clamp(mapped);
+    return mapped.clamp(config.min, config.max).toDouble();
   }
 
   void _letGo() {

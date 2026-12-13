@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../controller/layered_keyboard_controller.dart';
-import '../../devices/emulation_time.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
 import '../../models/keyboard_action.dart';
@@ -65,11 +64,10 @@ class DirectionOutput {
   final Map<Set<RegionDirection>, _DirectionKey?> _keys = {};
 
   KeyRepeatScheduler? _scheduler;
-  EmulationTimer? _pulseTimer;
+  Timer? _pulseTimer;
   int _pulseCount = 0;
 
-  // Times are those of pointer events, as a keyboard without devices has no
-  // other clock that tests can control.
+  // Times are those of pointer events, which tests control.
   Duration _pulseStart = Duration.zero;
   Duration _pulseWait = Duration.zero;
   bool _usesPulseInterval = false;
@@ -233,10 +231,7 @@ class DirectionOutput {
     }
 
     _pulseTimer?.cancel();
-    // Without devices there is no emulation time, so an ordinary timer does.
-    _pulseTimer =
-        controller.devices?.scheduler.schedule(wait, pulse) ??
-        _PlainTimer(Timer(wait, pulse));
+    _pulseTimer = Timer(wait, pulse);
   }
 
   void _pulse(KeyboardFeedback feedback) {
@@ -295,17 +290,4 @@ KeyBinding keyForDirection(KeyboardAction action) {
     if (direction.binding.action == action) return direction.binding;
   }
   return KeyBinding(action: action, label: action.defaultLabel);
-}
-
-/// An [EmulationTimer] around a plain [Timer], for a keyboard without devices.
-class _PlainTimer implements EmulationTimer {
-  _PlainTimer(this._timer);
-
-  final Timer _timer;
-
-  @override
-  bool get isActive => _timer.isActive;
-
-  @override
-  void cancel() => _timer.cancel();
 }

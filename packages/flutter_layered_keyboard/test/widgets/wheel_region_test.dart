@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 import 'region_harness.dart';
 
 const _pad = 'pad';
@@ -24,37 +24,32 @@ class _RecordingFeedback implements KeyboardFeedback {
 }
 
 class _Harness {
-  _Harness(this.region, this.devices, this.events);
+  _Harness(this.region, this.devices);
 
   final RegionHarness region;
-  final EmulatedDevices devices;
-  final List<EmulatedDeviceEvent> events;
+  final FakeDeviceOutput devices;
 
-  List<MouseWheelEvent> get wheels =>
-      events.whereType<MouseWheelEvent>().toList();
+  List<({double vertical, double horizontal})> get wheels =>
+      devices.mouseScrolls;
 }
 
 Future<_Harness> _pump(
   WidgetTester tester, {
   Control region = const Control(WheelSensor(), MotionBinding.scroll()),
-  EmulatedMouseConfig? mouse = const EmulatedMouseConfig(
-    hasHorizontalWheel: true,
-  ),
   KeyboardFeedback feedback = KeyboardFeedback.none,
   double width = 400,
 }) async {
-  final devices = EmulatedDevices(mouse: mouse);
+  final devices = FakeDeviceOutput(mouseButtons: 3, hasHorizontalWheel: true);
   addTearDown(devices.dispose);
-  final events = recordEvents(devices);
   final harness = await pumpRegionKeyboard(
     tester,
     layout: _layout,
     controls: {_pad: region},
-    devices: devices,
+    deviceOutput: devices,
     feedback: feedback,
     width: width,
   );
-  return _Harness(harness, devices, events);
+  return _Harness(harness, devices);
 }
 
 SemanticsNode _semantics(WidgetTester tester) => tester.getSemantics(
@@ -176,9 +171,9 @@ void main() {
 
       await gesture.moveBy(const Offset(0, -12));
       await tester.pump(const Duration(milliseconds: 100));
-      expect(harness.events.whereType<EmulatedKeyEvent>(), [
-        const EmulatedKeyEvent(PhysicalKeyboardKey.arrowUp, isPressed: true),
-        const EmulatedKeyEvent(PhysicalKeyboardKey.arrowUp, isPressed: false),
+      expect(harness.devices.keyEvents, [
+        (key: PhysicalKeyboardKey.arrowUp, isPressed: true),
+        (key: PhysicalKeyboardKey.arrowUp, isPressed: false),
       ]);
 
       await gesture.up();

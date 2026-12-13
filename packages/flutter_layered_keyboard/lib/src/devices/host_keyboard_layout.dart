@@ -34,8 +34,8 @@ final class HostKeyStroke {
 ///
 /// A keyboard reports key positions, not characters, so typing text through
 /// the emulated devices needs to know which key the host turns into which
-/// character. Set one as `EmulatedKeyboardConfig.hostLayout` to let character
-/// keys and text macros reach the devices as key presses. Without it they stay
+/// character. Set one as the `hostLayout` of a device output to let character
+/// keys and text macros reach it as key presses. Without it they stay
 /// on the text output, since a guess would type the wrong text on any other
 /// layout.
 ///

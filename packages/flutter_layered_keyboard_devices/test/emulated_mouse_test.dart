@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'device_harness.dart';

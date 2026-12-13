@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_event_text.dart';
@@ -32,7 +33,7 @@ class _DevicesExampleState extends State<DevicesExample> {
 
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: _buildKeymap(),
-    devices: _devices,
+    deviceOutput: _devices.attach(),
   );
 
   final List<EmulatedDeviceEvent> _events = [];

@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'thinkpad_theme.dart';
@@ -27,7 +28,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
   final _handler = TextInputHandler();
   late final _controller = LayeredKeyboardController(
     keymap: UsEnKeymap.defaultKeymap,
-    devices: _devices,
+    deviceOutput: _devices.attach(),
     output: KeyboardOutput.both,
     onKeyEvent: _handleKeyEvent,
   );

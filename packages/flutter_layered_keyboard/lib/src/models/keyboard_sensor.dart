@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/widgets.dart' show Axis, IconData;
 
+import '../devices/device_output.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import '../devices/engines/pointing_stick_transfer.dart';
 import '../devices/engines/stick_response.dart';
@@ -92,7 +93,7 @@ void _check(bool isValid, Object? value, String name, String message) {
 /// A touchpad.
 ///
 /// It takes a [TouchpadBinding], which needs a mouse in the controller's
-/// `EmulatedDevices`, or a touchpad for [TouchpadMotion.multiTouch].
+/// [DeviceOutput], or a touchpad for [TouchpadMotion.multiTouch].
 final class TouchpadSensor extends KeyboardSensor {
   /// Creates a touchpad.
   const TouchpadSensor({

@@ -2,32 +2,24 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../devices/fake_device_output.dart';
 import 'input_harness.dart';
 
 void main() {
-  late FakeEmulationScheduler scheduler;
-  late EmulatedDevices devices;
+  late FakeDeviceOutput fakeOutput;
   late LayeredKeyboardController controller;
-  late List<EmulatedDeviceEvent> deviceEvents;
 
   setUp(() {
-    scheduler = FakeEmulationScheduler();
-    devices = EmulatedDevices(
-      keyboard: const EmulatedKeyboardConfig(hostLayout: HostKeyboardLayout.us),
-      clock: scheduler,
-      scheduler: scheduler,
-    );
-    deviceEvents = <EmulatedDeviceEvent>[];
-    devices.addEventListener(deviceEvents.add);
+    fakeOutput = FakeDeviceOutput(hostLayout: HostKeyboardLayout.us);
     controller = LayeredKeyboardController(
       keymap: UsEnKeymap.defaultKeymap,
-      devices: devices,
+      deviceOutput: fakeOutput,
     );
   });
 
   tearDown(() {
     controller.dispose();
-    devices.dispose();
+    fakeOutput.dispose();
   });
 
   Future<TextEditingController> pumpInput(
@@ -49,7 +41,7 @@ void main() {
   }
 
   List<String> keyEdges() => [
-    for (final event in deviceEvents.whereType<EmulatedKeyEvent>())
+    for (final event in fakeOutput.keyEvents)
       '${event.isPressed ? "down" : "up"} '
           '${(event.key.usbHidUsage & 0xFFFF).toRadixString(16)}',
   ];
@@ -63,8 +55,7 @@ void main() {
     );
 
     await press(tester, charKey('q'));
-    scheduler.advance(const Duration(milliseconds: 10));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
 
     expect(text.text, isEmpty);
     expect(keyEdges(), ['down 14', 'up 14']);
@@ -74,8 +65,7 @@ void main() {
     final text = await pumpInput(tester, output: KeyboardOutput.both);
 
     await press(tester, charKey('q'));
-    scheduler.advance(const Duration(milliseconds: 10));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
 
     expect(text.text, 'q');
     expect(keyEdges(), ['down 14', 'up 14']);
@@ -86,8 +76,7 @@ void main() {
 
     await press(tester, actionKey<ShiftAction>());
     await press(tester, charKey('q'));
-    scheduler.advance(const Duration(milliseconds: 10));
-    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 10));
 
     expect(text.text, 'Q');
     // The Shift key also presses and releases the host's own Shift, as it

@@ -3,6 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../devices/fake_device_output.dart';
 import 'region_harness.dart';
 
 const _id = 'control';
@@ -31,20 +32,14 @@ void main() {
     Control region, {
     bool disableAnimations = false,
   }) {
-    final scheduler = FakeEmulationScheduler();
-    final devices = EmulatedDevices(
-      mouse: const EmulatedMouseConfig(),
-      gamepad: const EmulatedGamepadConfig(),
-      clock: scheduler,
-      scheduler: scheduler,
-    );
+    final devices = FakeDeviceOutput(mouseButtons: 3, hasGamepad: true);
     addTearDown(devices.dispose);
     return pumpRegionKeyboard(
       tester,
       layout: _layout,
       controls: {_id: region},
       feedback: feedback,
-      devices: devices,
+      deviceOutput: devices,
       width: 200,
       height: 200,
       disableAnimations: disableAnimations,

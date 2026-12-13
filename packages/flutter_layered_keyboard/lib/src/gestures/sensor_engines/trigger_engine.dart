@@ -1,6 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/painting.dart' show Axis;
 
-import '../../devices/emulation_time.dart';
 import '../../devices/engines/trigger_threshold.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_sensor.dart';
@@ -24,7 +25,7 @@ final class TriggerEngine extends SensorEngine {
 
   bool _isAtEnd = false;
   bool _isPastThreshold = false;
-  EmulationTimer? _resetTimer;
+  Timer? _resetTimer;
   int? _primaryPointer;
 
   /// What was moved away from its resting value, so it can go back.
@@ -91,22 +92,20 @@ final class TriggerEngine extends SensorEngine {
   }
 
   void _send(SensorBinding binding, double value) {
-    final source = controller.deviceSource;
-    if (source == null) return;
+    final output = controller.deviceOutput;
+    if (output == null) return;
     switch (binding) {
       case LeftTriggerMotionBinding():
-        source.setLeftTrigger(value);
+        output.setLeftTrigger(value);
       case RightTriggerMotionBinding():
-        source.setRightTrigger(value);
+        output.setRightTrigger(value);
       case AxisMotionBinding(:final axis):
-        final config = controller.devices?.gamepad?.config.auxiliaryAxes[axis];
+        final config = output.auxiliaryAxis(axis);
         final mapped = config == null
             ? value
-            : config.clamp(
-                config.restingValue +
-                    value * (config.max - config.restingValue),
-              );
-        source.setAuxiliaryAxis(axis, mapped);
+            : (config.restingValue + value * (config.max - config.restingValue))
+                  .clamp(config.min, config.max);
+        output.setAuxiliaryAxis(axis, mapped.toDouble());
       default:
         break;
     }
@@ -191,16 +190,13 @@ final class TriggerEngine extends SensorEngine {
     _updatePress();
     if (_sensor.isSelfCentering) {
       _resetTimer?.cancel();
-      _resetTimer = controller.devices?.scheduler.schedule(
-        controller.minimumTapDuration,
-        () {
-          _resetTimer = null;
-          if (isSequenceActive) return;
-          press.up(feedback);
-          _releaseTrigger();
-          notifyListeners();
-        },
-      );
+      _resetTimer = Timer(controller.minimumTapDuration, () {
+        _resetTimer = null;
+        if (isSequenceActive) return;
+        press.up(feedback);
+        _releaseTrigger();
+        notifyListeners();
+      });
     }
     notifyListeners();
   }

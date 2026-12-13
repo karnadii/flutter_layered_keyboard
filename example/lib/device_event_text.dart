@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 
 /// A readable line for one device event, shared by the inspector pages.
 String deviceEventText(EmulatedDeviceEvent event) => switch (event) {

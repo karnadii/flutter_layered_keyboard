@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Where the page puts the pointing stick.
@@ -75,7 +76,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
         isMouse: _isMouse,
         middleButton: _middleButton,
       ),
-      devices: _devices,
+      deviceOutput: _devices.attach(),
     );
     _devices.addEventListener(_onDeviceEvent);
   }

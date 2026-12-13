@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 import 'region_harness.dart';
 
 const _id = 'control';
@@ -29,13 +29,12 @@ class _RecordingFeedback implements KeyboardFeedback {
 }
 
 class _Harness {
-  _Harness(this.region, this.devices, this.deviceEvents) {
+  _Harness(this.region, this.devices) {
     region.controller.addSensorEventListener(events.add);
   }
 
   final RegionHarness region;
-  final EmulatedDevices devices;
-  final List<EmulatedDeviceEvent> deviceEvents;
+  final FakeDeviceOutput devices;
   final List<SensorEvent> events = [];
 
   LayeredKeyboardController get controller => region.controller;
@@ -44,12 +43,11 @@ class _Harness {
 
   /// The presses that reached the emulated keyboard.
   List<KeyboardAction> get taps => [
-    for (final event in deviceEvents.whereType<EmulatedKeyEvent>())
+    for (final event in devices.keyEvents)
       if (event.isPressed) KeyboardAction.key(event.key),
   ];
 
-  double axis(AuxiliaryAxis axis) =>
-      devices.gamepad!.state.value.auxiliaryAxes[axis]!;
+  double axis(AuxiliaryAxis axis) => devices.auxiliaryValues[axis]!;
 }
 
 Future<_Harness> _pump(
@@ -57,27 +55,25 @@ Future<_Harness> _pump(
   Control region, {
   KeyboardFeedback feedback = KeyboardFeedback.none,
 }) async {
-  final devices = EmulatedDevices(
-    mouse: const EmulatedMouseConfig(),
-    gamepad: const EmulatedGamepadConfig(
-      auxiliaryAxes: {
-        AuxiliaryAxis.slider: AuxiliaryAxisConfig(isBipolar: false),
-        AuxiliaryAxis.dial: AuxiliaryAxisConfig(isBipolar: true),
-      },
-    ),
+  final devices = FakeDeviceOutput(
+    mouseButtons: 3,
+    hasGamepad: true,
+    auxiliaryAxes: {
+      AuxiliaryAxis.slider: (min: 0.0, max: 1.0, restingValue: 0.0),
+      AuxiliaryAxis.dial: (min: -1.0, max: 1.0, restingValue: 0.0),
+    },
   );
   addTearDown(devices.dispose);
-  final events = recordEvents(devices);
   final harness = await pumpRegionKeyboard(
     tester,
     layout: _layout,
     controls: {_id: region},
-    devices: devices,
+    deviceOutput: devices,
     feedback: feedback,
     width: 240,
     height: 240,
   );
-  return _Harness(harness, devices, events);
+  return _Harness(harness, devices);
 }
 
 /// Turns the knob by [degrees] around its middle and leaves the finger down.
@@ -212,7 +208,7 @@ void main() {
         const Control(RotaryEncoderSensor(), MotionBinding.scroll()),
       );
       await _finish(tester, await _turn(tester, 35));
-      final wheels = harness.deviceEvents.whereType<MouseWheelEvent>();
+      final wheels = harness.devices.mouseScrolls;
       expect(wheels.map((event) => event.vertical), [-1, -1]);
     });
 

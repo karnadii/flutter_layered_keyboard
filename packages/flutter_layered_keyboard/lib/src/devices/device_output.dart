@@ -11,9 +11,8 @@ import 'mouse_button.dart';
 ///
 /// A controller sends every device press, axis and touch here, and reads
 /// what the output has and which host layout it types into from the
-/// capability getters. The emulated devices in
-/// `flutter_layered_keyboard_devices` provide one with
-/// `EmulatedDevices.attach()`.
+/// capability getters. The companion devices package provides an output
+/// for the emulated devices it models.
 abstract interface class DeviceOutput {
   /// The layout of the host this output types into, or null when it has none.
   ///

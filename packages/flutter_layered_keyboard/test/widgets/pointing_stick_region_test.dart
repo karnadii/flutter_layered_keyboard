@@ -5,7 +5,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/pointing_stick_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 import 'keyboard_harness.dart';
 import 'region_harness.dart';
 
@@ -36,39 +36,30 @@ const _overlayKey = ValueKey('pointing-stick-overlay');
 
 /// A pumped pointing stick with its devices and recorded events.
 class _StickHarness {
-  _StickHarness({
-    required this.keyboard,
-    required this.devices,
-    required this.events,
-    required this.scheduler,
-  });
+  _StickHarness({required this.keyboard, required this.devices});
 
   final RegionHarness keyboard;
-  final EmulatedDevices? devices;
-  final List<EmulatedDeviceEvent> events;
-  final FakeEmulationScheduler scheduler;
+  final FakeDeviceOutput? devices;
 
   LayeredKeyboardController get controller => keyboard.controller;
 
   PointingStickEngine get engine =>
       controller.sensorEngines.engineFor(_pad)! as PointingStickEngine;
 
-  List<MouseMotionEvent> get motions =>
-      events.whereType<MouseMotionEvent>().toList();
+  List<({double dx, double dy})> get motions => devices!.mouseMoves;
 
-  List<MouseWheelEvent> get wheels =>
-      events.whereType<MouseWheelEvent>().toList();
+  List<({double vertical, double horizontal})> get wheels =>
+      devices!.mouseScrolls;
 
-  List<EmulatedMouseButtonEvent> get buttons =>
-      events.whereType<EmulatedMouseButtonEvent>().toList();
+  List<({MouseButton button, bool isPressed})> get buttons =>
+      devices!.mouseButtonEvents;
 
-  List<EmulatedKeyEvent> get keys =>
-      events.whereType<EmulatedKeyEvent>().toList();
+  List<({PhysicalKeyboardKey key, bool isPressed})> get keys =>
+      devices!.keyEvents;
 
-  /// Advances the emulation clock and pumps the frame.
+  /// Advances the test clock by [duration], running the ticker.
   Future<void> advance(WidgetTester tester, Duration duration) async {
-    scheduler.advance(duration);
-    await tester.pump();
+    await tester.pump(duration);
   }
 }
 
@@ -79,9 +70,7 @@ Future<_StickHarness> _pump(
     DirectionBinding.arrows(),
   ),
   bool withDevices = false,
-  EmulatedMouseConfig? mouse = const EmulatedMouseConfig(
-    hasHorizontalWheel: true,
-  ),
+  bool hasHorizontalWheel = true,
   KeyboardFeedback feedback = KeyboardFeedback.none,
   KeyboardKeymap? keymap,
   KeyboardLayout layout = _layout,
@@ -89,19 +78,18 @@ Future<_StickHarness> _pump(
   KeyboardOutput? output,
   double width = 400,
 }) async {
-  final scheduler = FakeEmulationScheduler();
   final devices = withDevices
-      ? EmulatedDevices(mouse: mouse, clock: scheduler, scheduler: scheduler)
+      ? FakeDeviceOutput(
+          mouseButtons: 3,
+          hasHorizontalWheel: hasHorizontalWheel,
+        )
       : null;
   if (devices != null) addTearDown(devices.dispose);
-  final events = devices == null
-      ? <EmulatedDeviceEvent>[]
-      : recordEvents(devices);
   final keyboard = keymap != null
       ? await pumpRegionKeymap(
           tester,
           keymap,
-          devices: devices,
+          deviceOutput: devices,
           output: output,
           feedback: feedback,
           width: width,
@@ -111,17 +99,12 @@ Future<_StickHarness> _pump(
           layout: layout,
           controls: {_pad: region},
           bindings: bindings,
-          devices: devices,
+          deviceOutput: devices,
           output: output,
           feedback: feedback,
           width: width,
         );
-  return _StickHarness(
-    keyboard: keyboard,
-    devices: devices,
-    events: events,
-    scheduler: scheduler,
-  );
+  return _StickHarness(keyboard: keyboard, devices: devices);
 }
 
 Future<TestGesture> _down(
@@ -530,20 +513,19 @@ void main() {
         ),
       );
       final centre = regionCenter(tester, _pad);
-      final keyboard = harness.devices!.keyboard.state;
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(40, 0));
       await tester.pump();
-      expect(keyboard.value.heldKeys, [PhysicalKeyboardKey.arrowRight]);
+      expect(harness.devices!.heldKeys, [PhysicalKeyboardKey.arrowRight]);
 
       await gesture.moveTo(centre + const Offset(0, -40));
       await tester.pump();
-      expect(keyboard.value.heldKeys, [PhysicalKeyboardKey.arrowUp]);
+      expect(harness.devices!.heldKeys, [PhysicalKeyboardKey.arrowUp]);
 
       await gesture.moveTo(centre + const Offset(1, 0));
       await tester.pump();
-      expect(keyboard.value.heldKeys, isEmpty);
+      expect(harness.devices!.heldKeys, isEmpty);
 
       await gesture.up();
       await tester.pump();
@@ -683,7 +665,9 @@ void main() {
     });
 
     testWidgets('negative inertia boosts a rising force', (tester) async {
-      Future<List<MouseMotionEvent>> run({required double inertia}) async {
+      Future<List<({double dx, double dy})>> run({
+        required double inertia,
+      }) async {
         final harness = await _pump(
           tester,
           withDevices: true,
@@ -727,14 +711,12 @@ void main() {
       final gesture = await _down(tester, centre);
       await gesture.up();
       await tester.pump();
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.left, isPressed: true)]);
 
       await harness.advance(tester, harness.controller.minimumTapDuration);
       expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
+        (button: MouseButton.left, isPressed: true),
+        (button: MouseButton.left, isPressed: false),
       ]);
     });
 
@@ -759,9 +741,25 @@ void main() {
       await tester.pump();
       expect(harness.buttons, isEmpty);
 
-      final held = await _down(tester, centre);
+      // Test gestures carry no timestamp, so the held press sends its
+      // events with the times a real finger would.
+      await tester.sendEventToBinding(
+        PointerDownEvent(
+          pointer: 7,
+          position: centre,
+          viewId: tester.view.viewId,
+        ),
+      );
+      await tester.pump();
       await harness.advance(tester, const Duration(milliseconds: 250));
-      await held.up();
+      await tester.sendEventToBinding(
+        PointerUpEvent(
+          pointer: 7,
+          position: centre,
+          viewId: tester.view.viewId,
+          timeStamp: const Duration(milliseconds: 250),
+        ),
+      );
       await tester.pump();
       expect(harness.buttons, isEmpty);
     });
@@ -798,14 +796,12 @@ void main() {
 
       await middle.up();
       await tester.pump();
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.middle, isPressed: true)]);
 
       await harness.advance(tester, harness.controller.minimumTapDuration);
       expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: true),
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: false),
+        (button: MouseButton.middle, isPressed: true),
+        (button: MouseButton.middle, isPressed: false),
       ]);
     });
 
@@ -895,7 +891,7 @@ void main() {
         tester,
         withDevices: true,
         region: _mouseRegion,
-        mouse: const EmulatedMouseConfig(),
+        hasHorizontalWheel: false,
         layout: _layoutWithMiddle,
         bindings: const {KeyId(_middleKey): _middleBinding},
       );
@@ -927,15 +923,13 @@ void main() {
         bindings: const {KeyId(_middleKey): _middleBinding},
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.middle, isPressed: true)]);
 
       await middle.up();
       await tester.pump();
       expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: true),
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: false),
+        (button: MouseButton.middle, isPressed: true),
+        (button: MouseButton.middle, isPressed: false),
       ]);
     });
 
@@ -958,10 +952,10 @@ void main() {
         await harness.advance(tester, const Duration(milliseconds: 50));
 
         expect(harness.buttons, const [
-          EmulatedMouseButtonEvent(MouseButton.middle, isPressed: true),
-          EmulatedMouseButtonEvent(MouseButton.middle, isPressed: false),
+          (button: MouseButton.middle, isPressed: true),
+          (button: MouseButton.middle, isPressed: false),
         ]);
-        expect(harness.devices!.mouse!.state.value.buttons, isEmpty);
+        expect(harness.devices!.heldMouseButtons, isEmpty);
       },
     );
 
@@ -998,14 +992,12 @@ void main() {
       final middle = await _down(tester, tester.getCenter(find.text('M')));
       await middle.up();
       await tester.pump();
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.middle, isPressed: true)]);
 
       harness.controller.releaseAllDevices();
       expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: true),
-        const EmulatedMouseButtonEvent(MouseButton.middle, isPressed: false),
+        (button: MouseButton.middle, isPressed: true),
+        (button: MouseButton.middle, isPressed: false),
       ]);
     });
 
@@ -1027,7 +1019,7 @@ void main() {
 
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
-      expect(harness.devices!.mouse!.state.value.buttons, isEmpty);
+      expect(harness.devices!.heldMouseButtons, isEmpty);
 
       await harness.advance(tester, const Duration(milliseconds: 100));
       expect(harness.motions, hasLength(1));
@@ -1050,20 +1042,16 @@ void main() {
       await gesture.moveTo(centre + const Offset(40, 0));
       await tester.pump();
       final engine = harness.engine;
-      expect(harness.devices!.keyboard.state.value.heldKeys, [
-        PhysicalKeyboardKey.arrowRight,
-      ]);
+      expect(harness.devices!.heldKeys, [PhysicalKeyboardKey.arrowRight]);
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
       expect(harness.controller.sensorEngines.engineFor(_pad), same(engine));
-      expect(harness.devices!.keyboard.state.value.heldKeys, [
-        PhysicalKeyboardKey.arrowRight,
-      ]);
+      expect(harness.devices!.heldKeys, [PhysicalKeyboardKey.arrowRight]);
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.devices!.keyboard.state.value.heldKeys, isEmpty);
+      expect(harness.devices!.heldKeys, isEmpty);
       expect(
         harness.controller.sensorEngines.engineFor(_pad)!.isSequenceActive,
         isFalse,
@@ -1091,12 +1079,10 @@ void main() {
 
       harness.controller.switchLayer('other');
       await tester.pumpAndSettle();
-      expect(harness.devices!.keyboard.state.value.heldKeys, [
-        PhysicalKeyboardKey.arrowRight,
-      ]);
+      expect(harness.devices!.heldKeys, [PhysicalKeyboardKey.arrowRight]);
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(harness.devices!.keyboard.state.value.heldKeys, isEmpty);
+      expect(harness.devices!.heldKeys, isEmpty);
 
       gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(20, 0));

@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../devices/fake_device_output.dart';
 import '../keymaps/keypad_text_fixture.dart';
 
 /// Allows minor cross-platform font anti-aliasing differences (e.g. macOS vs
@@ -816,11 +817,11 @@ void main() {
   });
 
   testWidgets('touchpad region golden', (tester) async {
-    final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+    final devices = FakeDeviceOutput(mouseButtons: 3);
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
       keymap: _touchpadRegionKeymap(),
-      devices: devices,
+      deviceOutput: devices,
     );
     await pumpKeyboard(
       tester,
@@ -837,11 +838,11 @@ void main() {
   testWidgets('joystick, D-pad and pointing stick regions golden', (
     tester,
   ) async {
-    final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+    final devices = FakeDeviceOutput(hasGamepad: true);
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
       keymap: _stickRegionKeymap(),
-      devices: devices,
+      deviceOutput: devices,
     );
     await pumpKeyboard(
       tester,
@@ -861,18 +862,18 @@ void main() {
     tester.view.physicalSize = const Size(400, 400);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    final devices = EmulatedDevices(
-      gamepad: const EmulatedGamepadConfig(
-        auxiliaryAxes: {
-          AuxiliaryAxis.throttle: AuxiliaryAxisConfig(isBipolar: false),
-        },
-      ),
-      mouse: const EmulatedMouseConfig(hasHorizontalWheel: true),
+    final devices = FakeDeviceOutput(
+      mouseButtons: 3,
+      hasHorizontalWheel: true,
+      hasGamepad: true,
+      auxiliaryAxes: {
+        AuxiliaryAxis.throttle: (min: 0.0, max: 1.0, restingValue: 0.0),
+      },
     );
     addTearDown(devices.dispose);
     final controller = LayeredKeyboardController(
       keymap: _controlRegionKeymap(),
-      devices: devices,
+      deviceOutput: devices,
     );
     await pumpKeyboard(
       tester,
@@ -943,13 +944,13 @@ void main() {
       tester.view.physicalSize = const Size(400, 400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+      final devices = FakeDeviceOutput(mouseButtons: 3);
       addTearDown(devices.dispose);
       await pumpKeyboard(
         tester,
         controller: LayeredKeyboardController(
           keymap: _valueRegionKeymap(),
-          devices: devices,
+          deviceOutput: devices,
         ),
         theme: theme,
         height: 300,

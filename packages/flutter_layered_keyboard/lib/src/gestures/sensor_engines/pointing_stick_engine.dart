@@ -1,12 +1,12 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show Offset;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
-import '../../devices/emulated_devices.dart';
+import '../../devices/device_output.dart';
 import '../../devices/mouse_button.dart';
-import '../../devices/emulation_time.dart';
 import '../../devices/engines/hat_switch_composer.dart';
 import '../../devices/engines/pointing_stick_transfer.dart';
 import '../../models/keyboard_sensor.dart';
@@ -63,7 +63,7 @@ final class PointingStickEngine extends SensorEngine {
   bool _isMiddleHeld = false;
   bool _hasScrolled = false;
   bool _isMiddleClickDown = false;
-  EmulationTimer? _middleReleaseTimer;
+  Timer? _middleReleaseTimer;
 
   PointingStickSensor get _sensor => sensor as PointingStickSensor;
 
@@ -85,15 +85,13 @@ final class PointingStickEngine extends SensorEngine {
   bool get handlesMiddleButton =>
       _isMoving && _sensor.middleButton == MiddleButtonScrolling.onDevice;
 
-  Duration get _now => controller.devices?.clock.now ?? _lastTimeStamp;
-
   @override
   void onSequenceStart(RegionContact contact) {
     _primaryPointer = contact.pointer;
     _downPosition = contact.globalPosition;
     _pointerPosition = contact.globalPosition;
     _lastTimeStamp = contact.timeStamp;
-    _downTime = _now;
+    _downTime = _lastTimeStamp;
     _hasLeftRest = false;
     _inertia = NegativeInertiaFilter(factor: _sensor.negativeInertia);
     if (_isMoving) _ticker.start();
@@ -145,7 +143,7 @@ final class PointingStickEngine extends SensorEngine {
     if (!_hasLeftRest &&
         !_isMiddleHeld &&
         maxPointers == 1 &&
-        _now - _downTime <= _pressWindow) {
+        _lastTimeStamp - _downTime <= _pressWindow) {
       tapPressKey();
     }
   }
@@ -236,33 +234,32 @@ final class PointingStickEngine extends SensorEngine {
     final magnitude = processed.distance;
     if (magnitude <= _sensor.curve.deadZone) return;
     final velocity = processed / magnitude * _sensor.curve.speedFor(magnitude);
-    final source = controller.deviceSource;
+    final output = controller.deviceOutput;
     switch (binding) {
       case ScrollMotionBinding(:final speed):
         if (_isMiddleHeld) _hasScrolled = true;
-        _scroll(velocity * speed, seconds, source);
+        _scroll(velocity * speed, seconds, output);
       case MouseMotionBinding() when _isMiddleHeld:
         _hasScrolled = true;
-        _scroll(velocity, seconds, source);
+        _scroll(velocity, seconds, output);
       case MouseMotionBinding(:final speed):
         final delta = velocity * speed * seconds;
-        source?.moveMouse(delta.dx, delta.dy);
+        output?.moveMouse(delta.dx, delta.dy);
       default:
         break;
     }
   }
 
-  void _scroll(Offset velocity, double seconds, EmulatedInputSource? source) {
-    if (source == null) return;
-    final hasHorizontal =
-        controller.devices?.mouse?.config.hasHorizontalWheel ?? false;
+  void _scroll(Offset velocity, double seconds, DeviceOutput? output) {
+    if (output == null) return;
+    final hasHorizontal = output.hasHorizontalWheel;
     final horizontal = hasHorizontal
         ? velocity.dx * seconds / _sensor.scrollPixelsPerDetent
         : 0.0;
     // HID wheel signs: up and right are positive, screen Y is down.
     final vertical = -velocity.dy * seconds / _sensor.scrollPixelsPerDetent;
     if (vertical == 0 && horizontal == 0) return;
-    source.scrollMouse(vertical: vertical, horizontal: horizontal);
+    output.scrollMouse(vertical: vertical, horizontal: horizontal);
   }
 
   /// Takes a middle-button press for on-device scrolling.
@@ -273,7 +270,7 @@ final class PointingStickEngine extends SensorEngine {
   @internal
   bool pressMiddle() {
     if (isDisposed || !handlesMiddleButton) return false;
-    if (controller.devices?.mouse == null) return false;
+    if ((controller.deviceOutput?.mouseButtonCount ?? 0) == 0) return false;
     _middlePresses++;
     if (_middlePresses == 1) {
       _isMiddleHeld = true;
@@ -296,16 +293,16 @@ final class PointingStickEngine extends SensorEngine {
       _hasScrolled = false;
       return;
     }
-    final source = controller.deviceSource;
-    if (source == null) return;
-    source.pressMouseButton(MouseButton.middle);
+    final output = controller.deviceOutput;
+    if (output == null) return;
+    output.pressMouseButton(MouseButton.middle);
     _isMiddleClickDown = true;
     _scheduleMiddleRelease();
   }
 
   void _scheduleMiddleRelease() {
     _middleReleaseTimer?.cancel();
-    _middleReleaseTimer = controller.devices?.scheduler.schedule(
+    _middleReleaseTimer = Timer(
       controller.minimumTapDuration,
       _releaseMiddleClick,
     );
@@ -316,7 +313,7 @@ final class PointingStickEngine extends SensorEngine {
     _middleReleaseTimer = null;
     if (!_isMiddleClickDown) return;
     _isMiddleClickDown = false;
-    controller.deviceSource?.releaseMouseButton(MouseButton.middle);
+    controller.deviceOutput?.releaseMouseButton(MouseButton.middle);
   }
 
   void _releaseMouse() {

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/services.dart' show HapticFeedback;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'device_event_text.dart';
@@ -57,7 +58,7 @@ class _GamepadExampleState extends State<GamepadExample> {
       _controllers.putIfAbsent(style, () {
         return LayeredKeyboardController(
           keymap: style.keymap,
-          devices: _devices,
+          deviceOutput: _devices.attach(),
         );
       });
 

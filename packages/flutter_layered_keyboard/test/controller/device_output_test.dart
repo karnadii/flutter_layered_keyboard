@@ -4,27 +4,21 @@ import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  late FakeEmulationScheduler scheduler;
-  late EmulatedDevices devices;
-  late List<EmulatedDeviceEvent> events;
+  late FakeDeviceOutput output;
 
-  EmulatedDevices createDevices({
+  FakeDeviceOutput createOutput({
     bool mouse = true,
     bool gamepad = true,
     bool touchpad = true,
-  }) => EmulatedDevices(
-    mouse: mouse ? const EmulatedMouseConfig(buttons: 5) : null,
-    gamepad: gamepad ? const EmulatedGamepadConfig() : null,
-    touchpad: touchpad
-        ? const EmulatedTouchpadConfig(widthMm: 100, heightMm: 65)
-        : null,
-    clock: scheduler,
-    scheduler: scheduler,
+  }) => FakeDeviceOutput(
+    mouseButtons: mouse ? 5 : 0,
+    hasGamepad: gamepad,
+    hasTouchpad: touchpad,
   );
 
   KeyboardKeymap keymapOf(KeyBinding binding) => KeyboardKeymap(
@@ -39,43 +33,41 @@ void main() {
 
   LayeredKeyboardController controllerFor(
     KeyBinding binding, {
-    KeyboardOutput? output,
+    KeyboardOutput? initialOutput,
   }) {
     final controller = LayeredKeyboardController(
       keymap: keymapOf(binding),
-      devices: devices,
-      output: output,
+      deviceOutput: output,
+      output: initialOutput,
     );
     addTearDown(controller.dispose);
     return controller;
   }
 
   List<String> keyEdges() => [
-    for (final event in events.whereType<EmulatedKeyEvent>())
+    for (final event in output.keyEvents)
       '${event.isPressed ? "down" : "up"} '
           '${(event.key.usbHidUsage & 0xFFFF).toRadixString(16)}',
   ];
 
   setUp(() {
-    scheduler = FakeEmulationScheduler();
-    devices = createDevices();
-    events = recordEvents(devices);
+    output = createOutput();
   });
 
-  tearDown(() => devices.dispose());
+  tearDown(() => output.dispose());
 
   group('output', () {
-    test('defaults to text input without devices', () {
+    test('defaults to text input without an output', () {
       final controller = LayeredKeyboardController(
         keymap: keymapOf(const KeyBinding(action: KeyboardAction.enter())),
       );
       addTearDown(controller.dispose);
 
       expect(controller.output, KeyboardOutput.textInput);
-      expect(controller.devices, isNull);
+      expect(controller.deviceOutput, isNull);
     });
 
-    test('defaults to the emulated devices with them', () {
+    test('defaults to device output with one', () {
       final controller = controllerFor(
         const KeyBinding(action: KeyboardAction.enter()),
       );
@@ -85,12 +77,12 @@ void main() {
     test('an explicit output wins', () {
       final controller = controllerFor(
         const KeyBinding(action: KeyboardAction.enter()),
-        output: KeyboardOutput.both,
+        initialOutput: KeyboardOutput.both,
       );
       expect(controller.output, KeyboardOutput.both);
     });
 
-    test('setting a device output without devices throws', () {
+    test('setting a device output without an output throws', () {
       final controller = LayeredKeyboardController(
         keymap: keymapOf(const KeyBinding(action: KeyboardAction.enter())),
       );
@@ -107,7 +99,7 @@ void main() {
     test('changes at runtime', () {
       final controller = controllerFor(
         const KeyBinding(action: KeyboardAction.enter()),
-        output: KeyboardOutput.textInput,
+        initialOutput: KeyboardOutput.textInput,
       );
       var notified = 0;
       controller.addListener(() => notified++);
@@ -126,7 +118,7 @@ void main() {
       );
       final controller = controllerFor(
         binding,
-        output: KeyboardOutput.textInput,
+        initialOutput: KeyboardOutput.textInput,
       );
 
       controller.pressKey(binding);
@@ -138,17 +130,17 @@ void main() {
     test('drive the mouse, gamepad and touchpad', () {
       final controller = controllerFor(
         const KeyBinding(action: KeyboardAction.mouseButton(MouseButton.left)),
-        output: KeyboardOutput.textInput,
+        initialOutput: KeyboardOutput.textInput,
       );
       final gamepad = controllerFor(
         const KeyBinding(
           action: KeyboardAction.gamepadButton(GamepadButton.south),
         ),
-        output: KeyboardOutput.textInput,
+        initialOutput: KeyboardOutput.textInput,
       );
       final touchpad = controllerFor(
         const KeyBinding(action: KeyboardAction.touchpadClick()),
-        output: KeyboardOutput.textInput,
+        initialOutput: KeyboardOutput.textInput,
       );
 
       controller.pressKey(controller.keymap.defaultLayer.bindings.values.first);
@@ -160,47 +152,46 @@ void main() {
       gamepad.releaseKey(south);
       final click = touchpad.keymap.defaultLayer.bindings.values.first;
       touchpad.pressKey(click);
-      expect(devices.touchpad!.state.value.isButtonPressed, isTrue);
+      expect(output.isTouchpadButtonPressed, isTrue);
       touchpad.releaseKey(click);
-      expect(devices.touchpad!.state.value.isButtonPressed, isFalse);
+      expect(output.isTouchpadButtonPressed, isFalse);
 
       expect(
-        events.whereType<EmulatedMouseButtonEvent>().map(
+        output.mouseButtonEvents.map(
           (event) => '${event.button.name} ${event.isPressed}',
         ),
         ['left true', 'left false'],
       );
       expect(
-        events.whereType<EmulatedGamepadButtonEvent>().map(
+        output.gamepadButtonEvents.map(
           (event) => '${event.button.name} ${event.isPressed}',
         ),
         ['south true', 'south false'],
       );
-      expect(devices.touchpad!.state.value.isButtonPressed, isFalse);
+      expect(output.isTouchpadButtonPressed, isFalse);
     });
 
     test('a touchpad click falls back to the left mouse button', () {
-      devices.dispose();
-      devices = createDevices(touchpad: false);
-      events = recordEvents(devices);
+      output.dispose();
+      output = createOutput(touchpad: false);
       final binding = const KeyBinding(action: KeyboardAction.touchpadClick());
       final controller = controllerFor(binding);
 
       controller.pressKey(binding);
-      expect(devices.mouse!.state.value.buttons, [MouseButton.left]);
+      expect(output.heldMouseButtons, [MouseButton.left]);
       controller.releaseKey(binding);
-      expect(events.whereType<EmulatedMouseButtonEvent>(), hasLength(2));
+      expect(output.mouseButtonEvents, hasLength(2));
     });
   });
 
   group('structural table', () {
     Future<List<String>> edgesFor(
       KeyboardAction action, {
-      KeyboardOutput? output,
+      KeyboardOutput? initialOutput,
     }) async {
-      events.clear();
+      output.keyEvents.clear();
       final binding = KeyBinding(action: action);
-      final controller = controllerFor(binding, output: output);
+      final controller = controllerFor(binding, initialOutput: initialOutput);
       controller.pressKey(binding);
       controller.releaseKey(binding);
       controller.dispose();
@@ -343,7 +334,7 @@ void main() {
       expect(
         await edgesFor(
           const KeyboardAction.enter(),
-          output: KeyboardOutput.textInput,
+          initialOutput: KeyboardOutput.textInput,
         ),
         isEmpty,
       );
@@ -367,7 +358,7 @@ void main() {
 
       expect(logs, isNotEmpty);
       expect(logs.first, contains('dropped'));
-      expect(events.whereType<EmulatedKeyEvent>(), isEmpty);
+      expect(output.keyEvents, isEmpty);
     });
 
     test('panel and dismiss actions still act locally', () {
@@ -423,7 +414,7 @@ void main() {
       controller.releaseKey(binding);
 
       expect(keyEdges(), ['down e1', 'up e1']);
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(output.heldKeys, isEmpty);
     });
 
     test('two presses of one binding keep the key held until both release', () {
@@ -436,36 +427,36 @@ void main() {
       controller.pressKey(binding);
       controller.releaseKey(binding);
 
-      expect(devices.keyboard.state.value.heldKeys, [PhysicalKeyboardKey.keyA]);
+      expect(output.heldKeys, [PhysicalKeyboardKey.keyA]);
       controller.releaseKey(binding);
 
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(output.heldKeys, isEmpty);
       expect(keyEdges(), ['down 4', 'up 4']);
     });
   });
 
   group('controller dispose', () {
-    test('detaches its source and releases its presses', () {
+    test('releases its presses on dispose', () {
       final binding = const KeyBinding(
         action: KeyboardAction.key(PhysicalKeyboardKey.keyA),
       );
       final controller = LayeredKeyboardController(
         keymap: keymapOf(binding),
-        devices: devices,
+        deviceOutput: output,
       );
       controller.pressKey(binding);
 
       controller.dispose();
 
-      expect(devices.keyboard.state.value.heldKeys, isEmpty);
+      expect(output.heldKeys, isEmpty);
       expect(keyEdges(), ['down 4', 'up 4']);
     });
   });
 
   group('validation', () {
     test('rejects a mouse action without a mouse', () {
-      devices.dispose();
-      devices = createDevices(mouse: false);
+      output.dispose();
+      output = createOutput(mouse: false);
 
       expect(
         () => LayeredKeyboardController(
@@ -474,7 +465,7 @@ void main() {
               action: KeyboardAction.mouseButton(MouseButton.left),
             ),
           ),
-          devices: devices,
+          deviceOutput: output,
         ),
         throwsA(
           isA<StateError>().having(
@@ -487,8 +478,8 @@ void main() {
     });
 
     test('rejects a gamepad action without a gamepad', () {
-      devices.dispose();
-      devices = createDevices(gamepad: false);
+      output.dispose();
+      output = createOutput(gamepad: false);
 
       expect(
         () => LayeredKeyboardController(
@@ -497,7 +488,7 @@ void main() {
               action: KeyboardAction.gamepadButton(GamepadButton.south),
             ),
           ),
-          devices: devices,
+          deviceOutput: output,
         ),
         throwsA(
           isA<StateError>().having(
@@ -510,35 +501,35 @@ void main() {
     });
 
     test('rejects a touchpad click without a touchpad or mouse', () {
-      devices.dispose();
-      devices = createDevices(mouse: false, touchpad: false);
+      output.dispose();
+      output = createOutput(mouse: false, touchpad: false);
 
       expect(
         () => LayeredKeyboardController(
           keymap: keymapOf(
             const KeyBinding(action: KeyboardAction.touchpadClick()),
           ),
-          devices: devices,
+          deviceOutput: output,
         ),
         throwsStateError,
       );
     });
 
     test('accepts a touchpad click with only a mouse', () {
-      devices.dispose();
-      devices = createDevices(touchpad: false);
+      output.dispose();
+      output = createOutput(touchpad: false);
       final controller = LayeredKeyboardController(
         keymap: keymapOf(
           const KeyBinding(action: KeyboardAction.touchpadClick()),
         ),
-        devices: devices,
+        deviceOutput: output,
       );
       addTearDown(controller.dispose);
     });
 
     test('validates a new keymap too', () {
-      devices.dispose();
-      devices = createDevices(gamepad: false);
+      output.dispose();
+      output = createOutput(gamepad: false);
       final controller = controllerFor(
         const KeyBinding(action: KeyboardAction.enter()),
       );
@@ -554,8 +545,6 @@ void main() {
     });
 
     test('validates a hold-tap hold and macro steps', () {
-      final bare = EmulatedDevices(keyboard: const EmulatedKeyboardConfig());
-      addTearDown(bare.dispose);
       expect(
         () => LayeredKeyboardController(
           keymap: keymapOf(
@@ -566,7 +555,7 @@ void main() {
               ),
             ),
           ),
-          devices: bare,
+          deviceOutput: FakeDeviceOutput(),
         ),
         throwsStateError,
       );
@@ -586,14 +575,14 @@ void main() {
       final controller = controllerFor(binding);
 
       controller.pressKey(binding);
-      expect(events, isEmpty);
+      expect(output.keyEvents, isEmpty);
       controller.activateHold(binding, hold);
 
-      expect(devices.mouse!.state.value.buttons, [MouseButton.left]);
+      expect(output.heldMouseButtons, [MouseButton.left]);
       controller.releaseHold(binding, hold);
       controller.releaseKey(binding);
 
-      expect(devices.mouse!.state.value.buttons, isEmpty);
+      expect(output.heldMouseButtons, isEmpty);
       expect(keyEdges(), isEmpty);
     });
 
@@ -619,73 +608,81 @@ void main() {
     });
 
     test('a synthetic tap holds the minimum duration', () {
-      final controller = controllerFor(binding);
+      fakeAsync((async) {
+        final controller = controllerFor(binding);
 
-      controller.tapDeviceAction(
-        const KeyboardAction.key(PhysicalKeyboardKey.keyA),
-      );
+        controller.tapDeviceAction(
+          const KeyboardAction.key(PhysicalKeyboardKey.keyA),
+        );
 
-      expect(keyEdges(), ['down 4']);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), ['down 4', 'up 4']);
+        expect(keyEdges(), ['down 4']);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), ['down 4', 'up 4']);
+      });
     });
   });
 
   group('macros', () {
     test('each step is held the minimum tap duration', () {
-      final binding = const KeyBinding(
-        action: KeyboardAction.macroSequence([
-          KeyboardAction.key(PhysicalKeyboardKey.keyA),
-          KeyboardAction.key(PhysicalKeyboardKey.keyB),
-        ]),
-      );
-      final controller = controllerFor(binding);
+      fakeAsync((async) {
+        final binding = const KeyBinding(
+          action: KeyboardAction.macroSequence([
+            KeyboardAction.key(PhysicalKeyboardKey.keyA),
+            KeyboardAction.key(PhysicalKeyboardKey.keyB),
+          ]),
+        );
+        final controller = controllerFor(binding);
 
-      controller.pressKey(binding);
-      expect(keyEdges(), ['down 4']);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), ['down 4', 'up 4', 'down 5']);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), ['down 4', 'up 4', 'down 5', 'up 5']);
+        controller.pressKey(binding);
+        expect(keyEdges(), ['down 4']);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), ['down 4', 'up 4', 'down 5']);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), ['down 4', 'up 4', 'down 5', 'up 5']);
+      });
     });
 
     test('a repeated key releases between its presses', () {
-      final binding = const KeyBinding(
-        action: KeyboardAction.macroSequence([
-          KeyboardAction.key(PhysicalKeyboardKey.keyA),
-          KeyboardAction.key(PhysicalKeyboardKey.keyA),
-        ]),
-      );
-      final controller = controllerFor(binding);
+      fakeAsync((async) {
+        final binding = const KeyBinding(
+          action: KeyboardAction.macroSequence([
+            KeyboardAction.key(PhysicalKeyboardKey.keyA),
+            KeyboardAction.key(PhysicalKeyboardKey.keyA),
+          ]),
+        );
+        final controller = controllerFor(binding);
 
-      controller.pressKey(binding);
-      scheduler.advance(const Duration(milliseconds: 10));
+        controller.pressKey(binding);
+        async.elapse(const Duration(milliseconds: 10));
 
-      expect(keyEdges(), ['down 4', 'up 4', 'down 4']);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), ['down 4', 'up 4', 'down 4', 'up 4']);
+        expect(keyEdges(), ['down 4', 'up 4', 'down 4']);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), ['down 4', 'up 4', 'down 4', 'up 4']);
+      });
     });
 
     test('a delay step waits between steps', () {
-      final binding = const KeyBinding(
-        action: KeyboardAction.macroSequence([
-          KeyboardAction.key(PhysicalKeyboardKey.keyA),
-          KeyboardAction.delay(Duration(milliseconds: 100)),
-          KeyboardAction.key(PhysicalKeyboardKey.keyB),
-        ]),
-      );
-      final controller = controllerFor(binding);
+      fakeAsync((async) {
+        final binding = const KeyBinding(
+          action: KeyboardAction.macroSequence([
+            KeyboardAction.key(PhysicalKeyboardKey.keyA),
+            KeyboardAction.delay(Duration(milliseconds: 100)),
+            KeyboardAction.key(PhysicalKeyboardKey.keyB),
+          ]),
+        );
+        final controller = controllerFor(binding);
 
-      controller.pressKey(binding);
-      expect(keyEdges(), ['down 4']);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), ['down 4', 'up 4']);
-      scheduler.advance(const Duration(milliseconds: 99));
-      expect(keyEdges(), ['down 4', 'up 4'], reason: 'still waiting');
-      scheduler.advance(const Duration(milliseconds: 1));
-      expect(keyEdges(), ['down 4', 'up 4', 'down 5']);
-      scheduler.advance(const Duration(milliseconds: 10));
-      expect(keyEdges(), ['down 4', 'up 4', 'down 5', 'up 5']);
+        controller.pressKey(binding);
+        expect(keyEdges(), ['down 4']);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), ['down 4', 'up 4']);
+        async.elapse(const Duration(milliseconds: 99));
+        expect(keyEdges(), ['down 4', 'up 4'], reason: 'still waiting');
+        async.elapse(const Duration(milliseconds: 1));
+        expect(keyEdges(), ['down 4', 'up 4', 'down 5']);
+        async.elapse(const Duration(milliseconds: 10));
+        expect(keyEdges(), ['down 4', 'up 4', 'down 5', 'up 5']);
+      });
     });
 
     test('a chord presses in order and releases in reverse', () {
@@ -704,18 +701,23 @@ void main() {
     });
 
     test('both output plays the device steps once', () {
-      final binding = const KeyBinding(
-        action: KeyboardAction.macroSequence([
-          KeyboardAction.key(PhysicalKeyboardKey.keyA),
-        ]),
-      );
-      final controller = controllerFor(binding, output: KeyboardOutput.both);
+      fakeAsync((async) {
+        final binding = const KeyBinding(
+          action: KeyboardAction.macroSequence([
+            KeyboardAction.key(PhysicalKeyboardKey.keyA),
+          ]),
+        );
+        final controller = controllerFor(
+          binding,
+          initialOutput: KeyboardOutput.both,
+        );
 
-      controller.pressKey(binding);
-      controller.tapKey(binding);
-      scheduler.advance(const Duration(milliseconds: 10));
+        controller.pressKey(binding);
+        controller.tapKey(binding);
+        async.elapse(const Duration(milliseconds: 10));
 
-      expect(keyEdges(), ['down 4', 'up 4']);
+        expect(keyEdges(), ['down 4', 'up 4']);
+      });
     });
   });
 
@@ -726,7 +728,7 @@ void main() {
       );
       expect(controller.isCapsLockShown, isFalse);
 
-      devices.keyboard.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      output.setHostLeds(const KeyboardLeds(isCapsLock: true));
 
       expect(controller.isCapsLockShown, isTrue);
       expect(controller.isCapsLocked, isFalse);
@@ -744,9 +746,9 @@ void main() {
     test('are ignored by the indicator in text output', () {
       final controller = controllerFor(
         const KeyBinding(action: KeyboardAction.enter()),
-        output: KeyboardOutput.textInput,
+        initialOutput: KeyboardOutput.textInput,
       );
-      devices.keyboard.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      output.setHostLeds(const KeyboardLeds(isCapsLock: true));
 
       expect(controller.isCapsLockShown, isFalse);
     });
@@ -761,7 +763,7 @@ void main() {
               action: KeyboardAction.key(PhysicalKeyboardKey(0x00070001)),
             ),
           ),
-          devices: devices,
+          deviceOutput: output,
         ),
         throwsArgumentError,
       );
@@ -770,7 +772,7 @@ void main() {
           keymap: keymapOf(
             const KeyBinding(action: KeyboardAction.keyChord([])),
           ),
-          devices: devices,
+          deviceOutput: output,
         ),
         throwsArgumentError,
       );
@@ -807,14 +809,14 @@ void main() {
           keymap: wheelKeymap(
             const KeyboardAction.key(PhysicalKeyboardKey(0x00070001)),
           ),
-          devices: devices,
+          deviceOutput: output,
         ),
         throwsArgumentError,
       );
       expect(
         LayeredKeyboardController(
           keymap: wheelKeymap(const KeyboardAction.arrowUp()),
-          devices: devices,
+          deviceOutput: output,
         ).dispose,
         returnsNormally,
       );
@@ -826,12 +828,11 @@ void main() {
       );
       var notifications = 0;
       controller.addListener(() => notifications++);
-      final other = devices.attach();
-      other.pressKey(PhysicalKeyboardKey.keyB);
-      other.releaseKey(PhysicalKeyboardKey.keyB);
+      output.pressKey(PhysicalKeyboardKey.keyB);
+      output.releaseKey(PhysicalKeyboardKey.keyB);
       expect(notifications, 0);
 
-      devices.keyboard.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      output.setHostLeds(const KeyboardLeds(isCapsLock: true));
       expect(notifications, 1);
       expect(controller.isCapsLockShown, isTrue);
     });
@@ -841,7 +842,7 @@ void main() {
         const shift = KeyBinding(action: KeyboardAction.shift());
         final controller = LayeredKeyboardController(
           keymap: keymapOf(shift),
-          devices: devices,
+          deviceOutput: output,
           output: KeyboardOutput.both,
           shiftLongPressDuration: const Duration(milliseconds: 100),
         );

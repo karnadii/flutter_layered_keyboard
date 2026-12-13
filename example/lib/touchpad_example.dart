@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart' hide Path;
 import 'package:material_ui/material_ui.dart';
@@ -29,7 +30,7 @@ class _TouchpadExampleState extends State<TouchpadExample> {
 
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: _buildKeymap(_system),
-    devices: _devices,
+    deviceOutput: _devices.attach(),
   );
 
   final List<EmulatedDeviceEvent> _events = [];

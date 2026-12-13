@@ -2,7 +2,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 import '../keymaps/keypad_text_fixture.dart';
 import 'input_harness.dart';
 import 'word_composer.dart';
@@ -520,16 +520,11 @@ void main() {
 
   group('multi-tap with device output', () {
     testWidgets('the host gets the last character, the digit', (tester) async {
-      final devices = EmulatedDevices(
-        keyboard: const EmulatedKeyboardConfig(
-          hostLayout: HostKeyboardLayout.us,
-        ),
-      );
-      addTearDown(devices.dispose);
-      final events = recordEvents(devices);
+      final fakeOutput = FakeDeviceOutput(hostLayout: HostKeyboardLayout.us);
+      addTearDown(fakeOutput.dispose);
       final keyboard = LayeredKeyboardController(
         keymap: KeypadTextKeymap.defaultKeymap,
-        devices: devices,
+        deviceOutput: fakeOutput,
       );
       addTearDown(keyboard.dispose);
       await tester.pumpWidget(
@@ -549,7 +544,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 200));
 
       final edges = [
-        for (final event in events.whereType<EmulatedKeyEvent>())
+        for (final event in fakeOutput.keyEvents)
           '${event.isPressed ? 'down' : 'up'} '
               '${(event.key.usbHidUsage & 0xFFFF).toRadixString(16)}',
       ];

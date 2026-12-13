@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../devices/device_harness.dart';
+import '../devices/fake_device_output.dart';
 import 'region_harness.dart';
 
 const _pad = 'pad';
@@ -49,19 +49,17 @@ KeyboardKeymap _keymap({
 
 /// A pumped keyboard with a mouse and its device events.
 class _Harness {
-  _Harness(this.region, this.devices, this.events);
+  _Harness(this.region, this.devices);
 
   final RegionHarness region;
-  final EmulatedDevices devices;
-  final List<EmulatedDeviceEvent> events;
+  final FakeDeviceOutput devices;
 
   LayeredKeyboardController get controller => region.controller;
 
-  List<MouseMotionEvent> get motions =>
-      events.whereType<MouseMotionEvent>().toList();
+  List<({double dx, double dy})> get motions => devices.mouseMoves;
 
-  List<EmulatedMouseButtonEvent> get buttons =>
-      events.whereType<EmulatedMouseButtonEvent>().toList();
+  List<({MouseButton button, bool isPressed})> get buttons =>
+      devices.mouseButtonEvents;
 }
 
 Future<_Harness> _pump(
@@ -71,19 +69,18 @@ Future<_Harness> _pump(
   Map<String, Control> regions = const {_pad: _touchpad},
   double? height,
 }) async {
-  final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+  final devices = FakeDeviceOutput(mouseButtons: 3);
   addTearDown(devices.dispose);
-  final events = recordEvents(devices);
   final harness = keymap != null
-      ? await pumpRegionKeymap(tester, keymap, devices: devices)
+      ? await pumpRegionKeymap(tester, keymap, deviceOutput: devices)
       : await pumpRegionKeyboard(
           tester,
           layout: layout ?? _padLayout,
           controls: regions,
-          devices: devices,
+          deviceOutput: devices,
           height: height,
         );
-  return _Harness(harness, devices, events);
+  return _Harness(harness, devices);
 }
 
 void main() {
@@ -297,13 +294,11 @@ void main() {
       await tester.tapAt(regionCenter(tester, _pad));
       await tester.pump();
 
-      expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-      ]);
+      expect(harness.buttons, [(button: MouseButton.left, isPressed: true)]);
       await tester.pump(const Duration(milliseconds: 20));
       expect(harness.buttons, [
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: true),
-        const EmulatedMouseButtonEvent(MouseButton.left, isPressed: false),
+        (button: MouseButton.left, isPressed: true),
+        (button: MouseButton.left, isPressed: false),
       ]);
     });
 
@@ -374,7 +369,7 @@ void main() {
       await gesture.moveBy(const Offset(0, -30));
       await tester.pump();
       expect(harness.motions, hasLength(1));
-      expect(harness.events.whereType<MouseWheelEvent>(), isNotEmpty);
+      expect(harness.devices.mouseScrolls, isNotEmpty);
 
       harness.controller.releaseKey(fn);
       await tester.pump();
@@ -437,7 +432,7 @@ void main() {
       await tester.pump();
       await push();
       expect(harness.region.keyEvents, isEmpty);
-      expect(harness.events, isEmpty);
+      expect(harness.devices.eventCount, 0);
 
       harness.controller.toggleLayer('overlay');
       await tester.pump();
@@ -446,7 +441,7 @@ void main() {
     });
   });
 
-  testWidgets('no device events after the controller is disposed', (
+  testWidgets('no device output after the controller is disposed', (
     tester,
   ) async {
     final harness = await _pump(tester);
@@ -455,13 +450,13 @@ void main() {
       pointer: 1,
     );
     await tester.pump();
-    final mark = harness.events.length;
+    final mark = harness.devices.eventCount;
 
     harness.controller.dispose();
     await gesture.moveBy(const Offset(30, 0));
     await gesture.up();
     await tester.pump();
 
-    expect(harness.events, hasLength(mark));
+    expect(harness.devices.eventCount, mark);
   });
 }
