@@ -22,6 +22,9 @@ Finder _pad() => find.byKey(const ValueKey('sensor:xyPad'));
 String _xText(WidgetTester tester) =>
     tester.widget<Text>(find.byKey(const Key('xy-x'))).data!;
 
+String _yText(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('xy-y'))).data!;
+
 void main() {
   test('the XY pad file imports only the public libraries', () {
     final source = File('lib/extensions/xy_pad.dart').readAsStringSync();
@@ -51,13 +54,14 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('dragging the pad reports value events', (tester) async {
+  testWidgets('dragging the pad reports both axes', (tester) async {
     _tallView(tester);
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: XyPadExample())),
     );
     await _pump(tester);
     expect(_xText(tester), '50%');
+    expect(_yText(tester), '50%');
 
     final rect = tester.getRect(_pad());
     final gesture = await tester.startGesture(rect.center);
@@ -67,10 +71,11 @@ void main() {
     );
     await tester.pump();
     expect(_xText(tester), '75%');
+    expect(_yText(tester), '25%');
 
     await gesture.up();
     await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('xy 75% done'), findsOneWidget);
+    expect(find.text('xy 75%, 25% done'), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
   });
 

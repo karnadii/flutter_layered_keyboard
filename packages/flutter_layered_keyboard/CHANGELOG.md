@@ -271,7 +271,8 @@ repository.
   focused when it asks for focus, and themed and announced the same
   way. A keymap accepts any binding on a `CustomSensor`, and
   `CustomSensorBinding` may bind any sensor, which a built-in engine
-  treats as no binding. The third public library,
+  treats as no binding. A custom engine reports its own events with
+  `CustomSensorEvent` (`id`, `data`, `layerName`). The third public library,
   `package:flutter_layered_keyboard/sensor_kit.dart`, holds what a
   sensor package builds with: `SensorEngine`, the new
   `SensorEngineContext` facade (which never exposes the runtime), and

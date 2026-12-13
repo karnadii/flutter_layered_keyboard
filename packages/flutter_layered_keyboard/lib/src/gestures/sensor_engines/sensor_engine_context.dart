@@ -86,6 +86,22 @@ abstract interface class SensorEngineContext {
   void announce(String message);
 }
 
+/// The working state behind [context].
+///
+/// Only a context the keyboard handed out has it. A context made
+/// elsewhere, such as a test double, can't drive the parts of the kit
+/// that press whole bindings (`SensorEngine.press`, `DirectionOutput`),
+/// so this throws a [StateError] that says so instead of a cast error.
+@internal
+SensorEngineInternals sensorEngineInternalsOf(SensorEngineContext context) =>
+    switch (context) {
+      final SensorEngineInternals internals => internals,
+      _ => throw StateError(
+        'This needs the SensorEngineContext the keyboard passes to the '
+        "sensor's engine, not ${context.runtimeType}.",
+      ),
+    };
+
 /// The working state behind a [SensorEngineContext], for the keyboard's
 /// own engines.
 ///

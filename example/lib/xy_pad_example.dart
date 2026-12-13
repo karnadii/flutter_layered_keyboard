@@ -23,7 +23,7 @@ class _XyPadExampleState extends State<XyPadExample> {
 
   /// The newest sensor events, for the log at the foot of the page.
   final List<String> _events = [];
-  double _x = 0.5;
+  Offset _position = const Offset(0.5, 0.5);
   String _lastKey = 'none yet';
 
   @override
@@ -33,12 +33,22 @@ class _XyPadExampleState extends State<XyPadExample> {
   }
 
   void _onSensorEvent(SensorEvent event) {
-    if (!mounted || event is! SensorValueEvent) return;
-    setState(() {
-      _x = event.value;
-      _log('xy ${(_x * 100).round()}%${event.isChanging ? '…' : ' done'}');
-    });
+    if (!mounted) return;
+    if (event case CustomSensorEvent(
+      id: xyEventId,
+      data: final XyPadPoint point,
+    )) {
+      setState(() {
+        _position = point.position;
+        _log(
+          'xy ${_percent(_position.dx)}, ${_percent(_position.dy)}'
+          '${point.isChanging ? '…' : ' done'}',
+        );
+      });
+    }
   }
+
+  static String _percent(double value) => '${(value * 100).round()}%';
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (!mounted || event.type != LayeredKeyboardEventType.keyTap) return;
@@ -81,7 +91,7 @@ class _XyPadExampleState extends State<XyPadExample> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Drag on the pad: on the base layer it reports its x. '
+                  'Drag on the pad: on the base layer it reports its point. '
                   'Tap FN for the arrows layer, then drags send arrow keys.',
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: scheme.onSurfaceVariant),
@@ -93,8 +103,13 @@ class _XyPadExampleState extends State<XyPadExample> {
                   children: [
                     _Readout(
                       label: 'X',
-                      value: '${(_x * 100).round()}%',
+                      value: _percent(_position.dx),
                       valueKey: const Key('xy-x'),
+                    ),
+                    _Readout(
+                      label: 'Y',
+                      value: _percent(_position.dy),
+                      valueKey: const Key('xy-y'),
                     ),
                     _Readout(
                       label: 'Last key',

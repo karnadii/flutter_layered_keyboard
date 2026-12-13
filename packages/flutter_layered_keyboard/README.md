@@ -2107,9 +2107,15 @@ engine treats it as no binding. A custom sensor takes D-pad focus when
 its `enableFocus` is set (the default), and `SensorFaceDetails.isFocused`
 says so to its face; built-in sensors never take focus.
 
+An engine reports what the built-in events don't describe with
+`CustomSensorEvent(sensorId, id: …, data: …)`, which reaches
+`addSensorEventListener` like any sensor event. Give `data` a value
+equality (a record works) so equal events compare equal.
+
 The example app's XY pad (`example/lib/extensions/xy_pad.dart`, its page
 in `example/lib/xy_pad_example.dart`) is the worked example: a
-`CustomSensorBinding('xy')` makes it report `SensorValueEvent`s, a
+`CustomSensorBinding('xy')` makes it report its point as
+`CustomSensorEvent`s, a
 `DirectionBinding` on the FN layer turns it into arrow keys through a
 `DirectionOutput`, and its colour comes from a theme extension.
 

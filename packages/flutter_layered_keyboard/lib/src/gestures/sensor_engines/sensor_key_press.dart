@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show internal;
+
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
 import '../../models/keyboard_action.dart';
@@ -13,6 +15,10 @@ import 'sensor_engine_context.dart';
 /// comes up, also when the layer changed in between.
 class SensorKeyPress {
   /// Creates a switch that presses keys through the given internals.
+  ///
+  /// The keyboard makes one per sensor; an engine reaches it as
+  /// `SensorEngine.press`.
+  @internal
   SensorKeyPress(this._internals);
 
   /// The working state the presses go through.

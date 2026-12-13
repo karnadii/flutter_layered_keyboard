@@ -1,8 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/sensor_contact.dart';
-import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/sensor_engine.dart';
-import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/sensor_face_details.dart';
+import 'package:flutter_layered_keyboard/sensor_kit.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'sensor_harness.dart';
@@ -45,11 +43,18 @@ class _TestEngine extends SensorEngine {
   void onSequenceEnd() {
     if (context.currentBinding is CustomSensorBinding) {
       context.emit(SensorValueEvent(sensorId, value: x, isChanging: false));
+      context.emit(CustomSensorEvent(sensorId, id: 'done', data: x));
     }
   }
 
   @override
   SensorPressVisuals get visuals => SensorPressVisuals(value: x);
+}
+
+/// A context made outside the keyboard, as a test double would be.
+class _ForeignContext implements SensorEngineContext {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
 void main() {
@@ -123,6 +128,40 @@ void main() {
       expect(binding, isNot(const CustomSensorBinding(id: 'yz', data: 3)));
     });
 
+    test('custom events compare by sensor, id, data and layer', () {
+      const event = CustomSensorEvent('pad', id: 'xy', data: 3);
+      expect(event, const CustomSensorEvent('pad', id: 'xy', data: 3));
+      expect(
+        event.hashCode,
+        const CustomSensorEvent('pad', id: 'xy', data: 3).hashCode,
+      );
+      expect(event, isNot(const CustomSensorEvent('pad', id: 'xy', data: 4)));
+      expect(event, isNot(const CustomSensorEvent('pad', id: 'yz', data: 3)));
+      expect(event, isNot(const CustomSensorEvent('other', id: 'xy', data: 3)));
+      expect(
+        event,
+        isNot(
+          const CustomSensorEvent('pad', id: 'xy', data: 3, layerName: 'fn'),
+        ),
+      );
+    });
+
+    test('a direction output needs the context the keyboard passes', () {
+      expect(
+        () => DirectionOutput(
+          context: _ForeignContext(),
+          defaultRepeat: DirectionRepeat.hold,
+        ),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('the keyboard passes'),
+          ),
+        ),
+      );
+    });
+
     testWidgets('a custom engine and face work like a built-in', (
       tester,
     ) async {
@@ -180,6 +219,10 @@ void main() {
       await gesture.up();
       await tester.pump(const Duration(milliseconds: 100));
       expect(events.whereType<SensorValueEvent>().last.isChanging, isFalse);
+      final custom = events.whereType<CustomSensorEvent>().single;
+      expect(custom.sensorId, _id);
+      expect(custom.id, 'done');
+      expect(custom.data, isA<double>());
     });
 
     testWidgets('a custom sensor takes focus when it asks for it', (

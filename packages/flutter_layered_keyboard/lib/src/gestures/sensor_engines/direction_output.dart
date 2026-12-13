@@ -43,11 +43,14 @@ class DirectionOutput {
   ///
   /// [pulseInterval] is the wait before the next pulse. Without it pulses use
   /// the keyboard's key repeat timing.
+  ///
+  /// [context] must be the one the keyboard passed to the engine; another
+  /// throws a [StateError].
   DirectionOutput({
     required this.context,
     required this.defaultRepeat,
     this.pulseInterval,
-  }) : _internals = context as SensorEngineInternals;
+  }) : _internals = sensorEngineInternalsOf(context);
 
   /// What the keys go through.
   final SensorEngineContext context;

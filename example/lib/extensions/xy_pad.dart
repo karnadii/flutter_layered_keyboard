@@ -7,6 +7,14 @@ import 'package:flutter_layered_keyboard/sensor_kit.dart';
 /// The id of the XY pad in [xyPadKeymap].
 const xyPadSensorId = 'xyPad';
 
+/// The [CustomSensorEvent.id] of the events the XY pad reports.
+const xyEventId = 'xy';
+
+/// The data of an XY pad event: where the finger is, each axis from 0 to
+/// 1, and whether it still holds the pad. A record compares by value, so
+/// equal events are equal.
+typedef XyPadPoint = ({Offset position, bool isChanging});
+
 /// Theme tokens of the XY pad: the colour of its dot and crosshair.
 final class XyPadTheme extends KeyboardThemeExtension<XyPadTheme> {
   /// Creates XY pad tokens.
@@ -32,8 +40,9 @@ final class XyPadTheme extends KeyboardThemeExtension<XyPadTheme> {
 
 /// The engine of an XY pad: an absolute position in its slot.
 ///
-/// While a `CustomSensorBinding('xy')` binds it, the position's x is
-/// kept as the sensor's value and reported as `SensorValueEvent`s. While
+/// While a `CustomSensorBinding('xy')` binds it, the position is
+/// reported as [CustomSensorEvent]s of the kind [xyEventId], whose data is
+/// an [XyPadPoint] record. While
 /// a [DirectionBinding] binds it, the lean from the middle presses arrow
 /// keys through a [DirectionOutput], like a built-in stick does.
 final class XyPadEngine extends SensorEngine {
@@ -74,10 +83,7 @@ final class XyPadEngine extends SensorEngine {
     );
     switch (binding) {
       case CustomSensorBinding(id: 'xy'):
-        context.storeValue(_position.dx);
-        context.emit(
-          SensorValueEvent(sensorId, value: _position.dx, isChanging: true),
-        );
+        _report(isChanging: true);
       case final DirectionBinding directionBinding:
         _directions.update(
           _directionsOf(_position),
@@ -107,11 +113,18 @@ final class XyPadEngine extends SensorEngine {
   @override
   void onSequenceEnd() {
     _directions.stop();
-    if (_reportsValues) {
-      context.emit(
-        SensorValueEvent(sensorId, value: _position.dx, isChanging: false),
-      );
-    }
+    if (_reportsValues) _report(isChanging: false);
+  }
+
+  void _report({required bool isChanging}) {
+    context.storeValue(_position.dx);
+    context.emit(
+      CustomSensorEvent(
+        sensorId,
+        id: xyEventId,
+        data: (position: _position, isChanging: isChanging),
+      ),
+    );
   }
 
   @override
@@ -130,12 +143,7 @@ final class XyPadEngine extends SensorEngine {
       (_position.dx + delta.dx).clamp(0.0, 1.0),
       (_position.dy + delta.dy).clamp(0.0, 1.0),
     );
-    if (_reportsValues) {
-      context.storeValue(_position.dx);
-      context.emit(
-        SensorValueEvent(sensorId, value: _position.dx, isChanging: false),
-      );
-    }
+    if (_reportsValues) _report(isChanging: false);
     notifyListeners();
   }
 

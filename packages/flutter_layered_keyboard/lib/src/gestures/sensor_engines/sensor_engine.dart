@@ -188,8 +188,8 @@ abstract class SensorEngine extends ChangeNotifier {
   KeyboardSensor get sensor => context.sensor;
 
   /// The working state behind [context], for the keyboard's own engines.
-  @protected
-  SensorEngineInternals get internals => context as SensorEngineInternals;
+  @internal
+  SensorEngineInternals get internals => sensorEngineInternalsOf(context);
 
   /// The switch under the sensor.
   @protected
