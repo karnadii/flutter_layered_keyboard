@@ -48,7 +48,7 @@ void main() {
       const [
         PointingStickSensor(directions: 8),
         PointingStickSensor(curve: PointingStickCurve.fast),
-        PointingStickSensor(middleButton: MiddleButtonScrolling.byHost),
+        PointingStickSensor(middleButton: MiddleButtonScrolling.byTarget),
         PointingStickSensor(pressKeyId: _press),
       ],
     );

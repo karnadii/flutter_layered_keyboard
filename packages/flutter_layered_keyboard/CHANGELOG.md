@@ -496,6 +496,7 @@ column.
 | — | `LayeredKeyboardKeymapResolver` | `KeymapResolver` |
 | — | `EmojiEntry.char` (panels package) | `character` |
 | — | `EmulatedKeyboardState.hostLeds`, `setHostLeds` (devices package) | `targetLeds`, `setTargetLeds` |
+| — | `MiddleButtonScrolling.byHost` | `MiddleButtonScrolling.byTarget` |
 | — | `SensorEnvironment.hostRect`, `hostTopInset` | `popupRect`, `popupTopInset` |
 | — | `ConditionalLayer.ifLayers`, `thenLayer` | `ifLayerNames`, `thenLayerName` |
 | — | `Keymap.layer(String name)` | `layer(String layerName)` |

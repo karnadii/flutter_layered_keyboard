@@ -923,14 +923,14 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('byHost sends the middle button straight through', (
+    testWidgets('byTarget sends the middle button straight through', (
       tester,
     ) async {
       final harness = await _pump(
         tester,
         withDevices: true,
         sensor: const Control(
-          PointingStickSensor(middleButton: MiddleButtonScrolling.byHost),
+          PointingStickSensor(middleButton: MiddleButtonScrolling.byTarget),
           MotionBinding.mouse(),
         ),
         layout: _layoutWithMiddle,

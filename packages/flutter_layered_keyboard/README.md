@@ -1880,7 +1880,7 @@ button.
 With `MiddleButtonScrolling.onDevice` (the default) the middle button is
 intercepted: holding it turns stick motion into wheel and pan detents, and
 releasing it without motion sends a middle click. The click waits for the
-release, and a middle drag is not possible. `MiddleButtonScrolling.byHost`
+release, and a middle drag is not possible. `MiddleButtonScrolling.byTarget`
 leaves the middle button to the target, which may scroll on it itself
 (libinput, TPMiddle).
 

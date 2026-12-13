@@ -385,7 +385,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
                   onChanged: (value) => _configure(
                     middleButton: value
                         ? MiddleButtonScrolling.onDevice
-                        : MiddleButtonScrolling.byHost,
+                        : MiddleButtonScrolling.byTarget,
                   ),
                 ),
                 const SizedBox(height: 16),

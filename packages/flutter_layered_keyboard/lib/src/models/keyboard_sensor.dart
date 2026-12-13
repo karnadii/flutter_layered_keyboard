@@ -314,14 +314,14 @@ enum MiddleButtonScrolling {
   /// The stick scrolls while the middle button is held, and a middle click
   /// without stick motion is sent on release.
   ///
-  /// The button reaches the host only on release, so a click waits for the
+  /// The button reaches the target only on release, so a click waits for the
   /// release, and a middle-button drag is not possible. The stick's motion
   /// becomes wheel and pan detents instead of pointer motion.
   onDevice,
 
   /// The middle button goes straight to the target, which may do its
   /// own on-button scrolling, as libinput and TPMiddle do.
-  byHost,
+  byTarget,
 }
 
 /// A small stick between the keys, like a ThinkPad's pointing stick.
