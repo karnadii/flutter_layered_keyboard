@@ -19,7 +19,7 @@ abstract final class PasswordKeymap {
     defaultLayerName: 'default',
     layouts: {'numbers': UsEnKeymap.numbersLayout},
     layers: {
-      ...UsEnKeymap.withoutEmojiKey.layers,
+      ...UsEnKeymap.defaultKeymap.layers,
       'default': KeyboardLayer.rows('default', [_numberRow, ..._rows]),
     },
   );
@@ -27,7 +27,7 @@ abstract final class PasswordKeymap {
   /// The letters rows with Shift-punctuation remapped to the physical
   /// US symbols a password is likely to need.
   static final List<List<RowItem>> _rows = [
-    for (final row in UsEnKeymap.rowsWithoutEmojiKey)
+    for (final row in UsEnKeymap.defaultRows)
       [for (final item in row) _passwordItem(item)],
   ];
 
