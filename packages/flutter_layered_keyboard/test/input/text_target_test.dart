@@ -384,7 +384,7 @@ void main() {
       create: (initial) {
         final client = FakeTextInputClient(initial);
         attachClient(client, const TextInputConfiguration());
-        return TextInputClientTarget(
+        return TextInputClientTarget.internal(
           client: client,
           configuration: const TextInputConfiguration(),
         );
@@ -400,7 +400,7 @@ void main() {
     }) {
       client = FakeTextInputClient(value ?? TextEditingValue.empty);
       attachClient(client, configuration);
-      final target = TextInputClientTarget(
+      final target = TextInputClientTarget.internal(
         client: client,
         configuration: configuration,
       );

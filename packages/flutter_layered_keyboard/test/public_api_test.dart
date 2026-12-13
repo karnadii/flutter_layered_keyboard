@@ -216,6 +216,38 @@ void main() {
     seen.clear();
     controller.tapBinding(KeyBinding.character('c'));
     expect(seen, ['key:keyTap', 'activation:keyTap']);
+
+    seen.clear();
+    controller.tapAction(KeyboardAction.character('d'));
+    expect(seen, ['key:keyTap', 'activation:keyTap']);
+  });
+
+  test('a panel context taps a binding with an alternate or override', () {
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+    addTearDown(controller.dispose);
+    final seen = <KeyboardAction>[];
+    controller.addKeyEventListener((event) => seen.add(event.effectiveAction));
+
+    final panel = KeyboardPanelContext(
+      panelId: 'test',
+      controller: controller,
+      theme: KeyboardTheme.materialLight,
+      scaleFactor: 1,
+      strings: KeyboardStrings.english,
+    );
+    panel.tap(
+      KeyBinding.character('x'),
+      alternate: KeyAlternate(
+        action: KeyboardAction.character('y'),
+        label: 'y',
+      ),
+    );
+    expect(seen.last, KeyboardAction.character('y'));
+    panel.tap(
+      KeyBinding.character('x'),
+      actionOverride: KeyboardAction.character('z'),
+    );
+    expect(seen.last, KeyboardAction.character('z'));
   });
 
   test('attachTarget types into its target until detached', () {

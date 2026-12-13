@@ -14,12 +14,15 @@ import 'sensor_engine_context.dart';
 /// layer key and a device key all work. The key that went down is the one that
 /// comes up, also when the layer changed in between.
 class SensorKeyPress {
-  /// Creates a switch that presses keys through the given internals.
+  /// Creates a switch that presses keys through [internals].
   ///
   /// The keyboard makes one per sensor; an engine reaches it as
   /// `SensorEngine.press`.
   @internal
-  SensorKeyPress(this._internals);
+  factory SensorKeyPress.internal(SensorEngineInternals internals) =>
+      SensorKeyPress._(internals);
+
+  SensorKeyPress._(this._internals);
 
   /// The working state the presses go through.
   final SensorEngineInternals _internals;

@@ -3,7 +3,9 @@ import 'package:flutter/widgets.dart';
 import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../input/text_target.dart';
+import 'key_alternate.dart';
 import 'key_binding.dart';
+import 'keyboard_action.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_strings.dart';
 
@@ -183,8 +185,17 @@ class KeyboardPanelContext {
   /// A panel button that inserts text or runs an action dispatches it here,
   /// so layers, Shift, modifiers and device output all apply, and the event
   /// reaches the same listeners as a key's.
-  void tap(KeyBinding binding) =>
-      KeyboardRuntime.of(controller).tapBinding(binding);
+  ///
+  /// [alternate] is the long-press choice that was made, if any.
+  /// [actionOverride] runs that action instead of the binding's own, as
+  /// `LayeredKeyboardController.tapBinding` does.
+  void tap(
+    KeyBinding binding, {
+    KeyAlternate? alternate,
+    KeyboardAction? actionOverride,
+  }) => KeyboardRuntime.of(
+    controller,
+  ).tapBinding(binding, alternate: alternate, actionOverride: actionOverride);
 
   /// Closes this panel if it is the one on top.
   void close() {

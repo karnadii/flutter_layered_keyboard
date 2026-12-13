@@ -112,7 +112,7 @@ final class ValueEngine extends SensorEngine {
     }
     if (binding case StepBinding(:final increase, :final decrease)) {
       for (var i = 0; i < steps.abs(); i++) {
-        runAction(steps > 0 ? increase : decrease);
+        context.tapAction(steps > 0 ? increase : decrease);
       }
     }
   }

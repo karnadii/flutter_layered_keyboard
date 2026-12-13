@@ -8,7 +8,6 @@ import 'package:flutter/painting.dart' show Axis;
 
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
-import '../../models/keyboard_action.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
 import '../sensor_direction.dart';
@@ -169,6 +168,14 @@ class SensorEnvironment {
 /// with [binding] or `context.currentBinding`, presses keys through its
 /// switch and the context, and exposes what its face draws with
 /// [visuals].
+///
+/// An engine must run with the context the keyboard passes to
+/// `createEngine`. The parts of this base class that press whole
+/// bindings ([press], [pressKeyBinding]) reach the keyboard's working
+/// state behind that context, so a context made elsewhere — a test
+/// double, say — cannot drive them and throws a [StateError] that says
+/// so. A custom engine that only uses the [SensorEngineContext] facade
+/// works through any context that implements it.
 abstract class SensorEngine extends ChangeNotifier {
   /// Creates an engine working through [context], of the sensor the
   /// keymap names `context.sensorId`.
@@ -188,32 +195,21 @@ abstract class SensorEngine extends ChangeNotifier {
   KeyboardSensor get sensor => context.sensor;
 
   /// The working state behind [context], for the keyboard's own engines.
-  @internal
-  SensorEngineInternals get internals => sensorEngineInternalsOf(context);
+  SensorEngineInternals get _internals => sensorEngineInternalsOf(context);
 
   /// The switch under the sensor.
   @protected
-  SensorKeyPress get press => internals.keyPress;
-
-  /// Wires [press] so its going down interrupts other hold-taps.
-  @internal
-  void wirePressInterrupts(void Function()? onDown) {
-    press.onDown = onDown;
-  }
-
-  /// Activates this engine's undecided hold-preferred hold-tap, if any.
-  @internal
-  bool tryActivatePressHoldTap() => press.tryActivateHoldTapOnInterrupt();
+  SensorKeyPress get press => _internals.keyPress;
 
   LayerSensorBinding _heldBinding = (binding: null, layerName: null);
 
   /// What the sensor does now, and which layer says so.
   ///
   /// It follows the active layers. While a finger holds the sensor it only
-  /// does when [canSwitch] allows it, and otherwise stays with what the touch
-  /// began with.
-  LayerSensorBinding get layerBinding {
-    final current = internals.layerBindingOf(sensorId);
+  /// does when [canSwitch] allows it, and otherwise stays with what
+  /// the touch began with.
+  LayerSensorBinding get _layerBinding {
+    final current = _internals.layerBindingOf(sensorId);
     if (!_isSequenceActive) return current;
     if (canSwitch(_heldBinding.binding, current.binding)) {
       _heldBinding = current;
@@ -222,13 +218,17 @@ abstract class SensorEngine extends ChangeNotifier {
   }
 
   /// What the sensor does now, or null when no active layer says.
-  SensorBinding? get binding => layerBinding.binding;
+  SensorBinding? get binding => _layerBinding.binding;
+
+  /// The name of the layer that says what the sensor does now, or null
+  /// when no active layer binds it.
+  String? get bindingLayerName => _layerBinding.layerName;
 
   /// The short text on the sensor, or null for none.
   String? get label => binding?.label ?? sensor.label;
 
   /// The key that pressing the sensor presses on the active layers, if any.
-  KeyBinding? get pressKeyBinding => internals.keyOfSensor(sensor);
+  KeyBinding? get pressKeyBinding => _internals.keyOfSensor(sensor);
 
   (SensorBinding?, KeyBinding?)? _shown;
 
@@ -262,14 +262,6 @@ abstract class SensorEngine extends ChangeNotifier {
   void tapPressKey() {
     final key = pressKeyBinding;
     if (key != null) press.tap(key, feedback);
-  }
-
-  /// Runs [action] once, as a short press of a key does.
-  void runAction(KeyboardAction action) {
-    if (action is NoopAction) return;
-    internals.tapBindingForOutput(
-      KeyBinding(action: action, label: action.defaultLabel),
-    );
   }
 
   final Map<int, SensorContact> _contacts = {};
@@ -329,8 +321,8 @@ abstract class SensorEngine extends ChangeNotifier {
       _hasMoved = false;
       _maxPointers = 1;
       _downPositions.clear();
-      internals.setActiveFeedback(feedback);
-      _heldBinding = internals.layerBindingOf(sensorId);
+      _internals.setActiveFeedback(feedback);
+      _heldBinding = _internals.layerBindingOf(sensorId);
       _isSequenceActive = true;
       _contacts[contact.pointer] = contact;
       _downPositions[contact.pointer] = contact.globalPosition;
@@ -396,7 +388,7 @@ abstract class SensorEngine extends ChangeNotifier {
   void finish() {
     if (_isDisposed || !_isSequenceActive) return;
     onSequenceEnd();
-    internals.setActiveFeedback(KeyboardFeedback.none);
+    _internals.setActiveFeedback(KeyboardFeedback.none);
     _contacts.clear();
     _downPositions.clear();
     _isSequenceActive = false;
@@ -406,7 +398,7 @@ abstract class SensorEngine extends ChangeNotifier {
 
   void _endSequence() {
     onSequenceEnd();
-    internals.setActiveFeedback(KeyboardFeedback.none);
+    _internals.setActiveFeedback(KeyboardFeedback.none);
     _isSequenceActive = false;
     notifyListeners();
     onSequenceEnded?.call();
@@ -493,6 +485,29 @@ abstract class SensorEngine extends ChangeNotifier {
     onDispose();
     super.dispose();
   }
+}
+
+/// The keyboard's own reach into a [SensorEngine], for the built-in
+/// engines and the engine host.
+///
+/// This extension is not exported from `sensor_kit.dart`: engines of a
+/// host's own making work through [SensorEngine.binding],
+/// [SensorEngine.bindingLayerName] and [SensorEngineContext] alone.
+extension SensorEngineInternal on SensorEngine {
+  /// The working state behind the engine's context.
+  SensorEngineInternals get internals => _internals;
+
+  /// What the sensor does now, and which layer says so.
+  LayerSensorBinding get layerBinding => _layerBinding;
+
+  /// Wires the engine's switch so its going down interrupts other
+  /// hold-taps.
+  void wirePressInterrupts(void Function()? onDown) {
+    press.onDown = onDown;
+  }
+
+  /// Activates the engine's undecided hold-preferred hold-tap, if any.
+  bool tryActivatePressHoldTap() => press.tryActivateHoldTapOnInterrupt();
 }
 
 /// Fills in the sensor on every event, and compares by what it wraps.

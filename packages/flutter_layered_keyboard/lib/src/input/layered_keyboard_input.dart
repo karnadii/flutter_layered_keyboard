@@ -638,7 +638,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _configuration = configuration;
     _lastValue = null;
     _setClientTarget(
-      TextInputClientTarget(client: client, configuration: configuration),
+      TextInputClientTarget.internal(
+        client: client,
+        configuration: configuration,
+      ),
     );
     _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
       configuration,

@@ -54,7 +54,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
     KeyboardClock? clock,
   }) {
-    _panels = KeyboardPanelController(onChanged: notifyListeners);
+    _panels = KeyboardPanelController.internal(onChanged: notifyListeners);
     _runtime = KeyboardRuntime(
       this,
       panels: _panels,
@@ -362,6 +362,15 @@ class LayeredKeyboardController extends ChangeNotifier {
     actionOverride: actionOverride,
   );
 
+  /// Taps [action]: applies its effect on layers, Shift and modifiers, and
+  /// sends a [LayeredKeyboardEventType.keyTap] event, as a short tap of a
+  /// key carrying it does.
+  ///
+  /// This is [tapBinding] of a binding made from [action] alone, for a
+  /// host's own buttons that hold a bare action rather than a key.
+  void tapAction(KeyboardAction action) =>
+      tapBinding(KeyBinding(action: action, label: action.defaultLabel));
+
   /// The layers being shown. Assigning another keymap resets layers, panels,
   /// Shift, modifiers and focus.
   Keymap get keymap => _runtime.keymap;
@@ -407,6 +416,7 @@ class KeyboardTextAttachment {
   ///
   /// Only `LayeredKeyboardController.attachTarget` creates one; [_onDetach]
   /// stops the routing when it is detached.
+  @internal
   KeyboardTextAttachment({required this.composer, required this._onDetach});
 
   /// The composer activations are routed through.

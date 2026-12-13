@@ -9,13 +9,19 @@ import 'package:flutter/foundation.dart';
 /// Listening to it hears every panel opening and closing, and the keyboard
 /// controller hears them too, so a keyboard that only listens to its
 /// controller rebuilds just the same.
+///
+/// Panels open and close; the keyboard itself shows and hides (see
+/// `LayeredKeyboardInputHandle`), and suggestions are dismissed.
 class KeyboardPanelController extends ChangeNotifier {
   /// Creates a panel controller.
   ///
   /// Only a `LayeredKeyboardController` creates one, for its `panels`
-  /// getter; [_onChanged] is the keyboard hearing about a stack change.
+  /// getter; [onChanged] is the keyboard hearing about a stack change.
   @internal
-  KeyboardPanelController({this._onChanged});
+  factory KeyboardPanelController.internal({void Function()? onChanged}) =>
+      KeyboardPanelController._(onChanged: onChanged);
+
+  KeyboardPanelController._({this._onChanged});
 
   final void Function()? _onChanged;
 

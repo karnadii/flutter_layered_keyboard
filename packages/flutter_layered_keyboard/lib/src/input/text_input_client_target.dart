@@ -24,7 +24,12 @@ class TextInputClientTarget with TextTargetEditing {
   /// only while that widget owns the field. A host gets the target from the
   /// input's handle.
   @internal
-  TextInputClientTarget({
+  factory TextInputClientTarget.internal({
+    required TextInputClient client,
+    required TextInputConfiguration configuration,
+  }) => TextInputClientTarget._(client: client, configuration: configuration);
+
+  TextInputClientTarget._({
     required TextInputClient client,
     required TextInputConfiguration configuration,
   }) : _client = client,
