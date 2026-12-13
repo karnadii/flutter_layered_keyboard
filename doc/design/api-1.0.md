@@ -273,7 +273,8 @@ exports.
 - Shift and Caps Lock: `isShifted`, `isShiftAutomatic`, `isCapsLocked`,
   `isUpperCase`, `setShift`, `setCapsLock`
 - modifiers: `activeModifiers`, `isModifierActive`, `oneShotModifiers`
-- `isPrivate` and `isPrivateModeOn` (getter and setter)
+- `isPrivate`, `isPrivateModeOn` (getter and setter) and the
+  `isFieldPrivate` getter
 - `output`, `deviceOutput`
 - timing fields
 - key event listeners, `pressedKeys`
@@ -311,8 +312,15 @@ reached as `controller.panels`. Its public API:
 - `void close()`
 - `void closeAll()`
 
-The registration, text redirect, back handler and replace-top logic is
-internal and reached through `KeyboardRuntime`. Remove `openPanel`,
+The panels package needs two more, so they are public on
+`KeyboardPanelController` too:
+- `void replaceTop(String panelId)`, today's `replaceTopPanel`
+- `void setBackHandler(String panelId, bool Function()? handler)`, today's
+  `setPanelBackHandler`
+
+`isFieldPrivate` stays a public getter on the controller; its setter is
+internal. The registration and text-redirect logic is internal and reached
+through `KeyboardRuntime`. Remove `openPanel`,
 `closePanel`, `closeAllPanels`, `panelStack` and `topPanelId` from the
 controller. `KeyboardPanelContext` keeps its own `close()`.
 
