@@ -1791,8 +1791,18 @@ class KeyboardRuntime {
   /// timer that turns a held
   /// Shift into Caps Lock. A [HoldTapAction] key waits for [activateHold]. The
   /// key is added to [pressedKeys] until its release.
-  void pressBinding(KeyBinding key, {String? behaviorSlotId}) {
+  void pressBinding(
+    KeyBinding key, {
+    String? behaviorSlotId,
+    bool behaviorsNotified = false,
+  }) {
     if (_disposed) return;
+    // A press resolves unfinished behaviours first, as a key press does in
+    // the owner; the owner pre-notifies only to defer this press, and says
+    // so with [behaviorsNotified] so it is not told twice.
+    if (!behaviorsNotified) {
+      interruptBehaviors(other: key, slotId: behaviorSlotId);
+    }
     _pressedKeys.press(key);
     final action = key.action;
     if (action is LayerMomentaryAction) {

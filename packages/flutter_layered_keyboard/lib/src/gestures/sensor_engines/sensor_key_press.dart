@@ -25,6 +25,7 @@ class SensorKeyPress {
   final SensorEngineInternals _internals;
 
   KeyBinding? _key;
+  bool _behaviorPressStarted = false;
   Timer? _holdTimer;
   bool _isHoldActive = false;
 
@@ -47,12 +48,17 @@ class SensorKeyPress {
   }) {
     cancel();
     _key = key;
+    _behaviorPressStarted = key.action is BehaviorAction;
     final effectiveSlotId = slotId ?? _internals.sensor.pressKey;
     _internals.notifyBehaviorsOfKeyPress(key, slotId: effectiveSlotId);
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
     );
-    _internals.pressBinding(key, behaviorSlotId: effectiveSlotId);
+    _internals.pressBinding(
+      key,
+      behaviorSlotId: effectiveSlotId,
+      behaviorsNotified: true,
+    );
     onDown?.call();
     if (key.action case HoldTapAction(
       :final tappingTerm,
@@ -125,6 +131,9 @@ class SensorKeyPress {
   /// Does what the press has not done: a device key already went down.
   void _tapText(KeyBinding key) {
     final action = key.action;
+    // A behaviour press already ran onPress on the way down; its release
+    // delivers onRelease, so no tap runs here.
+    if (action is BehaviorAction && _behaviorPressStarted) return;
     if (action is HoldTapAction) {
       _internals.tapBindingForOutput(key);
       return;
@@ -144,6 +153,7 @@ class SensorKeyPress {
 
   void _release(KeyBinding key) {
     _key = null;
+    _behaviorPressStarted = false;
     _holdTimer?.cancel();
     _holdTimer = null;
     if (_isHoldActive) {

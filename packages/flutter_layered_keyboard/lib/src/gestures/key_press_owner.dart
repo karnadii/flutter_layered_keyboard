@@ -42,6 +42,7 @@ class KeyPressOwner {
     final deferred = KeyboardRuntime.of(
       session.controller,
     ).interruptBehaviors(other: session.binding, slotId: session.slotId);
+    session.markBehaviorsNotified();
 
     for (final held in sessions) {
       if (!identical(held, session) &&

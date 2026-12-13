@@ -151,8 +151,15 @@ class _SensorEngineContext implements SensorEngineInternals {
   void cancelBehaviorPress(KeyBinding key) => _runtime.cancelBehaviorPress(key);
 
   @override
-  void pressBinding(KeyBinding key, {String? behaviorSlotId}) =>
-      _runtime.pressBinding(key, behaviorSlotId: behaviorSlotId);
+  void pressBinding(
+    KeyBinding key, {
+    String? behaviorSlotId,
+    bool behaviorsNotified = false,
+  }) => _runtime.pressBinding(
+    key,
+    behaviorSlotId: behaviorSlotId,
+    behaviorsNotified: behaviorsNotified,
+  );
 
   @override
   void releaseBinding(KeyBinding key) => _runtime.releaseBinding(key);

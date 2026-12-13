@@ -220,6 +220,7 @@ class KeyPressSession {
 
   /// Whether this press runs a behaviour, and the presses deferring it.
   bool _behaviorStarted = false;
+  bool _behaviorsNotified = false;
   List<BehaviorPressRecord> _behaviorDeferrals = [];
   Offset? _deferredStartPosition;
   bool _pointerUpWhileDeferred = false;
@@ -311,6 +312,11 @@ class KeyPressSession {
     if (_deferredReleasePending) _releaseOnce();
   }
 
+  /// Marks that the owner already told behaviours about this press.
+  void markBehaviorsNotified() {
+    _behaviorsNotified = true;
+  }
+
   /// Holds this press until every behaviour in [records] finishes.
   ///
   /// The owner calls it before [start], for a press whose resolution a
@@ -394,7 +400,11 @@ class KeyPressSession {
     }
 
     _perform(KeyboardFeedbackType.press);
-    runtime.pressBinding(binding, behaviorSlotId: slotId);
+    runtime.pressBinding(
+      binding,
+      behaviorSlotId: slotId,
+      behaviorsNotified: _behaviorsNotified,
+    );
     _behaviorStarted = binding.action is BehaviorAction;
     if (_behaviorStarted) _attachBehaviorRecord();
 

@@ -508,7 +508,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: binding),
     );
-    if (_runtime.isDeviceKey(binding)) {
+    if (binding.action is BehaviorAction) {
+      // A semantics tap runs the press and release at once; the behaviour's
+      // own tap between them would run its press a second time.
+      _runtime.pressBinding(binding);
+      _runtime.releaseBinding(binding);
+    } else if (_runtime.isDeviceKey(binding)) {
       _runtime.activateDeviceKey(binding);
     } else {
       _runtime.pressBinding(binding);
@@ -1250,7 +1255,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 _focusPressedController = null;
                 if (key != null && controller != null) {
                   if (identical(key, widget.binding) &&
-                      !KeyboardRuntime.of(controller).isDeviceKey(key)) {
+                      !KeyboardRuntime.of(controller).isDeviceKey(key) &&
+                      key.action is! BehaviorAction) {
+                    // A behaviour press already ran onPress on the way down.
                     KeyboardRuntime.of(controller).tapBinding(key);
                   }
                   KeyboardRuntime.of(controller).releaseBinding(key);
