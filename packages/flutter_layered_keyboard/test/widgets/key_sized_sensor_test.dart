@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/widgets/region_face.dart';
-import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
+import 'package:flutter_layered_keyboard/src/widgets/sensor_face.dart';
+import 'package:flutter_layered_keyboard/src/widgets/sensor_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
 
 final _stick = find.byKey(
-  const ValueKey('region:${UsEnKeymap.pointingStickId}'),
+  const ValueKey('sensor:${UsEnKeymap.pointingStickId}'),
 );
 
 /// The painted keycap of the letter [label].
@@ -18,7 +18,7 @@ Rect _keycap(WidgetTester tester, String label) => tester.getRect(
 );
 
 void main() {
-  group('a region in a key\'s place', () {
+  group('a sensor in a key\'s place', () {
     testWidgets('is drawn as large as the keys beside it', (tester) async {
       for (final width in [320.0, 400.0, 800.0]) {
         await pumpKeymap(
@@ -27,7 +27,7 @@ void main() {
           width: width,
         );
 
-        final face = tester.getRect(find.byType(RegionFace));
+        final face = tester.getRect(find.byType(SensorFace));
         final left = _keycap(tester, 'g');
         final right = _keycap(tester, 'h');
         expect(face.width, moreOrLessEquals(left.width, epsilon: 0.01));
@@ -49,12 +49,12 @@ void main() {
       final plate = tester
           .widgetList<CustomPaint>(
             find.descendant(
-              of: find.byType(RegionFace),
+              of: find.byType(SensorFace),
               matching: find.byType(CustomPaint),
             ),
           )
           .map((paint) => paint.painter)
-          .whereType<RegionPlatePainter>()
+          .whereType<SensorPlatePainter>()
           .single;
       expect(plate.shadows, isNotEmpty);
     });

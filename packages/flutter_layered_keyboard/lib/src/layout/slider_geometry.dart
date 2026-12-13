@@ -12,7 +12,7 @@ class SliderGeometry {
   /// [hasLabel] keeps room for a text at the low end.
   const SliderGeometry(this.size, {required this.axis, required this.hasLabel});
 
-  /// The size of the region.
+  /// The size of the sensor.
   final Size size;
 
   /// The direction the cap slides.
@@ -23,10 +23,10 @@ class SliderGeometry {
 
   bool get _isVertical => axis == Axis.vertical;
 
-  /// The extent of the region along [axis].
+  /// The extent of the sensor along [axis].
   double get length => _isVertical ? size.height : size.width;
 
-  /// The extent of the region across [axis].
+  /// The extent of the sensor across [axis].
   double get thickness => _isVertical ? size.width : size.height;
 
   /// The extent of the cap along [axis].

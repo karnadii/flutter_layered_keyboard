@@ -11,10 +11,10 @@ import '../../devices/engines/hat_switch_composer.dart';
 import '../../devices/engines/pointing_stick_transfer.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import '../region_direction.dart';
+import '../sensor_direction.dart';
 import 'direction_output.dart';
 import 'motion_ticker.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// A small stick that moves the pointer, scrolls or runs directions while held.
@@ -88,7 +88,7 @@ final class PointingStickEngine extends SensorEngine {
       _isMoving && _sensor.middleButton == MiddleButtonScrolling.onDevice;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _downPosition = contact.globalPosition;
     _pointerPosition = contact.globalPosition;
@@ -101,7 +101,7 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
     final down = _downPosition;
     if (down == null) return;
@@ -126,7 +126,7 @@ final class PointingStickEngine extends SensorEngine {
           ? const {}
           : DPadSectors(
               directions: _sensor.directions,
-            ).resolve(offset.dx, offset.dy).map(RegionDirection.ofDPad).toSet(),
+            ).resolve(offset.dx, offset.dy).map(SensorDirection.ofDPad).toSet(),
       binding,
       feedback,
       timeStamp: contact.timeStamp,
@@ -134,7 +134,7 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     _lastTimeStamp = contact.timeStamp;
     // A flick can be over before any move is reported, so the lift is the only
@@ -330,7 +330,7 @@ final class PointingStickEngine extends SensorEngine {
   void _releaseDim() {
     if (!_isDimmed) return;
     _isDimmed = false;
-    // A region can be removed while the tree is locked, so the count is
+    // A sensor can be removed while the tree is locked, so the count is
     // released after the frame, as an alternates popup does.
     SchedulerBinding.instance.addPostFrameCallback(
       (_) => runtime.decrementDimmedPopupCount(),
@@ -338,7 +338,7 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(
+  SensorPressVisuals get visuals => SensorPressVisuals(
     direction: _output.directions.length == 1
         ? _output.directions.single
         : null,

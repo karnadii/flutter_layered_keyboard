@@ -40,16 +40,16 @@ void main() {
         metrics: _metrics(keyGap: const Size(10, 10)),
       );
 
-      final region = resolution.regions[_trackpad]!;
-      expect(region.bounds, const Rect.fromLTWH(400 / 3, 0, 400 / 3, 50));
+      final sensor = resolution.sensors[_trackpad]!;
+      expect(sensor.bounds, const Rect.fromLTWH(400 / 3, 0, 400 / 3, 50));
       expect(
         resolution.geometry[_b]!.hitBounds.left,
         closeTo(400 * 2 / 3, 1e-9),
       );
       expect(
-        region.bounds.width,
+        sensor.bounds.width,
         greaterThan(resolution.geometry[_a]!.keycap.width),
-        reason: 'a region is not inset by the key gap',
+        reason: 'a sensor is not inset by the key gap',
       );
     });
 
@@ -64,7 +64,7 @@ void main() {
 
       expect(resolution.geometry[_a]!.focusOrder, 0);
       expect(resolution.geometry[_b]!.focusOrder, 1);
-      expect(resolution.regions[_trackpad]!.paintOrder, 0);
+      expect(resolution.sensors[_trackpad]!.paintOrder, 0);
       expect(resolution.geometry[_a]!.paintOrder, 1);
     });
 
@@ -82,7 +82,7 @@ void main() {
       );
 
       expect(
-        resolution.regions[_trackpad]!.bounds,
+        resolution.sensors[_trackpad]!.bounds,
         const Rect.fromLTWH(0, 50, 200, 50),
       );
     });
@@ -101,12 +101,12 @@ void main() {
       );
 
       final key = resolution.geometry[_a]!;
-      final region = resolution.regions[_trackpad]!;
-      expect(region.bounds, const Rect.fromLTWH(100, 0, 100, 100));
+      final sensor = resolution.sensors[_trackpad]!;
+      expect(sensor.bounds, const Rect.fromLTWH(100, 0, 100, 100));
       expect(
-        region.paintOrder,
+        sensor.paintOrder,
         greaterThan(key.paintOrder),
-        reason: 'the region is the later canvas child',
+        reason: 'the sensor is the later canvas child',
       );
     });
 
@@ -120,7 +120,7 @@ void main() {
         _metrics(bodyUnits: 2),
       );
 
-      expect(split.pinned.regions[_trackpad]!.bounds.height, 50);
+      expect(split.pinned.sensors[_trackpad]!.bounds.height, 50);
     });
 
     test('keeps the shape for painting and touching', () {
@@ -130,18 +130,18 @@ void main() {
         ]),
       );
 
-      final region = resolution.regions[_trackpad]!;
-      expect(region.shape, const KeyShape.ellipse());
-      expect(region.contains(const Offset(200, 25)), isTrue);
-      expect(region.contains(const Offset(1, 1)), isFalse);
+      final sensor = resolution.sensors[_trackpad]!;
+      expect(sensor.shape, const KeyShape.ellipse());
+      expect(sensor.contains(const Offset(200, 25)), isTrue);
+      expect(sensor.contains(const Offset(1, 1)), isFalse);
     });
 
-    test('a layout without regions has an empty map', () {
+    test('a layout without sensors has an empty map', () {
       final resolution = _resolve(
         const RowNode([LayoutChild.flex(KeySlot(_a), 1)]),
       );
 
-      expect(resolution.regions, isEmpty);
+      expect(resolution.sensors, isEmpty);
     });
   });
 
@@ -157,10 +157,10 @@ void main() {
         pinnedRoot: RowNode([LayoutChild.flex(SensorSlot('pinned'), 1)]),
       );
 
-      expect(layout.regionIds, ['one', 'two', 'pinned']);
+      expect(layout.sensorIds, ['one', 'two', 'pinned']);
     });
 
-    test('rejects a duplicate region id across root and pinned', () {
+    test('rejects a duplicate sensor id across root and pinned', () {
       const layout = KeyboardLayout(
         'duplicate',
         RowNode([LayoutChild.flex(SensorSlot(_trackpad), 1)]),
@@ -173,13 +173,13 @@ void main() {
           isA<ArgumentError>().having(
             (error) => error.message,
             'message',
-            contains('Duplicate region id "trackpad"'),
+            contains('Duplicate sensor id "trackpad"'),
           ),
         ),
       );
     });
 
-    test('rejects a region id that equals a key id, either order', () {
+    test('rejects a sensor id that equals a key id, either order', () {
       for (final root in const [
         RowNode([
           LayoutChild.flex(SensorSlot('shared'), 1),
@@ -203,7 +203,7 @@ void main() {
       }
     });
 
-    test('rejects a region inside a scroll strip', () {
+    test('rejects a sensor inside a scroll strip', () {
       const layout = KeyboardLayout(
         'strip',
         ScrollNode(
@@ -221,7 +221,7 @@ void main() {
             (error) => error.message,
             'message',
             allOf(
-              contains('Region "trackpad"'),
+              contains('Sensor "trackpad"'),
               contains('scroll strip "operators"'),
             ),
           ),
@@ -229,7 +229,7 @@ void main() {
       );
     });
 
-    test('a region in a canvas child passes validation', () {
+    test('a sensor in a canvas child passes validation', () {
       const layout = KeyboardLayout(
         'canvas',
         CanvasNode(

@@ -174,7 +174,7 @@ class SensorEngineHost {
       _controller.currentLayer.layoutId,
     );
     if (layout == null) return;
-    for (final id in layout.regionIds) {
+    for (final id in layout.sensorIds) {
       final engine = _slots[id]?.engine;
       if (engine != null) yield engine;
     }

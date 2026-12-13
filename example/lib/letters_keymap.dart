@@ -1,7 +1,7 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The region id of the edit menu in [lettersKeymap].
+/// The sensor id of the edit menu in [lettersKeymap].
 const editMenuId = 'editMenu';
 
 const _editMenuSensor = RadialMenuSensor(
@@ -106,7 +106,7 @@ Keymap lettersKeymap({
           ? UsEnKeymap.build(numberRow: true, emojiKey: true)
           : UsEnKeymap.build(emojiKey: true));
 
-  FloatingSensor stickRegion() => FloatingSensor(
+  FloatingSensor stickSensor() => FloatingSensor(
     UsEnKeymap.pointingStickId,
     between: [for (final letter in stick!.name.split('')) letter],
     size: stickSize,
@@ -143,7 +143,7 @@ Keymap lettersKeymap({
         KeyboardLayer.rows(
           'default',
           rows,
-          floatingSensors: [if (stick != null) stickRegion()],
+          floatingSensors: [if (stick != null) stickSensor()],
           sensorBindings: {
             ...layer.sensorBindings,
             editMenuId: _editMenuBinding,
@@ -159,7 +159,7 @@ Keymap lettersKeymap({
 
   if (stick != null) {
     letters = letters.withFloatingSensor(
-      stickRegion(),
+      stickSensor(),
       const PointingStickSensor(),
       binding: const DirectionBinding.arrows(),
     );

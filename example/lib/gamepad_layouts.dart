@@ -3,7 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// The four gamepad demo styles.
 ///
-/// Each style places shaped keys and touch regions freely on its own
+/// Each style places shaped keys and touch sensors freely on its own
 /// [CanvasNode], so together they show the layout features. They also
 /// differ in behaviour, not only in where things sit: the symmetric pad's
 /// sticks have a dead zone and a bent curve, the handheld's left stick
@@ -75,9 +75,9 @@ CanvasChild _pill(
   height: height,
 );
 
-/// A round stick region [id] at ([x], [y]).
+/// A round stick sensor [id] at ([x], [y]).
 CanvasChild _stick(String id, double x, double y, {double size = 2.8}) =>
-    _region(
+    _sensor(
       id,
       x: x,
       y: y,
@@ -86,8 +86,8 @@ CanvasChild _stick(String id, double x, double y, {double size = 2.8}) =>
       shape: const KeyShape.ellipse(),
     );
 
-/// A region [id] at ([x], [y]) with an optional [shape].
-CanvasChild _region(
+/// A sensor [id] at ([x], [y]) with an optional [shape].
+CanvasChild _sensor(
   String id, {
   required double x,
   required double y,
@@ -102,8 +102,8 @@ CanvasChild _region(
   height: height,
 );
 
-/// The round D-pad region at ([x], [y]).
-CanvasChild _dpad(double x, double y, {double size = 2.9}) => _region(
+/// The round D-pad sensor at ([x], [y]).
+CanvasChild _dpad(double x, double y, {double size = 2.9}) => _sensor(
   'dpad',
   x: x,
   y: y,
@@ -129,7 +129,7 @@ List<CanvasChild> _diamond(
 /// The analog triggers over the shoulder buttons of a 12 wide pad.
 List<CanvasChild> get _shoulders => [
   for (final (id, x) in const [('leftTrigger', 0.3), ('rightTrigger', 8.1)])
-    _region(
+    _sensor(
       id,
       x: x,
       y: 0.1,
@@ -171,7 +171,7 @@ final _symmetricLayout = KeyboardLayout(
     children: [
       ..._shoulders,
       _dpad(0.3, 2.5, size: 3.1),
-      _region(
+      _sensor(
         'touchpad',
         x: 3.8,
         y: 2.3,
@@ -198,7 +198,7 @@ final _handheldLayout = KeyboardLayout(
     width: 16,
     height: 9,
     children: [
-      _region(
+      _sensor(
         'leftTrigger',
         x: 0.4,
         y: 0.1,
@@ -206,7 +206,7 @@ final _handheldLayout = KeyboardLayout(
         height: 0.95,
         shape: const KeyShape.stadium(),
       ),
-      _region(
+      _sensor(
         'rightTrigger',
         x: 12,
         y: 0.1,
@@ -218,7 +218,7 @@ final _handheldLayout = KeyboardLayout(
       _pill('l1', 0.4, 1.2, width: 3.6, height: 0.9),
       _pill('r1', 12.0, 1.2, width: 3.6, height: 0.9),
       _stick('leftStick', 0.6, 2.4, size: 3.1),
-      _region(
+      _sensor(
         'throttle',
         x: 5.3,
         y: 2.4,
@@ -226,7 +226,7 @@ final _handheldLayout = KeyboardLayout(
         height: 4.4,
         shape: const KeyShape.stadium(),
       ),
-      _region(
+      _sensor(
         'volume',
         x: 7.1,
         y: 2.4,
@@ -242,7 +242,7 @@ final _handheldLayout = KeyboardLayout(
         size: 1.3,
         spread: 1.3,
       ),
-      _region(
+      _sensor(
         'pointingStick',
         x: 12.7,
         y: 6.3,
@@ -266,7 +266,7 @@ final _twinTouchpadLayout = KeyboardLayout(
     children: [
       ..._shoulders,
       _dpad(0.3, 2.4),
-      _region(
+      _sensor(
         'radial',
         x: 5,
         y: 2.4,
@@ -286,7 +286,7 @@ final _twinTouchpadLayout = KeyboardLayout(
       _pill('start', 7.0, 4.7, width: 1.4, height: 0.65),
       _stick('leftStick', 3.4, 5.5, size: 2.2),
       _stick('rightStick', 6.3, 5.5, size: 2.2),
-      _region(
+      _sensor(
         'leftTouchpad',
         x: 0.2,
         y: 8.0,
@@ -294,7 +294,7 @@ final _twinTouchpadLayout = KeyboardLayout(
         height: 2.5,
         shape: const KeyShape.roundedRectangle(radius: 0.12),
       ),
-      _region(
+      _sensor(
         'rightTouchpad',
         x: 6.2,
         y: 8.0,

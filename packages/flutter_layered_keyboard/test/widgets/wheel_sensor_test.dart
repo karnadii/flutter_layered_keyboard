@@ -5,12 +5,12 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'pad';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
@@ -24,9 +24,9 @@ class _RecordingFeedback implements KeyboardFeedback {
 }
 
 class _Harness {
-  _Harness(this.region, this.devices);
+  _Harness(this.sensor, this.devices);
 
-  final RegionHarness region;
+  final SensorHarness sensor;
   final FakeDeviceOutput devices;
 
   List<({double vertical, double horizontal})> get wheels =>
@@ -35,16 +35,16 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester, {
-  Control region = const Control(WheelSensor(), MotionBinding.scroll()),
+  Control sensor = const Control(WheelSensor(), MotionBinding.scroll()),
   KeyboardFeedback feedback = KeyboardFeedback.none,
   double width = 400,
 }) async {
   final devices = FakeDeviceOutput(mouseButtons: 3, hasHorizontalWheel: true);
   addTearDown(devices.dispose);
-  final harness = await pumpRegionKeyboard(
+  final harness = await pumpSensorKeyboard(
     tester,
     layout: _layout,
-    controls: {_pad: region},
+    controls: {_pad: sensor},
     deviceOutput: devices,
     feedback: feedback,
     width: width,
@@ -53,7 +53,7 @@ Future<_Harness> _pump(
 }
 
 SemanticsNode _semantics(WidgetTester tester) => tester.getSemantics(
-  find.descendant(of: regionBox(_pad), matching: find.byType(Semantics)),
+  find.descendant(of: sensorBox(_pad), matching: find.byType(Semantics)),
 );
 
 void _perform(WidgetTester tester, SemanticsNode node, String label) {
@@ -69,10 +69,10 @@ void _perform(WidgetTester tester, SemanticsNode node, String label) {
 }
 
 void main() {
-  group('wheel region', () {
+  group('wheel sensor', () {
     testWidgets('sends fractional detents by default', (tester) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
 
@@ -96,12 +96,12 @@ void main() {
     testWidgets('notched sends whole detents only', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           WheelSensor(isNotched: true),
           MotionBinding.scroll(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
 
@@ -124,7 +124,7 @@ void main() {
     testWidgets('actions tap once per whole detent', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           WheelSensor(),
           StepBinding(
             increase: KeyboardAction.character('+'),
@@ -132,21 +132,21 @@ void main() {
           ),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
 
       await gesture.moveBy(const Offset(0, -24));
       await tester.pump();
-      expect(harness.region.tappedActionsAfter(0), [
+      expect(harness.sensor.tappedActionsAfter(0), [
         const KeyboardAction.character('+'),
         const KeyboardAction.character('+'),
       ]);
 
-      final mark = harness.region.keyEvents.length;
+      final mark = harness.sensor.keyEvents.length;
       await gesture.moveBy(const Offset(0, 12));
       await tester.pump();
-      expect(harness.region.tappedActionsAfter(mark), [
+      expect(harness.sensor.tappedActionsAfter(mark), [
         const KeyboardAction.character('-'),
       ]);
 
@@ -157,7 +157,7 @@ void main() {
     testWidgets('device actions reach the emulated keyboard', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           WheelSensor(),
           StepBinding(
             increase: KeyboardAction.arrowUp(),
@@ -165,7 +165,7 @@ void main() {
           ),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
 
@@ -185,7 +185,7 @@ void main() {
     ) async {
       final feedback = _RecordingFeedback();
       await _pump(tester, feedback: feedback);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
 
@@ -208,12 +208,12 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           WheelSensor(axis: Axis.horizontal),
           MotionBinding.scroll(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
       await gesture.moveBy(const Offset(12, 0));
@@ -229,7 +229,7 @@ void main() {
       tester,
     ) async {
       final narrow = await _pump(tester, width: 400);
-      var rect = tester.getRect(regionBox(_pad));
+      var rect = tester.getRect(sensorBox(_pad));
       var gesture = await tester.startGesture(rect.center);
       await tester.pump();
       await gesture.moveBy(const Offset(0, -12));
@@ -239,7 +239,7 @@ void main() {
       await tester.pump();
 
       final wide = await _pump(tester, width: 800);
-      rect = tester.getRect(regionBox(_pad));
+      rect = tester.getRect(sensorBox(_pad));
       gesture = await tester.startGesture(rect.center);
       await tester.pump();
       await gesture.moveBy(const Offset(0, -12));
@@ -252,7 +252,7 @@ void main() {
     testWidgets('a screen reader can emit one detent each way', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           WheelSensor(),
           StepBinding(
             increase: KeyboardAction.character('+'),
@@ -266,12 +266,12 @@ void main() {
 
       _perform(tester, node, 'Increase');
       await tester.pump();
-      expect(harness.region.tappedActionsAfter(0), [
+      expect(harness.sensor.tappedActionsAfter(0), [
         const KeyboardAction.character('+'),
       ]);
       _perform(tester, node, 'Decrease');
       await tester.pump();
-      expect(harness.region.tappedActionsAfter(0), [
+      expect(harness.sensor.tappedActionsAfter(0), [
         const KeyboardAction.character('+'),
         const KeyboardAction.character('-'),
       ]);

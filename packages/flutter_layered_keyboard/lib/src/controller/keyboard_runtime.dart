@@ -528,7 +528,7 @@ class KeyboardRuntime {
 
   /// The long-lived engines of the sensors, by sensor id.
   ///
-  /// The keyboard's region widgets route their pointers here, and this
+  /// The keyboard's sensor widgets route their pointers here, and this
   /// controller owns their lifetime.
   SensorEngineHost get sensorEngines => _sensorEngines;
 

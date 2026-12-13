@@ -30,7 +30,7 @@ void main() {
       expect(bare.effectiveFocus.border, isNull);
     });
 
-    test('bare theme resolves region colors from the keys', () {
+    test('bare theme resolves sensor colors from the keys', () {
       expect(bare.effectiveSensor.backgroundColor, bare.keyColor);
       expect(bare.effectiveSensor.pressedColor, bare.keyPressedColor);
       expect(bare.effectiveSensor.border, bare.keyBorder);

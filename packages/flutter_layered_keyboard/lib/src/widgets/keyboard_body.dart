@@ -12,7 +12,7 @@ import '../layout/sensor_geometry.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_sensor.dart';
 import '../theme/keyboard_theme.dart';
-import 'keyboard_region_surface.dart';
+import 'keyboard_sensor_surface.dart';
 import 'layered_keyboard_key.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -70,25 +70,25 @@ LayoutMetrics keyboardBodyMetrics({
 /// space of the body layout.
 String _stripBoxId(String id) => 'strip:$id';
 
-/// The child id of the box of region [id].
+/// The child id of the box of sensor [id].
 ///
 /// It is its own type because [String] is an extension type over String: a
-/// region id as a plain String would pass a key type test. Having this type
-/// tells regions, keys and strips apart.
+/// sensor id as a plain String would pass a key type test. Having this type
+/// tells sensors, keys and strips apart.
 @immutable
-class _RegionBoxId {
-  const _RegionBoxId(this.id);
+class _SensorBoxId {
+  const _SensorBoxId(this.id);
 
   final String id;
 
   @override
-  bool operator ==(Object other) => other is _RegionBoxId && other.id == id;
+  bool operator ==(Object other) => other is _SensorBoxId && other.id == id;
 
   @override
-  int get hashCode => Object.hash(_RegionBoxId, id);
+  int get hashCode => Object.hash(_SensorBoxId, id);
 
   @override
-  String toString() => 'region:$id';
+  String toString() => 'sensor:$id';
 }
 
 /// The keys of a keyboard, placed at their resolved rectangles.
@@ -108,7 +108,7 @@ class KeyboardBody extends StatelessWidget {
     required this.geometry,
     required this.bindings,
     this.sensors = const {},
-    this.regionGeometry = const {},
+    this.sensorGeometry = const {},
     this.keyBuilder,
     this.showKeyHints = true,
     this.strips = const [],
@@ -125,11 +125,11 @@ class KeyboardBody extends StatelessWidget {
   /// The key at each slot, by id.
   final Map<String, KeyBinding> bindings;
 
-  /// The control at each region slot, by id.
+  /// The control at each sensor slot, by id.
   final Map<String, KeyboardSensor> sensors;
 
-  /// Where each region goes, relative to the top-left corner of the key area.
-  final Map<String, SensorGeometry> regionGeometry;
+  /// Where each sensor goes, relative to the top-left corner of the key area.
+  final Map<String, SensorGeometry> sensorGeometry;
 
   /// Wraps or replaces each key.
   final KeyBuilder? keyBuilder;
@@ -178,19 +178,19 @@ class KeyboardBody extends StatelessWidget {
       ));
     }
 
-    // A region slot without a sensor is inert, so it gets no widget and no
+    // A sensor slot without a sensor is inert, so it gets no widget and no
     // place in hit testing.
-    for (final entry in regionGeometry.entries) {
+    for (final entry in sensorGeometry.entries) {
       final sensor = sensors[entry.key];
       if (sensor == null) continue;
       entries.add((
         order: entry.value.paintOrder,
         child: LayoutId(
-          key: ValueKey('region:${entry.key}'),
-          id: _RegionBoxId(entry.key),
+          key: ValueKey('sensor:${entry.key}'),
+          id: _SensorBoxId(entry.key),
           child: RepaintBoundary(
-            child: KeyboardRegionSurface(
-              regionId: entry.key,
+            child: KeyboardSensorSurface(
+              sensorId: entry.key,
               sensor: sensor,
               geometry: entry.value,
             ),
@@ -230,14 +230,14 @@ class KeyboardBody extends StatelessWidget {
       size: size,
       child: _ShapedCustomMultiChildLayout(
         geometry: geometry,
-        regionGeometry: regionGeometry,
+        sensorGeometry: sensorGeometry,
         hitPolicy: hitPolicy,
         stripPaintOrders: {
           for (final strip in topLevel) _stripBoxId(strip.id): strip.paintOrder,
         },
         delegate: KeyboardBodyLayout(
           geometry,
-          regionGeometry: regionGeometry,
+          sensorGeometry: sensorGeometry,
           stripViewports: {
             for (final strip in topLevel) strip.id: strip.viewport,
           },
@@ -569,18 +569,18 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
   /// Creates a delegate for [geometry].
   ///
   /// [stripViewports] holds the viewport of each top-level scroll strip, by
-  /// strip id. [regionGeometry] holds where each region goes, by region id.
+  /// strip id. [sensorGeometry] holds where each sensor goes, by sensor id.
   KeyboardBodyLayout(
     this.geometry, {
-    this.regionGeometry = const {},
+    this.sensorGeometry = const {},
     this.stripViewports = const {},
   });
 
   /// Where each key goes.
   final Map<String, KeyGeometry> geometry;
 
-  /// Where each region goes.
-  final Map<String, SensorGeometry> regionGeometry;
+  /// Where each sensor goes.
+  final Map<String, SensorGeometry> sensorGeometry;
 
   /// Where each top-level strip viewport goes, by strip id.
   final Map<String, Rect> stripViewports;
@@ -593,8 +593,8 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
       layoutChild(entry.key, BoxConstraints.tight(hitBounds.size));
       positionChild(entry.key, hitBounds.topLeft);
     }
-    for (final entry in regionGeometry.entries) {
-      final id = _RegionBoxId(entry.key);
+    for (final entry in sensorGeometry.entries) {
+      final id = _SensorBoxId(entry.key);
       if (!hasChild(id)) continue;
       final bounds = entry.value.bounds;
       layoutChild(id, BoxConstraints.tight(bounds.size));
@@ -612,7 +612,7 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
   @override
   bool shouldRelayout(KeyboardBodyLayout oldDelegate) =>
       oldDelegate.geometry != geometry ||
-      !mapEquals(oldDelegate.regionGeometry, regionGeometry) ||
+      !mapEquals(oldDelegate.sensorGeometry, sensorGeometry) ||
       !mapEquals(oldDelegate.stripViewports, stripViewports);
 }
 
@@ -621,14 +621,14 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
   const _ShapedCustomMultiChildLayout({
     required super.delegate,
     required this.geometry,
-    required this.regionGeometry,
+    required this.sensorGeometry,
     required this.hitPolicy,
     required this.stripPaintOrders,
     super.children,
   });
 
   final Map<String, KeyGeometry> geometry;
-  final Map<String, SensorGeometry> regionGeometry;
+  final Map<String, SensorGeometry> sensorGeometry;
   final KeyShapeHitPolicy hitPolicy;
   final Map<String, int> stripPaintOrders;
 
@@ -637,7 +637,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
       _RenderShapedMultiChildLayout(
         delegate: delegate,
         geometry: geometry,
-        regionGeometry: regionGeometry,
+        sensorGeometry: sensorGeometry,
         hitPolicy: hitPolicy,
         stripPaintOrders: stripPaintOrders,
       );
@@ -650,7 +650,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
     super.updateRenderObject(context, renderObject);
     (renderObject as _RenderShapedMultiChildLayout)
       ..geometry = geometry
-      ..regionGeometry = regionGeometry
+      ..sensorGeometry = sensorGeometry
       ..hitPolicy = hitPolicy
       ..stripPaintOrders = stripPaintOrders;
   }
@@ -665,21 +665,21 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
   _RenderShapedMultiChildLayout({
     required super.delegate,
     required this.geometry,
-    required this.regionGeometry,
+    required this.sensorGeometry,
     required this.hitPolicy,
     required this.stripPaintOrders,
   });
 
   Map<String, KeyGeometry> geometry;
-  Map<String, SensorGeometry> regionGeometry;
+  Map<String, SensorGeometry> sensorGeometry;
   KeyShapeHitPolicy hitPolicy;
   Map<String, int> stripPaintOrders;
 
-  /// The stacking position of [child], a key, region or strip box.
+  /// The stacking position of [child], a key, sensor or strip box.
   int _paintOrderOf(RenderBox child) {
     final id = (child.parentData! as MultiChildLayoutParentData).id;
-    if (id is _RegionBoxId) {
-      return regionGeometry[id.id]?.paintOrder ?? 0;
+    if (id is _SensorBoxId) {
+      return sensorGeometry[id.id]?.paintOrder ?? 0;
     }
     final key = geometry[id];
     return key?.paintOrder ?? stripPaintOrders[id] ?? 0;
@@ -719,7 +719,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
             Object id,
             String? keyId,
             KeyGeometry? key,
-            SensorGeometry? region,
+            SensorGeometry? sensor,
           })
         >[];
     var index = 0;
@@ -729,17 +729,17 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
       child = childAfter(child)
     ) {
       final Object id = (child.parentData! as MultiChildLayoutParentData).id!;
-      if (id is _RegionBoxId) {
-        final region = regionGeometry[id.id];
-        if (region != null) {
+      if (id is _SensorBoxId) {
+        final sensor = sensorGeometry[id.id];
+        if (sensor != null) {
           targets.add((
             child: child,
             index: index,
-            paintOrder: region.paintOrder,
+            paintOrder: sensor.paintOrder,
             id: id,
             keyId: null,
             key: null,
-            region: region,
+            sensor: sensor,
           ));
         }
       } else {
@@ -753,13 +753,13 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
           id: id,
           keyId: key == null ? null : id as String,
           key: key,
-          region: null,
+          sensor: null,
         ));
       }
       index++;
     }
     // Topmost first: a free canvas stacks its children by list order, and
-    // regions and keys share one paint order.
+    // sensors and keys share one paint order.
     targets.sort((a, b) {
       final byPaint = b.paintOrder.compareTo(a.paintOrder);
       return byPaint != 0 ? byPaint : b.index.compareTo(a.index);
@@ -769,9 +769,9 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
       final child = target.child;
       final parentData = child.parentData! as MultiChildLayoutParentData;
       final local = position - parentData.offset;
-      final region = target.region;
-      if (region != null) {
-        if (!region.contains(position)) continue;
+      final sensor = target.sensor;
+      if (sensor != null) {
+        if (!sensor.contains(position)) continue;
         return child.hitTest(result, position: local);
       }
       final key = target.key;

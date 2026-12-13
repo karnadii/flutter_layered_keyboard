@@ -206,7 +206,7 @@ void main() {
       );
     });
 
-    test('a sensor needs a region slot', () {
+    test('a sensor needs a sensor slot', () {
       expect(
         keymap(layer, const {
           'pad': TouchpadSensor(),

@@ -789,14 +789,14 @@ void main() {
         defaultLayerName: 'default',
         layouts: const [
           KeyboardLayout(
-            'regions',
+            'sensors',
             RowNode([LayoutChild.flex(SensorSlot('wheel'), 1)]),
           ),
         ],
         layers: [
           KeyboardLayer(
             name: 'default',
-            layoutId: 'regions',
+            layoutId: 'sensors',
             bindings: const {},
             sensorBindings: {
               'wheel': StepBinding(

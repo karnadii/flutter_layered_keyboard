@@ -42,7 +42,7 @@ class RowsLayout {
 /// [SensorSlot] and a [RowGap] becomes a [Gap].
 ///
 /// Slots are named by position, `auto:<row>:<column>`, with zero-based indexes
-/// that count gaps and regions. A transparent key without an id therefore falls through to
+/// that count gaps and sensors. A transparent key without an id therefore falls through to
 /// the same position of the layer below. The parts of a [RowSplit] add one
 /// index of their own, `auto:<row>:<column>:<part>`, so the ids of every other
 /// key stay where they were. A binding's own [KeyBinding.fallThroughId] is matched
@@ -122,8 +122,8 @@ RowsLayout buildRowsLayout(
       ColumnNode(rowNodes),
       pinnedRoot: pinnedRowCount == 0 ? null : ColumnNode(pinnedNodes),
       floatingSensors: [
-        for (final region in floatingSensors)
-          bindFloatingSensor(region, bindings),
+        for (final sensor in floatingSensors)
+          bindFloatingSensor(sensor, bindings),
       ],
     ),
     bindings: Map<String, KeyBinding>.unmodifiable(bindings),

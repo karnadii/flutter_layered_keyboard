@@ -1,28 +1,28 @@
 import 'package:flutter/gestures.dart';
 
 import '../controller/layered_keyboard_controller.dart';
-import 'region_press_session.dart';
+import 'sensor_press_session.dart';
 
-/// The keyboard-level owner of region pointer bindings.
+/// The keyboard-level owner of sensor pointer bindings.
 ///
-/// It owns one [RegionPressSession] per pointer, so a touch sequence still has
-/// an owner when its region widget is removed by a layer change, a keymap swap
+/// It owns one [SensorPressSession] per pointer, so a touch sequence still has
+/// an owner when its sensor widget is removed by a layer change, a keymap swap
 /// or a relayout. `LayeredKeyboard` creates one and shares it through
 /// `LayeredKeyboardScope`.
 ///
-/// It is separate from the key owner: a pointer that lands on a region is
+/// It is separate from the key owner: a pointer that lands on a sensor is
 /// bound here and never types a key, even when it slides over one.
-class RegionPressOwner {
-  final Map<int, RegionPressSession> _sessions = {};
+class SensorPressOwner {
+  final Map<int, SensorPressSession> _sessions = {};
 
   /// The session bound to [pointer], if any.
-  RegionPressSession? sessionFor(int pointer) => _sessions[pointer];
+  SensorPressSession? sessionFor(int pointer) => _sessions[pointer];
 
   /// Every held session, once per sequence.
-  Iterable<RegionPressSession> get sessions => _sessions.values.toSet();
+  Iterable<SensorPressSession> get sessions => _sessions.values.toSet();
 
   /// Binds the first pointer of [session].
-  RegionPressSession bind(RegionPressSession session) {
+  SensorPressSession bind(SensorPressSession session) {
     final existing = _sessions[session.pointer];
     if (existing != null && !existing.isEnded) return existing;
     _sessions[session.pointer] = session;
@@ -30,12 +30,12 @@ class RegionPressOwner {
     return session;
   }
 
-  /// Binds another pointer that landed on [session]'s region.
+  /// Binds another pointer that landed on [session]'s sensor.
   ///
   /// [event] is its pointer-down, so the engine gets its full contact data.
   void addPointer(
     int pointer,
-    RegionPressSession session,
+    SensorPressSession session,
     PointerDownEvent event,
   ) {
     if (_sessions.containsKey(pointer)) return;
@@ -58,7 +58,7 @@ class RegionPressOwner {
     _sessions[event.pointer]?.handlePointerCancel(event);
   }
 
-  void _remove(RegionPressSession session) {
+  void _remove(SensorPressSession session) {
     _sessions.removeWhere((_, held) => identical(held, session));
   }
 

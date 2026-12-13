@@ -1494,7 +1494,7 @@ class KeyboardTheme {
   /// Focus styling (remote/D-pad navigation).
   final KeyboardFocusTheme? focus;
 
-  /// Region surface styling, such as a touchpad.
+  /// Sensor surface styling, such as a touchpad.
   final KeyboardSensorTheme? sensor;
 
   /// Suggestion strip styling, shown in the toolbar slot while a word is

@@ -7,16 +7,16 @@ import '../models/keyboard_sensor.dart';
 import '../models/sensor_binding.dart';
 import '../models/touchpad_options.dart';
 import '../theme/keyboard_theme.dart';
-import 'region_painters.dart';
+import 'sensor_painters.dart';
 
-/// What a region looks like: its plate and the control drawn on it.
+/// What a sensor looks like: its plate and the control drawn on it.
 ///
-/// It follows [visuals] directly while a finger holds the region, and settles
+/// It follows [visuals] directly while a finger holds the sensor, and settles
 /// back with a short animation after the lift. With reduced motion it settles
 /// at once.
-class RegionFace extends StatelessWidget {
+class SensorFace extends StatelessWidget {
   /// Creates the face of [sensor].
-  const RegionFace({
+  const SensorFace({
     super.key,
     required this.sensor,
     required this.binding,
@@ -42,16 +42,16 @@ class RegionFace extends StatelessWidget {
   /// The short text on the control, or null for none.
   final String? label;
 
-  /// The state of the region's engine.
-  final RegionPressVisuals visuals;
+  /// The state of the sensor's engine.
+  final SensorPressVisuals visuals;
 
-  /// Whether a finger holds the region.
+  /// Whether a finger holds the sensor.
   final bool isPressed;
 
-  /// The edge of the region.
-  final RegionOutline outline;
+  /// The edge of the sensor.
+  final SensorOutline outline;
 
-  /// The region's resolved theme.
+  /// The sensor's resolved theme.
   final KeyboardSensorTheme theme;
 
   /// The style of a control's label, without a colour or size.
@@ -64,18 +64,18 @@ class RegionFace extends StatelessWidget {
   /// the colour of resting marks.
   final Color? iconColor;
 
-  /// Whether the region sits between keys that are cut around it.
+  /// Whether the sensor sits between keys that are cut around it.
   final bool isFloating;
 
-  /// Whether the region takes the place of a key.
+  /// Whether the sensor takes the place of a key.
   final bool isKeySized;
 
-  /// The shadows below the plate of a region that stands among keys.
+  /// The shadows below the plate of a sensor that stands among keys.
   final List<BoxShadow> shadows;
 
   @override
   Widget build(BuildContext context) {
-    final palette = RegionPalette(theme);
+    final palette = SensorPalette(theme);
     return _Settling<double>(
       value: isPressed ? 1 : 0,
       isFollowing: false,
@@ -87,7 +87,7 @@ class RegionFace extends StatelessWidget {
             isFloating &&
                 (sensor is PointingStickSensor || sensor is RadialMenuSensor)
             ? null
-            : RegionPlatePainter(
+            : SensorPlatePainter(
                 outline: outline,
                 palette: palette,
                 border: theme.border,
@@ -117,7 +117,7 @@ class RegionFace extends StatelessWidget {
 
   Widget _buildControl(
     BuildContext context,
-    RegionPalette palette,
+    SensorPalette palette,
     double press,
   ) {
     final textScaler = MediaQuery.textScalerOf(context);
@@ -418,9 +418,9 @@ class PointingStickPad extends StatelessWidget {
   });
 
   /// The state of the stick's engine.
-  final RegionPressVisuals visuals;
+  final SensorPressVisuals visuals;
 
-  /// The region's resolved theme.
+  /// The sensor's resolved theme.
   final KeyboardSensorTheme sensorTheme;
 
   /// The colour of the pad.
@@ -446,7 +446,7 @@ class PointingStickPad extends StatelessWidget {
         createTween: _offsetTween,
         builder: (context, push) => CustomPaint(
           painter: PointingStickPadPainter(
-            palette: RegionPalette(sensorTheme),
+            palette: SensorPalette(sensorTheme),
             surface: surface,
             push: push,
             lean: visuals.vector,

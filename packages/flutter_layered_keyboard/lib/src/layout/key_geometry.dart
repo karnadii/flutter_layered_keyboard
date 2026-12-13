@@ -43,9 +43,9 @@ class KeyGeometry {
   /// [hitBounds] tappable; any other shape is touched through its outline.
   final KeyShape? shape;
 
-  /// The bites floating regions take out of the keycap, in body coordinates.
+  /// The bites floating sensors take out of the keycap, in body coordinates.
   ///
-  /// They only change the drawing. A touch in the gap around a region still
+  /// They only change the drawing. A touch in the gap around a sensor still
   /// goes to this key.
   final List<KeyCutout> cutouts;
 

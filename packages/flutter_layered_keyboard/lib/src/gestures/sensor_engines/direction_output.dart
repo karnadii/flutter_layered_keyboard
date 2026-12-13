@@ -10,7 +10,7 @@ import '../../models/keyboard_action.dart';
 import '../../models/keyboard_output.dart';
 import '../../models/sensor_binding.dart';
 import '../key_repeat_scheduler.dart';
-import '../region_direction.dart';
+import '../sensor_direction.dart';
 
 /// One key that a held direction pressed.
 class _DirectionKey {
@@ -63,10 +63,10 @@ class DirectionOutput {
   /// The wait before the next pulse, asked again before each one.
   final Duration Function()? pulseInterval;
 
-  Set<RegionDirection> _directions = const {};
+  Set<SensorDirection> _directions = const {};
 
   // Two directions with a diagonal key of their own share one entry.
-  final Map<Set<RegionDirection>, _DirectionKey?> _keys = {};
+  final Map<Set<SensorDirection>, _DirectionKey?> _keys = {};
 
   KeyRepeatScheduler? _scheduler;
   Timer? _pulseTimer;
@@ -78,7 +78,7 @@ class DirectionOutput {
   bool _usesPulseInterval = false;
 
   /// The directions held now.
-  Set<RegionDirection> get directions => _directions;
+  Set<SensorDirection> get directions => _directions;
 
   /// Replaces the held directions, pressing the new ones' keys of [binding].
   ///
@@ -86,7 +86,7 @@ class DirectionOutput {
   /// directions again only shorten or stretch the wait for the next pulse to
   /// what [pulseInterval] says now.
   void update(
-    Set<RegionDirection> directions,
+    Set<SensorDirection> directions,
     DirectionBinding? binding,
     KeyboardFeedback feedback, {
     Duration timeStamp = Duration.zero,
@@ -126,8 +126,8 @@ class DirectionOutput {
     _startRepeat(feedback);
   }
 
-  static List<Set<RegionDirection>> _partsOf(
-    Set<RegionDirection> directions,
+  static List<Set<SensorDirection>> _partsOf(
+    Set<SensorDirection> directions,
     DirectionBinding? binding,
   ) => directions.length == 2 && _actionOf(directions, binding) != null
       ? [directions]
@@ -136,13 +136,13 @@ class DirectionOutput {
         ];
 
   static KeyboardAction? _actionOf(
-    Set<RegionDirection> part,
+    Set<SensorDirection> part,
     DirectionBinding? binding,
   ) {
     if (binding == null) return null;
-    final isUp = part.contains(RegionDirection.up);
-    final isDown = part.contains(RegionDirection.down);
-    final isLeft = part.contains(RegionDirection.left);
+    final isUp = part.contains(SensorDirection.up);
+    final isDown = part.contains(SensorDirection.down);
+    final isLeft = part.contains(SensorDirection.left);
     if (part.length == 1) {
       return isUp
           ? binding.up
@@ -290,7 +290,7 @@ class DirectionOutput {
 
 /// The key that a direction with [action] presses.
 KeyBinding keyForDirection(KeyboardAction action) {
-  for (final direction in RegionDirection.values) {
+  for (final direction in SensorDirection.values) {
     // The arrows keep the key that the keyboard's own arrow keys use.
     if (direction.binding.action == action) return direction.binding;
   }

@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
-import '../gestures/region_direction.dart';
+import '../gestures/sensor_direction.dart';
 import '../layout/key_shape.dart';
 import '../layout/slider_geometry.dart';
 import '../models/touchpad_options.dart';
@@ -11,12 +11,12 @@ import '../theme/keyboard_theme.dart';
 
 /// The colours of a [KeyboardSensorTheme] with none of them missing.
 @immutable
-class RegionPalette {
+class SensorPalette {
   /// Takes the colours of [theme], as resolved by
   /// [KeyboardTheme.effectiveSensor].
-  factory RegionPalette(KeyboardSensorTheme theme) {
+  factory SensorPalette(KeyboardSensorTheme theme) {
     final surface = theme.backgroundColor ?? const Color(0xFF808080);
-    return RegionPalette._(
+    return SensorPalette._(
       surface: surface,
       pressedSurface: theme.pressedColor ?? surface,
       accent: theme.accentColor ?? surface,
@@ -27,7 +27,7 @@ class RegionPalette {
     );
   }
 
-  const RegionPalette._({
+  const SensorPalette._({
     required this.surface,
     required this.pressedSurface,
     required this.accent,
@@ -37,10 +37,10 @@ class RegionPalette {
     required this.mark,
   });
 
-  /// The resting plate of the region.
+  /// The resting plate of the sensor.
   final Color surface;
 
-  /// The plate while the region is touched.
+  /// The plate while the sensor is touched.
   final Color pressedSurface;
 
   /// What is active.
@@ -61,7 +61,7 @@ class RegionPalette {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RegionPalette &&
+      other is SensorPalette &&
           other.surface == surface &&
           other.pressedSurface == pressedSurface &&
           other.accent == accent &&
@@ -91,15 +91,15 @@ Color _lighten(Color color, double amount) =>
 Color _darken(Color color, double amount) => Color.lerp(color, _black, amount)!;
 
 /// The unit vector of [direction], with y pointing down.
-Offset _axisOf(RegionDirection direction) => switch (direction) {
-  RegionDirection.up => const Offset(0, -1),
-  RegionDirection.down => const Offset(0, 1),
-  RegionDirection.left => const Offset(-1, 0),
-  RegionDirection.right => const Offset(1, 0),
+Offset _axisOf(SensorDirection direction) => switch (direction) {
+  SensorDirection.up => const Offset(0, -1),
+  SensorDirection.down => const Offset(0, 1),
+  SensorDirection.left => const Offset(-1, 0),
+  SensorDirection.right => const Offset(1, 0),
 };
 
 /// The vector that [directions] push together, with a length of at most 1.
-Offset pushOf(Set<RegionDirection> directions) {
+Offset pushOf(Set<SensorDirection> directions) {
   var push = Offset.zero;
   for (final direction in directions) {
     push += _axisOf(direction);
@@ -214,11 +214,11 @@ void _paintLabel(
   canvas.restore();
 }
 
-/// The outline of a region, through its [shape] or the theme's [borderRadius].
+/// The outline of a sensor, through its [shape] or the theme's [borderRadius].
 @immutable
-class RegionOutline {
-  /// Creates the outline of one region.
-  const RegionOutline({
+class SensorOutline {
+  /// Creates the outline of one sensor.
+  const SensorOutline({
     required this.shape,
     required this.borderRadius,
     required this.textDirection,
@@ -227,7 +227,7 @@ class RegionOutline {
   /// The slot's own shape, or null for the theme's rounded rectangle.
   final KeyShape? shape;
 
-  /// The corners of a region without a shape of its own.
+  /// The corners of a sensor without a shape of its own.
   final BorderRadiusGeometry borderRadius;
 
   /// Resolves [borderRadius].
@@ -247,7 +247,7 @@ class RegionOutline {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RegionOutline &&
+      other is SensorOutline &&
           other.shape == shape &&
           other.borderRadius == borderRadius &&
           other.textDirection == textDirection;
@@ -256,10 +256,10 @@ class RegionOutline {
   int get hashCode => Object.hash(shape, borderRadius, textDirection);
 }
 
-/// Paints the plate below a region's controls.
-class RegionPlatePainter extends CustomPainter {
-  /// Creates a painter for the plate of one region.
-  const RegionPlatePainter({
+/// Paints the plate below a sensor's controls.
+class SensorPlatePainter extends CustomPainter {
+  /// Creates a painter for the plate of one sensor.
+  const SensorPlatePainter({
     required this.outline,
     required this.palette,
     required this.border,
@@ -268,15 +268,15 @@ class RegionPlatePainter extends CustomPainter {
   });
 
   /// The edge of the plate.
-  final RegionOutline outline;
+  final SensorOutline outline;
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The theme's outline, if any.
   final BorderSide? border;
 
-  /// How far the region is pressed, from 0 to 1.
+  /// How far the sensor is pressed, from 0 to 1.
   final double press;
 
   /// The shadows below the plate, if it stands among keys.
@@ -309,7 +309,7 @@ class RegionPlatePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(RegionPlatePainter oldDelegate) =>
+  bool shouldRepaint(SensorPlatePainter oldDelegate) =>
       oldDelegate.outline != outline ||
       oldDelegate.palette != palette ||
       oldDelegate.border != border ||
@@ -333,10 +333,10 @@ class TouchpadPainter extends CustomPainter {
   });
 
   /// The edge the surface is clipped to.
-  final RegionOutline outline;
+  final SensorOutline outline;
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The zone of right clicks, or null for none.
   final ClickpadZone? clickpadZone;
@@ -347,7 +347,7 @@ class TouchpadPainter extends CustomPainter {
   /// Whether one finger scrolls.
   final bool isScrolling;
 
-  /// The fingers to light, in the region's coordinates.
+  /// The fingers to light, in the sensor's coordinates.
   final Iterable<Offset> fingers;
 
   /// The axis an edge scrolls now, or null.
@@ -514,8 +514,8 @@ class JoystickPainter extends CustomPainter {
     required this.textScaler,
   });
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The push, from the centre to a length of 1.
   final Offset vector;
@@ -566,7 +566,7 @@ class JoystickPainter extends CustomPainter {
       ..color = palette.mark.withValues(alpha: palette.mark.a * 0.6)
       ..strokeWidth = math.max(1, radius * 0.035)
       ..strokeCap = StrokeCap.round;
-    for (final direction in RegionDirection.values) {
+    for (final direction in SensorDirection.values) {
       final axis = _axisOf(direction);
       canvas.drawLine(
         centre + axis * radius * 0.79,
@@ -709,8 +709,8 @@ class DPadPainter extends CustomPainter {
     required this.centerPress,
   });
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The pressed side, from the centre to a length of 1.
   final Offset push;
@@ -808,7 +808,7 @@ class DPadPainter extends CustomPainter {
   }
 
   void _paintMarks(Canvas canvas, double radius) {
-    for (final direction in RegionDirection.values) {
+    for (final direction in SensorDirection.values) {
       final axis = _axisOf(direction);
       final lit = (push.dx * axis.dx + push.dy * axis.dy).clamp(0.0, 1.0);
       _paintChevron(
@@ -902,11 +902,11 @@ class TriggerPainter extends CustomPainter {
     required this.textScaler,
   });
 
-  /// The edge of the region, which the track follows.
-  final RegionOutline outline;
+  /// The edge of the sensor, which the track follows.
+  final SensorOutline outline;
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The travel, from 0 to 1.
   final double value;
@@ -1099,11 +1099,11 @@ class WheelPainter extends CustomPainter {
     required this.press,
   });
 
-  /// The edge of the region, which the barrel follows.
-  final RegionOutline outline;
+  /// The edge of the sensor, which the barrel follows.
+  final SensorOutline outline;
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The turn in detents, positive up or right.
   final double travel;
@@ -1241,8 +1241,8 @@ class KnobPainter extends CustomPainter {
     required this.textScaler,
   });
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// Where the mark of the cap points, in radians clockwise from the top.
   final double angle;
@@ -1429,8 +1429,8 @@ class SliderPainter extends CustomPainter {
     required this.textScaler,
   });
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The direction the cap slides.
   final Axis axis;
@@ -1589,8 +1589,8 @@ class PointingStickPainter extends CustomPainter {
     this.isFloating = false,
   });
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The lean, from the centre to a length of 1.
   final Offset lean;
@@ -1660,8 +1660,8 @@ class PointingStickPadPainter extends CustomPainter {
     required this.lean,
   });
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// The colour of the pad, as other popups have.
   final Color surface;
@@ -1701,7 +1701,7 @@ class PointingStickPadPainter extends CustomPainter {
         )
         ..restore();
     }
-    for (final direction in RegionDirection.values) {
+    for (final direction in SensorDirection.values) {
       final axis = _axisOf(direction);
       final lit = (push.dx * axis.dx + push.dy * axis.dy).clamp(0.0, 1.0);
       _paintChevron(
@@ -1733,10 +1733,10 @@ class PointingStickPadPainter extends CustomPainter {
 
 /// How the button of a radial menu looks.
 enum RadialMenuButtonStyle {
-  /// A round button in the region's middle, with its items fanned out above it.
+  /// A round button in the sensor's middle, with its items fanned out above it.
   fan,
 
-  /// A round button that fills a region between keys.
+  /// A round button that fills a sensor between keys.
   round,
 
   /// Only the icon, on a plate that looks like a key.
@@ -1760,8 +1760,8 @@ class RadialMenuButtonPainter extends CustomPainter {
     required this.press,
   });
 
-  /// The region's colours.
-  final RegionPalette palette;
+  /// The sensor's colours.
+  final SensorPalette palette;
 
   /// How the button looks.
   final RadialMenuButtonStyle style;

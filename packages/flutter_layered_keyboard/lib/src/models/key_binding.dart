@@ -13,7 +13,7 @@ import 'keyboard_action.dart';
 ///
 /// A [KeyBinding] is a row item of one unit, so ordinary rows list bindings
 /// directly. [RowSpan] gives one key another width, [RowSplit] shares one cell
-/// between several keys, [RowSensor] puts a region in a key's place and [RowGap]
+/// between several keys, [RowSensor] puts a sensor in a key's place and [RowGap]
 /// leaves empty space, so widths, splits and gaps belong to the layout, not to the binding.
 abstract interface class RowItem {}
 
@@ -104,7 +104,7 @@ final class RowSplit implements RowItem {
   String toString() => 'RowSplit.${axis.name}($keys, units: $units)';
 }
 
-/// A region in the place of a key, [flex] units wide.
+/// A sensor in the place of a key, [flex] units wide.
 ///
 /// It looks as large as a key of that width: its face has the same gap around
 /// it and the same corners. It shows the sensor that `Keymap.sensors`
@@ -121,13 +121,13 @@ final class RowSplit implements RowItem {
 /// ```
 @immutable
 final class RowSensor implements RowItem {
-  /// Creates a place for the region [id], [flex] units wide.
+  /// Creates a place for the sensor [id], [flex] units wide.
   ///
   /// [flex] must be finite and greater than zero.
   const RowSensor(this.id, {this.flex = 1.0})
     : assert(flex > 0, 'RowSensor.flex must be > 0');
 
-  /// The region id a layer binds.
+  /// The sensor id a layer binds.
   final String id;
 
   /// The width in row units.
@@ -656,7 +656,7 @@ class KeyBinding implements RowItem {
   /// Where the hint is, whatever is in the way.
   ///
   /// Null follows the theme's hint alignment, and moves the hint when a
-  /// floating region takes its place.
+  /// floating sensor takes its place.
   final KeyHintAlignment? hintAlignment;
 
   /// Draws the key's content in place of [icon] and [label], on the keycap and

@@ -58,9 +58,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final stick = find.byKey(
-      const ValueKey('region:${UsEnKeymap.pointingStickId}'),
+      const ValueKey('sensor:${UsEnKeymap.pointingStickId}'),
     );
-    final menu = find.byKey(const ValueKey('region:editMenu'));
+    final menu = find.byKey(const ValueKey('sensor:editMenu'));
     // Neither the stick nor the edit menu is on by default.
     expect(stick, findsNothing);
     expect(menu, findsNothing);

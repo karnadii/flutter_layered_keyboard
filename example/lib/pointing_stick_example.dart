@@ -436,7 +436,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
 /// The scene viewport's height.
 const _sceneHeight = 210.0;
 
-/// The stick's sensor and region id.
+/// The stick's sensor and sensor id.
 const _stickId = 'stick';
 
 /// One live status value, as a pill.
@@ -539,7 +539,7 @@ class _ScenePainter extends CustomPainter {
       oldDelegate.scroll != scroll;
 }
 
-/// The binding of a rows entry, or null for a gap or a region.
+/// The binding of a rows entry, or null for a gap or a sensor.
 KeyBinding? _bindingOf(RowItem item) => switch (item) {
   KeyBinding binding => binding,
   RowSpan(:final binding) => binding,

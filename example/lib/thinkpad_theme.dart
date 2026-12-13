@@ -2,7 +2,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The dark ThinkPad board the device pages share: near-black matte
-/// keycaps, square corners, and the ThinkPad red as the region accent.
+/// keycaps, square corners, and the ThinkPad red as the sensor accent.
 /// Pages using it show [UsEnKeymap.standard] (or a keymap built
 /// on it), so the board is the same everywhere it appears.
 KeyboardTheme thinkpadTheme(Color seedColor) =>

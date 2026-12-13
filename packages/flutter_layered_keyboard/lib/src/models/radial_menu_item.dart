@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import 'keyboard_action.dart';
 
-/// One choice of a radial menu region.
+/// One choice of a radial menu sensor.
 ///
 /// Lifting the finger on an item runs its [action] through the controller like
 /// a key tap, so character, layer, panel and custom actions all work without

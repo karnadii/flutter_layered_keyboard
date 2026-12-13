@@ -1406,7 +1406,7 @@ class _KeyShapeBorder extends ShapeBorder {
   int get hashCode => Object.hash(_KeyShapeBorder, shape, side);
 }
 
-/// Draws the keycap of [base] without the bites floating regions take.
+/// Draws the keycap of [base] without the bites floating sensors take.
 class _CutKeycapBorder extends ShapeBorder {
   const _CutKeycapBorder({
     required this.base,

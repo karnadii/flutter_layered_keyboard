@@ -13,19 +13,19 @@ import '../../models/key_binding.dart';
 import '../../models/keyboard_action.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import '../region_direction.dart';
-import 'region_contact.dart';
+import '../sensor_direction.dart';
+import 'sensor_contact.dart';
 import 'sensor_key_press.dart';
 
-/// What a held region shows, for the widget that draws it.
+/// What a held sensor shows, for the widget that draws it.
 ///
-/// An engine exposes the state of its region kind through
+/// An engine exposes the state of its sensor kind through
 /// [SensorEngine.visuals]. Fields that a kind does not use keep their
 /// defaults.
 @immutable
-class RegionPressVisuals {
+class SensorPressVisuals {
   /// Creates an empty visual state.
-  const RegionPressVisuals({
+  const SensorPressVisuals({
     this.vector = Offset.zero,
     this.direction,
     this.directions = const {},
@@ -45,11 +45,11 @@ class RegionPressVisuals {
   /// The joystick vector, normalised to the inscribed circle and clamped.
   final Offset vector;
 
-  /// The active direction of a directional region.
-  final RegionDirection? direction;
+  /// The active direction of a directional sensor.
+  final SensorDirection? direction;
 
-  /// Every held direction of a directional region, for diagonals.
-  final Set<RegionDirection> directions;
+  /// Every held direction of a directional sensor, for diagonals.
+  final Set<SensorDirection> directions;
 
   /// Where the finger went down, in global coordinates.
   final Offset? downPosition;
@@ -63,7 +63,7 @@ class RegionPressVisuals {
   /// The radial menu item under the finger, or -1.
   final int highlightedRadialItem;
 
-  /// The value of a trigger or other one-dimensional region, from 0 to 1.
+  /// The value of a trigger or other one-dimensional sensor, from 0 to 1.
   final double value;
 
   /// Where a wheel sits between detents, from -1 to 1.
@@ -75,10 +75,10 @@ class RegionPressVisuals {
   /// jumping at a detent. Positive is up or right.
   final double travel;
 
-  /// The fingers held on a touchpad, by pointer, in the region's coordinates.
+  /// The fingers held on a touchpad, by pointer, in the sensor's coordinates.
   final Map<int, Offset> fingers;
 
-  /// Where a floating stick took its centre, in the region's coordinates.
+  /// Where a floating stick took its centre, in the sensor's coordinates.
   final Offset? stickOrigin;
 
   /// Whether a trigger holds its digital button.
@@ -90,7 +90,7 @@ class RegionPressVisuals {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RegionPressVisuals &&
+      other is SensorPressVisuals &&
           other.vector == vector &&
           other.direction == direction &&
           setEquals(other.directions, directions) &&
@@ -125,14 +125,14 @@ class RegionPressVisuals {
   );
 }
 
-/// The widget-level settings a region engine works with.
+/// The widget-level settings a sensor engine works with.
 ///
 /// They are captured at pointer-down and stay with the sequence across layer
 /// changes.
 @immutable
-class RegionEnvironment {
+class SensorEnvironment {
   /// Creates an environment with the keyboard's defaults.
-  const RegionEnvironment({
+  const SensorEnvironment({
     this.feedback = KeyboardFeedback.none,
     this.scaleFactor = 1,
     this.longPressDuration = const Duration(milliseconds: 300),
@@ -140,13 +140,13 @@ class RegionEnvironment {
     this.hostTopInset = 0,
   });
 
-  /// What responds to the region's touches.
+  /// What responds to the sensor's touches.
   final KeyboardFeedback feedback;
 
   /// The keyboard's scale factor.
   final double scaleFactor;
 
-  /// How long a region must be held to count as a long press.
+  /// How long a sensor must be held to count as a long press.
   final Duration longPressDuration;
 
   /// The popup host's bounds in global coordinates.
@@ -160,7 +160,7 @@ class RegionEnvironment {
 ///
 /// An engine is owned by the controller's sensor engine host and survives
 /// touch sequences, widget rebuilds and layer changes. It receives every
-/// pointer event of the touches on the sensor's region. What it drives is in
+/// pointer event of the touches on the sensor's sensor. What it drives is in
 /// [binding], which depends on the active layers.
 abstract class SensorEngine extends ChangeNotifier {
   /// Creates an engine for [sensor], which the keymap names [sensorId].
@@ -264,9 +264,9 @@ abstract class SensorEngine extends ChangeNotifier {
     );
   }
 
-  final Map<int, RegionContact> _contacts = {};
+  final Map<int, SensorContact> _contacts = {};
   final Map<int, Offset> _downPositions = {};
-  RegionEnvironment _environment = const RegionEnvironment();
+  SensorEnvironment _environment = const SensorEnvironment();
   bool _hasDetached = false;
   bool _isSequenceActive = false;
   bool _isDisposed = false;
@@ -277,10 +277,10 @@ abstract class SensorEngine extends ChangeNotifier {
   VoidCallback? onSequenceEnded;
 
   /// The contacts held now, by pointer.
-  Map<int, RegionContact> get contacts => UnmodifiableMapView(_contacts);
+  Map<int, SensorContact> get contacts => UnmodifiableMapView(_contacts);
 
   /// The keyboard settings captured at the start of the sequence.
-  RegionEnvironment get environment => _environment;
+  SensorEnvironment get environment => _environment;
 
   /// Whether a sequence is running.
   bool get isSequenceActive => _isSequenceActive;
@@ -304,7 +304,7 @@ abstract class SensorEngine extends ChangeNotifier {
   bool get isDisposed => _isDisposed;
 
   /// What the sensor's surface draws.
-  RegionPressVisuals get visuals => const RegionPressVisuals();
+  SensorPressVisuals get visuals => const SensorPressVisuals();
 
   /// Steps the sensor's value up for a screen reader, if it has one.
   void increase() {}
@@ -312,8 +312,8 @@ abstract class SensorEngine extends ChangeNotifier {
   /// Steps the sensor's value down for a screen reader, if it has one.
   void decrease() {}
 
-  /// Routes a contact that landed on the region.
-  void down(RegionContact contact, RegionEnvironment environment) {
+  /// Routes a contact that landed on the sensor.
+  void down(SensorContact contact, SensorEnvironment environment) {
     if (_isDisposed) return;
     if (_contacts.isEmpty) {
       _environment = environment;
@@ -338,7 +338,7 @@ abstract class SensorEngine extends ChangeNotifier {
   }
 
   /// Routes a move of a held contact.
-  void move(RegionContact contact) {
+  void move(SensorContact contact) {
     if (_isDisposed) return;
     final previous = _contacts[contact.pointer];
     if (previous == null) return;
@@ -353,7 +353,7 @@ abstract class SensorEngine extends ChangeNotifier {
   }
 
   /// Routes a lift of a held contact.
-  void up(RegionContact contact) {
+  void up(SensorContact contact) {
     if (_isDisposed || !_contacts.containsKey(contact.pointer)) return;
     final isLast = _contacts.length == 1;
     _contacts.remove(contact.pointer);
@@ -367,7 +367,7 @@ abstract class SensorEngine extends ChangeNotifier {
   }
 
   /// Routes a cancel of a held contact.
-  void cancel(RegionContact contact) {
+  void cancel(SensorContact contact) {
     if (_isDisposed || !_contacts.containsKey(contact.pointer)) return;
     final isLast = _contacts.length == 1;
     _contacts.remove(contact.pointer);
@@ -401,7 +401,7 @@ abstract class SensorEngine extends ChangeNotifier {
     onSequenceEnded?.call();
   }
 
-  /// The region widget went away; the engine keeps its contacts and binding.
+  /// The sensor widget went away; the engine keeps its contacts and binding.
   ///
   /// A kind only releases what a widget shows, such as a dim or a repeat
   /// timer. The sequence continues and [attach] resumes it.
@@ -413,7 +413,7 @@ abstract class SensorEngine extends ChangeNotifier {
     if (visuals != before) notifyListeners();
   }
 
-  /// A region widget shows this engine again.
+  /// A sensor widget shows this engine again.
   ///
   /// A surface that comes back continues the same sequence, so a tap is still
   /// a tap when the finger never moved.
@@ -427,27 +427,27 @@ abstract class SensorEngine extends ChangeNotifier {
 
   /// Called when the first contact of a sequence lands.
   @protected
-  void onSequenceStart(RegionContact contact) {}
+  void onSequenceStart(SensorContact contact) {}
 
   /// Called when another contact of the sequence lands.
   @protected
-  void onPointerDown(RegionContact contact) {}
+  void onPointerDown(SensorContact contact) {}
 
   /// Called for a move of a held contact.
   @protected
-  void onPointerMove(RegionContact contact, RegionContact previous) {}
+  void onPointerMove(SensorContact contact, SensorContact previous) {}
 
   /// Called for a lift of a held contact.
   ///
   /// [isLast] is true when no other contact is held.
   @protected
-  void onPointerUp(RegionContact contact, {required bool isLast}) {}
+  void onPointerUp(SensorContact contact, {required bool isLast}) {}
 
   /// Called for a cancel of a held contact.
   ///
   /// [isLast] is true when no other contact is held.
   @protected
-  void onPointerCancel(RegionContact contact, {required bool isLast}) {}
+  void onPointerCancel(SensorContact contact, {required bool isLast}) {}
 
   /// Called when the sequence ends, after its last lift or cancel, or on
   /// [finish].

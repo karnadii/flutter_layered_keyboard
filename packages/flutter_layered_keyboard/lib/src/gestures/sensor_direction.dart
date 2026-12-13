@@ -6,16 +6,16 @@ import '../devices/engines/hat_switch_composer.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 
-/// One of the four directions of a directional region.
+/// One of the four directions of a directional sensor.
 ///
-/// A region reports a direction for its drawing. [binding] is the arrow key
+/// A sensor reports a direction for its drawing. [binding] is the arrow key
 /// that points the same way.
 @internal
-enum RegionDirection {
-  /// Towards the top of the region.
+enum SensorDirection {
+  /// Towards the top of the sensor.
   up,
 
-  /// Towards the bottom of the region.
+  /// Towards the bottom of the sensor.
   down,
 
   /// Towards the left edge.
@@ -41,7 +41,7 @@ enum RegionDirection {
   };
 
   /// The direction of a D-pad button.
-  static RegionDirection ofDPad(DPadDirection direction) => switch (direction) {
+  static SensorDirection ofDPad(DPadDirection direction) => switch (direction) {
     DPadDirection.up => up,
     DPadDirection.down => down,
     DPadDirection.left => left,
@@ -52,7 +52,7 @@ enum RegionDirection {
   ///
   /// The dominant axis wins, so a diagonal goes to the nearer of the two
   /// sectors it lies between.
-  static RegionDirection? sectorOf(Offset offset) {
+  static SensorDirection? sectorOf(Offset offset) {
     if (offset.distanceSquared == 0) return null;
     if (offset.dx.abs() > offset.dy.abs()) {
       return offset.dx > 0 ? right : left;

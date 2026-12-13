@@ -66,7 +66,7 @@ CanvasChild _pill(
   height: height,
 );
 
-/// The four-way D-pad region at ([x], [y]).
+/// The four-way D-pad sensor at ([x], [y]).
 CanvasChild _dpad(double x, double y, {double size = 3.1}) => CanvasChild(
   SensorSlot('dpad', shape: const KeyShape.ellipse()),
   x: x,
@@ -298,7 +298,7 @@ final Keymap layerBoyKeymap = _buildKeymap();
 
 /// The deck theme over a shell of [shellColor].
 ///
-/// On dark shells the D-pad region lifts to a lighter gray so it
+/// On dark shells the D-pad sensor lifts to a lighter gray so it
 /// stays readable against the shell instead of sinking into it.
 KeyboardTheme layerBoyDeckTheme(Color shellColor) {
   final seed = KeyboardTheme.fromSeed(

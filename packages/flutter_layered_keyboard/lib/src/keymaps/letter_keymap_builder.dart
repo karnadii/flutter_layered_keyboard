@@ -56,7 +56,7 @@ Keymap buildLetterKeymap({
 
 /// The rows [buildLetterKeymap] puts under a language keymap's layers, exposed
 /// for hosts that rebuild a language's default layer (its letters
-/// with a region of their own in the home row, say) without losing
+/// with a sensor of their own in the home row, say) without losing
 /// the language.
 @internal
 List<List<RowItem>> buildLetterRows({

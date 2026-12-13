@@ -33,8 +33,8 @@ void main() {
       const MaterialApp(home: Scaffold(body: RadialMenuExample())),
     );
     await tester.pumpAndSettle();
-    final region = find.byKey(const ValueKey('region:edit'));
-    final before = tester.getSize(region).width;
+    final sensor = find.byKey(const ValueKey('sensor:edit'));
+    final before = tester.getSize(sensor).width;
     double sliderValue() => tester.widget<Slider>(find.byType(Slider)).value;
     expect(sliderValue(), 0.8);
 
@@ -44,7 +44,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(sliderValue(), greaterThan(0.8));
-    expect(tester.getSize(region).width, greaterThan(before));
+    expect(tester.getSize(sensor).width, greaterThan(before));
     expect(tester.takeException(), isNull);
 
     // Its own key is full-sized, so the slider goes away there.
@@ -71,7 +71,7 @@ void main() {
 
       // The last item is at the right end of the arc.
       await tester.drag(
-        find.byKey(const ValueKey('region:edit')),
+        find.byKey(const ValueKey('sensor:edit')),
         const Offset(80, -10),
       );
       await tester.pumpAndSettle();

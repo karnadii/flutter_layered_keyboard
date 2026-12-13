@@ -2,14 +2,14 @@ import 'dart:ui' show Offset;
 
 import '../../devices/engines/knob_turn.dart';
 import '../../models/keyboard_sensor.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 
 /// The largest knob that [KnobMotion.automatic] drags instead of turns.
 const double _largestDraggedKnob = 80;
 
 /// Starts measuring the turn of a knob touched by [contact].
-KnobTurn startKnobTurn(RegionContact contact, KnobMotion motion) {
-  final rect = contact.regionRect;
+KnobTurn startKnobTurn(SensorContact contact, KnobMotion motion) {
+  final rect = contact.sensorRect;
   final turn = KnobTurn(
     radius: rect.shortestSide / 2,
     isDragged: switch (motion) {
@@ -23,9 +23,9 @@ KnobTurn startKnobTurn(RegionContact contact, KnobMotion motion) {
 }
 
 /// The degrees that [contact] turned the knob since the last call.
-double updateKnobTurn(KnobTurn turn, RegionContact contact) {
+double updateKnobTurn(KnobTurn turn, SensorContact contact) {
   final position =
-      contact.localPosition - contact.regionRect.size.center(_origin);
+      contact.localPosition - contact.sensorRect.size.center(_origin);
   return turn.move(position.dx, position.dy);
 }
 

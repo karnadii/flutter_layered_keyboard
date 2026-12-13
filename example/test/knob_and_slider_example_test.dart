@@ -39,7 +39,7 @@ void main() {
     expect(_glowValue(tester), '45%');
 
     await tester.drag(
-      find.byKey(const ValueKey('region:glow')),
+      find.byKey(const ValueKey('sensor:glow')),
       const Offset(600, 0),
     );
     await _pump(tester);
@@ -54,7 +54,7 @@ void main() {
     await _pump(tester);
     expect(find.bySemanticsLabel('36 fireflies'), findsOneWidget);
 
-    final encoder = tester.getRect(find.byKey(const ValueKey('region:swarm')));
+    final encoder = tester.getRect(find.byKey(const ValueKey('sensor:swarm')));
     // Start on the encoder face (the slot's gap around it takes no
     // gesture), a little above its center.
     final radius = encoder.height * 0.3;

@@ -5,7 +5,7 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
-import '../gestures/region_press_owner.dart';
+import '../gestures/sensor_press_owner.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../popup/popup_types.dart';
@@ -47,7 +47,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.enableKeyPressAnimation = true,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.keyPressOwner,
-    this.regionPressOwner,
+    this.sensorPressOwner,
     this.textInputAction,
     this.textInputActionLabel,
     this.spacebarLabel,
@@ -117,12 +117,12 @@ class LayeredKeyboardScope extends InheritedWidget {
   @internal
   final KeyPressOwner? keyPressOwner;
 
-  /// The keyboard-level owner of region pointer bindings.
+  /// The keyboard-level owner of sensor pointer bindings.
   ///
-  /// Regions under it share one owner, so a touch sequence survives its region
-  /// widget. Standalone regions create their own.
+  /// Sensors under it share one owner, so a touch sequence survives its sensor
+  /// widget. Standalone sensors create their own.
   @internal
-  final RegionPressOwner? regionPressOwner;
+  final SensorPressOwner? sensorPressOwner;
 
   /// The text field action shown on Enter keys.
   final TextInputAction? textInputAction;
@@ -180,7 +180,7 @@ class LayeredKeyboardScope extends InheritedWidget {
       enableKeyPressAnimation != oldWidget.enableKeyPressAnimation ||
       longPressDuration != oldWidget.longPressDuration ||
       keyPressOwner != oldWidget.keyPressOwner ||
-      regionPressOwner != oldWidget.regionPressOwner ||
+      sensorPressOwner != oldWidget.sensorPressOwner ||
       textInputAction != oldWidget.textInputAction ||
       textInputActionLabel != oldWidget.textInputActionLabel ||
       spacebarLabel != oldWidget.spacebarLabel ||

@@ -169,7 +169,7 @@ class ScrollStripGeometry {
       'contentExtent: $contentExtent)';
 }
 
-/// The resolved keys, regions and body size of one layout.
+/// The resolved keys, sensors and body size of one layout.
 @immutable
 class LayoutResolution {
   /// Creates a resolution.
@@ -177,14 +177,14 @@ class LayoutResolution {
     required this.geometry,
     required this.size,
     this.strips = const [],
-    this.regions = const {},
+    this.sensors = const {},
   });
 
   /// Where each key of the layout is.
   final Map<String, KeyGeometry> geometry;
 
-  /// Where each region of the layout is, by region id.
-  final Map<String, SensorGeometry> regions;
+  /// Where each sensor of the layout is, by sensor id.
+  final Map<String, SensorGeometry> sensors;
 
   /// The size of the body the geometry was resolved in.
   final Size size;
@@ -193,7 +193,7 @@ class LayoutResolution {
   final List<ScrollStripGeometry> strips;
 }
 
-/// Resolves [layout] into the geometry of each of its keys and regions and its
+/// Resolves [layout] into the geometry of each of its keys and sensors and its
 /// body size.
 ///
 /// [metrics] gives the body width and one row unit. The body height is the
@@ -207,7 +207,7 @@ class LayoutResolution {
 ///
 /// The result is a pure function of its arguments: there is no ambient text
 /// direction, so a row always runs left to right. Keys are numbered by
-/// [KeyGeometry.focusOrder] in reading order; regions have no focus order.
+/// [KeyGeometry.focusOrder] in reading order; sensors have no focus order.
 ///
 /// Throws an [ArgumentError] if the layout does not pass
 /// [KeyboardLayout.validate].
@@ -219,7 +219,7 @@ LayoutResolution resolveLayoutFully(
   final geometry = resolver.resolveKeys();
   return LayoutResolution(
     geometry: geometry,
-    regions: resolver.regions,
+    sensors: resolver.sensors,
     size: resolver.size,
     strips: resolver.strips,
   );
@@ -290,8 +290,8 @@ LayoutSplitResolution resolveLayoutSplit(
     if (layout.floatingSensors.isEmpty) return const [];
     final keys = fixedKeyIds(tree).toSet();
     return [
-      for (final region in layout.floatingSensors)
-        if (keys.containsAll(region.between)) region,
+      for (final sensor in layout.floatingSensors)
+        if (keys.containsAll(sensor.between)) sensor,
     ];
   }
 
@@ -375,7 +375,7 @@ class _LayoutResolver {
   final KeyboardLayout _layout;
   final LayoutMetrics _metrics;
   final Map<String, KeyGeometry> _geometry = {};
-  final Map<String, SensorGeometry> _regions = {};
+  final Map<String, SensorGeometry> _sensors = {};
   final List<ScrollStripGeometry> _strips = [];
   final List<String> _stripStack = [];
   late final double _unit;
@@ -392,23 +392,23 @@ class _LayoutResolver {
   /// The strips placed so far, in placement order.
   List<ScrollStripGeometry> get strips => List.unmodifiable(_strips);
 
-  /// The regions placed so far, by region id.
-  Map<String, SensorGeometry> get regions => Map.unmodifiable(_regions);
+  /// The sensors placed so far, by sensor id.
+  Map<String, SensorGeometry> get sensors => Map.unmodifiable(_sensors);
 
   Map<String, KeyGeometry> resolveKeys() {
     _place(_layout.root, _content);
     final fixedKeys = _layout.floatingSensors.isEmpty
         ? const <String>[]
         : fixedKeyIds(_layout.root).toList();
-    for (final region in _layout.floatingSensors) {
-      _placeFloating(region, fixedKeys);
+    for (final sensor in _layout.floatingSensors) {
+      _placeFloating(sensor, fixedKeys);
     }
     return _geometry;
   }
 
-  /// Places [region] between its keys and cuts every keycap it reaches.
-  void _placeFloating(FloatingSensor region, List<String> fixedKeys) {
-    final cells = [for (final id in region.between) _geometry[id]!.hitBounds];
+  /// Places [sensor] between its keys and cuts every keycap it reaches.
+  void _placeFloating(FloatingSensor sensor, List<String> fixedKeys) {
+    final cells = [for (final id in sensor.between) _geometry[id]!.hitBounds];
     final shortest = cells.map((cell) => cell.shortestSide).reduce(math.min);
     // What all cells share, which is a corner, an edge or, for a single key,
     // its cell. Cells apart from each other leave a negative size, whose
@@ -417,8 +417,8 @@ class _LayoutResolver {
     final center = cells
         .reduce((shared, cell) => shared.intersect(cell))
         .center;
-    final radius = shortest * region.size / 2;
-    _regions[region.id] = SensorGeometry(
+    final radius = shortest * sensor.size / 2;
+    _sensors[sensor.id] = SensorGeometry(
       bounds: Rect.fromCircle(center: center, radius: radius),
       shape: const KeyShape.ellipse(),
       paintOrder: _paintOrder++,
@@ -482,7 +482,7 @@ class _LayoutResolver {
       case KeySlot():
         _placeKey(node, rect);
       case SensorSlot():
-        _placeRegion(node, rect);
+        _placeSensor(node, rect);
       case Gap():
         return;
       case RowNode(:final children):
@@ -637,12 +637,12 @@ class _LayoutResolver {
     );
   }
 
-  /// Places a region over its whole slot.
+  /// Places a sensor over its whole slot.
   ///
   /// The whole cell is touched unless the slot has a shape. It is painted too,
-  /// except for the key gap around a key-sized region.
-  void _placeRegion(SensorSlot slot, Rect bounds) {
-    _regions[slot.id] = SensorGeometry(
+  /// except for the key gap around a key-sized sensor.
+  void _placeSensor(SensorSlot slot, Rect bounds) {
+    _sensors[slot.id] = SensorGeometry(
       bounds: bounds,
       shape: slot.shape,
       isKeySized: slot.isKeySized,

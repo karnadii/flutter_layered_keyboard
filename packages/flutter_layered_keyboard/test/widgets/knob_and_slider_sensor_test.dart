@@ -6,12 +6,12 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _id = 'control';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_id), 1)]),
 );
 
@@ -29,15 +29,15 @@ class _RecordingFeedback implements KeyboardFeedback {
 }
 
 class _Harness {
-  _Harness(this.region, this.devices) {
-    region.controller.addSensorEventListener(events.add);
+  _Harness(this.sensor, this.devices) {
+    sensor.controller.addSensorEventListener(events.add);
   }
 
-  final RegionHarness region;
+  final SensorHarness sensor;
   final FakeDeviceOutput devices;
   final List<SensorEvent> events = [];
 
-  LayeredKeyboardController get controller => region.controller;
+  LayeredKeyboardController get controller => sensor.controller;
 
   double get value => controller.sensorValue(_id)!;
 
@@ -52,7 +52,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester,
-  Control region, {
+  Control sensor, {
   KeyboardFeedback feedback = KeyboardFeedback.none,
 }) async {
   final devices = FakeDeviceOutput(
@@ -64,10 +64,10 @@ Future<_Harness> _pump(
     },
   );
   addTearDown(devices.dispose);
-  final harness = await pumpRegionKeyboard(
+  final harness = await pumpSensorKeyboard(
     tester,
     layout: _layout,
-    controls: {_id: region},
+    controls: {_id: sensor},
     deviceOutput: devices,
     feedback: feedback,
     width: 240,
@@ -83,7 +83,7 @@ Future<TestGesture> _turn(
   TestGesture? held,
   double from = 0,
 }) async {
-  final center = regionCenter(tester, _id);
+  final center = sensorCenter(tester, _id);
   Offset at(double angle) =>
       center + Offset.fromDirection(angle * math.pi / 180 - math.pi / 2, 80);
   final gesture = held ?? await tester.startGesture(at(from));
@@ -104,7 +104,7 @@ Future<void> _finish(WidgetTester tester, TestGesture gesture) async {
 
 void _perform(WidgetTester tester, String label) {
   final node = tester.getSemantics(
-    find.descendant(of: regionBox(_id), matching: find.byType(Semantics)),
+    find.descendant(of: sensorBox(_id), matching: find.byType(Semantics)),
   );
   final id = node.getSemanticsData().customSemanticsActionIds!.firstWhere(
     (id) => CustomSemanticsAction.getAction(id)?.label == label,
@@ -154,7 +154,7 @@ void main() {
     ) async {
       final feedback = _RecordingFeedback();
       await _pump(tester, encoder, feedback: feedback);
-      final center = regionCenter(tester, _id);
+      final center = sensorCenter(tester, _id);
       Offset at(double angle) =>
           center +
           Offset.fromDirection(angle * math.pi / 180 - math.pi / 2, 80);
@@ -215,7 +215,7 @@ void main() {
     testWidgets('a tap presses it', (tester) async {
       final feedback = _RecordingFeedback();
       final harness = await _pump(tester, encoder, feedback: feedback);
-      await tester.tap(regionBox(_id));
+      await tester.tap(sensorBox(_id));
       await tester.pumpAndSettle();
       expect(harness.taps, [_mute]);
       expect(feedback.types, [KeyboardFeedbackType.press]);
@@ -223,7 +223,7 @@ void main() {
 
     testWidgets('a cancelled touch does not press it', (tester) async {
       final harness = await _pump(tester, encoder);
-      final gesture = await tester.startGesture(regionCenter(tester, _id));
+      final gesture = await tester.startGesture(sensorCenter(tester, _id));
       await gesture.cancel();
       expect(harness.taps, isEmpty);
     });
@@ -236,7 +236,7 @@ void main() {
           StepBinding(increase: _up, decrease: _down),
         ),
       );
-      final gesture = await tester.startGesture(regionCenter(tester, _id));
+      final gesture = await tester.startGesture(sensorCenter(tester, _id));
       await gesture.moveBy(const Offset(0, -25));
       await gesture.moveBy(const Offset(-25, 0));
       await _finish(tester, gesture);
@@ -348,7 +348,7 @@ void main() {
 
     testWidgets('a touch that changes nothing reports nothing', (tester) async {
       final harness = await _pump(tester, const Control(KnobSensor()));
-      await tester.tap(regionBox(_id));
+      await tester.tap(sensorBox(_id));
       await tester.pumpAndSettle();
       expect(harness.events, isEmpty);
     });
@@ -358,7 +358,7 @@ void main() {
       await _finish(tester, await _turn(tester, 135));
       harness.controller.toggleLayer('plain');
       await tester.pumpAndSettle();
-      expect(regionBox(_id), findsNothing);
+      expect(sensorBox(_id), findsNothing);
       expect(harness.value, closeTo(0.5, 1e-6));
       harness.controller.toggleLayer('plain');
       await tester.pumpAndSettle();
@@ -392,7 +392,7 @@ void main() {
         const Control(KnobSensor(initialValue: 0.5)),
       );
       final node = tester.getSemantics(
-        find.descendant(of: regionBox(_id), matching: find.byType(Semantics)),
+        find.descendant(of: sensorBox(_id), matching: find.byType(Semantics)),
       );
       expect(node.value, '50%');
       _perform(tester, 'Increase');
@@ -421,7 +421,7 @@ void main() {
           MotionBinding.axis(AuxiliaryAxis.slider),
         ),
       );
-      final box = tester.getRect(regionBox(_id));
+      final box = tester.getRect(sensorBox(_id));
       final gesture = await tester.startGesture(
         box.topCenter + const Offset(0, 60),
       );
@@ -442,7 +442,7 @@ void main() {
           SliderSensor(axis: Axis.horizontal, shouldJumpToTouch: true),
         ),
       );
-      final box = tester.getRect(regionBox(_id));
+      final box = tester.getRect(sensorBox(_id));
       await tester.tapAt(box.center);
       expect(harness.value, closeTo(0.5, 0.01));
       await tester.tapAt(box.centerRight - const Offset(2, 0));
@@ -455,7 +455,7 @@ void main() {
         tester,
         const Control(SliderSensor(steps: 4, shouldJumpToTouch: true)),
       );
-      final box = tester.getRect(regionBox(_id));
+      final box = tester.getRect(sensorBox(_id));
       await tester.tapAt(box.center + const Offset(0, -12));
       expect(harness.value, 0.5);
       await tester.pumpAndSettle();
@@ -490,15 +490,15 @@ void main() {
     });
 
     test('an output needs its device', () {
-      for (final region in const <Control>[
+      for (final sensor in const <Control>[
         Control(RotaryEncoderSensor(), MotionBinding.scroll()),
         Control(KnobSensor(), MotionBinding.axis(AuxiliaryAxis.dial)),
       ]) {
         final keymap = layeredSensorKeymap(
           _layout,
-          {_id: region.sensor},
+          {_id: sensor.sensor},
           [
-            sensorLayer('default', {_id: region.binding!}),
+            sensorLayer('default', {_id: sensor.binding!}),
           ],
         );
         expect(

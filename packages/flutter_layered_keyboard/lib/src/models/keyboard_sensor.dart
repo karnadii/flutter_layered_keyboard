@@ -17,11 +17,11 @@ import 'touchpad_options.dart';
 /// wheel, a knob and so on.
 ///
 /// `Keymap.sensors` names the sensors, as the devicetree of a ZMK
-/// keyboard does. A sensor sits in every region slot with its name, and says
+/// keyboard does. A sensor sits in every sensor slot with its name, and says
 /// how the control feels: its detents, its dead zone, its curve. What it does
 /// is up to the layers, see [SensorBinding].
 ///
-/// A region slot without a sensor is inert: it draws nothing and takes no
+/// A sensor slot without a sensor is inert: it draws nothing and takes no
 /// touches.
 ///
 /// Some sensors can be pressed, like the switch under a rotary encoder. They
@@ -221,7 +221,7 @@ final class TouchpadSensor extends KeyboardSensor {
 
 /// Where a stick takes its centre.
 enum StickOrigin {
-  /// The centre of the region.
+  /// The centre of the sensor.
   fixed,
 
   /// The point where the finger went down.
@@ -230,9 +230,9 @@ enum StickOrigin {
 
 /// A joystick: a thumb cap that leans towards the finger.
 ///
-/// The lean points from the region's centre, or from the finger's down point
+/// The lean points from the sensor's centre, or from the finger's down point
 /// when [origin] is [StickOrigin.floating], to the finger. The edge of the
-/// region's inscribed circle is a lean of 1. [response] shapes it, including
+/// sensor's inscribed circle is a lean of 1. [response] shapes it, including
 /// its dead zone.
 ///
 /// It takes a [DirectionBinding], or a [MotionBinding] of a gamepad stick,
@@ -880,7 +880,7 @@ final class SliderSensor extends ValueSensor {
 ///
 /// The button shows an [icon] or a [label], or else three dots. Between keys it
 /// is a round button, in a key's place it looks like the keys beside it, and a
-/// large region fans out a dot for each item.
+/// large sensor fans out a dot for each item.
 ///
 /// Distances are in logical pixels and are multiplied by the keyboard's scale
 /// factor. A screen reader can trigger every item through custom actions, and

@@ -8,7 +8,7 @@ import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
 import 'knob_motion.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 import 'step_output.dart';
 
@@ -45,7 +45,7 @@ final class RotaryEncoderEngine extends SensorEngine {
   bool canSwitch(SensorBinding? from, SensorBinding? to) => true;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _downPosition = contact.localPosition;
     _hasTurned = false;
@@ -70,10 +70,10 @@ final class RotaryEncoderEngine extends SensorEngine {
   }
 
   @override
-  void onPointerDown(RegionContact contact) => _stopResting();
+  void onPointerDown(SensorContact contact) => _stopResting();
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     final turn = _turn;
     final detents = _detents;
     if (contact.pointer != _primaryPointer || turn == null || detents == null) {
@@ -106,7 +106,7 @@ final class RotaryEncoderEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     if (press.isDown) {
       // A key that was held to turn the knob did its work already.
@@ -145,6 +145,6 @@ final class RotaryEncoderEngine extends SensorEngine {
   void onDispose() => _stopResting();
 
   @override
-  RegionPressVisuals get visuals =>
-      RegionPressVisuals(travel: _travel, isCenterPressed: press.isDown);
+  SensorPressVisuals get visuals =>
+      SensorPressVisuals(travel: _travel, isCenterPressed: press.isDown);
 }

@@ -6,7 +6,7 @@ import '../../devices/engines/trigger_threshold.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// One trigger's travel, driving a gamepad trigger or an auxiliary axis.
@@ -35,18 +35,18 @@ final class TriggerEngine extends SensorEngine {
   TriggerSensor get _sensor => sensor as TriggerSensor;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _update(contact);
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
     _update(contact);
   }
 
-  void _update(RegionContact contact) {
+  void _update(SensorContact contact) {
     final sensor = _sensor;
     double value;
     if (sensor.usesPressure && contact.pressureMax > contact.pressureMin) {
@@ -54,7 +54,7 @@ final class TriggerEngine extends SensorEngine {
           (contact.pressure - contact.pressureMin) /
           (contact.pressureMax - contact.pressureMin);
     } else {
-      final rect = contact.regionRect;
+      final rect = contact.sensorRect;
       final local = contact.localPosition;
       value = switch (sensor.axis) {
         Axis.vertical => rect.height <= 0 ? 0 : 1 - local.dy / rect.height,
@@ -139,14 +139,14 @@ final class TriggerEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     press.up(feedback);
     _releaseTrigger();
   }
 
   @override
-  void onPointerCancel(RegionContact contact, {required bool isLast}) {
+  void onPointerCancel(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     press.cancel();
     _releaseTrigger();
@@ -203,6 +203,6 @@ final class TriggerEngine extends SensorEngine {
   }
 
   @override
-  RegionPressVisuals get visuals =>
-      RegionPressVisuals(value: _value, isThresholdReached: _isPastThreshold);
+  SensorPressVisuals get visuals =>
+      SensorPressVisuals(value: _value, isThresholdReached: _isPastThreshold);
 }

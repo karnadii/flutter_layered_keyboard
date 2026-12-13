@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
 import 'keyboard_harness.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'pad';
 const _middleKey = 'middle';
@@ -19,19 +19,19 @@ const _middleBinding = KeyBinding(
 );
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 const _layoutWithMiddle = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([
     LayoutChild.flex(SensorSlot(_pad), 1),
     LayoutChild.flex(KeySlot(_middleKey), 1),
   ]),
 );
 
-const _mouseRegion = Control(PointingStickSensor(), MotionBinding.mouse());
+const _mouseSensor = Control(PointingStickSensor(), MotionBinding.mouse());
 
 const _overlayKey = ValueKey('pointing-stick-overlay');
 
@@ -39,7 +39,7 @@ const _overlayKey = ValueKey('pointing-stick-overlay');
 class _StickHarness {
   _StickHarness({required this.keyboard, required this.devices});
 
-  final RegionHarness keyboard;
+  final SensorHarness keyboard;
   final FakeDeviceOutput? devices;
 
   LayeredKeyboardController get controller => keyboard.controller;
@@ -67,7 +67,7 @@ class _StickHarness {
 
 Future<_StickHarness> _pump(
   WidgetTester tester, {
-  Control region = const Control(
+  Control sensor = const Control(
     PointingStickSensor(),
     DirectionBinding.arrows(),
   ),
@@ -88,7 +88,7 @@ Future<_StickHarness> _pump(
       : null;
   if (devices != null) addTearDown(devices.dispose);
   final keyboard = keymap != null
-      ? await pumpRegionKeymap(
+      ? await pumpSensorKeymap(
           tester,
           keymap,
           deviceOutput: devices,
@@ -96,10 +96,10 @@ Future<_StickHarness> _pump(
           feedback: feedback,
           width: width,
         )
-      : await pumpRegionKeyboard(
+      : await pumpSensorKeyboard(
           tester,
           layout: layout,
-          controls: {_pad: region},
+          controls: {_pad: sensor},
           bindings: bindings,
           deviceOutput: devices,
           output: output,
@@ -123,7 +123,7 @@ void main() {
   group('pointing stick arrows', () {
     testWidgets('picks the 4-way sector of the offset', (tester) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(40, 0));
@@ -149,12 +149,12 @@ void main() {
     testWidgets('8-way sends both arrows of a diagonal', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(directions: 8),
           DirectionBinding.arrows(),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(40, -40));
@@ -177,7 +177,7 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(
             slowRepeatInterval: Duration(milliseconds: 1000),
             fastRepeatInterval: Duration(milliseconds: 100),
@@ -187,7 +187,7 @@ void main() {
           DirectionBinding.arrows(),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       // 50 px is half way, so the interval is 550 ms.
@@ -224,7 +224,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
 
       // The finger has barely left the middle when the direction starts, which
       // is when the wait for the next arrow is the longest.
@@ -255,7 +255,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final pointer = TestPointer(7);
       await tester.sendEventToBinding(pointer.down(centre));
       await tester.sendEventToBinding(
@@ -275,7 +275,7 @@ void main() {
         final harness = await _pump(
           tester,
           width: width,
-          region: const Control(
+          sensor: const Control(
             PointingStickSensor(
               slowRepeatDistance: 0,
               fastRepeatDistance: 100,
@@ -285,7 +285,7 @@ void main() {
             DirectionBinding.arrows(),
           ),
         );
-        final centre = regionCenter(tester, _pad);
+        final centre = sensorCenter(tester, _pad);
         final gesture = await _down(tester, centre);
         await gesture.moveBy(const Offset(50, 0));
         await tester.pump();
@@ -304,7 +304,7 @@ void main() {
 
     testWidgets('stays quiet inside the dead zone', (tester) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveBy(const Offset(2, 0));
@@ -322,7 +322,7 @@ void main() {
       tester,
     ) async {
       final harness = await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       expect(KeyboardRuntime.of(harness.controller).shouldDim, isTrue);
@@ -335,7 +335,7 @@ void main() {
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
-      expect(regionBox(_pad), findsNothing);
+      expect(sensorBox(_pad), findsNothing);
       expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
 
       final shouldRepeat = harness.keyboard.repeatedActionsAfter(0).length;
@@ -343,7 +343,7 @@ void main() {
       expect(
         harness.keyboard.repeatedActionsAfter(0),
         hasLength(shouldRepeat),
-        reason: 'the repeat timer stops with the region',
+        reason: 'the repeat timer stops with the sensor',
       );
 
       expect(harness.engine.hasContacts, isTrue);
@@ -380,7 +380,7 @@ void main() {
         ),
       );
 
-      final gesture = await _down(tester, regionCenter(tester, _pad));
+      final gesture = await _down(tester, sensorCenter(tester, _pad));
       expect(KeyboardRuntime.of(controller).shouldDim, isTrue);
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -409,7 +409,7 @@ void main() {
       tester,
     ) async {
       await _pump(tester);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       expect(find.byKey(_overlayKey), findsOneWidget);
@@ -428,7 +428,7 @@ void main() {
     ) async {
       final feedback = RecordingFeedback();
       await _pump(tester, feedback: feedback);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveBy(const Offset(40, 0));
@@ -446,14 +446,14 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(semanticLabel: 'Stick'),
           DirectionBinding.arrows(),
         ),
       );
       final handle = tester.ensureSemantics();
       final semantics = find.descendant(
-        of: regionBox(_pad),
+        of: sensorBox(_pad),
         matching: find.byType(Semantics),
       );
       final node = tester.getSemantics(semantics);
@@ -502,7 +502,7 @@ void main() {
         ),
         bindings: const {'a': _a},
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveBy(const Offset(40, 0));
@@ -519,12 +519,12 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(),
           DirectionBinding.arrows(repeat: DirectionRepeat.hold),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(40, 0));
@@ -548,12 +548,12 @@ void main() {
         tester,
         withDevices: true,
         output: KeyboardOutput.textInput,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(),
           DirectionBinding.arrows(repeat: DirectionRepeat.hold),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(40, 0));
@@ -575,7 +575,7 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(
             slowRepeatDistance: 0,
             fastRepeatDistance: 100,
@@ -585,7 +585,7 @@ void main() {
           DirectionBinding.arrows(repeat: DirectionRepeat.pulsed),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveBy(const Offset(50, 0));
@@ -613,9 +613,9 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(3, 4));
@@ -643,9 +643,9 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(1, 0));
@@ -662,9 +662,9 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(20, 0));
@@ -685,12 +685,12 @@ void main() {
         final harness = await _pump(
           tester,
           withDevices: true,
-          region: Control(
+          sensor: Control(
             PointingStickSensor(negativeInertia: inertia),
             const MotionBinding.mouse(),
           ),
         );
-        final centre = regionCenter(tester, _pad);
+        final centre = sensorCenter(tester, _pad);
         final gesture = await _down(tester, centre);
         await gesture.moveTo(centre + const Offset(20, 0));
         await tester.pump();
@@ -714,13 +714,13 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(pressKey: pressId),
           MotionBinding.mouse(),
           KeyboardAction.mouseButton(MouseButton.left),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.up();
@@ -740,13 +740,13 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(pressKey: pressId),
           MotionBinding.mouse(),
           KeyboardAction.mouseButton(MouseButton.left),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final moved = await _down(tester, centre);
       await moved.moveTo(centre + const Offset(5, 0));
@@ -784,9 +784,9 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
@@ -801,7 +801,7 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
         layout: _layoutWithMiddle,
         bindings: const {_middleKey: _middleBinding},
       );
@@ -825,12 +825,12 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
         layout: _layoutWithMiddle,
         bindings: const {_middleKey: _middleBinding},
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
-      final stick = await _down(tester, regionCenter(tester, _pad), pointer: 2);
+      final stick = await _down(tester, sensorCenter(tester, _pad), pointer: 2);
       await stick.moveBy(const Offset(20, 0));
       await tester.pump();
       await harness.advance(tester, const Duration(milliseconds: 8));
@@ -859,7 +859,7 @@ void main() {
           defaultLayerName: 'default',
           layouts: [
             KeyboardLayout(
-              'regions',
+              'sensors',
               RowNode([
                 LayoutChild.flex(SensorSlot('arrows'), 1),
                 LayoutChild.flex(SensorSlot(_pad), 1),
@@ -870,7 +870,7 @@ void main() {
           layers: [
             KeyboardLayer(
               name: 'default',
-              layoutId: 'regions',
+              layoutId: 'sensors',
               bindings: {_middleKey: _middleBinding},
               sensorBindings: {
                 'arrows': DirectionBinding.arrows(),
@@ -885,7 +885,7 @@ void main() {
         ),
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
-      final stick = await _down(tester, regionCenter(tester, _pad), pointer: 2);
+      final stick = await _down(tester, sensorCenter(tester, _pad), pointer: 2);
       await stick.moveBy(const Offset(0, -20));
       await tester.pump();
       await harness.advance(tester, const Duration(milliseconds: 8));
@@ -904,13 +904,13 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
         hasHorizontalWheel: false,
         layout: _layoutWithMiddle,
         bindings: const {_middleKey: _middleBinding},
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
-      final stick = await _down(tester, regionCenter(tester, _pad), pointer: 2);
+      final stick = await _down(tester, sensorCenter(tester, _pad), pointer: 2);
       await stick.moveBy(const Offset(20, 0));
       await tester.pump();
       await harness.advance(tester, const Duration(milliseconds: 8));
@@ -929,7 +929,7 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(middleButton: MiddleButtonScrolling.byHost),
           MotionBinding.mouse(),
         ),
@@ -953,7 +953,7 @@ void main() {
         final harness = await _pump(
           tester,
           withDevices: true,
-          region: _mouseRegion,
+          sensor: _mouseSensor,
           layout: _layoutWithMiddle,
           bindings: const {_middleKey: _middleBinding},
         );
@@ -977,9 +977,9 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(20, 0));
@@ -999,7 +999,7 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
         layout: _layoutWithMiddle,
         bindings: const {_middleKey: _middleBinding},
       );
@@ -1021,9 +1021,9 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: _mouseRegion,
+        sensor: _mouseSensor,
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
 
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(20, 0));
@@ -1046,12 +1046,12 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        region: const Control(
+        sensor: const Control(
           PointingStickSensor(),
           DirectionBinding.arrows(repeat: DirectionRepeat.hold),
         ),
       );
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       final gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(40, 0));
       await tester.pump();
@@ -1091,7 +1091,7 @@ void main() {
         ],
       );
       final harness = await _pump(tester, keymap: keymap, withDevices: true);
-      final centre = regionCenter(tester, _pad);
+      final centre = sensorCenter(tester, _pad);
       var gesture = await _down(tester, centre);
       await gesture.moveTo(centre + const Offset(40, 0));
       await tester.pump();

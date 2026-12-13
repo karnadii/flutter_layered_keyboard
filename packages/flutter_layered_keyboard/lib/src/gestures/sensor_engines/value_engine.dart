@@ -5,7 +5,7 @@ import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
 import '../../models/sensor_event.dart';
 import 'knob_motion.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// A knob or a slider that stands at a value.
@@ -38,7 +38,7 @@ final class ValueEngine extends SensorEngine {
       runtime.storedSensorValue(sensorId, binding) ?? _sensor.initialValue;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _hasChanged = false;
     _rawValue = _value;
@@ -56,7 +56,7 @@ final class ValueEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
+  void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
     switch (_sensor) {
       case KnobSensor(:final sweepAngle):
@@ -73,10 +73,10 @@ final class ValueEngine extends SensorEngine {
     }
   }
 
-  SliderGeometry _geometryOf(RegionContact contact) {
+  SliderGeometry _geometryOf(SensorContact contact) {
     final slider = sensor as SliderSensor;
     return SliderGeometry(
-      contact.regionRect.size,
+      contact.sensorRect.size,
       axis: slider.axis,
       hasLabel: label != null,
     );
@@ -178,5 +178,5 @@ final class ValueEngine extends SensorEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(value: _value);
+  SensorPressVisuals get visuals => SensorPressVisuals(value: _value);
 }

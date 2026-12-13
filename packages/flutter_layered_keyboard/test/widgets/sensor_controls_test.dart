@@ -1,15 +1,15 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
-import 'package:flutter_layered_keyboard/src/widgets/region_painters.dart';
+import 'package:flutter_layered_keyboard/src/widgets/sensor_painters.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _id = 'control';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_id), 1)]),
 );
 
@@ -27,17 +27,17 @@ void main() {
 
   setUp(() => feedback = _RecordingFeedback());
 
-  Future<RegionHarness> pump(
+  Future<SensorHarness> pump(
     WidgetTester tester,
-    Control region, {
+    Control sensor, {
     bool disableAnimations = false,
   }) {
     final devices = FakeDeviceOutput(mouseButtons: 3, hasGamepad: true);
     addTearDown(devices.dispose);
-    return pumpRegionKeyboard(
+    return pumpSensorKeyboard(
       tester,
       layout: _layout,
-      controls: {_id: region},
+      controls: {_id: sensor},
       feedback: feedback,
       deviceOutput: devices,
       width: 200,
@@ -46,10 +46,10 @@ void main() {
     );
   }
 
-  /// The painter of type [T] in the region.
+  /// The painter of type [T] in the sensor.
   T painterOf<T extends CustomPainter>(WidgetTester tester) => tester
       .widgetList<CustomPaint>(
-        find.descendant(of: regionBox(_id), matching: find.byType(CustomPaint)),
+        find.descendant(of: sensorBox(_id), matching: find.byType(CustomPaint)),
       )
       .map((paint) => paint.painter)
       .whereType<T>()
@@ -61,7 +61,7 @@ void main() {
         tester,
         const Control(JoystickSensor(), MotionBinding.leftStick()),
       );
-      final centre = regionCenter(tester, _id);
+      final centre = sensorCenter(tester, _id);
       final gesture = await tester.startGesture(centre);
       await gesture.moveTo(centre + const Offset(130, 0));
       await gesture.moveTo(centre + const Offset(0, 130));
@@ -79,7 +79,7 @@ void main() {
         tester,
         const Control(JoystickSensor(), MotionBinding.leftStick()),
       );
-      final centre = regionCenter(tester, _id);
+      final centre = sensorCenter(tester, _id);
       final gesture = await tester.startGesture(centre);
       await gesture.moveTo(centre + const Offset(130, 0));
       await tester.pump();
@@ -100,7 +100,7 @@ void main() {
         const Control(JoystickSensor(), MotionBinding.leftStick()),
         disableAnimations: true,
       );
-      final centre = regionCenter(tester, _id);
+      final centre = sensorCenter(tester, _id);
       final gesture = await tester.startGesture(centre);
       await gesture.moveTo(centre + const Offset(130, 0));
       await tester.pump();
@@ -120,7 +120,7 @@ void main() {
           MotionBinding.leftStick(),
         ),
       );
-      final rect = tester.getRect(regionBox(_id));
+      final rect = tester.getRect(sensorBox(_id));
       final gesture = await tester.startGesture(
         rect.topLeft + const Offset(50, 60),
       );
@@ -135,7 +135,7 @@ void main() {
   group('D-pad', () {
     testWidgets('a hat answers every new direction', (tester) async {
       await pump(tester, const Control(DPadSensor(), DirectionBinding.hat()));
-      final centre = regionCenter(tester, _id);
+      final centre = sensorCenter(tester, _id);
       final gesture = await tester.startGesture(centre + const Offset(60, 0));
       expect(feedback.types, [KeyboardFeedbackType.press]);
       await gesture.moveTo(centre + const Offset(70, 0));
@@ -157,7 +157,7 @@ void main() {
           KeyboardAction.enter(),
         ),
       );
-      final gesture = await tester.startGesture(regionCenter(tester, _id));
+      final gesture = await tester.startGesture(sensorCenter(tester, _id));
       expect(feedback.types, [KeyboardFeedbackType.press]);
       await gesture.up();
       expect(feedback.types.last, KeyboardFeedbackType.release);
@@ -170,7 +170,7 @@ void main() {
         const Control(DPadSensor(directions: 8), DirectionBinding.hat()),
       );
       final gesture = await tester.startGesture(
-        regionCenter(tester, _id) + const Offset(50, -50),
+        sensorCenter(tester, _id) + const Offset(50, -50),
       );
       await tester.pumpAndSettle();
       final push = painterOf<DPadPainter>(tester).push;
@@ -192,7 +192,7 @@ void main() {
           KeyboardAction.gamepadButton(GamepadButton.leftShoulder),
         ),
       );
-      final rect = tester.getRect(regionBox(_id));
+      final rect = tester.getRect(sensorBox(_id));
       final gesture = await tester.startGesture(
         rect.bottomCenter - const Offset(0, 10),
       );
@@ -214,7 +214,7 @@ void main() {
         tester,
         const Control(TriggerSensor(), MotionBinding.leftTrigger()),
       );
-      final rect = tester.getRect(regionBox(_id));
+      final rect = tester.getRect(sensorBox(_id));
       final gesture = await tester.startGesture(rect.center);
       for (var i = 0; i < 4; i++) {
         await gesture.moveTo(rect.topCenter - const Offset(0, 1));
@@ -236,7 +236,7 @@ void main() {
         tester,
         const Control(TriggerSensor(), MotionBinding.leftTrigger()),
       );
-      final rect = tester.getRect(regionBox(_id));
+      final rect = tester.getRect(sensorBox(_id));
       final gesture = await tester.startGesture(rect.center);
       await gesture.moveTo(rect.topCenter - const Offset(0, 5));
       expect(feedback.types, [KeyboardFeedbackType.limit]);
@@ -253,7 +253,7 @@ void main() {
         tester,
         const Control(WheelSensor(detentPixels: 20), MotionBinding.scroll()),
       );
-      final centre = regionCenter(tester, _id);
+      final centre = sensorCenter(tester, _id);
       final gesture = await tester.startGesture(centre);
       var last = 0.0;
       for (var moved = 5; moved <= 50; moved += 5) {
@@ -274,7 +274,7 @@ void main() {
       tester,
     ) async {
       await pump(tester, const Control(TouchpadSensor(), TouchpadBinding()));
-      final rect = tester.getRect(regionBox(_id));
+      final rect = tester.getRect(sensorBox(_id));
       final first = await tester.startGesture(
         rect.topLeft + const Offset(40, 40),
       );

@@ -4,19 +4,19 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
-import 'region_harness.dart';
+import 'sensor_harness.dart';
 
 const _pad = 'pad';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 class _Harness {
-  _Harness(this.region, this.devices);
+  _Harness(this.sensor, this.devices);
 
-  final RegionHarness region;
+  final SensorHarness sensor;
   final FakeDeviceOutput devices;
 
   FakeDeviceOutput get gamepad => devices;
@@ -24,7 +24,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester, {
-  Control region = const Control(TriggerSensor(), MotionBinding.leftTrigger()),
+  Control sensor = const Control(TriggerSensor(), MotionBinding.leftTrigger()),
   Map<AuxiliaryAxis, ({double min, double max, double restingValue})>
       auxiliaryAxes =
       const {},
@@ -35,10 +35,10 @@ Future<_Harness> _pump(
     auxiliaryAxes: auxiliaryAxes,
   );
   addTearDown(devices.dispose);
-  final harness = await pumpRegionKeyboard(
+  final harness = await pumpSensorKeyboard(
     tester,
     layout: _layout,
-    controls: {_pad: region},
+    controls: {_pad: sensor},
     deviceOutput: devices,
     feedback: feedback,
   );
@@ -46,7 +46,7 @@ Future<_Harness> _pump(
 }
 
 SemanticsNode _semantics(WidgetTester tester) => tester.getSemantics(
-  find.descendant(of: regionBox(_pad), matching: find.byType(Semantics)),
+  find.descendant(of: sensorBox(_pad), matching: find.byType(Semantics)),
 );
 
 void _perform(WidgetTester tester, SemanticsNode node, String label) {
@@ -62,12 +62,12 @@ void _perform(WidgetTester tester, SemanticsNode node, String label) {
 }
 
 void main() {
-  group('trigger region', () {
+  group('trigger sensor', () {
     testWidgets('vertical travel sets the left trigger from bottom to top', (
       tester,
     ) async {
       final harness = await _pump(tester);
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
 
       final gesture = await tester.startGesture(
         rect.bottomCenter - const Offset(0, 4),
@@ -95,12 +95,12 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TriggerSensor(axis: Axis.horizontal),
           MotionBinding.rightTrigger(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
 
       final gesture = await tester.startGesture(
         rect.centerLeft + const Offset(1, 0),
@@ -122,12 +122,12 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TriggerSensor(isSelfCentering: false),
           MotionBinding.leftTrigger(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
       await gesture.moveTo(
@@ -142,12 +142,12 @@ void main() {
     testWidgets('pressure is used only when the range is real', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TriggerSensor(usesPressure: true),
           MotionBinding.leftTrigger(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       const pointer = 9;
 
       await tester.sendEventToBinding(
@@ -192,12 +192,12 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TriggerSensor(usesPressure: true),
           MotionBinding.leftTrigger(),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
 
       await tester.sendEventToBinding(
         PointerDownEvent(
@@ -217,13 +217,13 @@ void main() {
         'with hysteresis', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TriggerSensor(pressThreshold: 0.5, pressKey: pressId),
           MotionBinding.leftTrigger(),
           KeyboardAction.gamepadButton(GamepadButton.south),
         ),
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       bool isSouthHeld() =>
           harness.gamepad.isGamepadButtonHeld(GamepadButton.south);
 
@@ -264,7 +264,7 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TriggerSensor(isSelfCentering: false),
           MotionBinding.axis(AuxiliaryAxis.throttle),
         ),
@@ -272,7 +272,7 @@ void main() {
           AuxiliaryAxis.throttle: (min: 0.0, max: 1.0, restingValue: 0.0),
         },
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
       await gesture.moveTo(
@@ -291,7 +291,7 @@ void main() {
     testWidgets('a screen reader gets the value and steps it', (tester) async {
       final harness = await _pump(
         tester,
-        region: const Control(
+        sensor: const Control(
           TriggerSensor(isSelfCentering: false),
           MotionBinding.leftTrigger(),
         ),
@@ -318,7 +318,7 @@ void main() {
     ) async {
       final devices = FakeDeviceOutput(hasGamepad: true);
       addTearDown(devices.dispose);
-      final harness = await pumpRegionKeymap(
+      final harness = await pumpSensorKeymap(
         tester,
         layeredSensorKeymap(
           _layout,
@@ -330,7 +330,7 @@ void main() {
         ),
         deviceOutput: devices,
       );
-      final rect = tester.getRect(regionBox(_pad));
+      final rect = tester.getRect(sensorBox(_pad));
       final position = Offset(rect.center.dx, rect.top + rect.height * 0.4);
       var gesture = await tester.startGesture(rect.center);
       await gesture.moveTo(position);

@@ -41,7 +41,7 @@ void main() {
         .zoom;
     expect(zoom(), closeTo(13, 0.01));
 
-    final pad = tester.getCenter(find.byKey(const ValueKey('region:pad')));
+    final pad = tester.getCenter(find.byKey(const ValueKey('sensor:pad')));
     for (var i = 0; i < 2; i++) {
       final gesture = await tester.startGesture(pad);
       await tester.pump();
@@ -63,7 +63,7 @@ void main() {
         .mapController!
         .camera
         .zoom;
-    final pad = tester.getCenter(find.byKey(const ValueKey('region:pad')));
+    final pad = tester.getCenter(find.byKey(const ValueKey('sensor:pad')));
 
     // First tap: its click lands (after the tap delay) and drops a pin.
     var gesture = await tester.startGesture(pad);
@@ -87,7 +87,7 @@ void main() {
     await _pump(tester);
     expect(find.textContaining('Kyoto'), findsOneWidget);
 
-    final pad = tester.getCenter(find.byKey(const ValueKey('region:pad')));
+    final pad = tester.getCenter(find.byKey(const ValueKey('sensor:pad')));
     final fingers = [
       for (var i = 0; i < 3; i++)
         await tester.startGesture(pad + Offset(i * 40 - 40, 0)),
@@ -114,7 +114,7 @@ void main() {
         .zoom;
     expect(zoom(), closeTo(13, 0.01));
 
-    final pad = tester.getCenter(find.byKey(const ValueKey('region:pad')));
+    final pad = tester.getCenter(find.byKey(const ValueKey('sensor:pad')));
     final left = await tester.startGesture(pad - const Offset(30, 0));
     final right = await tester.startGesture(pad + const Offset(30, 0));
     for (var step = 0; step < 10; step++) {

@@ -59,7 +59,7 @@ class StickResponse {
 
   /// Throws an [ArgumentError] when an option is out of range.
   ///
-  /// A keymap validates every region it binds, so an invalid response is
+  /// A keymap validates every sensor it binds, so an invalid response is
   /// caught before it is used.
   void validate() {
     if (!(deadZone >= 0 && deadZone < 1)) {

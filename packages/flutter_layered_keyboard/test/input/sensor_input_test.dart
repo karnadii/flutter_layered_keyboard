@@ -2,23 +2,23 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../widgets/region_harness.dart';
+import '../widgets/sensor_harness.dart';
 
 const _pad = 'pad';
 
 const _layout = KeyboardLayout(
-  'regions',
+  'sensors',
   RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 const _keymap = Keymap(
-  name: 'regions',
+  name: 'sensors',
   defaultLayerName: 'default',
   layouts: [_layout],
   layers: [
     KeyboardLayer(
       name: 'default',
-      layoutId: 'regions',
+      layoutId: 'sensors',
       bindings: {},
       sensorBindings: {_pad: DirectionBinding.arrows()},
     ),
@@ -54,7 +54,7 @@ void main() {
     final focusBefore = FocusManager.instance.primaryFocus;
 
     final gesture = await tester.startGesture(
-      tester.getCenter(regionBox(_pad)),
+      tester.getCenter(sensorBox(_pad)),
     );
     await tester.pump();
     await gesture.moveBy(const Offset(30, 0));
@@ -66,7 +66,7 @@ void main() {
     expect(
       FocusManager.instance.primaryFocus,
       focusBefore,
-      reason: 'the region never takes focus from the field',
+      reason: 'the sensor never takes focus from the field',
     );
   });
 }

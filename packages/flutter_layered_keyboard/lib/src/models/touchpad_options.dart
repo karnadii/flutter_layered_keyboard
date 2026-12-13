@@ -159,14 +159,14 @@ class TouchpadScrolling {
 /// One-finger scrolling along the edges of a touchpad.
 @immutable
 class EdgeScrolling {
-  /// Creates edge scrolling with strips of [width] of the region.
+  /// Creates edge scrolling with strips of [width] of the sensor.
   ///
   /// A finger that lands in the right strip scrolls vertically and one in the
   /// bottom strip horizontally, when the mouse has a horizontal wheel.
-  /// [width] is a fraction of the region, greater than 0 and at most 1.
+  /// [width] is a fraction of the sensor, greater than 0 and at most 1.
   const EdgeScrolling({this.width = 0.1});
 
-  /// The width of the strips as a fraction of the region.
+  /// The width of the strips as a fraction of the sensor.
   final double width;
 
   /// Throws an [ArgumentError] when [width] is out of range.
@@ -197,16 +197,16 @@ class EdgeScrolling {
 /// click, and its motion is suppressed.
 @immutable
 class ClickpadZone {
-  /// Creates a zone of [width] and [height] fractions of the region.
+  /// Creates a zone of [width] and [height] fractions of the sensor.
   ///
   /// Both are greater than 0 and at most 1, anchored to the bottom-right
   /// corner.
   const ClickpadZone({this.width = 0.5, this.height = 0.2});
 
-  /// The width of the zone as a fraction of the region.
+  /// The width of the zone as a fraction of the sensor.
   final double width;
 
-  /// The height of the zone as a fraction of the region.
+  /// The height of the zone as a fraction of the sensor.
   final double height;
 
   /// Throws an [ArgumentError] when a fraction is out of range.

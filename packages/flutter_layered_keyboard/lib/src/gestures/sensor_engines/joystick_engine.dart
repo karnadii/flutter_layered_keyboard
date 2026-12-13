@@ -6,10 +6,10 @@ import '../../devices/engines/hat_switch_composer.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
-import '../region_direction.dart';
+import '../sensor_direction.dart';
 import 'direction_output.dart';
 import 'motion_ticker.dart';
-import 'region_contact.dart';
+import 'sensor_contact.dart';
 import 'sensor_engine.dart';
 
 /// A stick whose shaped lean drives the gamepad, the mouse or directions.
@@ -66,11 +66,11 @@ final class JoystickEngine extends SensorEngine {
       from is DirectionBinding && to is DirectionBinding;
 
   @override
-  void onSequenceStart(RegionContact contact) {
+  void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _downTime = contact.timeStamp;
     _rawAtDown = _rawHeld;
-    final rect = contact.regionRect;
+    final rect = contact.sensorRect;
     _origin = _sensor.origin == StickOrigin.floating
         ? contact.localPosition
         : rect.center - rect.topLeft;
@@ -81,14 +81,14 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerMove(RegionContact contact, RegionContact previous) {
-    // The first finger steers; another finger on the region does not move it.
+  void onPointerMove(SensorContact contact, SensorContact previous) {
+    // The first finger steers; another finger on the sensor does not move it.
     if (contact.pointer != _primaryPointer) return;
     _update(contact);
   }
 
-  void _update(RegionContact contact) {
-    final rect = contact.regionRect;
+  void _update(SensorContact contact) {
+    final rect = contact.sensorRect;
     final radius = math.min(rect.width, rect.height) / 2;
     if (radius <= 0) {
       _setVector(Offset.zero);
@@ -124,7 +124,7 @@ final class JoystickEngine extends SensorEngine {
       case final DirectionBinding binding:
         final directions = DPadSectors(
           directions: _sensor.directions,
-        ).resolve(_vector.dx, _vector.dy).map(RegionDirection.ofDPad).toSet();
+        ).resolve(_vector.dx, _vector.dy).map(SensorDirection.ofDPad).toSet();
         _output.update(directions, binding, feedback);
       case LeftStickMotionBinding() ||
           RightStickMotionBinding() ||
@@ -198,7 +198,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerUp(RegionContact contact, {required bool isLast}) {
+  void onPointerUp(SensorContact contact, {required bool isLast}) {
     if (!isLast) return;
     final isTap =
         !hasMoved &&
@@ -209,7 +209,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  void onPointerCancel(RegionContact contact, {required bool isLast}) {
+  void onPointerCancel(SensorContact contact, {required bool isLast}) {
     if (isLast) _letGo();
   }
 
@@ -268,7 +268,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   @override
-  RegionPressVisuals get visuals => RegionPressVisuals(
+  SensorPressVisuals get visuals => SensorPressVisuals(
     vector: _vector,
     stickOrigin: hasContacts && _sensor.origin == StickOrigin.floating
         ? _origin
