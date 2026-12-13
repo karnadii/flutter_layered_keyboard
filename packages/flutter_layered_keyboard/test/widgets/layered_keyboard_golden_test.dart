@@ -799,6 +799,15 @@ void main() {
   });
 
   testWidgets('ANSI at true units golden', (tester) async {
+    // Nearly every pixel row here crosses a glyph, so the macOS and Linux
+    // antialiasing of glyph edges alone differs by about 4%. Key geometry
+    // differences still exceed this.
+    final sharedComparator = goldenFileComparator;
+    goldenFileComparator = _TolerantGoldenComparator(
+      Uri.file('test/widgets/layered_keyboard_golden_test.dart'),
+      threshold: 0.06,
+    );
+    addTearDown(() => goldenFileComparator = sharedComparator);
     tester.view.physicalSize = const Size(600, 200);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
