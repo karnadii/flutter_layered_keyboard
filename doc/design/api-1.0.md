@@ -414,7 +414,7 @@ controller. `KeyboardPanelContext` keeps its own `close()`.
 - **`UsEnKeymap`.** Replace `defaultKeymap`, `withEmojiKey`,
   `withNumberRow()`, `withPointingStick()` and `withPointingStickKey()`
   with:
-  - `static KeyboardKeymap build({bool emojiKey = false, bool numberRow = false, PointingStickPlacement? pointingStick, double pointingStickSize = defaultPointingStickSize})`
+  - `static KeyboardKeymap build({bool emojiKey = false, bool numberRow = false, PointingStickPlacement? pointingStick, double pointingStickSize = defaultPointingStickSize, PointingStickSensor pointingStickSensor = const PointingStickSensor(), SensorBinding pointingStickBinding = const DirectionBinding.arrows()})`
   - `static final KeyboardKeymap standard = build()`
 
   Keep `PointingStickPlacement`. Add a value for the key variant if
