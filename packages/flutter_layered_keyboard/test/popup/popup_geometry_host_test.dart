@@ -8,7 +8,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 void main() {
   /// Three rows of three keys. `e` (middle of the middle row) carries three
   /// alternates, so its popup has room above it inside a 300px-tall host.
-  KeyboardKeymap testKeymap() {
+  Keymap testKeymap() {
     KeyBinding key(String label, {List<KeyAlternate> alternates = const []}) =>
         KeyBinding(
           action: KeyboardAction.character(label),
@@ -20,7 +20,7 @@ void main() {
       KeyAlternate(action: KeyboardAction.character('2'), label: '2'),
       KeyAlternate(action: KeyboardAction.character('3'), label: '3'),
     ];
-    return KeyboardKeymap(
+    return Keymap(
       name: 'host-test',
       defaultLayerName: 'default',
       layers: [

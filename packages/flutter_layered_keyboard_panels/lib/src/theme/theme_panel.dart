@@ -294,7 +294,7 @@ class KeyboardIconPack {
 /// system fonts. Pass your own to offer themes derived from the app's
 /// colors or a seed, fonts the app bundles, and emoji fonts by family
 /// name. Applying an icon pack restyles the keymaps the host builds
-/// (see `KeyboardKeymap.withIconFontFamily`); applying a font merges
+/// (see `Keymap.withIconFontFamily`); applying a font merges
 /// its style into the theme's key text style; applying an emoji font
 /// sets the emoji panel's `emojiFontFamily`.
 class AppearancePanel extends StatefulWidget {

@@ -264,7 +264,7 @@ Map<String, KeyBinding> _bindings({required bool fn, required String layer}) {
   }.map((id, binding) => MapEntry(id, binding));
 }
 
-KeyboardKeymap _buildKeymap() {
+Keymap _buildKeymap() {
   KeyboardLayer layer(
     String name, {
     required bool fn,
@@ -275,7 +275,7 @@ KeyboardKeymap _buildKeymap() {
     bindings: _bindings(fn: fn, layer: name),
     sensorBindings: sensorBindings,
   );
-  return KeyboardKeymap(
+  return Keymap(
     name: 'layerboy',
     defaultLayerName: 'menu',
     layouts: [layerBoyLayout],
@@ -294,7 +294,7 @@ KeyboardKeymap _buildKeymap() {
 /// The handheld's keymap: menu, snake, breakout, tetris and 2048
 /// cartridges over one deck, with the FN layer floating above all of
 /// them while held.
-final KeyboardKeymap layerBoyKeymap = _buildKeymap();
+final Keymap layerBoyKeymap = _buildKeymap();
 
 /// The deck theme over a shell of [shellColor].
 ///

@@ -73,7 +73,7 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
       _target,
       LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: action),
+        binding: KeyBinding(action: action),
         layerName: _controller.activeLayerNames.last,
       ),
     );

@@ -707,7 +707,7 @@ class InputComposer {
     }
     return LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: KeyBinding(action: action),
+      binding: KeyBinding(action: action),
       layerName: pending.layerName,
       character: character,
       isShifted: pending.isShifted,

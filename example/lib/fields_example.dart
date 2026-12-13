@@ -57,10 +57,10 @@ class AppKeyboard extends StatelessWidget {
     );
   }
 
-  static final KeyboardKeymap _letters = lettersKeymap();
+  static final Keymap _letters = lettersKeymap();
 
   /// Adds the stick and the edit menu to fields for ordinary text.
-  static KeyboardKeymap _resolveKeymap(TextInputConfiguration configuration) {
+  static Keymap _resolveKeymap(TextInputConfiguration configuration) {
     final keymap = LayeredKeyboardInput.standard(configuration);
     return identical(keymap, UsEnKeymap.standard) ? _letters : keymap;
   }

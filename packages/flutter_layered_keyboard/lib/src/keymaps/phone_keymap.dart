@@ -4,7 +4,7 @@ import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 
 /// A 4×4 phone dial pad, drawn as Gboard draws it: on a digit key the
@@ -20,7 +20,7 @@ import '../models/keyboard_layer.dart';
 /// dial-pad layout the date, decimal and signed pads also use.
 abstract final class PhoneKeymap {
   /// The phone keymap.
-  static final KeyboardKeymap standard = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Phone',
     defaultLayerName: 'default',
     layers: [_defaultLayer, _symbolsLayer],

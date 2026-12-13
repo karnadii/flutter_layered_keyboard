@@ -12,7 +12,7 @@ sealed class SensorEvent {
   /// Creates an event of the sensor [sensorId].
   const SensorEvent(this.sensorId);
 
-  /// The id of the sensor, as `KeyboardKeymap.sensors` names it.
+  /// The id of the sensor, as `Keymap.sensors` names it.
   final String sensorId;
 }
 

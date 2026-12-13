@@ -20,7 +20,7 @@ void main() {
     ],
   );
 
-  KeyboardKeymap keymap() => KeyboardKeymap(
+  Keymap keymap() => Keymap(
     name: 'lifecycle',
     defaultLayerName: 'default',
     layers: [
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
     final gesture = await openPopup(tester);
 
-    controller.keymap = KeyboardKeymap(
+    controller.keymap = Keymap(
       name: 'replacement',
       defaultLayerName: 'default',
       layers: [

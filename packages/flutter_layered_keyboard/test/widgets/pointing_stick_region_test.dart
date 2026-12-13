@@ -74,7 +74,7 @@ Future<_StickHarness> _pump(
   bool withDevices = false,
   bool hasHorizontalWheel = true,
   KeyboardFeedback feedback = KeyboardFeedback.none,
-  KeyboardKeymap? keymap,
+  Keymap? keymap,
   KeyboardLayout layout = _layout,
   Map<String, KeyBinding> bindings = const {},
   KeyboardOutput? output,
@@ -852,7 +852,7 @@ void main() {
       final harness = await _pump(
         tester,
         withDevices: true,
-        keymap: const KeyboardKeymap(
+        keymap: const Keymap(
           name: 'two sticks',
           defaultLayerName: 'default',
           layouts: [

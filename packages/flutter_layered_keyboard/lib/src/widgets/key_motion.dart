@@ -21,7 +21,7 @@ class KeyMotion extends StatefulWidget {
   /// Creates the motion of one key.
   const KeyMotion({
     super.key,
-    required this.definition,
+    required this.binding,
     required this.isEnabled,
     required this.isPressed,
     required this.slide,
@@ -42,7 +42,7 @@ class KeyMotion extends StatefulWidget {
   static const Duration slideReturnDuration = Duration(milliseconds: 200);
 
   /// The key. Another one in its place does not take over a slide.
-  final KeyBinding definition;
+  final KeyBinding binding;
 
   /// Whether the key moves at all.
   final bool isEnabled;
@@ -88,7 +88,7 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
       _slide?.value = 0;
       return;
     }
-    if (widget.definition != oldWidget.definition) _slide?.value = 0;
+    if (widget.binding != oldWidget.binding) _slide?.value = 0;
     if (widget.isPressed != oldWidget.isPressed) {
       widget.isPressed ? _moveDown() : _moveUp();
     }

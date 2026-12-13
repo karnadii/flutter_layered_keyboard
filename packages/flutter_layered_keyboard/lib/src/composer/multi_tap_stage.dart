@@ -119,7 +119,8 @@ class MultiTapStage {
   bool isSameKey(LayeredKeyboardEvent event) {
     final pending = _pending;
     if (pending == null) return false;
-    if (!identical(event.key, pending.key) && event.key != pending.key) {
+    if (!identical(event.binding, pending.key) &&
+        event.binding != pending.key) {
       return false;
     }
     final action = event.effectiveAction;
@@ -170,7 +171,7 @@ class MultiTapStage {
       range = TextRange(start: span.start, end: span.start + letter.length);
     }
     _pending = MultiTapPending(
-      key: event.key,
+      key: event.binding,
       characters: action.characters,
       index: 0,
       letter: letter,

@@ -201,9 +201,9 @@ void main() {
     );
     // The field records history in 500 ms groups.
     await tester.pump(const Duration(seconds: 1));
-    KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('a'));
+    KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.character('a'));
     await tester.pump(const Duration(seconds: 1));
-    KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('b'));
+    KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.character('b'));
     await tester.pump(const Duration(seconds: 1));
     expect(text.text, 'ab');
 

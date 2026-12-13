@@ -18,7 +18,7 @@ import 'sensor_binding.dart';
 ///
 /// ```dart
 /// final letters = KeyboardLayer.rows('letters', [
-///   [KeyBinding.char('q'), KeyBinding.char('w')],
+///   [KeyBinding.character('q'), KeyBinding.character('w')],
 ///   [KeyBinding.shift(), KeyBinding.space()],
 /// ]);
 /// ```
@@ -47,11 +47,11 @@ class KeyboardLayer {
   /// in a key's place and [RowGap] leaves space with no key. The parts of a split are named
   /// `auto:<row>:<column>:<part>`, so the ids of the other keys do not move.
   ///
-  /// The binding's own [KeyBinding.id] is what a transparent key with an id
+  /// The binding's own [KeyBinding.fallThroughId] is what a transparent key with an id
   /// matches, wherever the layers place it. Rows may repeat an id, such as a
   /// Shift on each side; the first real key in reading order wins.
   ///
-  /// The layout is named after [name]. `KeyboardKeymap` collects it.
+  /// The layout is named after [name]. `Keymap` collects it.
   ///
   /// [pinnedRowCount] keeps that many rows at the bottom, outside the part
   /// that scrolls when the keyboard is too short for it. They share the
@@ -126,7 +126,7 @@ class KeyboardLayer {
 
   /// The layout a [KeyboardLayer.rows] layer built, or null.
   ///
-  /// `KeyboardKeymap` registers it under [layoutId]. A keymap that provides
+  /// `Keymap` registers it under [layoutId]. A keymap that provides
   /// its layouts itself leaves this null.
   @internal
   final KeyboardLayout? layout;

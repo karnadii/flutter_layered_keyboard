@@ -172,18 +172,18 @@ void main() {
     });
   });
 
-  group('KeyboardKeymap', () {
+  group('Keymap', () {
     // Built via helper so instances are distinct at runtime: const
     // instances would be canonicalized (identical) and short-circuit ==.
     KeyboardLayer makeLayer(String name) => KeyboardLayer.rows(name, const []);
-    KeyboardKeymap buildMap() => KeyboardKeymap(
+    Keymap buildMap() => Keymap(
       name: 'test',
       defaultLayerName: 'base',
       layers: [makeLayer('base'), makeLayer('other')],
     );
 
     test('defaultLayer falls back to first layer', () {
-      final map = KeyboardKeymap(
+      final map = Keymap(
         name: 'test',
         defaultLayerName: 'missing',
         layers: [KeyboardLayer.rows('base', [])],
@@ -192,11 +192,7 @@ void main() {
     });
 
     test('throws StateError when empty', () {
-      const map = KeyboardKeymap(
-        name: 'empty',
-        defaultLayerName: 'base',
-        layers: [],
-      );
+      const map = Keymap(name: 'empty', defaultLayerName: 'base', layers: []);
       expect(() => map.defaultLayer, throwsStateError);
     });
 
@@ -206,7 +202,7 @@ void main() {
       expect(
         buildMap(),
         isNot(
-          KeyboardKeymap(
+          Keymap(
             name: 'other',
             defaultLayerName: 'base',
             layers: [KeyboardLayer.rows('base', [])],
@@ -216,7 +212,7 @@ void main() {
       expect(
         buildMap(),
         isNot(
-          KeyboardKeymap(
+          Keymap(
             name: 'test',
             defaultLayerName: 'other',
             layers: [KeyboardLayer.rows('base', [])],
@@ -226,7 +222,7 @@ void main() {
       expect(
         buildMap(),
         isNot(
-          KeyboardKeymap(
+          Keymap(
             name: 'test',
             defaultLayerName: 'base',
             layers: [
@@ -277,7 +273,7 @@ void main() {
   group('LayeredKeyboardEvent', () {
     const base = LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: KeyBinding(action: KeyboardAction.character('a')),
+      binding: KeyBinding(action: KeyboardAction.character('a')),
       layerName: 'default',
       character: 'a',
       isShifted: true,
@@ -297,7 +293,7 @@ void main() {
       }) {
         return LayeredKeyboardEvent(
           type: type ?? base.type,
-          key: key ?? base.key,
+          binding: key ?? base.binding,
           layerName: layerName ?? base.layerName,
           character: character ?? base.character,
           isShifted: isShifted ?? base.isShifted,
@@ -660,14 +656,14 @@ void main() {
   group('InputComposer', () {
     LayeredKeyboardEvent spaceEvent() => const LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: KeyBinding(action: KeyboardAction.space()),
+      binding: KeyBinding(action: KeyboardAction.space()),
       layerName: 'default',
     );
 
     LayeredKeyboardEvent keyEvent(KeyboardAction action, [String? character]) {
       return LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: action),
+        binding: KeyBinding(action: action),
         layerName: 'default',
         character: character,
       );
@@ -856,7 +852,7 @@ void main() {
       );
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('x')),
+        binding: KeyBinding(action: KeyboardAction.character('x')),
         layerName: 'default',
         character: 'x',
       );
@@ -872,7 +868,7 @@ void main() {
       );
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyRepeat,
-        key: KeyBinding(action: KeyboardAction.space()),
+        binding: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
       final updated = handler.applyToValue(value, event);
@@ -881,7 +877,7 @@ void main() {
     });
 
     test('keymap defaultLayer and equality edge cases', () {
-      final fallback = KeyboardKeymap(
+      final fallback = Keymap(
         name: 'test',
         defaultLayerName: 'missing',
         layers: [KeyboardLayer.rows('base', [])],

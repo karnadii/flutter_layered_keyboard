@@ -9,7 +9,7 @@ void main() {
       '&lt triggers tap before tappingTerm and momentary layer on hold',
       (tester) async {
         final events = <LayeredKeyboardEvent>[];
-        final keymap = KeyboardKeymap(
+        final keymap = Keymap(
           name: 'lt-test',
           defaultLayerName: 'base',
           layers: [
@@ -97,7 +97,7 @@ void main() {
       (tester) async {
         final events = <LayeredKeyboardEvent>[];
         final controller = LayeredKeyboardController(
-          keymap: KeyboardKeymap(
+          keymap: Keymap(
             name: 'mt-test',
             defaultLayerName: 'base',
             layers: [
@@ -149,7 +149,7 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'cancel-test',
           defaultLayerName: 'base',
           layers: [
@@ -193,9 +193,9 @@ void main() {
     });
 
     test('shifted symbol pairs apply on Shift but not Caps Lock alone', () {
-      final keyOne = KeyBinding.char('1', shifted: '!');
+      final keyOne = KeyBinding.character('1', shifted: '!');
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'shift-pair',
           defaultLayerName: 'base',
           layers: [
@@ -235,7 +235,7 @@ void main() {
       ], label: '()');
 
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'macro-seq',
           defaultLayerName: 'base',
           layers: [

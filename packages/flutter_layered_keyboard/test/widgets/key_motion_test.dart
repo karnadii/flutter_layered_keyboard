@@ -7,7 +7,7 @@ import 'keyboard_harness.dart';
 /// Keys sink when they are pressed and spring back.
 void main() {
   final keys = [
-    [KeyBinding.char('a'), KeyBinding.char('b')],
+    [KeyBinding.character('a'), KeyBinding.character('b')],
   ];
 
   /// The painted width of the keycap that shows [label].
@@ -61,7 +61,7 @@ void main() {
 
   group('a key that takes the place of another', () {
     const theme = KeyboardThemes.materialLight;
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'swap',
       defaultLayerName: 'actions',
       layers: [

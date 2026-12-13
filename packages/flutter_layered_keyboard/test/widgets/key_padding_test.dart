@@ -21,7 +21,7 @@ void main() {
   Future<void> pumpKey(
     WidgetTester tester, {
     required LayeredKeyboardController controller,
-    required KeyBinding definition,
+    required KeyBinding binding,
     KeyboardTheme theme = baseTheme,
     double scaleFactor = 1.0,
     bool disableAnimations = false,
@@ -47,10 +47,7 @@ void main() {
                   height: 100,
                   child: Row(
                     children: [
-                      vk.LayeredKeyboardKey(
-                        definition: definition,
-                        theme: theme,
-                      ),
+                      vk.LayeredKeyboardKey(binding: binding, theme: theme),
                     ],
                   ),
                 ),
@@ -83,7 +80,7 @@ void main() {
       await pumpKey(
         tester,
         controller: controller,
-        definition: charKey,
+        binding: charKey,
         theme: theme,
         scaleFactor: 2.0,
       );
@@ -116,7 +113,7 @@ void main() {
       await pumpKey(
         tester,
         controller: controller,
-        definition: charKey,
+        binding: charKey,
         disableAnimations: true,
       );
 
@@ -155,7 +152,7 @@ void main() {
       await pumpKey(
         tester,
         controller: controller,
-        definition: charKey,
+        binding: charKey,
         disableAnimations: false,
       );
 
@@ -178,7 +175,7 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'space',
           defaultLayerName: 'default',
           layers: [

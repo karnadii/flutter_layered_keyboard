@@ -8,7 +8,7 @@ import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_panel.dart';
 import '../models/keyboard_sensor.dart';
@@ -44,7 +44,7 @@ enum PointingStickPlacement {
 /// `numbers` layers.
 abstract final class UsEnKeymap {
   /// The US English keyboard keymap, as [build] makes it with no options.
-  static final KeyboardKeymap standard = build();
+  static final Keymap standard = build();
 
   /// Builds a US English keymap with the options a host needs.
   ///
@@ -67,13 +67,13 @@ abstract final class UsEnKeymap {
   /// [pointingStickSensor] is how the stick feels, and
   /// [pointingStickBinding] what it does. The default arrows move the
   /// cursor in any text field; [MotionBinding.mouse] needs a controller
-  /// with an emulated mouse. [KeyboardKeymap.withFloatingRegion] puts a
+  /// with an emulated mouse. [Keymap.withFloatingRegion] puts a
   /// stick between any other keys of any keymap.
   ///
   /// Each call builds a new keymap, so keep the result instead of calling it
   /// in a build method. Throws a [RangeError] when a floating stick's
   /// [pointingStickSize] is out of range.
-  static KeyboardKeymap build({
+  static Keymap build({
     bool emojiKey = false,
     bool numberRow = false,
     PointingStickPlacement? pointingStick,
@@ -160,13 +160,13 @@ abstract final class UsEnKeymap {
   /// for hosts that compose their own letters variants from [defaultRows].
   static const List<KeyBinding> numberRow = _numberRow;
 
-  static KeyboardKeymap _keymap(
+  static Keymap _keymap(
     String name,
     List<List<RowItem>> rows, {
     List<FloatingRegion> floatingRegions = const [],
     PointingStickSensor? pointingStick,
     SensorBinding? pointingStickBinding,
-  }) => KeyboardKeymap(
+  }) => Keymap(
     name: name,
     defaultLayerName: 'default',
     layouts: [numbersLayout],
@@ -566,49 +566,49 @@ abstract final class UsEnKeymap {
       action: KeyboardAction.character('+'),
       label: '+',
       role: KeyRole.action,
-      id: 'numbers.op:+',
+      fallThroughId: 'numbers.op:+',
     ),
     KeyBinding(
       action: KeyboardAction.character('-'),
       label: '-',
       role: KeyRole.action,
-      id: 'numbers.op:-',
+      fallThroughId: 'numbers.op:-',
     ),
     KeyBinding(
       action: KeyboardAction.character('*'),
       label: '*',
       role: KeyRole.action,
-      id: 'numbers.op:*',
+      fallThroughId: 'numbers.op:*',
     ),
     KeyBinding(
       action: KeyboardAction.character('/'),
       label: '/',
       role: KeyRole.action,
-      id: 'numbers.op:/',
+      fallThroughId: 'numbers.op:/',
     ),
     KeyBinding(
       action: KeyboardAction.character('('),
       label: '(',
       role: KeyRole.action,
-      id: 'numbers.op:(',
+      fallThroughId: 'numbers.op:(',
     ),
     KeyBinding(
       action: KeyboardAction.character(')'),
       label: ')',
       role: KeyRole.action,
-      id: 'numbers.op:)',
+      fallThroughId: 'numbers.op:)',
     ),
     KeyBinding(
       action: KeyboardAction.character('='),
       label: '=',
       role: KeyRole.action,
-      id: 'numbers.op:=',
+      fallThroughId: 'numbers.op:=',
     ),
     KeyBinding(
       action: KeyboardAction.character('#'),
       label: '#',
       role: KeyRole.action,
-      id: 'numbers.op:#',
+      fallThroughId: 'numbers.op:#',
     ),
   ];
 
@@ -616,47 +616,47 @@ abstract final class UsEnKeymap {
     KeyBinding(
       action: KeyboardAction.character('1'),
       label: '1',
-      id: 'numbers.1',
+      fallThroughId: 'numbers.1',
     ),
     KeyBinding(
       action: KeyboardAction.character('2'),
       label: '2',
-      id: 'numbers.2',
+      fallThroughId: 'numbers.2',
     ),
     KeyBinding(
       action: KeyboardAction.character('3'),
       label: '3',
-      id: 'numbers.3',
+      fallThroughId: 'numbers.3',
     ),
     KeyBinding(
       action: KeyboardAction.character('4'),
       label: '4',
-      id: 'numbers.4',
+      fallThroughId: 'numbers.4',
     ),
     KeyBinding(
       action: KeyboardAction.character('5'),
       label: '5',
-      id: 'numbers.5',
+      fallThroughId: 'numbers.5',
     ),
     KeyBinding(
       action: KeyboardAction.character('6'),
       label: '6',
-      id: 'numbers.6',
+      fallThroughId: 'numbers.6',
     ),
     KeyBinding(
       action: KeyboardAction.character('7'),
       label: '7',
-      id: 'numbers.7',
+      fallThroughId: 'numbers.7',
     ),
     KeyBinding(
       action: KeyboardAction.character('8'),
       label: '8',
-      id: 'numbers.8',
+      fallThroughId: 'numbers.8',
     ),
     KeyBinding(
       action: KeyboardAction.character('9'),
       label: '9',
-      id: 'numbers.9',
+      fallThroughId: 'numbers.9',
     ),
   ];
 
@@ -672,14 +672,14 @@ abstract final class UsEnKeymap {
         ),
       ],
       role: KeyRole.action,
-      id: 'numbers.side:%',
+      fallThroughId: 'numbers.side:%',
     ),
     KeyBinding(
       action: KeyboardAction.space(),
       icon: KeyboardIcons.spaceBar,
       role: KeyRole.action,
       semanticLabel: 'Space',
-      id: 'space',
+      fallThroughId: 'space',
     ),
     KeyBinding.backspace(),
   ];
@@ -689,7 +689,7 @@ abstract final class UsEnKeymap {
       KeyBinding(
         action: KeyboardAction.layerTo('default'),
         label: 'ABC',
-        id: 'numbers.abc',
+        fallThroughId: 'numbers.abc',
       ),
       1.5,
     ),
@@ -702,7 +702,7 @@ abstract final class UsEnKeymap {
           KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
         ],
         role: KeyRole.action,
-        id: 'numbers.comma',
+        fallThroughId: 'numbers.comma',
       ),
       1,
     ),
@@ -712,7 +712,7 @@ abstract final class UsEnKeymap {
         label: '!?#',
         // Secondary layer key: square, as on the symbols layers.
         role: KeyRole.action,
-        id: 'numbers.symbols',
+        fallThroughId: 'numbers.symbols',
       ),
       1.2,
     ),
@@ -723,7 +723,7 @@ abstract final class UsEnKeymap {
         alternates: [
           KeyAlternate(action: KeyboardAction.character('⁰'), label: '⁰'),
         ],
-        id: 'numbers.0',
+        fallThroughId: 'numbers.0',
       ),
       2.6,
     ),
@@ -732,7 +732,7 @@ abstract final class UsEnKeymap {
         action: KeyboardAction.character('='),
         label: '=',
         role: KeyRole.action,
-        id: 'numbers.bottom:=',
+        fallThroughId: 'numbers.bottom:=',
       ),
       1.2,
     ),
@@ -741,7 +741,7 @@ abstract final class UsEnKeymap {
         action: KeyboardAction.character('.'),
         label: '.',
         role: KeyRole.action,
-        id: 'numbers.bottom:.',
+        fallThroughId: 'numbers.bottom:.',
       ),
       1,
     ),
@@ -772,7 +772,8 @@ abstract final class UsEnKeymap {
                     axis: Axis.vertical,
                     visibleUnits: 4,
                     children: [
-                      for (final key in _numberOperatorKeys) KeySlot(key.id!),
+                      for (final key in _numberOperatorKeys)
+                        KeySlot(key.fallThroughId!),
                     ],
                   ),
                   column: 0,
@@ -789,7 +790,7 @@ abstract final class UsEnKeymap {
               cells: [
                 for (var i = 0; i < _numberDigitKeys.length; i++)
                   GridCell(
-                    node: KeySlot(_numberDigitKeys[i].id!),
+                    node: KeySlot(_numberDigitKeys[i].fallThroughId!),
                     column: i % 3,
                     row: i ~/ 3,
                   ),
@@ -800,7 +801,7 @@ abstract final class UsEnKeymap {
           LayoutChild.flex(
             ColumnNode([
               for (final key in _numberSideKeys)
-                LayoutChild.flex(KeySlot(key.id!), 1),
+                LayoutChild.flex(KeySlot(key.fallThroughId!), 1),
             ]),
             1.5,
           ),
@@ -810,7 +811,7 @@ abstract final class UsEnKeymap {
       LayoutChild.flex(
         RowNode([
           for (final (key, flex) in _numberBottomKeys)
-            LayoutChild.flex(KeySlot(key.id!), flex),
+            LayoutChild.flex(KeySlot(key.fallThroughId!), flex),
         ]),
         1,
       ),
@@ -827,8 +828,8 @@ abstract final class UsEnKeymap {
         ..._numberDigitKeys,
         ..._numberSideKeys,
       ])
-        key.id!: key,
-      for (final (key, _) in _numberBottomKeys) key.id!: key,
+        key.fallThroughId!: key,
+      for (final (key, _) in _numberBottomKeys) key.fallThroughId!: key,
     },
   );
 
@@ -1188,7 +1189,7 @@ abstract final class UsEnKeymap {
     action: KeyboardAction.openPanel(KeyboardPanelIds.emoji),
     icon: KeyboardIcons.sentimentSatisfied,
     semanticLabel: 'Emoji',
-    id: 'emoji',
+    fallThroughId: 'emoji',
   );
 
   static const KeyBinding _commaKey = KeyBinding(

@@ -4,17 +4,17 @@ import 'package:flutter_layered_keyboard/src/controller/layered_keyboard_control
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/models/key_binding.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
-import 'package:flutter_layered_keyboard/src/models/keyboard_keymap.dart';
+import 'package:flutter_layered_keyboard/src/models/keymap.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_layer.dart';
 
 void main() {
   group('Shift long-press caps lock', () {
-    late KeyboardKeymap keymap;
+    late Keymap keymap;
 
     setUp(() {
       // ignore: prefer_const_constructors
       final layer = KeyboardLayer.rows('default', []);
-      keymap = KeyboardKeymap(
+      keymap = Keymap(
         name: 'test',
         layers: [layer],
         defaultLayerName: 'default',

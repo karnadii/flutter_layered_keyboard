@@ -62,7 +62,7 @@ const _gamepadLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _gamepadKeymap() => KeyboardKeymap(
+Keymap _gamepadKeymap() => Keymap(
   name: 'gamepad',
   defaultLayerName: 'default',
   layouts: const [_gamepadLayout],
@@ -71,10 +71,10 @@ KeyboardKeymap _gamepadKeymap() => KeyboardKeymap(
       name: 'default',
       layoutId: 'gamepad',
       bindings: {
-        'y': KeyBinding.char('y', label: 'Y'),
-        'x': KeyBinding.char('x', label: 'X'),
-        'b': KeyBinding.char('b', label: 'B'),
-        'a': KeyBinding.char('a', label: 'A'),
+        'y': KeyBinding.character('y', label: 'Y'),
+        'x': KeyBinding.character('x', label: 'X'),
+        'b': KeyBinding.character('b', label: 'B'),
+        'a': KeyBinding.character('a', label: 'A'),
       },
     ),
   ],
@@ -178,7 +178,7 @@ const _canvasGamepadLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _canvasGamepadKeymap() => KeyboardKeymap(
+Keymap _canvasGamepadKeymap() => Keymap(
   name: 'canvas-gamepad',
   defaultLayerName: 'default',
   layouts: const [_canvasGamepadLayout],
@@ -187,8 +187,8 @@ KeyboardKeymap _canvasGamepadKeymap() => KeyboardKeymap(
       name: 'default',
       layoutId: 'canvas-gamepad',
       bindings: {
-        'l1': KeyBinding.char('q', label: 'L1'),
-        'r1': KeyBinding.char('e', label: 'R1'),
+        'l1': KeyBinding.character('q', label: 'L1'),
+        'r1': KeyBinding.character('e', label: 'R1'),
         'up': const KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
         'left': const KeyBinding(
           action: KeyboardAction.arrowLeft(),
@@ -202,12 +202,12 @@ KeyboardKeymap _canvasGamepadKeymap() => KeyboardKeymap(
           action: KeyboardAction.arrowDown(),
           label: '↓',
         ),
-        'select': KeyBinding.char(' ', label: 'SEL'),
-        'start': KeyBinding.char(' ', label: 'START'),
-        'y': KeyBinding.char('y', label: 'Y'),
-        'x': KeyBinding.char('x', label: 'X'),
-        'b': KeyBinding.char('b', label: 'B'),
-        'a': KeyBinding.char('a', label: 'A'),
+        'select': KeyBinding.character(' ', label: 'SEL'),
+        'start': KeyBinding.character(' ', label: 'START'),
+        'y': KeyBinding.character('y', label: 'Y'),
+        'x': KeyBinding.character('x', label: 'X'),
+        'b': KeyBinding.character('b', label: 'B'),
+        'a': KeyBinding.character('a', label: 'A'),
       },
     ),
   ],
@@ -260,7 +260,7 @@ const _touchpadRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _touchpadRegionKeymap() => const KeyboardKeymap(
+Keymap _touchpadRegionKeymap() => const Keymap(
   name: 'touchpad-region',
   defaultLayerName: 'default',
   layouts: [_touchpadRegionLayout],
@@ -312,7 +312,7 @@ const _stickRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _stickRegionKeymap() => const KeyboardKeymap(
+Keymap _stickRegionKeymap() => const Keymap(
   name: 'stick-regions',
   defaultLayerName: 'default',
   layouts: [_stickRegionLayout],
@@ -402,7 +402,7 @@ const _controlRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _controlRegionKeymap() => const KeyboardKeymap(
+Keymap _controlRegionKeymap() => const Keymap(
   name: 'control-regions',
   defaultLayerName: 'default',
   layouts: [_controlRegionLayout],
@@ -443,7 +443,7 @@ KeyboardKeymap _controlRegionKeymap() => const KeyboardKeymap(
   },
 );
 
-KeyboardKeymap _valueRegionKeymap() => KeyboardKeymap(
+Keymap _valueRegionKeymap() => Keymap(
   name: 'value-regions',
   defaultLayerName: 'default',
   layouts: const [
@@ -485,7 +485,8 @@ KeyboardKeymap _valueRegionKeymap() => KeyboardKeymap(
       name: 'default',
       layoutId: 'value-regions',
       bindings: {
-        for (final letter in ['a', 'b', 'c']) letter: KeyBinding.char(letter),
+        for (final letter in ['a', 'b', 'c'])
+          letter: KeyBinding.character(letter),
       },
     ),
   ],
@@ -523,7 +524,7 @@ const _radialRegionLayout = KeyboardLayout(
   ),
 );
 
-KeyboardKeymap _radialRegionKeymap() => const KeyboardKeymap(
+Keymap _radialRegionKeymap() => const Keymap(
   name: 'radial-region',
   defaultLayerName: 'default',
   layouts: [_radialRegionLayout],
@@ -551,17 +552,17 @@ KeyboardKeymap _radialRegionKeymap() => const KeyboardKeymap(
   sensors: {'radial': RadialMenuSensor(semanticLabel: 'Edit actions')},
 );
 
-KeyboardKeymap _arrowClusterKeymap() => KeyboardKeymap(
+Keymap _arrowClusterKeymap() => Keymap(
   name: 'arrows',
   defaultLayerName: 'default',
   layers: [
     KeyboardLayer.rows('default', [
       [
-        KeyBinding.char('q'),
-        KeyBinding.char('w'),
-        KeyBinding.char('e'),
-        KeyBinding.char('r'),
-        KeyBinding.char('t'),
+        KeyBinding.character('q'),
+        KeyBinding.character('w'),
+        KeyBinding.character('e'),
+        KeyBinding.character('r'),
+        KeyBinding.character('t'),
       ],
       [
         const RowSpan(KeyBinding.space(label: 'space'), 1.5),
@@ -983,10 +984,10 @@ void main() {
       RadialMenuItem(action: KeyboardAction.redo(), label: 'Redo'),
     ]);
 
-    KeyboardKeymap between(
+    Keymap between(
       List<String> letters,
       RadialMenuSensor sensor, [
-      KeyboardKeymap? keymap,
+      Keymap? keymap,
     ]) => (keymap ?? UsEnKeymap.standard).withFloatingRegion(
       FloatingRegion(
         letters.join(),
@@ -1026,7 +1027,7 @@ void main() {
       });
 
       testWidgets('as keys golden, $name', (tester) async {
-        final keymap = KeyboardKeymap(
+        final keymap = Keymap(
           name: 'radial-keys',
           defaultLayerName: 'default',
           sensors: const {
@@ -1039,16 +1040,16 @@ void main() {
               'default',
               [
                 [
-                  KeyBinding.char('a'),
+                  KeyBinding.character('a'),
                   const RowRegion('dots'),
                   const KeyBinding(
                     action: KeyboardAction.backspace(),
                     icon: KeyboardIcons.backspace,
                   ),
                   const RowRegion('icon'),
-                  KeyBinding.char('b'),
+                  KeyBinding.character('b'),
                   const RowRegion('label'),
-                  KeyBinding.char('c'),
+                  KeyBinding.character('c'),
                 ],
               ],
               sensorBindings: const {

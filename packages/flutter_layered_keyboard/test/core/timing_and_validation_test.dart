@@ -86,7 +86,7 @@ void main() {
       final h = InputComposer();
       const ev = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
+        binding: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -101,7 +101,7 @@ void main() {
       final h = InputComposer();
       const ev = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.backspace()),
+        binding: KeyBinding(action: KeyboardAction.backspace()),
         layerName: 'default',
       );
       final r1 = h.applyEvent('a👨‍👩‍👧‍👦', ev);
@@ -114,13 +114,13 @@ void main() {
       final h = InputComposer();
       const charEv = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
+        binding: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
       const leftEv = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.arrowLeft()),
+        binding: KeyBinding(action: KeyboardAction.arrowLeft()),
         layerName: 'default',
       );
       const value = TextEditingValue(
@@ -153,11 +153,7 @@ void main() {
 
   group('Validation', () {
     test('empty keymap throws clear StateError', () {
-      const km = KeyboardKeymap(
-        name: 'empty',
-        layers: [],
-        defaultLayerName: 'default',
-      );
+      const km = Keymap(name: 'empty', layers: [], defaultLayerName: 'default');
       expect(() => km.defaultLayer, throwsStateError);
     });
 

@@ -39,7 +39,7 @@ const KeyboardLayout _grid = KeyboardLayout(
   ]),
 );
 
-KeyboardKeymap _keymap() => KeyboardKeymap(
+Keymap _keymap() => Keymap(
   name: 'grid',
   defaultLayerName: 'default',
   layouts: const [_grid],
@@ -48,11 +48,11 @@ KeyboardKeymap _keymap() => KeyboardKeymap(
       name: 'default',
       layoutId: 'grid',
       bindings: {
-        'a': KeyBinding.char('a'),
-        'b': KeyBinding.char('b'),
-        'zero': KeyBinding.char('0'),
-        'dot': KeyBinding.char('.'),
-        'one': KeyBinding.char('1'),
+        'a': KeyBinding.character('a'),
+        'b': KeyBinding.character('b'),
+        'zero': KeyBinding.character('0'),
+        'dot': KeyBinding.character('.'),
+        'one': KeyBinding.character('1'),
         'up': const KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
         'down': const KeyBinding(
           action: KeyboardAction.arrowDown(),

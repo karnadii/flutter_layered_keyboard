@@ -787,7 +787,7 @@ Widget _ledDotsLabel(BuildContext context, KeyLabelInfo info) {
   );
 }
 
-KeyboardKeymap _buildKeymap({
+Keymap _buildKeymap({
   required _StickPlace place,
   required double size,
   required bool isMouse,
@@ -796,7 +796,7 @@ KeyboardKeymap _buildKeymap({
   const mouse = MotionBinding.mouse();
   const arrows = DirectionBinding.arrows();
   final layout = _layoutFor(place, size);
-  return KeyboardKeymap(
+  return Keymap(
     name: 'pointing-stick',
     defaultLayerName: 'base',
     layouts: [layout],

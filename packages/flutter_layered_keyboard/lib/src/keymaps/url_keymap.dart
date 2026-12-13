@@ -1,7 +1,7 @@
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'us_en_keymap.dart';
 
 /// A letters keymap for URLs and web searches.
@@ -11,7 +11,7 @@ import 'us_en_keymap.dart';
 /// phrases. The instance is created once so it keeps a stable identity.
 abstract final class UrlKeymap {
   /// The URL keymap, with the US English layers.
-  static final KeyboardKeymap standard = UsEnKeymap.standard
+  static final Keymap standard = UsEnKeymap.standard
       .mapBindings(_replace)
       .copyWith(name: 'URL (US)');
 

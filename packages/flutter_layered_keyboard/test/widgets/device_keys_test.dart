@@ -37,7 +37,7 @@ void main() {
       );
     }
     final controller = LayeredKeyboardController(
-      keymap: KeyboardKeymap(
+      keymap: Keymap(
         name: 'test',
         defaultLayerName: 'default',
         layers: [
@@ -126,7 +126,7 @@ void main() {
     final gesture = await tester.startGesture(tester.getCenter(find.text('A')));
     await tester.pump();
 
-    controller.keymap = KeyboardKeymap(
+    controller.keymap = Keymap(
       name: 'other',
       defaultLayerName: 'default',
       layers: [
@@ -147,7 +147,7 @@ void main() {
     final gesture = await tester.startGesture(tester.getCenter(find.text('A')));
     await tester.pump();
 
-    controller.keymap = KeyboardKeymap(
+    controller.keymap = Keymap(
       name: 'empty',
       defaultLayerName: 'default',
       layers: [

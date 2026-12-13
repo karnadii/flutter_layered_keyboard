@@ -4,7 +4,7 @@ import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   group('ZMK layer stack & transparent fall-through', () {
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'zmk-stack',
       defaultLayerName: 'base',
       conditionalLayers: const [
@@ -12,7 +12,7 @@ void main() {
       ],
       layers: [
         KeyboardLayer.rows('base', [
-          [KeyBinding.char('q'), KeyBinding.char('w')],
+          [KeyBinding.character('q'), KeyBinding.character('w')],
           [
             RowSpan(KeyBinding.layerToggle('lower', label: 'LWR'), 1.5),
             const RowSpan(KeyBinding.space(), 3.0),
@@ -20,7 +20,7 @@ void main() {
           ],
         ]),
         KeyboardLayer.rows('lower', [
-          [KeyBinding.char('1'), const KeyBinding.transparent()],
+          [KeyBinding.character('1'), const KeyBinding.transparent()],
           const [
             KeyBinding.transparent(),
             KeyBinding.transparent(),
@@ -28,11 +28,11 @@ void main() {
           ],
         ]),
         KeyboardLayer.rows('raise', [
-          [const KeyBinding.transparent(), KeyBinding.char('!')],
+          [const KeyBinding.transparent(), KeyBinding.character('!')],
           [
             const KeyBinding.transparent(),
             const KeyBinding.transparent(),
-            KeyBinding.char('?'),
+            KeyBinding.character('?'),
           ],
         ]),
         KeyboardLayer.rows('adjust', [
@@ -121,7 +121,7 @@ void main() {
       // Re-arm and consume with a character tap.
       KeyboardRuntime.of(c).tapBinding(stickyKey);
       expect(c.currentLayerName, 'raise');
-      KeyboardRuntime.of(c).tapBinding(KeyBinding.char('!'));
+      KeyboardRuntime.of(c).tapBinding(KeyBinding.character('!'));
       expect(c.stickyLayerName, isNull);
       expect(c.activeLayerNames, ['base']);
     });
@@ -185,12 +185,7 @@ KeyBinding _bindingAt(KeyboardLayer layer, int row, int column) =>
     layer.bindings['auto:$row:$column']!;
 
 /// The width in units of the slot at [row], [column].
-double _widthAt(
-  KeyboardKeymap keymap,
-  KeyboardLayer layer,
-  int row,
-  int column,
-) {
+double _widthAt(Keymap keymap, KeyboardLayer layer, int row, int column) {
   final root = keymap.layoutFor(layer.layoutId)!.root as ColumnNode;
   final cells = (root.children[row].node as RowNode).children;
   return cells[column].flex!;

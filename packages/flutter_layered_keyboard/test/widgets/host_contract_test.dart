@@ -167,8 +167,8 @@ void main() {
     ) async {
       final harness = await pumpRows(tester, [
         [
-          KeyBinding.char('a'),
-          KeyBinding.char('b'),
+          KeyBinding.character('a'),
+          KeyBinding.character('b'),
           KeyBinding(
             action: const KeyboardAction.backspace(),
             label: 'del',

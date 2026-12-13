@@ -58,7 +58,7 @@ void main() {
   Widget pumpSingleKey(
     WidgetTester tester, {
     required LayeredKeyboardController controller,
-    required KeyBinding definition,
+    required KeyBinding binding,
     KeySemanticLabelBuilder? semanticLabelBuilder,
     bool enableHapticFeedback = false,
     bool enableSpacebarTrackpad = true,
@@ -85,10 +85,7 @@ void main() {
               height: 80,
               child: Row(
                 children: [
-                  vk.LayeredKeyboardKey(
-                    definition: definition,
-                    theme: fixedTheme,
-                  ),
+                  vk.LayeredKeyboardKey(binding: binding, theme: fixedTheme),
                 ],
               ),
             ),
@@ -130,7 +127,7 @@ void main() {
     ) async {
       final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
-      const definition = KeyBinding(
+      const binding = KeyBinding(
         action: KeyboardAction.character('a'),
         label: 'a',
       );
@@ -138,7 +135,7 @@ void main() {
         pumpSingleKey(
           tester,
           controller: controller,
-          definition: definition,
+          binding: binding,
           semanticLabelBuilder:
               (key, {required isShifted, required isCapsLocked}) =>
                   'LOCALIZED:${key.action.defaultSemanticLabel}:$isShifted',
@@ -193,7 +190,7 @@ void main() {
 
   group('Shift and Caps Lock visuals', () {
     Finder findShiftKey() => find.byWidgetPredicate(
-      (w) => w is LayeredKeyboardKey && w.definition.action is ShiftAction,
+      (w) => w is LayeredKeyboardKey && w.binding.action is ShiftAction,
     );
 
     Color shiftBackgroundColor(WidgetTester tester) {
@@ -243,12 +240,12 @@ void main() {
     });
   });
 
-  KeyboardKeymap oneKeyKeymap(KeyBinding definition) => KeyboardKeymap(
+  Keymap oneKeyKeymap(KeyBinding binding) => Keymap(
     name: 'single',
     defaultLayerName: 'default',
     layers: [
       KeyboardLayer.rows('default', [
-        [definition],
+        [binding],
       ]),
     ],
   );
@@ -308,7 +305,7 @@ void main() {
         label: '⇄',
       );
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'momentary',
           defaultLayerName: 'default',
           layers: [
@@ -358,7 +355,7 @@ void main() {
   });
 
   group('Focused key lifecycle', () {
-    KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
+    Keymap twoLayerKeymap() => Keymap(
       name: 'focus',
       defaultLayerName: 'default',
       layers: [
@@ -392,7 +389,7 @@ void main() {
       return controller;
     }
 
-    testWidgets('layer switch replaces the stale focused definition', (
+    testWidgets('layer switch replaces the stale focused binding', (
       tester,
     ) async {
       final controller = await pumpFocusable(tester);
@@ -418,7 +415,7 @@ void main() {
       expect(
         identical(controller.focusedKey, oldDefinition),
         isFalse,
-        reason: 'focus must not stay on the previous layer definition',
+        reason: 'focus must not stay on the previous layer binding',
       );
       expect(
         controller.focusedKey,
@@ -506,12 +503,12 @@ void main() {
       return calls;
     }
 
-    KeyboardKeymap singleKeyKeymap(KeyBinding definition) => KeyboardKeymap(
+    Keymap singleKeyKeymap(KeyBinding binding) => Keymap(
       name: 'single',
       defaultLayerName: 'default',
       layers: [
         KeyboardLayer.rows('default', [
-          [definition],
+          [binding],
         ]),
       ],
     );

@@ -11,7 +11,7 @@ const _layout = KeyboardLayout(
   RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
 );
 
-const _keymap = KeyboardKeymap(
+const _keymap = Keymap(
   name: 'regions',
   defaultLayerName: 'default',
   layouts: [_layout],

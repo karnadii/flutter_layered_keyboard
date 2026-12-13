@@ -373,7 +373,7 @@ class _TypingTabState extends State<_TypingTab> {
 
   /// The selected language's letters keymap and rows, when it has its
   /// own layout.
-  KeyboardKeymap? get _languageKeymap => _selectedLanguageId == 'en'
+  Keymap? get _languageKeymap => _selectedLanguageId == 'en'
       ? null
       : _languages.byId(_selectedLanguageId)?.textKeymap;
 
@@ -410,7 +410,7 @@ class _TypingTabState extends State<_TypingTab> {
   /// The letters keymap, with a stick when [_stickPlacement] has one.
   ///
   /// It is kept because the toolbar compares keymaps to find its selected tab.
-  late KeyboardKeymap _lettersKeymap = lettersKeymap(
+  late Keymap _lettersKeymap = lettersKeymap(
     baseKeymap: _languageKeymap,
     letterRows: _languageRows,
   );

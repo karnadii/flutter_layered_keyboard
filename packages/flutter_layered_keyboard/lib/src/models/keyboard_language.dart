@@ -8,7 +8,7 @@ import '../keymaps/korean_keymap.dart';
 import '../keymaps/portuguese_keymap.dart';
 import '../keymaps/spanish_keymap.dart';
 import '../keymaps/us_en_keymap.dart';
-import 'keyboard_keymap.dart';
+import 'keymap.dart';
 import 'keyboard_strings.dart';
 
 /// One language the keyboard can type in: its name, its direction, its
@@ -64,39 +64,39 @@ class KeyboardLanguage {
 
   /// The language's letters keymap, or null when it has no layout of
   /// its own and fields keep the resolver's `text:` keymap.
-  final KeyboardKeymap? textKeymap;
+  final Keymap? textKeymap;
 
   /// The language's email keymap, or null to keep the resolver's
   /// `email:` keymap (then the built-in). Addresses are Latin on most
   /// keyboards, so built-ins leave this null.
-  final KeyboardKeymap? emailKeymap;
+  final Keymap? emailKeymap;
 
   /// The language's URL keymap, or null to keep the resolver's
   /// `url:` keymap (then the built-in).
-  final KeyboardKeymap? urlKeymap;
+  final Keymap? urlKeymap;
 
   /// The language's password keymap, or null to keep the resolver's
   /// `password:` keymap (then the built-in).
-  final KeyboardKeymap? passwordKeymap;
+  final Keymap? passwordKeymap;
 
   /// The language's digit pad — numeric passwords, one-time codes and
   /// plain unsigned numbers — or null to keep the resolver's
   /// `digitPad:` keymap (then the built-in). This is where a language
   /// whose digits are not Western (Arabic-Indic digits, say) puts its
   /// own pad.
-  final KeyboardKeymap? digitPadKeymap;
+  final Keymap? digitPadKeymap;
 
   /// The language's decimal number pad, or null to keep the resolver's
   /// `numeric:` keymap (then the built-in decimal pad).
-  final KeyboardKeymap? numericKeymap;
+  final Keymap? numericKeymap;
 
   /// The language's signed number pad, or null to keep the resolver's
   /// `signed:` keymap (then the built-in signed pad).
-  final KeyboardKeymap? signed;
+  final Keymap? signed;
 
   /// The language's phone pad, or null to keep the resolver's
   /// `phone:` keymap (then the built-in).
-  final KeyboardKeymap? phoneKeymap;
+  final Keymap? phoneKeymap;
 
   /// The keyboard's own words in this language (panel titles, button
   /// labels, spoken labels), or null for the English set. Hosts pass

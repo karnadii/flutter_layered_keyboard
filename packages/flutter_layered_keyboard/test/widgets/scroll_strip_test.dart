@@ -9,33 +9,33 @@ import 'keyboard_harness.dart';
 KeyBinding _char(String value) => KeyBinding(
   action: KeyboardAction.character(value),
   label: value,
-  id: value,
+  fallThroughId: value,
 );
 
 const _plus = KeyBinding(
   action: KeyboardAction.character('+'),
   label: '+',
-  id: '+',
+  fallThroughId: '+',
 );
 const _minus = KeyBinding(
   action: KeyboardAction.character('-'),
   label: '-',
-  id: '-',
+  fallThroughId: '-',
 );
 const _times = KeyBinding(
   action: KeyboardAction.character('*'),
   label: '*',
-  id: '*',
+  fallThroughId: '*',
 );
 const _divide = KeyBinding(
   action: KeyboardAction.character('/'),
   label: '/',
-  id: '/',
+  fallThroughId: '/',
 );
 const _delete = KeyBinding(
   action: KeyboardAction.backspace(),
   label: 'del',
-  id: 'del',
+  fallThroughId: 'del',
 );
 
 /// The key widget showing [label].
@@ -44,14 +44,14 @@ Finder _key(String label) => find.ancestor(
   matching: find.byType(LayeredKeyboardKey),
 );
 
-KeyboardKeymap _stripKeymap({
+Keymap _stripKeymap({
   List<KeyBinding> keys = const [_plus, _minus, _times, _divide],
   Axis axis = Axis.vertical,
   double visibleUnits = 2,
   bool snapToPages = false,
 }) {
-  final ids = [for (final key in keys) key.id!];
-  return KeyboardKeymap(
+  final ids = [for (final key in keys) key.fallThroughId!];
+  return Keymap(
     name: 'strip',
     defaultLayerName: 'default',
     layouts: [
@@ -81,10 +81,10 @@ KeyboardKeymap _stripKeymap({
   );
 }
 
-KeyboardKeymap _plainRowKeymap(int count) {
+Keymap _plainRowKeymap(int count) {
   final keys = [for (var i = 0; i < count; i++) _char('p$i')];
-  final ids = [for (final key in keys) key.id!];
-  return KeyboardKeymap(
+  final ids = [for (final key in keys) key.fallThroughId!];
+  return Keymap(
     name: 'plain',
     defaultLayerName: 'default',
     layouts: [
@@ -110,7 +110,7 @@ KeyboardKeymap _plainRowKeymap(int count) {
 
 Future<KeyboardHarness> _pump(
   WidgetTester tester,
-  KeyboardKeymap keymap, {
+  Keymap keymap, {
   double? height,
   double? bodyUnits,
   bool enableFocusNavigation = false,
@@ -312,7 +312,7 @@ void main() {
       const withAlternates = KeyBinding(
         action: KeyboardAction.character('+'),
         label: '+',
-        id: '+',
+        fallThroughId: '+',
         alternates: [
           KeyAlternate(action: KeyboardAction.character('='), label: '='),
         ],
@@ -523,7 +523,7 @@ void main() {
       final first = _stripKeymap();
       final second = _stripKeymap(keys: const [_divide, _times, _minus, _plus]);
       final secondLayout = second.layout('default')!;
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'layers',
         defaultLayerName: 'one',
         layouts: [
@@ -564,7 +564,7 @@ void main() {
         children: [KeySlot('+'), KeySlot('-'), KeySlot('*'), KeySlot('/')],
       );
       const bindings = {'+': _plus, '-': _minus, '*': _times, '/': _divide};
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'move',
         defaultLayerName: 'grid',
         layouts: [
@@ -607,7 +607,7 @@ void main() {
       tester,
     ) async {
       final withStrip = _stripKeymap();
-      final withoutStrip = KeyboardKeymap(
+      final withoutStrip = Keymap(
         name: 'plain',
         defaultLayerName: 'plain',
         layouts: [
@@ -626,7 +626,7 @@ void main() {
           ),
         ],
       );
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'mixed',
         defaultLayerName: 'strip',
         layouts: [...withStrip.layouts, ...withoutStrip.layouts],
@@ -665,7 +665,7 @@ void main() {
   });
 
   group('nested scroll strips', () {
-    KeyboardKeymap nestedStrips() => KeyboardKeymap(
+    Keymap nestedStrips() => Keymap(
       name: 'nested strips',
       defaultLayerName: 'default',
       layouts: [
@@ -746,8 +746,8 @@ void main() {
   });
 
   group('scroll strip in the pinned grid', () {
-    KeyboardKeymap nestedKeymap({double visibleUnits = 2}) {
-      return KeyboardKeymap(
+    Keymap nestedKeymap({double visibleUnits = 2}) {
+      return Keymap(
         name: 'nested',
         defaultLayerName: 'default',
         layouts: [

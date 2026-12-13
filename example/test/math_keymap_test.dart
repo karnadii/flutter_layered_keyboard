@@ -215,10 +215,10 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is LayeredKeyboardKey &&
-            widget.definition.action is EnterAction,
+            widget.binding.action is EnterAction,
       ),
     );
-    final style = enter.definition.style!;
+    final style = enter.binding.style!;
     final theme = KeyboardThemes.materialDark;
     // Fill and pressed both come from the theme's primary pair, so the
     // chosen state stays vivid instead of the muted action tone.
@@ -233,7 +233,7 @@ void main() {
     addTearDown(composer.dispose);
     LayeredKeyboardEvent typed(String char) => LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: KeyBinding.char(char),
+      binding: KeyBinding.character(char),
       layerName: MathLayerIds.abc,
     );
 

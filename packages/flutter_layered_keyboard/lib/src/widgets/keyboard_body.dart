@@ -18,12 +18,12 @@ import 'layered_keyboard_scope.dart';
 
 /// Wraps or replaces one key.
 ///
-/// [child] is the default key for [definition]. Return it inside another
+/// [child] is the default key for [binding]. Return it inside another
 /// widget to decorate it, or return something else to replace it; a
 /// replacement reads `LayeredKeyboardScope.of(context)` for the controller and
 /// theme.
 typedef KeyBuilder =
-    Widget Function(BuildContext context, KeyBinding definition, Widget child);
+    Widget Function(BuildContext context, KeyBinding binding, Widget child);
 
 /// The metrics of the key area of a keyboard.
 ///
@@ -101,12 +101,12 @@ class _RegionBoxId {
 /// instead, under the strip's viewport.
 @internal
 class KeyboardBody extends StatelessWidget {
-  /// Creates a key area of [size] holding [definitions] at [geometry].
+  /// Creates a key area of [size] holding [bindings] at [geometry].
   const KeyboardBody({
     super.key,
     required this.size,
     required this.geometry,
-    required this.definitions,
+    required this.bindings,
     this.sensors = const {},
     this.regionGeometry = const {},
     this.keyBuilder,
@@ -123,7 +123,7 @@ class KeyboardBody extends StatelessWidget {
   final Map<String, KeyGeometry> geometry;
 
   /// The key at each slot, by id.
-  final Map<String, KeyBinding> definitions;
+  final Map<String, KeyBinding> bindings;
 
   /// The control at each region slot, by id.
   final Map<String, KeyboardSensor> sensors;
@@ -158,7 +158,7 @@ class KeyboardBody extends StatelessWidget {
     final entries = <({int order, Widget child})>[];
     final directIds =
         geometry.keys
-            .where(definitions.containsKey)
+            .where(bindings.containsKey)
             .where((id) => !stripOfKey.containsKey(id))
             .toList()
           // Reading order, so D-pad focus and semantics follow the physical grid
@@ -216,7 +216,7 @@ class KeyboardBody extends StatelessWidget {
             strip: strip,
             strips: strips,
             geometry: geometry,
-            definitions: definitions,
+            bindings: bindings,
             keyBuilder: keyBuilder,
             showKeyHints: showKeyHints,
             controllerFor: controllerFor!,
@@ -248,13 +248,13 @@ class KeyboardBody extends StatelessWidget {
   }
 
   Widget _buildKey(BuildContext context, String id) {
-    final definition = definitions[id]!;
+    final binding = bindings[id]!;
     final key = LayeredKeyboardKey(
-      definition: definition,
+      binding: binding,
       geometry: geometry[id],
       showHint: showKeyHints,
     );
-    return keyBuilder?.call(context, definition, key) ?? key;
+    return keyBuilder?.call(context, binding, key) ?? key;
   }
 }
 
@@ -271,7 +271,7 @@ class KeyboardScrollStrip extends StatefulWidget {
     required this.strip,
     required this.strips,
     required this.geometry,
-    required this.definitions,
+    required this.bindings,
     required this.controllerFor,
     this.keyBuilder,
     this.showKeyHints = true,
@@ -287,7 +287,7 @@ class KeyboardScrollStrip extends StatefulWidget {
   final Map<String, KeyGeometry> geometry;
 
   /// The key at each slot, by id.
-  final Map<String, KeyBinding> definitions;
+  final Map<String, KeyBinding> bindings;
 
   /// The scroll controller of a strip, by strip id.
   final ScrollController Function(String id) controllerFor;
@@ -380,7 +380,7 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
     final viewport = strip.viewport;
     final entries = <({int order, Widget child})>[];
     for (final id in strip.keyIds) {
-      if (!widget.definitions.containsKey(id)) continue;
+      if (!widget.bindings.containsKey(id)) continue;
       final keyGeometry = widget.geometry[id]!;
       entries.add((
         order: keyGeometry.focusOrder,
@@ -404,7 +404,7 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
             strip: nested,
             strips: widget.strips,
             geometry: widget.geometry,
-            definitions: widget.definitions,
+            bindings: widget.bindings,
             keyBuilder: widget.keyBuilder,
             showKeyHints: widget.showKeyHints,
             controllerFor: widget.controllerFor,
@@ -451,12 +451,12 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
   }
 
   Widget _buildKey(BuildContext context, String id) {
-    final definition = widget.definitions[id]!;
+    final binding = widget.bindings[id]!;
     final key = LayeredKeyboardKey(
-      definition: definition,
+      binding: binding,
       showHint: widget.showKeyHints,
     );
-    return widget.keyBuilder?.call(context, definition, key) ?? key;
+    return widget.keyBuilder?.call(context, binding, key) ?? key;
   }
 }
 

@@ -54,14 +54,14 @@ const _editMenuBinding = RadialMenuBinding([
 /// G and H, as `UsEnKeymap.build(pointingStick: PointingStickPlacement.key)`
 /// does — on the emoji
 /// key's layout, so the demo keeps its emoji key in that mode too.
-KeyboardKeymap lettersKeymap({
+Keymap lettersKeymap({
   PointingStickPlacement? stick,
   double stickSize = UsEnKeymap.defaultPointingStickSize,
   PointingStickPlacement? menu,
   bool menuOwnKey = false,
   bool numberRow = false,
   bool stickKey = false,
-  KeyboardKeymap? baseKeymap,
+  Keymap? baseKeymap,
   List<List<RowItem>>? letterRows,
 }) {
   if (stickKey) {

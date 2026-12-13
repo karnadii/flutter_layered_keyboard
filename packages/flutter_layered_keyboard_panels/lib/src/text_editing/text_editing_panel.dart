@@ -528,7 +528,7 @@ class _EditingKeyState extends State<_EditingKey> {
         : theme.textColor.withValues(alpha: 0.35);
 
     Widget key = KeyMotion(
-      definition: _key,
+      binding: _key,
       isEnabled: scope.enableKeyPressAnimation && !isStill,
       isPressed: _isPressed,
       slide: 0,

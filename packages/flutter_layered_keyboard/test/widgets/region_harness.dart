@@ -49,11 +49,11 @@ KeyboardLayer sensorLayer(
 /// A keymap with [layers] over [sensors] in [layout], which is `regions`.
 ///
 /// The first layer is the default one.
-KeyboardKeymap layeredSensorKeymap(
+Keymap layeredSensorKeymap(
   KeyboardLayout layout,
   Map<String, KeyboardSensor> sensors,
   List<KeyboardLayer> layers,
-) => KeyboardKeymap(
+) => Keymap(
   name: 'regions',
   defaultLayerName: layers.first.name,
   layouts: [_renamed(layout, 'regions')],
@@ -114,7 +114,7 @@ Future<RegionHarness> pumpRegionKeyboard(
   double textScale = 1,
   bool disableAnimations = false,
 }) {
-  final keymap = KeyboardKeymap(
+  final keymap = Keymap(
     name: 'regions',
     defaultLayerName: 'default',
     layouts: [_renamed(layout, 'regions'), _plainLayout],
@@ -157,7 +157,7 @@ Future<RegionHarness> pumpRegionKeyboard(
 /// Pumps a keyboard showing [keymap].
 Future<RegionHarness> pumpRegionKeymap(
   WidgetTester tester,
-  KeyboardKeymap keymap, {
+  Keymap keymap, {
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   KeyboardFeedback feedback = KeyboardFeedback.none,
   DeviceOutput? deviceOutput,

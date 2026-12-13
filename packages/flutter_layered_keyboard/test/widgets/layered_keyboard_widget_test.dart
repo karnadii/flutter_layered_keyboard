@@ -207,7 +207,7 @@ void main() {
 
       expect(events.length, 1);
       expect(events[0].type, LayeredKeyboardEventType.keyLongPress);
-      expect(events[0].key, key);
+      expect(events[0].binding, key);
 
       controller.dispose();
     });
@@ -470,7 +470,7 @@ void main() {
   });
 
   group('explicit height', () {
-    KeyboardKeymap fourRowKeymap() => KeyboardKeymap(
+    Keymap fourRowKeymap() => Keymap(
       name: 'FourRows',
       defaultLayerName: 'default',
       layers: [

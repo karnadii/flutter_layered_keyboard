@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show WidgetsBinding;
 
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_language.dart';
 import 'date_time_keymap.dart';
 import 'digit_pad_keymap.dart';
@@ -77,61 +77,60 @@ class DefaultKeymapResolver {
   }
 
   /// Ordinary text, names, addresses and multiline fields.
-  final KeyboardKeymap? text;
+  final Keymap? text;
 
   /// Email addresses and social handles.
-  final KeyboardKeymap? email;
+  final Keymap? email;
 
   /// URLs and web search fields.
-  final KeyboardKeymap? url;
+  final Keymap? url;
 
   /// Obscured and visible password fields that are not numeric.
-  final KeyboardKeymap? password;
+  final Keymap? password;
 
   /// Numeric passwords and one-time codes.
   ///
   /// A plain unsigned number uses this pad only when this slot is set;
   /// otherwise it uses the [numeric] pad, as AOSP and Gboard show the
   /// full number pad for ordinary numeric fields.
-  final KeyboardKeymap? digitPad;
+  final Keymap? digitPad;
 
   /// Decimal numbers, signed decimals (see [call]) and plain unsigned
   /// numbers.
-  final KeyboardKeymap? numeric;
+  final Keymap? numeric;
 
   /// Signed numbers.
-  final KeyboardKeymap? signed;
+  final Keymap? signed;
 
   /// Phone numbers.
-  final KeyboardKeymap? phone;
+  final Keymap? phone;
 
   /// Dates and times.
-  final KeyboardKeymap? dateTime;
+  final Keymap? dateTime;
 
-  KeyboardKeymap get _text =>
+  Keymap get _text =>
       text ?? _resolvedLanguage?.textKeymap ?? UsEnKeymap.standard;
-  KeyboardKeymap get _email =>
+  Keymap get _email =>
       email ?? _resolvedLanguage?.emailKeymap ?? EmailKeymap.standard;
-  KeyboardKeymap get _url =>
-      url ?? _resolvedLanguage?.urlKeymap ?? UrlKeymap.standard;
-  KeyboardKeymap get _password =>
+  Keymap get _url => url ?? _resolvedLanguage?.urlKeymap ?? UrlKeymap.standard;
+  Keymap get _password =>
       password ?? _resolvedLanguage?.passwordKeymap ?? PasswordKeymap.standard;
-  KeyboardKeymap get _digitPad =>
+  Keymap get _digitPad =>
       digitPad ?? _resolvedLanguage?.digitPadKeymap ?? DigitPadKeymap.standard;
-  KeyboardKeymap get _numeric =>
+  Keymap get _numeric =>
       numeric ?? _resolvedLanguage?.numericKeymap ?? NumericKeymap.decimal;
-  KeyboardKeymap get _signed =>
+  Keymap get _signed =>
       signed ?? _resolvedLanguage?.signed ?? NumericKeymap.signed;
-  KeyboardKeymap get _phone =>
+  Keymap get _phone =>
       phone ?? _resolvedLanguage?.phoneKeymap ?? PhoneKeymap.standard;
-  KeyboardKeymap get _dateTime => dateTime ?? DateTimeKeymap.standard;
+  Keymap get _dateTime => dateTime ?? DateTimeKeymap.standard;
 
   /// The keymap for [configuration].
   ///
   /// `TextInputType.none` is handled by `LayeredKeyboardInput`, not here, so
   /// this always returns a keymap. Password state is expected to be latched by
   /// the caller for the lifetime of an input connection.
-  KeyboardKeymap call(TextInputConfiguration configuration) {
+  Keymap call(TextInputConfiguration configuration) {
     final type = configuration.inputType;
     final index = type.index;
     final hints = configuration.autofillConfiguration.autofillHints;

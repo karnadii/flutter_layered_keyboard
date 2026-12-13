@@ -13,7 +13,7 @@ void main() {
   final withAlternates = KeyBinding(
     action: const KeyboardAction.character('a'),
     label: 'a',
-    alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
+    alternates: [KeyAlternate.character('1'), KeyAlternate.character('2')],
   );
 
   LayeredKeyboardController controllerFor(List<List<KeyBinding>> rows) {
@@ -98,7 +98,7 @@ void main() {
       addTearDown(text.dispose);
       addTearDown(scroll.dispose);
       addTearDown(focus.dispose);
-      final key = KeyBinding.char('x');
+      final key = KeyBinding.character('x');
       final controller = controllerFor([
         [key],
       ]);
@@ -141,7 +141,7 @@ void main() {
     tester,
   ) async {
     final controller = controllerFor([
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     Future<void> show({required bool visible}) => pumpHosted(
       tester,
@@ -165,7 +165,7 @@ void main() {
 
   testWidgets('a custom press popup keeps the popup key', (tester) async {
     final controller = controllerFor([
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     await pumpHosted(
       tester,
@@ -195,7 +195,7 @@ void main() {
     tester,
   ) async {
     final controller = controllerFor([
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     await pumpHosted(
       tester,
@@ -223,7 +223,7 @@ void main() {
     tester,
   ) async {
     final controller = controllerFor([
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     await pumpHosted(
       tester,
@@ -303,7 +303,7 @@ void main() {
           height: 56,
           child: Row(
             children: [
-              Expanded(child: LayeredKeyboardKey(definition: withAlternates)),
+              Expanded(child: LayeredKeyboardKey(binding: withAlternates)),
             ],
           ),
         ),
@@ -331,7 +331,7 @@ void main() {
   testWidgets('a keymap tab stays selected for a rebuilt keymap', (
     tester,
   ) async {
-    KeyboardKeymap build() => KeyboardKeymap(
+    Keymap build() => Keymap(
       name: 'math',
       defaultLayerName: 'default',
       layers: [

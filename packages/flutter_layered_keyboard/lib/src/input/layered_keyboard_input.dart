@@ -14,7 +14,7 @@ import '../icons/keyboard_icons.dart';
 import '../keymaps/default_keymap_resolver.dart';
 import '../keymaps/us_en_keymap.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_language.dart';
 import '../models/keyboard_panel.dart';
 import '../models/keyboard_strings.dart';
@@ -320,7 +320,7 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// `TextInputType.none` is handled by the widget, which shows no keyboard.
   /// Each slot of [_resolver] can be replaced by an app that keeps its own
   /// layouts.
-  static KeyboardKeymap standard(TextInputConfiguration configuration) =>
+  static Keymap standard(TextInputConfiguration configuration) =>
       _resolver(configuration);
 
   static bool _isPasswordConfiguration(TextInputConfiguration configuration) {
@@ -366,7 +366,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     null,
   );
   LayeredKeyboardInputOptions? _options;
-  KeyboardKeymap? _fieldKeymap;
+  Keymap? _fieldKeymap;
   TextEditingValue? _lastValue;
   // Password state is latched at attach so showing a password cannot swap the
   // keymap, layer or height mid-connection.
@@ -668,7 +668,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   /// language through the default resolver, else the host's resolver
   /// (with the input's language feeding it when it is still the
   /// default one).
-  KeyboardKeymap _keymapFor(TextInputConfiguration configuration) {
+  Keymap _keymapFor(TextInputConfiguration configuration) {
     final options = _options;
     final optionKeymap = options?.keymap;
     if (optionKeymap != null) return optionKeymap;
@@ -1293,7 +1293,7 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
 
   /// The keymap of the fields below. Null leaves the choice to
   /// [LayeredKeyboardInput.resolveKeymap].
-  final KeyboardKeymap? keymap;
+  final Keymap? keymap;
 
   /// The keyboard's own words for the fields below, in the language
   /// they show. Null uses English; pass the selected language's

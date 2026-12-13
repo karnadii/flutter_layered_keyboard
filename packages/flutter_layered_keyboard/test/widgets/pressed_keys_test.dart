@@ -118,7 +118,7 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'two',
           defaultLayerName: 'first',
           layers: [
@@ -152,7 +152,7 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'shrinking',
           defaultLayerName: 'tall',
           layers: [
@@ -241,9 +241,7 @@ void main() {
               child: const SizedBox(
                 height: 56,
                 child: Row(
-                  children: [
-                    Expanded(child: LayeredKeyboardKey(definition: _a)),
-                  ],
+                  children: [Expanded(child: LayeredKeyboardKey(binding: _a))],
                 ),
               ),
             ),

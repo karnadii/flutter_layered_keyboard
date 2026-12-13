@@ -19,7 +19,7 @@ void main() {
             theme: KeyboardThemes.materialLight,
             feedback: KeyboardFeedback.none,
             behavior: const KeyboardBehavior(showPressPopups: false),
-            keyBuilder: (context, definition, child) {
+            keyBuilder: (context, binding, child) {
               keyBuilderInvocations++;
               return child;
             },

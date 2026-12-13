@@ -15,7 +15,7 @@ const customUndo = IconData(0xe003, fontFamily: 'CustomPack');
 
 Future<void> pumpKeyboard(
   WidgetTester tester, {
-  required KeyboardKeymap keymap,
+  required Keymap keymap,
   KeyboardIconResolver? iconResolver,
   TextInputAction? textInputAction,
   Widget? toolbar,

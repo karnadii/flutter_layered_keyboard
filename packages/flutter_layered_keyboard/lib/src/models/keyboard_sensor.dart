@@ -16,7 +16,7 @@ import 'touchpad_options.dart';
 /// A control other than a key that a keymap installs: a touchpad, a stick, a
 /// wheel, a knob and so on.
 ///
-/// `KeyboardKeymap.sensors` names the sensors, as the devicetree of a ZMK
+/// `Keymap.sensors` names the sensors, as the devicetree of a ZMK
 /// keyboard does. A sensor sits in every region slot with its name, and says
 /// how the control feels: its detents, its dead zone, its curve. What it does
 /// is up to the layers, see [SensorBinding].

@@ -14,7 +14,7 @@ void main() {
   FakeDeviceOutput createOutput({HostKeyboardLayout? hostLayout}) =>
       FakeDeviceOutput(hostLayout: hostLayout);
 
-  KeyboardKeymap keymapOf(KeyBinding binding) => KeyboardKeymap(
+  Keymap keymapOf(KeyBinding binding) => Keymap(
     name: 'test',
     defaultLayerName: 'default',
     layers: [

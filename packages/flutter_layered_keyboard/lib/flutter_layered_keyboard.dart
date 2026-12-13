@@ -1,7 +1,7 @@
 /// An on-screen keyboard built from layers, in the way keyboard firmware such as
 /// ZMK describes them.
 ///
-/// Give a [LayeredKeyboardController] a [KeyboardKeymap] and show it with a
+/// Give a [LayeredKeyboardController] a [Keymap] and show it with a
 /// [LayeredKeyboard]. The controller reports key presses as
 /// [LayeredKeyboardEvent]s; `attachTarget` types them into a text field
 /// through an [InputComposer].
@@ -9,7 +9,7 @@ library;
 
 import 'src/composer/input_composer.dart';
 import 'src/controller/layered_keyboard_controller.dart';
-import 'src/models/keyboard_keymap.dart';
+import 'src/models/keymap.dart';
 import 'src/models/layered_keyboard_event.dart';
 import 'src/widgets/layered_keyboard.dart';
 
@@ -73,7 +73,7 @@ export 'src/models/key_hint_alignment.dart';
 export 'src/models/key_label_builder.dart' hide leftRightLabel;
 export 'src/models/key_role.dart';
 export 'src/models/keyboard_action.dart';
-export 'src/models/keyboard_keymap.dart';
+export 'src/models/keymap.dart';
 export 'src/models/keyboard_language.dart';
 export 'src/models/keyboard_layer.dart';
 export 'src/models/keyboard_output.dart';

@@ -18,11 +18,11 @@ TextInputConfiguration configuration({
 );
 
 /// The label bound at [slot] of [keymap]'s default layer.
-String? labelAt(KeyboardKeymap keymap, String slot) =>
+String? labelAt(Keymap keymap, String slot) =>
     keymap.layer('default')!.bindings[slot]?.label;
 
 /// Whether [keymap]'s default layer types [char] somewhere.
-bool typesChar(KeyboardKeymap keymap, String char) => keymap
+bool typesChar(Keymap keymap, String char) => keymap
     .layer('default')!
     .bindings
     .values
@@ -33,7 +33,7 @@ bool typesChar(KeyboardKeymap keymap, String char) => keymap
     );
 
 /// The alternates of the key typing [char] in [keymap]'s default layer.
-List<String?> alternatesOf(KeyboardKeymap keymap, String char) {
+List<String?> alternatesOf(Keymap keymap, String char) {
   final binding = keymap
       .layer('default')!
       .bindings

@@ -54,7 +54,7 @@ Future<_TouchpadHarness> _pump(
   double countsPerPixel = 1,
   bool hasTouchpad = false,
   KeyboardFeedback feedback = KeyboardFeedback.none,
-  KeyboardKeymap? keymap,
+  Keymap? keymap,
   double width = 400,
   double? height,
 }) async {
@@ -1232,7 +1232,7 @@ void main() {
     ) async {
       final harness = await _pump(
         tester,
-        keymap: const KeyboardKeymap(
+        keymap: const Keymap(
           name: 'regions',
           defaultLayerName: 'default',
           layouts: [_layout],
@@ -1422,10 +1422,10 @@ void main() {
 
 const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
-KeyboardKeymap _overlapKeymap({required bool regionLast}) {
+Keymap _overlapKeymap({required bool regionLast}) {
   const key = PlacedChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1);
   const region = PlacedChild(RegionSlot(_pad), x: 0, y: 0, width: 1, height: 1);
-  return KeyboardKeymap(
+  return Keymap(
     name: 'overlap',
     defaultLayerName: 'default',
     layouts: [
@@ -1450,12 +1450,12 @@ KeyboardKeymap _overlapKeymap({required bool regionLast}) {
   );
 }
 
-KeyboardKeymap _tallKeymap() {
+Keymap _tallKeymap() {
   const row = RowNode([
     LayoutChild.flex(RegionSlot(_pad), 1),
     LayoutChild.flex(KeySlot('a'), 1),
   ]);
-  return const KeyboardKeymap(
+  return const Keymap(
     name: 'tall',
     defaultLayerName: 'default',
     layouts: [

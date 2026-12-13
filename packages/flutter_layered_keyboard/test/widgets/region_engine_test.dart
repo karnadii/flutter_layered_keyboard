@@ -34,7 +34,7 @@ const _regionInPinned = KeyboardLayout(
   pinnedRoot: RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
 );
 
-KeyboardKeymap _keymap({
+Keymap _keymap({
   KeyboardSensor sensor = const TouchpadSensor(),
   SensorBinding base = const TouchpadBinding(),
   SensorBinding? overlay,
@@ -65,7 +65,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester, {
-  KeyboardKeymap? keymap,
+  Keymap? keymap,
   KeyboardLayout? layout,
   Map<String, Control> regions = const {_pad: _touchpad},
   double? height,
@@ -117,7 +117,7 @@ void main() {
     testWidgets('engine state survives a surface re-mount', (tester) async {
       final harness = await _pump(
         tester,
-        keymap: const KeyboardKeymap(
+        keymap: const Keymap(
           name: 'remount',
           defaultLayerName: 'default',
           layouts: [_regionInScrolling, _regionInPinned],

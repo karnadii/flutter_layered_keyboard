@@ -50,8 +50,8 @@ class KeyPressOwner {
     ).markKeyPressIdle();
     if (activated && session.slotId != null) {
       final resolved = session.controller.currentLayer.bindings[session.slotId];
-      if (resolved != null && !identical(resolved, session.definition)) {
-        session.definition = resolved;
+      if (resolved != null && !identical(resolved, session.binding)) {
+        session.binding = resolved;
         session.alternates = resolved.resolveAlternates(
           isShifted: session.controller.isShifted,
           isShiftAutomatic: session.controller.isShiftAutomatic,

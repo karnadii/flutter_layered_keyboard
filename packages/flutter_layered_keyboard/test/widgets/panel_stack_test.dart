@@ -10,15 +10,15 @@ import 'keyboard_harness.dart';
 void main() {
   const panelKey = Key('panel');
 
-  KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
+  Keymap twoLayerKeymap() => Keymap(
     name: 'test',
     defaultLayerName: 'default',
     layers: [
       KeyboardLayer.rows('default', [
-        [KeyBinding.char('a', label: 'a')],
+        [KeyBinding.character('a', label: 'a')],
       ]),
       KeyboardLayer.rows('numbers', [
-        [KeyBinding.char('1', label: 'one')],
+        [KeyBinding.character('1', label: 'one')],
       ]),
     ],
   );
@@ -28,7 +28,7 @@ void main() {
     required Map<String, KeyboardPanel> panels,
     Widget? toolbar,
     double? height,
-    KeyboardKeymap? keymap,
+    Keymap? keymap,
     bool enableFocusNavigation = false,
   }) async {
     final controller = LayeredKeyboardController(

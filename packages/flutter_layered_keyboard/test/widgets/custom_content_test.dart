@@ -28,8 +28,8 @@ void main() {
           action: const KeyboardAction.character('r'),
           labelBuilder: tagged('root', seen),
           alternates: [
-            KeyAlternate.char('2', labelBuilder: tagged('first')),
-            KeyAlternate.char('3', labelBuilder: tagged('second')),
+            KeyAlternate.character('2', labelBuilder: tagged('first')),
+            KeyAlternate.character('3', labelBuilder: tagged('second')),
           ],
         ),
       ],
@@ -68,7 +68,10 @@ void main() {
           KeyBinding(
             action: const KeyboardAction.character('a'),
             label: 'a',
-            alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
+            alternates: [
+              KeyAlternate.character('1'),
+              KeyAlternate.character('2'),
+            ],
           ),
         ],
       ],
@@ -157,7 +160,7 @@ void main() {
     expect(hintSize(), 12);
 
     await pumpRows(tester, [
-      [key, for (var i = 0; i < 9; i++) KeyBinding.char('x')],
+      [key, for (var i = 0; i < 9; i++) KeyBinding.character('x')],
     ], theme: theme);
     expect(hintSize(), lessThan(12));
     expect(hintSize(), greaterThanOrEqualTo(8));
@@ -238,7 +241,10 @@ void main() {
             KeyBinding(
               action: const KeyboardAction.character('a'),
               label: 'a',
-              alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
+              alternates: [
+                KeyAlternate.character('1'),
+                KeyAlternate.character('2'),
+              ],
             ),
           ],
         ],

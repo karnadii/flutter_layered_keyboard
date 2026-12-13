@@ -64,12 +64,16 @@ class _RecordingHistory implements ClipboardHistory {
 }
 
 /// A keyboard with character keys and labelled clipboard keys.
-KeyboardKeymap _clipKeymap() => KeyboardKeymap(
+Keymap _clipKeymap() => Keymap(
   name: 'clip-test',
   defaultLayerName: 'default',
   layers: [
     KeyboardLayer.rows('default', [
-      [KeyBinding.char('a'), KeyBinding.char('b'), KeyBinding.char('x')],
+      [
+        KeyBinding.character('a'),
+        KeyBinding.character('b'),
+        KeyBinding.character('x'),
+      ],
       [
         const KeyBinding(action: KeyboardAction.cut(), label: 'Cut'),
         const KeyBinding(action: KeyboardAction.copy(), label: 'Copy'),
@@ -80,7 +84,7 @@ KeyboardKeymap _clipKeymap() => KeyboardKeymap(
 );
 
 /// A keyboard with a multi-tap key and a paste key.
-KeyboardKeymap _multiTapKeymap() => KeyboardKeymap(
+Keymap _multiTapKeymap() => Keymap(
   name: 'clip-multitap',
   defaultLayerName: 'default',
   layers: [
@@ -91,7 +95,7 @@ KeyboardKeymap _multiTapKeymap() => KeyboardKeymap(
           label: 'm2',
         ),
         const KeyBinding(action: KeyboardAction.paste(), label: 'Paste'),
-        KeyBinding.char('x'),
+        KeyBinding.character('x'),
       ],
     ]),
   ],
@@ -125,7 +129,7 @@ void main() {
     pumpControllerField(
       WidgetTester tester, {
       ClipboardHistory? clipboardHistory,
-      KeyboardKeymap? keymap,
+      Keymap? keymap,
     }) async {
       tester.view.physicalSize = const Size(390, 700);
       tester.view.devicePixelRatio = 1.0;
@@ -394,7 +398,7 @@ void main() {
       WidgetTester tester, {
       required TextEditingController field,
       _RecordingHistory? clipboardHistory,
-      KeyboardKeymap? keymap,
+      Keymap? keymap,
       Widget? fieldWidget,
       Map<String, KeyboardPanel> panels = const {},
     }) async {

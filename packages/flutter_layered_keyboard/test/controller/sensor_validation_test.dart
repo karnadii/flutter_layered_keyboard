@@ -9,11 +9,11 @@ const _layout = KeyboardLayout(
   RowNode([LayoutChild.flex(RegionSlot('pad'), 1)]),
 );
 
-KeyboardKeymap _keymap(
+Keymap _keymap(
   KeyboardSensor sensor,
   SensorBinding binding, {
   Map<String, KeyBinding> bindings = const {},
-}) => KeyboardKeymap(
+}) => Keymap(
   name: 'sensors',
   defaultLayerName: 'default',
   layouts: const [_layout],

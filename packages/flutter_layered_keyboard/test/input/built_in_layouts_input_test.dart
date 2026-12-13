@@ -78,7 +78,7 @@ void main() {
       tester,
       find.byWidgetPredicate(
         (widget) =>
-            widget is LayeredKeyboardKey && widget.definition.label == '?123',
+            widget is LayeredKeyboardKey && widget.binding.label == '?123',
       ),
     );
     expect(controller.baseLayerName, 'symbols');
@@ -156,7 +156,7 @@ void main() {
         await focusField(tester);
         final semantics = tester
             .widget<LayeredKeyboardKey>(actionKey<EnterAction>())
-            .definition;
+            .binding;
         expect(
           semantics.resolveSemanticLabel(isShifted: false, isCapsLocked: false),
           isNotEmpty,

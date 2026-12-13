@@ -45,7 +45,7 @@ class RowsLayout {
 /// that count gaps and regions. A transparent key without an id therefore falls through to
 /// the same position of the layer below. The parts of a [RowSplit] add one
 /// index of their own, `auto:<row>:<column>:<part>`, so the ids of every other
-/// key stay where they were. A binding's own [KeyBinding.id] is matched
+/// key stay where they were. A binding's own [KeyBinding.fallThroughId] is matched
 /// separately, so shared ids still carry across layouts.
 ///
 /// [pinnedRowCount] moves the last rows into [KeyboardLayout.pinnedRoot], where

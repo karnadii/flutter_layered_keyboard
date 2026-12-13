@@ -18,7 +18,7 @@ const _widths = <double>[320, 400, 800];
 /// Where the recorded layout lives.
 const _recordedPath = 'test/goldens/key_rectangles.json';
 
-final _keymaps = <String, KeyboardKeymap>{
+final _keymaps = <String, Keymap>{
   'us_en': UsEnKeymap.standard,
   'email': EmailKeymap.standard,
   'url': UrlKeymap.standard,

@@ -1,17 +1,17 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-KeyboardKeymap _keymap(List<KeyboardLayer> layers) =>
-    KeyboardKeymap(name: 'test', layers: layers);
+Keymap _keymap(List<KeyboardLayer> layers) =>
+    Keymap(name: 'test', layers: layers);
 
 void main() {
   test('two layers with one name are rejected', () {
     final keymap = _keymap([
       KeyboardLayer.rows('same', [
-        [KeyBinding.char('a')],
+        [KeyBinding.character('a')],
       ]),
       KeyboardLayer.rows('same', [
-        [KeyBinding.char('b'), KeyBinding.char('c')],
+        [KeyBinding.character('b'), KeyBinding.character('c')],
       ]),
     ]);
 
@@ -20,10 +20,10 @@ void main() {
 
   test('pointing a rows layer elsewhere drops its own layout', () {
     final base = KeyboardLayer.rows('base', [
-      [KeyBinding.char('a'), KeyBinding.char('b')],
+      [KeyBinding.character('a'), KeyBinding.character('b')],
     ]);
     final wide = KeyboardLayer.rows('wide', [
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     final keymap = _keymap([
       wide,
@@ -40,7 +40,7 @@ void main() {
     final rows = _keymap([
       KeyboardLayer.rows('letters', [
         [
-          KeyBinding.char('q'),
+          KeyBinding.character('q'),
           const RowGap(flex: 0.5),
           const RowSpan(KeyBinding.space(), 3),
         ],
@@ -50,20 +50,20 @@ void main() {
   });
 
   test('duplicate layer names and layout ids are rejected', () {
-    final duplicateLayers = KeyboardKeymap(
+    final duplicateLayers = Keymap(
       name: 'test',
       layers: [
         KeyboardLayer.rows('same', [
-          [KeyBinding.char('a')],
+          [KeyBinding.character('a')],
         ]),
         KeyboardLayer.rows('same', [
-          [KeyBinding.char('b')],
+          [KeyBinding.character('b')],
         ]),
       ],
     );
     expect(duplicateLayers.validate, throwsArgumentError);
 
-    final duplicateLayouts = KeyboardKeymap(
+    final duplicateLayouts = Keymap(
       name: 'test',
       layouts: [
         KeyboardLayout.validated('grid', const KeySlot('a')),
@@ -71,7 +71,7 @@ void main() {
       ],
       layers: [
         KeyboardLayer.rows('default', [
-          [KeyBinding.char('a')],
+          [KeyBinding.character('a')],
         ]),
       ],
     );
@@ -79,14 +79,14 @@ void main() {
   });
 
   test('the default layer is the first layer unless named', () {
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'test',
       layers: [
         KeyboardLayer.rows('first', [
-          [KeyBinding.char('a')],
+          [KeyBinding.character('a')],
         ]),
         KeyboardLayer.rows('second', [
-          [KeyBinding.char('b')],
+          [KeyBinding.character('b')],
         ]),
       ],
     );

@@ -152,10 +152,10 @@ void main() {
       sensorBindings: {'pad': TouchpadBinding()},
     );
 
-    KeyboardKeymap keymap(
+    Keymap keymap(
       KeyboardLayer layer, [
       Map<String, KeyboardSensor> sensors = const {'pad': TouchpadSensor()},
-    ]) => KeyboardKeymap(
+    ]) => Keymap(
       name: 'sensors',
       defaultLayerName: 'default',
       layouts: const [layout],

@@ -62,7 +62,7 @@ void main() {
   Future<(LayeredKeyboardController, TextEditingController)> pumpKeyboard(
     WidgetTester tester,
     KeyboardOutput output, {
-    KeyboardKeymap? keymap,
+    Keymap? keymap,
   }) async {
     final controller = LayeredKeyboardController(
       keymap: keymap ?? UsEnKeymap.standard,
@@ -102,10 +102,10 @@ void main() {
 
   Finder shift() => actionKey<ShiftAction>();
 
-  KeyboardKeymap keymapOf(
+  Keymap keymapOf(
     List<KeyBinding> base, {
     List<KeyBinding> other = const [KeyBinding(action: KeyboardAction.noop())],
-  }) => KeyboardKeymap(
+  }) => Keymap(
     name: 'test',
     defaultLayerName: 'base',
     layers: [

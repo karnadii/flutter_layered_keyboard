@@ -24,7 +24,7 @@ abstract final class ProgrammerKeymap {
   static const String adjustLayerName = 'adjust';
 
   /// The programmer keymap.
-  static final KeyboardKeymap standard = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Programmer ZMK',
     defaultLayerName: baseLayerName,
     layers: [_base, _lower, _raise, _adjust],

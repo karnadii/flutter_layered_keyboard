@@ -706,7 +706,7 @@ class _ClipboardCardState extends State<_ClipboardCard> {
         : const Color(0x00000000);
 
     Widget card = KeyMotion(
-      definition: _key,
+      binding: _key,
       isEnabled: scope.enableKeyPressAnimation && !isStill,
       isPressed: _isPressed,
       slide: 0,

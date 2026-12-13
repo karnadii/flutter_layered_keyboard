@@ -4,7 +4,7 @@ import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import 'dial_pad.dart';
 
@@ -22,7 +22,7 @@ import 'dial_pad.dart';
 /// layout for hosts that place it themselves.
 abstract final class NumericKeymap {
   /// The calculator-order numeric pad. Opt-in; see [NumericKeymap].
-  static final KeyboardKeymap standard = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Numeric',
     defaultLayerName: 'default',
     layers: [_defaultLayer],
@@ -130,14 +130,14 @@ abstract final class NumericKeymap {
       );
 
   /// A 4×4 pad for decimal numbers with aligned columns and `.` / `,` keys.
-  static final KeyboardKeymap decimal = KeyboardKeymap(
+  static final Keymap decimal = Keymap(
     name: 'Decimal',
     defaultLayerName: 'default',
     layers: [_decimalLayer],
   );
 
   /// A 4×4 pad for signed numbers with `-` and `+` action keys.
-  static final KeyboardKeymap signed = KeyboardKeymap(
+  static final Keymap signed = Keymap(
     name: 'Signed',
     defaultLayerName: 'default',
     layers: [_signedLayer],
@@ -150,7 +150,7 @@ abstract final class NumericKeymap {
     icon: KeyboardIcons.spaceBar,
     role: KeyRole.action,
     semanticLabel: 'Space',
-    id: 'space',
+    fallThroughId: 'space',
   );
 
   static final KeyboardLayer _decimalLayer = dialPadLayer(

@@ -7,11 +7,11 @@ const _q = KeyBinding(action: KeyboardAction.character('q'), label: 'q');
 const _w = KeyBinding(action: KeyboardAction.character('w'), label: 'w');
 const _x = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
 
-KeyboardKeymap _keymap([
+Keymap _keymap([
   List<List<KeyBinding>> rows = const [
     [_q, _w],
   ],
-]) => KeyboardKeymap(
+]) => Keymap(
   name: 'focus',
   defaultLayerName: 'default',
   layers: [KeyboardLayer.rows('default', rows)],
@@ -19,7 +19,7 @@ KeyboardKeymap _keymap([
 
 /// What happened, as `type:label` strings.
 List<String> _log(List<LayeredKeyboardEvent> events) =>
-    events.map((event) => '${event.type.name}:${event.key.label}').toList();
+    events.map((event) => '${event.type.name}:${event.binding.label}').toList();
 
 void main() {
   /// Hosts [controller]'s keyboard under a `ValueListenableBuilder` of its
@@ -63,7 +63,7 @@ void main() {
     await tester.pump();
   }
 
-  LayeredKeyboardController controllerFor(KeyboardKeymap keymap) {
+  LayeredKeyboardController controllerFor(Keymap keymap) {
     final controller = LayeredKeyboardController(keymap: keymap);
     addTearDown(controller.dispose);
     return controller;
@@ -233,7 +233,7 @@ void main() {
         events.where(
           (event) =>
               event.type == LayeredKeyboardEventType.keyTap &&
-              identical(event.key, _x),
+              identical(event.binding, _x),
         ),
         isEmpty,
         reason: 'x was never pressed',
@@ -274,7 +274,7 @@ void main() {
     ) async {
       final layerKey = KeyBinding.layerMomentary('symbols', label: '?123');
       final controller = controllerFor(
-        KeyboardKeymap(
+        Keymap(
           name: 'layers',
           defaultLayerName: 'default',
           layers: [

@@ -12,14 +12,14 @@ part 'touchpad_binding.dart';
 
 /// What a sensor does on a layer.
 ///
-/// A keymap installs its sensors in `KeyboardKeymap.sensors`, and each layer
+/// A keymap installs its sensors in `Keymap.sensors`, and each layer
 /// says what they do in `KeyboardLayer.sensorBindings`, by sensor id. A sensor
 /// that the top layer does not bind does what the next lower active layer
 /// says, as a transparent key does. A sensor that no active layer binds is
 /// still drawn and reports to the app, but drives nothing.
 ///
 /// ```dart
-/// KeyboardKeymap(
+/// Keymap(
 ///   sensors: const {'volume': RotaryEncoderSensor()},
 ///   layers: [
 ///     KeyboardLayer.rows('base', rows, sensorBindings: const {

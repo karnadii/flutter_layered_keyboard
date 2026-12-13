@@ -28,7 +28,7 @@ enum GamepadStyle {
   final String label;
 
   /// The keymap of this style.
-  KeyboardKeymap get keymap => switch (this) {
+  Keymap get keymap => switch (this) {
     offsetSticks => _offsetKeymap,
     symmetricSticks => _symmetricKeymap,
     handheld => _handheldKeymap,
@@ -487,12 +487,12 @@ const _Control _throttle = (
 );
 
 /// Builds a one-layer keymap for [style] and [layout].
-KeyboardKeymap _keymap(
+Keymap _keymap(
   GamepadStyle style,
   KeyboardLayout layout, {
   required Map<String, KeyBinding> keys,
   required Map<String, _Control> controls,
-}) => KeyboardKeymap(
+}) => Keymap(
   name: style.name,
   defaultLayerName: 'default',
   layouts: [layout],

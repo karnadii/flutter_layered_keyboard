@@ -474,7 +474,7 @@ void main() {
     });
 
     test('a step binding needs a slider with steps', () {
-      KeyboardKeymap keymap(SliderSensor sensor) => layeredSensorKeymap(
+      Keymap keymap(SliderSensor sensor) => layeredSensorKeymap(
         _layout,
         {_id: sensor},
         [

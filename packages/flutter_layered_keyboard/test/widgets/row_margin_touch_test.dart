@@ -6,7 +6,7 @@ import 'keyboard_harness.dart';
 void main() {
   Iterable<String?> typed(KeyboardHarness harness) => harness.events
       .where((event) => event.type == LayeredKeyboardEventType.keyTap)
-      .map((event) => event.key.label);
+      .map((event) => event.binding.label);
 
   testWidgets('a touch beside A or L types it', (tester) async {
     final harness = await pumpKeymap(tester, UsEnKeymap.standard);
@@ -23,12 +23,12 @@ void main() {
   testWidgets('a gap of a whole key stays empty', (tester) async {
     final harness = await pumpKeymap(
       tester,
-      KeyboardKeymap(
+      Keymap(
         name: 'test',
         defaultLayerName: 'default',
         layers: [
           KeyboardLayer.rows('default', [
-            [const RowGap(), KeyBinding.char('x'), const RowGap()],
+            [const RowGap(), KeyBinding.character('x'), const RowGap()],
           ]),
         ],
       ),

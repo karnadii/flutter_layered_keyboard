@@ -11,17 +11,15 @@ const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 const _d = KeyBinding(action: KeyboardAction.character('d'), label: 'd');
 const _at = KeyBinding(action: KeyboardAction.character('@'), label: '@');
 
-KeyboardKeymap _layers(
-  List<List<KeyBinding>> first,
-  List<List<KeyBinding>> second,
-) => KeyboardKeymap(
-  name: 'two',
-  defaultLayerName: 'first',
-  layers: [
-    KeyboardLayer.rows('first', first),
-    KeyboardLayer.rows('second', second),
-  ],
-);
+Keymap _layers(List<List<KeyBinding>> first, List<List<KeyBinding>> second) =>
+    Keymap(
+      name: 'two',
+      defaultLayerName: 'first',
+      layers: [
+        KeyboardLayer.rows('first', first),
+        KeyboardLayer.rows('second', second),
+      ],
+    );
 
 /// Events of [type] emitted for [key], by identity of the binding.
 List<LayeredKeyboardEvent> _eventsFor(
@@ -29,7 +27,7 @@ List<LayeredKeyboardEvent> _eventsFor(
   LayeredKeyboardEventType type,
   KeyBinding key,
 ) => harness.events
-    .where((event) => event.type == type && identical(event.key, key))
+    .where((event) => event.type == type && identical(event.binding, key))
     .toList();
 
 /// Asserts that [key] produced exactly one down and one up, and no tap.
@@ -85,7 +83,7 @@ void main() {
 
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _at)),
+        harness.events.where((event) => identical(event.binding, _at)),
         isEmpty,
         reason: 'the key that replaced it must see no event',
       );
@@ -120,7 +118,7 @@ void main() {
 
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _at)),
+        harness.events.where((event) => identical(event.binding, _at)),
         isEmpty,
       );
     });
@@ -152,14 +150,14 @@ void main() {
 
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _b)),
+        harness.events.where((event) => identical(event.binding, _b)),
         isEmpty,
       );
     });
   });
 
   group('key removed mid-press', () {
-    KeyboardKeymap shrinking() => KeyboardKeymap(
+    Keymap shrinking() => Keymap(
       name: 'shrinking',
       defaultLayerName: 'tall',
       layers: [
@@ -203,7 +201,7 @@ void main() {
 
       final backspace = harness.events
           .firstWhere((event) => event.type == LayeredKeyboardEventType.keyDown)
-          .key;
+          .binding;
       _expectOneRelease(harness, backspace);
     });
 
@@ -218,7 +216,7 @@ void main() {
       );
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'popup',
           defaultLayerName: 'tall',
           layers: [
@@ -264,7 +262,7 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'plain',
           defaultLayerName: 'tall',
           layers: [
@@ -290,7 +288,7 @@ void main() {
       await tester.pumpAndSettle();
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _b)),
+        harness.events.where((event) => identical(event.binding, _b)),
         isEmpty,
       );
     });
@@ -305,7 +303,7 @@ void main() {
       );
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'hold-tap',
           defaultLayerName: 'tall',
           layers: [
@@ -345,7 +343,7 @@ void main() {
       final momentary = KeyBinding.layerMomentary('symbols', label: '?123');
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'momentary',
           defaultLayerName: 'default',
           layers: [
@@ -477,7 +475,7 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'two',
           defaultLayerName: 'tall',
           layers: [
@@ -553,7 +551,7 @@ void main() {
 
       _expectOneRelease(harness, _a);
       expect(
-        harness.events.where((event) => identical(event.key, _at)),
+        harness.events.where((event) => identical(event.binding, _at)),
         isEmpty,
       );
     });
@@ -639,7 +637,7 @@ void main() {
           events.where(
             (event) =>
                 event.type == LayeredKeyboardEventType.keyUp &&
-                identical(event.key, key),
+                identical(event.binding, key),
           ),
           hasLength(1),
           reason: 'one release for ${key.label}',

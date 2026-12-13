@@ -48,17 +48,17 @@ double _cornerClearance(BorderRadiusGeometry radius, double scaleFactor) =>
 /// `LayeredKeyboardHost`. The whole cell it is given is tappable; the gap to
 /// the neighboring keys is drawn inside it.
 class LayeredKeyboardKey extends StatefulWidget {
-  /// Creates the key described by [definition].
+  /// Creates the key described by [binding].
   const LayeredKeyboardKey({
     super.key,
-    required this.definition,
+    required this.binding,
     this.geometry,
     this.theme,
     this.showHint = true,
   });
 
   /// What the key does and shows.
-  final KeyBinding definition;
+  final KeyBinding binding;
 
   /// Where the key sits in its keyboard, when a keyboard body builds it.
   ///
@@ -121,7 +121,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
     _pressedKeysListenable = listenable;
     listenable?.addListener(_onPressedKeysChanged);
-    _isPressedGlobally = listenable?.value.contains(widget.definition) ?? false;
+    _isPressedGlobally = listenable?.value.contains(widget.binding) ?? false;
   }
 
   LayeredKeyboardController get _controller => _scope.controller;
@@ -136,22 +136,22 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   KeyboardTheme get _baseTheme => widget.theme ?? _scope.theme;
 
   bool get _isActionKey {
-    final role = widget.definition.effectiveRole;
+    final role = widget.binding.effectiveRole;
     return role != KeyRole.character && role != KeyRole.space;
   }
 
   @override
   void didUpdateWidget(covariant LayeredKeyboardKey oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!identical(oldWidget.definition, widget.definition)) {
+    if (!identical(oldWidget.binding, widget.binding)) {
       _releaseFocusPressSafely();
-      _activeOverlay?.hidePressPopup(owner: oldWidget.definition);
+      _activeOverlay?.hidePressPopup(owner: oldWidget.binding);
       _activeOverlay = null;
       _isPressedGlobally =
-          _pressedKeysListenable?.value.contains(widget.definition) ?? false;
+          _pressedKeysListenable?.value.contains(widget.binding) ?? false;
       _runtime.replaceFocusedKey(
-        oldWidget.definition,
-        _isFocused ? widget.definition : null,
+        oldWidget.binding,
+        _isFocused ? widget.binding : null,
       );
     }
   }
@@ -208,7 +208,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   void _syncPressedState(Set<KeyBinding> pressedKeys) {
-    final isPressed = pressedKeys.contains(widget.definition);
+    final isPressed = pressedKeys.contains(widget.binding);
     if (isPressed == _isPressedGlobally) return;
     setState(() => _isPressedGlobally = isPressed);
   }
@@ -220,12 +220,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     _releaseFocusPressAfterFrame();
     _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
     _removePressPopup();
-    _runtime.replaceFocusedKey(widget.definition, null);
+    _runtime.replaceFocusedKey(widget.binding, null);
     super.dispose();
   }
 
   /// The key's own style, merged over [_effectiveTheme]'s role values.
-  KeyStyle? get _keyStyle => widget.definition.style;
+  KeyStyle? get _keyStyle => widget.binding.style;
 
   KeyboardTheme get _effectiveTheme {
     final override = widget.theme;
@@ -246,11 +246,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   bool get _isPrimaryRole =>
-      widget.definition.effectiveRole == KeyRole.primary &&
+      widget.binding.effectiveRole == KeyRole.primary &&
       _effectiveTheme.primaryKeyColor != null;
 
   bool get _isToggleActive {
-    final action = widget.definition.action;
+    final action = widget.binding.action;
     final c = _controller;
     return switch (action) {
       ModifierAction(:final type) => c.isModifierActive(type),
@@ -261,9 +261,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       ),
       LayerStickyAction(:final layerName) => c.stickyLayerName == layerName,
       LayerMomentaryAction(:final layerName) =>
-        _runtime.heldMomentaryKeys.any(
-              (k) => identical(k, widget.definition),
-            ) ||
+        _runtime.heldMomentaryKeys.any((k) => identical(k, widget.binding)) ||
             c.isLayerActive(layerName),
       HoldTapAction(hold: LayerMomentaryAction(:final layerName)) =>
         c.isLayerActive(layerName),
@@ -275,7 +273,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   bool get _isToggleKey {
-    final action = widget.definition.action;
+    final action = widget.binding.action;
     return action is ShiftAction ||
         action is CapsLockAction ||
         action is ModifierAction ||
@@ -358,23 +356,22 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   IconData? _resolveIconForAction(LayeredKeyboardScope scope) {
-    final activeIcon = widget.definition.activeIcon;
+    final activeIcon = widget.binding.activeIcon;
     if (_isToggleActive && activeIcon != null) return activeIcon;
 
     final actionLabel = scope.textInputActionLabel;
-    if (widget.definition.action is EnterAction &&
+    if (widget.binding.action is EnterAction &&
         actionLabel != null &&
         actionLabel.isNotEmpty) {
       return null;
     }
 
-    if (widget.definition.action is EnterAction &&
-        scope.textInputAction != null) {
+    if (widget.binding.action is EnterAction && scope.textInputAction != null) {
       return _iconForTextInputAction(scope.textInputAction!) ??
-          widget.definition.icon;
+          widget.binding.icon;
     }
 
-    return widget.definition.icon;
+    return widget.binding.icon;
   }
 
   static IconData? _iconForTextInputAction(TextInputAction action) =>
@@ -417,19 +414,19 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         TextInputAction.unspecified => 'Return',
       };
 
-  List<KeyAlternate> get _alternates => widget.definition.resolveAlternates(
+  List<KeyAlternate> get _alternates => widget.binding.resolveAlternates(
     isShifted: _controller.isShifted,
     isShiftAutomatic: _controller.isShiftAutomatic,
   );
 
-  String get _label => widget.definition.resolveLabel(
+  String get _label => widget.binding.resolveLabel(
     isShifted: _controller.isShifted,
     isShiftAutomatic: _controller.isShiftAutomatic,
     isCapsLocked: _controller.isCapsLockShown,
   );
 
   String _resolvedLabel(LayeredKeyboardScope scope) {
-    if (widget.definition.action is EnterAction) {
+    if (widget.binding.action is EnterAction) {
       final actionLabel = scope.textInputActionLabel;
       if (actionLabel != null && actionLabel.isNotEmpty) return actionLabel;
       final action = scope.textInputAction;
@@ -443,20 +440,20 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   void _activateFromSemantics() {
     if (!mounted) return;
-    final definition = widget.definition;
+    final binding = widget.binding;
     final feedback = _scope.feedback;
     feedback.perform(
-      KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: definition),
+      KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: binding),
     );
-    if (_runtime.isDeviceKey(definition)) {
-      _runtime.activateDeviceKey(definition);
+    if (_runtime.isDeviceKey(binding)) {
+      _runtime.activateDeviceKey(binding);
     } else {
-      _runtime.pressBinding(definition);
-      _runtime.tapBinding(definition);
-      _runtime.releaseBinding(definition);
+      _runtime.pressBinding(binding);
+      _runtime.tapBinding(binding);
+      _runtime.releaseBinding(binding);
     }
     feedback.perform(
-      KeyboardFeedbackEvent(KeyboardFeedbackType.release, key: definition),
+      KeyboardFeedbackEvent(KeyboardFeedbackType.release, key: binding),
     );
   }
 
@@ -496,11 +493,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final manager = PopupOverlayController.maybeOf(context);
     final rect = _resolveAnchorRect();
     if (manager == null || rect == null || !mounted) {
-      _runtime.longPressBinding(widget.definition);
+      _runtime.longPressBinding(widget.binding);
       return;
     }
     manager.showAlternatePopup(
-      owner: widget.definition,
+      owner: widget.binding,
       alternates: _alternates,
       highlightedIndex: 0,
       theme: _effectiveTheme,
@@ -511,7 +508,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       enableFocusNavigation: _scope.enableFocusNavigation,
       showDismissBarrier: true,
       orientation:
-          widget.definition.alternatePopupOrientation ??
+          widget.binding.alternatePopupOrientation ??
           _scope.alternatePopupOrientation,
     );
   }
@@ -525,7 +522,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final isUpperCase = _controller.isUpperCase;
     _activeOverlay = manager;
     manager.showPressPopup(
-      owner: widget.definition,
+      owner: widget.binding,
       label: alternate == null
           ? _label
           : resolveAlternateDisplayLabel(alternate, isUpperCase: isUpperCase),
@@ -536,7 +533,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       builder: _scope.pressPopupBuilder,
       labelBuilder: alternate != null
           ? alternate.labelBuilder
-          : widget.definition.labelBuilder,
+          : widget.binding.labelBuilder,
       isUpperCase: isUpperCase,
       isAlternate: alternate != null,
     );
@@ -547,14 +544,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     if (active != null) {
       _activeOverlay = null;
       try {
-        active.hidePressPopup(owner: widget.definition);
+        active.hidePressPopup(owner: widget.binding);
       } catch (_) {}
     }
     if (mounted) {
       try {
         PopupOverlayController.maybeOf(
           context,
-        )?.hidePressPopup(owner: widget.definition);
+        )?.hidePressPopup(owner: widget.binding);
       } catch (_) {}
     }
   }
@@ -572,7 +569,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   /// Where the hint goes: the key's own choice, or the theme's unless a bite
   /// takes that place.
   KeyHintAlignment get _hintAlignment {
-    final chosen = widget.definition.hintAlignment;
+    final chosen = widget.binding.hintAlignment;
     if (chosen != null) return chosen;
     final wanted = _effectiveTheme.hintAlignment;
     final cutouts = _localCutouts;
@@ -611,7 +608,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         _keyStyle?.borderRadius ??
         (_isPrimaryRole && theme.primaryKeyBorderRadius != null
             ? theme.primaryKeyBorderRadius!
-            : widget.definition.effectiveRole == KeyRole.layer &&
+            : widget.binding.effectiveRole == KeyRole.layer &&
                   theme.layerKeyBorderRadius != null
             ? theme.layerKeyBorderRadius!
             : (_isActionKey && theme.actionKeyBorderRadius != null
@@ -677,17 +674,17 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   String? _resolveCornerHint(LayeredKeyboardScope scope) {
     if (!_showsHint(scope)) return null;
-    if (widget.definition.shiftedLabel != null) {
+    if (widget.binding.shiftedLabel != null) {
       if (_controller.isShifted && !_controller.isShiftAutomatic) {
-        return widget.definition.label;
+        return widget.binding.label;
       }
-      return widget.definition.hintLabel ?? widget.definition.shiftedLabel;
+      return widget.binding.hintLabel ?? widget.binding.shiftedLabel;
     }
-    if (widget.definition.hintLabel != null) {
-      return widget.definition.hintLabel;
+    if (widget.binding.hintLabel != null) {
+      return widget.binding.hintLabel;
     }
-    if (widget.definition.alternates.isNotEmpty) {
-      final first = widget.definition.alternates.first;
+    if (widget.binding.alternates.isNotEmpty) {
+      final first = widget.binding.alternates.first;
       // Without a label, a custom action only has its id, and a custom widget
       // is not text.
       if (first.label == null &&
@@ -715,7 +712,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The key's caption, or null.
   Widget? _buildCaption(LayeredKeyboardScope scope) {
-    final caption = widget.definition.caption;
+    final caption = widget.binding.caption;
     if (!scope.showKeyCaptions || caption == null || caption.isEmpty) {
       return null;
     }
@@ -737,7 +734,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   Widget _buildHint(LayeredKeyboardScope scope, double keyWidth) {
     final theme = _effectiveTheme;
     final scale = scope.scaleFactor;
-    final builder = _showsHint(scope) ? widget.definition.hintBuilder : null;
+    final builder = _showsHint(scope) ? widget.binding.hintBuilder : null;
     final hint = builder == null ? _resolveCornerHint(scope) : null;
     final color =
         _keyStyle?.hintTextStyle?.color ??
@@ -869,11 +866,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
             .copyWith(color: fgColor);
 
     final isSpaceKey =
-        widget.definition.action is SpaceAction ||
-        (widget.definition.action is HoldTapAction &&
-            (widget.definition.action as HoldTapAction).tap is SpaceAction);
+        widget.binding.action is SpaceAction ||
+        (widget.binding.action is HoldTapAction &&
+            (widget.binding.action as HoldTapAction).tap is SpaceAction);
 
-    final labelBuilder = widget.definition.labelBuilder;
+    final labelBuilder = widget.binding.labelBuilder;
     final Widget mainLabel;
     if (alternatePreview != null) {
       // The finger slid down to the default alternate: the key face shows what
@@ -884,8 +881,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         builder: labelBuilder,
         info: _labelInfo(fgColor, scope),
       );
-    } else if (widget.definition.action is ShiftAction &&
-        widget.definition.icon == null) {
+    } else if (widget.binding.action is ShiftAction &&
+        widget.binding.icon == null) {
       mainLabel = CustomPaint(
         size: Size.square(19.0 * scaleFactor),
         painter: _ShiftGlyphPainter(
@@ -930,7 +927,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
     final caption = _buildCaption(scope);
     final hasHint =
-        (_showsHint(scope) && widget.definition.hintBuilder != null) ||
+        (_showsHint(scope) && widget.binding.hintBuilder != null) ||
         (_resolveCornerHint(scope) ?? '').isNotEmpty;
     // A key that can slide always has the same tree, so the slide does not
     // rebuild its label from scratch.
@@ -991,8 +988,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     // the colors of the old one would look like a press of the new one.
     final isSameKey =
         _paintedKey == null ||
-        (_paintedKey == widget.definition && _paintedTheme == _effectiveTheme);
-    _paintedKey = widget.definition;
+        (_paintedKey == widget.binding && _paintedTheme == _effectiveTheme);
+    _paintedKey = widget.binding;
     _paintedTheme = _effectiveTheme;
     final containerDuration = isPressed || !isSameKey
         ? Duration.zero
@@ -1088,7 +1085,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   @override
   Widget build(BuildContext context) {
     final scope = _scope;
-    final hasAlternates = widget.definition.alternates.isNotEmpty;
+    final hasAlternates = widget.binding.alternates.isNotEmpty;
     final animationsDisabled = MediaQuery.disableAnimationsOf(context);
     final focusAnimationDuration = animationsDisabled
         ? Duration.zero
@@ -1099,17 +1096,17 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       builder: (context, _) {
         String semanticsLabel =
             scope.semanticLabelBuilder?.call(
-              widget.definition,
+              widget.binding,
               isShifted: _controller.isShifted,
               isCapsLocked: _controller.isCapsLockShown,
             ) ??
-            widget.definition.resolveSemanticLabel(
+            widget.binding.resolveSemanticLabel(
               isShifted: _controller.isShifted,
               isShiftAutomatic: _controller.isShiftAutomatic,
               isCapsLocked: _controller.isCapsLockShown,
             );
-        if (widget.definition.semanticLabel == null &&
-            widget.definition.action is EnterAction) {
+        if (widget.binding.semanticLabel == null &&
+            widget.binding.action is EnterAction) {
           final actionLabel = scope.textInputActionLabel;
           if (actionLabel != null && actionLabel.isNotEmpty) {
             semanticsLabel = actionLabel;
@@ -1131,9 +1128,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           onTap: _activateFromSemantics,
           onLongPress: hasAlternates
               ? _openAlternatesFromSemantics
-              : widget.definition.showLongPressSemantics ??
-                    widget.definition.action is CustomAction
-              ? () => _runtime.longPressBinding(widget.definition)
+              : widget.binding.showLongPressSemantics ??
+                    widget.binding.action is CustomAction
+              ? () => _runtime.longPressBinding(widget.binding)
               : null,
           child: Focus(
             canRequestFocus: scope.enableFocusNavigation,
@@ -1143,12 +1140,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               if (!mounted) return;
               setState(() => _isFocused = focused);
               if (focused) {
-                _runtime.focusedKey = widget.definition;
+                _runtime.focusedKey = widget.binding;
               } else {
                 // The release belongs to the key that was pressed, not to
                 // whatever the focus moves to.
                 _releaseFocusPressSafely();
-                if (identical(_controller.focusedKey, widget.definition)) {
+                if (identical(_controller.focusedKey, widget.binding)) {
                   _runtime.focusedKey = null;
                 }
               }
@@ -1169,7 +1166,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 _focusPressedKey = null;
                 _focusPressedController = null;
                 if (key != null && controller != null) {
-                  if (identical(key, widget.definition) &&
+                  if (identical(key, widget.binding) &&
                       !KeyboardRuntime.of(controller).isDeviceKey(key)) {
                     KeyboardRuntime.of(controller).tapBinding(key);
                   }
@@ -1183,7 +1180,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 final controller = _focusPressedController;
                 if (key != null &&
                     controller != null &&
-                    identical(key, widget.definition) &&
+                    identical(key, widget.binding) &&
                     !KeyboardRuntime.of(controller).isDeviceKey(key)) {
                   KeyboardRuntime.of(controller).repeatBinding(key);
                 }
@@ -1193,9 +1190,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               // A down without its up, such as another select key while one
               // is held: let the old press go first.
               _releaseFocusPressSafely();
-              _focusPressedKey = widget.definition;
+              _focusPressedKey = widget.binding;
               _focusPressedController = _controller;
-              _runtime.pressBinding(widget.definition);
+              _runtime.pressBinding(widget.binding);
               return KeyEventResult.handled;
             },
             child: AnimatedScale(
@@ -1207,7 +1204,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               child: KeyGestureHandler(
                 canSlideToAlternate: widget.showHint,
                 slotId: widget.geometry?.slotId,
-                definition: widget.definition,
+                binding: widget.binding,
                 controller: _controller,
                 theme: _baseTheme,
                 scaleFactor: _scaleFactor,
@@ -1239,7 +1236,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                       return Padding(
                         padding: keycapMargin,
                         child: KeyMotion(
-                          definition: widget.definition,
+                          binding: widget.binding,
                           isEnabled: isMoving,
                           isPressed: isPressed,
                           slide: slideProgress,

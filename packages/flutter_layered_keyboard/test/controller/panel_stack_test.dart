@@ -4,15 +4,15 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
-  KeyboardKeymap testKeymap() => KeyboardKeymap(
+  Keymap testKeymap() => Keymap(
     name: 'test',
     defaultLayerName: 'default',
     layers: [
       KeyboardLayer.rows('default', [
-        [KeyBinding.char('a')],
+        [KeyBinding.character('a')],
       ]),
       KeyboardLayer.rows('symbols', [
-        [KeyBinding.char('1')],
+        [KeyBinding.character('1')],
       ]),
     ],
   );

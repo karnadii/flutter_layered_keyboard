@@ -2,7 +2,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-KeyboardKeymap _keymap(String name, KeyboardLayout layout) => KeyboardKeymap(
+Keymap _keymap(String name, KeyboardLayout layout) => Keymap(
   name: name,
   defaultLayerName: 'default',
   layouts: [layout],
@@ -10,7 +10,7 @@ KeyboardKeymap _keymap(String name, KeyboardLayout layout) => KeyboardKeymap(
     KeyboardLayer(
       name: 'default',
       layoutId: layout.id,
-      bindings: {for (final id in layout.keyIds) id: KeyBinding.char(id)},
+      bindings: {for (final id in layout.keyIds) id: KeyBinding.character(id)},
     ),
   ],
 );
@@ -27,7 +27,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester,
-  KeyboardKeymap keymap, {
+  Keymap keymap, {
   KeyShapeHitPolicy policy = KeyShapeHitPolicy.nearest,
   double width = 400,
   double? height,
@@ -63,14 +63,13 @@ Future<_Harness> _pump(
 
 Rect _cell(WidgetTester tester, String label) => tester.getRect(
   find.byWidgetPredicate(
-    (widget) =>
-        widget is LayeredKeyboardKey && widget.definition.label == label,
+    (widget) => widget is LayeredKeyboardKey && widget.binding.label == label,
   ),
 );
 
 List<String> _labels(WidgetTester tester) => tester
     .widgetList<LayeredKeyboardKey>(find.byType(LayeredKeyboardKey))
-    .map((key) => key.definition.label!)
+    .map((key) => key.binding.label!)
     .toList();
 
 const _gamepad = KeyboardLayout(
@@ -178,8 +177,8 @@ void main() {
     final harness = await _pump(
       tester,
       _keymap('overlap', layout),
-      keyBuilder: (context, definition, child) => CustomPaint(
-        painter: _PaintRecorder(definition.label!, painted),
+      keyBuilder: (context, binding, child) => CustomPaint(
+        painter: _PaintRecorder(binding.label!, painted),
         child: child,
       ),
     );

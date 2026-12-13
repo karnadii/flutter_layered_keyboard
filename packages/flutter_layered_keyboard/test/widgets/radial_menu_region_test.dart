@@ -513,7 +513,7 @@ void main() {
           const RadialMenuSensor(),
           binding: const RadialMenuBinding(_items),
         ),
-        RadialMenuButtonStyle.key: KeyboardKeymap(
+        RadialMenuButtonStyle.key: Keymap(
           name: 'key',
           defaultLayerName: 'default',
           sensors: const {_pad: RadialMenuSensor()},
@@ -522,9 +522,9 @@ void main() {
               'default',
               [
                 [
-                  KeyBinding.char('x'),
+                  KeyBinding.character('x'),
                   const RowRegion(_pad),
-                  KeyBinding.char('y'),
+                  KeyBinding.character('y'),
                 ],
               ],
               sensorBindings: const {_pad: RadialMenuBinding(_items)},

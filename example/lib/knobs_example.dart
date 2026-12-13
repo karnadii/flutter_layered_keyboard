@@ -428,7 +428,7 @@ const _keys = {
   ),
 };
 
-final _keymap = KeyboardKeymap(
+final _keymap = Keymap(
   name: 'knob-and-slider',
   defaultLayerName: 'base',
   layouts: const [

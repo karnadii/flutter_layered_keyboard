@@ -51,7 +51,7 @@ class KeyGestureHandler extends StatefulWidget {
   /// Creates a [KeyGestureHandler].
   const KeyGestureHandler({
     super.key,
-    required this.definition,
+    required this.binding,
     required this.controller,
     required this.theme,
     required this.scaleFactor,
@@ -65,8 +65,8 @@ class KeyGestureHandler extends StatefulWidget {
     this.slotId,
   });
 
-  /// The key definition describing action, label, and alternates.
-  final KeyBinding definition;
+  /// The key binding describing action, label, and alternates.
+  final KeyBinding binding;
 
   /// The controller managing keyboard state.
   final LayeredKeyboardController controller;
@@ -135,8 +135,8 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
     super.didUpdateWidget(oldWidget);
     final session = _session;
     if (session == null) return;
-    if (!identical(oldWidget.definition, widget.definition)) {
-      session.updateDefinition(widget.definition);
+    if (!identical(oldWidget.binding, widget.binding)) {
+      session.updateDefinition(widget.binding);
     }
     if (!identical(oldWidget.controller, widget.controller)) {
       session.updateController(widget.controller);
@@ -171,7 +171,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       if (current.holdsMomentaryLayer && !current.isInvalidated) {
         _owner.addPointer(event.pointer, current);
       }
-      final action = widget.definition.action;
+      final action = widget.binding.action;
       final trackpad = _scope?.enableSpacebarTrackpad ?? true;
       if ((action is SpaceAction && trackpad) ||
           action is LayerMomentaryAction) {
@@ -189,7 +189,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
         : null;
     final session = KeyPressSession(
       pointer: event.pointer,
-      definition: widget.definition,
+      binding: widget.binding,
       controller: widget.controller,
       host: this,
       bounds: bounds,

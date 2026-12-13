@@ -23,7 +23,7 @@ import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_output.dart';
 import '../models/keyboard_sensor.dart';
@@ -50,7 +50,7 @@ class KeyboardRuntime {
     this._controller, {
     required KeyboardPanelController panels,
     required this._notify,
-    required KeyboardKeymap keymap,
+    required Keymap keymap,
     required DeviceOutput? deviceOutput,
     required KeyboardOutput? output,
     required this.minimumTapDuration,
@@ -270,7 +270,7 @@ class KeyboardRuntime {
   DateTime? _hostShiftPressTime;
   bool _isDeviceTapHeld = false;
 
-  KeyboardKeymap _keymap;
+  Keymap _keymap;
 
   String _baseLayerName;
   final Set<String> _toggledLayers = {};
@@ -337,7 +337,7 @@ class KeyboardRuntime {
 
   bool _returnToDefaultLayerOnSpace;
 
-  /// Whether Space returns to [KeyboardKeymap.defaultLayerName], as phone
+  /// Whether Space returns to [Keymap.defaultLayerName], as phone
   /// keyboards do after a symbol.
   bool get returnToDefaultLayerOnSpace => _returnToDefaultLayerOnSpace;
 
@@ -554,7 +554,7 @@ class KeyboardRuntime {
   /// 2. [toggledLayerNames], in the order the keymap declares them.
   /// 3. [stickyLayerName].
   /// 4. Held layers, the most recently pressed on top.
-  /// 5. Layers whose [KeyboardKeymap.conditionalLayers] rule is met.
+  /// 5. Layers whose [Keymap.conditionalLayers] rule is met.
   List<String> get activeLayerNames {
     final cached = _cachedActiveLayers;
     if (cached != null) return cached;
@@ -929,7 +929,7 @@ class KeyboardRuntime {
     if (_disposed) return;
     final event = LayeredKeyboardEvent(
       type: type,
-      key: key,
+      binding: key,
       layerName: layerName ?? currentLayerName,
       character: character,
       isShifted: isShifted ?? _isShifted,
@@ -1015,7 +1015,7 @@ class KeyboardRuntime {
     _notify();
   }
 
-  /// Returns to [KeyboardKeymap.defaultLayerName] with no layers on top.
+  /// Returns to [Keymap.defaultLayerName] with no layers on top.
   void resetLayers() {
     if (_baseLayerName == _keymap.defaultLayerName &&
         _toggledLayers.isEmpty &&
@@ -2200,10 +2200,7 @@ class KeyboardRuntime {
   }
 
   /// Validates that every binding's device actions have their device.
-  static void _validateDeviceActions(
-    KeyboardKeymap keymap,
-    DeviceOutput? output,
-  ) {
+  static void _validateDeviceActions(Keymap keymap, DeviceOutput? output) {
     void validate(KeyboardAction action) {
       switch (action) {
         case HoldTapAction(:final tap, :final hold):
@@ -2273,10 +2270,7 @@ class KeyboardRuntime {
   /// Bindings name devices like keys do, so one that moves a gamepad axis needs
   /// a gamepad with that axis, and one that scrolls needs a mouse with the
   /// wheel it turns.
-  static void _validateDeviceSensors(
-    KeyboardKeymap keymap,
-    DeviceOutput? output,
-  ) {
+  static void _validateDeviceSensors(Keymap keymap, DeviceOutput? output) {
     void requireDevice(bool hasDevice, String what, String device) {
       if (hasDevice) return;
       throw StateError(
@@ -2351,9 +2345,9 @@ class KeyboardRuntime {
 
   /// The layers being shown. Assigning another keymap resets layers, panels,
   /// Shift, modifiers and focus.
-  KeyboardKeymap get keymap => _keymap;
+  Keymap get keymap => _keymap;
 
-  set keymap(KeyboardKeymap value) {
+  set keymap(Keymap value) {
     value.validate();
     _validateDeviceActions(value, _deviceOutput);
     _validateDeviceSensors(value, _deviceOutput);
@@ -2395,7 +2389,7 @@ class KeyboardRuntime {
   /// layers below.
   ///
   /// A transparent key falls through to the same id lower in the stack: its
-  /// own [KeyBinding.id], or its slot id when it has none. A slot with no
+  /// own [KeyBinding.fallThroughId], or its slot id when it has none. A slot with no
   /// binding is left out, so it is empty space. What the sensors do is in
   /// [sensorBinding].
   KeyboardLayer get currentLayer {
@@ -2445,7 +2439,7 @@ class KeyboardRuntime {
   ) {
     // A key with an id is found by id, so layers may arrange their keys
     // differently.
-    var id = topBinding.id;
+    var id = topBinding.fallThroughId;
     for (var i = layers.length - 2; i >= 0; i--) {
       final lower = _keymap.layer(layers[i]);
       if (lower == null) continue;
@@ -2455,7 +2449,8 @@ class KeyboardRuntime {
       if (candidate == null) continue;
       if (candidate.action is TransparentAction) {
         // A lower layer may redirect this slot to another id.
-        if (id == null && candidate.id != null) id = candidate.id;
+        if (id == null && candidate.fallThroughId != null)
+          id = candidate.fallThroughId;
         continue;
       }
       return candidate;
@@ -2471,7 +2466,9 @@ class KeyboardRuntime {
     if (layout == null) return null;
     for (final slotId in layout.keyIds) {
       final key = layer.bindings[slotId];
-      if (key != null && key.id == id && key.action is! TransparentAction) {
+      if (key != null &&
+          key.fallThroughId == id &&
+          key.action is! TransparentAction) {
         return key;
       }
     }

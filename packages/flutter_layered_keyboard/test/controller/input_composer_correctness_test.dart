@@ -14,7 +14,7 @@ void main() {
     final key = KeyBinding(action: action, label: '');
     return LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: key,
+      binding: key,
       layerName: 'default',
       character: character,
       alternate: alternate,
@@ -51,7 +51,7 @@ void main() {
       keyboard.panels.open('search');
       KeyboardRuntime.of(keyboard).redirectPanelText('search', target);
 
-      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('r'));
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.character('r'));
       expect(search.text, 'r');
       expect(field.text, isEmpty);
 
@@ -61,7 +61,7 @@ void main() {
 
       // Giving the keys back types into the field again.
       KeyboardRuntime.of(keyboard).redirectPanelText('search', null);
-      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('x'));
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.character('x'));
       expect(field.text, 'x');
       expect(search.text, 'r');
     });
@@ -141,7 +141,7 @@ void main() {
       addTearDown(keyboard.dispose);
       expect(focus.hasFocus, isFalse);
 
-      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('r'));
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.character('r'));
       await tester.pump();
 
       expect(focus.hasFocus, isTrue);
@@ -339,7 +339,7 @@ void main() {
 
     LayeredKeyboardEvent repeatSpace() => const LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyRepeat,
-      key: KeyBinding(action: KeyboardAction.space()),
+      binding: KeyBinding(action: KeyboardAction.space()),
       layerName: 'default',
     );
 

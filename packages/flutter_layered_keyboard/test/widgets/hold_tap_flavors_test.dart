@@ -9,7 +9,7 @@ const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 const _b = KeyBinding(action: KeyboardAction.character('b'), label: 'b');
 const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 
-KeyboardKeymap _twoLayers(KeyBinding dual) => KeyboardKeymap(
+Keymap _twoLayers(KeyBinding dual) => Keymap(
   name: 'flavor',
   defaultLayerName: 'first',
   layers: [
@@ -27,7 +27,7 @@ List<LayeredKeyboardEvent> _taps(KeyboardHarness harness, KeyBinding key) =>
         .where(
           (event) =>
               event.type == LayeredKeyboardEventType.keyTap &&
-              identical(event.key, key),
+              identical(event.binding, key),
         )
         .toList();
 
@@ -104,7 +104,7 @@ void main() {
       );
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'idle',
           defaultLayerName: 'default',
           layers: [
@@ -160,7 +160,7 @@ void main() {
 
     LayeredKeyboardController controller() {
       final c = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'oneshot',
           defaultLayerName: 'default',
           layers: [
@@ -186,7 +186,8 @@ void main() {
       KeyboardRuntime.of(c).tapBinding(_a);
       final aTap = events.lastWhere(
         (e) =>
-            e.type == LayeredKeyboardEventType.keyTap && identical(e.key, _a),
+            e.type == LayeredKeyboardEventType.keyTap &&
+            identical(e.binding, _a),
       );
       expect(aTap.modifiers, contains(ModifierType.ctrl));
       expect(c.oneShotModifiers, isEmpty, reason: 'spent on the content key');
@@ -228,7 +229,7 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'oneshot-held',
           defaultLayerName: 'default',
           layers: [
@@ -286,7 +287,7 @@ void main() {
       TextEditingValue.empty,
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: binding,
+        binding: binding,
         layerName: 'default',
       ),
     );

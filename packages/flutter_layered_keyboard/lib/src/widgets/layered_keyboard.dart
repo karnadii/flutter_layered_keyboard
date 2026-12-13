@@ -18,7 +18,7 @@ import '../input/text_target.dart';
 import '../gestures/region_press_owner.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_strings.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_panel.dart';
@@ -230,7 +230,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   bool _previousIsCapsLocked = false;
   bool _previousShouldDim = false;
   String? _previousTopPanelId;
-  KeyboardKeymap? _previousKeymap;
+  Keymap? _previousKeymap;
   KeyboardTheme? _cachedScaledTheme;
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
@@ -1178,7 +1178,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
               : null,
           bodyUnits: bodyUnits,
         );
-        final definitions = layer.bindings;
+        final bindings = layer.bindings;
         final split = _geometryCache.resolveSplit(layout, metrics);
         final bool canScroll =
             split.scrolling.size.height > split.scrollingViewportHeight;
@@ -1224,7 +1224,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 regionGeometry: split.scrolling.regions,
                 strips: split.scrolling.strips,
                 stripControllerFor: _stripController,
-                definitions: definitions,
+                bindings: bindings,
                 showKeyHints: layer.showKeyHints,
                 keyBuilder: widget.keyBuilder,
                 hitPolicy: widget.behavior.shapeHitPolicy,
@@ -1249,7 +1249,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   regionGeometry: split.pinned.regions,
                   strips: split.pinned.strips,
                   stripControllerFor: _stripController,
-                  definitions: definitions,
+                  bindings: bindings,
                   showKeyHints: layer.showKeyHints,
                   keyBuilder: widget.keyBuilder,
                   hitPolicy: widget.behavior.shapeHitPolicy,

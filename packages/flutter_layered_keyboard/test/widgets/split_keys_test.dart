@@ -14,7 +14,7 @@ class _Harness {
 
 Future<_Harness> _pump(
   WidgetTester tester,
-  KeyboardKeymap keymap, {
+  Keymap keymap, {
   double width = 300,
 }) async {
   final controller = LayeredKeyboardController(keymap: keymap);
@@ -43,7 +43,7 @@ Future<_Harness> _pump(
   return _Harness(controller, events);
 }
 
-KeyboardKeymap _keymap(List<List<RowItem>> rows) => KeyboardKeymap(
+Keymap _keymap(List<List<RowItem>> rows) => Keymap(
   name: 'test',
   defaultLayerName: 'default',
   layers: [KeyboardLayer.rows('default', rows)],
@@ -51,8 +51,7 @@ KeyboardKeymap _keymap(List<List<RowItem>> rows) => KeyboardKeymap(
 
 Rect _cell(WidgetTester tester, String label) => tester.getRect(
   find.byWidgetPredicate(
-    (widget) =>
-        widget is LayeredKeyboardKey && widget.definition.label == label,
+    (widget) => widget is LayeredKeyboardKey && widget.binding.label == label,
   ),
 );
 
@@ -62,7 +61,10 @@ void main() {
       tester,
       _keymap([
         [
-          RowSplit.vertical([KeyBinding.char('a'), KeyBinding.char('b')]),
+          RowSplit.vertical([
+            KeyBinding.character('a'),
+            KeyBinding.character('b'),
+          ]),
         ],
       ]),
     );
@@ -87,7 +89,10 @@ void main() {
       tester,
       _keymap([
         [
-          RowSplit.horizontal([KeyBinding.char('a'), KeyBinding.char('b')]),
+          RowSplit.horizontal([
+            KeyBinding.character('a'),
+            KeyBinding.character('b'),
+          ]),
         ],
       ]),
     );
@@ -110,13 +115,16 @@ void main() {
   ) async {
     final harness = await _pump(
       tester,
-      KeyboardKeymap(
+      Keymap(
         name: 'test',
         defaultLayerName: 'base',
         layers: [
           KeyboardLayer.rows('base', [
             [
-              RowSplit.vertical([KeyBinding.char('a'), KeyBinding.char('b')]),
+              RowSplit.vertical([
+                KeyBinding.character('a'),
+                KeyBinding.character('b'),
+              ]),
             ],
           ]),
           KeyboardLayer.rows('top', [
@@ -151,9 +159,12 @@ void main() {
       tester,
       _keymap([
         [
-          KeyBinding.char('a'),
-          RowSplit.vertical([KeyBinding.char('b'), KeyBinding.char('c')]),
-          KeyBinding.char('d'),
+          KeyBinding.character('a'),
+          RowSplit.vertical([
+            KeyBinding.character('b'),
+            KeyBinding.character('c'),
+          ]),
+          KeyBinding.character('d'),
         ],
       ]),
     );
@@ -161,7 +172,7 @@ void main() {
     expect(
       tester
           .widgetList<LayeredKeyboardKey>(find.byType(LayeredKeyboardKey))
-          .map((key) => key.definition.label),
+          .map((key) => key.binding.label),
       ['a', 'b', 'c', 'd'],
     );
   });

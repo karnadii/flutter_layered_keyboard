@@ -34,7 +34,7 @@ void main() {
   ) async {
     final harness = await pumpKeymap(
       tester,
-      KeyboardKeymap(
+      Keymap(
         name: 'two-layers',
         defaultLayerName: 'one',
         layers: [
@@ -73,8 +73,8 @@ void main() {
   testWidgets('a rebuilt but equivalent keymap keeps the held press', (
     tester,
   ) async {
-    KeyboardKeymap build(String label) => keymapOf([
-      [KeyBinding.char('a', label: label)],
+    Keymap build(String label) => keymapOf([
+      [KeyBinding.character('a', label: label)],
     ]);
     final harness = await pumpKeymap(tester, build('before'));
 
@@ -114,7 +114,7 @@ void main() {
     Future<double> hintHeight(double textScale) async {
       await pumpRows(tester, [
         [
-          KeyBinding.char('a', alternates: [KeyAlternate.char('@')]),
+          KeyBinding.character('a', alternates: [KeyAlternate.character('@')]),
         ],
       ], textScale: textScale);
       return tester.getSize(find.text('@')).height;

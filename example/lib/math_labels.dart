@@ -50,7 +50,7 @@ const _displayStyle = {
 /// [keymap] with typeset template keys.
 ///
 /// Call it once: a keymap compares label builders by identity.
-KeyboardKeymap withMathLabels(KeyboardKeymap keymap) => KeyboardKeymap(
+Keymap withMathLabels(Keymap keymap) => Keymap(
   name: keymap.name,
   defaultLayerName: keymap.defaultLayerName,
   sensors: keymap.sensors,

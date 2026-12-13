@@ -88,7 +88,7 @@ void main() {
 
   Finder spacebar() => find.byWidgetPredicate(
     (widget) =>
-        widget is LayeredKeyboardKey && widget.definition.action is SpaceAction,
+        widget is LayeredKeyboardKey && widget.binding.action is SpaceAction,
   );
 
   /// Turns the picker list until [text] is built and visible.

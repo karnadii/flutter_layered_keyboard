@@ -59,7 +59,7 @@ Widget inputApp({
 Finder get keyboard => find.byType(LayeredKeyboard);
 
 Finder keyWhere(bool Function(KeyBinding key) test) => find.byWidgetPredicate(
-  (widget) => widget is LayeredKeyboardKey && test(widget.definition),
+  (widget) => widget is LayeredKeyboardKey && test(widget.binding),
 );
 
 Finder charKey(String value) => keyWhere(
@@ -82,5 +82,5 @@ Future<void> press(WidgetTester tester, Finder key) async {
   await tester.pumpAndSettle();
 }
 
-KeyboardKeymap shownKeymap(WidgetTester tester) =>
+Keymap shownKeymap(WidgetTester tester) =>
     tester.widget<LayeredKeyboard>(keyboard).controller.keymap;

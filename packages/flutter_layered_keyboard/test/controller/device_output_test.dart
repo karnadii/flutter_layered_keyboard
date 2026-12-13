@@ -22,7 +22,7 @@ void main() {
     hasTouchpad: touchpad,
   );
 
-  KeyboardKeymap keymapOf(KeyBinding binding) => KeyboardKeymap(
+  Keymap keymapOf(KeyBinding binding) => Keymap(
     name: 'test',
     defaultLayerName: 'default',
     layers: [
@@ -782,7 +782,7 @@ void main() {
     });
 
     test('a sensor action with an invalid device key fails', () {
-      KeyboardKeymap wheelKeymap(KeyboardAction increase) => KeyboardKeymap(
+      Keymap wheelKeymap(KeyboardAction increase) => Keymap(
         name: 'test',
         defaultLayerName: 'default',
         layouts: const [

@@ -558,7 +558,7 @@ const _fastRepeat = KeyboardRepeatConfig(
   minInterval: Duration(milliseconds: 50),
 );
 
-KeyboardKeymap _layerKeymap(SensorBinding base, SensorBinding overlay) =>
+Keymap _layerKeymap(SensorBinding base, SensorBinding overlay) =>
     layeredSensorKeymap(
       _layout,
       const {_pad: JoystickSensor()},

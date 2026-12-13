@@ -21,7 +21,7 @@ class KeyboardHarness {
 }
 
 /// A single-layer keymap holding [rows].
-KeyboardKeymap keymapOf(List<List<KeyBinding>> rows) => KeyboardKeymap(
+Keymap keymapOf(List<List<KeyBinding>> rows) => Keymap(
   name: 'test',
   defaultLayerName: 'default',
   layers: [KeyboardLayer.rows('default', rows)],
@@ -45,7 +45,7 @@ Future<KeyboardHarness> pumpRows(
 /// Pumps a keyboard showing [keymap].
 Future<KeyboardHarness> pumpKeymap(
   WidgetTester tester,
-  KeyboardKeymap keymap, {
+  Keymap keymap, {
   double textScale = 1,
   double width = 400,
   KeyboardTheme? theme,

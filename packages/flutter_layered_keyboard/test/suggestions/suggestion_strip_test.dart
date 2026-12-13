@@ -200,7 +200,7 @@ void main() {
 
         final events = <LayeredKeyboardEvent>[];
         controller.addKeyEventListener(events.add);
-        KeyboardRuntime.of(controller).tapBinding(KeyBinding.char('b'));
+        KeyboardRuntime.of(controller).tapBinding(KeyBinding.character('b'));
         await tester.pumpAndSettle();
         expect(events, hasLength(1));
 

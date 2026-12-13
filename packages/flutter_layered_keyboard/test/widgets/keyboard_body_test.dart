@@ -8,16 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 const _a = KeyBinding(
   action: KeyboardAction.character('a'),
   label: 'a',
-  id: 'dup',
+  fallThroughId: 'dup',
 );
 const _b = KeyBinding(
   action: KeyboardAction.character('b'),
   label: 'b',
-  id: 'dup',
+  fallThroughId: 'dup',
 );
 const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 
-KeyboardKeymap _customKeymap() => KeyboardKeymap(
+Keymap _customKeymap() => Keymap(
   name: 'custom',
   defaultLayerName: 'default',
   layers: [
@@ -46,7 +46,7 @@ LayoutMetrics _metrics({
 
 Future<LayeredKeyboardController> _pumpKeyboard(
   WidgetTester tester,
-  KeyboardKeymap keymap, {
+  Keymap keymap, {
   double width = 400,
   double? height,
   double? bodyUnits,
@@ -95,7 +95,7 @@ void _expectRenderedMatchesResolver(
     final element = elements[index++];
     final key = element.widget as LayeredKeyboardKey;
     expect(
-      key.definition,
+      key.binding,
       same(layer.bindings[id]),
       reason: 'the widget of $id shows its binding',
     );
@@ -190,9 +190,9 @@ void main() {
 
   group('a layout taller than bodyUnits', () {
     KeyboardLayer layer(String name, int rows) => KeyboardLayer.rows(name, [
-      for (var row = 0; row < rows; row++) [KeyBinding.char('$row')],
+      for (var row = 0; row < rows; row++) [KeyBinding.character('$row')],
     ]);
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'rows',
       defaultLayerName: 'short',
       layers: [layer('short', 2), layer('tall', 4)],

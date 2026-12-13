@@ -25,9 +25,9 @@ void main() {
     });
   });
 
-  group('KeyboardKeymap', () {
+  group('Keymap', () {
     test('default layer is returned', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'test',
         defaultLayerName: 'base',
         layers: [
@@ -45,7 +45,7 @@ void main() {
     });
 
     test('layerFor falls back to default', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'test',
         defaultLayerName: 'base',
         layers: [KeyboardLayer.rows('base', [])],
@@ -182,7 +182,7 @@ void main() {
 
       expect(captured, isNotNull);
       expect(captured!.type, LayeredKeyboardEventType.keyTap);
-      expect(captured!.key, key);
+      expect(captured!.binding, key);
       expect(captured!.character, 'x');
       expect(captured!.layerName, 'default');
 
@@ -279,7 +279,7 @@ void main() {
     test('inserts character at end when no cursor position', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+        binding: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
         character: 'a',
       );
@@ -289,7 +289,7 @@ void main() {
     test('inserts character at cursor position', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
+        binding: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -302,7 +302,7 @@ void main() {
     test('backspace at end removes last character', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
+        binding: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
       expect(
@@ -314,7 +314,7 @@ void main() {
     test('backspace at cursor position removes character before cursor', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
+        binding: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
       expect(
@@ -326,7 +326,7 @@ void main() {
     test('backspace at position 0 does nothing', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
+        binding: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
       expect(
@@ -338,7 +338,7 @@ void main() {
     test('inserts newline at cursor position', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.enter(), label: '↵'),
+        binding: KeyBinding(action: KeyboardAction.enter(), label: '↵'),
         layerName: 'default',
       );
       expect(
@@ -350,7 +350,7 @@ void main() {
     test('inserts space at cursor position', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.space(), label: ''),
+        binding: KeyBinding(action: KeyboardAction.space(), label: ''),
         layerName: 'default',
       );
       expect(
@@ -362,7 +362,7 @@ void main() {
     test('navigation keys do not modify text', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
+        binding: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
       expect(handler.applyEvent('hello', event).text, 'hello');
@@ -371,12 +371,12 @@ void main() {
     test('keyDown and keyUp events are ignored', () {
       const keyDownEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyDown,
-        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+        binding: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
       );
       const keyUpEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyUp,
-        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+        binding: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
       );
       expect(handler.applyEvent('hello', keyDownEvent).text, 'hello');
@@ -386,7 +386,7 @@ void main() {
     test('DeleteWordAction respects punctuation boundaries', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.deleteWord()),
+        binding: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -407,7 +407,7 @@ void main() {
     test('DeleteWordAction removes preceding word', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.deleteWord()),
+        binding: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -419,7 +419,7 @@ void main() {
     test('double-tap space inserts period', () async {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.space()),
+        binding: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
       final handler = InputComposer(enableDoubleSpacePeriod: true);
@@ -436,7 +436,7 @@ void main() {
     test('double-tap space respects the 300 ms window', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.space()),
+        binding: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
       var now = DateTime(2024, 1, 1, 12);
@@ -464,7 +464,7 @@ void main() {
     test('applyEventToValue inserts character and advances cursor', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
+        binding: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -484,7 +484,7 @@ void main() {
       final handler = InputComposer();
       final event = const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
+        binding: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
       final value = handler.applyToValue(
@@ -508,7 +508,7 @@ void main() {
 
       final event = const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
+        binding: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
       composer.applyEventToTarget(target, event);
@@ -574,14 +574,14 @@ void main() {
       const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: key,
+        binding: key,
         layerName: 'default',
         character: 'a',
         isShifted: false,
         isCapsLocked: true,
       );
       expect(event.type, LayeredKeyboardEventType.keyTap);
-      expect(event.key, key);
+      expect(event.binding, key);
       expect(event.layerName, 'default');
       expect(event.character, 'a');
       expect(event.isShifted, isFalse);
@@ -597,7 +597,7 @@ void main() {
       );
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: key,
+        binding: key,
         layerName: 'default',
         character: 'ü',
         alternate: alternate,
@@ -839,7 +839,7 @@ void main() {
     test('double-space at start of text inserts normal spaces', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.space()),
+        binding: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
       final handler = InputComposer(enableDoubleSpacePeriod: true);
@@ -860,7 +860,7 @@ void main() {
     test('delete-word removes trailing space before word', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.deleteWord()),
+        binding: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -877,7 +877,7 @@ void main() {
     test('delete-word at start of text returns empty', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.deleteWord()),
+        binding: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -889,7 +889,7 @@ void main() {
     test('select-all sets selection range', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.selectAll()),
+        binding: KeyBinding(action: KeyboardAction.selectAll()),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -908,7 +908,7 @@ void main() {
     test('macro action inserts full string', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.macro('hello'), label: 'hi'),
+        binding: KeyBinding(action: KeyboardAction.macro('hello'), label: 'hi'),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -920,7 +920,7 @@ void main() {
     test('tab with spaces inserts correct number', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.tab(), label: '⇥'),
+        binding: KeyBinding(action: KeyboardAction.tab(), label: '⇥'),
         layerName: 'default',
       );
       final handler = InputComposer(useSpacesForTab: true, tabSize: 2);
@@ -932,7 +932,7 @@ void main() {
     test('character replaces selection', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
+        binding: KeyBinding(action: KeyboardAction.character('x'), label: 'x'),
         layerName: 'default',
         character: 'x',
       );
@@ -949,7 +949,7 @@ void main() {
     test('backspace deletes selection', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
+        binding: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -965,7 +965,7 @@ void main() {
     test('arrow left moves cursor within selection to start', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
+        binding: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -981,7 +981,7 @@ void main() {
     test('arrow right moves cursor to end of selection', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.arrowRight(), label: '→'),
+        binding: KeyBinding(action: KeyboardAction.arrowRight(), label: '→'),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -997,7 +997,7 @@ void main() {
     test('keyRepeat inserts characters like keyTap', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyRepeat,
-        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+        binding: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
         character: 'a',
       );
@@ -1009,12 +1009,12 @@ void main() {
     test('keyRepeat space does not trigger double-tap-to-period', () {
       const tapEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.space(), label: ''),
+        binding: KeyBinding(action: KeyboardAction.space(), label: ''),
         layerName: 'default',
       );
       const repeatEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyRepeat,
-        key: KeyBinding(action: KeyboardAction.space(), label: ''),
+        binding: KeyBinding(action: KeyboardAction.space(), label: ''),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -1035,7 +1035,7 @@ void main() {
     test('keyDown and keyUp are still ignored', () {
       const keyDownEvent = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyDown,
-        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+        binding: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
       );
       final handler = InputComposer();
@@ -1084,7 +1084,7 @@ void main() {
 
       final repeatEvent = events.last;
       expect(repeatEvent.type, LayeredKeyboardEventType.keyRepeat);
-      expect(repeatEvent.key.action, isA<BackspaceAction>());
+      expect(repeatEvent.binding.action, isA<BackspaceAction>());
 
       controller.dispose();
     });

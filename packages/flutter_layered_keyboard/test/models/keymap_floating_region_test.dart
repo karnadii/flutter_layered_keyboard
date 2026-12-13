@@ -8,7 +8,7 @@ const _bound = {'stick': DirectionBinding.arrows()};
 FloatingRegion _between(List<String> keys) =>
     FloatingRegion('stick', between: [for (final key in keys) key]);
 
-List<String> _slots(KeyboardKeymap keymap, String layoutId) => [
+List<String> _slots(Keymap keymap, String layoutId) => [
   for (final id in keymap.layout(layoutId)!.floatingRegions.single.between) id,
 ];
 
@@ -20,7 +20,7 @@ const _tree = KeyboardLayout(
   ]),
 );
 
-final _treeKeymap = KeyboardKeymap(
+final _treeKeymap = Keymap(
   name: 'tree',
   defaultLayerName: 'base',
   layouts: const [_tree],
@@ -29,16 +29,19 @@ final _treeKeymap = KeyboardKeymap(
       KeyboardLayer(
         name: name,
         layoutId: name == 'base' ? 'tree' : null,
-        bindings: {'left': KeyBinding.char('a'), 'right': KeyBinding.char('b')},
+        bindings: {
+          'left': KeyBinding.character('a'),
+          'right': KeyBinding.character('b'),
+        },
       ),
     KeyboardLayer.rows('other', [
-      [KeyBinding.char('x'), KeyBinding.char('y')],
+      [KeyBinding.character('x'), KeyBinding.character('y')],
     ]),
   ],
 );
 
 void main() {
-  group('KeyboardKeymap.withFloatingRegion', () {
+  group('Keymap.withFloatingRegion', () {
     test('finds keys of a built-in keymap by what they type', () {
       final keymap = UsEnKeymap.standard.withFloatingRegion(
         _between(['j', 'k', 'n', 'm']),
@@ -133,9 +136,12 @@ void main() {
       'letters',
       [
         [
-          KeyBinding.char('a'),
-          const KeyBinding(id: 'space', action: KeyboardAction.space()),
-          KeyBinding.char('b'),
+          KeyBinding.character('a'),
+          const KeyBinding(
+            fallThroughId: 'space',
+            action: KeyboardAction.space(),
+          ),
+          KeyBinding.character('b'),
         ],
       ],
       floatingRegions: [

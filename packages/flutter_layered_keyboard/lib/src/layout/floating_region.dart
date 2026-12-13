@@ -24,7 +24,7 @@ import '../models/keyboard_action.dart';
 /// );
 /// ```
 ///
-/// Like a region slot, it shows the sensor that `KeyboardKeymap.sensors` names
+/// Like a region slot, it shows the sensor that `Keymap.sensors` names
 /// [id]. The keys are cut either way, so without a sensor there is a hole.
 @immutable
 class FloatingRegion {
@@ -41,7 +41,7 @@ class FloatingRegion {
   /// single key has it in its middle.
   ///
   /// The ids are slot ids of the layout. `KeyboardLayer.rows` and
-  /// `KeyboardKeymap.withFloatingRegion` know the keys too, so there a
+  /// `Keymap.withFloatingRegion` know the keys too, so there a
   /// [String] can also be a key's own id or the character it types, such as
   /// `'g'`. The first match in that order counts.
   ///
@@ -79,7 +79,7 @@ FloatingRegion bindFloatingRegion(
   String slotOf(String name) {
     if (bindings.containsKey(name)) return name;
     for (final MapEntry(key: slot, value: key) in bindings.entries) {
-      if (key.id == name) return slot;
+      if (key.fallThroughId == name) return slot;
     }
     for (final MapEntry(key: slot, value: key) in bindings.entries) {
       if (key.action case CharacterAction(:final value) when value == name) {

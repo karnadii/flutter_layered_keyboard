@@ -736,7 +736,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 ///     child: Row(
 ///       children: [
 ///         Expanded(
-///           child: LayeredKeyboardKey(definition: KeyBinding.char('x')),
+///           child: LayeredKeyboardKey(binding: KeyBinding.character('x')),
 ///         ),
 ///       ],
 ///     ),

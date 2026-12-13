@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_language.dart';
 import '../models/keyboard_panel.dart';
 import '../models/layered_keyboard_event.dart';
@@ -20,7 +20,7 @@ typedef LayeredKeyboardInputBuilder =
 
 /// Chooses the keymap for a field with [configuration].
 typedef LayeredKeyboardKeymapResolver =
-    KeyboardKeymap Function(TextInputConfiguration configuration);
+    Keymap Function(TextInputConfiguration configuration);
 
 /// Sees each key event of `LayeredKeyboardInput` before it types.
 ///

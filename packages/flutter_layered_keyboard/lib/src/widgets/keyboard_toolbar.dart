@@ -6,7 +6,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'keyboard_bar.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -29,10 +29,10 @@ class KeyboardToolbarTab {
   /// A tab that switches to another [keymap].
   ///
   /// Pressing the selected tab returns to the keymap's default layer. Pass
-  /// `KeyboardKeymap.bodyUnits` to `KeyboardSizing.bodyUnits` if your keymaps
+  /// `Keymap.bodyUnits` to `KeyboardSizing.bodyUnits` if your keymaps
   /// differ in height and the keyboard should keep one.
   const KeyboardToolbarTab.keymap(
-    KeyboardKeymap this.keymap, {
+    Keymap this.keymap, {
     this.label,
     this.icon,
     this.semanticLabel,
@@ -43,7 +43,7 @@ class KeyboardToolbarTab {
   final String? layerName;
 
   /// The keymap this tab switches to, or `null` for a layer tab.
-  final KeyboardKeymap? keymap;
+  final Keymap? keymap;
 
   /// Text shown when [icon] is `null`.
   final String? label;

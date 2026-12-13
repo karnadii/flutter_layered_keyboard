@@ -49,7 +49,7 @@ void main() {
       LayeredKeyboardHost(
         controller: controller,
         theme: KeyboardThemes.materialLight,
-        child: const LayeredKeyboardKey(definition: key),
+        child: const LayeredKeyboardKey(binding: key),
       ),
       const KeyboardToolbar(),
       SuggestionStrip(suggestions: const [Suggestion('a')], onSelected: (_) {}),
@@ -74,7 +74,7 @@ void main() {
     composer.handle(
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+        binding: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
         character: 'a',
       ),
@@ -180,14 +180,14 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    controller.tapBinding(KeyBinding.char('a'));
+    controller.tapBinding(KeyBinding.character('a'));
     expect(seen, ['key:keyTap', 'activation:keyTap']);
 
     seen.clear();
     expect(
       LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyDown,
-        key: KeyBinding.char('a'),
+        binding: KeyBinding.character('a'),
         layerName: 'default',
       ).isActivation,
       isFalse,
@@ -195,7 +195,7 @@ void main() {
     expect(
       LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyRepeat,
-        key: KeyBinding.char('a'),
+        binding: KeyBinding.character('a'),
         layerName: 'default',
       ).isActivation,
       isTrue,
@@ -204,11 +204,11 @@ void main() {
     void listener(LayeredKeyboardEvent event) =>
         seen.add('extra:${event.type.name}');
     controller.addActivationListener(listener);
-    controller.tapBinding(KeyBinding.char('b'));
+    controller.tapBinding(KeyBinding.character('b'));
     expect(seen, ['key:keyTap', 'activation:keyTap', 'extra:keyTap']);
     controller.removeActivationListener(listener);
     seen.clear();
-    controller.tapBinding(KeyBinding.char('c'));
+    controller.tapBinding(KeyBinding.character('c'));
     expect(seen, ['key:keyTap', 'activation:keyTap']);
   });
 
@@ -227,11 +227,11 @@ void main() {
       capitalization: TextCapitalization.sentences,
     );
     expect(attachment.composer, isA<InputComposer>());
-    keyboard.tapBinding(KeyBinding.char('a'));
+    keyboard.tapBinding(KeyBinding.character('a'));
     expect(field.text, 'A');
 
     attachment.detach();
-    keyboard.tapBinding(KeyBinding.char('b'));
+    keyboard.tapBinding(KeyBinding.character('b'));
     expect(field.text, 'A');
 
     // Attaching again detaches the previous target.
@@ -239,7 +239,7 @@ void main() {
     addTearDown(otherTarget.dispose);
     keyboard.attachTarget(otherTarget);
     keyboard.attachTarget(target);
-    keyboard.tapBinding(KeyBinding.char('c'));
+    keyboard.tapBinding(KeyBinding.character('c'));
     expect(field.text, 'Ac');
     expect(other.text, isEmpty);
   });
@@ -272,10 +272,10 @@ void main() {
     const key = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
-      id: 'space',
+      fallThroughId: 'space',
       style: style,
     );
-    expect(key.id, 'space');
+    expect(key.fallThroughId, 'space');
     expect(key.style, style);
     expect(
       style.copyWith(color: const Color(0xFF333333)).color,
@@ -300,7 +300,7 @@ void main() {
           .layer('default')!
           .bindings
           .values
-          .any((binding) => binding.id == 'emoji'),
+          .any((binding) => binding.fallThroughId == 'emoji'),
       isFalse,
     );
   });

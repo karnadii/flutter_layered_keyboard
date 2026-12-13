@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import '../widgets/keyboard_harness.dart';
 
 void main() {
-  KeyBinding keyOf(KeyboardKeymap keymap, String label) => keymap
+  KeyBinding keyOf(Keymap keymap, String label) => keymap
       .layer('default')!
       .bindings
       .values

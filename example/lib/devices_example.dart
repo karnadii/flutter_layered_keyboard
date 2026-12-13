@@ -68,7 +68,7 @@ class _DevicesExampleState extends State<DevicesExample> {
   static KeyBinding _dpad(DPadDirection direction, String label) =>
       KeyBinding(action: KeyboardAction.gamepadDPad(direction), label: label);
 
-  static KeyboardKeymap _buildKeymap() {
+  static Keymap _buildKeymap() {
     final rows = <List<KeyBinding>>[
       [
         _key(PhysicalKeyboardKey.keyW, 'W'),
@@ -119,7 +119,7 @@ class _DevicesExampleState extends State<DevicesExample> {
         ),
       ],
     ];
-    return KeyboardKeymap(
+    return Keymap(
       name: 'devices',
       defaultLayerName: 'default',
       layers: [KeyboardLayer.rows('default', rows)],

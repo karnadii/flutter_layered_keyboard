@@ -5,10 +5,10 @@ import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 bool _isCharacterTap(LayeredKeyboardEvent event) =>
     event.type == LayeredKeyboardEventType.keyTap &&
-    event.key.action is CharacterAction;
+    event.binding.action is CharacterAction;
 
 void main() {
-  final keymap = KeyboardKeymap(
+  final keymap = Keymap(
     name: 'test',
     layers: [KeyboardLayer.rows('default', [])],
     defaultLayerName: 'default',
@@ -212,7 +212,7 @@ void main() {
   });
 
   group('tapKey notification gating', () {
-    final twoLayerKeymap = KeyboardKeymap(
+    final twoLayerKeymap = Keymap(
       name: 'test',
       layers: [
         KeyboardLayer.rows('default', []),
@@ -371,7 +371,7 @@ void main() {
   });
 
   group('unknown momentary layers', () {
-    final twoLayerKeymap = KeyboardKeymap(
+    final twoLayerKeymap = Keymap(
       name: 'test',
       layers: [
         KeyboardLayer.rows('default', []),
@@ -450,7 +450,7 @@ void main() {
         onKeyEvent: (event) {
           events.add(event);
           if (event.type == LayeredKeyboardEventType.keyTap &&
-              event.key.action is CharacterAction) {
+              event.binding.action is CharacterAction) {
             KeyboardRuntime.of(controller).tapBinding(shiftKey);
           }
         },
@@ -486,7 +486,7 @@ void main() {
           keymap: keymap,
           onKeyEvent: (event) {
             if (event.type == LayeredKeyboardEventType.keyTap &&
-                event.key.action is CharacterAction) {
+                event.binding.action is CharacterAction) {
               KeyboardRuntime.of(controller).tapBinding(ctrlKey);
             }
           },
@@ -653,7 +653,7 @@ void main() {
 
     test('caps lock, shift tap and keymap change clear the sticky marker', () {
       final events = <LayeredKeyboardEvent>[];
-      final replacementKeymap = KeyboardKeymap(
+      final replacementKeymap = Keymap(
         name: 'replacement',
         layers: [KeyboardLayer.rows('default', [])],
         defaultLayerName: 'default',

@@ -107,14 +107,14 @@ final class RowSplit implements RowItem {
 /// A region in the place of a key, [flex] units wide.
 ///
 /// It looks as large as a key of that width: its face has the same gap around
-/// it and the same corners. It shows the sensor that `KeyboardKeymap.sensors`
+/// it and the same corners. It shows the sensor that `Keymap.sensors`
 /// names [id].
 ///
 /// ```dart
 /// KeyboardLayer.rows(
 ///   'letters',
 ///   [
-///     [KeyBinding.char('g'), const RowRegion('stick'), KeyBinding.char('h')],
+///     [KeyBinding.character('g'), const RowRegion('stick'), KeyBinding.character('h')],
 ///   ],
 ///   sensorBindings: const {'stick': DirectionBinding.arrows()},
 /// );
@@ -176,7 +176,7 @@ final class RowGap implements RowItem {
 ///
 /// ```dart
 /// final row = [
-///   KeyBinding.char('1', shifted: '!'),
+///   KeyBinding.character('1', shifted: '!'),
 ///   const KeyBinding.space(),
 ///   const KeyBinding.backspace(),
 /// ];
@@ -205,14 +205,14 @@ class KeyBinding implements RowItem {
     this.releaseWithoutMovingTypesKey = false,
     this.enableBackspaceWordSwipe = true,
     this.alternatePopupOrientation,
-    this.id,
+    this.fallThroughId,
   });
 
   /// Creates a slot that shows the key of the layer below (`&trans`).
   ///
-  /// With [id], the key below is found by id instead of by position, so the
-  /// layers may arrange their keys differently.
-  const KeyBinding.transparent({this.id})
+  /// With [fallThroughId], the key below is found by that id instead of by
+  /// position, so the layers may arrange their keys differently.
+  const KeyBinding.transparent({this.fallThroughId})
     : action = const KeyboardAction.transparent(),
       label = '',
       icon = null,
@@ -256,7 +256,7 @@ class KeyBinding implements RowItem {
       releaseWithoutMovingTypesKey = false,
       enableBackspaceWordSwipe = true,
       alternatePopupOrientation = null,
-      id = null;
+      fallThroughId = null;
 
   /// Creates a Shift key.
   const KeyBinding.shift({
@@ -280,7 +280,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = 'shift';
+       fallThroughId = 'shift';
 
   /// Creates a Backspace key.
   const KeyBinding.backspace({
@@ -304,7 +304,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = 'backspace';
+       fallThroughId = 'backspace';
 
   /// Creates an Enter key.
   const KeyBinding.enter({
@@ -328,7 +328,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = 'enter';
+       fallThroughId = 'enter';
 
   /// Creates a spacebar.
   const KeyBinding.space({
@@ -352,12 +352,12 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = 'space';
+       fallThroughId = 'space';
 
   /// Creates a key that types [value].
   ///
   /// [shifted] is typed instead while Shift is on, such as `!` on `1`.
-  KeyBinding.char(
+  KeyBinding.character(
     String value, {
     this.labelBuilder,
     this.hintBuilder,
@@ -384,7 +384,7 @@ class KeyBinding implements RowItem {
        showLongPressSemantics = null,
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that switches to [layerName] (`&to`).
   KeyBinding.layerTo(
@@ -410,7 +410,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that shows [layerName] while held (`&mo`).
   KeyBinding.layerMomentary(
@@ -436,7 +436,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that turns [layerName] on and off (`&tog`).
   KeyBinding.layerToggle(
@@ -462,7 +462,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that shows [layerName] for one key press (`&sl`).
   KeyBinding.layerSticky(
@@ -488,7 +488,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that runs [tap] when tapped and [hold] when held, like
   /// `&lt` and `&mt`.
@@ -524,7 +524,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a Ctrl, Alt, Meta or Shift key.
   KeyBinding.modifier(
@@ -549,7 +549,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that types all of [value].
   KeyBinding.macro(
@@ -575,7 +575,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// Creates a key that runs [actions] in order.
   KeyBinding.macroSequence(
@@ -600,7 +600,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = null;
+       fallThroughId = null;
 
   /// What the key does.
   final KeyboardAction action;
@@ -692,14 +692,14 @@ class KeyBinding implements RowItem {
   final bool enableBackspaceWordSwipe;
 
   /// Names this key across layers, for transparent keys that fall through by
-  /// id instead of by position. Null falls through by position.
+  /// this id instead of by position. Null falls through by position.
   ///
   /// `KeyBinding.space`, `enter`, `backspace` and `shift` set their own, and
   /// [KeyBinding.transparent] takes one as a parameter. Other named
-  /// constructors leave it null, so give a key built from a raw action an id
-  /// with [copyWith]. [copyWith] keeps the id when the action changes, and
-  /// cannot clear it; build a new key to drop it.
-  final String? id;
+  /// constructors leave it null, so give a key built from a raw action a
+  /// [fallThroughId] with [copyWith]. [copyWith] keeps it when the action
+  /// changes, and cannot clear it; build a new key to drop it.
+  final String? fallThroughId;
 
   /// [role], or the role that suits [action].
   KeyRole get effectiveRole => role ?? _inferRole(action);
@@ -842,7 +842,7 @@ class KeyBinding implements RowItem {
     bool? showLongPressSemantics,
     bool? releaseWithoutMovingTypesKey,
     bool? enableBackspaceWordSwipe,
-    String? id,
+    String? fallThroughId,
   }) {
     return KeyBinding(
       action: action ?? this.action,
@@ -869,7 +869,7 @@ class KeyBinding implements RowItem {
           releaseWithoutMovingTypesKey ?? this.releaseWithoutMovingTypesKey,
       enableBackspaceWordSwipe:
           enableBackspaceWordSwipe ?? this.enableBackspaceWordSwipe,
-      id: id ?? this.id,
+      fallThroughId: fallThroughId ?? this.fallThroughId,
     );
   }
 
@@ -896,7 +896,7 @@ class KeyBinding implements RowItem {
           other.releaseWithoutMovingTypesKey == releaseWithoutMovingTypesKey &&
           other.enableBackspaceWordSwipe == enableBackspaceWordSwipe &&
           other.alternatePopupOrientation == alternatePopupOrientation &&
-          other.id == id &&
+          other.fallThroughId == fallThroughId &&
           _alternatesEqual(other.alternates);
 
   bool _alternatesEqual(List<KeyAlternate> other) {
@@ -927,7 +927,7 @@ class KeyBinding implements RowItem {
     releaseWithoutMovingTypesKey,
     enableBackspaceWordSwipe,
     alternatePopupOrientation,
-    id,
+    fallThroughId,
     Object.hashAll(alternates),
   );
 }

@@ -736,7 +736,7 @@ const _bindings = {
   ),
 };
 
-KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
+Keymap _buildKeymap(_TouchpadSystem system) => Keymap(
   name: 'touchpad',
   defaultLayerName: 'base',
   layouts: const [_layout],

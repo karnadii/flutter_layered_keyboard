@@ -548,7 +548,7 @@ class _MenuItemState extends State<_MenuItem> {
         : theme.textColor.withValues(alpha: 0.4);
 
     Widget item = KeyMotion(
-      definition: _key,
+      binding: _key,
       isEnabled: scope.enableKeyPressAnimation && !isStill,
       isPressed: _isPressed,
       slide: 0,

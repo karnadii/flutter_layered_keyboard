@@ -124,7 +124,7 @@ class MathKeymap {
     semanticLabel: 'Numbers',
   );
 
-  static final KeyboardKeymap standard = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Math',
     defaultLayerName: MathLayerIds.numbers,
     layers: [_numbersLayer, _functionsLayer, _abcLayer],
@@ -137,7 +137,7 @@ class MathKeymap {
 
   /// Returns a copy of [standard] with tonal overrides applied to digit
   /// keys on the numbers layer and to Enter keys on every layer.
-  static KeyboardKeymap withTonalStyles({
+  static Keymap withTonalStyles({
     KeyStyle? numpadStyle,
     KeyStyle? accentStyle,
   }) {
@@ -159,7 +159,7 @@ class MathKeymap {
       return key;
     }
 
-    return KeyboardKeymap(
+    return Keymap(
       name: standard.name,
       defaultLayerName: standard.defaultLayerName,
       sensors: standard.sensors,

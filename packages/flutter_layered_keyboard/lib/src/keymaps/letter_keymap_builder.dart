@@ -3,7 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import 'us_en_keymap.dart';
 
@@ -30,7 +30,7 @@ import 'us_en_keymap.dart';
 ///
 /// Internal: the built-in language keymaps are its only callers.
 @internal
-KeyboardKeymap buildLetterKeymap({
+Keymap buildLetterKeymap({
   required String name,
   required String topRow,
   required String homeRow,
@@ -106,12 +106,12 @@ List<List<RowItem>> buildLetterRows({
 ///
 /// Internal: the built-in language keymaps are its only callers.
 @internal
-KeyboardKeymap buildLetterKeymapFromRows({
+Keymap buildLetterKeymapFromRows({
   required String name,
   required List<List<RowItem>> rows,
 }) {
   final us = UsEnKeymap.standard;
-  return KeyboardKeymap(
+  return Keymap(
     name: name,
     defaultLayerName: 'default',
     layouts: [UsEnKeymap.numbersLayout],
