@@ -8,6 +8,7 @@ import 'floating_sensor.dart';
 import 'key_cutout.dart';
 import 'key_geometry.dart';
 import 'key_shape.dart';
+import 'polygon_outline.dart';
 import 'keyboard_layout.dart';
 import 'layout_node.dart';
 import 'sensor_geometry.dart';
@@ -33,6 +34,7 @@ class LayoutMetrics {
     this.bodyUnits,
     this.keyGap = Size.zero,
     this.padding = EdgeInsets.zero,
+    this.keyCornerRadius = 0,
   });
 
   /// The width of the keyboard body.
@@ -55,6 +57,13 @@ class LayoutMetrics {
   /// The outer inset around the keys.
   final EdgeInsets padding;
 
+  /// The corner radius outline-spaced (polygon) keys round their inset
+  /// corners by, already scaled for this keyboard.
+  ///
+  /// The theme's key corner radius, as `keyboardBodyMetrics` and the
+  /// true-unit metrics supply it. Zero keeps polygon corners sharp.
+  final double keyCornerRadius;
+
   @override
   bool operator ==(Object other) =>
       other is LayoutMetrics &&
@@ -63,11 +72,19 @@ class LayoutMetrics {
       other.height == height &&
       other.bodyUnits == bodyUnits &&
       other.keyGap == keyGap &&
-      other.padding == padding;
+      other.padding == padding &&
+      other.keyCornerRadius == keyCornerRadius;
 
   @override
-  int get hashCode =>
-      Object.hash(width, unitHeight, height, bodyUnits, keyGap, padding);
+  int get hashCode => Object.hash(
+    width,
+    unitHeight,
+    height,
+    bodyUnits,
+    keyGap,
+    padding,
+    keyCornerRadius,
+  );
 
   @override
   String toString() =>
@@ -328,6 +345,7 @@ LayoutSplitResolution resolveLayoutSplit(
         bodyUnits: scrollUnits,
         keyGap: metrics.keyGap,
         padding: horizontalPadding,
+        keyCornerRadius: metrics.keyCornerRadius,
       ),
     ),
     pinned: resolveLayoutFully(
@@ -343,6 +361,7 @@ LayoutSplitResolution resolveLayoutSplit(
         bodyUnits: pinnedUnits,
         keyGap: metrics.keyGap,
         padding: horizontalPadding,
+        keyCornerRadius: metrics.keyCornerRadius,
       ),
     ),
     scrollingViewportHeight: viewportHeight,
@@ -452,6 +471,18 @@ class _LayoutResolver {
   /// that do not touch clip to nothing, and then the middle of the space
   /// between their bounds is used, as an upright layout's is.
   Offset _sharedCenter(List<KeyGeometry> keys) {
+    // Outline-spaced keys share an edge of their polygons, not of their
+    // (overlapping) cells, so their shared part is clipped from the
+    // polygons themselves when every key has a convex one.
+    final outlines = [for (final key in keys) _outlineCellPolygon(key)];
+    if (outlines.every((outline) => outline != null)) {
+      var polygon = outlines.first!;
+      for (final outline in outlines.skip(1)) {
+        polygon = _clipPolygon(polygon, outline!);
+        if (polygon.isEmpty) break;
+      }
+      if (polygon.isNotEmpty) return _polygonBounds(polygon).center;
+    }
     var polygon = _cellPolygon(keys.first);
     for (final key in keys.skip(1)) {
       polygon = _clipPolygon(polygon, _cellPolygon(key));
@@ -465,6 +496,39 @@ class _LayoutResolver {
         .map((key) => key.bounds)
         .reduce((shared, cell) => shared.intersect(cell));
     return shared.center;
+  }
+
+  /// The corners of [key]'s polygon outline in body coordinates, or null
+  /// when the key has no convex polygon to share an edge by.
+  ///
+  /// The outline is the full-size polygon (before its spacing inset), turned
+  /// like the key. A concave polygon cannot clip another, so it falls back
+  /// to the cells' shared part.
+  List<Offset>? _outlineCellPolygon(KeyGeometry key) {
+    final shape = key.shape;
+    final List<Offset> points;
+    if (shape is PolygonKeyShape) {
+      points = polygonPointsIn(key.hitBounds, shape.vertices);
+    } else if (shape is RegularPolygonKeyShape) {
+      points = shape.pointsIn(key.hitBounds);
+    } else {
+      return null;
+    }
+    final area = signedPolygonArea(points);
+    if (area == 0) return null;
+    final ordered = area > 0 ? points : points.reversed.toList();
+    // Convex, winding clockwise on screen: every turn is to the same side.
+    for (var i = 0; i < ordered.length; i++) {
+      final before = ordered[(i + ordered.length - 1) % ordered.length];
+      final vertex = ordered[i];
+      final after = ordered[(i + 1) % ordered.length];
+      final incoming = vertex - before;
+      final outgoing = after - vertex;
+      if (incoming.dx * outgoing.dy - incoming.dy * outgoing.dx < -1e-9) {
+        return null;
+      }
+    }
+    return [for (final point in ordered) key.toBody(point)];
   }
 
   /// The corners of [key]'s cell, turned into body coordinates.
@@ -712,10 +776,54 @@ class _LayoutResolver {
     vertical: math.min(_metrics.keyGap.height, cell.height) / 2,
   );
 
+  /// Half the horizontal key gap, or zero when the gap is not positive.
+  ///
+  /// This is the outline spacing of a polygon key: half of it moves each
+  /// edge inward, so two neighbours sharing an edge keep one whole gap
+  /// between them. In true-unit sizing the gap is the units spacing, so
+  /// polygon spacing is that spacing too.
+  double get _outlineInset => math.max(0.0, _metrics.keyGap.width) / 2;
+
   void _placeKey(KeySlot slot, Rect hitBounds) {
-    final keycap = _keycapInset(hitBounds).deflateRect(hitBounds);
     final shape = slot.shape;
-    final Rect? shapeBounds = shape?.pathFor(keycap).getBounds();
+    final usesOutline = shape?.usesOutlineSpacing ?? false;
+    final inset = usesOutline ? _outlineInset : 0.0;
+    // An outline-spaced shape keeps its whole cell: the spacing moves each
+    // edge of the outline inward instead of insetting the rectangle.
+    final keycap = usesOutline
+        ? hitBounds
+        : _keycapInset(hitBounds).deflateRect(hitBounds);
+    if (usesOutline && inset > 0 && shape is PolygonKeyShape) {
+      final points = polygonPointsIn(hitBounds, shape.vertices);
+      if (!insetPolygonIsValid(points, inset)) {
+        throw ArgumentError.value(
+          slot.id,
+          'layout "${_layout.id}"',
+          'Key "${slot.id}": its polygon collapses at a key spacing of '
+              '${_metrics.keyGap.width} in a ${hitBounds.width} by '
+              '${hitBounds.height} cell',
+        );
+      }
+    }
+    if (usesOutline && inset > 0 && shape is RegularPolygonKeyShape) {
+      final points = shape.pointsIn(hitBounds);
+      if (!insetPolygonIsValid(points, inset)) {
+        throw ArgumentError.value(
+          slot.id,
+          'layout "${_layout.id}"',
+          'Key "${slot.id}": its polygon collapses at a key spacing of '
+              '${_metrics.keyGap.width} in a ${hitBounds.width} by '
+              '${hitBounds.height} cell',
+        );
+      }
+    }
+    final Rect? shapeBounds = shape == null
+        ? null
+        : usesOutline
+        ? shape
+              .outlinePathFor(hitBounds, inset, _metrics.keyCornerRadius)
+              .getBounds()
+        : shape.pathFor(keycap).getBounds();
     _geometry[slot.id] = KeyGeometry(
       hitBounds: hitBounds,
       keycap: keycap,
@@ -724,6 +832,8 @@ class _LayoutResolver {
       anchor: shapeBounds == null || shapeBounds.isEmpty ? keycap : shapeBounds,
       focusOrder: _focusOrder++,
       paintOrder: _paintOrder++,
+      outlineInset: inset,
+      outlineCornerRadius: usesOutline ? _metrics.keyCornerRadius : 0,
     );
   }
 
@@ -992,6 +1102,8 @@ class _LayoutResolver {
         slotId: key.slotId,
         rotation: key.rotation + radians,
         isLabelUpright: key.isLabelUpright || isLabelUpright,
+        outlineInset: key.outlineInset,
+        outlineCornerRadius: key.outlineCornerRadius,
       );
     }
     for (final id in _sensors.keys.toList()) {

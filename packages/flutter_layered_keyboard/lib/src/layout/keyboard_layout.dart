@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 
 import 'floating_sensor.dart';
+import 'key_shape.dart';
 import 'layout_node.dart';
+import 'polygon_outline.dart';
 
 /// How far a placed child may pass its canvas edge, in units.
 ///
@@ -173,8 +175,10 @@ class KeyboardLayout {
   /// visible extent, a canvas without a positive size, a placed child whose
   /// rotated bounds pass its canvas or with a non-positive size, a placed
   /// child with a non-finite rotation or pivot, a negative or non-finite fixed
-  /// size, a non-positive or non-finite flex, and a floating sensor that names
-  /// no keys, or keys that are not together outside the scroll strips.
+  /// size, a non-positive or non-finite flex, a polygon shape whose vertices
+  /// do not form one simple polygon inside the cell, and a floating sensor
+  /// that names no keys, or keys that are not together outside the scroll
+  /// strips.
   void validate() {
     final seenIds = <String>{};
     final seenSensors = <String>{};
@@ -223,6 +227,31 @@ class KeyboardLayout {
   static bool _hasFixedKeys(LayoutNode tree, List<String> keys) =>
       fixedKeyIds(tree).toSet().containsAll(keys);
 
+  /// Checks a polygon shape on the slot [id], naming the slot when its
+  /// vertices do not form one simple polygon inside the cell.
+  ///
+  /// Whether the spacing inset then leaves anything standing depends on
+  /// the resolved cell and gap, so the resolver checks that (and reports
+  /// the slot the same way) when it places the key.
+  void _validatePolygonShape(String id, KeyShape? shape) {
+    if (shape is PolygonKeyShape) {
+      final error = polygonFractionsError(shape.vertices);
+      if (error != null) {
+        throw ArgumentError.value(
+          id,
+          'layout "${this.id}"',
+          'Slot "$id": $error',
+        );
+      }
+    } else if (shape is RegularPolygonKeyShape && shape.sides < 3) {
+      throw ArgumentError.value(
+        id,
+        'layout "${this.id}"',
+        'Slot "$id": a regular polygon needs at least three sides',
+      );
+    }
+  }
+
   void _validateTree(
     LayoutNode tree,
     Set<String> seenIds,
@@ -231,7 +260,8 @@ class KeyboardLayout {
   ) {
     for (final node in walkLayout(tree)) {
       switch (node) {
-        case KeySlot(:final id):
+        case KeySlot(:final id, :final shape):
+          _validatePolygonShape(id, shape);
           if (seenSensors.contains(id)) {
             throw ArgumentError.value(
               id,
@@ -246,7 +276,8 @@ class KeyboardLayout {
               'Duplicate key id "$id"',
             );
           }
-        case SensorSlot(:final id):
+        case SensorSlot(:final id, :final shape):
+          _validatePolygonShape(id, shape);
           if (seenIds.contains(id)) {
             throw ArgumentError.value(
               id,

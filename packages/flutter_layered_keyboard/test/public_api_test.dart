@@ -175,6 +175,50 @@ void main() {
     expect(fitted.height, greaterThan(1));
     expect(fitted.children.single.rotation, 25);
 
+    const polygon = KeyShape.polygon([
+      Offset(0, 0),
+      Offset(1, 0),
+      Offset(0, 1),
+    ]);
+    expect(polygon, isA<PolygonKeyShape>());
+    expect((polygon as PolygonKeyShape).vertices, hasLength(3));
+    expect(
+      polygon,
+      const KeyShape.polygon([Offset(0, 0), Offset(1, 0), Offset(0, 1)]),
+    );
+    const regular = KeyShape.regularPolygon(sides: 6, rotation: 15);
+    expect(regular, isA<RegularPolygonKeyShape>());
+    expect((regular as RegularPolygonKeyShape).sides, 6);
+    expect(regular.rotation, 15);
+    final outlineShape = CustomKeyShape.outline(
+      (cell, inset) => Path()..addRect(cell.deflate(inset)),
+    );
+    expect(outlineShape.outlineBuilder, isNotNull);
+    expect(
+      outlineShape.pathFor(const Rect.fromLTWH(0, 0, 40, 40)).getBounds(),
+      const Rect.fromLTWH(0, 0, 40, 40),
+    );
+    expect(
+      const KeyShape.customOutline(_outlineRect),
+      const CustomKeyShape.outline(_outlineRect),
+    );
+    expect(geometry.outlineInset, 0);
+    expect(geometry.outlineCornerRadius, 0);
+
+    final triangles = Tessellations.triangles(rows: 1, columns: 2);
+    expect(triangles.width, 1.5);
+    expect((triangles.children[1].node as KeySlot).id, 't:0:1');
+    final hexagons = Tessellations.hexagons(
+      rows: 1,
+      columns: 1,
+      orientation: HexOrientation.flatTop,
+    );
+    expect(hexagons.height, 1);
+    expect(HexOrientation.pointyTop, isA<HexOrientation>());
+    final rhombi = Tessellations.rhombi(rows: 1, columns: 1);
+    expect(rhombi.children.single.width, closeTo(1.5, 1e-9));
+    expect(Tessellations, isA<Type>());
+
     const turnedGeometry = KeyGeometry(
       hitBounds: Rect.fromLTWH(0, 0, 10, 10),
       keycap: Rect.fromLTWH(1, 1, 8, 8),
@@ -780,6 +824,9 @@ void main() {
 
 Widget _testLabelBuilder(BuildContext context, KeyLabelInfo info) =>
     const SizedBox.shrink();
+
+Path _outlineRect(Rect cell, double inset) =>
+    Path()..addRect(cell.deflate(inset));
 
 /// A host-side input stage, to show the interface is implementable.
 class _TestInputStage implements InputStage {

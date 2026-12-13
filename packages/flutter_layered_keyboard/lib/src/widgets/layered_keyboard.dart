@@ -1017,6 +1017,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                             sizing.spacing * unitSize * sizing.unitAspectRatio,
                           ),
                           padding: EdgeInsets.zero,
+                          // Polygon keys round their corners by the key
+                          // corner radius, scaled with the unit like the
+                          // labels are.
+                          keyCornerRadius: keyboardThemeCornerRadius(
+                            scaledTheme,
+                            scaleFactor,
+                          ),
                         );
                       }
 

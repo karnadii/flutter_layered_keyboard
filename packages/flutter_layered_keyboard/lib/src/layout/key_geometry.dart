@@ -23,6 +23,8 @@ class KeyGeometry {
     this.slotId,
     this.rotation = 0,
     this.isLabelUpright = false,
+    this.outlineInset = 0,
+    this.outlineCornerRadius = 0,
   }) : paintOrder = paintOrder ?? focusOrder,
        anchor = anchor ?? keycap;
 
@@ -45,7 +47,25 @@ class KeyGeometry {
   /// The painted key, inside [hitBounds] by half a gap on each side.
   ///
   /// Like [hitBounds], this is in the key's unrotated frame.
+  ///
+  /// For a shape that spaces along its outline ([KeyShape.usesOutlineSpacing])
+  /// there is no rectangle inset to apply: the keycap is the whole cell, and
+  /// the spacing lives in the outline itself — the polygon drawn inset by
+  /// [outlineInset] on every edge.
   final Rect keycap;
+
+  /// How far an outline-spaced shape's edges move inward, in pixels.
+  ///
+  /// Half the key spacing, as the resolver applied it. Zero for every shape
+  /// that keeps the rectangle inset, whose spacing is already in [keycap].
+  final double outlineInset;
+
+  /// The corner radius an outline-spaced shape rounds its inset corners by,
+  /// in pixels, after they are mitred.
+  ///
+  /// The theme's key corner radius, scaled as the keyboard scales its keys.
+  /// Zero draws sharp corners.
+  final double outlineCornerRadius;
 
   /// The outline to draw and touch, for a key that is not a plain rectangle.
   ///
@@ -62,7 +82,8 @@ class KeyGeometry {
   /// Where press and alternates popups attach.
   ///
   /// Defaults to [keycap]. A shaped key is anchored to the bounds of its
-  /// outline instead, so a popup does not float over empty space. Like
+  /// outline instead — for an outline-spaced shape, the bounds of its inset
+  /// outline — so a popup does not float over empty space. Like
   /// [hitBounds], this is in the key's unrotated frame; a turned key's
   /// popups anchor to its [bounds] instead.
   final Rect anchor;
@@ -156,15 +177,19 @@ class KeyGeometry {
         );
   }
 
-  /// The keycap outline in body coordinates, after rotation.
+  /// The outline to paint and touch, in body coordinates, after rotation.
   ///
-  /// Nearest-shape distances and floating-sensor cutouts are measured
-  /// against this outline, so a turned keycap's slanted sides keep the
-  /// same gap everywhere.
+  /// For an outline-spaced shape this is the inset, rounded outline — the
+  /// one neighbours sharing an edge keep one key spacing from. Nearest-shape
+  /// distances and floating-sensor cutouts are measured against this
+  /// outline, so a turned keycap's slanted sides keep the same gap
+  /// everywhere.
   Path get outlinePath {
     final shape = this.shape;
     final local = (shape == null || shape is RectangleKeyShape)
         ? (Path()..addRect(keycap))
+        : shape.usesOutlineSpacing
+        ? shape.outlinePathFor(keycap, outlineInset, outlineCornerRadius)
         : shape.pathFor(keycap);
     if (rotation == 0) return local;
     final cos = math.cos(rotation);
@@ -195,6 +220,8 @@ class KeyGeometry {
     slotId: slotId,
     rotation: rotation,
     isLabelUpright: isLabelUpright,
+    outlineInset: outlineInset,
+    outlineCornerRadius: outlineCornerRadius,
   );
 
   @override
@@ -210,7 +237,9 @@ class KeyGeometry {
           other.paintOrder == paintOrder &&
           other.slotId == slotId &&
           other.rotation == rotation &&
-          other.isLabelUpright == isLabelUpright;
+          other.isLabelUpright == isLabelUpright &&
+          other.outlineInset == outlineInset &&
+          other.outlineCornerRadius == outlineCornerRadius;
 
   @override
   int get hashCode => Object.hash(
@@ -224,6 +253,8 @@ class KeyGeometry {
     slotId,
     rotation,
     isLabelUpright,
+    outlineInset,
+    outlineCornerRadius,
   );
 
   @override
@@ -231,4 +262,21 @@ class KeyGeometry {
       'KeyGeometry(hitBounds: $hitBounds, keycap: $keycap, '
       'anchor: $anchor, focusOrder: $focusOrder, paintOrder: $paintOrder'
       '${rotation == 0 ? '' : ', rotation: $rotation'})';
+}
+
+/// The bounds [geometry] reports for a selection.
+///
+/// A polygon key's outline, not its cell: tessellated cells overlap, so
+/// the cell would name the neighbours' ground too. Every other key keeps
+/// its keycap, or its turned bounds when it turns.
+///
+/// Internal: the key widgets and the body's empty slots ask.
+@internal
+Rect selectionBoundsOf(KeyGeometry geometry) {
+  final shape = geometry.shape;
+  if (shape != null && shape.usesOutlineSpacing) {
+    final bounds = geometry.outlinePath.getBounds();
+    if (!bounds.isEmpty) return bounds;
+  }
+  return geometry.rotation == 0 ? geometry.keycap : geometry.bounds;
 }

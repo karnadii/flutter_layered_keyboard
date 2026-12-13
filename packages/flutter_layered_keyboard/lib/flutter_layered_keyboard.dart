@@ -63,7 +63,7 @@ export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
 export 'src/layout/floating_sensor.dart' hide bindFloatingSensor;
 export 'src/layout/key_cutout.dart' show KeyCutout;
-export 'src/layout/key_geometry.dart';
+export 'src/layout/key_geometry.dart' hide selectionBoundsOf;
 export 'src/layout/key_shape.dart';
 export 'src/layout/keyboard_layout.dart';
 export 'src/layout/layout_node.dart'
@@ -75,6 +75,7 @@ export 'src/layout/layout_node.dart'
         canvasChildRotatedCenter,
         canvasChildRotatedBounds;
 export 'src/layout/sensor_geometry.dart';
+export 'src/layout/tessellations.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'
     hide

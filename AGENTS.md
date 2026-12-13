@@ -121,6 +121,9 @@ and look at the new images before committing them.
 - `packages/flutter_layered_keyboard/lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
   `FloatingSensor`, `KeyGeometry`, `SensorGeometry`, `SliderGeometry`), its resolver
   (including rotated canvas children), rows-to-layout conversion and the geometry cache.
+  `key_shape.dart` holds the key shapes (polygons space along their outline, so their
+  keycap is the whole cell and `KeyGeometry` carries the inset and corner radius);
+  `tessellations.dart` builds triangle, hexagon and rhombus canvases of polygon keys.
 - `packages/flutter_layered_keyboard_panels/`: the built-in panels (emoji and
   its search, clipboard, text editing, menu, language and appearance),
   built only on the core's public libraries. The language picker a long

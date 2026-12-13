@@ -642,10 +642,20 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
   }
 
-  EdgeInsets get _keycapMargin => EdgeInsets.symmetric(
-    horizontal: _effectiveTheme.effectiveHorizontalKeySpacing / 2,
-    vertical: _effectiveTheme.effectiveVerticalKeySpacing / 2,
-  );
+  /// The margin between the key's cell and its painted keycap.
+  ///
+  /// An outline-spaced (polygon) key has none: its keycap is the whole
+  /// cell, and the spacing is the inset of its outline inside the cell,
+  /// which the shape's border below applies. Every other key is inset by
+  /// half a gap on each side, as its resolved keycap is.
+  EdgeInsets get _keycapMargin {
+    final shape = _geometry?.shape;
+    if (shape != null && shape.usesOutlineSpacing) return EdgeInsets.zero;
+    return EdgeInsets.symmetric(
+      horizontal: _effectiveTheme.effectiveHorizontalKeySpacing / 2,
+      vertical: _effectiveTheme.effectiveVerticalKeySpacing / 2,
+    );
+  }
 
   /// The part of the cell popups anchor to, in this key's coordinates.
   ///
@@ -1300,6 +1310,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
     final KeyShape? shape = _geometry?.shape;
     final usesShape = shape != null && shape is! RectangleKeyShape;
+    // How far an outline-spaced shape's outline sits inside its cell, and
+    // how round its corners are: geometry the resolver settled when the
+    // spacing was known, so paint and touch agree on the same outline.
+    final outlineInset = _geometry?.outlineInset ?? 0.0;
+    final outlineCornerRadius = _geometry?.outlineCornerRadius ?? 0.0;
     final List<KeyCutout> cutouts = _localCutouts;
     final BorderSide? border = _isFocused && focusBorder != null
         ? focusBorder
@@ -1317,7 +1332,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               color: keyColor,
               shape: _CutKeycapBorder(
                 base: usesShape
-                    ? _KeyShapeBorder(shape: shape, side: BorderSide.none)
+                    ? _KeyShapeBorder(
+                        shape: shape,
+                        side: BorderSide.none,
+                        inset: outlineInset,
+                        cornerRadius: outlineCornerRadius,
+                      )
                     : RoundedRectangleBorder(
                         borderRadius: _scaledBorderRadius(_scaleFactor),
                       ),
@@ -1332,6 +1352,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               shape: _KeyShapeBorder(
                 shape: shape,
                 side: border ?? BorderSide.none,
+                inset: outlineInset,
+                cornerRadius: outlineCornerRadius,
               ),
               shadows: shadows,
             )
@@ -1344,7 +1366,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       child: usesShape
           ? ClipPath(
               clipper: ShapeBorderClipper(
-                shape: _KeyShapeBorder(shape: shape, side: BorderSide.none),
+                shape: _KeyShapeBorder(
+                  shape: shape,
+                  side: BorderSide.none,
+                  inset: outlineInset,
+                  cornerRadius: outlineCornerRadius,
+                ),
               ),
               child: keyContent,
             )
@@ -1353,12 +1380,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   /// This key's bounds for a selection: its keycap in the keyboard's
-  /// coordinates, its turned bounds when it turns, or its own rect when
-  /// it was laid out by hand.
+  /// coordinates, its turned bounds when it turns, its outline's bounds
+  /// for an outline-spaced (polygon) key — whose cell overlaps its
+  /// neighbours' in a tessellation — or its own rect when it was laid out
+  /// by hand.
   Rect get _selectionBounds {
     final geometry = _geometry;
     if (geometry != null) {
-      return geometry.rotation == 0 ? geometry.keycap : geometry.bounds;
+      return selectionBoundsOf(geometry);
     }
     final renderObject = context.findRenderObject();
     if (renderObject is RenderBox && renderObject.hasSize) {
@@ -1787,32 +1816,58 @@ class _ShiftGlyphPainter extends CustomPainter {
 }
 
 /// Draws a [KeyShape] and its border for a keycap.
+///
+/// An outline-spaced shape is drawn as its inset outline inside the rect
+/// (which is then the whole cell): [inset] on every edge, corners rounded
+/// by [cornerRadius]. A border stroke follows that outline, moved inward
+/// by half its width. Other shapes keep drawing [KeyShape.pathFor] inside
+/// the rectangle they are given, inset by the keycap margin outside.
 class _KeyShapeBorder extends ShapeBorder {
-  const _KeyShapeBorder({required this.shape, required this.side});
+  const _KeyShapeBorder({
+    required this.shape,
+    required this.side,
+    this.inset = 0,
+    this.cornerRadius = 0,
+  });
 
   final KeyShape shape;
   final BorderSide side;
+
+  /// How far an outline-spaced outline sits inside its cell.
+  final double inset;
+
+  /// How round an outline-spaced outline's corners are.
+  final double cornerRadius;
+
+  /// The outline [extra] further inward than this border's own outline.
+  Path _outline(Rect rect, double extra) => shape.usesOutlineSpacing
+      ? shape.outlinePathFor(
+          rect,
+          inset + extra,
+          max(0.0, cornerRadius - extra),
+        )
+      : shape.pathFor(rect.deflate(extra));
 
   @override
   EdgeInsetsGeometry get dimensions => EdgeInsets.all(side.width);
 
   @override
   Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
-      shape.pathFor(rect);
+      _outline(rect, 0);
 
   @override
   Path getInnerPath(Rect rect, {TextDirection? textDirection}) {
-    final inset = side.width;
-    if (rect.width <= inset * 2 || rect.height <= inset * 2) return Path();
-    return shape.pathFor(rect.deflate(inset));
+    final insetBy = side.width;
+    if (rect.width <= insetBy * 2 || rect.height <= insetBy * 2) return Path();
+    return _outline(rect, insetBy);
   }
 
   @override
   void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {
     if (side.style == BorderStyle.none || side.width <= 0) return;
     final path = rect.width > side.width && rect.height > side.width
-        ? shape.pathFor(rect.deflate(side.width / 2))
-        : shape.pathFor(rect);
+        ? _outline(rect, side.width / 2)
+        : _outline(rect, 0);
     canvas.drawPath(
       path,
       Paint()
@@ -1823,8 +1878,12 @@ class _KeyShapeBorder extends ShapeBorder {
   }
 
   @override
-  ShapeBorder scale(double t) =>
-      _KeyShapeBorder(shape: shape, side: side.scale(t));
+  ShapeBorder scale(double t) => _KeyShapeBorder(
+    shape: shape,
+    side: side.scale(t),
+    inset: inset * t,
+    cornerRadius: cornerRadius * t,
+  );
 
   @override
   ShapeBorder? lerpFrom(ShapeBorder? a, double t) {
@@ -1832,6 +1891,8 @@ class _KeyShapeBorder extends ShapeBorder {
       return _KeyShapeBorder(
         shape: t < 0.5 ? a.shape : shape,
         side: BorderSide.lerp(a.side, side, t),
+        inset: t < 0.5 ? a.inset : inset,
+        cornerRadius: t < 0.5 ? a.cornerRadius : cornerRadius,
       );
     }
     return super.lerpFrom(a, t);
@@ -1843,6 +1904,8 @@ class _KeyShapeBorder extends ShapeBorder {
       return _KeyShapeBorder(
         shape: t < 0.5 ? shape : b.shape,
         side: BorderSide.lerp(side, b.side, t),
+        inset: t < 0.5 ? inset : b.inset,
+        cornerRadius: t < 0.5 ? cornerRadius : b.cornerRadius,
       );
     }
     return super.lerpTo(b, t);
@@ -1850,10 +1913,15 @@ class _KeyShapeBorder extends ShapeBorder {
 
   @override
   bool operator ==(Object other) =>
-      other is _KeyShapeBorder && other.shape == shape && other.side == side;
+      other is _KeyShapeBorder &&
+      other.shape == shape &&
+      other.side == side &&
+      other.inset == inset &&
+      other.cornerRadius == cornerRadius;
 
   @override
-  int get hashCode => Object.hash(_KeyShapeBorder, shape, side);
+  int get hashCode =>
+      Object.hash(_KeyShapeBorder, shape, side, inset, cornerRadius);
 }
 
 /// Draws the keycap of [base] without the bites floating sensors take.

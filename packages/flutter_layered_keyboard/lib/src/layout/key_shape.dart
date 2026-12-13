@@ -3,6 +3,8 @@ import 'dart:ui' show Offset, Path, Radius, Rect, RRect;
 
 import 'package:flutter/foundation.dart';
 
+import 'polygon_outline.dart';
+
 /// The outline of a key.
 ///
 /// A shape is geometry, not a binding: it belongs to a key slot and is
@@ -34,6 +36,30 @@ sealed class KeyShape {
   const factory KeyShape.roundedRectangle({double radius}) =
       RoundedRectangleKeyShape;
 
+  /// A polygon with the given [vertices], as fractions of the cell.
+  ///
+  /// Each vertex runs from (0, 0) at the cell's top-left to (1, 1) at its
+  /// bottom-right, in order, forming one simple (non-self-intersecting)
+  /// polygon; concave shapes such as an L-shaped ISO Enter are welcome.
+  /// `KeyboardLayout.validate` checks the fractions, and resolving a layout
+  /// fails for a slot whose outline spacing would collapse the polygon.
+  ///
+  /// A polygon key's keycap is its whole cell: its painted outline is the
+  /// polygon inset by half the key spacing on every edge (see
+  /// [PolygonKeyShape]), so neighbours that share an edge keep exactly one
+  /// key spacing between them.
+  const factory KeyShape.polygon(List<Offset> vertices) = PolygonKeyShape;
+
+  /// A regular polygon inscribed in the cell's ellipse.
+  ///
+  /// [sides] must be at least three. [rotation] is in degrees clockwise,
+  /// and with the default of 0 a vertex sits at the top of the cell.
+  ///
+  /// Like [KeyShape.polygon], it is spaced along its outline rather than
+  /// by insetting its cell.
+  const factory KeyShape.regularPolygon({required int sides, double rotation}) =
+      RegularPolygonKeyShape;
+
   /// An ellipse fitted to the keycap: a circle on a square key.
   const factory KeyShape.ellipse() = EllipseKeyShape;
 
@@ -48,10 +74,50 @@ sealed class KeyShape {
   const factory KeyShape.custom(Path Function(Rect keycap) builder) =
       CustomKeyShape;
 
+  /// A custom shape [builder] spaced along its outline, like a polygon.
+  ///
+  /// The builder is given the whole cell and the outline inset (half the
+  /// key spacing), and returns the outline to paint and touch inside the
+  /// cell. With an inset of 0 — as [pathFor] asks for — it draws the
+  /// outline at the cell's full size. Rounding the corners, if the shape
+  /// wants it, is the builder's own work.
+  ///
+  /// This is the same shape as `CustomKeyShape.outline`.
+  const factory KeyShape.customOutline(
+    Path Function(Rect cell, double inset) builder,
+  ) = CustomKeyShape.outline;
+
   /// The outline of this shape inside [keycap].
   ///
   /// The path uses [keycap]'s coordinate space and stays inside it.
   Path pathFor(Rect keycap);
+
+  /// Whether spacing follows this shape's outline instead of insetting
+  /// the rectangle it is drawn in.
+  ///
+  /// True for the polygon shapes and for an outline [CustomKeyShape];
+  /// those keys keep their whole cell as keycap and are touched through
+  /// [outlinePathFor] instead. Every other shape keeps today's rectangle
+  /// inset, which the resolver applies to the keycap before [pathFor] is
+  /// ever asked.
+  ///
+  /// Internal: not exported for hosts to implement against, but every
+  /// built-in shape answers it.
+  @internal
+  bool get usesOutlineSpacing => false;
+
+  /// This shape's outline inside [cell], spaced along the outline.
+  ///
+  /// [inset] is how far every edge moves inward from the cell outline
+  /// (half the key spacing), and [cornerRadius] rounds the corners the
+  /// moved edges meet at. Shapes that do not use outline spacing ignore
+  /// both and answer [pathFor].
+  ///
+  /// Internal: the resolver and the key's painting and touch handling ask
+  /// for this; hosts build shapes, they do not place them.
+  @internal
+  Path outlinePathFor(Rect cell, double inset, double cornerRadius) =>
+      pathFor(cell);
 
   /// Whether [point] is inside this shape in [keycap]'s coordinate space.
   bool contains(Rect keycap, Offset point) => pathFor(keycap).contains(point);
@@ -144,26 +210,169 @@ final class StadiumKeyShape extends KeyShape {
   String toString() => 'KeyShape.stadium()';
 }
 
-/// A shape built by a function.
-final class CustomKeyShape extends KeyShape {
-  /// Creates a shape from [builder].
-  const CustomKeyShape(this.builder);
+/// A polygon: [vertices] as fractions of the cell, in order.
+///
+/// The keycap of a polygon key is its whole cell, with no rectangle inset.
+/// Its painted and touchable outline is the polygon with every edge moved
+/// inward by half the key spacing, the corners where the moved edges meet
+/// mitred and then rounded by the theme's corner radius. Two neighbouring
+/// polygons that share an edge therefore show exactly one key spacing
+/// between them, slanted edges included.
+///
+/// ```dart
+/// // An L-shaped ISO Enter in a 1.5 by 2 cell.
+/// const KeyShape.polygon([
+///   Offset(0.35, 0),
+///   Offset(1, 0),
+///   Offset(1, 1),
+///   Offset(0, 1),
+///   Offset(0, 0.5),
+///   Offset(0.35, 0.5),
+/// ]);
+/// ```
+final class PolygonKeyShape extends KeyShape {
+  /// Creates a polygon from [vertices], fractions of the cell.
+  ///
+  /// At least three vertices are needed to enclose anything;
+  /// `KeyboardLayout.validate` checks the fractions themselves and names
+  /// the slot when they do not form one simple polygon.
+  const PolygonKeyShape(this.vertices);
 
-  /// Builds the outline for a keycap rectangle.
-  final Path Function(Rect keycap) builder;
+  /// The polygon's corners, from (0, 0) to (1, 1), in order.
+  final List<Offset> vertices;
 
   @override
-  Path pathFor(Rect keycap) => builder(keycap);
+  bool get usesOutlineSpacing => true;
+
+  @override
+  Path pathFor(Rect keycap) =>
+      straightPolygonPath(polygonPointsIn(keycap, vertices));
+
+  @override
+  Path outlinePathFor(Rect cell, double inset, double cornerRadius) =>
+      insetPolygonPath(polygonPointsIn(cell, vertices), inset, cornerRadius);
 
   @override
   bool operator ==(Object other) =>
-      other is CustomKeyShape && other.builder == builder;
+      other is PolygonKeyShape && listEquals(other.vertices, vertices);
 
   @override
-  int get hashCode => Object.hash(CustomKeyShape, builder);
+  int get hashCode => Object.hash(PolygonKeyShape, Object.hashAll(vertices));
 
   @override
-  String toString() => 'KeyShape.custom($builder)';
+  String toString() => 'KeyShape.polygon($vertices)';
+}
+
+/// A regular polygon inscribed in the cell's ellipse.
+///
+/// Spacing follows its outline like [PolygonKeyShape]'s: the keycap is the
+/// whole cell, and the painted outline is inset by half the key spacing on
+/// every edge, mitred and rounded by the theme's corner radius.
+final class RegularPolygonKeyShape extends KeyShape {
+  /// Creates a regular polygon of [sides] sides.
+  ///
+  /// [rotation] is in degrees clockwise; at 0 a vertex sits at the top.
+  const RegularPolygonKeyShape({required this.sides, this.rotation = 0})
+    : assert(sides >= 3, 'a regular polygon needs at least three sides');
+
+  /// How many sides the polygon has. At least three.
+  final int sides;
+
+  /// How far the polygon turns from having a vertex at the top, in degrees
+  /// clockwise.
+  final double rotation;
+
+  /// This polygon's corners in [cell], in order.
+  List<Offset> pointsIn(Rect cell) =>
+      regularPolygonPointsIn(cell, sides, rotation);
+
+  @override
+  bool get usesOutlineSpacing => true;
+
+  @override
+  Path pathFor(Rect keycap) => straightPolygonPath(pointsIn(keycap));
+
+  @override
+  Path outlinePathFor(Rect cell, double inset, double cornerRadius) =>
+      insetPolygonPath(pointsIn(cell), inset, cornerRadius);
+
+  @override
+  bool operator ==(Object other) =>
+      other is RegularPolygonKeyShape &&
+      other.sides == sides &&
+      other.rotation == rotation;
+
+  @override
+  int get hashCode => Object.hash(RegularPolygonKeyShape, sides, rotation);
+
+  @override
+  String toString() =>
+      'KeyShape.regularPolygon(sides: $sides'
+      '${rotation == 0 ? '' : ', rotation: $rotation'})';
+}
+
+/// A shape built by a function.
+///
+/// The plain constructor keeps today's behaviour: the builder draws inside
+/// the keycap rectangle (the cell inset by half the key spacing). The
+/// [CustomKeyShape.outline] constructor opts into outline spacing instead:
+/// the builder is given the whole cell and the outline inset, and its
+/// outline is painted and touched as drawn, so a custom shape can tessellate
+/// edge to edge exactly like [PolygonKeyShape].
+final class CustomKeyShape extends KeyShape {
+  /// Creates a shape from [builder], drawn inside the keycap.
+  const CustomKeyShape(Path Function(Rect keycap) builder)
+    : _builder = builder,
+      _outlineBuilder = null;
+
+  /// Creates a shape from [outlineBuilder], spaced along its outline.
+  ///
+  /// The builder is given the cell and the outline inset (half the key
+  /// spacing) and returns the outline to paint and touch. At an inset of
+  /// zero it draws at the cell's full size, which is what [pathFor] asks.
+  const CustomKeyShape.outline(
+    Path Function(Rect cell, double inset) outlineBuilder,
+  ) : _builder = null,
+      _outlineBuilder = outlineBuilder;
+
+  final Path Function(Rect keycap)? _builder;
+  final Path Function(Rect cell, double inset)? _outlineBuilder;
+
+  /// Builds the outline for a keycap rectangle.
+  ///
+  /// For a shape made with [CustomKeyShape.outline] this builds at an
+  /// inset of zero — the outline at the cell's full size.
+  Path Function(Rect keycap) get builder =>
+      _builder ?? (keycap) => _outlineBuilder!(keycap, 0);
+
+  /// Builds the outline for a cell and an outline inset, or null for a
+  /// shape made with the plain constructor.
+  Path Function(Rect cell, double inset)? get outlineBuilder => _outlineBuilder;
+
+  @override
+  bool get usesOutlineSpacing => _outlineBuilder != null;
+
+  @override
+  Path pathFor(Rect keycap) =>
+      _builder?.call(keycap) ?? _outlineBuilder!(keycap, 0);
+
+  @override
+  Path outlinePathFor(Rect cell, double inset, double cornerRadius) =>
+      _outlineBuilder?.call(cell, inset) ?? pathFor(cell);
+
+  @override
+  bool operator ==(Object other) =>
+      other is CustomKeyShape &&
+      other._builder == _builder &&
+      other._outlineBuilder == _outlineBuilder;
+
+  @override
+  int get hashCode => Object.hash(CustomKeyShape, _builder, _outlineBuilder);
+
+  @override
+  String toString() => _outlineBuilder != null
+      ? 'CustomKeyShape.outline($_outlineBuilder)'
+      : 'KeyShape.custom($_builder)';
 }
 
 /// What a touch does when it lands in a key's cell but outside its shape.
