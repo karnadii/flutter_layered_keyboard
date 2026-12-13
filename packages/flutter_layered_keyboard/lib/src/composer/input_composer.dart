@@ -35,9 +35,9 @@ export 'keyboard_clock.dart';
 /// 3. **Stages**: the [stages] this composer was given, then any stages a
 ///    language brought (`KeyboardLanguage.createInputStages`, appended by
 ///    `LayeredKeyboardInput` and by `attachTarget`). The first stage that
-///    consumes the event wins. When there are no stages at all, a default
-///    stage extends an active composing range by typing and shortens it by
-///    Backspace instead.
+///    consumes the event wins. When the composer was given no stages, a
+///    default stage runs after the language's, extending an active
+///    composing range by typing and shortening it by Backspace.
 /// 4. **Punctuation**: two spaces after a word become a period and a space.
 /// 5. **Auto-capitalization**: [shiftFor] says whether Shift should be on.
 ///
@@ -75,8 +75,9 @@ class InputComposer {
   /// [enableDoubleSpacePeriod] turns two spaces after a word into a period
   /// and a space. [useSpacesForTab] and [tabSize] decide what Tab inserts.
   /// [stages] run in order after multi-tap and before the double-space
-  /// period; the first that consumes an event wins, and while there are any
-  /// stages the default composing stage does not run. [multiTapTimeout] is
+  /// period; the first that consumes an event wins. Given any, they replace
+  /// the default composing stage, which otherwise runs after a language's
+  /// stages. [multiTapTimeout] is
   /// how long a multi-tap key may be pressed again to cycle its letter.
   /// [clock] replaces [DateTime.now] for the double-space timing, for tests.
   /// [clipboardHistory] also keeps what is cut or copied into a target,
@@ -122,7 +123,8 @@ class InputComposer {
   /// The stages this composer runs: the host's own first, then the stages
   /// the active language brought, if any.
   ///
-  /// While the list is empty the default composing stage runs instead.
+  /// While the host gave none, the default composing stage runs after
+  /// them.
   List<InputStage> get stages =>
       List.unmodifiable([..._stages, ..._languageStages]);
 
@@ -157,10 +159,10 @@ class InputComposer {
     for (final stage in _languageStages) {
       if (stage.handle(event, target)) return true;
     }
-    if (_stages.isEmpty && _languageStages.isEmpty) {
-      return _defaultStage.handle(event, target);
-    }
-    return false;
+    // The default stage stands in for the host's own stages, so a language
+    // that brings stages keeps it behind them: Hangul composes its jamo
+    // first, and other letters still extend the composing word.
+    return _stages.isEmpty && _defaultStage.handle(event, target);
   }
 
   static const InputStage _defaultStage = _ComposingStage();

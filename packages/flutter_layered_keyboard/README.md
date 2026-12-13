@@ -556,9 +556,10 @@ double-space period, and returns true when it consumed the event. The
 pipeline calls `reset()` on every stage when the word ends: another field
 or an outside edit, a moved cursor, select all, undo, redo or another
 action that leaves the word. Shift, Caps Lock and layer changes keep it,
-so the user can still reach an apostrophe on the symbols layer. While a
-composer has no stages at all, a default stage extends the composing
-range by typing and shortens it by Backspace. A dictionary stage that
+so the user can still reach an apostrophe on the symbols layer. While the
+host gave the composer no stages, a default stage extends the composing
+range by typing and shortens it by Backspace, after any stages the
+language brought. A dictionary stage that
 corrects on space and reverts on an immediate backspace needs nothing
 beyond `TextTarget.setComposing`, `commitText` and `replaceRange`; the
 example's Telex stage (`example/lib/extensions/telex_stage.dart`) is a

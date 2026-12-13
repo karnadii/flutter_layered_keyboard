@@ -75,8 +75,8 @@ repository.
   `InputComposer(wordComposer:)` is now `InputComposer(stages:)`, running
   the stages in order after multi-tap and before the double-space period,
   the first to consume the event winning, with `dispose()` added to the
-  contract. The default composing stage runs only while a composer has
-  no stages. `HangulStage` and `MultiTapStage` are public now, and a
+  contract. The default composing stage runs while the host gave no
+  stages, after any a language brought. `HangulStage` and `MultiTapStage` are public now, and a
   language carries its stages in `KeyboardLanguage.createInputStages`
   (none by default; Korean returns `[HangulStage()]`), which
   `LayeredKeyboardInput` and `attachTarget(..., language:)` append after
@@ -451,7 +451,7 @@ column.
 | 6 | `RegionDirection` (internal) | `SensorDirection` in `sensor_kit.dart` |
 | 6 | `SensorEngine`, `SensorEngineContext` (internal) | The same names, public in `sensor_kit.dart` |
 | 7 | `WordComposer`, `InputComposer(wordComposer:)` | `InputStage`, `InputComposer(stages:)` (with `reset()` and `dispose()`) |
-| 7 | Hangul composition whenever no word composer was set, on the default pipeline | The Korean language's `HangulStage`, carried by `KeyboardLanguage.createInputStages` and appended by `LayeredKeyboardInput` and `attachTarget(..., language:)`; the default composing stage runs only with no stages |
+| 7 | Hangul composition whenever no word composer was set, on the default pipeline | The Korean language's `HangulStage`, carried by `KeyboardLanguage.createInputStages` and appended by `LayeredKeyboardInput` and `attachTarget(..., language:)`; the default composing stage runs while the host gave no stages, after the language's |
 | 7 | `CustomAction` with `id` and `data` | Subclass `CustomAction` for your own actions; `KeyboardAction.custom(id, data:)` builds the exported `NamedCustomAction` carrying `id` and `data` |
 | 7 | `DeviceOutput` as an interface to implement in full | Extend `DeviceOutput`, overriding only what the sink drives; custom device actions arrive through `handleCustomAction` |
 

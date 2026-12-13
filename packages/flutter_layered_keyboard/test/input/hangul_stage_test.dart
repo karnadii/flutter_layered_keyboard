@@ -166,4 +166,43 @@ void main() {
     }
     expect(controller.text, '한');
   });
+
+  test('a language\'s stages keep the default composing stage behind them', () {
+    final language = KeyboardLanguage(
+      id: 'xx',
+      name: 'Passing',
+      createInputStages: () => [_PassingStage()],
+    );
+    final controller = TextEditingController();
+    final target = TextEditingControllerTarget(controller);
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+    addTearDown(() {
+      keyboard.dispose();
+      target.dispose();
+      controller.dispose();
+    });
+    keyboard.attachTarget(target, language: language);
+    controller.value = const TextEditingValue(
+      text: 'hel',
+      selection: TextSelection.collapsed(offset: 3),
+      composing: TextRange(start: 0, end: 3),
+    );
+
+    keyboard.tapBinding(KeyBinding.character('l'));
+
+    expect(controller.text, 'hell');
+    expect(controller.value.composing, const TextRange(start: 0, end: 4));
+  });
+}
+
+/// A language stage that consumes nothing.
+class _PassingStage implements InputStage {
+  @override
+  bool handle(LayeredKeyboardEvent event, TextTarget target) => false;
+
+  @override
+  void reset() {}
+
+  @override
+  void dispose() {}
 }
