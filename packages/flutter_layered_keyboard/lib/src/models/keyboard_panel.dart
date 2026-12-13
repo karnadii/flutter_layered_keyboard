@@ -82,7 +82,7 @@ class KeyboardPanel {
   /// Creates a panel.
   const KeyboardPanel({
     required this.builder,
-    this.keepsToolbar = true,
+    this.showToolbar = true,
     this.keyLayerName,
     this.headerHeight,
     this.semanticLabel,
@@ -101,7 +101,7 @@ class KeyboardPanel {
   ///
   /// With false the toolbar is left out and the panel takes its room, so the
   /// keyboard is as tall as it was before the panel opened.
-  final bool keepsToolbar;
+  final bool showToolbar;
 
   /// A key layer shown below the panel, or null for a panel over the whole key
   /// area.

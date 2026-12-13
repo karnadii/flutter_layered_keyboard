@@ -62,13 +62,13 @@ class ClipboardPanel extends StatefulWidget {
     final shared = controller ?? ClipboardPanelController();
     return {
       KeyboardPanelIds.clipboard: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Clipboard',
         builder: (context, panelContext) =>
             ClipboardPanel(panelContext: panelContext, controller: shared),
       ),
       addPanelId: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         keyLayerName: keyLayerName,
         headerHeight: _addHeaderHeight,
         semanticLabel: 'Add to clipboard',
@@ -696,9 +696,9 @@ class _ClipboardCardState extends State<_ClipboardCard> {
     final focusBorder =
         theme.focus?.border ??
         BorderSide(color: theme.textColor, width: 2 * scale);
-    final region = theme.effectiveRegion;
-    final accent = region.accentColor ?? theme.textColor;
-    final onAccent = region.onAccentColor ?? theme.textColor;
+    final sensorTheme = theme.effectiveSensor;
+    final accent = sensorTheme.accentColor ?? theme.textColor;
+    final onAccent = sensorTheme.onAccentColor ?? theme.textColor;
     // The border is always drawn at the same width, transparent until the
     // card is focused, so selecting never moves a card.
     final borderColor = _isFocused

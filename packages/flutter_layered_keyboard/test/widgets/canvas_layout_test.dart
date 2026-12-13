@@ -79,19 +79,19 @@ const _gamepad = KeyboardLayout(
     height: 6,
     children: [
       // D-pad cluster on the left.
-      PlacedChild(KeySlot('up'), x: 1, y: 1, width: 1, height: 1),
-      PlacedChild(KeySlot('left'), x: 0, y: 2, width: 1, height: 1),
-      PlacedChild(KeySlot('right'), x: 2, y: 2, width: 1, height: 1),
-      PlacedChild(KeySlot('down'), x: 1, y: 3, width: 1, height: 1),
+      CanvasChild(KeySlot('up'), x: 1, y: 1, width: 1, height: 1),
+      CanvasChild(KeySlot('left'), x: 0, y: 2, width: 1, height: 1),
+      CanvasChild(KeySlot('right'), x: 2, y: 2, width: 1, height: 1),
+      CanvasChild(KeySlot('down'), x: 1, y: 3, width: 1, height: 1),
       // Start and Select between the clusters.
-      PlacedChild(
+      CanvasChild(
         KeySlot('select', shape: KeyShape.stadium()),
         x: 3.5,
         y: 2,
         width: 1,
         height: 0.75,
       ),
-      PlacedChild(
+      CanvasChild(
         KeySlot('start', shape: KeyShape.stadium()),
         x: 3.5,
         y: 3.25,
@@ -99,28 +99,28 @@ const _gamepad = KeyboardLayout(
         height: 0.75,
       ),
       // Face buttons in a diamond on the right.
-      PlacedChild(
+      CanvasChild(
         KeySlot('y', shape: KeyShape.ellipse()),
         x: 6,
         y: 1,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
+      CanvasChild(
         KeySlot('x', shape: KeyShape.ellipse()),
         x: 5,
         y: 2,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
+      CanvasChild(
         KeySlot('b', shape: KeyShape.ellipse()),
         x: 7,
         y: 2,
         width: 1,
         height: 1,
       ),
-      PlacedChild(
+      CanvasChild(
         KeySlot('a', shape: KeyShape.ellipse()),
         x: 6,
         y: 3,
@@ -168,9 +168,9 @@ void main() {
         height: 1,
         children: [
           // Listed first, so it paints below.
-          PlacedChild(KeySlot('under'), x: 0.5, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('under'), x: 0.5, y: 0, width: 1, height: 1),
           // Listed last, so it paints on top.
-          PlacedChild(KeySlot('over'), x: 0, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('over'), x: 0, y: 0, width: 1, height: 1),
         ],
       ),
     );
@@ -224,14 +224,14 @@ void main() {
         width: 2,
         height: 1,
         children: [
-          PlacedChild(
+          CanvasChild(
             KeySlot('circle', shape: KeyShape.ellipse()),
             x: 0,
             y: 0,
             width: 1,
             height: 1,
           ),
-          PlacedChild(KeySlot('plain'), x: 1, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('plain'), x: 1, y: 0, width: 1, height: 1),
         ],
       ),
     );
@@ -265,8 +265,8 @@ void main() {
         width: 4,
         height: 1,
         children: [
-          PlacedChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1),
-          PlacedChild(KeySlot('b'), x: 3, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1),
+          CanvasChild(KeySlot('b'), x: 3, y: 0, width: 1, height: 1),
         ],
       ),
     );
@@ -292,7 +292,7 @@ void main() {
             width: 2,
             height: 1,
             children: [
-              PlacedChild(KeySlot('canvas'), x: 0, y: 0, width: 2, height: 1),
+              CanvasChild(KeySlot('canvas'), x: 0, y: 0, width: 2, height: 1),
             ],
           ),
           1,

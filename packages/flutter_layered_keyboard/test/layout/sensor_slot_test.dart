@@ -29,12 +29,12 @@ LayoutResolution _resolve(LayoutNode root, {LayoutMetrics? metrics}) =>
     resolveLayoutFully(KeyboardLayout('test', root), metrics ?? _metrics());
 
 void main() {
-  group('RegionSlot resolution', () {
+  group('SensorSlot resolution', () {
     test('fills its cell like a key, without a keycap inset', () {
       final resolution = _resolve(
         const RowNode([
           LayoutChild.flex(KeySlot(_a), 1),
-          LayoutChild.flex(RegionSlot(_trackpad), 1),
+          LayoutChild.flex(SensorSlot(_trackpad), 1),
           LayoutChild.flex(KeySlot(_b), 1),
         ]),
         metrics: _metrics(keyGap: const Size(10, 10)),
@@ -56,7 +56,7 @@ void main() {
     test('takes no focus order from the keys around it', () {
       final resolution = _resolve(
         const RowNode([
-          LayoutChild.flex(RegionSlot(_trackpad), 1),
+          LayoutChild.flex(SensorSlot(_trackpad), 1),
           LayoutChild.flex(KeySlot(_a), 1),
           LayoutChild.flex(KeySlot(_b), 1),
         ]),
@@ -74,7 +74,7 @@ void main() {
           columns: 2,
           rows: 2,
           cells: [
-            GridCell(node: RegionSlot(_trackpad), column: 0, row: 1),
+            GridCell(node: SensorSlot(_trackpad), column: 0, row: 1),
             GridCell(node: KeySlot(_a), column: 1, row: 0),
           ],
         ),
@@ -93,8 +93,8 @@ void main() {
           width: 4,
           height: 2,
           children: [
-            PlacedChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
-            PlacedChild(RegionSlot(_trackpad), x: 0, y: 0, width: 2, height: 2),
+            CanvasChild(KeySlot(_a), x: 0, y: 0, width: 1, height: 1),
+            CanvasChild(SensorSlot(_trackpad), x: 0, y: 0, width: 2, height: 2),
           ],
         ),
         metrics: _metrics(bodyUnits: 2),
@@ -115,7 +115,7 @@ void main() {
         const KeyboardLayout(
           'test',
           RowNode([LayoutChild.flex(KeySlot(_a), 1)]),
-          pinnedRoot: RowNode([LayoutChild.flex(RegionSlot(_trackpad), 1)]),
+          pinnedRoot: RowNode([LayoutChild.flex(SensorSlot(_trackpad), 1)]),
         ),
         _metrics(bodyUnits: 2),
       );
@@ -126,7 +126,7 @@ void main() {
     test('keeps the shape for painting and touching', () {
       final resolution = _resolve(
         const RowNode([
-          LayoutChild.flex(RegionSlot(_trackpad, shape: KeyShape.ellipse()), 1),
+          LayoutChild.flex(SensorSlot(_trackpad, shape: KeyShape.ellipse()), 1),
         ]),
       );
 
@@ -145,16 +145,16 @@ void main() {
     });
   });
 
-  group('RegionSlot validation', () {
+  group('SensorSlot validation', () {
     test('ids are listed in tree order', () {
       const layout = KeyboardLayout(
         'ids',
         RowNode([
-          LayoutChild.flex(RegionSlot('one'), 1),
+          LayoutChild.flex(SensorSlot('one'), 1),
           LayoutChild.flex(KeySlot(_a), 1),
-          LayoutChild.flex(RegionSlot('two'), 1),
+          LayoutChild.flex(SensorSlot('two'), 1),
         ]),
-        pinnedRoot: RowNode([LayoutChild.flex(RegionSlot('pinned'), 1)]),
+        pinnedRoot: RowNode([LayoutChild.flex(SensorSlot('pinned'), 1)]),
       );
 
       expect(layout.regionIds, ['one', 'two', 'pinned']);
@@ -163,8 +163,8 @@ void main() {
     test('rejects a duplicate region id across root and pinned', () {
       const layout = KeyboardLayout(
         'duplicate',
-        RowNode([LayoutChild.flex(RegionSlot(_trackpad), 1)]),
-        pinnedRoot: RowNode([LayoutChild.flex(RegionSlot(_trackpad), 1)]),
+        RowNode([LayoutChild.flex(SensorSlot(_trackpad), 1)]),
+        pinnedRoot: RowNode([LayoutChild.flex(SensorSlot(_trackpad), 1)]),
       );
 
       expect(
@@ -182,12 +182,12 @@ void main() {
     test('rejects a region id that equals a key id, either order', () {
       for (final root in const [
         RowNode([
-          LayoutChild.flex(RegionSlot('shared'), 1),
+          LayoutChild.flex(SensorSlot('shared'), 1),
           LayoutChild.flex(KeySlot('shared'), 1),
         ]),
         RowNode([
           LayoutChild.flex(KeySlot('shared'), 1),
-          LayoutChild.flex(RegionSlot('shared'), 1),
+          LayoutChild.flex(SensorSlot('shared'), 1),
         ]),
       ]) {
         expect(
@@ -210,7 +210,7 @@ void main() {
           id: 'operators',
           axis: Axis.vertical,
           visibleUnits: 1,
-          children: [KeySlot(_a), RegionSlot(_trackpad)],
+          children: [KeySlot(_a), SensorSlot(_trackpad)],
         ),
       );
 
@@ -236,7 +236,7 @@ void main() {
           width: 2,
           height: 2,
           children: [
-            PlacedChild(RegionSlot(_trackpad), x: 0, y: 0, width: 2, height: 2),
+            CanvasChild(SensorSlot(_trackpad), x: 0, y: 0, width: 2, height: 2),
           ],
         ),
       );

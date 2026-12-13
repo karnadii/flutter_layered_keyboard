@@ -692,8 +692,8 @@ void main() {
       addTearDown(field.dispose);
       field.selection = const TextSelection(baseOffset: 0, extentOffset: 6);
 
-      final keymap = UsEnKeymap.standard.withFloatingRegion(
-        const FloatingRegion(
+      final keymap = UsEnKeymap.standard.withFloatingSensor(
+        const FloatingSensor(
           'editMenu',
           between: ['f', 'g', 'c', 'v'],
           size: UsEnKeymap.defaultPointingStickSize,

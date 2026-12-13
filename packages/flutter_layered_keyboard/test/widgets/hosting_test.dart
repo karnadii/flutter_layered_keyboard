@@ -3,7 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart'
-    hide LayeredKeyboardHost;
+    hide LayeredKeyboardOverlay;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -199,7 +199,7 @@ void main() {
     ]);
     await pumpHosted(
       tester,
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
         theme: KeyboardTheme.materialLight,
         behavior: const KeyboardBehavior(
@@ -227,7 +227,7 @@ void main() {
     ]);
     await pumpHosted(
       tester,
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
         theme: KeyboardTheme.materialLight,
         child: const SizedBox(width: 100, height: 100),
@@ -255,7 +255,7 @@ void main() {
     second.addKeyEventListener(secondEvents.add);
     Future<void> host(LayeredKeyboardController controller) => pumpHosted(
       tester,
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
         theme: KeyboardTheme.materialLight,
         child: const SizedBox(width: 100, height: 100),
@@ -295,7 +295,7 @@ void main() {
     controller.addKeyEventListener(events.add);
     await pumpHosted(
       tester,
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
         theme: KeyboardTheme.materialLight,
         feedback: KeyboardFeedback.none,

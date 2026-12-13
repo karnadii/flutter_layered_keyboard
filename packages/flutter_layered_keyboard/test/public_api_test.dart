@@ -27,7 +27,7 @@ void main() {
     );
     const span = RowSpan(key, 2);
     const rowGap = RowGap();
-    const rowRegion = RowRegion('stick');
+    const rowRegion = RowSensor('stick');
     const split = RowSplit.horizontal([key, key], units: 2);
     const pinnedLayout = KeyboardLayout(
       'pinned',
@@ -46,7 +46,7 @@ void main() {
         controller: controller,
         panels: {'test': const KeyboardPanel(builder: _buildPanel)},
       ),
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
         theme: KeyboardTheme.materialLight,
         child: const LayeredKeyboardKey(binding: key),
@@ -255,7 +255,10 @@ void main() {
 
     expect(controller.deviceOutput, output);
     expect(controller.output, KeyboardOutput.emulatedDevices);
-    expect(HostKeyboardLayout.us.strokeFor('a')?.key, PhysicalKeyboardKey.keyA);
+    expect(
+      TargetKeyboardLayout.us.strokeFor('a')?.key,
+      PhysicalKeyboardKey.keyA,
+    );
     expect(emulatedKeyLabel(PhysicalKeyboardKey.keyA)?.label, 'A');
     expect(ConsumerKeys.volumeUp.usbHidUsage, 0x000C00E9);
     expect(SystemKeys.power.usbHidUsage, 0x00010081);
@@ -465,7 +468,7 @@ class _TestDeviceOutput implements DeviceOutput {
   void dispose() => _leds.dispose();
 
   @override
-  HostKeyboardLayout? get hostLayout => null;
+  TargetKeyboardLayout? get targetLayout => null;
 
   @override
   ValueListenable<KeyboardLeds?> get keyboardLeds => _leds;

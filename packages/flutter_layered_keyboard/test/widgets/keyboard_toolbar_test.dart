@@ -425,7 +425,7 @@ void main() {
         width: width,
         panels: {
           'clips': KeyboardPanel(
-            keepsToolbar: false,
+            showToolbar: false,
             builder: (context, panel) => Column(
               children: [
                 KeyboardPanelHeader(onBack: panel.close, title: 'Clipboard'),

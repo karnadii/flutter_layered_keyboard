@@ -51,8 +51,8 @@ enum GamepadStyle {
 }
 
 /// A round face button [id] at ([x], [y]).
-PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
-    PlacedChild(
+CanvasChild _button(String id, double x, double y, {double size = 1.2}) =>
+    CanvasChild(
       KeySlot(id, shape: const KeyShape.ellipse()),
       x: x,
       y: y,
@@ -61,13 +61,13 @@ PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
     );
 
 /// A pill key [id] at ([x], [y]), for shoulders and Select/Start.
-PlacedChild _pill(
+CanvasChild _pill(
   String id,
   double x,
   double y, {
   double width = 1.3,
   double height = 0.8,
-}) => PlacedChild(
+}) => CanvasChild(
   KeySlot(id, shape: const KeyShape.stadium()),
   x: x,
   y: y,
@@ -76,7 +76,7 @@ PlacedChild _pill(
 );
 
 /// A round stick region [id] at ([x], [y]).
-PlacedChild _stick(String id, double x, double y, {double size = 2.8}) =>
+CanvasChild _stick(String id, double x, double y, {double size = 2.8}) =>
     _region(
       id,
       x: x,
@@ -87,15 +87,15 @@ PlacedChild _stick(String id, double x, double y, {double size = 2.8}) =>
     );
 
 /// A region [id] at ([x], [y]) with an optional [shape].
-PlacedChild _region(
+CanvasChild _region(
   String id, {
   required double x,
   required double y,
   required double width,
   required double height,
   KeyShape shape = const KeyShape.roundedRectangle(radius: 0.18),
-}) => PlacedChild(
-  RegionSlot(id, shape: shape),
+}) => CanvasChild(
+  SensorSlot(id, shape: shape),
   x: x,
   y: y,
   width: width,
@@ -103,7 +103,7 @@ PlacedChild _region(
 );
 
 /// The round D-pad region at ([x], [y]).
-PlacedChild _dpad(double x, double y, {double size = 2.9}) => _region(
+CanvasChild _dpad(double x, double y, {double size = 2.9}) => _region(
   'dpad',
   x: x,
   y: y,
@@ -113,7 +113,7 @@ PlacedChild _dpad(double x, double y, {double size = 2.9}) => _region(
 );
 
 /// Four face buttons in a diamond around ([x], [y]), from the top clockwise.
-List<PlacedChild> _diamond(
+List<CanvasChild> _diamond(
   List<String> ids,
   double x,
   double y, {
@@ -127,7 +127,7 @@ List<PlacedChild> _diamond(
 ];
 
 /// The analog triggers over the shoulder buttons of a 12 wide pad.
-List<PlacedChild> get _shoulders => [
+List<CanvasChild> get _shoulders => [
   for (final (id, x) in const [('leftTrigger', 0.3), ('rightTrigger', 8.1)])
     _region(
       id,

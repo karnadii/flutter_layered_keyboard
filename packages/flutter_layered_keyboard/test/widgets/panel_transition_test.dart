@@ -17,7 +17,7 @@ void main() {
       builder: (_, _) => const ColoredBox(color: Color(0xFF00FF00)),
     ),
     'hiding': KeyboardPanel(
-      keepsToolbar: false,
+      showToolbar: false,
       builder: (_, _) => const ColoredBox(color: Color(0xFF0000FF)),
     ),
   };

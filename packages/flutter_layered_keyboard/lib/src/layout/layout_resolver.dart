@@ -4,13 +4,13 @@ import 'dart:ui' show Offset, Rect, Size;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis, EdgeInsets;
 
-import 'floating_region.dart';
+import 'floating_sensor.dart';
 import 'key_cutout.dart';
 import 'key_geometry.dart';
 import 'key_shape.dart';
 import 'keyboard_layout.dart';
 import 'layout_node.dart';
-import 'region_geometry.dart';
+import 'sensor_geometry.dart';
 
 /// The box and spacing a layout is resolved into.
 ///
@@ -184,7 +184,7 @@ class LayoutResolution {
   final Map<String, KeyGeometry> geometry;
 
   /// Where each region of the layout is, by region id.
-  final Map<String, RegionGeometry> regions;
+  final Map<String, SensorGeometry> regions;
 
   /// The size of the body the geometry was resolved in.
   final Size size;
@@ -286,11 +286,11 @@ LayoutSplitResolution resolveLayoutSplit(
     );
   }
 
-  List<FloatingRegion> floatingIn(LayoutNode tree) {
-    if (layout.floatingRegions.isEmpty) return const [];
+  List<FloatingSensor> floatingIn(LayoutNode tree) {
+    if (layout.floatingSensors.isEmpty) return const [];
     final keys = fixedKeyIds(tree).toSet();
     return [
-      for (final region in layout.floatingRegions)
+      for (final region in layout.floatingSensors)
         if (keys.containsAll(region.between)) region,
     ];
   }
@@ -319,7 +319,7 @@ LayoutSplitResolution resolveLayoutSplit(
       KeyboardLayout(
         layout.id,
         layout.root,
-        floatingRegions: floatingIn(layout.root),
+        floatingSensors: floatingIn(layout.root),
       ),
       LayoutMetrics(
         width: metrics.width,
@@ -334,7 +334,7 @@ LayoutSplitResolution resolveLayoutSplit(
       KeyboardLayout(
         layout.id,
         pinnedRoot,
-        floatingRegions: floatingIn(pinnedRoot),
+        floatingSensors: floatingIn(pinnedRoot),
       ),
       LayoutMetrics(
         width: metrics.width,
@@ -375,7 +375,7 @@ class _LayoutResolver {
   final KeyboardLayout _layout;
   final LayoutMetrics _metrics;
   final Map<String, KeyGeometry> _geometry = {};
-  final Map<String, RegionGeometry> _regions = {};
+  final Map<String, SensorGeometry> _regions = {};
   final List<ScrollStripGeometry> _strips = [];
   final List<String> _stripStack = [];
   late final double _unit;
@@ -393,21 +393,21 @@ class _LayoutResolver {
   List<ScrollStripGeometry> get strips => List.unmodifiable(_strips);
 
   /// The regions placed so far, by region id.
-  Map<String, RegionGeometry> get regions => Map.unmodifiable(_regions);
+  Map<String, SensorGeometry> get regions => Map.unmodifiable(_regions);
 
   Map<String, KeyGeometry> resolveKeys() {
     _place(_layout.root, _content);
-    final fixedKeys = _layout.floatingRegions.isEmpty
+    final fixedKeys = _layout.floatingSensors.isEmpty
         ? const <String>[]
         : fixedKeyIds(_layout.root).toList();
-    for (final region in _layout.floatingRegions) {
+    for (final region in _layout.floatingSensors) {
       _placeFloating(region, fixedKeys);
     }
     return _geometry;
   }
 
   /// Places [region] between its keys and cuts every keycap it reaches.
-  void _placeFloating(FloatingRegion region, List<String> fixedKeys) {
+  void _placeFloating(FloatingSensor region, List<String> fixedKeys) {
     final cells = [for (final id in region.between) _geometry[id]!.hitBounds];
     final shortest = cells.map((cell) => cell.shortestSide).reduce(math.min);
     // What all cells share, which is a corner, an edge or, for a single key,
@@ -418,7 +418,7 @@ class _LayoutResolver {
         .reduce((shared, cell) => shared.intersect(cell))
         .center;
     final radius = shortest * region.size / 2;
-    _regions[region.id] = RegionGeometry(
+    _regions[region.id] = SensorGeometry(
       bounds: Rect.fromCircle(center: center, radius: radius),
       shape: const KeyShape.ellipse(),
       paintOrder: _paintOrder++,
@@ -481,7 +481,7 @@ class _LayoutResolver {
     switch (node) {
       case KeySlot():
         _placeKey(node, rect);
-      case RegionSlot():
+      case SensorSlot():
         _placeRegion(node, rect);
       case Gap():
         return;
@@ -569,7 +569,7 @@ class _LayoutResolver {
 
   /// How many row units wide [node] is at its natural size.
   double _naturalWidth(LayoutNode node) => switch (node) {
-    KeySlot() || RegionSlot() || Gap() => 1,
+    KeySlot() || SensorSlot() || Gap() => 1,
     RowNode(:final children) => children.fold(
       0,
       (sum, child) => sum + (child.units ?? _naturalWidth(child.node)),
@@ -610,7 +610,7 @@ class _LayoutResolver {
         for (final child in children) {
           yield* _stripKeyIds(child.node);
         }
-      case RegionSlot():
+      case SensorSlot():
       case Gap():
         return;
     }
@@ -641,8 +641,8 @@ class _LayoutResolver {
   ///
   /// The whole cell is touched unless the slot has a shape. It is painted too,
   /// except for the key gap around a key-sized region.
-  void _placeRegion(RegionSlot slot, Rect bounds) {
-    _regions[slot.id] = RegionGeometry(
+  void _placeRegion(SensorSlot slot, Rect bounds) {
+    _regions[slot.id] = SensorGeometry(
       bounds: bounds,
       shape: slot.shape,
       isKeySized: slot.isKeySized,

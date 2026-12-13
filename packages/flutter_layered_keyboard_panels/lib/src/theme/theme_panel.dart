@@ -333,7 +333,7 @@ class AppearancePanel extends StatefulWidget {
   }) {
     return {
       KeyboardPanelIds.appearance: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Appearance',
         builder: (context, panelContext) => AppearancePanel(
           panelContext: panelContext,

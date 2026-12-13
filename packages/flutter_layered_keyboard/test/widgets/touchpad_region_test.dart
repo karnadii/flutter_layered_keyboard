@@ -14,7 +14,7 @@ const _pad = 'pad';
 
 const _layout = KeyboardLayout(
   'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 const _click = KeyBinding(action: KeyboardAction.touchpadClick());
@@ -1423,8 +1423,8 @@ void main() {
 const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
 Keymap _overlapKeymap({required bool regionLast}) {
-  const key = PlacedChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1);
-  const region = PlacedChild(RegionSlot(_pad), x: 0, y: 0, width: 1, height: 1);
+  const key = CanvasChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1);
+  const region = CanvasChild(SensorSlot(_pad), x: 0, y: 0, width: 1, height: 1);
   return Keymap(
     name: 'overlap',
     defaultLayerName: 'default',
@@ -1452,7 +1452,7 @@ Keymap _overlapKeymap({required bool regionLast}) {
 
 Keymap _tallKeymap() {
   const row = RowNode([
-    LayoutChild.flex(RegionSlot(_pad), 1),
+    LayoutChild.flex(SensorSlot(_pad), 1),
     LayoutChild.flex(KeySlot('a'), 1),
   ]);
   return const Keymap(

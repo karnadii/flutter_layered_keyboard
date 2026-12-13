@@ -532,7 +532,7 @@ void main() {
             'second',
             secondLayout.root,
             pinnedRoot: secondLayout.pinnedRoot,
-            floatingRegions: secondLayout.floatingRegions,
+            floatingSensors: secondLayout.floatingSensors,
           ),
         ],
         layers: [

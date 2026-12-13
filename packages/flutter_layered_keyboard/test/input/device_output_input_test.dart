@@ -10,7 +10,7 @@ void main() {
   late LayeredKeyboardController controller;
 
   setUp(() {
-    fakeOutput = FakeDeviceOutput(hostLayout: HostKeyboardLayout.us);
+    fakeOutput = FakeDeviceOutput(targetLayout: TargetKeyboardLayout.us);
     controller = LayeredKeyboardController(
       keymap: UsEnKeymap.standard,
       deviceOutput: fakeOutput,

@@ -15,15 +15,15 @@ final _grid = ColumnNode([
   for (final ids in ['abc', 'def', 'ghi']) LayoutChild.flex(_row(ids), 1),
 ]);
 
-FloatingRegion _stick(String keys, {double size = 0.5}) => FloatingRegion(
+FloatingSensor _stick(String keys, {double size = 0.5}) => FloatingSensor(
   'stick',
   between: [for (final id in keys.split('')) id],
   size: size,
 );
 
 /// Three rows of three cells of 100 by 50, with keycaps 10 apart.
-LayoutResolution _resolve(FloatingRegion region) => resolveLayoutFully(
-  KeyboardLayout.validated('test', _grid, floatingRegions: [region]),
+LayoutResolution _resolve(FloatingSensor region) => resolveLayoutFully(
+  KeyboardLayout.validated('test', _grid, floatingSensors: [region]),
   const LayoutMetrics(width: 300, unitHeight: 50, keyGap: Size(10, 10)),
 );
 
@@ -33,7 +33,7 @@ Set<String> _cutKeys(LayoutResolution resolution) => {
 };
 
 void main() {
-  group('FloatingRegion placement', () {
+  group('FloatingSensor placement', () {
     test('sits on the corner four keys share and cuts those four', () {
       final resolution = _resolve(_stick('abde'));
       final region = resolution.regions['stick']!;
@@ -61,8 +61,8 @@ void main() {
       KeyboardLayout.validated(
         'test',
         root,
-        floatingRegions: [
-          FloatingRegion('stick', between: [for (final id in keys) id]),
+        floatingSensors: [
+          FloatingSensor('stick', between: [for (final id in keys) id]),
         ],
       ),
       const LayoutMetrics(width: 400, unitHeight: 100),
@@ -96,8 +96,8 @@ void main() {
         width: 4,
         height: 2,
         children: [
-          PlacedChild(_slot('a'), x: 0, y: 0, width: 1, height: 2),
-          PlacedChild(_slot('b'), x: 2, y: 0, width: 2, height: 2),
+          CanvasChild(_slot('a'), x: 0, y: 0, width: 1, height: 2),
+          CanvasChild(_slot('b'), x: 2, y: 0, width: 2, height: 2),
         ],
       );
 
@@ -134,7 +134,7 @@ void main() {
           'test',
           _row('xyz'),
           pinnedRoot: _grid,
-          floatingRegions: [_stick('abde')],
+          floatingSensors: [_stick('abde')],
         ),
         const LayoutMetrics(width: 300, unitHeight: 50),
       );
@@ -144,7 +144,7 @@ void main() {
     });
   });
 
-  group('FloatingRegion validation', () {
+  group('FloatingSensor validation', () {
     void expectInvalid(KeyboardLayout layout, String message) => expect(
       layout.validate,
       throwsA(
@@ -152,15 +152,15 @@ void main() {
       ),
     );
 
-    KeyboardLayout layout(List<FloatingRegion> regions) =>
-        KeyboardLayout('test', _grid, floatingRegions: regions);
+    KeyboardLayout layout(List<FloatingSensor> regions) =>
+        KeyboardLayout('test', _grid, floatingSensors: regions);
 
     test('rejects no keys, unknown keys and a bad size', () {
       const unplaced =
           'The keys of a floating region must be in one part of the layout, '
           'outside its scroll strips';
       expectInvalid(
-        layout([const FloatingRegion('stick', between: [])]),
+        layout([const FloatingSensor('stick', between: [])]),
         'A floating region needs at least one key',
       );
       expectInvalid(layout([_stick('az')]), unplaced);
@@ -179,7 +179,7 @@ void main() {
       );
       expectInvalid(
         layout([
-          const FloatingRegion('a', between: ['b']),
+          const FloatingSensor('a', between: ['b']),
         ]),
         'Region id "a" is also a key id',
       );
@@ -197,7 +197,7 @@ void main() {
               for (final id in ['a', 'b', 'c']) _slot(id),
             ],
           ),
-          floatingRegions: [_stick('ab')],
+          floatingSensors: [_stick('ab')],
         ).validate,
         throwsArgumentError,
       );
@@ -206,7 +206,7 @@ void main() {
 
   test('layouts compare their floating regions', () {
     KeyboardLayout layout(String keys) =>
-        KeyboardLayout('test', _grid, floatingRegions: [_stick(keys)]);
+        KeyboardLayout('test', _grid, floatingSensors: [_stick(keys)]);
 
     expect(layout('ab'), layout('ab'));
     expect(layout('ab').hashCode, layout('ab').hashCode);

@@ -13,7 +13,7 @@ const _pad = 'pad';
 
 const _padLayout = KeyboardLayout(
   'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 const _touchpad = Control(TouchpadSensor(), TouchpadBinding());
@@ -22,7 +22,7 @@ const _touchpad = Control(TouchpadSensor(), TouchpadBinding());
 const _regionInScrolling = KeyboardLayout(
   'scrolling',
   ColumnNode([
-    LayoutChild.flex(RegionSlot(_pad), 1),
+    LayoutChild.flex(SensorSlot(_pad), 1),
     LayoutChild.flex(RowNode([]), 1),
   ]),
 );
@@ -31,7 +31,7 @@ const _regionInScrolling = KeyboardLayout(
 const _regionInPinned = KeyboardLayout(
   'pinned',
   ColumnNode([LayoutChild.flex(RowNode([]), 1)]),
-  pinnedRoot: RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+  pinnedRoot: RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 Keymap _keymap({

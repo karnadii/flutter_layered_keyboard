@@ -4,9 +4,9 @@ import 'package:flutter/services.dart';
 /// The physical key, and whether Shift is down with it, that types one
 /// character on a host.
 @immutable
-final class HostKeyStroke {
+final class TargetKeyStroke {
   /// Creates a stroke of [key], with Shift down when [isShifted].
-  const HostKeyStroke(this.key, {this.isShifted = false});
+  const TargetKeyStroke(this.key, {this.isShifted = false});
 
   /// The key to press.
   final PhysicalKeyboardKey key;
@@ -17,7 +17,7 @@ final class HostKeyStroke {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is HostKeyStroke &&
+      other is TargetKeyStroke &&
           other.key == key &&
           other.isShifted == isShifted;
 
@@ -26,7 +26,7 @@ final class HostKeyStroke {
 
   @override
   String toString() =>
-      'HostKeyStroke(${key.usbHidUsage.toRadixString(16)}'
+      'TargetKeyStroke(${key.usbHidUsage.toRadixString(16)}'
       '${isShifted ? ', shifted' : ''})';
 }
 
@@ -34,28 +34,28 @@ final class HostKeyStroke {
 ///
 /// A keyboard reports key positions, not characters, so typing text through
 /// the emulated devices needs to know which key the host turns into which
-/// character. Set one as the `hostLayout` of a device output to let character
+/// character. Set one as the `targetLayout` of a device output to let character
 /// keys and text macros reach it as key presses. Without it they stay
 /// on the text output, since a guess would type the wrong text on any other
 /// layout.
 ///
 /// Implement it for another layout. A character that needs more than Shift,
 /// such as one behind AltGr, is one the layout cannot type yet.
-abstract interface class HostKeyboardLayout {
+abstract interface class TargetKeyboardLayout {
   /// A host set to the US QWERTY layout.
   ///
   /// It types the printable ASCII characters, space, Enter for a line break and
   /// Tab. Anything else, such as accented letters, `€` or emoji, has no key on
   /// it.
-  static const HostKeyboardLayout us = _UsHostKeyboardLayout();
+  static const TargetKeyboardLayout us = _UsTargetKeyboardLayout();
 
   /// The stroke that types [character], one character, or null when no key of
   /// this layout does.
-  HostKeyStroke? strokeFor(String character);
+  TargetKeyStroke? strokeFor(String character);
 }
 
-final class _UsHostKeyboardLayout implements HostKeyboardLayout {
-  const _UsHostKeyboardLayout();
+final class _UsTargetKeyboardLayout implements TargetKeyboardLayout {
+  const _UsTargetKeyboardLayout();
 
   static const _letters = [
     PhysicalKeyboardKey.keyA,
@@ -118,36 +118,36 @@ final class _UsHostKeyboardLayout implements HostKeyboardLayout {
     (PhysicalKeyboardKey.slash, '/', '?'),
   ];
 
-  static final Map<String, HostKeyStroke> _strokes = _build();
+  static final Map<String, TargetKeyStroke> _strokes = _build();
 
-  static Map<String, HostKeyStroke> _build() {
-    final strokes = <String, HostKeyStroke>{
-      ' ': const HostKeyStroke(PhysicalKeyboardKey.space),
-      '\n': const HostKeyStroke(PhysicalKeyboardKey.enter),
-      '\t': const HostKeyStroke(PhysicalKeyboardKey.tab),
+  static Map<String, TargetKeyStroke> _build() {
+    final strokes = <String, TargetKeyStroke>{
+      ' ': const TargetKeyStroke(PhysicalKeyboardKey.space),
+      '\n': const TargetKeyStroke(PhysicalKeyboardKey.enter),
+      '\t': const TargetKeyStroke(PhysicalKeyboardKey.tab),
     };
     for (var i = 0; i < _letters.length; i++) {
       final lower = String.fromCharCode(0x61 + i);
-      strokes[lower] = HostKeyStroke(_letters[i]);
-      strokes[lower.toUpperCase()] = HostKeyStroke(
+      strokes[lower] = TargetKeyStroke(_letters[i]);
+      strokes[lower.toUpperCase()] = TargetKeyStroke(
         _letters[i],
         isShifted: true,
       );
     }
     for (var i = 0; i < _digits.length; i++) {
-      strokes[_digitCharacters[i]] = HostKeyStroke(_digits[i]);
-      strokes[_shiftedDigitCharacters[i]] = HostKeyStroke(
+      strokes[_digitCharacters[i]] = TargetKeyStroke(_digits[i]);
+      strokes[_shiftedDigitCharacters[i]] = TargetKeyStroke(
         _digits[i],
         isShifted: true,
       );
     }
     for (final (key, plain, shifted) in _punctuation) {
-      strokes[plain] = HostKeyStroke(key);
-      strokes[shifted] = HostKeyStroke(key, isShifted: true);
+      strokes[plain] = TargetKeyStroke(key);
+      strokes[shifted] = TargetKeyStroke(key, isShifted: true);
     }
     return strokes;
   }
 
   @override
-  HostKeyStroke? strokeFor(String character) => _strokes[character];
+  TargetKeyStroke? strokeFor(String character) => _strokes[character];
 }

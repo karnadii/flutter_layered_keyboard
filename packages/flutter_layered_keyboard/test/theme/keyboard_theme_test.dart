@@ -31,10 +31,10 @@ void main() {
     });
 
     test('bare theme resolves region colors from the keys', () {
-      expect(bare.effectiveRegion.backgroundColor, bare.keyColor);
-      expect(bare.effectiveRegion.pressedColor, bare.keyPressedColor);
-      expect(bare.effectiveRegion.border, bare.keyBorder);
-      expect(bare.effectiveRegion.borderRadius, bare.keyBorderRadius);
+      expect(bare.effectiveSensor.backgroundColor, bare.keyColor);
+      expect(bare.effectiveSensor.pressedColor, bare.keyPressedColor);
+      expect(bare.effectiveSensor.border, bare.keyBorder);
+      expect(bare.effectiveSensor.borderRadius, bare.keyBorderRadius);
     });
 
     test('fully specified sub-themes win over core-field fallbacks', () {
@@ -57,7 +57,7 @@ void main() {
           scale: 1.2,
           textStyle: TextStyle(fontSize: 11),
         ),
-        region: KeyboardRegionTheme(
+        sensor: KeyboardSensorTheme(
           backgroundColor: Color(0xFF999999),
           pressedColor: Color(0xFFAAAAAA),
           border: BorderSide(color: Color(0xFFBBBBBB), width: 3),
@@ -132,7 +132,7 @@ void main() {
 
       expect(theme.effectivePopup, same(theme.effectivePopup));
       expect(theme.effectiveFocus, same(theme.effectiveFocus));
-      expect(theme.effectiveRegion, same(theme.effectiveRegion));
+      expect(theme.effectiveSensor, same(theme.effectiveSensor));
       expect(theme.effectiveSuggestion, same(theme.effectiveSuggestion));
     });
   });
@@ -237,8 +237,8 @@ void main() {
     });
   });
 
-  group('KeyboardRegionTheme', () {
-    const base = KeyboardRegionTheme(
+  group('KeyboardSensorTheme', () {
+    const base = KeyboardSensorTheme(
       backgroundColor: Color(0xFF101010),
       pressedColor: Color(0xFF202020),
       border: BorderSide(color: Color(0xFF303030)),
@@ -246,14 +246,14 @@ void main() {
     );
 
     test('the control colours take part in copyWith, equality and lerp', () {
-      const other = KeyboardRegionTheme(
+      const other = KeyboardSensorTheme(
         accentColor: Color(0xFF100000),
         onAccentColor: Color(0xFF200000),
         controlColor: Color(0xFF300000),
         trackColor: Color(0xFF400000),
         markColor: Color(0xFF500000),
       );
-      final copy = const KeyboardRegionTheme().copyWith(
+      final copy = const KeyboardSensorTheme().copyWith(
         accentColor: other.accentColor,
         onAccentColor: other.onAccentColor,
         controlColor: other.controlColor,
@@ -262,23 +262,23 @@ void main() {
       );
       expect(copy, other);
       expect(copy.hashCode, other.hashCode);
-      expect(copy, isNot(const KeyboardRegionTheme()));
-      final end = KeyboardRegionTheme.lerp(base, other, 1);
+      expect(copy, isNot(const KeyboardSensorTheme()));
+      final end = KeyboardSensorTheme.lerp(base, other, 1);
       expect(end.accentColor, other.accentColor);
       expect(end.markColor, other.markColor);
     });
 
     test('the resolved accent is the primary key colour', () {
       const theme = KeyboardTheme.materialLight;
-      expect(theme.effectiveRegion.accentColor, theme.primaryKeyColor);
-      expect(theme.effectiveRegion.onAccentColor, theme.primaryKeyTextColor);
+      expect(theme.effectiveSensor.accentColor, theme.primaryKeyColor);
+      expect(theme.effectiveSensor.onAccentColor, theme.primaryKeyTextColor);
     });
 
     test('a raised control stands out from the plate in a dark theme', () {
-      final region = KeyboardTheme.materialDark.effectiveRegion;
+      final sensorTheme = KeyboardTheme.materialDark.effectiveSensor;
       expect(
-        region.controlColor!.computeLuminance(),
-        greaterThan(region.backgroundColor!.computeLuminance()),
+        sensorTheme.controlColor!.computeLuminance(),
+        greaterThan(sensorTheme.backgroundColor!.computeLuminance()),
       );
     });
 
@@ -293,7 +293,7 @@ void main() {
     test('compares by value', () {
       expect(
         base,
-        const KeyboardRegionTheme(
+        const KeyboardSensorTheme(
           backgroundColor: Color(0xFF101010),
           pressedColor: Color(0xFF202020),
           border: BorderSide(color: Color(0xFF303030)),
@@ -307,13 +307,13 @@ void main() {
     });
 
     test('lerp moves between the values', () {
-      const other = KeyboardRegionTheme(
+      const other = KeyboardSensorTheme(
         backgroundColor: Color(0xFF303030),
         pressedColor: Color(0xFF404040),
         border: BorderSide(color: Color(0xFF505050), width: 3),
         borderRadius: BorderRadius.all(Radius.circular(14)),
       );
-      final half = KeyboardRegionTheme.lerp(base, other, 0.5);
+      final half = KeyboardSensorTheme.lerp(base, other, 0.5);
       expect(
         half.backgroundColor,
         Color.lerp(base.backgroundColor, other.backgroundColor, 0.5),
@@ -327,8 +327,8 @@ void main() {
         half.borderRadius,
         BorderRadiusGeometry.lerp(base.borderRadius, other.borderRadius, 0.5),
       );
-      expect(KeyboardRegionTheme.lerp(base, other, 0), base);
-      expect(KeyboardRegionTheme.lerp(base, other, 1), other);
+      expect(KeyboardSensorTheme.lerp(base, other, 0), base);
+      expect(KeyboardSensorTheme.lerp(base, other, 1), other);
     });
   });
 }

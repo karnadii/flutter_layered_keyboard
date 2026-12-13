@@ -523,8 +523,8 @@ abstract final class HhkbKeymap {
           0.55,
         ),
       ]),
-      floatingRegions: const [
-        FloatingRegion(stickId, between: ['g', 'h', 'b'], size: 0.5),
+      floatingSensors: const [
+        FloatingSensor(stickId, between: ['g', 'h', 'b'], size: 0.5),
       ],
     );
   }

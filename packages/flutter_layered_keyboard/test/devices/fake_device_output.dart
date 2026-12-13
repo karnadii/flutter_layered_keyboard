@@ -21,7 +21,7 @@ class FakeDeviceOutput implements DeviceOutput {
   /// [mouseButtons] is how many mouse buttons it has, or 0 for no mouse.
   /// [auxiliaryAxes] declares the gamepad's auxiliary axes and their ranges.
   FakeDeviceOutput({
-    this.hostLayout,
+    this.targetLayout,
     this.mouseButtons = 0,
     this.countsPerPixel = 1,
     this.hasHorizontalWheel = false,
@@ -38,7 +38,7 @@ class FakeDeviceOutput implements DeviceOutput {
 
   /// The host layout this output types into, or null when it has none.
   @override
-  final HostKeyboardLayout? hostLayout;
+  final TargetKeyboardLayout? targetLayout;
 
   /// How many mouse buttons this output has, or 0 when it has no mouse.
   final int mouseButtons;

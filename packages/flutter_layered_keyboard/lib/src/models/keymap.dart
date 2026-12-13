@@ -4,7 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../icons/keyboard_icons.dart';
-import '../layout/floating_region.dart';
+import '../layout/floating_sensor.dart';
 import '../layout/keyboard_layout.dart';
 import 'conditional_layer.dart';
 import 'key_binding.dart';
@@ -365,8 +365,8 @@ class Keymap {
   /// are named by slot id, by their own id or by the character they type:
   ///
   /// ```dart
-  /// final keymap = myKeymap.withFloatingRegion(
-  ///   const FloatingRegion(
+  /// final keymap = myKeymap.withFloatingSensor(
+  ///   const FloatingSensor(
   ///     'stick',
   ///     between: ['j', 'k', 'n', 'm'],
   ///   ),
@@ -383,8 +383,8 @@ class Keymap {
   /// Throws an [ArgumentError] when the layer, its layout or a key is missing,
   /// when the layout already has a region or key with the region's id, or when
   /// the keymap has another sensor with it.
-  Keymap withFloatingRegion(
-    FloatingRegion floating,
+  Keymap withFloatingSensor(
+    FloatingSensor floating,
     KeyboardSensor sensor, {
     SensorBinding? binding,
     String? layerName,
@@ -411,9 +411,9 @@ class Keymap {
       layout.id,
       layout.root,
       pinnedRoot: layout.pinnedRoot,
-      floatingRegions: [
-        ...layout.floatingRegions,
-        bindFloatingRegion(floating, layer.bindings),
+      floatingSensors: [
+        ...layout.floatingSensors,
+        bindFloatingSensor(floating, layer.bindings),
       ],
     );
 

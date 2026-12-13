@@ -12,7 +12,7 @@ import '../gestures/sensor_engines/radial_menu_engine.dart';
 import '../gestures/sensor_engines/touchpad_engine.dart';
 import '../gestures/region_press_owner.dart';
 import '../gestures/region_press_session.dart';
-import '../layout/region_geometry.dart';
+import '../layout/sensor_geometry.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_sensor.dart';
@@ -55,7 +55,7 @@ class KeyboardRegionSurface extends StatefulWidget {
   final KeyboardSensor sensor;
 
   /// Where the region sits in the keyboard body.
-  final RegionGeometry geometry;
+  final SensorGeometry geometry;
 
   @override
   State<KeyboardRegionSurface> createState() => _KeyboardRegionSurfaceState();
@@ -69,7 +69,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
   SensorEngineSlot? _slot;
   SensorEngine? _attachedEngine;
   OverlayEntry? _gestureOverlay;
-  KeyboardRegionTheme _overlayRegionTheme = const KeyboardRegionTheme();
+  KeyboardSensorTheme _overlaySensorTheme = const KeyboardSensorTheme();
   KeyboardPopupTheme _overlayPopupTheme = const KeyboardPopupTheme();
   Color _overlayTextColor = const Color(0xFF000000);
   TextStyle _overlayLabelStyle = const TextStyle();
@@ -166,7 +166,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
         ? box.localToGlobal(Offset.zero) & box.size
         : Rect.zero;
     final host = resolvePopupHost(context);
-    _overlayRegionTheme = scope!.theme.effectiveRegion;
+    _overlaySensorTheme = scope!.theme.effectiveSensor;
     _overlayPopupTheme = scope.theme.effectivePopup;
     _overlayTextColor = scope.theme.textColor;
     _overlayLabelStyle = _labelStyle(scope);
@@ -266,10 +266,10 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
               child: PointingStickPad(
                 key: const ValueKey('pointing-stick-overlay'),
                 visuals: visuals,
-                regionTheme: _overlayRegionTheme,
+                sensorTheme: _overlaySensorTheme,
                 surface:
                     _overlayPopupTheme.backgroundColor ??
-                    _overlayRegionTheme.backgroundColor ??
+                    _overlaySensorTheme.backgroundColor ??
                     const Color(0xFF000000),
               ),
             ),
@@ -308,7 +308,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
           geometry: geometry,
           items: items,
           highlightedIndex: visuals.highlightedRadialItem,
-          regionTheme: _overlayRegionTheme,
+          sensorTheme: _overlaySensorTheme,
           popupTheme: _overlayPopupTheme,
           textColor: _overlayTextColor,
           labelStyle: _overlayLabelStyle,
@@ -324,7 +324,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
   /// The corners of a plain region. A key-sized one matches the keys, whose
   /// corners follow the keyboard's scale.
   BorderRadiusGeometry _borderRadius(
-    KeyboardRegionTheme theme,
+    KeyboardSensorTheme theme,
     double scaleFactor,
   ) {
     final radius = theme.borderRadius ?? BorderRadius.zero;
@@ -422,7 +422,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
   @override
   Widget build(BuildContext context) {
     final scope = LayeredKeyboardScope.of(context);
-    final regionTheme = scope.theme.effectiveRegion;
+    final sensorTheme = scope.theme.effectiveSensor;
     final engine = _slot?.engine;
     final sensor = _sensor;
     final isPressed = engine?.hasContacts ?? false;
@@ -464,11 +464,11 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
               isPressed: isPressed,
               outline: RegionOutline(
                 shape: widget.geometry.shape,
-                borderRadius: _borderRadius(regionTheme, scope.scaleFactor),
+                borderRadius: _borderRadius(sensorTheme, scope.scaleFactor),
                 textDirection:
                     Directionality.maybeOf(context) ?? TextDirection.ltr,
               ),
-              theme: regionTheme,
+              theme: sensorTheme,
               labelStyle: _labelStyle(scope),
               scaleFactor: scope.scaleFactor,
               iconColor:

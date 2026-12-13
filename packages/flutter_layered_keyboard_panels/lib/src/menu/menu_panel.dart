@@ -51,7 +51,7 @@ class MenuPanel extends StatefulWidget {
   static Map<String, KeyboardPanel> panels() {
     return {
       KeyboardPanelIds.menu: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Menu',
         builder: (context, panelContext) =>
             MenuPanel(panelContext: panelContext),

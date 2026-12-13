@@ -45,7 +45,7 @@ double _cornerClearance(BorderRadiusGeometry radius, double scaleFactor) =>
 ///
 /// It reads the controller, theme and settings from the surrounding
 /// [LayeredKeyboardScope], so it must be below a `LayeredKeyboard` or a
-/// `LayeredKeyboardHost`. The whole cell it is given is tappable; the gap to
+/// `LayeredKeyboardOverlay`. The whole cell it is given is tappable; the gap to
 /// the neighboring keys is drawn inside it.
 class LayeredKeyboardKey extends StatefulWidget {
   /// Creates the key described by [binding].

@@ -319,7 +319,7 @@ class _TouchpadExampleState extends State<TouchpadExample> {
             horizontal: 8,
             vertical: 6,
           ),
-          region: const KeyboardRegionTheme(
+          sensor: const KeyboardSensorTheme(
             backgroundColor: Color(0xFF1A1D23),
             pressedColor: Color(0xFF22252C),
             border: BorderSide(color: Color(0xFF060708)),
@@ -642,7 +642,7 @@ const _layout = KeyboardLayout(
       ]),
       1,
     ),
-    LayoutChild.flex(RegionSlot('pad'), 4.2),
+    LayoutChild.flex(SensorSlot('pad'), 4.2),
   ]),
 );
 

@@ -47,7 +47,9 @@ class _HhkbExampleState extends State<HhkbExample> {
     _text = TextEditingController();
     _target = TextEditingControllerTarget(_text);
     _devices = EmulatedDevices(
-      keyboard: const EmulatedKeyboardConfig(hostLayout: HostKeyboardLayout.us),
+      keyboard: const EmulatedKeyboardConfig(
+        targetLayout: TargetKeyboardLayout.us,
+      ),
       mouse: const EmulatedMouseConfig(buttons: 5, hasHorizontalWheel: true),
     );
     _controller = LayeredKeyboardController(

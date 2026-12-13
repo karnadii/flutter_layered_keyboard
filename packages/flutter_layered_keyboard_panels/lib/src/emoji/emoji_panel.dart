@@ -61,7 +61,7 @@ class EmojiPanel extends StatefulWidget {
     final shared = controller ?? EmojiPanelController();
     return {
       emojiPanelId: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Emoji',
         builder: (context, panelContext) => EmojiPanel(
           panelContext: panelContext,
@@ -75,7 +75,7 @@ class EmojiPanel extends StatefulWidget {
         ),
       ),
       searchPanelId: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         keyLayerName: searchKeyLayerName,
         headerHeight: searchHeaderHeight,
         semanticLabel: 'Search emoji',

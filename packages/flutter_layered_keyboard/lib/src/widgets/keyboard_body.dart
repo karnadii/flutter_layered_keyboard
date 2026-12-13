@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../layout/key_geometry.dart';
 import '../layout/key_shape.dart';
 import '../layout/layout_resolver.dart';
-import '../layout/region_geometry.dart';
+import '../layout/sensor_geometry.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_sensor.dart';
 import '../theme/keyboard_theme.dart';
@@ -129,7 +129,7 @@ class KeyboardBody extends StatelessWidget {
   final Map<String, KeyboardSensor> sensors;
 
   /// Where each region goes, relative to the top-left corner of the key area.
-  final Map<String, RegionGeometry> regionGeometry;
+  final Map<String, SensorGeometry> regionGeometry;
 
   /// Wraps or replaces each key.
   final KeyBuilder? keyBuilder;
@@ -580,7 +580,7 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
   final Map<String, KeyGeometry> geometry;
 
   /// Where each region goes.
-  final Map<String, RegionGeometry> regionGeometry;
+  final Map<String, SensorGeometry> regionGeometry;
 
   /// Where each top-level strip viewport goes, by strip id.
   final Map<String, Rect> stripViewports;
@@ -628,7 +628,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
   });
 
   final Map<String, KeyGeometry> geometry;
-  final Map<String, RegionGeometry> regionGeometry;
+  final Map<String, SensorGeometry> regionGeometry;
   final KeyShapeHitPolicy hitPolicy;
   final Map<String, int> stripPaintOrders;
 
@@ -671,7 +671,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
   });
 
   Map<String, KeyGeometry> geometry;
-  Map<String, RegionGeometry> regionGeometry;
+  Map<String, SensorGeometry> regionGeometry;
   KeyShapeHitPolicy hitPolicy;
   Map<String, int> stripPaintOrders;
 
@@ -719,7 +719,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
             Object id,
             String? keyId,
             KeyGeometry? key,
-            RegionGeometry? region,
+            SensorGeometry? region,
           })
         >[];
     var index = 0;

@@ -331,7 +331,7 @@ void main() {
         ),
         panels: {
           'symbols': KeyboardPanel(
-            keepsToolbar: true,
+            showToolbar: true,
             builder: (context, panel) => const SizedBox.expand(),
           ),
         },

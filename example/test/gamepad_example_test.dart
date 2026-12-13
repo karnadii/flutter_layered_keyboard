@@ -322,7 +322,7 @@ void main() {
       final shapes = <Type>{};
       for (final child in canvas.children) {
         switch (child.node) {
-          case KeySlot(:final shape) || RegionSlot(:final shape):
+          case KeySlot(:final shape) || SensorSlot(:final shape):
             if (shape != null) shapes.add(shape.runtimeType);
           case _:
         }

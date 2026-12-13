@@ -33,8 +33,8 @@ class _Host {
     final isShifted = _held.contains(PhysicalKeyboardKey.shiftLeft);
     for (var code = 0x20; code < 0x7F; code++) {
       final character = String.fromCharCode(code);
-      if (HostKeyboardLayout.us.strokeFor(character) !=
-          HostKeyStroke(key, isShifted: isShifted)) {
+      if (TargetKeyboardLayout.us.strokeFor(character) !=
+          TargetKeyStroke(key, isShifted: isShifted)) {
         continue;
       }
       if (!_isCapsLocked) return character;
@@ -53,7 +53,7 @@ void main() {
   setUp(() {
     now = DateTime(2026);
     host = _Host();
-    fakeOutput = FakeDeviceOutput(hostLayout: HostKeyboardLayout.us)
+    fakeOutput = FakeDeviceOutput(targetLayout: TargetKeyboardLayout.us)
       ..keyListeners.add(host.handle);
   });
 

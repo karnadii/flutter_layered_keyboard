@@ -8,7 +8,7 @@ import 'key_shape.dart';
 /// One node of a keyboard layout tree.
 ///
 /// A layout is a tree of containers ([RowNode], [ColumnNode], [GridNode],
-/// [ScrollNode], [CanvasNode]) and leaves ([KeySlot], [RegionSlot], [Gap]).
+/// [ScrollNode], [CanvasNode]) and leaves ([KeySlot], [SensorSlot], [Gap]).
 /// The resolver turns it into flat rectangles.
 sealed class LayoutNode {
   /// Creates a layout node.
@@ -65,9 +65,9 @@ final class KeySlot extends LayoutNode {
 /// A region is not focusable: it is skipped by D-pad traversal, since a
 /// touchpad or joystick cannot be operated by a D-pad. It never takes focus
 /// from the text field.
-final class RegionSlot extends LayoutNode {
+final class SensorSlot extends LayoutNode {
   /// Creates a region slot for [id], with an optional [shape].
-  const RegionSlot(this.id, {this.shape, this.isKeySized = false});
+  const SensorSlot(this.id, {this.shape, this.isKeySized = false});
 
   /// The id of the region, and of the sensor it shows.
   final String id;
@@ -91,7 +91,7 @@ final class RegionSlot extends LayoutNode {
 
   @override
   bool operator ==(Object other) =>
-      other is RegionSlot &&
+      other is SensorSlot &&
       other.id == id &&
       other.shape == shape &&
       other.isKeySized == isKeySized;
@@ -101,7 +101,7 @@ final class RegionSlot extends LayoutNode {
 
   @override
   String toString() =>
-      'RegionSlot($id'
+      'SensorSlot($id'
       '${shape == null ? '' : ', $shape'}'
       '${isKeySized ? ', key-sized' : ''})';
 }
@@ -431,9 +431,9 @@ enum CanvasFit {
 /// One child of a [CanvasNode], placed at [x], [y] with a size, in canvas
 /// units.
 @immutable
-class PlacedChild {
+class CanvasChild {
   /// Places [node] at ([x], [y]) with [width] and [height] canvas units.
-  const PlacedChild(
+  const CanvasChild(
     this.node, {
     required this.x,
     required this.y,
@@ -458,7 +458,7 @@ class PlacedChild {
 
   @override
   bool operator ==(Object other) =>
-      other is PlacedChild &&
+      other is CanvasChild &&
       other.node == node &&
       other.x == x &&
       other.y == y &&
@@ -470,12 +470,12 @@ class PlacedChild {
 
   @override
   String toString() =>
-      'PlacedChild($node, x: $x, y: $y, width: $width, height: $height)';
+      'CanvasChild($node, x: $x, y: $y, width: $width, height: $height)';
 }
 
 /// A free canvas of [width] by [height] units with children placed on it.
 ///
-/// Each [PlacedChild] sits at its own position and size, so layouts that do
+/// Each [CanvasChild] sits at its own position and size, so layouts that do
 /// not follow a grid, such as a gamepad with a D-pad cluster on one side and
 /// face buttons on the other, are written directly.
 ///
@@ -493,8 +493,8 @@ class PlacedChild {
 ///   width: 4,
 ///   height: 2,
 ///   children: [
-///     PlacedChild(KeySlot('left'), x: 0, y: 0.5, width: 1, height: 1),
-///     PlacedChild(KeySlot('right'), x: 1, y: 0.5, width: 3, height: 1),
+///     CanvasChild(KeySlot('left'), x: 0, y: 0.5, width: 1, height: 1),
+///     CanvasChild(KeySlot('right'), x: 1, y: 0.5, width: 3, height: 1),
 ///   ],
 /// )
 /// ```
@@ -517,7 +517,7 @@ final class CanvasNode extends LayoutNode {
   final double height;
 
   /// The children, in stacking order: later children are on top.
-  final List<PlacedChild> children;
+  final List<CanvasChild> children;
 
   /// How units map onto the slot.
   final CanvasFit fit;
@@ -569,7 +569,7 @@ Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
         yield* walkLayout(child.node);
       }
     case KeySlot():
-    case RegionSlot():
+    case SensorSlot():
     case Gap():
   }
 }
@@ -580,7 +580,7 @@ Iterable<String> fixedKeyIds(LayoutNode node) sync* {
   switch (node) {
     case KeySlot(:final id):
       yield id;
-    case RegionSlot() || Gap() || ScrollNode():
+    case SensorSlot() || Gap() || ScrollNode():
       return;
     case RowNode(:final children) || ColumnNode(:final children):
       for (final child in children) {

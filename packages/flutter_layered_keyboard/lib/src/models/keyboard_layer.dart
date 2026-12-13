@@ -1,7 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
-import '../layout/floating_region.dart';
+import '../layout/floating_sensor.dart';
 import '../layout/key_shape.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
@@ -43,7 +43,7 @@ class KeyboardLayer {
   /// indexes that count gaps, so a transparent key without an id falls
   /// through to the same position of the layer below, as rows did before.
   /// A [KeyBinding] is one unit wide; [RowSpan] sets another width,
-  /// [RowSplit] shares one cell between several keys, [RowRegion] puts a region
+  /// [RowSplit] shares one cell between several keys, [RowSensor] puts a region
   /// in a key's place and [RowGap] leaves space with no key. The parts of a split are named
   /// `auto:<row>:<column>:<part>`, so the ids of the other keys do not move.
   ///
@@ -58,9 +58,9 @@ class KeyboardLayer {
   /// layer's bindings, theme, popups and touch ownership with the rest. Zero
   /// pins nothing and builds the same layout as before.
   ///
-  /// [floatingRegions] sit between the keys, which they name by character, key
+  /// [floatingSensors] sit between the keys, which they name by character, key
   /// id or slot id. The keymap's sensors with their ids and those of every
-  /// [RowRegion] are shown there, and [sensorBindings] says what they do.
+  /// [RowSensor] are shown there, and [sensorBindings] says what they do.
   ///
   /// [pressBindings] binds the keys that have no place in the rows, by the id a
   /// sensor gives its `pressKey`.
@@ -68,7 +68,7 @@ class KeyboardLayer {
     String name,
     List<List<RowItem>> rows, {
     int pinnedRowCount = 0,
-    List<FloatingRegion> floatingRegions = const [],
+    List<FloatingSensor> floatingSensors = const [],
     Map<String, SensorBinding> sensorBindings = const {},
     Map<String, KeyBinding> pressBindings = const {},
     bool showKeyHints = true,
@@ -77,7 +77,7 @@ class KeyboardLayer {
       name,
       rows,
       pinnedRowCount: pinnedRowCount,
-      floatingRegions: floatingRegions,
+      floatingSensors: floatingSensors,
     );
     return KeyboardLayer._(
       name: name,
@@ -182,7 +182,7 @@ class KeyboardLayer {
         pinnedRoot: built.pinnedRoot == null
             ? null
             : _reshapedNode(built.pinnedRoot!, shape),
-        floatingRegions: built.floatingRegions,
+        floatingSensors: built.floatingSensors,
       ),
     );
   }

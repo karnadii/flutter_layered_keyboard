@@ -163,12 +163,12 @@ class _KeyboardBarScope extends InheritedWidget {
 /// [children].
 ///
 /// Its buttons are where those of the toolbar are, so a panel with
-/// `KeyboardPanel.keepsToolbar` off takes the toolbar's place without a jump.
+/// `KeyboardPanel.showToolbar` off takes the toolbar's place without a jump.
 /// The gap below them is part of the header, so content can follow right away.
 ///
 /// ```dart
 /// KeyboardPanel(
-///   keepsToolbar: false,
+///   showToolbar: false,
 ///   builder: (context, panel) => Column(
 ///     children: [
 ///       KeyboardPanelHeader(onBack: panel.close, title: 'Clipboard'),

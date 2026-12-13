@@ -11,8 +11,8 @@ void main() {
 
   late FakeDeviceOutput output;
 
-  FakeDeviceOutput createOutput({HostKeyboardLayout? hostLayout}) =>
-      FakeDeviceOutput(hostLayout: hostLayout);
+  FakeDeviceOutput createOutput({TargetKeyboardLayout? targetLayout}) =>
+      FakeDeviceOutput(targetLayout: targetLayout);
 
   Keymap keymapOf(KeyBinding binding) => Keymap(
     name: 'test',
@@ -47,7 +47,7 @@ void main() {
       controller.keymap.defaultLayer.bindings.values.single;
 
   setUp(() {
-    output = createOutput(hostLayout: HostKeyboardLayout.us);
+    output = createOutput(targetLayout: TargetKeyboardLayout.us);
   });
 
   tearDown(() => output.dispose());

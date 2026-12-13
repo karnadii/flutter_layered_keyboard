@@ -190,7 +190,7 @@ class _PrivateModeToolbarItem extends KeyboardToolbarItem {
 /// ```
 class KeyboardToolbar extends StatelessWidget {
   /// Creates a toolbar. It must be below a `LayeredKeyboard` or
-  /// `LayeredKeyboardHost`.
+  /// `LayeredKeyboardOverlay`.
   const KeyboardToolbar({
     super.key,
     this.tabs = const [],

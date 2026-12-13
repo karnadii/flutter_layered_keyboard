@@ -129,8 +129,8 @@ void main() {
         tester,
         UsEnKeymap.build(
           pointingStick: PointingStickPlacement.ghvb,
-        ).withFloatingRegion(
-          const FloatingRegion('menu', between: ['f', 'g', 'c', 'v']),
+        ).withFloatingSensor(
+          const FloatingSensor('menu', between: ['f', 'g', 'c', 'v']),
           const RadialMenuSensor(label: 'M'),
         ),
       );

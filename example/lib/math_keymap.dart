@@ -432,8 +432,8 @@ class MathKeymap {
     // `4`, `!` and `1` keys share around the gap (4's bottom-left
     // corner, 1's top-left): it cuts their inner corners and sits in
     // the gutter, off every label.
-    floatingRegions: const [
-      FloatingRegion(
+    floatingSensors: const [
+      FloatingSensor(
         MathSensorIds.trackpoint,
         between: ['auto:1:3', 'auto:1:5', 'auto:2:3', 'auto:2:5'],
         size: 0.65,
@@ -797,8 +797,8 @@ class MathKeymap {
       ],
     ],
     sensorBindings: _sensorBindings,
-    floatingRegions: const [
-      FloatingRegion(
+    floatingSensors: const [
+      FloatingSensor(
         MathSensorIds.trackpoint,
         between: ['auto:1:3', 'auto:1:5', 'auto:2:3', 'auto:2:5'],
         size: 0.65,
@@ -892,8 +892,8 @@ class MathKeymap {
     sensorBindings: _sensorBindings,
     // The trackpoint keeps the G H V B corner, as in the pointing
     // stick example.
-    floatingRegions: const [
-      FloatingRegion(
+    floatingSensors: const [
+      FloatingSensor(
         MathSensorIds.trackpoint,
         between: ['auto:1:5', 'auto:1:6', 'auto:2:4', 'auto:2:5'],
         size: 0.65,

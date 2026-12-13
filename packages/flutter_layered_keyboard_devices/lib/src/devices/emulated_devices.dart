@@ -9,7 +9,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
         DPadDirection,
         GamepadAxis,
         GamepadButton,
-        HostKeyboardLayout,
+        TargetKeyboardLayout,
         KeyboardLeds,
         MouseButton;
 
@@ -700,7 +700,8 @@ class EmulatedInputSource implements DeviceOutput {
   bool get _isActive => !_isDetached && !_devices._isDisposed;
 
   @override
-  HostKeyboardLayout? get hostLayout => _devices._keyboard.config.hostLayout;
+  TargetKeyboardLayout? get targetLayout =>
+      _devices._keyboard.config.targetLayout;
 
   @override
   ValueListenable<KeyboardLeds?> get keyboardLeds => _devices._hostLeds;

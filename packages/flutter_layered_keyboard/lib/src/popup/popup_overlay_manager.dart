@@ -728,7 +728,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 /// while alternates are open.
 ///
 /// ```dart
-/// LayeredKeyboardHost(
+/// LayeredKeyboardOverlay(
 ///   controller: controller,
 ///   theme: KeyboardTheme.materialLight,
 ///   child: SizedBox(
@@ -743,9 +743,9 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 ///   ),
 /// )
 /// ```
-class LayeredKeyboardHost extends StatelessWidget {
+class LayeredKeyboardOverlay extends StatelessWidget {
   /// Creates a host for the keys in [child].
-  const LayeredKeyboardHost({
+  const LayeredKeyboardOverlay({
     super.key,
     required this.controller,
     required this.theme,

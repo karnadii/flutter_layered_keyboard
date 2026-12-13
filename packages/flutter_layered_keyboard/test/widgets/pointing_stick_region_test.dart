@@ -20,13 +20,13 @@ const _middleBinding = KeyBinding(
 
 const _layout = KeyboardLayout(
   'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 const _layoutWithMiddle = KeyboardLayout(
   'regions',
   RowNode([
-    LayoutChild.flex(RegionSlot(_pad), 1),
+    LayoutChild.flex(SensorSlot(_pad), 1),
     LayoutChild.flex(KeySlot(_middleKey), 1),
   ]),
 );
@@ -493,8 +493,8 @@ void main() {
             width: 2,
             height: 1,
             children: [
-              PlacedChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1),
-              PlacedChild(RegionSlot(_pad), x: 0, y: 0, width: 1, height: 1),
+              CanvasChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1),
+              CanvasChild(SensorSlot(_pad), x: 0, y: 0, width: 1, height: 1),
             ],
           ),
         ),
@@ -859,8 +859,8 @@ void main() {
             KeyboardLayout(
               'regions',
               RowNode([
-                LayoutChild.flex(RegionSlot('arrows'), 1),
-                LayoutChild.flex(RegionSlot(_pad), 1),
+                LayoutChild.flex(SensorSlot('arrows'), 1),
+                LayoutChild.flex(SensorSlot(_pad), 1),
                 LayoutChild.flex(KeySlot(_middleKey), 1),
               ]),
             ),

@@ -916,7 +916,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           child: suggestionStrip,
                         );
                       } else if (toolbar != null &&
-                          (panel == null || panel.keepsToolbar)) {
+                          (panel == null || panel.showToolbar)) {
                         topSlot = KeyedSubtree(
                           key: const ValueKey('toolbar-slot'),
                           child: toolbar,
@@ -1329,7 +1329,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 scaleFactor: scaleFactor,
                 bodyUnits: bodyUnits,
               ) +
-              (panel.keepsToolbar ? 0 : _hiddenTopBarHeight);
+              (panel.showToolbar ? 0 : _hiddenTopBarHeight);
           underHeight = showsUnderLayer
               ? math.min(intrinsicUnderHeight, bodyHeight / 2)
               : 0.0;

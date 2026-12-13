@@ -11,7 +11,7 @@ import '../composer/input_composer.dart';
 import '../devices/device_output.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import '../devices/gamepad_button.dart';
-import '../devices/host_keyboard_layout.dart';
+import '../devices/target_keyboard_layout.dart';
 import '../devices/keyboard_leds.dart';
 import '../devices/mouse_button.dart';
 import '../gestures/sensor_engines/pointing_stick_engine.dart';
@@ -1670,7 +1670,7 @@ class KeyboardRuntime {
   /// goes out.
   bool get _latchesHostShift =>
       _output == KeyboardOutput.emulatedDevices &&
-      _deviceOutput?.hostLayout != null;
+      _deviceOutput?.targetLayout != null;
 
   void _toggleHostShiftLatch() {
     if (!_latchesHostShift) return;
@@ -1688,7 +1688,7 @@ class KeyboardRuntime {
       return;
     }
     final output = _deviceOutput;
-    if (output == null || output.hostLayout == null) return;
+    if (output == null || output.targetLayout == null) return;
     if (output.keyboardLeds.value?.isCapsLock == _isCapsLocked) return;
     _tapDeviceInputs(const [_KeyInput(PhysicalKeyboardKey.capsLock)]);
   }
@@ -1985,7 +1985,7 @@ class KeyboardRuntime {
   /// types whole or not at all, so a host never sees half of it.
   List<_DeviceInput>? _hostTextInputs(KeyboardAction action) {
     if (_output == KeyboardOutput.textInput) return null;
-    final layout = _deviceOutput?.hostLayout;
+    final layout = _deviceOutput?.targetLayout;
     if (layout == null) return null;
     final text = switch (action) {
       CharacterAction(:final value) => _hostCharacter(value),
@@ -2151,7 +2151,7 @@ class KeyboardRuntime {
 
   void _warnIfDropped(KeyboardAction action) {
     if (_output != KeyboardOutput.emulatedDevices) return;
-    final hasLayout = _deviceOutput?.hostLayout != null;
+    final hasLayout = _deviceOutput?.targetLayout != null;
     final reason = switch (action) {
       CharacterAction(:final value) || MacroAction(:final value) =>
         hasLayout
@@ -2598,7 +2598,7 @@ final class _KeyInput implements _DeviceInput {
 final class _TextInput implements _DeviceInput {
   const _TextInput(this.stroke);
 
-  final HostKeyStroke stroke;
+  final TargetKeyStroke stroke;
 
   @override
   void press(DeviceOutput output) {

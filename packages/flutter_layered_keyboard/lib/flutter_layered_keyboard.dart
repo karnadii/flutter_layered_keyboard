@@ -23,7 +23,7 @@ export 'src/composer/word_composer.dart';
 export 'src/devices/device_output.dart';
 export 'src/devices/emulated_key.dart';
 export 'src/devices/gamepad_button.dart';
-export 'src/devices/host_keyboard_layout.dart';
+export 'src/devices/target_keyboard_layout.dart';
 export 'src/devices/keyboard_leds.dart';
 export 'src/devices/mouse_button.dart';
 export 'src/devices/engines/hat_switch_composer.dart'
@@ -55,13 +55,13 @@ export 'src/keymaps/portuguese_keymap.dart';
 export 'src/keymaps/spanish_keymap.dart';
 export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
-export 'src/layout/floating_region.dart' hide bindFloatingRegion;
+export 'src/layout/floating_sensor.dart' hide bindFloatingSensor;
 export 'src/layout/key_cutout.dart' show KeyCutout;
 export 'src/layout/key_geometry.dart';
 export 'src/layout/key_shape.dart';
 export 'src/layout/keyboard_layout.dart';
 export 'src/layout/layout_node.dart' hide fixedKeyIds;
-export 'src/layout/region_geometry.dart';
+export 'src/layout/sensor_geometry.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'
     hide
@@ -86,7 +86,7 @@ export 'src/models/radial_menu_item.dart';
 export 'src/models/sensor_binding.dart' hide LayerSensorBinding;
 export 'src/models/sensor_event.dart';
 export 'src/models/touchpad_options.dart';
-export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardHost;
+export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardOverlay;
 export 'src/popup/popup_types.dart';
 export 'src/storage/keyboard_data_store.dart';
 export 'src/suggestions/suggestion.dart';

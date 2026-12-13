@@ -255,7 +255,7 @@ class MathFunctionsPanel extends StatefulWidget {
         MathPanelIds.functions: KeyboardPanel(
           // The panel header carries its own back button and aim toggle,
           // so the keyboard toolbar gives up its room while it is open.
-          keepsToolbar: false,
+          showToolbar: false,
           semanticLabel: 'Functions',
           keyLayerName: MathLayerIds.abc,
           headerHeight: 208,

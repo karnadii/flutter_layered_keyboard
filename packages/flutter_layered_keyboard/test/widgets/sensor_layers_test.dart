@@ -12,7 +12,7 @@ const _id = 'control';
 
 const _layout = KeyboardLayout(
   'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_id), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot(_id), 1)]),
 );
 
 const _volumeUp = KeyboardAction.deviceKey(ConsumerKeys.volumeUp);

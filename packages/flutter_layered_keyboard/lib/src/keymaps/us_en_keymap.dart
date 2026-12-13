@@ -1,7 +1,7 @@
 import 'package:flutter/painting.dart' show Axis;
 
 import '../icons/keyboard_icons.dart';
-import '../layout/floating_region.dart';
+import '../layout/floating_sensor.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
 import '../models/key_alternate.dart';
@@ -67,7 +67,7 @@ abstract final class UsEnKeymap {
   /// [pointingStickSensor] is how the stick feels, and
   /// [pointingStickBinding] what it does. The default arrows move the
   /// cursor in any text field; [MotionBinding.mouse] needs a controller
-  /// with an emulated mouse. [Keymap.withFloatingRegion] puts a
+  /// with an emulated mouse. [Keymap.withFloatingSensor] puts a
   /// stick between any other keys of any keymap.
   ///
   /// Each call builds a new keymap, so keep the result instead of calling it
@@ -116,7 +116,7 @@ abstract final class UsEnKeymap {
                     if (item case KeyBinding(
                       action: CharacterAction(value: 'g'),
                     ))
-                      const RowRegion(pointingStickId),
+                      const RowSensor(pointingStickId),
                   ],
               ]
             else
@@ -124,9 +124,9 @@ abstract final class UsEnKeymap {
         else
           ...letterRows,
       ],
-      floatingRegions: [
+      floatingSensors: [
         if (isFloatingStick)
-          FloatingRegion(
+          FloatingSensor(
             pointingStickId,
             between: pointingStick.name.split(''),
             size: pointingStickSize,
@@ -163,7 +163,7 @@ abstract final class UsEnKeymap {
   static Keymap _keymap(
     String name,
     List<List<RowItem>> rows, {
-    List<FloatingRegion> floatingRegions = const [],
+    List<FloatingSensor> floatingSensors = const [],
     PointingStickSensor? pointingStick,
     SensorBinding? pointingStickBinding,
   }) => Keymap(
@@ -175,7 +175,7 @@ abstract final class UsEnKeymap {
       KeyboardLayer.rows(
         'default',
         rows,
-        floatingRegions: floatingRegions,
+        floatingSensors: floatingSensors,
         sensorBindings: {pointingStickId: ?pointingStickBinding},
       ),
       _symbolsLayer,

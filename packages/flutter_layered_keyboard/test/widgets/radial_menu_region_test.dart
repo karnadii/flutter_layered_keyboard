@@ -13,7 +13,7 @@ const _pad = 'radial';
 
 const _layout = KeyboardLayout(
   'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 const _items = [
@@ -508,8 +508,8 @@ void main() {
 
     testWidgets('opens between two keys and as a key', (tester) async {
       final places = {
-        RadialMenuButtonStyle.round: UsEnKeymap.standard.withFloatingRegion(
-          const FloatingRegion(_pad, between: ['g', 'v']),
+        RadialMenuButtonStyle.round: UsEnKeymap.standard.withFloatingSensor(
+          const FloatingSensor(_pad, between: ['g', 'v']),
           const RadialMenuSensor(),
           binding: const RadialMenuBinding(_items),
         ),
@@ -523,7 +523,7 @@ void main() {
               [
                 [
                   KeyBinding.character('x'),
-                  const RowRegion(_pad),
+                  const RowSensor(_pad),
                   KeyBinding.character('y'),
                 ],
               ],

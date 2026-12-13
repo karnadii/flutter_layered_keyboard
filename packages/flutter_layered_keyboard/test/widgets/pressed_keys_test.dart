@@ -234,7 +234,7 @@ void main() {
               controller: controller,
               feedback: KeyboardFeedback.none,
             ),
-            LayeredKeyboardHost(
+            LayeredKeyboardOverlay(
               controller: controller,
               theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
@@ -251,7 +251,7 @@ void main() {
 
       final hostScope = tester.widget<LayeredKeyboardScope>(
         find.descendant(
-          of: find.byType(LayeredKeyboardHost),
+          of: find.byType(LayeredKeyboardOverlay),
           matching: find.byType(LayeredKeyboardScope),
         ),
       );
@@ -265,7 +265,7 @@ void main() {
 
       final standalone = tester.widget<KeyGestureHandler>(
         find.descendant(
-          of: find.byType(LayeredKeyboardHost),
+          of: find.byType(LayeredKeyboardOverlay),
           matching: find.byType(KeyGestureHandler),
         ),
       );

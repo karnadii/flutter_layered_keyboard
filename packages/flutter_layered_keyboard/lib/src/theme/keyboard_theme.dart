@@ -10,7 +10,7 @@ import '../models/key_role.dart';
 
 final _popupThemeCache = Expando<KeyboardPopupTheme>();
 final _focusThemeCache = Expando<KeyboardFocusTheme>();
-final _regionThemeCache = Expando<KeyboardRegionTheme>();
+final _sensorThemeCache = Expando<KeyboardSensorTheme>();
 final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
 final _motionThemeCache = Expando<KeyboardMotionTheme>();
 
@@ -222,14 +222,14 @@ class KeyboardFocusTheme {
       Object.hash(keyColor, highlightColor, border, scale, textStyle);
 }
 
-/// Theme for region surfaces such as a touchpad.
+/// Theme for sensor surfaces such as a touchpad.
 ///
-/// A region is a non-key touch area of the layout. Unset fields take their
-/// value from the key theme: see [KeyboardTheme.effectiveRegion].
+/// A sensor is a non-key touch area of the layout. Unset fields take their
+/// value from the key theme: see [KeyboardTheme.effectiveSensor].
 @immutable
-class KeyboardRegionTheme {
-  /// Creates a [KeyboardRegionTheme].
-  const KeyboardRegionTheme({
+class KeyboardSensorTheme {
+  /// Creates a [KeyboardSensorTheme].
+  const KeyboardSensorTheme({
     this.backgroundColor,
     this.pressedColor,
     this.border,
@@ -241,24 +241,24 @@ class KeyboardRegionTheme {
     this.markColor,
   });
 
-  /// Background of a resting region.
+  /// Background of a resting sensor.
   ///
   /// Defaults to [KeyboardTheme.actionKeyColor], then
   /// [KeyboardTheme.keyColor].
   final Color? backgroundColor;
 
-  /// Background of a region while it is touched.
+  /// Background of a sensor while it is touched.
   ///
   /// Defaults to [KeyboardTheme.actionKeyPressedColor], then
   /// [KeyboardTheme.keyPressedColor].
   final Color? pressedColor;
 
-  /// Outline around the region. Defaults to [KeyboardTheme.keyBorder].
+  /// Outline around the sensor. Defaults to [KeyboardTheme.keyBorder].
   final BorderSide? border;
 
-  /// Corner radius of a plain rectangular region.
+  /// Corner radius of a plain rectangular sensor.
   ///
-  /// Defaults to [KeyboardTheme.keyBorderRadius]. A region slot with its own
+  /// Defaults to [KeyboardTheme.keyBorderRadius]. A sensor slot with its own
   /// shape is painted through that shape instead.
   final BorderRadiusGeometry? borderRadius;
 
@@ -291,7 +291,7 @@ class KeyboardRegionTheme {
   final Color? markColor;
 
   /// Creates a copy of this theme with the given fields replaced.
-  KeyboardRegionTheme copyWith({
+  KeyboardSensorTheme copyWith({
     Color? backgroundColor,
     Color? pressedColor,
     BorderSide? border,
@@ -302,7 +302,7 @@ class KeyboardRegionTheme {
     Color? trackColor,
     Color? markColor,
   }) {
-    return KeyboardRegionTheme(
+    return KeyboardSensorTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
       pressedColor: pressedColor ?? this.pressedColor,
       border: border ?? this.border,
@@ -316,15 +316,15 @@ class KeyboardRegionTheme {
   }
 
   /// Interpolates between [a] and [b], for a theme animation.
-  static KeyboardRegionTheme lerp(
-    KeyboardRegionTheme? a,
-    KeyboardRegionTheme? b,
+  static KeyboardSensorTheme lerp(
+    KeyboardSensorTheme? a,
+    KeyboardSensorTheme? b,
     double t,
   ) {
-    if (identical(a, b)) return a ?? b ?? const KeyboardRegionTheme();
-    final from = a ?? const KeyboardRegionTheme();
-    final to = b ?? const KeyboardRegionTheme();
-    return KeyboardRegionTheme(
+    if (identical(a, b)) return a ?? b ?? const KeyboardSensorTheme();
+    final from = a ?? const KeyboardSensorTheme();
+    final to = b ?? const KeyboardSensorTheme();
+    return KeyboardSensorTheme(
       backgroundColor: Color.lerp(from.backgroundColor, to.backgroundColor, t),
       pressedColor: Color.lerp(from.pressedColor, to.pressedColor, t),
       border: BorderSide.lerp(
@@ -348,7 +348,7 @@ class KeyboardRegionTheme {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is KeyboardRegionTheme &&
+      other is KeyboardSensorTheme &&
           other.backgroundColor == backgroundColor &&
           other.pressedColor == pressedColor &&
           other.border == border &&
@@ -886,7 +886,7 @@ class KeyboardTheme {
     this.outerBackgroundColor,
     this.popup,
     this.focus,
-    this.region,
+    this.sensor,
     this.suggestion,
     this.motion,
   });
@@ -1465,7 +1465,7 @@ class KeyboardTheme {
 
   /// Where keys show their hint.
   ///
-  /// A key whose keycap is cut there by a floating region uses another place,
+  /// A key whose keycap is cut there by a floating sensor uses another place,
   /// and [KeyBinding.hintAlignment] sets it for one key.
   final KeyHintAlignment hintAlignment;
 
@@ -1494,7 +1494,7 @@ class KeyboardTheme {
   final KeyboardFocusTheme? focus;
 
   /// Region surface styling, such as a touchpad.
-  final KeyboardRegionTheme? region;
+  final KeyboardSensorTheme? sensor;
 
   /// Suggestion strip styling, shown in the toolbar slot while a word is
   /// being typed.
@@ -1548,9 +1548,9 @@ class KeyboardTheme {
     );
   }
 
-  /// [region], with unset colors, outline and radius taken from this theme.
-  KeyboardRegionTheme get effectiveRegion {
-    return _regionThemeCache[this] ??= _resolveRegion();
+  /// [sensor], with unset colors, outline and radius taken from this theme.
+  KeyboardSensorTheme get effectiveSensor {
+    return _sensorThemeCache[this] ??= _resolveSensor();
   }
 
   /// A part that stands above [background] catches more light than it.
@@ -1565,37 +1565,37 @@ class KeyboardTheme {
     return Color.lerp(brighter, const Color(0xFFFFFFFF), 0.14)!;
   }
 
-  KeyboardRegionTheme _resolveRegion() {
-    final background = region?.backgroundColor ?? actionKeyColor ?? keyColor;
+  KeyboardSensorTheme _resolveSensor() {
+    final background = sensor?.backgroundColor ?? actionKeyColor ?? keyColor;
     final accent =
-        region?.accentColor ??
+        sensor?.accentColor ??
         primaryKeyColor ??
         popup?.highlightColor ??
         textColor;
     // The primary key's text is chosen for the primary colour only.
     final onAccent =
-        region?.onAccentColor ??
+        sensor?.onAccentColor ??
         (accent == primaryKeyColor ? primaryKeyTextColor : null) ??
         (accent.computeLuminance() > 0.4
             ? const Color(0xFF000000)
             : const Color(0xFFFFFFFF));
     final isDark = background.computeLuminance() < 0.2;
-    return KeyboardRegionTheme(
+    return KeyboardSensorTheme(
       backgroundColor: background,
       pressedColor:
-          region?.pressedColor ?? actionKeyPressedColor ?? keyPressedColor,
-      border: region?.border ?? keyBorder,
-      borderRadius: region?.borderRadius ?? keyBorderRadius,
+          sensor?.pressedColor ?? actionKeyPressedColor ?? keyPressedColor,
+      border: sensor?.border ?? keyBorder,
+      borderRadius: sensor?.borderRadius ?? keyBorderRadius,
       accentColor: accent,
       onAccentColor: onAccent,
-      controlColor: region?.controlColor ?? _raisedColor(background, isDark),
+      controlColor: sensor?.controlColor ?? _raisedColor(background, isDark),
       trackColor:
-          region?.trackColor ??
+          sensor?.trackColor ??
           Color.alphaBlend(
             const Color(0xFF000000).withValues(alpha: isDark ? 0.34 : 0.09),
             background,
           ),
-      markColor: region?.markColor ?? textColor.withValues(alpha: 0.6),
+      markColor: sensor?.markColor ?? textColor.withValues(alpha: 0.6),
     );
   }
 
@@ -1680,7 +1680,7 @@ class KeyboardTheme {
     Color? outerBackgroundColor,
     KeyboardPopupTheme? popup,
     KeyboardFocusTheme? focus,
-    KeyboardRegionTheme? region,
+    KeyboardSensorTheme? sensor,
     KeyboardSuggestionTheme? suggestion,
     KeyboardMotionTheme? motion,
   }) {
@@ -1732,7 +1732,7 @@ class KeyboardTheme {
       outerBackgroundColor: outerBackgroundColor ?? this.outerBackgroundColor,
       popup: popup ?? this.popup,
       focus: focus ?? this.focus,
-      region: region ?? this.region,
+      sensor: sensor ?? this.sensor,
       suggestion: suggestion ?? this.suggestion,
       motion: motion ?? this.motion,
     );
@@ -1784,7 +1784,7 @@ class KeyboardTheme {
           other.outerBackgroundColor == outerBackgroundColor &&
           other.popup == popup &&
           other.focus == focus &&
-          other.region == region &&
+          other.sensor == sensor &&
           other.suggestion == suggestion &&
           other.motion == motion;
 
@@ -1832,7 +1832,7 @@ class KeyboardTheme {
     outerBackgroundColor,
     popup,
     focus,
-    region,
+    sensor,
     suggestion,
     motion,
   ]);

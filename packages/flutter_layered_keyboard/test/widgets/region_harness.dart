@@ -31,7 +31,7 @@ KeyboardLayout _renamed(KeyboardLayout layout, String id) => layout.id == id
         id,
         layout.root,
         pinnedRoot: layout.pinnedRoot,
-        floatingRegions: layout.floatingRegions,
+        floatingSensors: layout.floatingSensors,
       );
 
 /// A layer without keys on which the sensors do what [sensorBindings] says.

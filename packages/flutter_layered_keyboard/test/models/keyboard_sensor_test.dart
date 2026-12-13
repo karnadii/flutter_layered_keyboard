@@ -141,7 +141,7 @@ void main() {
       'sensors',
       RowNode([
         LayoutChild.flex(KeySlot('a'), 1),
-        LayoutChild.flex(RegionSlot('pad'), 1),
+        LayoutChild.flex(SensorSlot('pad'), 1),
       ]),
     );
     const key = KeyBinding(action: _a, label: 'a');

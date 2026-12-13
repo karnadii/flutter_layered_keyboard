@@ -19,7 +19,7 @@ class RadialMenuPopup extends StatelessWidget {
     required this.geometry,
     required this.items,
     required this.highlightedIndex,
-    required this.regionTheme,
+    required this.sensorTheme,
     required this.popupTheme,
     required this.textColor,
     required this.labelStyle,
@@ -37,7 +37,7 @@ class RadialMenuPopup extends StatelessWidget {
   final int highlightedIndex;
 
   /// The region colours the arc is drawn with.
-  final KeyboardRegionTheme regionTheme;
+  final KeyboardSensorTheme sensorTheme;
 
   /// The popup colours the arc is drawn with.
   final KeyboardPopupTheme popupTheme;
@@ -60,12 +60,12 @@ class RadialMenuPopup extends StatelessWidget {
     final textScaler = MediaQuery.textScalerOf(context);
     final background =
         popupTheme.backgroundColor ??
-        regionTheme.backgroundColor ??
+        sensorTheme.backgroundColor ??
         const Color(0xFF000000);
     final highlight =
-        regionTheme.accentColor ?? popupTheme.highlightColor ?? textColor;
+        sensorTheme.accentColor ?? popupTheme.highlightColor ?? textColor;
     final highlightText =
-        regionTheme.onAccentColor ?? popupTheme.highlightTextColor ?? textColor;
+        sensorTheme.onAccentColor ?? popupTheme.highlightTextColor ?? textColor;
     final idleText = popupTheme.textColor ?? textColor;
     final centre = geometry.downPosition - origin;
     final hubRadius = 9 * scaleFactor;

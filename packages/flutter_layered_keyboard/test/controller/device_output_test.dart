@@ -790,7 +790,7 @@ void main() {
         layouts: const [
           KeyboardLayout(
             'regions',
-            RowNode([LayoutChild.flex(RegionSlot('wheel'), 1)]),
+            RowNode([LayoutChild.flex(SensorSlot('wheel'), 1)]),
           ),
         ],
         layers: [

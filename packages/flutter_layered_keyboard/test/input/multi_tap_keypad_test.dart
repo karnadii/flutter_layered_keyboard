@@ -520,7 +520,9 @@ void main() {
 
   group('multi-tap with device output', () {
     testWidgets('the host gets the last character, the digit', (tester) async {
-      final fakeOutput = FakeDeviceOutput(hostLayout: HostKeyboardLayout.us);
+      final fakeOutput = FakeDeviceOutput(
+        targetLayout: TargetKeyboardLayout.us,
+      );
       addTearDown(fakeOutput.dispose);
       final keyboard = LayeredKeyboardController(
         keymap: KeypadTextKeymap.standard,

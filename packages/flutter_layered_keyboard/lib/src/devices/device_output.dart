@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'engines/hat_switch_composer.dart';
 import 'gamepad_button.dart';
-import 'host_keyboard_layout.dart';
+import 'target_keyboard_layout.dart';
 import 'keyboard_leds.dart';
 import 'mouse_button.dart';
 
@@ -19,7 +19,7 @@ abstract interface class DeviceOutput {
   /// Character keys reach the output only through a layout: without one they
   /// are dropped from device output, because the right key depends on the
   /// host's layout.
-  HostKeyboardLayout? get hostLayout;
+  TargetKeyboardLayout? get targetLayout;
 
   /// The LEDs the host last reported, or null when they are unknown.
   ValueListenable<KeyboardLeds?> get keyboardLeds;

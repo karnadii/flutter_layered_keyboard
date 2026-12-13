@@ -49,7 +49,7 @@ class TextEditingPanel extends StatefulWidget {
   static Map<String, KeyboardPanel> panels() {
     return {
       KeyboardPanelIds.textEditing: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Text editing',
         builder: (context, panelContext) =>
             TextEditingPanel(panelContext: panelContext),

@@ -55,7 +55,7 @@ void main() {
       addTearDown(controller.dispose);
       await pumpHosted(
         tester,
-        LayeredKeyboardHost(
+        LayeredKeyboardOverlay(
           controller: controller,
           theme: pickedFontTheme,
           feedback: KeyboardFeedback.none,

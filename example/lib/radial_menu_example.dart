@@ -94,8 +94,8 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
       };
 
   static Keymap _between(List<String> letters, double size) =>
-      UsEnKeymap.standard.withFloatingRegion(
-        FloatingRegion(
+      UsEnKeymap.standard.withFloatingSensor(
+        FloatingSensor(
           _menuId,
           between: [for (final letter in letters) letter],
           size: size,
@@ -119,7 +119,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
                 for (final item in row)
                   if (item is RowSpan &&
                       item.binding.action is SpaceAction) ...[
-                    const RowRegion(_menuId),
+                    const RowSensor(_menuId),
                     RowSpan(KeyBinding.space(), 4),
                   ] else
                     item,

@@ -53,11 +53,11 @@ void main() {
   }
 
   KeyboardPanel placeholderPanel({
-    bool keepsToolbar = true,
+    bool showToolbar = true,
     String? keyLayerName,
     String? semanticLabel,
   }) => KeyboardPanel(
-    keepsToolbar: keepsToolbar,
+    showToolbar: showToolbar,
     keyLayerName: keyLayerName,
     semanticLabel: semanticLabel,
     builder: (context, panel) => ColoredBox(
@@ -104,12 +104,12 @@ void main() {
       expect(find.text('panel symbols'), findsOneWidget);
     });
 
-    testWidgets('without keepsToolbar the toolbar is gone and the panel '
+    testWidgets('without showToolbar the toolbar is gone and the panel '
         'takes its room in a keyboard of fixed height', (tester) async {
       final controller = await pumpKeyboard(
         tester,
         height: 300,
-        panels: {'symbols': placeholderPanel(keepsToolbar: false)},
+        panels: {'symbols': placeholderPanel(showToolbar: false)},
         toolbar: const KeyboardToolbar(
           items: [
             KeyboardToolbarItem(
@@ -208,11 +208,11 @@ void main() {
       expect(find.byType(LayeredKeyboardKey), findsWidgets);
     });
 
-    testWidgets('without keepsToolbar a keyboard sized to its content keeps '
+    testWidgets('without showToolbar a keyboard sized to its content keeps '
         'its height', (tester) async {
       final controller = await pumpKeyboard(
         tester,
-        panels: {'symbols': placeholderPanel(keepsToolbar: false)},
+        panels: {'symbols': placeholderPanel(showToolbar: false)},
         // Not a KeyboardToolbar, so its height is only known once laid out.
         toolbar: const SizedBox(height: 56, width: double.infinity),
       );

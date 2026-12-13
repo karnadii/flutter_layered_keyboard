@@ -25,12 +25,12 @@ void main() {
     List<KeyBinding> keys, {
     KeyboardOutput? output,
     KeyboardFeedback feedback = KeyboardFeedback.none,
-    HostKeyboardLayout? hostLayout,
+    TargetKeyboardLayout? targetLayout,
   }) async {
-    if (hostLayout != null) {
+    if (targetLayout != null) {
       fakeOutput.dispose();
       fakeOutput = FakeDeviceOutput(
-        hostLayout: hostLayout,
+        targetLayout: targetLayout,
         mouseButtons: 5,
         hasGamepad: true,
         hasTouchpad: true,
@@ -317,7 +317,7 @@ void main() {
     testWidgets('a character key types on the lift', (tester) async {
       await pumpDeviceKeyboard(tester, const [
         KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
-      ], hostLayout: HostKeyboardLayout.us);
+      ], targetLayout: TargetKeyboardLayout.us);
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('a')),
@@ -360,7 +360,7 @@ void main() {
           ),
         ],
         feedback: feedback,
-        hostLayout: HostKeyboardLayout.us,
+        targetLayout: TargetKeyboardLayout.us,
       );
 
       final gesture = await tester.startGesture(
@@ -379,7 +379,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpDeviceKeyboard(tester, const [
         KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
-      ], hostLayout: HostKeyboardLayout.us);
+      ], targetLayout: TargetKeyboardLayout.us);
 
       tester.semantics.tap(find.semantics.byLabel('a'));
       await tester.pump();
@@ -394,7 +394,7 @@ void main() {
         tester,
         const [KeyBinding(action: KeyboardAction.character('a'), label: 'a')],
         output: KeyboardOutput.both,
-        hostLayout: HostKeyboardLayout.us,
+        targetLayout: TargetKeyboardLayout.us,
       );
       final events = <LayeredKeyboardEvent>[];
       controller.addKeyEventListener(events.add);

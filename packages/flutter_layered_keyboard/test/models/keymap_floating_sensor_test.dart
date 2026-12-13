@@ -5,11 +5,11 @@ const _stick = PointingStickSensor();
 
 const _bound = {'stick': DirectionBinding.arrows()};
 
-FloatingRegion _between(List<String> keys) =>
-    FloatingRegion('stick', between: [for (final key in keys) key]);
+FloatingSensor _between(List<String> keys) =>
+    FloatingSensor('stick', between: [for (final key in keys) key]);
 
 List<String> _slots(Keymap keymap, String layoutId) => [
-  for (final id in keymap.layout(layoutId)!.floatingRegions.single.between) id,
+  for (final id in keymap.layout(layoutId)!.floatingSensors.single.between) id,
 ];
 
 const _tree = KeyboardLayout(
@@ -41,9 +41,9 @@ final _treeKeymap = Keymap(
 );
 
 void main() {
-  group('Keymap.withFloatingRegion', () {
+  group('Keymap.withFloatingSensor', () {
     test('finds keys of a built-in keymap by what they type', () {
-      final keymap = UsEnKeymap.standard.withFloatingRegion(
+      final keymap = UsEnKeymap.standard.withFloatingSensor(
         _between(['j', 'k', 'n', 'm']),
         _stick,
         binding: const DirectionBinding.arrows(),
@@ -61,7 +61,7 @@ void main() {
     });
 
     test('works on every built-in layer and keymap', () {
-      final symbols = UsEnKeymap.standard.withFloatingRegion(
+      final symbols = UsEnKeymap.standard.withFloatingSensor(
         _between(['@', '#']),
         _stick,
         binding: const DirectionBinding.arrows(),
@@ -70,7 +70,7 @@ void main() {
       expect(symbols.validate, returnsNormally);
       expect(symbols.layer('symbols')!.sensorBindings, _bound);
 
-      final english = UsEnKeymap.standard.withFloatingRegion(
+      final english = UsEnKeymap.standard.withFloatingSensor(
         _between(['g', 'h']),
         _stick,
         binding: const DirectionBinding.arrows(),
@@ -83,7 +83,7 @@ void main() {
         ['left', 'right'],
         ['a', 'b'],
       ]) {
-        final keymap = _treeKeymap.withFloatingRegion(
+        final keymap = _treeKeymap.withFloatingSensor(
           _between(keys),
           _stick,
           binding: const DirectionBinding.arrows(),
@@ -99,7 +99,7 @@ void main() {
 
     test('rejects a missing key or layer and a taken id', () {
       expect(
-        () => _treeKeymap.withFloatingRegion(
+        () => _treeKeymap.withFloatingSensor(
           _between(['a', 'z']),
           _stick,
           binding: const DirectionBinding.arrows(),
@@ -107,7 +107,7 @@ void main() {
         throwsArgumentError,
       );
       expect(
-        () => _treeKeymap.withFloatingRegion(
+        () => _treeKeymap.withFloatingSensor(
           _between(['a']),
           _stick,
           binding: const DirectionBinding.arrows(),
@@ -115,13 +115,13 @@ void main() {
         ),
         throwsArgumentError,
       );
-      final once = _treeKeymap.withFloatingRegion(
+      final once = _treeKeymap.withFloatingSensor(
         _between(['a']),
         _stick,
         binding: const DirectionBinding.arrows(),
       );
       expect(
-        () => once.withFloatingRegion(
+        () => once.withFloatingSensor(
           _between(['b']),
           _stick,
           binding: const DirectionBinding.arrows(),
@@ -144,12 +144,12 @@ void main() {
           KeyBinding.character('b'),
         ],
       ],
-      floatingRegions: [
+      floatingSensors: [
         _between(['auto:0:0', 'space', 'b']),
       ],
     );
 
-    expect(layer.layout!.floatingRegions.single.between.map((id) => id), [
+    expect(layer.layout!.floatingSensors.single.between.map((id) => id), [
       'auto:0:0',
       'auto:0:1',
       'auto:0:2',

@@ -13,9 +13,9 @@ import 'key_shape.dart';
 ///
 /// All rectangles are relative to the top-left corner of the keyboard body.
 @immutable
-class RegionGeometry {
+class SensorGeometry {
   /// Creates the geometry of one region.
-  const RegionGeometry({
+  const SensorGeometry({
     required this.bounds,
     required this.paintOrder,
     this.shape,
@@ -63,7 +63,7 @@ class RegionGeometry {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RegionGeometry &&
+      other is SensorGeometry &&
           other.bounds == bounds &&
           other.shape == shape &&
           other.faceInset == faceInset &&
@@ -77,6 +77,6 @@ class RegionGeometry {
 
   @override
   String toString() =>
-      'RegionGeometry(bounds: $bounds, paintOrder: $paintOrder'
+      'SensorGeometry(bounds: $bounds, paintOrder: $paintOrder'
       '${shape == null ? '' : ', shape: $shape'})';
 }

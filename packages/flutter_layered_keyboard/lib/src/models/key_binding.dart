@@ -13,7 +13,7 @@ import 'keyboard_action.dart';
 ///
 /// A [KeyBinding] is a row item of one unit, so ordinary rows list bindings
 /// directly. [RowSpan] gives one key another width, [RowSplit] shares one cell
-/// between several keys, [RowRegion] puts a region in a key's place and [RowGap]
+/// between several keys, [RowSensor] puts a region in a key's place and [RowGap]
 /// leaves empty space, so widths, splits and gaps belong to the layout, not to the binding.
 abstract interface class RowItem {}
 
@@ -114,18 +114,18 @@ final class RowSplit implements RowItem {
 /// KeyboardLayer.rows(
 ///   'letters',
 ///   [
-///     [KeyBinding.character('g'), const RowRegion('stick'), KeyBinding.character('h')],
+///     [KeyBinding.character('g'), const RowSensor('stick'), KeyBinding.character('h')],
 ///   ],
 ///   sensorBindings: const {'stick': DirectionBinding.arrows()},
 /// );
 /// ```
 @immutable
-final class RowRegion implements RowItem {
+final class RowSensor implements RowItem {
   /// Creates a place for the region [id], [flex] units wide.
   ///
   /// [flex] must be finite and greater than zero.
-  const RowRegion(this.id, {this.flex = 1.0})
-    : assert(flex > 0, 'RowRegion.flex must be > 0');
+  const RowSensor(this.id, {this.flex = 1.0})
+    : assert(flex > 0, 'RowSensor.flex must be > 0');
 
   /// The region id a layer binds.
   final String id;
@@ -136,13 +136,13 @@ final class RowRegion implements RowItem {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is RowRegion && other.id == id && other.flex == flex;
+      other is RowSensor && other.id == id && other.flex == flex;
 
   @override
   int get hashCode => Object.hash(id, flex);
 
   @override
-  String toString() => 'RowRegion($id, $flex)';
+  String toString() => 'RowSensor($id, $flex)';
 }
 
 /// Empty space in a row, [flex] units wide.
