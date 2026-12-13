@@ -87,7 +87,8 @@ that needs a plugin, a large font or dictionary, a permission, or your
 users' accounts stays out of the core by design, so the package stays lean:
 its only runtime dependencies are Flutter, `collection` and
 `material_symbols_icons`, and features that would bloat it land in companion
-packages behind the same interfaces (the haptics and panels companions).
+packages behind the same interfaces (the haptics, panels and devices
+companions).
 What the package does ship — built-in keymaps and themes — are defaults
 behind seams, not commitments: every one sits behind a resolver slot, a
 registry entry, a panels-map registration, or a callback, ready to be
@@ -103,7 +104,7 @@ catalog live in `flutter_layered_keyboard_panels`.
 | Fonts and icons        | `keyTextStyle`/`hintTextStyle` seams, font and icon-pack pickers, `KeyboardIcons` and the `Symbols` sets, icon remapping | The font families on offer — bundled or loaded by the app. The package ships no text or emoji fonts            |
 | Persistence            | The `KeyboardDataStore` interface small lists sync through                                                              | Storage itself: files, preferences or your sync backend, for recents, choices and remaps                         |
 | Feedback               | Feedback events, the system click, and haptics by default                                                              | Custom sounds and haptic patterns: a companion package (see `flutter_layered_keyboard_haptics`) or your own `KeyboardFeedback` |
-| Devices                | Emulated keyboard, mouse, gamepad and touchpad inside the app, with output routing to text, devices or both             | Getting output to a real computer. Nothing leaves the app today; HID transports are separate future packages   |
+| Devices                | The `DeviceOutput` seam with output routing to text, the output or both, and the device vocabulary (actions, buttons, sensors) | The emulated device models — keyboard, mouse, gamepad and touchpad — from `flutter_layered_keyboard_devices`; getting output to a real computer. Nothing leaves the app today; HID transports are separate future packages |
 | Choice                 | Pickers for theme, font, emoji font and icons, reporting the choice                                                     | Saving it, and applying it: the theme, the text style, the emoji panel, the keymap                              |
 
 Not in the core, by design: a system-wide keyboard for other apps (this one
@@ -280,10 +281,11 @@ LayeredKeyboard(
 
 ### A PC remote: emulated devices
 
-Give the controller `EmulatedDevices` and route output to them, or to both
-the devices and your text. Keys and sensors then drive the modeled
-keyboard, mouse, gamepad and touchpad, and you read their state — or listen
-to every edge — from the host side:
+Give the controller an attached source from `EmulatedDevices` (in
+`flutter_layered_keyboard_devices`) and route output to it, or to both the
+output and your text. Keys and sensors then drive the modeled keyboard, mouse,
+gamepad and touchpad, and you read their state — or listen to every edge —
+from the host side:
 
 ```dart
 final devices = EmulatedDevices(
@@ -295,7 +297,7 @@ final devices = EmulatedDevices(
 );
 final keyboard = LayeredKeyboardController(
   keymap: myKeymap,
-  devices: devices,
+  deviceOutput: devices.attach(),
   output: KeyboardOutput.both,
 );
 ```
@@ -1484,18 +1486,22 @@ scaled to the keyboard width the way the keyboard theme is.
 
 ## Emulated devices and sensors
 
-`EmulatedDevices` models the hardware an app can stand in for, and device keys
-and sensors drive it. Read the device state, and a later HID package can carry
-it to another computer.
+Device keys and sensors drive a `DeviceOutput`: the one interface between this
+package and whatever stands in for the hardware on the other side. This
+package keeps the device vocabulary — the device actions, `MouseButton`,
+`GamepadButton`, `ConsumerKeys`, `SystemKeys` and their kin, `KeyboardLeds`,
+`HostKeyboardLayout` — and the sensors. The stateful device models live in
+[`flutter_layered_keyboard_devices`](https://pub.dev/packages/flutter_layered_keyboard_devices):
+a keyboard, a mouse, a gamepad and a touchpad modelled as real hardware.
 
-### Devices
+### Device output
 
-`EmulatedDevices` models a keyboard, and optionally a mouse, a gamepad and a
-multi-touch touchpad, as real hardware: each keeps a state, emits an edge only
-on a real change, and maps onto a HID report later. Pass it to a controller,
-which attaches its own `EmulatedInputSource`:
+Pass an output to the controller, and read what it has and which host layout
+it types into from its capability getters:
 
 ```dart
+import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
+
 final devices = EmulatedDevices(
   mouse: const EmulatedMouseConfig(buttons: 5),
   gamepad: const EmulatedGamepadConfig(),
@@ -1503,18 +1509,17 @@ final devices = EmulatedDevices(
 );
 final keyboard = LayeredKeyboardController(
   keymap: myKeymap,
-  devices: devices, // output defaults to KeyboardOutput.emulatedDevices
+  deviceOutput: devices.attach(), // output defaults to KeyboardOutput.emulatedDevices
 );
 ```
 
-Presses are reference counted per source and analog axes are owned by the
-source that moved them last, so two controls, or the two halves of a split
-gamepad, do not disturb each other. Read a snapshot from
+Every controller or standalone control gets its own attached source, so
+detaching one does not disturb the other. Read a snapshot from
 `devices.keyboard.state`, `devices.mouse!.state`, `devices.gamepad!.state` and
 `devices.touchpad!.state`, or listen to every edge with
-`devices.addEventListener`. `devices.releaseAll()` releases everything and
-recentres every axis; the keyboard does it when the app pauses, goes inactive
-or hidden, and a controller releases what it holds when it is disposed.
+`devices.addEventListener`; see the devices package's README for the models.
+A controller releases what it holds on the output when it is disposed, and the
+keyboard releases everything when the app pauses, goes inactive or hidden.
 
 `ConsumerKeys` and `SystemKeys` name HID usages that Flutter puts on the
 Keyboard page, such as volume and power, and `emulatedKeyLabel` gives a key a
@@ -1523,10 +1528,10 @@ label and a spoken name in release builds, where `debugName` is null.
 ### Where actions go
 
 `KeyboardOutput` decides where text-capable actions go: `textInput` (the
-default without devices) to the text path, `emulatedDevices` (the default with
-devices) to the devices as physical keys, and `both` to both: text on taps and
+default without an output) to the text path, `emulatedDevices` (the default
+with one) to the output as physical keys, and `both` to both: text on taps and
 repeats, devices on presses and releases. Explicit device actions always go to
-the devices. A `LayeredKeyboardInput` in `emulatedDevices` output leaves its
+the output. A `LayeredKeyboardInput` in `emulatedDevices` output leaves its
 text field alone, because the keys belong to another computer; `both` types in
 the field too.
 
@@ -1540,6 +1545,10 @@ final devices = EmulatedDevices(
   keyboard: const EmulatedKeyboardConfig(
     hostLayout: HostKeyboardLayout.us, // the one layout built in
   ),
+);
+final keyboard = LayeredKeyboardController(
+  keymap: myKeymap,
+  deviceOutput: devices.attach(),
 );
 ```
 
@@ -1584,8 +1593,8 @@ KeyBinding(
   space, the arrows, home, end, page up and down, Caps Lock, Shift and the
   modifiers. Select all, undo and redo become Ctrl chords, which assumes a
   Windows or Linux host.
-- In device output, character keys have no meaning until
-  `EmulatedKeyboardConfig.hostLayout` says what layout the host is set to; see
+- In device output, character keys have no meaning until the output's
+  `hostLayout` says what layout the host is set to; see
   [Typing on the host](#typing-on-the-host-characters-and-text). Layers and
   panels still work, since they act on the keyboard.
 - A device key stays pressed while the finger is down, even when it slides off
@@ -1686,7 +1695,7 @@ its key down, so it can turn while pressed. In `KeyboardLayer.rows`, bind it in
 sensor or on the binding is drawn on the control, the binding's first.
 
 A binding's output must have its device: a gamepad stick, trigger or hat needs a
-gamepad, an auxiliary axis must be declared in `EmulatedGamepadConfig`, and the
+gamepad, an auxiliary axis must be declared on the output's gamepad, and the
 pointer and the wheel need a mouse, with a horizontal wheel for a horizontal
 `WheelSensor`. The controller checks this when it is created and when its keymap
 changes.
@@ -1740,8 +1749,8 @@ zooms with shortcuts instead of the wheel.
 
 `TouchpadMotion.scroll` makes one finger scroll too, and
 `TouchpadMotion.multiTouch` feeds the contacts to an emulated touchpad and leaves
-the gestures to the host. That one needs an `EmulatedTouchpadConfig`, the others
-an `EmulatedMouseConfig`.
+the gestures to the host. That one needs an output with a touchpad, the others
+one with a mouse; the devices package models both.
 
 A mouse and a keyboard cannot send a pinch or a turn as such, so they arrive as
 wheel detents and shortcuts. To move your own content with the fingers, listen
@@ -1807,7 +1816,7 @@ sensorBindings: const {'stick': MotionBinding.mouse()},
 `MotionBinding.mouse()` moves the pointer with a TrackPoint-like
 transfer curve: the finger's displacement from its down point is the force,
 `PointingStickCurve` maps it to a speed in logical pixels per second, and the
-motion is integrated over the emulation clock. The curve has a dead zone, a
+motion is integrated over time. The curve has a dead zone, a
 constant plateau for precise aiming, then a ramp to a cap;
 `PointingStickCurve.standard`, `.precise` and `.fast` are presets.
 `negativeInertia` sharpens starts and stops, a short tap without motion presses

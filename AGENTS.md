@@ -33,6 +33,13 @@ flutter test
 dart doc --dry-run
 dart pub publish --dry-run
 
+cd ../flutter_layered_keyboard_devices
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart pub publish --dry-run
+
 cd ../../example
 flutter pub get
 flutter analyze --fatal-infos
@@ -65,11 +72,13 @@ and look at the new images before committing them.
   `TextTarget`: macro expansion, the multi-tap stage (`MultiTapStage`), the
   word stage (`WordComposer`), the double-space period and the
   auto-capitalization hint.
-- `packages/flutter_layered_keyboard/lib/src/devices/`: the emulated input devices (`EmulatedDevices`, its
-  `EmulatedInputSource`s, and the keyboard, mouse, gamepad and touchpad
-  models), their events, `ConsumerKeys` and `SystemKeys` with the label
-  table, the clock and scheduler with the test fake, and the pure engines in
-  `engines/`.
+- `packages/flutter_layered_keyboard/lib/src/devices/`: the device
+  vocabulary (`MouseButton`, `GamepadButton`, `GamepadAxis`, `AuxiliaryAxis`,
+  `DPadDirection`, `HatSwitchPosition`, `ConsumerKeys` and `SystemKeys` with
+  the `EmulatedKeyLabel` table, `KeyboardLeds`, `HostKeyboardLayout` and
+  `HostKeyStroke`), the `DeviceOutput` interface a controller sends device
+  actions to, and the pure engines in `engines/` that sensors use. The
+  stateful device models live in `flutter_layered_keyboard_devices`.
 - `packages/flutter_layered_keyboard/lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
   layout, scope, toolbar and footer. `keyboard_bar.dart` has the sizes and
@@ -81,6 +90,12 @@ and look at the new images before committing them.
   its search, clipboard, text editing, menu, language and appearance),
   built only on the core's public libraries. The language picker a long
   press of the spacebar opens is one of them; register it to get the gesture.
+- `packages/flutter_layered_keyboard_devices/`: the emulated device models
+  (`EmulatedDevices` and its `EmulatedInputSource`s, which implement the
+  core's `DeviceOutput`, the keyboard, mouse, gamepad and touchpad models
+  with their configs and states, their events, and the emulation clock and
+  scheduler with `FakeEmulationScheduler` in its `testing.dart`), built only
+  on the core's public libraries.
 - `packages/flutter_layered_keyboard/lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target, turns key
   events into edits on the focused client, and handles back.

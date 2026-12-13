@@ -25,6 +25,23 @@ repository.
   `withoutEmojiKey` and `rowsWithoutEmojiKey` are removed, and
   `withNumberRow({bool emojiKey})` now defaults to no emoji key. The other
   letter keymaps likewise have no emoji key unless built with one.
+- Breaking: the emulated device models moved to the companion package
+  `flutter_layered_keyboard_devices`. `EmulatedDevices`,
+  `EmulatedInputSource`, `EmulatedKeyboard`, `EmulatedMouse`,
+  `EmulatedGamepad`, `EmulatedTouchpad` (with their configs and states),
+  `EmulatedDeviceEvent` and its subclasses, `AuxiliaryAxisConfig`,
+  `RumbleState`, `RumbleFeedback`, `TouchpadContact` and the
+  `EmulationClock`/`EmulationScheduler`/`EmulationTimer` types are no longer
+  in this package; `FakeEmulationScheduler` is in that package's
+  `testing.dart`. `LayeredKeyboardController(devices:)` is now `deviceOutput:`,
+  taking the new `DeviceOutput` interface exported here, which
+  `EmulatedDevices.attach()` provides; `controller.devices` and
+  `controller.deviceSource` are replaced by `controller.deviceOutput`. The
+  device vocabulary stays here: the device actions, `MouseButton`,
+  `GamepadButton`, `GamepadAxis`, `AuxiliaryAxis`, `DPadDirection`,
+  `HatSwitchPosition`, `ConsumerKeys`, `SystemKeys`, `EmulatedKeyLabel`,
+  `KeyboardLeds`, `HostKeyboardLayout`, `HostKeyStroke`, `KeyboardOutput`,
+  and the sensors with their engines.
 - Breaking: the cut/copy history parameters are renamed `clipboardHistory`
   (`TextInputHandler.clipboard`, `LayeredKeyboardInput.clipboard` and the
   `clipboard`/`clipboardOverride` parameters) and take the new

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -150,6 +152,24 @@ void main() {
     expect(input.clipboardHistory, isA<ClipboardHistory>());
   });
 
+  test('a device output is implementable and the controller takes it', () {
+    final output = _TestDeviceOutput();
+    addTearDown(output.dispose);
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+      deviceOutput: output,
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.deviceOutput, output);
+    expect(controller.output, KeyboardOutput.emulatedDevices);
+    expect(HostKeyboardLayout.us.strokeFor('a')?.key, PhysicalKeyboardKey.keyA);
+    expect(emulatedKeyLabel(PhysicalKeyboardKey.keyA)?.label, 'A');
+    expect(ConsumerKeys.volumeUp.usbHidUsage, 0x000C00E9);
+    expect(SystemKeys.power.usbHidUsage, 0x00010081);
+    expect(const KeyboardLeds(isCapsLock: true).isCapsLock, isTrue);
+  });
+
   test('every built-in keymap starts on a layer it defines', () {
     for (final keymap in [
       UsEnKeymap.defaultKeymap,
@@ -192,4 +212,110 @@ class _TestClipboardHistory implements ClipboardHistory {
 
   @override
   void add(String text) => texts.add(text);
+}
+
+/// A host-side device output, to show the interface is implementable.
+class _TestDeviceOutput implements DeviceOutput {
+  final ValueNotifier<KeyboardLeds?> _leds = ValueNotifier(null);
+
+  /// Releases the LED notifier.
+  void dispose() => _leds.dispose();
+
+  @override
+  HostKeyboardLayout? get hostLayout => null;
+
+  @override
+  ValueListenable<KeyboardLeds?> get keyboardLeds => _leds;
+
+  @override
+  int get mouseButtonCount => 0;
+
+  @override
+  bool get hasHorizontalWheel => false;
+
+  @override
+  bool get hasGamepad => false;
+
+  @override
+  bool get hasTouchpad => false;
+
+  @override
+  ({double min, double max, double restingValue})? auxiliaryAxis(
+    AuxiliaryAxis axis,
+  ) => null;
+
+  @override
+  void pressKey(PhysicalKeyboardKey key) {}
+
+  @override
+  void releaseKey(PhysicalKeyboardKey key) {}
+
+  @override
+  void pressMouseButton(MouseButton button) {}
+
+  @override
+  void releaseMouseButton(MouseButton button) {}
+
+  @override
+  void moveMouse(double dx, double dy) {}
+
+  @override
+  void scrollMouse({double vertical = 0, double horizontal = 0}) {}
+
+  @override
+  void pressGamepadButton(GamepadButton button) {}
+
+  @override
+  void releaseGamepadButton(GamepadButton button) {}
+
+  @override
+  void setLeftStick(double x, double y) {}
+
+  @override
+  void setRightStick(double x, double y) {}
+
+  @override
+  void setLeftTrigger(double value) {}
+
+  @override
+  void setRightTrigger(double value) {}
+
+  @override
+  void setAuxiliaryAxis(AuxiliaryAxis axis, double value) {}
+
+  @override
+  void pressDPad(DPadDirection direction) {}
+
+  @override
+  void releaseDPad(DPadDirection direction) {}
+
+  @override
+  void touchDown(
+    int pointerId, {
+    required double x,
+    required double y,
+    double? pressure,
+    double? radius,
+  }) {}
+
+  @override
+  void touchMove(
+    int pointerId, {
+    required double x,
+    required double y,
+    double? pressure,
+    double? radius,
+  }) {}
+
+  @override
+  void touchUp(int pointerId) {}
+
+  @override
+  void touchCancel(int pointerId) {}
+
+  @override
+  void setTouchpadButton(bool isPressed) {}
+
+  @override
+  void releaseAll() {}
 }

@@ -7,6 +7,14 @@ controllers, and a later HID package can turn them into real HID reports.
 Status: implemented in 0.4.0-dev.1, except the HID package and the transports.
 Names and signatures may still change before 1.0.
 
+> **Update (API cleanup, phase 2):** the stateful device models described
+> below (`EmulatedDevices`, `EmulatedInputSource`, the keyboard, mouse,
+> gamepad and touchpad models, their events and the emulation clock and
+> scheduler) now live in `flutter_layered_keyboard_devices`. The core keeps
+> the device vocabulary, the sensors and their engines, and the new
+> `DeviceOutput` interface that an attached source implements and a
+> controller drives. Read the type names below with that split in mind.
+
 ## 0. Scope and use cases
 
 - **Covers `flutter_layered_keyboard` only.** Its keys, sensors and
