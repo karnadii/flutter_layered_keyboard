@@ -34,7 +34,7 @@ class KeyboardLanguage {
     this.passwordKeymap,
     this.digitPadKeymap,
     this.numericKeymap,
-    this.signedKeymap,
+    this.signed,
     this.phoneKeymap,
     this.strings,
   });
@@ -92,7 +92,7 @@ class KeyboardLanguage {
 
   /// The language's signed number pad, or null to keep the resolver's
   /// `signed:` keymap (then the built-in signed pad).
-  final KeyboardKeymap? signedKeymap;
+  final KeyboardKeymap? signed;
 
   /// The language's phone pad, or null to keep the resolver's
   /// `phone:` keymap (then the built-in).
@@ -119,7 +119,7 @@ class KeyboardLanguage {
           other.passwordKeymap == passwordKeymap &&
           other.digitPadKeymap == digitPadKeymap &&
           other.numericKeymap == numericKeymap &&
-          other.signedKeymap == signedKeymap &&
+          other.signed == signed &&
           other.phoneKeymap == phoneKeymap &&
           other.strings == strings;
 
@@ -139,7 +139,7 @@ class KeyboardLanguage {
     passwordKeymap,
     digitPadKeymap,
     numericKeymap,
-    signedKeymap,
+    signed,
     phoneKeymap,
     strings,
   );
@@ -665,7 +665,7 @@ abstract final class KeyboardLanguages {
         'u': 'úùûü',
         'y': 'ýÿ',
       },
-      textKeymap: UsEnKeymap.defaultKeymap,
+      textKeymap: UsEnKeymap.standard,
       strings: KeyboardStrings.english,
     ),
     KeyboardLanguage(
@@ -674,7 +674,7 @@ abstract final class KeyboardLanguages {
       nativeName: 'Bahasa Indonesia',
       alphabet: 'abcdefghijklmnopqrstuvwxyz',
       accents: IndonesianKeymap.accents,
-      textKeymap: IndonesianKeymap.defaultKeymap,
+      textKeymap: IndonesianKeymap.standard,
       strings: _indonesianStrings,
     ),
     KeyboardLanguage(
@@ -683,7 +683,7 @@ abstract final class KeyboardLanguages {
       nativeName: 'Español',
       alphabet: 'abcdefghijklmnñopqrstuvwxyz',
       accents: SpanishKeymap.accents,
-      textKeymap: SpanishKeymap.defaultKeymap,
+      textKeymap: SpanishKeymap.standard,
       strings: _spanishStrings,
     ),
     KeyboardLanguage(
@@ -692,7 +692,7 @@ abstract final class KeyboardLanguages {
       nativeName: 'Français',
       alphabet: 'abcdefghijklmnopqrstuvwxyz',
       accents: FrenchKeymap.accents,
-      textKeymap: FrenchKeymap.defaultKeymap,
+      textKeymap: FrenchKeymap.standard,
       strings: _frenchStrings,
     ),
     KeyboardLanguage(
@@ -701,7 +701,7 @@ abstract final class KeyboardLanguages {
       nativeName: 'Deutsch',
       alphabet: 'abcdefghijklmnopqrstuvwxyzäöüß',
       accents: GermanKeymap.accents,
-      textKeymap: GermanKeymap.defaultKeymap,
+      textKeymap: GermanKeymap.standard,
       strings: _germanStrings,
     ),
     KeyboardLanguage(
@@ -710,7 +710,7 @@ abstract final class KeyboardLanguages {
       nativeName: 'Português',
       alphabet: 'abcdefghijklmnopqrstuvwxyzç',
       accents: PortugueseKeymap.accents,
-      textKeymap: PortugueseKeymap.defaultKeymap,
+      textKeymap: PortugueseKeymap.standard,
       strings: _portugueseStrings,
     ),
     KeyboardLanguage(
@@ -720,7 +720,7 @@ abstract final class KeyboardLanguages {
       direction: TextDirection.rtl,
       alphabet: 'ابتثجحخدذرزسشصضطظعغفقكلمنهويةؤئءآأإ',
       accents: ArabicKeymap.accents,
-      textKeymap: ArabicKeymap.defaultKeymap,
+      textKeymap: ArabicKeymap.standard,
       strings: _arabicStrings,
     ),
     KeyboardLanguage(
@@ -731,7 +731,7 @@ abstract final class KeyboardLanguages {
       // are composed by the input composer's Hangul stage.
       alphabet: 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅢㅣ',
       accents: KoreanKeymap.accents,
-      textKeymap: KoreanKeymap.defaultKeymap,
+      textKeymap: KoreanKeymap.standard,
       strings: _koreanStrings,
     ),
   ];

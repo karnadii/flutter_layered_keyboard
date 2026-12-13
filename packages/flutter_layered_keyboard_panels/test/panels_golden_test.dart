@@ -51,7 +51,7 @@ void main() {
     double? height,
     Map<String, KeyboardPanel> panels = const {},
   }) async {
-    final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+    final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(c.dispose);
 
     await tester.pumpWidget(

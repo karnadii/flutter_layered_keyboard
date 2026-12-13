@@ -179,7 +179,7 @@ That is all. Ordinary `TextField`s now open this keyboard:
 letters layout and keep the rest. Pass your resolver as `resolveKeymap`, or set a
 keymap on a subtree with `LayeredKeyboardInputOptions`. For a number row above
 the letters of ordinary fields, as Gboard offers as a setting, pass
-`UsEnKeymap.withNumberRow()` as the `text:` slot.
+`UsEnKeymap.build(numberRow: true)` as the `text:` slot.
 
 **Autofill:** the keyboard cannot read saved passwords, SMS codes or the device's
 suggestion bar. If a field needs platform autofill, wrap it in
@@ -204,7 +204,7 @@ keyboard instead — handy for the one field that needs platform autofill:
 
 ```dart
 LayeredKeyboardInputOptions(
-  keymap: UsEnKeymap.withNumberRow(),
+  keymap: UsEnKeymap.build(numberRow: true),
   child: const TextField(),
 )
 ```
@@ -219,7 +219,7 @@ obscured field also gets no press previews and no word work:
 
 ```dart
 LayeredKeyboardInputOptions(
-  keymap: DigitPadKeymap.defaultKeymap,
+  keymap: DigitPadKeymap.standard,
   child: TextField(
     obscureText: true,
     keyboardType: TextInputType.number,
@@ -371,7 +371,7 @@ The options nearest to a field apply to it.
 ```dart
 // Another layout.
 LayeredKeyboardInputOptions(
-  keymap: UsEnKeymap.withNumberRow(),
+  keymap: UsEnKeymap.build(numberRow: true),
   child: const TextField(),
 );
 
@@ -421,7 +421,7 @@ LayeredKeyboardInput(
     feedback: details.feedback,
   ),
   // The layout of fields that give none in their options.
-  resolveKeymap: LayeredKeyboardInput.defaultKeymap,
+  resolveKeymap: LayeredKeyboardInput.standard,
   // Handle your own actions. True means nothing is typed.
   onKey: (event, details) {
     if (event.effectiveAction case CustomAction(id: 'emoji')) {
@@ -612,8 +612,8 @@ final keymap = KeyboardKeymap(
   conditionalLayers: const [
     ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
   ],
-  layers: {
-    'base': KeyboardLayer.rows('base', [
+  layers: [
+    KeyboardLayer.rows('base', [
       [
         KeyBinding.char('q', hintLabel: '1'),
         KeyBinding.char(
@@ -637,7 +637,7 @@ final keymap = KeyboardKeymap(
         RowSpan(KeyBinding.backspace(), 1.5),
       ],
     ]),
-    'lower': KeyboardLayer.rows('lower', [
+    KeyboardLayer.rows('lower', [
       [
         KeyBinding.char('1'),
         KeyBinding.char('2'),
@@ -652,14 +652,14 @@ final keymap = KeyboardKeymap(
         RowSpan(KeyBinding.transparent(), 1.5),
       ],
     ]),
-    'raise': KeyboardLayer.rows('raise', [
+    KeyboardLayer.rows('raise', [
       [KeyBinding.char('!'), KeyBinding.char('@')],
       [KeyBinding.enter()],
     ]),
-    'adjust': KeyboardLayer.rows('adjust', [
+    KeyboardLayer.rows('adjust', [
       [KeyBinding.noop(), KeyBinding.backspace()],
     ]),
-  },
+  ],
 );
 ```
 
@@ -757,8 +757,8 @@ const grid = KeyboardLayout(
   ColumnNode([
     LayoutChild.flex(
       RowNode([
-        LayoutChild.flex(KeySlot(KeyId('a')), 1),
-        LayoutChild.flex(KeySlot(KeyId('b')), 1),
+        LayoutChild.flex(KeySlot('a'), 1),
+        LayoutChild.flex(KeySlot('b'), 1),
       ]),
       1,
     ),
@@ -768,19 +768,19 @@ const grid = KeyboardLayout(
         rows: 2,
         cells: [
           // One wide cell over two columns.
-          GridCell(node: KeySlot(KeyId('0')), column: 0, row: 0, columnSpan: 2),
+          GridCell(node: KeySlot('0'), column: 0, row: 0, columnSpan: 2),
           // A nested column down the last column.
           GridCell(
             node: ColumnNode([
-              LayoutChild.flex(KeySlot(KeyId('up')), 1),
-              LayoutChild.flex(KeySlot(KeyId('down')), 1),
+              LayoutChild.flex(KeySlot('up'), 1),
+              LayoutChild.flex(KeySlot('down'), 1),
             ]),
             column: 2,
             row: 0,
             rowSpan: 2,
           ),
-          GridCell(node: KeySlot(KeyId('1')), column: 0, row: 1),
-          GridCell(node: KeySlot(KeyId('.')), column: 1, row: 1),
+          GridCell(node: KeySlot('1'), column: 0, row: 1),
+          GridCell(node: KeySlot('.'), column: 1, row: 1),
         ],
       ),
       2,
@@ -791,22 +791,22 @@ const grid = KeyboardLayout(
 final keymap = KeyboardKeymap(
   name: 'grid',
   defaultLayerName: 'default',
-  layouts: {'grid': grid},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [grid],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: 'grid',
       bindings: {
-        KeyId('a'): KeyBinding.char('a'),
-        KeyId('b'): KeyBinding.char('b'),
-        KeyId('0'): KeyBinding.char('0'),
-        KeyId('1'): KeyBinding.char('1'),
-        KeyId('.'): KeyBinding.char('.'),
-        KeyId('up'): KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
-        KeyId('down'): KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
+        'a': KeyBinding.char('a'),
+        'b': KeyBinding.char('b'),
+        '0': KeyBinding.char('0'),
+        '1': KeyBinding.char('1'),
+        '.': KeyBinding.char('.'),
+        'up': KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
+        'down': KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
       },
     ),
-  },
+  ],
 );
 ```
 
@@ -831,12 +831,12 @@ const faceButtons = KeyboardLayout(
     rows: 3,
     cells: [
       GridCell(
-        node: KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        node: KeySlot('y', shape: KeyShape.ellipse()),
         column: 1,
         row: 0,
       ),
       GridCell(
-        node: KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        node: KeySlot('x', shape: KeyShape.ellipse()),
         column: 0,
         row: 1,
       ),
@@ -866,14 +866,14 @@ Pass `pinnedRowCount` to `KeyboardLayer.rows`, or `pinnedRoot` to a
 final mathLayers = KeyboardKeymap(
   name: 'math',
   defaultLayerName: 'symbols',
-  layers: {
-    'symbols': KeyboardLayer.rows('symbols', [
+  layers: [
+    KeyboardLayer.rows('symbols', [
       [KeyBinding.char('1'), KeyBinding.char('2')],
       [KeyBinding.char('+'), KeyBinding.char('-')],
       // Stays at the bottom while the rows above scroll.
       [KeyBinding.backspace(), KeyBinding.enter()],
     ], pinnedRowCount: 1),
-  },
+  ],
 );
 ```
 
@@ -894,7 +894,7 @@ and the pinned rows stops repeating and does not tap, and is released when the f
 A `ScrollNode` is a strip of keys that scrolls inside its own slot, on either
 axis, anywhere in the tree. Two cases it is made for: the operator column of
 Gboard's number pad, which scrolls vertically in a one-key-wide column, and a
-row of symbols that pages sideways. Its keys are ordinary keys with `KeyId`s,
+row of symbols that pages sideways. Its keys are ordinary keys with `String`s,
 so layers, transparent keys, `pressedKeys` and alternates work as everywhere
 else.
 
@@ -904,11 +904,11 @@ const operators = ScrollNode(
   axis: Axis.vertical,
   visibleUnits: 4,
   children: [
-    KeySlot(KeyId('plus')),
-    KeySlot(KeyId('minus')),
-    KeySlot(KeyId('times')),
-    KeySlot(KeyId('divide')),
-    KeySlot(KeyId('percent')),
+    KeySlot('plus'),
+    KeySlot('minus'),
+    KeySlot('times'),
+    KeySlot('divide'),
+    KeySlot('percent'),
   ],
 );
 ```
@@ -952,10 +952,10 @@ const gamepad = KeyboardLayout(
     width: 8,
     height: 6,
     children: [
-      PlacedChild(KeySlot(KeyId('up')), x: 1, y: 1, width: 1, height: 1),
-      PlacedChild(KeySlot(KeyId('left')), x: 0, y: 2, width: 1, height: 1),
+      PlacedChild(KeySlot('up'), x: 1, y: 1, width: 1, height: 1),
+      PlacedChild(KeySlot('left'), x: 0, y: 2, width: 1, height: 1),
       PlacedChild(
-        KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        KeySlot('a', shape: KeyShape.ellipse()),
         x: 6,
         y: 2,
         width: 1,
@@ -989,7 +989,7 @@ touchpad on a remote control. It takes a cell like a key and may carry a
 const remoteLayout = KeyboardLayout(
   'remote',
   RowNode([
-    LayoutChild.flex(KeySlot(KeyId('back')), 1),
+    LayoutChild.flex(KeySlot('back'), 1),
     LayoutChild.flex(RegionSlot('pad'), 3),
   ]),
 );
@@ -997,16 +997,16 @@ const remoteLayout = KeyboardLayout(
 final remote = KeyboardKeymap(
   name: 'remote',
   defaultLayerName: 'remote',
-  layouts: const {'remote': remoteLayout},
+  layouts: const [remoteLayout],
   sensors: const {'pad': TouchpadSensor(semanticLabel: 'Touch pad')},
-  layers: {
-    'remote': KeyboardLayer(
+  layers: [
+    KeyboardLayer(
       name: 'remote',
       layoutId: 'remote',
-      bindings: {const KeyId('back'): KeyBinding.backspace()},
+      bindings: {'back': KeyBinding.backspace()},
       sensorBindings: const {'pad': TouchpadBinding()},
     ),
-  },
+  ],
 );
 ```
 
@@ -1043,7 +1043,7 @@ their places and their touch areas around it; only the keycaps lose a bite:
 ```dart
 const stick = FloatingRegion(
   'stick',
-  between: [KeyId('g'), KeyId('h'), KeyId('v'), KeyId('b')],
+  between: ['g', 'h', 'v', 'b'],
 );
 ```
 
@@ -1069,13 +1069,15 @@ like a region slot's. `size` is its diameter as a fraction of the smallest of
 those keys. A hint whose corner is cut moves to the other top corner, or to the
 middle when both are cut.
 
-`UsEnKeymap.withPointingStick()` is the US English keymap with a
-[pointing stick](#pointing-stick) placed this way between G, H, V and B, as on a
-ThinkPad. `placement: PointingStickPlacement.fgcv` puts it one key further left,
-`PointingStickPlacement.gv` on the edge between G and V, and `size` goes from 0.5 to 0.9 of a key. A touch that starts on the stick never
-types a letter.
+`UsEnKeymap.build(pointingStick: PointingStickPlacement.ghvb)` is the US
+English keymap with a [pointing stick](#pointing-stick) placed this way
+between G, H, V and B, as on a ThinkPad.
+`build(pointingStick: PointingStickPlacement.fgcv)` puts it one key
+further left, `PointingStickPlacement.gv` on the edge between G and V,
+and `pointingStickSize` goes from 0.5 to 0.9 of a key. A touch that
+starts on the stick never types a letter.
 
-`UsEnKeymap.withPointingStickKey()` gives the stick a key of its own between G
+`UsEnKeymap.build(pointingStick: PointingStickPlacement.key)` gives the stick a key of its own between G
 and H instead, as large as the letters.
 
 ## Toolbar
@@ -1092,9 +1094,9 @@ LayeredKeyboard(
     valueListenable: undoController,
     builder: (context, history, _) => KeyboardToolbar(
       tabs: [
-        KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
+        KeyboardToolbarTab.keymap(UsEnKeymap.standard, label: 'ABC'),
         KeyboardToolbarTab.keymap(
-          DigitPadKeymap.defaultKeymap,
+          DigitPadKeymap.standard,
           icon: KeyboardIcons.calculator,
           semanticLabel: 'Digits',
         ),
@@ -1366,7 +1368,7 @@ LayeredKeyboardInput(
 );
 ```
 
-The emoji key beside the spacebar is `UsEnKeymap.withEmojiKey` (the default
+The emoji key beside the spacebar is `UsEnKeymap.build(emojiKey: true)` (the default
 keymap has none); it opens `KeyboardPanelIds.emoji`. A long press of the
 spacebar opens the language panel the same way, when it is registered. The
 panels package's README covers each panel, its controller and its store.
@@ -1481,7 +1483,7 @@ The appearance panel — in `flutter_layered_keyboard_panels`, opened by the
 menu's **Appearance** item — offers themes, icon packs, emoji fonts and key
 fonts as tabs, applying the tapped choice through your callback; a tab
 with no callback is disabled. One key can differ from the rest with
-`KeyBinding.themeOverride`, or
+`KeyBinding.style`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.
 
@@ -1626,16 +1628,16 @@ const tracks = StepBinding(
 final keymap = KeyboardKeymap(
   name: 'media',
   defaultLayerName: 'base',
-  layouts: const {'media': mediaLayout},
+  layouts: const [mediaLayout],
   sensors: const {
-    'dial': RotaryEncoderSensor(pressKey: KeyId('dialPress')),
+    'dial': RotaryEncoderSensor(pressKey: 'dialPress'),
   },
-  layers: const {
-    'base': KeyboardLayer(
+  layers: const [
+    KeyboardLayer(
       name: 'base',
       layoutId: 'media',
       bindings: {
-        KeyId('dialPress'): KeyBinding(
+        'dialPress': KeyBinding(
           action: KeyboardAction.holdTap(
             tap: KeyboardAction.key(ConsumerKeys.mute),
             hold: KeyboardAction.layerMomentary('fn'),
@@ -1644,13 +1646,13 @@ final keymap = KeyboardKeymap(
       },
       sensorBindings: {'dial': volume},
     ),
-    'fn': KeyboardLayer(
+    KeyboardLayer(
       name: 'fn',
       layoutId: 'media',
       bindings: {},
       sensorBindings: {'dial': tracks},
     ),
-  },
+  ],
 );
 ```
 
@@ -1780,7 +1782,7 @@ A joystick shapes a vector from its centre:
 sensors: const {
   'stick': JoystickSensor(
     response: StickResponse(deadZone: 0.2, outerDeadZone: 0.95),
-    pressKey: KeyId('l3'),
+    pressKey: 'l3',
   ),
 },
 sensorBindings: const {'stick': MotionBinding.leftStick()},
@@ -1808,7 +1810,7 @@ sensors: const {
   'stick': PointingStickSensor(
     curve: PointingStickCurve.standard,
     middleButton: MiddleButtonScrolling.onDevice,
-    pressKey: KeyId('stickPress'),
+    pressKey: 'stickPress',
   ),
 },
 sensorBindings: const {'stick': MotionBinding.mouse()},
@@ -1846,10 +1848,10 @@ button:
 
 ```dart
 sensors: const {
-  'pad': DPadSensor(directions: 8, pressKey: KeyId('ok')),
+  'pad': DPadSensor(directions: 8, pressKey: 'ok'),
 },
 bindings: const {
-  KeyId('ok'): KeyBinding(action: KeyboardAction.enter()),
+  'ok': KeyBinding(action: KeyboardAction.enter()),
 },
 sensorBindings: const {'pad': DirectionBinding.arrows()},
 ```
@@ -1883,7 +1885,7 @@ Three controls for values and steps:
 
 ```dart
 sensors: const {
-  'volume': RotaryEncoderSensor(pressKey: KeyId('mute')),
+  'volume': RotaryEncoderSensor(pressKey: 'mute'),
   'balance': KnobSensor(initialValue: 0.5, originValue: 0.5, label: 'PAN'),
   'light': SliderSensor(axis: Axis.horizontal, steps: 10),
 },
@@ -1970,8 +1972,8 @@ large as the keys beside it. Give it an `icon` or a `label` to show what it
 opens; without one it has three dots. A layer's binding can show another one:
 
 ```dart
-final keymap = UsEnKeymap.defaultKeymap.withFloatingRegion(
-  const FloatingRegion('edit', between: [KeyId('g'), KeyId('v')], size: 0.8),
+final keymap = UsEnKeymap.standard.withFloatingRegion(
+  const FloatingRegion('edit', between: ['g', 'v'], size: 0.8),
   const RadialMenuSensor(icon: Icons.edit, semanticLabel: 'Edit actions'),
   binding: const RadialMenuBinding([
     RadialMenuItem(action: KeyboardAction.undo(), label: 'Undo'),

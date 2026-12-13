@@ -40,9 +40,9 @@ void main() {
       keymap: KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [keys]),
-        },
+        layers: [
+          KeyboardLayer.rows('default', [keys]),
+        ],
       ),
       deviceOutput: fakeOutput,
       output: output,
@@ -129,11 +129,11 @@ void main() {
     controller.keymap = KeyboardKeymap(
       name: 'other',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [const KeyBinding(action: KeyboardAction.enter(), label: '↵')],
         ]),
-      },
+      ],
     );
     await tester.pump();
     await gesture.up();
@@ -150,11 +150,11 @@ void main() {
     controller.keymap = KeyboardKeymap(
       name: 'empty',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [const KeyBinding(action: KeyboardAction.noop())],
         ]),
-      },
+      ],
     );
     await tester.pump();
     expect(fakeOutput.heldKeys, [PhysicalKeyboardKey.keyA]);

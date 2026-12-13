@@ -7,14 +7,14 @@ void main() {
   KeyboardKeymap testKeymap() => KeyboardKeymap(
     name: 'test',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [KeyBinding.char('a')],
       ]),
-      'symbols': KeyboardLayer.rows('symbols', [
+      KeyboardLayer.rows('symbols', [
         [KeyBinding.char('1')],
       ]),
-    },
+    ],
   );
 
   LayeredKeyboardController createController({

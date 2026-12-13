@@ -23,13 +23,13 @@ void main() {
     return KeyboardKeymap(
       name: 'host-test',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [key('a', alternates: alternates), key('b'), key('c')],
           [key('d'), key('e', alternates: alternates), key('f')],
           [key('g'), key('h'), key('i')],
         ]),
-      },
+      ],
     );
   }
 
@@ -169,10 +169,7 @@ void main() {
       expect(taps, hasLength(1));
       expect(
         taps.single.alternate,
-        keymap
-            .layers['default']!
-            .bindings[const KeyId('auto:1:1')]!
-            .alternates[1],
+        keymap.layer('default')!.bindings['auto:1:1']!.alternates[1],
         reason:
             'dragging onto the visible cell must select that cell even '
             'when the keyboard is hosted in an offset overlay',

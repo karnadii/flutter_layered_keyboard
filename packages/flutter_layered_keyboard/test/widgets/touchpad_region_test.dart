@@ -1235,14 +1235,10 @@ void main() {
         keymap: const KeyboardKeymap(
           name: 'regions',
           defaultLayerName: 'default',
-          layouts: {'regions': _layout},
-          layers: {
-            'default': KeyboardLayer(
-              name: 'default',
-              layoutId: 'regions',
-              bindings: {},
-            ),
-          },
+          layouts: [_layout],
+          layers: [
+            KeyboardLayer(name: 'default', layoutId: 'regions', bindings: {}),
+          ],
         ),
         height: 200,
       );
@@ -1427,13 +1423,13 @@ void main() {
 const _a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
 KeyboardKeymap _overlapKeymap({required bool regionLast}) {
-  const key = PlacedChild(KeySlot(KeyId('a')), x: 0, y: 0, width: 1, height: 1);
+  const key = PlacedChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1);
   const region = PlacedChild(RegionSlot(_pad), x: 0, y: 0, width: 1, height: 1);
   return KeyboardKeymap(
     name: 'overlap',
     defaultLayerName: 'default',
-    layouts: {
-      'overlap': KeyboardLayout(
+    layouts: [
+      KeyboardLayout(
         'overlap',
         CanvasNode(
           width: 2,
@@ -1441,15 +1437,15 @@ KeyboardKeymap _overlapKeymap({required bool regionLast}) {
           children: regionLast ? [key, region] : [region, key],
         ),
       ),
-    },
-    layers: {
-      'default': const KeyboardLayer(
+    ],
+    layers: [
+      const KeyboardLayer(
         name: 'default',
         layoutId: 'overlap',
-        bindings: {KeyId('a'): _a},
+        bindings: {'a': _a},
         sensorBindings: {_pad: TouchpadBinding()},
       ),
-    },
+    ],
     sensors: const {_pad: TouchpadSensor()},
   );
 }
@@ -1457,13 +1453,13 @@ KeyboardKeymap _overlapKeymap({required bool regionLast}) {
 KeyboardKeymap _tallKeymap() {
   const row = RowNode([
     LayoutChild.flex(RegionSlot(_pad), 1),
-    LayoutChild.flex(KeySlot(KeyId('a')), 1),
+    LayoutChild.flex(KeySlot('a'), 1),
   ]);
   return const KeyboardKeymap(
     name: 'tall',
     defaultLayerName: 'default',
-    layouts: {
-      'tall': KeyboardLayout(
+    layouts: [
+      KeyboardLayout(
         'tall',
         ColumnNode([
           LayoutChild.flex(row, 1),
@@ -1473,17 +1469,17 @@ KeyboardKeymap _tallKeymap() {
           LayoutChild.flex(RowNode([]), 1),
           LayoutChild.flex(RowNode([]), 1),
         ]),
-        pinnedRoot: RowNode([LayoutChild.flex(KeySlot(KeyId('pinned')), 4)]),
+        pinnedRoot: RowNode([LayoutChild.flex(KeySlot('pinned'), 4)]),
       ),
-    },
-    layers: {
-      'default': KeyboardLayer(
+    ],
+    layers: [
+      KeyboardLayer(
         name: 'default',
         layoutId: 'tall',
-        bindings: {KeyId('a'): _a, KeyId('pinned'): _a},
+        bindings: {'a': _a, 'pinned': _a},
         sensorBindings: {_pad: TouchpadBinding()},
       ),
-    },
+    ],
     sensors: {_pad: TouchpadSensor()},
   );
 }

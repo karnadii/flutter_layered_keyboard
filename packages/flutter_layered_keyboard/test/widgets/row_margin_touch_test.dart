@@ -9,7 +9,7 @@ void main() {
       .map((event) => event.key.label);
 
   testWidgets('a touch beside A or L types it', (tester) async {
-    final harness = await pumpKeymap(tester, UsEnKeymap.defaultKeymap);
+    final harness = await pumpKeymap(tester, UsEnKeymap.standard);
     final keyboard = tester.getRect(find.byType(LayeredKeyboard));
     final row = tester.getCenter(find.text('a')).dy;
 
@@ -26,11 +26,11 @@ void main() {
       KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [const RowGap(), KeyBinding.char('x'), const RowGap()],
           ]),
-        },
+        ],
       ),
     );
     final keyboard = tester.getRect(find.byType(LayeredKeyboard));

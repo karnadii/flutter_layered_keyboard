@@ -24,7 +24,7 @@ abstract final class PortugueseKeymap {
   );
 
   /// The Portuguese letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
     name: 'Portuguese',
     rows: rows,
   );

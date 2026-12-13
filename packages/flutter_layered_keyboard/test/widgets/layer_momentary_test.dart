@@ -48,14 +48,14 @@ void main() {
   KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
     name: 'two-layer',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [momentary],
       ]),
-      'symbols': KeyboardLayer.rows('symbols', [
+      KeyboardLayer.rows('symbols', [
         [one],
       ]),
-    },
+    ],
   );
 
   /// Performs a genuine short tap with an explicit hold duration.
@@ -192,8 +192,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'fewer-rows',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('q'),
@@ -202,11 +202,10 @@ void main() {
               ],
               [momentary],
             ]),
-            // Only one row: the widget in row 1 is unmounted on switch.
-            'symbols': KeyboardLayer.rows('symbols', [
+            KeyboardLayer.rows('symbols', [
               [one],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -330,14 +329,14 @@ void main() {
   KeyboardKeymap nestedKeymap() => KeyboardKeymap(
     name: 'nested',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [momentary],
       ]),
-      'symbols': KeyboardLayer.rows('symbols', [
+      KeyboardLayer.rows('symbols', [
         [backToDefault],
       ]),
-    },
+    ],
   );
 
   for (final firstLiftsFirst in [true, false]) {

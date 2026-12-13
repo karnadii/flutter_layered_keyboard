@@ -46,7 +46,7 @@ Future<_Harness> _pump(
 KeyboardKeymap _keymap(List<List<RowItem>> rows) => KeyboardKeymap(
   name: 'test',
   defaultLayerName: 'default',
-  layers: {'default': KeyboardLayer.rows('default', rows)},
+  layers: [KeyboardLayer.rows('default', rows)],
 );
 
 Rect _cell(WidgetTester tester, String label) => tester.getRect(
@@ -113,13 +113,13 @@ void main() {
       KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'base',
-        layers: {
-          'base': KeyboardLayer.rows('base', [
+        layers: [
+          KeyboardLayer.rows('base', [
             [
               RowSplit.vertical([KeyBinding.char('a'), KeyBinding.char('b')]),
             ],
           ]),
-          'top': KeyboardLayer.rows('top', [
+          KeyboardLayer.rows('top', [
             [
               const RowSplit.vertical([
                 KeyBinding.transparent(),
@@ -127,7 +127,7 @@ void main() {
               ]),
             ],
           ]),
-        },
+        ],
       ),
     );
     harness.controller.toggleLayer('top');

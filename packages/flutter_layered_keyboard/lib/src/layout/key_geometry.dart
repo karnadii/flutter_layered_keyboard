@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 
 import 'key_cutout.dart';
 import 'key_shape.dart';
-import '../models/key_id.dart';
 
 /// Where one key is, once a keyboard layout is resolved.
 ///
@@ -28,7 +27,7 @@ class KeyGeometry {
   ///
   /// A press can re-resolve its binding by slot after a layer change
   /// that its own pointer-down interrupted.
-  final KeyId? slotId;
+  final String? slotId;
 
   /// The touch target: the keycap plus its share of the gaps around it.
   ///

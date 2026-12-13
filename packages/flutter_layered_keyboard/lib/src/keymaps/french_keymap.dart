@@ -30,7 +30,7 @@ abstract final class FrenchKeymap {
   );
 
   /// The French letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
     name: 'French (AZERTY)',
     rows: rows,
   );

@@ -14,15 +14,15 @@ const _layout = KeyboardLayout(
 const _keymap = KeyboardKeymap(
   name: 'regions',
   defaultLayerName: 'default',
-  layouts: {'regions': _layout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [_layout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: 'regions',
       bindings: {},
       sensorBindings: {_pad: DirectionBinding.arrows()},
     ),
-  },
+  ],
   sensors: {_pad: PointingStickSensor()},
 );
 

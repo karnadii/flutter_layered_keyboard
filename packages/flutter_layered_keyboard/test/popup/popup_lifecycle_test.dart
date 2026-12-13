@@ -23,14 +23,14 @@ void main() {
   KeyboardKeymap keymap() => KeyboardKeymap(
     name: 'lifecycle',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [owner],
       ]),
-      'other': KeyboardLayer.rows('other', [
+      KeyboardLayer.rows('other', [
         [const KeyBinding(action: KeyboardAction.character('z'), label: 'z')],
       ]),
-    },
+    ],
   );
 
   Widget buildKeyboard({
@@ -105,11 +105,11 @@ void main() {
     controller.keymap = KeyboardKeymap(
       name: 'replacement',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [const KeyBinding(action: KeyboardAction.character('q'), label: 'q')],
         ]),
-      },
+      ],
     );
     await tester.pumpAndSettle();
 

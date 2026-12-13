@@ -23,7 +23,7 @@ void main() {
       for (final width in [320.0, 400.0, 800.0]) {
         await pumpKeymap(
           tester,
-          UsEnKeymap.withPointingStickKey(),
+          UsEnKeymap.build(pointingStick: PointingStickPlacement.key),
           width: width,
         );
 
@@ -41,7 +41,10 @@ void main() {
     });
 
     testWidgets('has the shadow of a keycap', (tester) async {
-      await pumpKeymap(tester, UsEnKeymap.withPointingStickKey());
+      await pumpKeymap(
+        tester,
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.key),
+      );
 
       final plate = tester
           .widgetList<CustomPaint>(
@@ -59,7 +62,7 @@ void main() {
     testWidgets('takes touches in the gap around it', (tester) async {
       final harness = await pumpKeymap(
         tester,
-        UsEnKeymap.withPointingStickKey(),
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.key),
       );
 
       final cell = tester.getRect(_stick);
@@ -80,9 +83,12 @@ void main() {
 
   group('UsEnKeymap.withPointingStickKey', () {
     testWidgets('keeps every letter and its width', (tester) async {
-      await pumpKeymap(tester, UsEnKeymap.defaultKeymap);
+      await pumpKeymap(tester, UsEnKeymap.standard);
       final width = _keycap(tester, 'g').width;
-      await pumpKeymap(tester, UsEnKeymap.withPointingStickKey());
+      await pumpKeymap(
+        tester,
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.key),
+      );
 
       for (final letter in 'qwertyuiopasdfghjklzxcvbnm'.split('')) {
         expect(

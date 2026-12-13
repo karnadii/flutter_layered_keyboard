@@ -106,12 +106,7 @@ class LayersKeymap {
   static final KeyboardKeymap keymap = KeyboardKeymap(
     name: 'Layers example',
     defaultLayerName: LayersLayerIds.letters,
-    layers: {
-      LayersLayerIds.letters: _letters,
-      LayersLayerIds.numbers: _numbers,
-      LayersLayerIds.navigate: _navigate,
-      LayersLayerIds.code: _code,
-    },
+    layers: [_letters, _numbers, _navigate, _code],
     conditionalLayers: const [
       ConditionalLayer(
         ifLayers: {LayersLayerIds.numbers, LayersLayerIds.navigate},

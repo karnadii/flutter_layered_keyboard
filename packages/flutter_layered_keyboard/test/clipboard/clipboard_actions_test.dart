@@ -67,8 +67,8 @@ class _RecordingHistory implements ClipboardHistory {
 KeyboardKeymap _clipKeymap() => KeyboardKeymap(
   name: 'clip-test',
   defaultLayerName: 'default',
-  layers: {
-    'default': KeyboardLayer.rows('default', [
+  layers: [
+    KeyboardLayer.rows('default', [
       [KeyBinding.char('a'), KeyBinding.char('b'), KeyBinding.char('x')],
       [
         const KeyBinding(action: KeyboardAction.cut(), label: 'Cut'),
@@ -76,15 +76,15 @@ KeyboardKeymap _clipKeymap() => KeyboardKeymap(
         const KeyBinding(action: KeyboardAction.paste(), label: 'Paste'),
       ],
     ]),
-  },
+  ],
 );
 
 /// A keyboard with a multi-tap key and a paste key.
 KeyboardKeymap _multiTapKeymap() => KeyboardKeymap(
   name: 'clip-multitap',
   defaultLayerName: 'default',
-  layers: {
-    'default': KeyboardLayer.rows('default', [
+  layers: [
+    KeyboardLayer.rows('default', [
       [
         const KeyBinding(
           action: KeyboardAction.multiTap(['a', 'b', '2']),
@@ -94,7 +94,7 @@ KeyboardKeymap _multiTapKeymap() => KeyboardKeymap(
         KeyBinding.char('x'),
       ],
     ]),
-  },
+  ],
 );
 
 void main() {
@@ -688,10 +688,10 @@ void main() {
       addTearDown(field.dispose);
       field.selection = const TextSelection(baseOffset: 0, extentOffset: 6);
 
-      final keymap = UsEnKeymap.defaultKeymap.withFloatingRegion(
+      final keymap = UsEnKeymap.standard.withFloatingRegion(
         const FloatingRegion(
           'editMenu',
-          between: [KeyId('f'), KeyId('g'), KeyId('c'), KeyId('v')],
+          between: ['f', 'g', 'c', 'v'],
           size: UsEnKeymap.defaultPointingStickSize,
         ),
         const RadialMenuSensor(icon: Icons.edit, semanticLabel: 'Edit menu'),

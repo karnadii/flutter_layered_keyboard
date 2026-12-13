@@ -13,7 +13,7 @@ void main() {
     ValueChanged<LayeredKeyboardEvent>? onKeyEvent,
   }) {
     final c = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: UsEnKeymap.standard,
       onKeyEvent: onKeyEvent,
     );
     addTearDown(c.dispose);

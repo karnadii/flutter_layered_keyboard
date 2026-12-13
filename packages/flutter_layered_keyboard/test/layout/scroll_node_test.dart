@@ -4,13 +4,12 @@ import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter_layered_keyboard/src/layout/keyboard_layout.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_node.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
-import 'package:flutter_layered_keyboard/src/models/key_id.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _a = KeyId('a');
-const _b = KeyId('b');
-const _c = KeyId('c');
-const _d = KeyId('d');
+const _a = 'a';
+const _b = 'b';
+const _c = 'c';
+const _d = 'd';
 
 LayoutResolution _resolve(
   LayoutNode root, {
@@ -148,7 +147,7 @@ void main() {
     });
 
     test('a horizontal strip of ten units matches a plain ten-key row', () {
-      final ids = [for (var i = 0; i < 10; i++) KeyId('k$i')];
+      final ids = [for (var i = 0; i < 10; i++) 'k$i'];
       final strip = _resolve(
         ColumnNode([
           LayoutChild.fixed(
@@ -175,7 +174,7 @@ void main() {
         expect(
           strip.geometry[id]!.hitBounds.width,
           moreOrLessEquals(plain.geometry[id]!.hitBounds.width, epsilon: 1e-9),
-          reason: '${id.value} is as wide as in a plain row',
+          reason: '$id is as wide as in a plain row',
         );
       }
       expect(strip.strips.single.contentExtent, 110);

@@ -22,11 +22,11 @@ void main() {
     final keymap = KeyboardKeymap(
       name: 'rtl',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [owner],
         ]),
-      },
+      ],
     );
     final controller = LayeredKeyboardController(
       keymap: keymap,
@@ -100,11 +100,11 @@ void main() {
     final keymap = KeyboardKeymap(
       name: 'rtl-multirow',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [owner],
         ]),
-      },
+      ],
     );
     final events = <LayeredKeyboardEvent>[];
     final controller = LayeredKeyboardController(

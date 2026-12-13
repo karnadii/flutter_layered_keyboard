@@ -19,13 +19,13 @@ void main() {
   const layout = KeyboardLayout(
     'shaped',
     RowNode([
-      LayoutChild.flex(KeySlot(KeyId('circle'), shape: KeyShape.ellipse()), 1),
-      LayoutChild.flex(KeySlot(KeyId('l'), shape: KeyShape.custom(_lShape)), 1),
+      LayoutChild.flex(KeySlot('circle', shape: KeyShape.ellipse()), 1),
+      LayoutChild.flex(KeySlot('l', shape: KeyShape.custom(_lShape)), 1),
       LayoutChild.flex(
-        KeySlot(KeyId('inset'), shape: KeyShape.custom(_insetShape)),
+        KeySlot('inset', shape: KeyShape.custom(_insetShape)),
         1,
       ),
-      LayoutChild.flex(KeySlot(KeyId('plain')), 1),
+      LayoutChild.flex(KeySlot('plain'), 1),
     ]),
   );
   const metrics = LayoutMetrics(width: 400, unitHeight: 50);
@@ -33,15 +33,15 @@ void main() {
   test('resolves each slot shape into its geometry', () {
     final geometry = resolveLayout(layout, metrics);
 
-    expect(geometry[const KeyId('circle')]!.shape, const KeyShape.ellipse());
-    expect(geometry[const KeyId('l')]!.shape, const KeyShape.custom(_lShape));
-    expect(geometry[const KeyId('plain')]!.shape, isNull);
+    expect(geometry['circle']!.shape, const KeyShape.ellipse());
+    expect(geometry['l']!.shape, const KeyShape.custom(_lShape));
+    expect(geometry['plain']!.shape, isNull);
   });
 
   test('anchors popups to the shape bounds', () {
     final geometry = resolveLayout(layout, metrics);
-    final circle = geometry[const KeyId('circle')]!;
-    final inset = geometry[const KeyId('inset')]!;
+    final circle = geometry['circle']!;
+    final inset = geometry['inset']!;
 
     expect(circle.anchor, circle.keycap);
     expect(inset.anchor, inset.keycap.deflate(10));

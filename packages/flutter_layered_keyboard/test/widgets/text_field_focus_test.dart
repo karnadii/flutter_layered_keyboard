@@ -7,9 +7,7 @@ void main() {
   testWidgets('clicking a key keeps the text field focused', (tester) async {
     final text = TextEditingController();
     final focus = FocusNode();
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     final target = TextEditingControllerTarget(text, focusNode: focus);
     addTearDown(target.dispose);
     keyboard.attachTarget(target);

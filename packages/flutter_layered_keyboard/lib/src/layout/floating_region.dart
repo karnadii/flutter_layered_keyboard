@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/key_binding.dart';
-import '../models/key_id.dart';
 import '../models/keyboard_action.dart';
 
 /// A round region that floats between keys, which are cut to make room for it.
@@ -19,7 +18,7 @@ import '../models/keyboard_action.dart';
 ///   floatingRegions: [
 ///     FloatingRegion(
 ///       'stick',
-///       between: [KeyId('g'), KeyId('h'), KeyId('v'), KeyId('b')],
+///       between: ['g', 'h', 'v', 'b'],
 ///     ),
 ///   ],
 /// );
@@ -43,12 +42,12 @@ class FloatingRegion {
   ///
   /// The ids are slot ids of the layout. `KeyboardLayer.rows` and
   /// `KeyboardKeymap.withFloatingRegion` know the keys too, so there a
-  /// [KeyId] can also be a key's own id or the character it types, such as
-  /// `KeyId('g')`. The first match in that order counts.
+  /// [String] can also be a key's own id or the character it types, such as
+  /// `'g'`. The first match in that order counts.
   ///
   /// The keys must be in the same part of the layout, and not in a scroll
   /// strip.
-  final List<KeyId> between;
+  final List<String> between;
 
   /// The diameter, as a fraction of the shorter side of the smallest key cell
   /// in [between].
@@ -75,22 +74,20 @@ class FloatingRegion {
 @internal
 FloatingRegion bindFloatingRegion(
   FloatingRegion region,
-  Map<KeyId, KeyBinding> bindings,
+  Map<String, KeyBinding> bindings,
 ) {
-  KeyId slotOf(KeyId name) {
+  String slotOf(String name) {
     if (bindings.containsKey(name)) return name;
     for (final MapEntry(key: slot, value: key) in bindings.entries) {
       if (key.id == name) return slot;
     }
     for (final MapEntry(key: slot, value: key) in bindings.entries) {
-      if (key.action case CharacterAction(
-        :final value,
-      ) when value == name.value) {
+      if (key.action case CharacterAction(:final value) when value == name) {
         return slot;
       }
     }
     throw ArgumentError.value(
-      name.value,
+      name,
       'between',
       'Floating region "${region.id}" names a key there is none of',
     );

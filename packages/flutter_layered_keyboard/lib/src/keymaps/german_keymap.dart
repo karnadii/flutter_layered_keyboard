@@ -28,7 +28,7 @@ abstract final class GermanKeymap {
   );
 
   /// The German letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
     name: 'German (QWERTZ)',
     rows: rows,
   );

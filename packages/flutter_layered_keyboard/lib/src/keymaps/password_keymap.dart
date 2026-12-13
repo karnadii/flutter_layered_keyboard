@@ -14,14 +14,15 @@ import 'us_en_keymap.dart';
 /// Press previews are still controlled by the keyboard's `showPressPopups`.
 abstract final class PasswordKeymap {
   /// The password keymap, with five rows on the letters layer.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final KeyboardKeymap standard = KeyboardKeymap(
     name: 'Password (US)',
     defaultLayerName: 'default',
-    layouts: {'numbers': UsEnKeymap.numbersLayout},
-    layers: {
-      ...UsEnKeymap.defaultKeymap.layers,
-      'default': KeyboardLayer.rows('default', [_numberRow, ..._rows]),
-    },
+    layouts: [UsEnKeymap.numbersLayout],
+    layers: [
+      KeyboardLayer.rows('default', [_numberRow, ..._rows]),
+      for (final layer in UsEnKeymap.standard.layers)
+        if (layer.name != 'default') layer,
+    ],
   );
 
   /// The letters rows with Shift-punctuation remapped to the physical

@@ -30,7 +30,7 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
     focusNode: _focusNode,
   );
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
-    keymap: KeypadTextKeymap.defaultKeymap,
+    keymap: KeypadTextKeymap.standard,
     onKeyEvent: _onKeyEvent,
   );
 

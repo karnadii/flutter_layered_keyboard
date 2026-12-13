@@ -1341,7 +1341,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final underLayerName = panel.keyLayerName;
     final underLayer = underLayerName == null
         ? null
-        : widget.controller.keymap.layers[underLayerName];
+        : widget.controller.keymap.layer(underLayerName);
     final underLayout = underLayer == null
         ? null
         : widget.controller.keymap.layoutFor(underLayer.layoutId);

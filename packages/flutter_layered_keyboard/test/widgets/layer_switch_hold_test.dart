@@ -27,14 +27,14 @@ void main() {
   KeyboardKeymap keymap() => KeyboardKeymap(
     name: 'switch-hold',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [a, momentary],
       ]),
-      'symbols': KeyboardLayer.rows('symbols', [
+      KeyboardLayer.rows('symbols', [
         [at, z],
       ]),
-    },
+    ],
   );
 
   Future<void> pumpKeyboard(

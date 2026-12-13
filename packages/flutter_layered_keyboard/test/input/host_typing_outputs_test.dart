@@ -65,7 +65,7 @@ void main() {
     KeyboardKeymap? keymap,
   }) async {
     final controller = LayeredKeyboardController(
-      keymap: keymap ?? UsEnKeymap.defaultKeymap,
+      keymap: keymap ?? UsEnKeymap.standard,
       deviceOutput: fakeOutput,
       output: output,
       clock: () => now,
@@ -108,10 +108,10 @@ void main() {
   }) => KeyboardKeymap(
     name: 'test',
     defaultLayerName: 'base',
-    layers: {
-      'base': KeyboardLayer.rows('base', [base]),
-      'other': KeyboardLayer.rows('other', [other]),
-    },
+    layers: [
+      KeyboardLayer.rows('base', [base]),
+      KeyboardLayer.rows('other', [other]),
+    ],
   );
 
   /// Expects [expected] wherever [output] types.

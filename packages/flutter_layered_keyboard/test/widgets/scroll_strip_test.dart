@@ -9,33 +9,33 @@ import 'keyboard_harness.dart';
 KeyBinding _char(String value) => KeyBinding(
   action: KeyboardAction.character(value),
   label: value,
-  id: KeyId(value),
+  id: value,
 );
 
 const _plus = KeyBinding(
   action: KeyboardAction.character('+'),
   label: '+',
-  id: KeyId('+'),
+  id: '+',
 );
 const _minus = KeyBinding(
   action: KeyboardAction.character('-'),
   label: '-',
-  id: KeyId('-'),
+  id: '-',
 );
 const _times = KeyBinding(
   action: KeyboardAction.character('*'),
   label: '*',
-  id: KeyId('*'),
+  id: '*',
 );
 const _divide = KeyBinding(
   action: KeyboardAction.character('/'),
   label: '/',
-  id: KeyId('/'),
+  id: '/',
 );
 const _delete = KeyBinding(
   action: KeyboardAction.backspace(),
   label: 'del',
-  id: KeyId('del'),
+  id: 'del',
 );
 
 /// The key widget showing [label].
@@ -54,8 +54,8 @@ KeyboardKeymap _stripKeymap({
   return KeyboardKeymap(
     name: 'strip',
     defaultLayerName: 'default',
-    layouts: {
-      'default': KeyboardLayout.validated(
+    layouts: [
+      KeyboardLayout.validated(
         'default',
         ColumnNode([
           LayoutChild.flex(
@@ -70,14 +70,14 @@ KeyboardKeymap _stripKeymap({
           ),
         ]),
       ),
-    },
-    layers: {
-      'default': KeyboardLayer(
+    ],
+    layers: [
+      KeyboardLayer(
         name: 'default',
         layoutId: 'default',
         bindings: {for (var i = 0; i < keys.length; i++) ids[i]: keys[i]},
       ),
-    },
+    ],
   );
 }
 
@@ -87,8 +87,8 @@ KeyboardKeymap _plainRowKeymap(int count) {
   return KeyboardKeymap(
     name: 'plain',
     defaultLayerName: 'default',
-    layouts: {
-      'default': KeyboardLayout.validated(
+    layouts: [
+      KeyboardLayout.validated(
         'default',
         ColumnNode([
           LayoutChild.flex(
@@ -97,14 +97,14 @@ KeyboardKeymap _plainRowKeymap(int count) {
           ),
         ]),
       ),
-    },
-    layers: {
-      'default': KeyboardLayer(
+    ],
+    layers: [
+      KeyboardLayer(
         name: 'default',
         layoutId: 'default',
         bindings: {for (var i = 0; i < count; i++) ids[i]: keys[i]},
       ),
-    },
+    ],
   );
 }
 
@@ -313,7 +313,7 @@ void main() {
       const withAlternates = KeyBinding(
         action: KeyboardAction.character('+'),
         label: '+',
-        id: KeyId('+'),
+        id: '+',
         alternates: [
           KeyAlternate(action: KeyboardAction.character('='), label: '='),
         ],
@@ -523,18 +523,27 @@ void main() {
     ) async {
       final first = _stripKeymap();
       final second = _stripKeymap(keys: const [_divide, _times, _minus, _plus]);
+      final secondLayout = second.layout('default')!;
       final keymap = KeyboardKeymap(
         name: 'layers',
         defaultLayerName: 'one',
-        layouts: {...first.layouts, 'second': second.layouts['default']!},
-        layers: {
-          'one': first.defaultLayer,
-          'two': KeyboardLayer(
+        layouts: [
+          ...first.layouts,
+          KeyboardLayout.validated(
+            'second',
+            secondLayout.root,
+            pinnedRoot: secondLayout.pinnedRoot,
+            floatingRegions: secondLayout.floatingRegions,
+          ),
+        ],
+        layers: [
+          first.defaultLayer.copyWith(name: 'one'),
+          KeyboardLayer(
             name: 'two',
             layoutId: 'second',
             bindings: second.defaultLayer.bindings,
           ),
-        },
+        ],
       );
       final harness = await _pump(tester, keymap);
       _stripPosition(tester).jumpTo(30);
@@ -553,50 +562,37 @@ void main() {
         id: 'strip',
         axis: Axis.vertical,
         visibleUnits: 2,
-        children: [
-          KeySlot(KeyId('+')),
-          KeySlot(KeyId('-')),
-          KeySlot(KeyId('*')),
-          KeySlot(KeyId('/')),
-        ],
+        children: [KeySlot('+'), KeySlot('-'), KeySlot('*'), KeySlot('/')],
       );
-      const bindings = {
-        KeyId('+'): _plus,
-        KeyId('-'): _minus,
-        KeyId('*'): _times,
-        KeyId('/'): _divide,
-      };
+      const bindings = {'+': _plus, '-': _minus, '*': _times, '/': _divide};
       final keymap = KeyboardKeymap(
         name: 'move',
         defaultLayerName: 'grid',
-        layouts: {
-          'grid': KeyboardLayout.validated(
+        layouts: [
+          KeyboardLayout.validated(
             'grid',
             const ColumnNode([LayoutChild.flex(strip, 1)]),
           ),
-          'pinned': KeyboardLayout.validated(
+          KeyboardLayout.validated(
             'pinned',
             const ColumnNode([
-              LayoutChild.flex(
-                RowNode([LayoutChild.flex(KeySlot(KeyId('x')), 1)]),
-                1,
-              ),
+              LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot('x'), 1)]), 1),
             ]),
             pinnedRoot: const RowNode([LayoutChild.flex(strip, 1)]),
           ),
-        },
-        layers: {
-          'grid': const KeyboardLayer(
+        ],
+        layers: [
+          const KeyboardLayer(
             name: 'grid',
             layoutId: 'grid',
             bindings: bindings,
           ),
-          'pinned': const KeyboardLayer(
+          const KeyboardLayer(
             name: 'pinned',
             layoutId: 'pinned',
-            bindings: {...bindings, KeyId('x'): _plus},
+            bindings: {...bindings, 'x': _plus},
           ),
-        },
+        ],
       );
       final harness = await _pump(tester, keymap);
       _stripPosition(tester).jumpTo(30);
@@ -615,33 +611,30 @@ void main() {
       final withoutStrip = KeyboardKeymap(
         name: 'plain',
         defaultLayerName: 'plain',
-        layouts: {
-          'plain': KeyboardLayout.validated(
+        layouts: [
+          KeyboardLayout.validated(
             'plain',
             const ColumnNode([
-              LayoutChild.flex(
-                RowNode([LayoutChild.flex(KeySlot(KeyId('+')), 1)]),
-                1,
-              ),
+              LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot('+'), 1)]), 1),
             ]),
           ),
-        },
-        layers: {
-          'plain': const KeyboardLayer(
+        ],
+        layers: [
+          const KeyboardLayer(
             name: 'plain',
             layoutId: 'plain',
-            bindings: {KeyId('+'): _plus},
+            bindings: {'+': _plus},
           ),
-        },
+        ],
       );
       final keymap = KeyboardKeymap(
         name: 'mixed',
         defaultLayerName: 'strip',
-        layouts: {...withStrip.layouts, ...withoutStrip.layouts},
-        layers: {
-          'strip': withStrip.defaultLayer,
-          'plain': withoutStrip.defaultLayer,
-        },
+        layouts: [...withStrip.layouts, ...withoutStrip.layouts],
+        layers: [
+          withStrip.defaultLayer.copyWith(name: 'strip'),
+          withoutStrip.defaultLayer,
+        ],
       );
       final harness = await _pump(tester, keymap);
       _stripPosition(tester).jumpTo(30);
@@ -676,8 +669,8 @@ void main() {
     KeyboardKeymap nestedStrips() => KeyboardKeymap(
       name: 'nested strips',
       defaultLayerName: 'default',
-      layouts: {
-        'default': KeyboardLayout.validated(
+      layouts: [
+        KeyboardLayout.validated(
           'default',
           ColumnNode([
             LayoutChild.fixed(
@@ -686,34 +679,32 @@ void main() {
                 axis: Axis.vertical,
                 visibleUnits: 2.5,
                 children: [
-                  const KeySlot(KeyId('a')),
+                  const KeySlot('a'),
                   ScrollNode(
                     id: 'inner',
                     axis: Axis.horizontal,
                     visibleUnits: 1,
-                    children: [
-                      for (var i = 0; i < 10; i++) KeySlot(KeyId('i$i')),
-                    ],
+                    children: [for (var i = 0; i < 10; i++) KeySlot('i$i')],
                   ),
-                  const KeySlot(KeyId('d')),
+                  const KeySlot('d'),
                 ],
               ),
               2.5,
             ),
           ]),
         ),
-      },
-      layers: {
-        'default': KeyboardLayer(
+      ],
+      layers: [
+        KeyboardLayer(
           name: 'default',
           layoutId: 'default',
           bindings: {
-            const KeyId('a'): _char('a'),
-            for (var i = 0; i < 10; i++) KeyId('i$i'): _char('i$i'),
-            const KeyId('d'): _char('d'),
+            'a': _char('a'),
+            for (var i = 0; i < 10; i++) 'i$i': _char('i$i'),
+            'd': _char('d'),
           },
         ),
-      },
+      ],
     );
 
     ScrollPosition innerPosition(WidgetTester tester) => tester
@@ -760,8 +751,8 @@ void main() {
       return KeyboardKeymap(
         name: 'nested',
         defaultLayerName: 'default',
-        layouts: {
-          'default': KeyboardLayout.validated(
+        layouts: [
+          KeyboardLayout.validated(
             'default',
             ColumnNode([
               LayoutChild.flex(
@@ -772,10 +763,10 @@ void main() {
                       axis: Axis.vertical,
                       visibleUnits: visibleUnits,
                       children: const [
-                        KeySlot(KeyId('+')),
-                        KeySlot(KeyId('-')),
-                        KeySlot(KeyId('*')),
-                        KeySlot(KeyId('/')),
+                        KeySlot('+'),
+                        KeySlot('-'),
+                        KeySlot('*'),
+                        KeySlot('/'),
                       ],
                     ),
                     1,
@@ -787,7 +778,7 @@ void main() {
                       cells: [
                         for (var row = 0; row < 3; row++)
                           GridCell(
-                            node: KeySlot(KeyId('row$row')),
+                            node: KeySlot('row$row'),
                             column: 0,
                             row: row,
                           ),
@@ -799,25 +790,23 @@ void main() {
                 3,
               ),
             ]),
-            pinnedRoot: const RowNode([
-              LayoutChild.flex(KeySlot(KeyId('pin')), 1),
-            ]),
+            pinnedRoot: const RowNode([LayoutChild.flex(KeySlot('pin'), 1)]),
           ),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'default',
             bindings: {
-              const KeyId('+'): _plus,
-              const KeyId('-'): _minus,
-              const KeyId('*'): _times,
-              const KeyId('/'): _divide,
-              for (var row = 0; row < 3; row++) KeyId('row$row'): _char('$row'),
-              const KeyId('pin'): _char('p'),
+              '+': _plus,
+              '-': _minus,
+              '*': _times,
+              '/': _divide,
+              for (var row = 0; row < 3; row++) 'row$row': _char('$row'),
+              'pin': _char('p'),
             },
           ),
-        },
+        ],
       );
     }
 

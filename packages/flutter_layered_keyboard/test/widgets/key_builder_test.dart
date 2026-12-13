@@ -17,11 +17,11 @@ void main() {
   KeyboardKeymap keymapWithSecondFlex(double secondFlex) => KeyboardKeymap(
     name: 'key-builder-test',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [firstKey, RowSpan(secondKey, secondFlex)],
       ]),
-    },
+    ],
   );
 
   Future<LayeredKeyboardController> pumpKeyboard(

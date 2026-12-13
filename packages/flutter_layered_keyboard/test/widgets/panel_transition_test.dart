@@ -27,9 +27,7 @@ void main() {
     Widget? toolbar,
     KeyboardTheme? theme,
   }) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await pumpHosted(
       tester,

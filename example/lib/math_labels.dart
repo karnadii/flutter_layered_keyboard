@@ -55,10 +55,10 @@ KeyboardKeymap withMathLabels(KeyboardKeymap keymap) => KeyboardKeymap(
   defaultLayerName: keymap.defaultLayerName,
   sensors: keymap.sensors,
   conditionalLayers: keymap.conditionalLayers,
-  layers: {
-    for (final MapEntry(key: name, value: layer) in keymap.layers.entries)
-      name: layer.mapBindings((id, key) => _decorate(key)),
-  },
+  layers: [
+    for (final layer in keymap.layers)
+      layer.mapBindings((id, key) => _decorate(key)),
+  ],
 );
 
 KeyBinding _decorate(KeyBinding key) {

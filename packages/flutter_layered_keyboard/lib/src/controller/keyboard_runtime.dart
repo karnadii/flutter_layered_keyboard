@@ -22,7 +22,6 @@ import '../input/text_editing_controller_target.dart';
 import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
-import '../models/key_id.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
@@ -440,7 +439,7 @@ class KeyboardRuntime {
     SensorBinding? result;
     String? layerName;
     for (final name in activeLayerNames.reversed) {
-      final binding = _keymap.layers[name]?.sensorBindings[sensorId];
+      final binding = _keymap.layer(name)?.sensorBindings[sensorId];
       if (binding == null) continue;
       if (result == null) {
         result = binding;
@@ -463,7 +462,7 @@ class KeyboardRuntime {
     final id = sensor.pressKey;
     if (id == null) return null;
     for (final name in activeLayerNames.reversed) {
-      final key = _keymap.layers[name]?.bindings[id];
+      final key = _keymap.layer(name)?.bindings[id];
       if (key != null && key.action is! TransparentAction) return key;
     }
     return null;
@@ -504,7 +503,7 @@ class KeyboardRuntime {
 
   SensorBinding? _valueBinding(String sensorId, String? layerName) {
     if (layerName == null) return sensorBinding(sensorId);
-    final binding = _keymap.layers[layerName]?.sensorBindings[sensorId];
+    final binding = _keymap.layer(layerName)?.sensorBindings[sensorId];
     if (binding == null) {
       throw ArgumentError.value(
         layerName,
@@ -562,7 +561,7 @@ class KeyboardRuntime {
 
     final stack = <String>[_baseLayerName];
 
-    for (final name in _keymap.layers.keys) {
+    for (final name in _keymap.layerNames) {
       if (_toggledLayers.contains(name) && !stack.contains(name)) {
         stack.add(name);
       }
@@ -570,14 +569,14 @@ class KeyboardRuntime {
 
     final sticky = _stickyLayer;
     if (sticky != null &&
-        _keymap.layers.containsKey(sticky) &&
+        _keymap.layer(sticky) != null &&
         !stack.contains(sticky)) {
       stack.add(sticky);
     }
 
     for (final key in _momentaryStack) {
       final layerName = _momentaryLayerNameFor(key);
-      if (layerName != null && _keymap.layers.containsKey(layerName)) {
+      if (layerName != null && _keymap.layer(layerName) != null) {
         stack.remove(layerName);
         stack.add(layerName);
       }
@@ -592,7 +591,7 @@ class KeyboardRuntime {
         iterations++;
         for (final rule in _keymap.conditionalLayers) {
           if (!activeSet.contains(rule.thenLayer) &&
-              _keymap.layers.containsKey(rule.thenLayer) &&
+              _keymap.layer(rule.thenLayer) != null &&
               rule.ifLayers.isNotEmpty &&
               rule.ifLayers.every(activeSet.contains)) {
             stack.add(rule.thenLayer);
@@ -984,7 +983,7 @@ class KeyboardRuntime {
 
   /// Switches the overlay [layerName] on or off, like a `&tog` key.
   void toggleLayer(String layerName) {
-    if (!_keymap.layers.containsKey(layerName)) return;
+    if (_keymap.layer(layerName) == null) return;
     if (_toggleLayerInternal(layerName)) {
       _invalidateLayerCache();
       _notify();
@@ -1009,7 +1008,7 @@ class KeyboardRuntime {
 
   /// Arms [layerName] for the next key press, like a `&sl` key. Null disarms.
   void setStickyLayer(String? layerName) {
-    if (layerName != null && !_keymap.layers.containsKey(layerName)) return;
+    if (layerName != null && _keymap.layer(layerName) == null) return;
     if (_stickyLayer == layerName) return;
     _stickyLayer = layerName;
     _invalidateLayerCache();
@@ -1217,19 +1216,19 @@ class KeyboardRuntime {
       case DelayAction():
         break;
       case LayerToAction(:final layerName):
-        if (_keymap.layers.containsKey(layerName)) {
+        if (_keymap.layer(layerName) != null) {
           _baseLayerName = layerName;
           _toggledLayers.clear();
           _stickyLayer = null;
           _invalidateLayerCache();
         }
       case LayerToggleAction(:final layerName):
-        if (_keymap.layers.containsKey(layerName)) {
+        if (_keymap.layer(layerName) != null) {
           _toggleLayerInternal(layerName);
           _invalidateLayerCache();
         }
       case LayerStickyAction(:final layerName):
-        if (_keymap.layers.containsKey(layerName)) {
+        if (_keymap.layer(layerName) != null) {
           _stickyLayer = _stickyLayer == layerName ? null : layerName;
           _invalidateLayerCache();
         }
@@ -1392,7 +1391,7 @@ class KeyboardRuntime {
   Timer? _shiftLongPressTimer;
 
   void _pushMomentary(KeyBinding key, String layerName) {
-    if (!_keymap.layers.containsKey(layerName)) return;
+    if (_keymap.layer(layerName) == null) return;
     final alreadyHeld = _momentaryStack.any((k) => identical(k, key));
     if (!alreadyHeld) {
       _momentaryStack.add(key);
@@ -2254,7 +2253,7 @@ class KeyboardRuntime {
       }
     }
 
-    for (final layer in keymap.layers.values) {
+    for (final layer in keymap.layers) {
       for (final binding in layer.bindings.values) {
         validate(binding.action);
         final shifted = binding.shiftedAction;
@@ -2338,7 +2337,7 @@ class KeyboardRuntime {
       }
     }
 
-    for (final layer in keymap.layers.values) {
+    for (final layer in keymap.layers) {
       for (final MapEntry(key: id, value: binding)
           in layer.sensorBindings.entries) {
         validate(
@@ -2416,7 +2415,7 @@ class KeyboardRuntime {
       return topLayer;
     }
 
-    final resolvedBindings = <KeyId, KeyBinding>{};
+    final resolvedBindings = <String, KeyBinding>{};
     if (layout != null) {
       for (final slotId in layout.keyIds) {
         final binding = topLayer.bindings[slotId];
@@ -2432,7 +2431,7 @@ class KeyboardRuntime {
     final layer = KeyboardLayer(
       name: topLayer.name,
       layoutId: topLayer.layoutId,
-      bindings: Map<KeyId, KeyBinding>.unmodifiable(resolvedBindings),
+      bindings: Map<String, KeyBinding>.unmodifiable(resolvedBindings),
       sensorBindings: topLayer.sensorBindings,
     );
     _cachedResolvedLayer = layer;
@@ -2441,14 +2440,14 @@ class KeyboardRuntime {
 
   KeyBinding _resolveTransparentSlot(
     List<String> layers,
-    KeyId slotId,
+    String slotId,
     KeyBinding topBinding,
   ) {
     // A key with an id is found by id, so layers may arrange their keys
     // differently.
     var id = topBinding.id;
     for (var i = layers.length - 2; i >= 0; i--) {
-      final lower = _keymap.layers[layers[i]];
+      final lower = _keymap.layer(layers[i]);
       if (lower == null) continue;
       final candidate = id == null
           ? lower.bindings[slotId]
@@ -2467,7 +2466,7 @@ class KeyboardRuntime {
   /// The first real key of [layer] with [id], in reading order. Transparent
   /// keys are skipped, so a match never hides a real key further along the
   /// layer.
-  KeyBinding? _keyWithId(KeyboardLayer layer, KeyId id) {
+  KeyBinding? _keyWithId(KeyboardLayer layer, String id) {
     final layout = _keymap.layoutFor(layer.layoutId);
     if (layout == null) return null;
     for (final slotId in layout.keyIds) {
@@ -2482,7 +2481,7 @@ class KeyboardRuntime {
   /// Makes [layerName] the base layer and clears toggled and sticky layers,
   /// like a `&to` key.
   void switchLayer(String layerName) {
-    if (!_keymap.layers.containsKey(layerName)) return;
+    if (_keymap.layer(layerName) == null) return;
     if (layerName == _baseLayerName &&
         _toggledLayers.isEmpty &&
         _stickyLayer == null) {

@@ -179,14 +179,14 @@ void main() {
     KeyboardKeymap buildMap() => KeyboardKeymap(
       name: 'test',
       defaultLayerName: 'base',
-      layers: {'base': makeLayer('base'), 'other': makeLayer('other')},
+      layers: [makeLayer('base'), makeLayer('other')],
     );
 
     test('defaultLayer falls back to first layer', () {
       final map = KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'missing',
-        layers: {'base': KeyboardLayer.rows('base', [])},
+        layers: [KeyboardLayer.rows('base', [])],
       );
       expect(map.defaultLayer.name, 'base');
     });
@@ -195,7 +195,7 @@ void main() {
       const map = KeyboardKeymap(
         name: 'empty',
         defaultLayerName: 'base',
-        layers: {},
+        layers: [],
       );
       expect(() => map.defaultLayer, throwsStateError);
     });
@@ -209,7 +209,7 @@ void main() {
           KeyboardKeymap(
             name: 'other',
             defaultLayerName: 'base',
-            layers: {'base': KeyboardLayer.rows('base', [])},
+            layers: [KeyboardLayer.rows('base', [])],
           ),
         ),
       );
@@ -219,7 +219,7 @@ void main() {
           KeyboardKeymap(
             name: 'test',
             defaultLayerName: 'other',
-            layers: {'base': KeyboardLayer.rows('base', [])},
+            layers: [KeyboardLayer.rows('base', [])],
           ),
         ),
       );
@@ -229,10 +229,10 @@ void main() {
           KeyboardKeymap(
             name: 'test',
             defaultLayerName: 'base',
-            layers: {
-              'base': KeyboardLayer.rows('base', []),
-              'extra': KeyboardLayer.rows('extra', []),
-            },
+            layers: [
+              KeyboardLayer.rows('base', []),
+              KeyboardLayer.rows('extra', []),
+            ],
           ),
         ),
       );
@@ -493,7 +493,7 @@ void main() {
 
   group('LayeredKeyboardController', () {
     LayeredKeyboardController createController() {
-      return LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      return LayeredKeyboardController(keymap: UsEnKeymap.standard);
     }
 
     const shiftKey = KeyBinding(action: KeyboardAction.shift());
@@ -577,7 +577,7 @@ void main() {
     test('repeatKey without shift and tapKey alias', () {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -608,7 +608,7 @@ void main() {
       addTearDown(c.dispose);
       KeyboardRuntime.of(c).tapBinding(shiftKey);
       expect(c.isShifted, isTrue);
-      c.keymap = NumericKeymap.defaultKeymap;
+      c.keymap = NumericKeymap.standard;
       expect(c.isShifted, isFalse);
       expect(c.isCapsLocked, isFalse);
       expect(c.activeModifiers, isEmpty);
@@ -884,7 +884,7 @@ void main() {
       final fallback = KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'missing',
-        layers: {'base': KeyboardLayer.rows('base', [])},
+        layers: [KeyboardLayer.rows('base', [])],
       );
       expect(fallback.defaultLayer.name, 'base');
       expect(fallback.layerFor('nope').name, 'base');

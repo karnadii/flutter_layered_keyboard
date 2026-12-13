@@ -4,7 +4,6 @@ import 'dart:ui' show Offset, Rect, Size;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis, EdgeInsets;
 
-import '../models/key_id.dart';
 import 'floating_region.dart';
 import 'key_cutout.dart';
 import 'key_geometry.dart';
@@ -117,7 +116,7 @@ class ScrollStripGeometry {
   /// The keys this strip shows itself, in content order.
   ///
   /// The keys of a nested strip belong to that strip, not to this one.
-  final List<KeyId> keyIds;
+  final List<String> keyIds;
 
   /// The focus order of the first key placed inside the strip.
   final int firstFocusOrder;
@@ -182,7 +181,7 @@ class LayoutResolution {
   });
 
   /// Where each key of the layout is.
-  final Map<KeyId, KeyGeometry> geometry;
+  final Map<String, KeyGeometry> geometry;
 
   /// Where each region of the layout is, by region id.
   final Map<String, RegionGeometry> regions;
@@ -229,7 +228,7 @@ LayoutResolution resolveLayoutFully(
 /// Resolves [layout] into the geometry of each of its keys.
 ///
 /// See [resolveLayoutFully] for how [metrics] sizes the body.
-Map<KeyId, KeyGeometry> resolveLayout(
+Map<String, KeyGeometry> resolveLayout(
   KeyboardLayout layout,
   LayoutMetrics metrics,
 ) => resolveLayoutFully(layout, metrics).geometry;
@@ -280,7 +279,7 @@ LayoutSplitResolution resolveLayoutSplit(
     return LayoutSplitResolution(
       scrolling: scrolling,
       pinned: const LayoutResolution(
-        geometry: <KeyId, KeyGeometry>{},
+        geometry: <String, KeyGeometry>{},
         size: Size.zero,
       ),
       scrollingViewportHeight: scrolling.size.height,
@@ -375,7 +374,7 @@ class _LayoutResolver {
 
   final KeyboardLayout _layout;
   final LayoutMetrics _metrics;
-  final Map<KeyId, KeyGeometry> _geometry = {};
+  final Map<String, KeyGeometry> _geometry = {};
   final Map<String, RegionGeometry> _regions = {};
   final List<ScrollStripGeometry> _strips = [];
   final List<String> _stripStack = [];
@@ -396,10 +395,10 @@ class _LayoutResolver {
   /// The regions placed so far, by region id.
   Map<String, RegionGeometry> get regions => Map.unmodifiable(_regions);
 
-  Map<KeyId, KeyGeometry> resolveKeys() {
+  Map<String, KeyGeometry> resolveKeys() {
     _place(_layout.root, _content);
     final fixedKeys = _layout.floatingRegions.isEmpty
-        ? const <KeyId>[]
+        ? const <String>[]
         : fixedKeyIds(_layout.root).toList();
     for (final region in _layout.floatingRegions) {
       _placeFloating(region, fixedKeys);
@@ -408,7 +407,7 @@ class _LayoutResolver {
   }
 
   /// Places [region] between its keys and cuts every keycap it reaches.
-  void _placeFloating(FloatingRegion region, List<KeyId> fixedKeys) {
+  void _placeFloating(FloatingRegion region, List<String> fixedKeys) {
     final cells = [for (final id in region.between) _geometry[id]!.hitBounds];
     final shortest = cells.map((cell) => cell.shortestSide).reduce(math.min);
     // What all cells share, which is a corner, an edge or, for a single key,
@@ -520,7 +519,7 @@ class _LayoutResolver {
     final paintOrder = _paintOrder++;
     _stripStack.add(node.id);
 
-    final keyIds = <KeyId>[];
+    final keyIds = <String>[];
     var offset = 0.0;
     for (final child in node.children) {
       final double extent = _naturalUnits(child, node.axis) * stripUnit;
@@ -593,7 +592,7 @@ class _LayoutResolver {
   /// The keys of [node] that a strip shows itself.
   ///
   /// A nested strip shows its own keys, so it is not descended into.
-  Iterable<KeyId> _stripKeyIds(LayoutNode node) sync* {
+  Iterable<String> _stripKeyIds(LayoutNode node) sync* {
     switch (node) {
       case KeySlot(:final id):
         yield id;

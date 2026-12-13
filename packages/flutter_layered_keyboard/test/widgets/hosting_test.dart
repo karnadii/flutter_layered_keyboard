@@ -283,8 +283,8 @@ void main() {
     KeyboardKeymap build() => KeyboardKeymap(
       name: 'math',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [
             KeyBinding(
               action: const KeyboardAction.custom('pi'),
@@ -292,7 +292,7 @@ void main() {
             ),
           ],
         ]),
-      },
+      ],
     );
     final controller = LayeredKeyboardController(keymap: build());
     addTearDown(controller.dispose);

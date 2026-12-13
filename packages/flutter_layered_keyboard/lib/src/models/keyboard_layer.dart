@@ -7,7 +7,6 @@ import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
 import '../layout/rows_layout_builder.dart';
 import 'key_binding.dart';
-import 'key_id.dart';
 import 'sensor_binding.dart';
 
 /// One layer of a keymap: bindings placed on a layout.
@@ -71,7 +70,7 @@ class KeyboardLayer {
     int pinnedRowCount = 0,
     List<FloatingRegion> floatingRegions = const [],
     Map<String, SensorBinding> sensorBindings = const {},
-    Map<KeyId, KeyBinding> pressBindings = const {},
+    Map<String, KeyBinding> pressBindings = const {},
     bool showKeyHints = true,
   }) {
     final built = buildRowsLayout(
@@ -110,7 +109,7 @@ class KeyboardLayer {
   ///
   /// A slot id without a binding is empty space. It also holds the keys that
   /// sensors press, whose ids have no slot.
-  final Map<KeyId, KeyBinding> bindings;
+  final Map<String, KeyBinding> bindings;
 
   /// What the keymap's sensors do on this layer, by sensor id.
   ///
@@ -139,7 +138,7 @@ class KeyboardLayer {
   KeyboardLayer copyWith({
     String? name,
     String? layoutId,
-    Map<KeyId, KeyBinding>? bindings,
+    Map<String, KeyBinding>? bindings,
     Map<String, SensorBinding>? sensorBindings,
     bool? showKeyHints,
   }) {
@@ -209,7 +208,7 @@ class KeyboardLayer {
 
   /// A copy with every binding replaced by what [transform] returns.
   KeyboardLayer mapBindings(
-    KeyBinding Function(KeyId id, KeyBinding binding) transform,
+    KeyBinding Function(String id, KeyBinding binding) transform,
   ) {
     return copyWith(
       bindings: {

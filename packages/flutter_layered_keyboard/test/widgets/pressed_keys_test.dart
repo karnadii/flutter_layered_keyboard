@@ -121,14 +121,14 @@ void main() {
         KeyboardKeymap(
           name: 'two',
           defaultLayerName: 'first',
-          layers: {
-            'first': KeyboardLayer.rows('first', [
+          layers: [
+            KeyboardLayer.rows('first', [
               [_a],
             ]),
-            'second': KeyboardLayer.rows('second', [
+            KeyboardLayer.rows('second', [
               [_at],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -155,14 +155,14 @@ void main() {
         KeyboardKeymap(
           name: 'shrinking',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [_a],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [_b],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(

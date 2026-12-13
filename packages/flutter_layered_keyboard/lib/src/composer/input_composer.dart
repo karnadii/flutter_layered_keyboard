@@ -56,7 +56,7 @@ export 'keyboard_clock.dart';
 ///
 /// ```dart
 /// final composer = InputComposer(enableDoubleSpacePeriod: true);
-/// final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+/// final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 ///
 /// void type(LayeredKeyboardEvent event, TextTarget target) {
 ///   final before = target.value;

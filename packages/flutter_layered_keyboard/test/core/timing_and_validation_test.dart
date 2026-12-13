@@ -11,7 +11,7 @@ import '../controller/apply_event.dart';
 void main() {
   group('Timing config', () {
     test('defaults preserve legacy behavior', () {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       expect(c.shiftLongPressDuration, const Duration(milliseconds: 600));
       expect(c.shiftDoubleTapTimeout, const Duration(milliseconds: 300));
       expect(c.repeatConfig, const KeyboardRepeatConfig());
@@ -34,7 +34,7 @@ void main() {
     test('fake clock controls double-tap window', () {
       var now = DateTime(2026, 1, 1);
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         clock: () => now,
       );
       const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
@@ -49,7 +49,7 @@ void main() {
     test('double-tap outside window does not caps', () {
       var now = DateTime(2026, 1, 1);
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         clock: () => now,
         shiftDoubleTapTimeout: const Duration(milliseconds: 100),
       );
@@ -66,7 +66,7 @@ void main() {
       fakeAsync((async) {
         var now = DateTime(2026, 1, 1);
         final c = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           shiftLongPressDuration: const Duration(milliseconds: 50),
           clock: () => now,
         );
@@ -155,14 +155,14 @@ void main() {
     test('empty keymap throws clear StateError', () {
       const km = KeyboardKeymap(
         name: 'empty',
-        layers: {},
+        layers: [],
         defaultLayerName: 'default',
       );
       expect(() => km.defaultLayer, throwsStateError);
     });
 
     test('unknown LayerTo ignored', () {
-      final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       const bad = KeyBinding(
         action: KeyboardAction.layerTo('nope'),
         label: 'bad',
@@ -200,9 +200,7 @@ void main() {
 
   group('Semantics + focus', () {
     testWidgets('keys expose button semantics with tap', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -225,9 +223,7 @@ void main() {
     testWidgets('shift change updates label without parent rebuild hack', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(

@@ -5,14 +5,14 @@ import 'package:material_ui/material_ui.dart';
 KeyboardKeymap _keymap(String name, KeyboardLayout layout) => KeyboardKeymap(
   name: name,
   defaultLayerName: 'default',
-  layouts: {layout.id: layout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [layout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: layout.id,
-      bindings: {for (final id in layout.keyIds) id: KeyBinding.char(id.value)},
+      bindings: {for (final id in layout.keyIds) id: KeyBinding.char(id)},
     ),
-  },
+  ],
 );
 
 class _Harness {
@@ -80,20 +80,20 @@ const _gamepad = KeyboardLayout(
     height: 6,
     children: [
       // D-pad cluster on the left.
-      PlacedChild(KeySlot(KeyId('up')), x: 1, y: 1, width: 1, height: 1),
-      PlacedChild(KeySlot(KeyId('left')), x: 0, y: 2, width: 1, height: 1),
-      PlacedChild(KeySlot(KeyId('right')), x: 2, y: 2, width: 1, height: 1),
-      PlacedChild(KeySlot(KeyId('down')), x: 1, y: 3, width: 1, height: 1),
+      PlacedChild(KeySlot('up'), x: 1, y: 1, width: 1, height: 1),
+      PlacedChild(KeySlot('left'), x: 0, y: 2, width: 1, height: 1),
+      PlacedChild(KeySlot('right'), x: 2, y: 2, width: 1, height: 1),
+      PlacedChild(KeySlot('down'), x: 1, y: 3, width: 1, height: 1),
       // Start and Select between the clusters.
       PlacedChild(
-        KeySlot(KeyId('select'), shape: KeyShape.stadium()),
+        KeySlot('select', shape: KeyShape.stadium()),
         x: 3.5,
         y: 2,
         width: 1,
         height: 0.75,
       ),
       PlacedChild(
-        KeySlot(KeyId('start'), shape: KeyShape.stadium()),
+        KeySlot('start', shape: KeyShape.stadium()),
         x: 3.5,
         y: 3.25,
         width: 1,
@@ -101,28 +101,28 @@ const _gamepad = KeyboardLayout(
       ),
       // Face buttons in a diamond on the right.
       PlacedChild(
-        KeySlot(KeyId('y'), shape: KeyShape.ellipse()),
+        KeySlot('y', shape: KeyShape.ellipse()),
         x: 6,
         y: 1,
         width: 1,
         height: 1,
       ),
       PlacedChild(
-        KeySlot(KeyId('x'), shape: KeyShape.ellipse()),
+        KeySlot('x', shape: KeyShape.ellipse()),
         x: 5,
         y: 2,
         width: 1,
         height: 1,
       ),
       PlacedChild(
-        KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+        KeySlot('b', shape: KeyShape.ellipse()),
         x: 7,
         y: 2,
         width: 1,
         height: 1,
       ),
       PlacedChild(
-        KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        KeySlot('a', shape: KeyShape.ellipse()),
         x: 6,
         y: 3,
         width: 1,
@@ -169,15 +169,9 @@ void main() {
         height: 1,
         children: [
           // Listed first, so it paints below.
-          PlacedChild(
-            KeySlot(KeyId('under')),
-            x: 0.5,
-            y: 0,
-            width: 1,
-            height: 1,
-          ),
+          PlacedChild(KeySlot('under'), x: 0.5, y: 0, width: 1, height: 1),
           // Listed last, so it paints on top.
-          PlacedChild(KeySlot(KeyId('over')), x: 0, y: 0, width: 1, height: 1),
+          PlacedChild(KeySlot('over'), x: 0, y: 0, width: 1, height: 1),
         ],
       ),
     );
@@ -232,13 +226,13 @@ void main() {
         height: 1,
         children: [
           PlacedChild(
-            KeySlot(KeyId('circle'), shape: KeyShape.ellipse()),
+            KeySlot('circle', shape: KeyShape.ellipse()),
             x: 0,
             y: 0,
             width: 1,
             height: 1,
           ),
-          PlacedChild(KeySlot(KeyId('plain')), x: 1, y: 0, width: 1, height: 1),
+          PlacedChild(KeySlot('plain'), x: 1, y: 0, width: 1, height: 1),
         ],
       ),
     );
@@ -272,8 +266,8 @@ void main() {
         width: 4,
         height: 1,
         children: [
-          PlacedChild(KeySlot(KeyId('a')), x: 0, y: 0, width: 1, height: 1),
-          PlacedChild(KeySlot(KeyId('b')), x: 3, y: 0, width: 1, height: 1),
+          PlacedChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1),
+          PlacedChild(KeySlot('b'), x: 3, y: 0, width: 1, height: 1),
         ],
       ),
     );
@@ -299,13 +293,7 @@ void main() {
             width: 2,
             height: 1,
             children: [
-              PlacedChild(
-                KeySlot(KeyId('canvas')),
-                x: 0,
-                y: 0,
-                width: 2,
-                height: 1,
-              ),
+              PlacedChild(KeySlot('canvas'), x: 0, y: 0, width: 2, height: 1),
             ],
           ),
           1,
@@ -315,7 +303,7 @@ void main() {
             id: 'ops',
             axis: Axis.horizontal,
             visibleUnits: 2,
-            children: [KeySlot(KeyId('strip-a')), KeySlot(KeyId('strip-b'))],
+            children: [KeySlot('strip-a'), KeySlot('strip-b')],
           ),
           1,
         ),

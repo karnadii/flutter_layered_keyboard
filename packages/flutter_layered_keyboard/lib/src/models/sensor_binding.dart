@@ -21,20 +21,20 @@ part 'touchpad_binding.dart';
 /// ```dart
 /// KeyboardKeymap(
 ///   sensors: const {'volume': RotaryEncoderSensor()},
-///   layers: {
-///     'base': KeyboardLayer.rows('base', rows, sensorBindings: const {
+///   layers: [
+///     KeyboardLayer.rows('base', rows, sensorBindings: const {
 ///       'volume': StepBinding(
 ///         increase: KeyboardAction.key(ConsumerKeys.volumeUp),
 ///         decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
 ///       ),
 ///     }),
-///     'fn': KeyboardLayer.rows('fn', fnRows, sensorBindings: const {
+///     KeyboardLayer.rows('fn', fnRows, sensorBindings: const {
 ///       'volume': StepBinding(
 ///         increase: KeyboardAction.key(ConsumerKeys.scanNext),
 ///         decrease: KeyboardAction.key(ConsumerKeys.scanPrevious),
 ///       ),
 ///     }),
-///   },
+///   ],
 ///   ...
 /// );
 /// ```

@@ -108,28 +108,22 @@ class DefaultKeymapResolver {
   final KeyboardKeymap? dateTime;
 
   KeyboardKeymap get _text =>
-      text ?? _resolvedLanguage?.textKeymap ?? UsEnKeymap.defaultKeymap;
+      text ?? _resolvedLanguage?.textKeymap ?? UsEnKeymap.standard;
   KeyboardKeymap get _email =>
-      email ?? _resolvedLanguage?.emailKeymap ?? EmailKeymap.defaultKeymap;
+      email ?? _resolvedLanguage?.emailKeymap ?? EmailKeymap.standard;
   KeyboardKeymap get _url =>
-      url ?? _resolvedLanguage?.urlKeymap ?? UrlKeymap.defaultKeymap;
+      url ?? _resolvedLanguage?.urlKeymap ?? UrlKeymap.standard;
   KeyboardKeymap get _password =>
-      password ??
-      _resolvedLanguage?.passwordKeymap ??
-      PasswordKeymap.defaultKeymap;
+      password ?? _resolvedLanguage?.passwordKeymap ?? PasswordKeymap.standard;
   KeyboardKeymap get _digitPad =>
-      digitPad ??
-      _resolvedLanguage?.digitPadKeymap ??
-      DigitPadKeymap.defaultKeymap;
+      digitPad ?? _resolvedLanguage?.digitPadKeymap ?? DigitPadKeymap.standard;
   KeyboardKeymap get _numeric =>
-      numeric ??
-      _resolvedLanguage?.numericKeymap ??
-      NumericKeymap.decimalKeymap;
+      numeric ?? _resolvedLanguage?.numericKeymap ?? NumericKeymap.decimal;
   KeyboardKeymap get _signed =>
-      signed ?? _resolvedLanguage?.signedKeymap ?? NumericKeymap.signedKeymap;
+      signed ?? _resolvedLanguage?.signed ?? NumericKeymap.signed;
   KeyboardKeymap get _phone =>
-      phone ?? _resolvedLanguage?.phoneKeymap ?? PhoneKeymap.defaultKeymap;
-  KeyboardKeymap get _dateTime => dateTime ?? DateTimeKeymap.defaultKeymap;
+      phone ?? _resolvedLanguage?.phoneKeymap ?? PhoneKeymap.standard;
+  KeyboardKeymap get _dateTime => dateTime ?? DateTimeKeymap.standard;
 
   /// The keymap for [configuration].
   ///

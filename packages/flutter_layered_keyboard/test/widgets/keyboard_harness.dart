@@ -24,7 +24,7 @@ class KeyboardHarness {
 KeyboardKeymap keymapOf(List<List<KeyBinding>> rows) => KeyboardKeymap(
   name: 'test',
   defaultLayerName: 'default',
-  layers: {'default': KeyboardLayer.rows('default', rows)},
+  layers: [KeyboardLayer.rows('default', rows)],
 );
 
 /// Pumps a keyboard showing [rows].

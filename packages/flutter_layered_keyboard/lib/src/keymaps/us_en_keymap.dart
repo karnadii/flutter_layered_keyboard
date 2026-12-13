@@ -6,7 +6,6 @@ import '../layout/keyboard_layout.dart';
 import '../layout/layout_node.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
-import '../models/key_id.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
@@ -15,10 +14,11 @@ import '../models/keyboard_panel.dart';
 import '../models/keyboard_sensor.dart';
 import '../models/sensor_binding.dart';
 
-/// Where [UsEnKeymap.withPointingStick] puts the stick.
+/// Where [UsEnKeymap.build] puts the pointing stick.
 ///
-/// Each is named after the letters around the stick. A corner that four keys
-/// share suits it best, as every keycap then loses only a corner.
+/// Each floating value is named after the letters around the stick. A corner
+/// that four keys share suits it best, as every keycap then loses only a
+/// corner.
 enum PointingStickPlacement {
   /// Between G, H, V and B, as on a ThinkPad.
   ghvb,
@@ -31,147 +31,134 @@ enum PointingStickPlacement {
   /// Both keycaps lose a bite from their middle, so a large stick comes close
   /// to their letters.
   gv,
+
+  /// As a key of its own in the home row, between G and H.
+  ///
+  /// The home row has room for it beside its nine letters, so every key stays
+  /// as wide as it was and the stick is as large as they are. A to G move half
+  /// a key to the left and H to L half a key to the right.
+  key,
 }
 
 /// A US English phone layout with `default`, `symbols`, `symbolsAlt` and
 /// `numbers` layers.
 abstract final class UsEnKeymap {
-  /// The default US English keyboard keymap.
-  static final KeyboardKeymap defaultKeymap = _keymap(
-    'English (US)',
-    defaultRows,
-  );
+  /// The US English keyboard keymap, as [build] makes it with no options.
+  static final KeyboardKeymap standard = build();
 
-  /// [defaultKeymap] with an emoji key beside the spacebar.
+  /// Builds a US English keymap with the options a host needs.
   ///
-  /// The emoji key opens the emoji panel ([KeyboardPanelIds.emoji]) from
-  /// `flutter_layered_keyboard_panels`; register that panel to use it.
-  static final KeyboardKeymap withEmojiKey = _keymap(
-    'English (US), emoji key',
-    rowsWithEmojiKey,
-  );
+  /// [emojiKey] puts an emoji key beside the spacebar; it opens the emoji
+  /// panel ([KeyboardPanelIds.emoji]) from
+  /// `flutter_layered_keyboard_panels`, so register that panel to use it.
+  /// [numberRow] puts a digit row above the letters, as Gboard offers as a
+  /// setting; the letters layer grows from four rows to five, and the other
+  /// layers are unchanged. Pass the result to the resolver's `text:` slot
+  /// (see `DefaultKeymapResolver`) to have ordinary fields use it.
+  ///
+  /// [pointingStick] adds a pointing stick like a ThinkPad's, doing what
+  /// the default arrows do in any text field. A floating placement sits
+  /// between keys, whose keycaps are cut around it, and no key moves; its
+  /// size is [pointingStickSize], a fraction of a letter key's shorter side
+  /// from [minPointingStickSize] to [maxPointingStickSize]. A larger stick
+  /// is easier to hit, and takes more of the keys' touch area.
+  /// [PointingStickPlacement.key] gives the stick a key's place between G
+  /// and H instead, and [pointingStickSize] does not apply.
+  /// [pointingStickSensor] is how the stick feels, and
+  /// [pointingStickBinding] what it does. The default arrows move the
+  /// cursor in any text field; [MotionBinding.mouse] needs a controller
+  /// with an emulated mouse. [KeyboardKeymap.withFloatingRegion] puts a
+  /// stick between any other keys of any keymap.
+  ///
+  /// Each call builds a new keymap, so keep the result instead of calling it
+  /// in a build method. Throws a [RangeError] when a floating stick's
+  /// [pointingStickSize] is out of range.
+  static KeyboardKeymap build({
+    bool emojiKey = false,
+    bool numberRow = false,
+    PointingStickPlacement? pointingStick,
+    double pointingStickSize = defaultPointingStickSize,
+    PointingStickSensor pointingStickSensor = const PointingStickSensor(),
+    SensorBinding pointingStickBinding = const DirectionBinding.arrows(),
+  }) {
+    final isFloatingStick =
+        pointingStick != null && pointingStick != PointingStickPlacement.key;
+    if (isFloatingStick &&
+        !(pointingStickSize >= minPointingStickSize &&
+            pointingStickSize <= maxPointingStickSize)) {
+      throw RangeError.value(
+        pointingStickSize,
+        'pointingStickSize',
+        'Must be from $minPointingStickSize to $maxPointingStickSize',
+      );
+    }
+    final parts = <String>[
+      if (numberRow) 'number row',
+      if (emojiKey) 'emoji key',
+      if (pointingStick == PointingStickPlacement.key) 'pointing stick key',
+      if (isFloatingStick) 'pointing stick',
+    ];
+    final name = parts.isEmpty
+        ? 'English (US)'
+        : 'English (US), ${parts.join(', ')}';
+    final letterRows = emojiKey ? rowsWithEmojiKey : defaultRows;
+    return _keymap(
+      name,
+      [
+        if (numberRow) _numberRow,
+        if (pointingStick == PointingStickPlacement.key)
+          for (final row in letterRows)
+            if (identical(row, _letterRowHome))
+              [
+                for (final item in row)
+                  if (item is! RowGap) ...[
+                    item,
+                    if (item case KeyBinding(
+                      action: CharacterAction(value: 'g'),
+                    ))
+                      const RowRegion(pointingStickId),
+                  ],
+              ]
+            else
+              row
+        else
+          ...letterRows,
+      ],
+      floatingRegions: [
+        if (isFloatingStick)
+          FloatingRegion(
+            pointingStickId,
+            between: pointingStick.name.split(''),
+            size: pointingStickSize,
+          ),
+      ],
+      pointingStick: pointingStick == null ? null : pointingStickSensor,
+      pointingStickBinding: pointingStick == null ? null : pointingStickBinding,
+    );
+  }
 
-  /// The region id of the stick in [withPointingStick] and
-  /// [withPointingStickKey].
+  /// The region id of the stick [build] installs.
   static const String pointingStickId = 'pointingStick';
 
-  /// The stick size [withPointingStick] uses when none is given.
+  /// The stick size [build] uses for a floating stick when none is given.
   static const double defaultPointingStickSize = 0.55;
 
-  /// The smallest stick [withPointingStick] takes.
+  /// The smallest floating stick [build] takes.
   ///
   /// A finger hardly finds a smaller one.
   static const double minPointingStickSize = 0.5;
 
-  /// The largest stick [withPointingStick] takes.
+  /// The largest floating stick [build] takes.
   ///
   /// A larger one would cut into the letters and their hints.
   static const double maxPointingStickSize = 0.9;
 
-  /// [defaultKeymap] with a pointing stick in the middle of the letters, like a
-  /// ThinkPad's.
-  ///
-  /// [withPointingStickKey] gives the stick a key's place instead.
-  /// [KeyboardKeymap.withFloatingRegion] puts one between any other keys.
-  ///
-  /// [placement] is the corner or edge of the keys it sits on, whose keycaps
-  /// are cut around it. No key moves. [size] is its diameter as a fraction of a letter
-  /// key's shorter side, from [minPointingStickSize] to [maxPointingStickSize].
-  /// A larger stick is easier to hit, and takes more of the keys' touch area.
-  ///
-  /// [sensor] is how the stick feels, and [binding] what it does. The default
-  /// arrows move the cursor in any text field. [MotionBinding.mouse] needs a
-  /// controller with an emulated mouse.
-  ///
-  /// Each call builds a new keymap, so keep the result instead of calling it in
-  /// a build method. Throws a [RangeError] when [size] is out of range.
-  static KeyboardKeymap withPointingStick({
-    PointingStickPlacement placement = PointingStickPlacement.ghvb,
-    double size = defaultPointingStickSize,
-    PointingStickSensor sensor = const PointingStickSensor(),
-    SensorBinding binding = const DirectionBinding.arrows(),
-  }) {
-    if (!(size >= minPointingStickSize && size <= maxPointingStickSize)) {
-      throw RangeError.value(
-        size,
-        'size',
-        'Must be from $minPointingStickSize to $maxPointingStickSize',
-      );
-    }
-    return _keymap(
-      'English (US), pointing stick',
-      defaultRows,
-      floatingRegions: [
-        FloatingRegion(
-          pointingStickId,
-          between: [
-            for (final letter in placement.name.split('')) KeyId(letter),
-          ],
-          size: size,
-        ),
-      ],
-      pointingStick: sensor,
-      pointingStickBinding: binding,
-    );
-  }
-
-  /// [defaultKeymap] with a pointing stick as a key of its own between G and H.
-  ///
-  /// The home row has room for it beside its nine letters, so every key stays
-  /// as wide as it was and the stick is as large as they are. A to G move half
-  /// a key to the left and H to L half a key to the right. For a stick that
-  /// moves no key, see [withPointingStick].
-  ///
-  /// [sensor] and [binding] are as in [withPointingStick]. Each call builds a new keymap, so
-  /// keep the result instead of calling it in a build method.
-  static KeyboardKeymap withPointingStickKey({
-    PointingStickSensor sensor = const PointingStickSensor(),
-    SensorBinding binding = const DirectionBinding.arrows(),
-  }) => _keymap(
-    'English (US), pointing stick key',
-    [
-      for (final row in defaultRows)
-        if (identical(row, _letterRowHome))
-          [
-            for (final item in row)
-              if (item is! RowGap) ...[
-                item,
-                if (item case KeyBinding(action: CharacterAction(value: 'g')))
-                  const RowRegion(pointingStickId),
-              ],
-          ]
-        else
-          row,
-    ],
-    pointingStick: sensor,
-    pointingStickBinding: binding,
-  );
-
-  /// The digit row [withNumberRow] puts above the letters.
+  /// The digit row [build] puts above the letters when `numberRow` is on.
   ///
   /// These are the same keys as the top row of the symbols layer, so a
   /// digit does not change its alternates when the layer changes. Exposed
   /// for hosts that compose their own letters variants from [defaultRows].
   static const List<KeyBinding> numberRow = _numberRow;
-
-  /// [defaultKeymap] with a number row above the letters, as Gboard offers
-  /// as a setting.
-  ///
-  /// The letters layer grows from four rows to five; the symbols and
-  /// numbers layers are unchanged. With [emojiKey] true it builds on
-  /// [withEmojiKey] instead, with an emoji key beside a narrower spacebar.
-  ///
-  /// Pass the result to the resolver's `text:` slot (see
-  /// `DefaultKeymapResolver`) to have ordinary fields use it. Password
-  /// fields already get a number row from `PasswordKeymap`. Each call
-  /// builds a new keymap, so keep the result instead of calling it in a
-  /// build method.
-  static KeyboardKeymap withNumberRow({bool emojiKey = false}) => _keymap(
-    emojiKey
-        ? 'English (US), number row, emoji key'
-        : 'English (US), number row',
-    [_numberRow, ...(emojiKey ? rowsWithEmojiKey : defaultRows)],
-  );
 
   static KeyboardKeymap _keymap(
     String name,
@@ -182,19 +169,19 @@ abstract final class UsEnKeymap {
   }) => KeyboardKeymap(
     name: name,
     defaultLayerName: 'default',
-    layouts: {'numbers': numbersLayout},
+    layouts: [numbersLayout],
     sensors: {pointingStickId: ?pointingStick},
-    layers: {
-      'default': KeyboardLayer.rows(
+    layers: [
+      KeyboardLayer.rows(
         'default',
         rows,
         floatingRegions: floatingRegions,
         sensorBindings: {pointingStickId: ?pointingStickBinding},
       ),
-      'symbols': _symbolsLayer,
-      'symbolsAlt': _symbolsAltLayer,
-      'numbers': _numbersLayer,
-    },
+      _symbolsLayer,
+      _symbolsAltLayer,
+      _numbersLayer,
+    ],
   );
 
   /// The rows of the default letters layer.
@@ -213,7 +200,7 @@ abstract final class UsEnKeymap {
     ],
   ];
 
-  /// The rows of the letters layer of [withEmojiKey].
+  /// The rows of the letters layer [build] makes with `emojiKey` on.
   static const List<List<RowItem>> rowsWithEmojiKey = [
     _letterRowTopDefault,
     _letterRowHome,
@@ -579,49 +566,49 @@ abstract final class UsEnKeymap {
       action: KeyboardAction.character('+'),
       label: '+',
       role: KeyRole.action,
-      id: KeyId('numbers.op:+'),
+      id: 'numbers.op:+',
     ),
     KeyBinding(
       action: KeyboardAction.character('-'),
       label: '-',
       role: KeyRole.action,
-      id: KeyId('numbers.op:-'),
+      id: 'numbers.op:-',
     ),
     KeyBinding(
       action: KeyboardAction.character('*'),
       label: '*',
       role: KeyRole.action,
-      id: KeyId('numbers.op:*'),
+      id: 'numbers.op:*',
     ),
     KeyBinding(
       action: KeyboardAction.character('/'),
       label: '/',
       role: KeyRole.action,
-      id: KeyId('numbers.op:/'),
+      id: 'numbers.op:/',
     ),
     KeyBinding(
       action: KeyboardAction.character('('),
       label: '(',
       role: KeyRole.action,
-      id: KeyId('numbers.op:('),
+      id: 'numbers.op:(',
     ),
     KeyBinding(
       action: KeyboardAction.character(')'),
       label: ')',
       role: KeyRole.action,
-      id: KeyId('numbers.op:)'),
+      id: 'numbers.op:)',
     ),
     KeyBinding(
       action: KeyboardAction.character('='),
       label: '=',
       role: KeyRole.action,
-      id: KeyId('numbers.op:='),
+      id: 'numbers.op:=',
     ),
     KeyBinding(
       action: KeyboardAction.character('#'),
       label: '#',
       role: KeyRole.action,
-      id: KeyId('numbers.op:#'),
+      id: 'numbers.op:#',
     ),
   ];
 
@@ -629,47 +616,47 @@ abstract final class UsEnKeymap {
     KeyBinding(
       action: KeyboardAction.character('1'),
       label: '1',
-      id: KeyId('numbers.1'),
+      id: 'numbers.1',
     ),
     KeyBinding(
       action: KeyboardAction.character('2'),
       label: '2',
-      id: KeyId('numbers.2'),
+      id: 'numbers.2',
     ),
     KeyBinding(
       action: KeyboardAction.character('3'),
       label: '3',
-      id: KeyId('numbers.3'),
+      id: 'numbers.3',
     ),
     KeyBinding(
       action: KeyboardAction.character('4'),
       label: '4',
-      id: KeyId('numbers.4'),
+      id: 'numbers.4',
     ),
     KeyBinding(
       action: KeyboardAction.character('5'),
       label: '5',
-      id: KeyId('numbers.5'),
+      id: 'numbers.5',
     ),
     KeyBinding(
       action: KeyboardAction.character('6'),
       label: '6',
-      id: KeyId('numbers.6'),
+      id: 'numbers.6',
     ),
     KeyBinding(
       action: KeyboardAction.character('7'),
       label: '7',
-      id: KeyId('numbers.7'),
+      id: 'numbers.7',
     ),
     KeyBinding(
       action: KeyboardAction.character('8'),
       label: '8',
-      id: KeyId('numbers.8'),
+      id: 'numbers.8',
     ),
     KeyBinding(
       action: KeyboardAction.character('9'),
       label: '9',
-      id: KeyId('numbers.9'),
+      id: 'numbers.9',
     ),
   ];
 
@@ -685,14 +672,14 @@ abstract final class UsEnKeymap {
         ),
       ],
       role: KeyRole.action,
-      id: KeyId('numbers.side:%'),
+      id: 'numbers.side:%',
     ),
     KeyBinding(
       action: KeyboardAction.space(),
       icon: KeyboardIcons.spaceBar,
       role: KeyRole.action,
       semanticLabel: 'Space',
-      id: KeyId('space'),
+      id: 'space',
     ),
     KeyBinding.backspace(),
   ];
@@ -702,7 +689,7 @@ abstract final class UsEnKeymap {
       KeyBinding(
         action: KeyboardAction.layerTo('default'),
         label: 'ABC',
-        id: KeyId('numbers.abc'),
+        id: 'numbers.abc',
       ),
       1.5,
     ),
@@ -715,7 +702,7 @@ abstract final class UsEnKeymap {
           KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
         ],
         role: KeyRole.action,
-        id: KeyId('numbers.comma'),
+        id: 'numbers.comma',
       ),
       1,
     ),
@@ -725,7 +712,7 @@ abstract final class UsEnKeymap {
         label: '!?#',
         // Secondary layer key: square, as on the symbols layers.
         role: KeyRole.action,
-        id: KeyId('numbers.symbols'),
+        id: 'numbers.symbols',
       ),
       1.2,
     ),
@@ -736,7 +723,7 @@ abstract final class UsEnKeymap {
         alternates: [
           KeyAlternate(action: KeyboardAction.character('⁰'), label: '⁰'),
         ],
-        id: KeyId('numbers.0'),
+        id: 'numbers.0',
       ),
       2.6,
     ),
@@ -745,7 +732,7 @@ abstract final class UsEnKeymap {
         action: KeyboardAction.character('='),
         label: '=',
         role: KeyRole.action,
-        id: KeyId('numbers.bottom:='),
+        id: 'numbers.bottom:=',
       ),
       1.2,
     ),
@@ -754,7 +741,7 @@ abstract final class UsEnKeymap {
         action: KeyboardAction.character('.'),
         label: '.',
         role: KeyRole.action,
-        id: KeyId('numbers.bottom:.'),
+        id: 'numbers.bottom:.',
       ),
       1,
     ),
@@ -1201,7 +1188,7 @@ abstract final class UsEnKeymap {
     action: KeyboardAction.openPanel(KeyboardPanelIds.emoji),
     icon: KeyboardIcons.sentimentSatisfied,
     semanticLabel: 'Emoji',
-    id: KeyId('emoji'),
+    id: 'emoji',
   );
 
   static const KeyBinding _commaKey = KeyBinding(

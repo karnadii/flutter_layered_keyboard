@@ -3,33 +3,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 final _builtInKeymaps = <KeyboardKeymap>[
-  UsEnKeymap.defaultKeymap,
-  EmailKeymap.defaultKeymap,
-  UrlKeymap.defaultKeymap,
-  PasswordKeymap.defaultKeymap,
-  DigitPadKeymap.defaultKeymap,
-  PhoneKeymap.defaultKeymap,
-  DateTimeKeymap.defaultKeymap,
-  NumericKeymap.defaultKeymap,
-  NumericKeymap.decimalKeymap,
-  NumericKeymap.signedKeymap,
+  UsEnKeymap.standard,
+  EmailKeymap.standard,
+  UrlKeymap.standard,
+  PasswordKeymap.standard,
+  DigitPadKeymap.standard,
+  PhoneKeymap.standard,
+  DateTimeKeymap.standard,
+  NumericKeymap.standard,
+  NumericKeymap.decimal,
+  NumericKeymap.signed,
 ];
 
 KeyboardKeymap _keymap() => KeyboardKeymap(
   name: 'ids',
   defaultLayerName: 'base',
-  layers: {
-    'base': KeyboardLayer.rows('base', [
+  layers: [
+    KeyboardLayer.rows('base', [
       [KeyBinding.char('a'), const KeyBinding.space(), KeyBinding.char('b')],
     ]),
-    'upper': KeyboardLayer.rows('upper', [
+    KeyboardLayer.rows('upper', [
       [
-        const KeyBinding.transparent(id: KeyId('space')),
+        const KeyBinding.transparent(id: 'space'),
         KeyBinding.char('x'),
         KeyBinding.char('y'),
       ],
     ]),
-  },
+  ],
 );
 
 /// The test keymap with [middle] and, optionally, [plain] stacked between the
@@ -39,40 +39,35 @@ KeyboardKeymap _stackedKeymap(KeyboardLayer middle, {KeyboardLayer? plain}) {
   return KeyboardKeymap(
     name: base.name,
     defaultLayerName: base.defaultLayerName,
-    layers: {
-      'base': base.layers['base']!,
-      'middle': middle,
-      'plain': ?plain,
-      'upper': base.layers['upper']!,
-    },
+    layers: [base.layer('base')!, middle, ?plain, base.layer('upper')!],
   );
 }
 
 void main() {
-  group('KeyId', () {
+  group('String', () {
     test('is equal by value', () {
-      expect(const KeyId('space'), const KeyId('space'));
-      expect(const KeyId('space'), isNot(const KeyId('enter')));
+      expect('space', 'space');
+      expect('space', isNot('enter'));
     });
   });
 
   group('KeyBinding ids', () {
     test('function keys carry theirs', () {
-      expect(const KeyBinding.space().id, const KeyId('space'));
-      expect(const KeyBinding.enter().id, const KeyId('enter'));
-      expect(const KeyBinding.backspace().id, const KeyId('backspace'));
-      expect(const KeyBinding.shift().id, const KeyId('shift'));
+      expect(const KeyBinding.space().id, 'space');
+      expect(const KeyBinding.enter().id, 'enter');
+      expect(const KeyBinding.backspace().id, 'backspace');
+      expect(const KeyBinding.shift().id, 'shift');
     });
 
     test('every built-in function key carries its id', () {
       for (final keymap in _builtInKeymaps) {
-        for (final layer in keymap.layers.values) {
+        for (final layer in keymap.layers) {
           for (final key in layer.bindings.values) {
             final expected = switch (key.action) {
-              SpaceAction() => const KeyId('space'),
-              EnterAction() => const KeyId('enter'),
-              BackspaceAction() => const KeyId('backspace'),
-              ShiftAction() => const KeyId('shift'),
+              SpaceAction() => 'space',
+              EnterAction() => 'enter',
+              BackspaceAction() => 'backspace',
+              ShiftAction() => 'shift',
               _ => null,
             };
             if (expected == null) continue;
@@ -92,23 +87,23 @@ void main() {
     });
 
     test('copyWith keeps or replaces it', () {
-      final key = KeyBinding.char('a').copyWith(id: const KeyId('a'));
-      expect(key.id, const KeyId('a'));
-      expect(key.copyWith(label: 'A').id, const KeyId('a'));
-      expect(key.copyWith(id: const KeyId('b')).id, const KeyId('b'));
+      final key = KeyBinding.char('a').copyWith(id: 'a');
+      expect(key.id, 'a');
+      expect(key.copyWith(label: 'A').id, 'a');
+      expect(key.copyWith(id: 'b').id, 'b');
     });
 
     test('copyWith keeps the id when the action changes', () {
       final key = const KeyBinding.space().copyWith(
         action: const KeyboardAction.character('x'),
       );
-      expect(key.id, const KeyId('space'));
+      expect(key.id, 'space');
     });
 
     test('keys that differ only by id are not equal', () {
       expect(
         const KeyBinding.space(),
-        isNot(const KeyBinding.space().copyWith(id: const KeyId('other'))),
+        isNot(const KeyBinding.space().copyWith(id: 'other')),
       );
     });
   });
@@ -146,7 +141,7 @@ void main() {
       final keymap = _stackedKeymap(
         KeyboardLayer.rows('middle', [
           [
-            const KeyBinding.transparent(id: KeyId('space')),
+            const KeyBinding.transparent(id: 'space'),
             KeyBinding.char('m'),
             KeyBinding.char('n'),
           ],
@@ -166,7 +161,7 @@ void main() {
       final keymap = _keymap().withLayer(
         KeyboardLayer.rows('unknown', [
           [
-            const KeyBinding.transparent(id: KeyId('missing')),
+            const KeyBinding.transparent(id: 'missing'),
             KeyBinding.char('x'),
             KeyBinding.char('y'),
           ],
@@ -184,19 +179,16 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'rows',
         defaultLayerName: 'base',
-        layers: {
-          'base': KeyboardLayer.rows('base', [
+        layers: [
+          KeyboardLayer.rows('base', [
             [KeyBinding.char('a'), KeyBinding.char('b')],
             [KeyBinding.char('c'), const KeyBinding.space()],
           ]),
-          'upper': KeyboardLayer.rows('upper', [
-            [
-              const KeyBinding.transparent(id: KeyId('space')),
-              KeyBinding.char('x'),
-            ],
+          KeyboardLayer.rows('upper', [
+            [const KeyBinding.transparent(id: 'space'), KeyBinding.char('x')],
             [KeyBinding.char('y'), KeyBinding.char('z')],
           ]),
-        },
+        ],
       );
       final controller = LayeredKeyboardController(keymap: keymap);
       addTearDown(controller.dispose);
@@ -226,8 +218,8 @@ void main() {
       final keymap = _stackedKeymap(
         KeyboardLayer.rows('middle', [
           [
-            const KeyBinding.transparent(id: KeyId('space')),
-            KeyBinding.char('m').copyWith(id: const KeyId('space')),
+            const KeyBinding.transparent(id: 'space'),
+            KeyBinding.char('m').copyWith(id: 'space'),
             KeyBinding.char('n'),
           ],
         ]),
@@ -249,7 +241,7 @@ void main() {
       final keymap = _stackedKeymap(
         KeyboardLayer.rows('middle', [
           [
-            const KeyBinding.transparent(id: KeyId('space')),
+            const KeyBinding.transparent(id: 'space'),
             KeyBinding.char('m'),
             KeyBinding.char('n'),
           ],
@@ -332,7 +324,7 @@ void main() {
 
 /// The resolved binding of the slot at [row], [column] of a rows-built layer.
 KeyBinding _slot(KeyboardLayer layer, int row, int column) =>
-    layer.bindings[KeyId('auto:$row:$column')]!;
+    layer.bindings['auto:$row:$column']!;
 
 /// The width in units of the slot at [row], [column].
 double _slotWidth(

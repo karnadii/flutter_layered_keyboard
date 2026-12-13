@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'keyboard_harness.dart';
 
 /// The id of the key that a [Control] presses.
-const pressId = KeyId('press');
+const pressId = 'press';
 
 /// A sensor with what it does on the layer that a test shows.
 class Control {
@@ -24,11 +24,21 @@ class Control {
   final KeyboardAction? press;
 }
 
+/// [layout] under the id [id], keeping its tree.
+KeyboardLayout _renamed(KeyboardLayout layout, String id) => layout.id == id
+    ? layout
+    : KeyboardLayout.validated(
+        id,
+        layout.root,
+        pinnedRoot: layout.pinnedRoot,
+        floatingRegions: layout.floatingRegions,
+      );
+
 /// A layer without keys on which the sensors do what [sensorBindings] says.
 KeyboardLayer sensorLayer(
   String name, [
   Map<String, SensorBinding> sensorBindings = const {},
-  Map<KeyId, KeyBinding> bindings = const {},
+  Map<String, KeyBinding> bindings = const {},
 ]) => KeyboardLayer(
   name: name,
   layoutId: 'regions',
@@ -46,9 +56,9 @@ KeyboardKeymap layeredSensorKeymap(
 ) => KeyboardKeymap(
   name: 'regions',
   defaultLayerName: layers.first.name,
-  layouts: {'regions': layout},
+  layouts: [_renamed(layout, 'regions')],
   sensors: sensors,
-  layers: {for (final layer in layers) layer.name: layer},
+  layers: [for (final layer in layers) layer],
 );
 
 /// A pumped keyboard with its key events recorded.
@@ -93,7 +103,7 @@ Future<RegionHarness> pumpRegionKeyboard(
   WidgetTester tester, {
   required KeyboardLayout layout,
   required Map<String, Control> controls,
-  Map<KeyId, KeyBinding> bindings = const {},
+  Map<String, KeyBinding> bindings = const {},
   KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
   KeyboardFeedback feedback = KeyboardFeedback.none,
   DeviceOutput? deviceOutput,
@@ -107,12 +117,12 @@ Future<RegionHarness> pumpRegionKeyboard(
   final keymap = KeyboardKeymap(
     name: 'regions',
     defaultLayerName: 'default',
-    layouts: {'regions': layout, 'plain': _plainLayout},
+    layouts: [_renamed(layout, 'regions'), _plainLayout],
     sensors: {
       for (final MapEntry(:key, :value) in controls.entries) key: value.sensor,
     },
-    layers: {
-      'default': KeyboardLayer(
+    layers: [
+      KeyboardLayer(
         name: 'default',
         layoutId: 'regions',
         bindings: {
@@ -126,12 +136,8 @@ Future<RegionHarness> pumpRegionKeyboard(
             key: ?value.binding,
         },
       ),
-      'plain': const KeyboardLayer(
-        name: 'plain',
-        layoutId: 'plain',
-        bindings: {},
-      ),
-    },
+      const KeyboardLayer(name: 'plain', layoutId: 'plain', bindings: {}),
+    ],
   );
   return pumpRegionKeymap(
     tester,
@@ -191,7 +197,7 @@ Future<RegionHarness> pumpRegionKeymap(
 
 const _plainLayout = KeyboardLayout(
   'plain',
-  RowNode([LayoutChild.flex(KeySlot(KeyId('plainKey')), 1)]),
+  RowNode([LayoutChild.flex(KeySlot('plainKey'), 1)]),
 );
 
 /// The box of region [id] in a pumped keyboard.

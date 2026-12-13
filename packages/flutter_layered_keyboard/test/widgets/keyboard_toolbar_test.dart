@@ -16,7 +16,7 @@ void main() {
     history = UndoHistoryController();
     focus = FocusNode();
     target = TextEditingControllerTarget(text, undoController: history);
-    keyboard = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+    keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     keyboard.attachTarget(target);
   });
 
@@ -125,9 +125,9 @@ void main() {
       bodyUnits: 6,
       toolbar: KeyboardToolbar(
         tabs: [
-          KeyboardToolbarTab.keymap(UsEnKeymap.defaultKeymap, label: 'ABC'),
+          KeyboardToolbarTab.keymap(UsEnKeymap.standard, label: 'ABC'),
           KeyboardToolbarTab.keymap(
-            DigitPadKeymap.defaultKeymap,
+            DigitPadKeymap.standard,
             icon: KeyboardIcons.calculator,
             semanticLabel: 'Digits',
           ),
@@ -138,7 +138,7 @@ void main() {
 
     await press(tester, 'Digits');
 
-    expect(keyboard.keymap, DigitPadKeymap.defaultKeymap);
+    expect(keyboard.keymap, DigitPadKeymap.standard);
     expect(isSelected(tester, 'Digits'), isTrue);
     expect(keyboardHeight(tester), height);
     expect(tester.takeException(), isNull);

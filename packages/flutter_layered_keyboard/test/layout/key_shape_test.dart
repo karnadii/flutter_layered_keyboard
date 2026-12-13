@@ -95,7 +95,7 @@ void main() {
 
   group('KeySlot', () {
     test('shape is part of equality and hash', () {
-      const id = KeyId('a');
+      const id = 'a';
       expect(
         const KeySlot(id, shape: KeyShape.ellipse()),
         const KeySlot(id, shape: KeyShape.ellipse()),

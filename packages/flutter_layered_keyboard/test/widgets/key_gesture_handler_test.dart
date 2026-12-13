@@ -216,7 +216,7 @@ void main() {
   late LayeredKeyboardController controller;
 
   setUp(() {
-    controller = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+    controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
   });
 
   tearDown(() {
@@ -440,7 +440,7 @@ void main() {
       // scheduler to be created with the slow config, so a subsequent hold can
       // only repeat quickly if the scheduler was rebuilt for the new config.
       final slowController = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         repeatConfig: const KeyboardRepeatConfig(
           initialDelay: Duration(seconds: 5),
         ),
@@ -449,7 +449,7 @@ void main() {
 
       var repeats = 0;
       final fastController = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
           if (event.type == LayeredKeyboardEventType.keyRepeat) repeats++;
         },
@@ -493,7 +493,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -531,7 +531,7 @@ void main() {
       'the next tap', (tester) async {
     final events = <LayeredKeyboardEvent>[];
     final c = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: UsEnKeymap.standard,
       onKeyEvent: events.add,
     );
     addTearDown(c.dispose);
@@ -565,9 +565,7 @@ void main() {
   testWidgets('tapping a non-repeating key allocates no repeat scheduler', (
     tester,
   ) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       _wrap(
@@ -600,7 +598,7 @@ void main() {
     testWidgets(
       'long-press Shift then a programmatic tap turns Caps Lock off',
       (tester) async {
-        final c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+        final c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
         addTearDown(c.dispose);
 
         await tester.pumpWidget(_wrap(controller: c, definition: shiftKey));
@@ -636,7 +634,7 @@ void main() {
     testWidgets('touch tap emits keyDown, keyTap, keyUp', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -658,7 +656,7 @@ void main() {
         'keyUp', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -685,7 +683,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -736,7 +734,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -767,7 +765,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -792,7 +790,7 @@ void main() {
     testWidgets('drag-off emits exactly one keyUp and no tap', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -821,7 +819,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -854,7 +852,7 @@ void main() {
         'deferred release', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(c.dispose);
@@ -919,11 +917,11 @@ void main() {
       final oldEvents = <LayeredKeyboardEvent>[];
       final newEvents = <LayeredKeyboardEvent>[];
       final oldController = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: oldEvents.add,
       );
       final newController = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: newEvents.add,
       );
       addTearDown(oldController.dispose);
@@ -1008,7 +1006,7 @@ void main() {
 
     setUp(() {
       sounds = <KeyboardFeedbackType>[];
-      c = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       pressedKeys = ValueNotifier<Set<KeyBinding>>(<KeyBinding>{});
     });
 

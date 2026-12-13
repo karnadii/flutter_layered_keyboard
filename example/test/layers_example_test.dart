@@ -10,7 +10,7 @@ void main() {
       final keymap = LayersKeymap.keymap;
       expect(() => keymap.validate(), returnsNormally);
       expect(keymap.defaultLayerName, LayersLayerIds.letters);
-      expect(keymap.layers.keys, [
+      expect(keymap.layerNames, [
         LayersLayerIds.letters,
         LayersLayerIds.numbers,
         LayersLayerIds.navigate,

@@ -14,10 +14,10 @@ import 'dial_pad.dart';
 /// field's [TextInputAction], so the same pad can end with Done, Go or Send.
 abstract final class DigitPadKeymap {
   /// The digit pad.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final KeyboardKeymap standard = KeyboardKeymap(
     name: 'Digit pad',
     defaultLayerName: 'default',
-    layers: {'default': _defaultLayer},
+    layers: [_defaultLayer],
   );
 
   static final KeyboardLayer _defaultLayer =

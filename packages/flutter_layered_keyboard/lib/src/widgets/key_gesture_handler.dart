@@ -9,7 +9,6 @@ import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../gestures/key_press_session.dart';
 import '../models/key_alternate.dart';
-import '../models/key_id.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../popup/popup_geometry.dart';
@@ -106,7 +105,7 @@ class KeyGestureHandler extends StatefulWidget {
   final bool canSlideToAlternate;
 
   /// The slot this key was built from, when the layout named it.
-  final KeyId? slotId;
+  final String? slotId;
 
   @override
   State<KeyGestureHandler> createState() => _KeyGestureHandlerState();

@@ -85,7 +85,7 @@ above the letters layer and redirects the keys to its search box while the
 focused field keeps focus.
 
 The US English keymap with an emoji key beside the spacebar is
-`UsEnKeymap.withEmojiKey` in the core (the default keymap has none). The key
+`UsEnKeymap.build(emojiKey: true)` in the core (the default keymap has none). The key
 opens `KeyboardPanelIds.emoji`, so register these panels for it to work.
 
 ### Keeping recent emoji between runs

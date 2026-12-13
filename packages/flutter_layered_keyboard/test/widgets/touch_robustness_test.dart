@@ -16,15 +16,15 @@ const _fn = KeyBinding(
 final _shrinkingKeymap = KeyboardKeymap(
   name: 'shrinking',
   defaultLayerName: 'tall',
-  layers: {
-    'tall': KeyboardLayer.rows('tall', [
+  layers: [
+    KeyboardLayer.rows('tall', [
       [_fn],
       [_a],
     ]),
-    'short': KeyboardLayer.rows('short', [
+    KeyboardLayer.rows('short', [
       [_fn],
     ]),
-  },
+  ],
 );
 
 void main() {
@@ -64,15 +64,15 @@ void main() {
       KeyboardKeymap(
         name: 'shrinking',
         defaultLayerName: 'tall',
-        layers: {
-          'tall': KeyboardLayer.rows('tall', [
+        layers: [
+          KeyboardLayer.rows('tall', [
             [_q],
             [holdCtrl],
           ]),
-          'short': KeyboardLayer.rows('short', [
+          KeyboardLayer.rows('short', [
             [_q],
           ]),
-        },
+        ],
       ),
     );
     final held = await tester.startGesture(tester.getCenter(find.text('tab')));

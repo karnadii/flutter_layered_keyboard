@@ -31,7 +31,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
     focusNode: _focusNode,
   );
   late final _controller = LayeredKeyboardController(
-    keymap: UsEnKeymap.defaultKeymap,
+    keymap: UsEnKeymap.standard,
     deviceOutput: _devices.attach(),
     output: KeyboardOutput.both,
     onKeyEvent: _handleKeyEvent,

@@ -10,7 +10,7 @@ void main() {
   setUp(() {
     actions = [];
     controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: UsEnKeymap.standard,
       onKeyEvent: (event) {
         if (event.type == LayeredKeyboardEventType.keyTap) {
           actions.add(event.effectiveAction);

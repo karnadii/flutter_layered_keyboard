@@ -26,7 +26,7 @@ abstract final class IndonesianKeymap {
   );
 
   /// The Indonesian letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
     name: 'Indonesian',
     rows: rows,
   );

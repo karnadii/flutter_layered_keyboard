@@ -46,12 +46,13 @@ const _editMenuBinding = RadialMenuBinding([
 /// key of its own in the home row instead. A menu on the stick's own
 /// corner is left out, so the two never cover the same keys. [numberRow]
 /// puts the digit row above the letters, as in
-/// `UsEnKeymap.withNumberRow`. [baseKeymap] (a language's letters
+/// `UsEnKeymap.build(numberRow: true)`. [baseKeymap] (a language's letters
 /// keymap, say) replaces the US base instead, and takes precedence
 /// over [numberRow]; with [menuOwnKey] the rebuilt home row then
 /// comes from [letterRows], the base keymap's own rows. [stickKey]
 /// gives the pointing stick a key of its own in the home row, between
-/// G and H, as `UsEnKeymap.withPointingStickKey` does — on the emoji
+/// G and H, as `UsEnKeymap.build(pointingStick: PointingStickPlacement.key)`
+/// does — on the emoji
 /// key's layout, so the demo keeps its emoji key in that mode too.
 KeyboardKeymap lettersKeymap({
   PointingStickPlacement? stick,
@@ -77,40 +78,42 @@ KeyboardKeymap lettersKeymap({
         else
           row,
     ];
-    final base = UsEnKeymap.withEmojiKey;
+    final base = UsEnKeymap.build(emojiKey: true);
     return base.copyWith(
       sensors: {
         ...base.sensors,
         UsEnKeymap.pointingStickId: const PointingStickSensor(),
       },
-      layouts: {...base.layouts}..remove('default'),
-      layers: {
-        ...base.layers,
-        'default': KeyboardLayer.rows(
+      layouts: [...base.layouts]
+        ..removeWhere((layout) => layout.id == 'default'),
+      layers: [
+        KeyboardLayer.rows(
           'default',
           rows,
           sensorBindings: const {
             UsEnKeymap.pointingStickId: DirectionBinding.arrows(),
           },
         ),
-      },
+        for (final candidate in base.layers)
+          if (candidate.name != 'default') candidate,
+      ],
     );
   }
 
   var letters =
       baseKeymap ??
       (numberRow
-          ? UsEnKeymap.withNumberRow(emojiKey: true)
-          : UsEnKeymap.withEmojiKey);
+          ? UsEnKeymap.build(numberRow: true, emojiKey: true)
+          : UsEnKeymap.build(emojiKey: true));
 
   FloatingRegion stickRegion() => FloatingRegion(
     UsEnKeymap.pointingStickId,
-    between: [for (final letter in stick!.name.split('')) KeyId(letter)],
+    between: [for (final letter in stick!.name.split('')) letter],
     size: stickSize,
   );
 
   if (menuOwnKey) {
-    final layer = letters.layers['default']!;
+    final layer = letters.layer('default')!;
     final rows = [
       if (numberRow && baseKeymap == null) UsEnKeymap.numberRow,
       for (final row in letterRows ?? UsEnKeymap.rowsWithEmojiKey)
@@ -134,10 +137,10 @@ KeyboardKeymap lettersKeymap({
       },
       // The rebuilt default layer brings a new layout of the same id,
       // so the old one must not stay declared beside it.
-      layouts: {...letters.layouts}..remove('default'),
-      layers: {
-        ...letters.layers,
-        'default': KeyboardLayer.rows(
+      layouts: [...letters.layouts]
+        ..removeWhere((layout) => layout.id == 'default'),
+      layers: [
+        KeyboardLayer.rows(
           'default',
           rows,
           floatingRegions: [if (stick != null) stickRegion()],
@@ -148,7 +151,9 @@ KeyboardKeymap lettersKeymap({
               UsEnKeymap.pointingStickId: const DirectionBinding.arrows(),
           },
         ),
-      },
+        for (final candidate in letters.layers)
+          if (candidate.name != 'default') candidate,
+      ],
     );
   }
 
@@ -164,7 +169,7 @@ KeyboardKeymap lettersKeymap({
   return letters.withFloatingRegion(
     FloatingRegion(
       editMenuId,
-      between: [for (final letter in menu.name.split('')) KeyId(letter)],
+      between: [for (final letter in menu.name.split('')) letter],
       size: stickSize,
     ),
     _editMenuSensor,

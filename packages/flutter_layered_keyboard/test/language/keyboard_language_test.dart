@@ -19,11 +19,14 @@ TextInputConfiguration configuration({
 
 /// The label bound at [slot] of [keymap]'s default layer.
 String? labelAt(KeyboardKeymap keymap, String slot) =>
-    keymap.layers['default']!.bindings[KeyId(slot)]?.label;
+    keymap.layer('default')!.bindings[slot]?.label;
 
 /// Whether [keymap]'s default layer types [char] somewhere.
-bool typesChar(KeyboardKeymap keymap, String char) =>
-    keymap.layers['default']!.bindings.values.any(
+bool typesChar(KeyboardKeymap keymap, String char) => keymap
+    .layer('default')!
+    .bindings
+    .values
+    .any(
       (binding) =>
           binding.action is CharacterAction &&
           (binding.action as CharacterAction).value == char,
@@ -31,11 +34,15 @@ bool typesChar(KeyboardKeymap keymap, String char) =>
 
 /// The alternates of the key typing [char] in [keymap]'s default layer.
 List<String?> alternatesOf(KeyboardKeymap keymap, String char) {
-  final binding = keymap.layers['default']!.bindings.values.firstWhere(
-    (binding) =>
-        binding.action is CharacterAction &&
-        (binding.action as CharacterAction).value == char,
-  );
+  final binding = keymap
+      .layer('default')!
+      .bindings
+      .values
+      .firstWhere(
+        (binding) =>
+            binding.action is CharacterAction &&
+            (binding.action as CharacterAction).value == char,
+      );
   return [for (final alternate in binding.alternates) alternate.label];
 }
 
@@ -107,7 +114,7 @@ void main() {
 
   group('built-in language keymaps', () {
     test('French is AZERTY with accents on long press', () {
-      final keymap = FrenchKeymap.defaultKeymap;
+      final keymap = FrenchKeymap.standard;
       expect(labelAt(keymap, 'auto:0:0'), 'a');
       expect(labelAt(keymap, 'auto:0:1'), 'z');
       // The home row's leading gap takes the first slot.
@@ -122,7 +129,7 @@ void main() {
     });
 
     test('German is QWERTZ with ü, ö, ä and ß keys', () {
-      final keymap = GermanKeymap.defaultKeymap;
+      final keymap = GermanKeymap.standard;
       expect(labelAt(keymap, 'auto:0:0'), 'q');
       expect(labelAt(keymap, 'auto:0:5'), 'z');
       expect(typesChar(keymap, 'ü'), isTrue);
@@ -133,29 +140,31 @@ void main() {
     });
 
     test('Spanish and Portuguese add ñ and ç home-row keys', () {
-      expect(typesChar(SpanishKeymap.defaultKeymap, 'ñ'), isTrue);
-      expect(alternatesOf(SpanishKeymap.defaultKeymap, 'a'), contains('á'));
-      expect(typesChar(PortugueseKeymap.defaultKeymap, 'ç'), isTrue);
-      expect(alternatesOf(PortugueseKeymap.defaultKeymap, 'a'), contains('ã'));
-      expect(alternatesOf(PortugueseKeymap.defaultKeymap, 'o'), contains('õ'));
+      expect(typesChar(SpanishKeymap.standard, 'ñ'), isTrue);
+      expect(alternatesOf(SpanishKeymap.standard, 'a'), contains('á'));
+      expect(typesChar(PortugueseKeymap.standard, 'ç'), isTrue);
+      expect(alternatesOf(PortugueseKeymap.standard, 'a'), contains('ã'));
+      expect(alternatesOf(PortugueseKeymap.standard, 'o'), contains('õ'));
     });
 
     test('Korean lays jamo out in two-set positions, doubled on Shift', () {
-      final keymap = KoreanKeymap.defaultKeymap;
+      final keymap = KoreanKeymap.standard;
       expect(labelAt(keymap, 'auto:0:0'), 'ㅂ');
       // Leading gap, then ㅁ: the home row starts at the second slot.
       expect(labelAt(keymap, 'auto:1:1'), 'ㅁ');
       expect(typesChar(keymap, 'ㅎ'), isTrue);
       final shifted = keymap
-          .layers['default']!
-          .bindings[const KeyId('auto:0:0')]!
+          .layer('default')!
+          .bindings['auto:0:0']!
           .resolveTapAction(isShifted: true);
       expect(shifted, const KeyboardAction.character('ㅃ'));
       // Shift stays: it is how the double jamo are typed.
       expect(
-        keymap.layers['default']!.bindings.values.any(
-          (binding) => binding.action is ShiftAction,
-        ),
+        keymap
+            .layer('default')!
+            .bindings
+            .values
+            .any((binding) => binding.action is ShiftAction),
         isTrue,
       );
       // The vowel keys double too, and the top row keeps digit hints.
@@ -163,13 +172,13 @@ void main() {
     });
 
     test('Indonesian keeps QWERTY positions with loanword accents', () {
-      final keymap = IndonesianKeymap.defaultKeymap;
+      final keymap = IndonesianKeymap.standard;
       expect(labelAt(keymap, 'auto:0:0'), 'q');
       expect(alternatesOf(keymap, 'e'), containsAll(['é', 'è']));
     });
 
     test('Arabic lays its letters out in visual order', () {
-      final keymap = ArabicKeymap.defaultKeymap;
+      final keymap = ArabicKeymap.standard;
       expect(labelAt(keymap, 'auto:0:0'), 'ض');
       // Leading gap, then ش س ي ب ل ا: alif is sixth.
       expect(labelAt(keymap, 'auto:1:6'), 'ا');
@@ -179,9 +188,11 @@ void main() {
       expect(labelAt(keymap, 'auto:2:0'), 'ذ');
       expect(labelAt(keymap, 'auto:2:9'), 'د');
       expect(
-        keymap.layers['default']!.bindings.values.any(
-          (binding) => binding.action is ShiftAction,
-        ),
+        keymap
+            .layer('default')!
+            .bindings
+            .values
+            .any((binding) => binding.action is ShiftAction),
         isFalse,
       );
       expect(typesChar(keymap, 'ة'), isTrue);
@@ -191,8 +202,8 @@ void main() {
       expect(alternatesOf(keymap, 'ض'), isEmpty);
       // The symbols layer is the US English one.
       expect(
-        keymap.layers['symbols'],
-        same(UsEnKeymap.defaultKeymap.layers['symbols']),
+        keymap.layer('symbols'),
+        same(UsEnKeymap.standard.layer('symbols')),
       );
     });
   });
@@ -240,40 +251,40 @@ void main() {
 
     test("the language's letters keymap serves ordinary text", () {
       final resolver = DefaultKeymapResolver(language: french);
-      expect(resolver(configuration()), FrenchKeymap.defaultKeymap);
+      expect(resolver(configuration()), FrenchKeymap.standard);
       expect(
         resolver(configuration(inputType: TextInputType.multiline)),
-        FrenchKeymap.defaultKeymap,
+        FrenchKeymap.standard,
       );
     });
 
     test('an explicit text slot wins over the language', () {
       final resolver = DefaultKeymapResolver(
-        text: UsEnKeymap.withEmojiKey,
+        text: UsEnKeymap.build(emojiKey: true),
         language: french,
       );
-      expect(resolver(configuration()), UsEnKeymap.withEmojiKey);
+      expect(resolver(configuration()), UsEnKeymap.build(emojiKey: true));
     });
 
     test('email, URL and password layouts are unchanged by language', () {
       final resolver = DefaultKeymapResolver(language: french);
       expect(
         resolver(configuration(inputType: TextInputType.emailAddress)),
-        EmailKeymap.defaultKeymap,
+        EmailKeymap.standard,
       );
       expect(
         resolver(configuration(inputType: TextInputType.url)),
-        UrlKeymap.defaultKeymap,
+        UrlKeymap.standard,
       );
       expect(
         resolver(configuration(obscureText: true)),
-        PasswordKeymap.defaultKeymap,
+        PasswordKeymap.standard,
       );
     });
 
     test('no language keeps the US letters keymap', () {
       const resolver = DefaultKeymapResolver();
-      expect(resolver(configuration()), UsEnKeymap.defaultKeymap);
+      expect(resolver(configuration()), UsEnKeymap.standard);
     });
 
     testWidgets('automatic follows the system locale', (tester) async {
@@ -284,7 +295,7 @@ void main() {
         languages: KeyboardLanguageRegistry(),
         automaticLanguage: true,
       );
-      expect(resolver(configuration()), FrenchKeymap.defaultKeymap);
+      expect(resolver(configuration()), FrenchKeymap.standard);
     });
 
     testWidgets('an explicit language beats automatic', (tester) async {
@@ -299,14 +310,14 @@ void main() {
         automaticLanguage: true,
         language: spanish,
       );
-      expect(resolver(configuration()), SpanishKeymap.defaultKeymap);
+      expect(resolver(configuration()), SpanishKeymap.standard);
     });
 
     test("the language's digit pad serves numeric codes under the slot", () {
       final custom = KeyboardLanguage(
         id: 'xx',
         name: 'Custom',
-        digitPadKeymap: NumericKeymap.defaultKeymap,
+        digitPadKeymap: NumericKeymap.standard,
       );
       final resolver = DefaultKeymapResolver(language: custom);
 
@@ -314,7 +325,7 @@ void main() {
       // is unset, so normally they would get the decimal pad).
       expect(
         resolver(configuration(inputType: TextInputType.number)),
-        NumericKeymap.defaultKeymap,
+        NumericKeymap.standard,
       );
       expect(
         resolver(
@@ -323,17 +334,17 @@ void main() {
             hints: [AutofillHints.oneTimeCode],
           ),
         ),
-        NumericKeymap.defaultKeymap,
+        NumericKeymap.standard,
       );
 
       // An explicit digitPad slot wins over the language.
       final slotted = DefaultKeymapResolver(
-        digitPad: DigitPadKeymap.defaultKeymap,
+        digitPad: DigitPadKeymap.standard,
         language: custom,
       );
       expect(
         slotted(configuration(inputType: TextInputType.number)),
-        DigitPadKeymap.defaultKeymap,
+        DigitPadKeymap.standard,
       );
     });
   });

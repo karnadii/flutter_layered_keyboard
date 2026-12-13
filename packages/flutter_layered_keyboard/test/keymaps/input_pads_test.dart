@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   List<List<LayoutChild>> rowsOf(KeyboardKeymap keymap) {
-    final layout = keymap.layoutFor(keymap.layers['default']!.layoutId)!;
+    final layout = keymap.layoutFor(keymap.layer('default')!.layoutId)!;
     return [
       for (final row in (layout.root as ColumnNode).children)
         (row.node as RowNode).children,
@@ -13,12 +13,12 @@ void main() {
   }
 
   final pads = <String, KeyboardKeymap>{
-    'digit pad': DigitPadKeymap.defaultKeymap,
-    'phone': PhoneKeymap.defaultKeymap,
-    'date and time': DateTimeKeymap.defaultKeymap,
-    'numeric': NumericKeymap.defaultKeymap,
-    'decimal': NumericKeymap.decimalKeymap,
-    'signed': NumericKeymap.signedKeymap,
+    'digit pad': DigitPadKeymap.standard,
+    'phone': PhoneKeymap.standard,
+    'date and time': DateTimeKeymap.standard,
+    'numeric': NumericKeymap.standard,
+    'decimal': NumericKeymap.decimal,
+    'signed': NumericKeymap.signed,
   };
 
   for (final MapEntry(key: name, value: keymap) in pads.entries) {
@@ -34,7 +34,7 @@ void main() {
   for (final name in ['phone', 'date and time', 'decimal', 'signed']) {
     test('the $name pad keeps Backspace above Enter', () {
       final keymap = pads[name]!;
-      final bindings = keymap.layers['default']!.bindings;
+      final bindings = keymap.layer('default')!.bindings;
       final lastColumn = [
         for (final row in rowsOf(keymap))
           bindings[(row.last.node as KeySlot).id]!.action,
@@ -46,7 +46,7 @@ void main() {
 
   test('number pads show no press popup on their keys', () {
     for (final entry in pads.entries) {
-      for (final layer in entry.value.layers.values) {
+      for (final layer in entry.value.layers) {
         for (final key in layer.bindings.values) {
           final typesCharacter = switch (key.action) {
             CharacterAction() => true,
@@ -66,13 +66,13 @@ void main() {
 
   group('the numeric pads', () {
     final numericPads = <String, KeyboardKeymap>{
-      'numeric': NumericKeymap.defaultKeymap,
-      'decimal': NumericKeymap.decimalKeymap,
-      'signed': NumericKeymap.signedKeymap,
+      'numeric': NumericKeymap.standard,
+      'decimal': NumericKeymap.decimal,
+      'signed': NumericKeymap.signed,
     };
 
     List<KeySlot> slotsOf(KeyboardKeymap keymap) {
-      final layout = keymap.layoutFor(keymap.layers['default']!.layoutId)!;
+      final layout = keymap.layoutFor(keymap.layer('default')!.layoutId)!;
       final slots = <KeySlot>[];
       void walk(LayoutNode node) {
         if (node is KeySlot) {
@@ -101,7 +101,10 @@ void main() {
             reason: '${entry.key} ${slot.id} is squared',
           );
         }
-        final enter = entry.value.layers['default']!.bindings.values
+        final enter = entry.value
+            .layer('default')!
+            .bindings
+            .values
             .singleWhere((key) => key.action is EnterAction);
         expect(enter.effectiveRole, KeyRole.primary, reason: entry.key);
       }
@@ -109,11 +112,11 @@ void main() {
 
     test('decimal separators sit in the digit tone, not the dark one', () {
       for (final name in ['decimal', 'signed']) {
-        final bindings = numericPads[name]!.layers['default']!.bindings;
+        final bindings = numericPads[name]!.layer('default')!.bindings;
         final dot = bindings.values.singleWhere((key) => key.label == '.');
         expect(dot.effectiveRole, KeyRole.character, reason: name);
       }
-      final decimal = numericPads['decimal']!.layers['default']!.bindings;
+      final decimal = numericPads['decimal']!.layer('default')!.bindings;
       expect(
         decimal.values.singleWhere((key) => key.label == ',').effectiveRole,
         KeyRole.character,
@@ -121,7 +124,7 @@ void main() {
     });
 
     test('signs are held on - and ., as AOSP hints them', () {
-      final decimal = numericPads['decimal']!.layers['default']!.bindings;
+      final decimal = numericPads['decimal']!.layer('default')!.bindings;
       final minus = decimal.values.singleWhere((key) => key.label == '-');
       expect(
         minus.alternates.single.action,
@@ -130,11 +133,11 @@ void main() {
 
       // Signed decimals route to the decimal pad, so + must be there;
       // the signed pad itself carries + and holds , on ..
-      final signed = numericPads['signed']!.layers['default']!.bindings;
+      final signed = numericPads['signed']!.layer('default')!.bindings;
       final dot = signed.values.singleWhere((key) => key.label == '.');
       expect(dot.alternates.single.action, const KeyboardAction.character(','));
 
-      final digitPad = DigitPadKeymap.defaultKeymap.layers['default']!.bindings;
+      final digitPad = DigitPadKeymap.standard.layer('default')!.bindings;
       final zero = digitPad.values.singleWhere((key) => key.label == '0');
       expect(
         zero.alternates.single.action,
@@ -143,10 +146,7 @@ void main() {
     });
 
     test('digit pad and date/time keys are squared too', () {
-      for (final keymap in [
-        DigitPadKeymap.defaultKeymap,
-        DateTimeKeymap.defaultKeymap,
-      ]) {
+      for (final keymap in [DigitPadKeymap.standard, DateTimeKeymap.standard]) {
         for (final slot in slotsOf(keymap)) {
           expect(
             slot.shape,
@@ -154,31 +154,33 @@ void main() {
             reason: '${keymap.name} ${slot.id}',
           );
         }
-        final enter = keymap.layers['default']!.bindings.values.singleWhere(
-          (key) => key.action is EnterAction,
-        );
+        final enter = keymap
+            .layer('default')!
+            .bindings
+            .values
+            .singleWhere((key) => key.action is EnterAction);
         expect(enter.effectiveRole, KeyRole.primary, reason: keymap.name);
       }
     });
   });
 
   group('the phone pad', () {
-    final keymap = PhoneKeymap.defaultKeymap;
+    final keymap = PhoneKeymap.standard;
 
     List<KeyBinding> rowBindings(String layer, int row) {
-      final layout = keymap.layoutFor(keymap.layers[layer]!.layoutId)!;
+      final layout = keymap.layoutFor(keymap.layer(layer)!.layoutId)!;
       final rows = [
         for (final r in (layout.root as ColumnNode).children)
           (r.node as RowNode).children,
       ];
       return [
         for (final cell in rows[row])
-          keymap.layers[layer]!.bindings[(cell.node as KeySlot).id]!,
+          keymap.layer(layer)!.bindings[(cell.node as KeySlot).id]!,
       ];
     }
 
     test('has the digits and symbols layers of Gboard', () {
-      expect(keymap.layers.keys, ['default', 'symbols']);
+      expect(keymap.layerNames, ['default', 'symbols']);
 
       // Digits: *# opens the symbols layer, 0 carries + beside it and
       // as a held alternate, and . is a plain key.
@@ -234,7 +236,7 @@ void main() {
       );
 
       // Both layers are 4 by 4 with the same widths in every row.
-      for (final layer in keymap.layers.keys) {
+      for (final layer in keymap.layerNames) {
         for (var row = 0; row < 4; row++) {
           expect(rowBindings(layer, row), hasLength(4), reason: '$layer $row');
         }
@@ -253,9 +255,11 @@ void main() {
 
     test('holding - types +, on both layers', () {
       for (final layer in ['default', 'symbols']) {
-        final minus = keymap.layers[layer]!.bindings.values.singleWhere(
-          (key) => key.label == '-',
-        );
+        final minus = keymap
+            .layer(layer)!
+            .bindings
+            .values
+            .singleWhere((key) => key.label == '-');
         expect(
           minus.alternates.single.action,
           const KeyboardAction.character('+'),
@@ -287,7 +291,7 @@ void main() {
 
     test('every key is squared and Enter is the primary key', () {
       List<KeySlot> slotsOf(String layer) {
-        final layout = keymap.layoutFor(keymap.layers[layer]!.layoutId)!;
+        final layout = keymap.layoutFor(keymap.layer(layer)!.layoutId)!;
         final slots = <KeySlot>[];
         void walk(LayoutNode node) {
           if (node is KeySlot) {
@@ -307,7 +311,7 @@ void main() {
         return slots;
       }
 
-      for (final layer in keymap.layers.keys) {
+      for (final layer in keymap.layerNames) {
         final slots = slotsOf(layer);
         expect(slots, hasLength(16), reason: '$layer is 4 by 4');
         for (final slot in slots) {
@@ -374,8 +378,8 @@ void main() {
   });
 
   group('the date and time pad', () {
-    final keymap = DateTimeKeymap.defaultKeymap;
-    final bindings = keymap.layers['default']!.bindings.values.toList();
+    final keymap = DateTimeKeymap.standard;
+    final bindings = keymap.layer('default')!.bindings.values.toList();
 
     Iterable<String> charactersOf(KeyboardAction action) => switch (action) {
       CharacterAction(:final value) => [value],
@@ -436,7 +440,7 @@ void main() {
     });
 
     test('every key is squared and Enter is the primary key', () {
-      final layout = keymap.layoutFor(keymap.layers['default']!.layoutId)!;
+      final layout = keymap.layoutFor(keymap.layer('default')!.layoutId)!;
       final slots = <KeySlot>[];
       void walk(LayoutNode node) {
         if (node is KeySlot) {
@@ -458,7 +462,7 @@ void main() {
         expect(
           slot.shape,
           const KeyShape.roundedRectangle(radius: 0.15),
-          reason: '${slot.id}',
+          reason: slot.id,
         );
       }
       expect(
@@ -518,11 +522,11 @@ void main() {
     });
   });
 
-  for (final keymap in [EmailKeymap.defaultKeymap, UrlKeymap.defaultKeymap]) {
+  for (final keymap in [EmailKeymap.standard, UrlKeymap.standard]) {
     test('${keymap.name} changes only the letters layer', () {
-      for (final layer in UsEnKeymap.defaultKeymap.layers.values) {
+      for (final layer in UsEnKeymap.standard.layers) {
         if (layer.name == 'default') continue;
-        expect(keymap.layers[layer.name]!.bindings, layer.bindings);
+        expect(keymap.layer(layer.name)!.bindings, layer.bindings);
       }
     });
   }

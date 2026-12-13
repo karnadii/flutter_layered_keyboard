@@ -44,9 +44,7 @@ void main() {
   testWidgets('definition swap resyncs pressed state on the reused State', (
     tester,
   ) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     final definition = ValueNotifier<KeyBinding>(keyA);
     addTearDown(definition.dispose);
@@ -80,9 +78,7 @@ void main() {
   testWidgets('definition swap dismisses a press popup owned by the old key', (
     tester,
   ) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     final definition = ValueNotifier<KeyBinding>(keyA);
     addTearDown(definition.dispose);
@@ -114,7 +110,7 @@ void main() {
     (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
@@ -137,8 +133,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'custom',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.custom('inspect'),
@@ -146,7 +142,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );

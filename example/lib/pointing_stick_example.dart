@@ -554,47 +554,47 @@ KeyBinding? _bindingOf(RowItem item) => switch (item) {
 /// the same way.
 final _bindings = _buildBindings();
 
-Map<KeyId, KeyBinding> _buildBindings() {
-  final bindings = <KeyId, KeyBinding>{};
+Map<String, KeyBinding> _buildBindings() {
+  final bindings = <String, KeyBinding>{};
   for (final row in UsEnKeymap.defaultRows.take(3)) {
     for (final item in row) {
       final binding = _bindingOf(item);
       if (binding?.action case CharacterAction(value: final value)
           when value.length == 1 &&
               'abcdefghijklmnopqrstuvwxyz'.contains(value)) {
-        bindings[KeyId(value)] = binding!;
+        bindings[value] = binding!;
       }
     }
   }
   for (final item in UsEnKeymap.defaultRows[3]) {
     final binding = _bindingOf(item);
     if (binding?.action case CharacterAction(value: ',')) {
-      bindings[const KeyId('comma')] = binding!;
+      bindings['comma'] = binding!;
     } else if (binding?.action case CharacterAction(value: '.')) {
-      bindings[const KeyId('period')] = binding!;
+      bindings['period'] = binding!;
     }
   }
-  bindings[const KeyId('shift')] = const KeyBinding.shift();
-  bindings[const KeyId('backspace')] = const KeyBinding.backspace();
-  bindings[const KeyId('space')] = const KeyBinding.space();
+  bindings['shift'] = const KeyBinding.shift();
+  bindings['backspace'] = const KeyBinding.backspace();
+  bindings['space'] = const KeyBinding.space();
   // An action key, not the seed theme's red primary disc.
-  bindings[const KeyId('enter')] = const KeyBinding.enter(role: KeyRole.action);
-  bindings[const KeyId('fn')] = const KeyBinding(
+  bindings['enter'] = const KeyBinding.enter(role: KeyRole.action);
+  bindings['fn'] = const KeyBinding(
     action: KeyboardAction.layerMomentary('fn'),
     label: 'Fn',
     semanticLabel: 'Fn',
   );
-  bindings[const KeyId('left')] = const KeyBinding(
+  bindings['left'] = const KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.left),
     semanticLabel: 'Left button',
     labelBuilder: _redStripeLabel,
   );
-  bindings[const KeyId('middle')] = const KeyBinding(
+  bindings['middle'] = const KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.middle),
     semanticLabel: 'Middle button',
     labelBuilder: _ledDotsLabel,
   );
-  bindings[const KeyId('right')] = const KeyBinding(
+  bindings['right'] = const KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.right),
     semanticLabel: 'Right button',
     labelBuilder: _redStripeLabel,
@@ -607,13 +607,13 @@ Map<KeyId, KeyBinding> _buildBindings() {
 /// the base layer.
 final _fnBindings = _buildFnBindings();
 
-Map<KeyId, KeyBinding> _buildFnBindings() {
+Map<String, KeyBinding> _buildFnBindings() {
   KeyBinding character(String label) => KeyBinding(
     action: KeyboardAction.character(label),
     label: label,
     semanticLabel: label,
   );
-  final bindings = <KeyId, KeyBinding>{
+  final bindings = <String, KeyBinding>{
     for (final slot in const [
       'fn',
       'space',
@@ -623,27 +623,27 @@ Map<KeyId, KeyBinding> _buildFnBindings() {
       'middle',
       'right',
     ])
-      KeyId(slot): _bindings[KeyId(slot)]!,
+      slot: _bindings[slot]!,
   };
   void assign(String slots, String labels) {
     final slotList = slots.split('');
     final labelList = labels.split('');
     for (var i = 0; i < slotList.length; i++) {
-      bindings[KeyId(slotList[i])] = character(labelList[i]);
+      bindings[slotList[i]] = character(labelList[i]);
     }
   }
 
   assign('qwertyuiop', '1234567890');
   assign('asdfghjkl', r'@#$%^&*()');
   assign('zxcvbnm', '_=\\[];\'');
-  bindings[const KeyId('shift')] = character('-');
-  bindings[const KeyId('comma')] = character('<');
-  bindings[const KeyId('period')] = character('>');
+  bindings['shift'] = character('-');
+  bindings['comma'] = character('<');
+  bindings['period'] = character('>');
   return bindings;
 }
 
 LayoutChild _key(String id, [double flex = 1]) =>
-    LayoutChild.flex(KeySlot(KeyId(id)), flex);
+    LayoutChild.flex(KeySlot(id), flex);
 
 LayoutChild _gap(double flex) => LayoutChild.flex(const Gap(), flex);
 
@@ -689,24 +689,15 @@ KeyboardLayout _layoutFor(_StickPlace place, double size) {
       LayoutChild.flex(
         RowNode([
           LayoutChild.flex(
-            KeySlot(
-              const KeyId('left'),
-              shape: KeyShape.custom(_leftButtonShape),
-            ),
+            KeySlot('left', shape: KeyShape.custom(_leftButtonShape)),
             3.8,
           ),
           LayoutChild.flex(
-            KeySlot(
-              const KeyId('middle'),
-              shape: KeyShape.custom(_middleButtonShape),
-            ),
+            KeySlot('middle', shape: KeyShape.custom(_middleButtonShape)),
             1.9,
           ),
           LayoutChild.flex(
-            KeySlot(
-              const KeyId('right'),
-              shape: KeyShape.custom(_rightButtonShape),
-            ),
+            KeySlot('right', shape: KeyShape.custom(_rightButtonShape)),
             3.8,
           ),
         ]),
@@ -717,7 +708,7 @@ KeyboardLayout _layoutFor(_StickPlace place, double size) {
       if (place.between != null)
         FloatingRegion(
           _stickId,
-          between: [for (final letter in place.between!) KeyId(letter)],
+          between: [for (final letter in place.between!) letter],
           size: size,
         ),
     ],
@@ -808,23 +799,21 @@ KeyboardKeymap _buildKeymap({
   return KeyboardKeymap(
     name: 'pointing-stick',
     defaultLayerName: 'base',
-    layouts: {'pointing-stick': layout},
+    layouts: [layout],
     sensors: {_stickId: PointingStickSensor(middleButton: middleButton)},
-    layers: {
-      'base': KeyboardLayer(
+    layers: [
+      KeyboardLayer(
         name: 'base',
         layoutId: 'pointing-stick',
         bindings: _bindings,
         sensorBindings: {_stickId: isMouse ? mouse : arrows},
       ),
-      // Fn swaps the letters for numbers and symbols, keeps the mouse
-      // buttons, and turns the stick to arrows (or back to the mouse).
-      'fn': KeyboardLayer(
+      KeyboardLayer(
         name: 'fn',
         layoutId: 'pointing-stick',
         bindings: _fnBindings,
         sensorBindings: {_stickId: isMouse ? arrows : mouse},
       ),
-    },
+    ],
   );
 }

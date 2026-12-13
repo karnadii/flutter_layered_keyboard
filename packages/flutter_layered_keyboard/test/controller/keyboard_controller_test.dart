@@ -10,7 +10,7 @@ bool _isCharacterTap(LayeredKeyboardEvent event) =>
 void main() {
   final keymap = KeyboardKeymap(
     name: 'test',
-    layers: {'default': KeyboardLayer.rows('default', [])},
+    layers: [KeyboardLayer.rows('default', [])],
     defaultLayerName: 'default',
   );
 
@@ -214,10 +214,10 @@ void main() {
   group('tapKey notification gating', () {
     final twoLayerKeymap = KeyboardKeymap(
       name: 'test',
-      layers: {
-        'default': KeyboardLayer.rows('default', []),
-        'symbols': KeyboardLayer.rows('symbols', []),
-      },
+      layers: [
+        KeyboardLayer.rows('default', []),
+        KeyboardLayer.rows('symbols', []),
+      ],
       defaultLayerName: 'default',
     );
     const layerKey = KeyBinding(
@@ -340,7 +340,7 @@ void main() {
       () {
         final events = <LayeredKeyboardEvent>[];
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           onKeyEvent: events.add,
         );
         addTearDown(controller.dispose);
@@ -356,9 +356,7 @@ void main() {
     );
 
     test('unknown or current layer is a no-op', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       var notifications = 0;
       controller.addListener(() => notifications++);
@@ -375,10 +373,10 @@ void main() {
   group('unknown momentary layers', () {
     final twoLayerKeymap = KeyboardKeymap(
       name: 'test',
-      layers: {
-        'default': KeyboardLayer.rows('default', []),
-        'symbols': KeyboardLayer.rows('symbols', []),
-      },
+      layers: [
+        KeyboardLayer.rows('default', []),
+        KeyboardLayer.rows('symbols', []),
+      ],
       defaultLayerName: 'default',
     );
     const unknownMomentaryKey = KeyBinding(
@@ -657,7 +655,7 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       final replacementKeymap = KeyboardKeymap(
         name: 'replacement',
-        layers: {'default': KeyboardLayer.rows('default', [])},
+        layers: [KeyboardLayer.rows('default', [])],
         defaultLayerName: 'default',
       );
       final controller = LayeredKeyboardController(

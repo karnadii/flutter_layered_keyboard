@@ -344,7 +344,8 @@ class KeyboardToolbar extends StatelessWidget {
         ? isShown
         : controller.baseLayerName == layerName;
     final enabled =
-        keymap != null || controller.keymap.layers.containsKey(layerName);
+        keymap != null ||
+        (layerName != null && controller.keymap.layer(layerName) != null);
 
     return KeyboardBarButton(
       semanticLabel:

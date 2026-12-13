@@ -10,7 +10,6 @@ import '../layout/key_shape.dart';
 import '../layout/layout_resolver.dart';
 import '../layout/region_geometry.dart';
 import '../models/key_binding.dart';
-import '../models/key_id.dart';
 import '../models/keyboard_sensor.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_region_surface.dart';
@@ -67,13 +66,13 @@ LayoutMetrics keyboardBodyMetrics({
 
 /// The layout id of the viewport of the strip [id].
 ///
-/// A string cannot collide with a [KeyId], so strips and keys share the child
+/// A string cannot collide with a [String], so strips and keys share the child
 /// space of the body layout.
 String _stripBoxId(String id) => 'strip:$id';
 
 /// The child id of the box of region [id].
 ///
-/// It is its own type because [KeyId] is an extension type over String: a
+/// It is its own type because [String] is an extension type over String: a
 /// region id as a plain String would pass a key type test. Having this type
 /// tells regions, keys and strips apart.
 @immutable
@@ -94,8 +93,8 @@ class _RegionBoxId {
 
 /// The keys of a keyboard, placed at their resolved rectangles.
 ///
-/// Every key is a [LayoutId] named by its [KeyId], so [KeyboardBodyLayout] can
-/// place it from geometry alone. A [KeyId] keeps its element across layer
+/// Every key is a [LayoutId] named by its [String], so [KeyboardBodyLayout] can
+/// place it from geometry alone. A [String] keeps its element across layer
 /// changes: [LayoutId] keys its child by the id.
 ///
 /// A key inside a [ScrollStripGeometry] is placed by that strip's own layout
@@ -121,10 +120,10 @@ class KeyboardBody extends StatelessWidget {
   final Size size;
 
   /// Where each key goes, relative to the top-left corner of the key area.
-  final Map<KeyId, KeyGeometry> geometry;
+  final Map<String, KeyGeometry> geometry;
 
   /// The key at each slot, by id.
-  final Map<KeyId, KeyBinding> definitions;
+  final Map<String, KeyBinding> definitions;
 
   /// The control at each region slot, by id.
   final Map<String, KeyboardSensor> sensors;
@@ -150,7 +149,7 @@ class KeyboardBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // A slot without a binding is empty space, so it gets no widget.
-    final stripOfKey = <KeyId, ScrollStripGeometry>{};
+    final stripOfKey = <String, ScrollStripGeometry>{};
     for (final strip in strips) {
       for (final id in strip.keyIds) {
         stripOfKey[id] = strip;
@@ -248,7 +247,7 @@ class KeyboardBody extends StatelessWidget {
     );
   }
 
-  Widget _buildKey(BuildContext context, KeyId id) {
+  Widget _buildKey(BuildContext context, String id) {
     final definition = definitions[id]!;
     final key = LayeredKeyboardKey(
       definition: definition,
@@ -285,10 +284,10 @@ class KeyboardScrollStrip extends StatefulWidget {
   final List<ScrollStripGeometry> strips;
 
   /// Where each key of the layout is.
-  final Map<KeyId, KeyGeometry> geometry;
+  final Map<String, KeyGeometry> geometry;
 
   /// The key at each slot, by id.
-  final Map<KeyId, KeyBinding> definitions;
+  final Map<String, KeyBinding> definitions;
 
   /// The scroll controller of a strip, by strip id.
   final ScrollController Function(String id) controllerFor;
@@ -451,7 +450,7 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
     );
   }
 
-  Widget _buildKey(BuildContext context, KeyId id) {
+  Widget _buildKey(BuildContext context, String id) {
     final definition = widget.definitions[id]!;
     final key = LayeredKeyboardKey(
       definition: definition,
@@ -578,7 +577,7 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
   });
 
   /// Where each key goes.
-  final Map<KeyId, KeyGeometry> geometry;
+  final Map<String, KeyGeometry> geometry;
 
   /// Where each region goes.
   final Map<String, RegionGeometry> regionGeometry;
@@ -628,7 +627,7 @@ class _ShapedCustomMultiChildLayout extends CustomMultiChildLayout {
     super.children,
   });
 
-  final Map<KeyId, KeyGeometry> geometry;
+  final Map<String, KeyGeometry> geometry;
   final Map<String, RegionGeometry> regionGeometry;
   final KeyShapeHitPolicy hitPolicy;
   final Map<String, int> stripPaintOrders;
@@ -671,7 +670,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     required this.stripPaintOrders,
   });
 
-  Map<KeyId, KeyGeometry> geometry;
+  Map<String, KeyGeometry> geometry;
   Map<String, RegionGeometry> regionGeometry;
   KeyShapeHitPolicy hitPolicy;
   Map<String, int> stripPaintOrders;
@@ -718,7 +717,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
             int index,
             int paintOrder,
             Object id,
-            KeyId? keyId,
+            String? keyId,
             KeyGeometry? key,
             RegionGeometry? region,
           })
@@ -744,15 +743,15 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
           ));
         }
       } else {
-        // KeyId is an extension type over String, so a type test cannot tell a
+        // String is an extension type over String, so a type test cannot tell a
         // key from a strip box; having geometry can.
-        final key = id is KeyId ? geometry[id] : null;
+        final key = id is String ? geometry[id] : null;
         targets.add((
           child: child,
           index: index,
           paintOrder: key?.paintOrder ?? stripPaintOrders[id] ?? 0,
           id: id,
-          keyId: key == null ? null : id as KeyId,
+          keyId: key == null ? null : id as String,
           key: key,
           region: null,
         ));
@@ -794,7 +793,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
       );
     }
 
-    final ids = <KeyId>{
+    final ids = <String>{
       for (final target in targets)
         if (target.keyId != null) target.keyId!,
     };
@@ -824,7 +823,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
   );
 
   /// The key a touch at [position] belongs to, or null for none.
-  KeyId? _targetAt(Offset position, Set<KeyId> ids) {
+  String? _targetAt(Offset position, Set<String> ids) {
     // Topmost first: a free canvas stacks its children by list order, so the
     // last placed key wins an overlap, not the first.
     final candidates = ids.toList()
@@ -839,7 +838,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     for (final id in candidates) {
       if (_contains(geometry[id]!, position)) return id;
     }
-    KeyId? containing;
+    String? containing;
     for (final id in candidates) {
       if (geometry[id]!.hitBounds.contains(position)) {
         containing = id;
@@ -869,8 +868,8 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
   /// left and right of it is up to half a key wide, too narrow to be meant as
   /// empty space, so a touch there belongs to the key next to it. Wider gaps
   /// stay inert.
-  KeyId? _keyBesideMargin(Offset position, List<KeyId> candidates) {
-    KeyId? nearest;
+  String? _keyBesideMargin(Offset position, List<String> candidates) {
+    String? nearest;
     var best = double.infinity;
     for (final id in candidates) {
       final key = geometry[id]!;

@@ -20,10 +20,10 @@ import 'dial_pad.dart';
 /// the phone, decimal and signed pads also use, with plain digits.
 abstract final class DateTimeKeymap {
   /// The date and time keymap.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final KeyboardKeymap standard = KeyboardKeymap(
     name: 'Date and time',
     defaultLayerName: 'default',
-    layers: {'default': _defaultLayer},
+    layers: [_defaultLayer],
   );
 
   static final KeyboardLayer _defaultLayer = dialPadLayer(

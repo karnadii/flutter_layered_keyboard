@@ -81,9 +81,7 @@ class _FakeHost implements KeyPressHost {
 
 void main() {
   KeyPressSession held(KeyPressOwner owner, KeyBinding key) {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     final session = KeyPressSession(
       pointer: 1,
@@ -135,7 +133,7 @@ void main() {
   final host = _FakeHost();
 
   setUp(() {
-    controller = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+    controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
   });
 
   tearDown(() {
@@ -176,7 +174,7 @@ void main() {
     expect(held.removePointer(1), isTrue);
   });
 
-  test('two presses without a KeyId are different sessions', () {
+  test('two presses without a String are different sessions', () {
     expect(identical(session(1), session(2)), isFalse);
     expect(a.id, isNull);
   });
@@ -249,14 +247,14 @@ void main() {
     final keymap = KeyboardKeymap(
       name: 'momentary',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [momentary],
         ]),
-        'symbols': KeyboardLayer.rows('symbols', [
+        KeyboardLayer.rows('symbols', [
           [const KeyBinding(action: KeyboardAction.character('a'), label: 'a')],
         ]),
-      },
+      ],
     );
     final controller = LayeredKeyboardController(keymap: keymap);
     addTearDown(controller.dispose);

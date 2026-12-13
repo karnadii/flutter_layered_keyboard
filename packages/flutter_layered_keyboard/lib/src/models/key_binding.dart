@@ -2,10 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../icons/keyboard_icons.dart';
-import '../theme/keyboard_theme.dart';
+import '../theme/key_style.dart';
 import 'key_alternate.dart';
 import 'key_hint_alignment.dart';
-import 'key_id.dart';
 import 'key_label_builder.dart';
 import 'key_role.dart';
 import 'keyboard_action.dart';
@@ -190,7 +189,7 @@ class KeyBinding implements RowItem {
     this.label,
     this.icon,
     this.activeIcon,
-    this.themeOverride,
+    this.style,
     this.alternates = const [],
     this.semanticLabel,
     this.role,
@@ -218,7 +217,7 @@ class KeyBinding implements RowItem {
       label = '',
       icon = null,
       activeIcon = null,
-      themeOverride = null,
+      style = null,
       alternates = const [],
       semanticLabel = null,
       role = null,
@@ -241,7 +240,7 @@ class KeyBinding implements RowItem {
       label = '',
       icon = null,
       activeIcon = null,
-      themeOverride = null,
+      style = null,
       alternates = const [],
       semanticLabel = null,
       role = KeyRole.action,
@@ -265,7 +264,7 @@ class KeyBinding implements RowItem {
     this.icon,
     this.activeIcon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = const KeyboardAction.shift(),
        alternates = const [],
@@ -281,14 +280,14 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = const KeyId('shift');
+       id = 'shift';
 
   /// Creates a Backspace key.
   const KeyBinding.backspace({
     this.label = '⌫',
     this.icon = KeyboardIcons.backspace,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = const KeyboardAction.backspace(),
        activeIcon = null,
@@ -305,14 +304,14 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = const KeyId('backspace');
+       id = 'backspace';
 
   /// Creates an Enter key.
   const KeyBinding.enter({
     this.label = '↵',
     this.icon = KeyboardIcons.enter,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = const KeyboardAction.enter(),
        activeIcon = null,
@@ -329,13 +328,13 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = const KeyId('enter');
+       id = 'enter';
 
   /// Creates a spacebar.
   const KeyBinding.space({
     this.label = '',
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
     this.hintLabel,
     this.hintAlignment,
@@ -353,7 +352,7 @@ class KeyBinding implements RowItem {
        releaseWithoutMovingTypesKey = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
-       id = const KeyId('space');
+       id = 'space';
 
   /// Creates a key that types [value].
   ///
@@ -370,7 +369,7 @@ class KeyBinding implements RowItem {
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.character(value),
        label = label ?? value,
@@ -393,7 +392,7 @@ class KeyBinding implements RowItem {
     String? label,
     this.icon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.layerTo(layerName),
        label = label ?? layerName,
@@ -419,7 +418,7 @@ class KeyBinding implements RowItem {
     String? label,
     this.icon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.layerMomentary(layerName),
        label = label ?? layerName,
@@ -445,7 +444,7 @@ class KeyBinding implements RowItem {
     String? label,
     this.icon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.layerToggle(layerName),
        label = label ?? layerName,
@@ -471,7 +470,7 @@ class KeyBinding implements RowItem {
     String? label,
     this.icon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.layerSticky(layerName),
        label = label ?? layerName,
@@ -504,7 +503,7 @@ class KeyBinding implements RowItem {
     this.hintAlignment,
     this.icon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.holdTap(
          tap: tap,
@@ -533,7 +532,7 @@ class KeyBinding implements RowItem {
     this.label,
     this.icon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.modifier(type),
        activeIcon = null,
@@ -558,7 +557,7 @@ class KeyBinding implements RowItem {
     String? label,
     this.icon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.macro(value),
        label = label ?? value,
@@ -584,7 +583,7 @@ class KeyBinding implements RowItem {
     required String this.label,
     this.icon,
     this.role,
-    this.themeOverride,
+    this.style,
     this.semanticLabel,
   }) : action = KeyboardAction.macroSequence(actions),
        activeIcon = null,
@@ -616,8 +615,9 @@ class KeyBinding implements RowItem {
   /// keeps [icon].
   final IconData? activeIcon;
 
-  /// Colors and styles for this key only.
-  final KeyboardTheme? themeOverride;
+  /// Colors and styles for this key only, merged over the theme's values
+  /// for the key's role.
+  final KeyStyle? style;
 
   /// The choices offered by a long press.
   ///
@@ -627,8 +627,8 @@ class KeyBinding implements RowItem {
   /// Arranges this key's alternates popup as a row or a column.
   ///
   /// Null uses the keyboard's `LayeredKeyboard.alternatePopupOrientation`,
-  /// which is horizontal by default. A key's own theme override is not
-  /// involved: this is a field of the binding.
+  /// which is horizontal by default. A key's own [style] is not involved:
+  /// this is a field of the binding.
   final AlternatePopupOrientation? alternatePopupOrientation;
 
   /// What screen readers say, in place of the label derived from [action].
@@ -655,7 +655,7 @@ class KeyBinding implements RowItem {
 
   /// Where the hint is, whatever is in the way.
   ///
-  /// Null follows [KeyboardTheme.hintAlignment], and moves the hint when a
+  /// Null follows the theme's hint alignment, and moves the hint when a
   /// floating region takes its place.
   final KeyHintAlignment? hintAlignment;
 
@@ -699,7 +699,7 @@ class KeyBinding implements RowItem {
   /// constructors leave it null, so give a key built from a raw action an id
   /// with [copyWith]. [copyWith] keeps the id when the action changes, and
   /// cannot clear it; build a new key to drop it.
-  final KeyId? id;
+  final String? id;
 
   /// [role], or the role that suits [action].
   KeyRole get effectiveRole => role ?? _inferRole(action);
@@ -826,7 +826,7 @@ class KeyBinding implements RowItem {
     String? label,
     IconData? icon,
     IconData? activeIcon,
-    KeyboardTheme? themeOverride,
+    KeyStyle? style,
     List<KeyAlternate>? alternates,
     AlternatePopupOrientation? alternatePopupOrientation,
     String? semanticLabel,
@@ -842,14 +842,14 @@ class KeyBinding implements RowItem {
     bool? showLongPressSemantics,
     bool? releaseWithoutMovingTypesKey,
     bool? enableBackspaceWordSwipe,
-    KeyId? id,
+    String? id,
   }) {
     return KeyBinding(
       action: action ?? this.action,
       label: label ?? this.label,
       icon: icon ?? this.icon,
       activeIcon: activeIcon ?? this.activeIcon,
-      themeOverride: themeOverride ?? this.themeOverride,
+      style: style ?? this.style,
       alternates: alternates ?? this.alternates,
       alternatePopupOrientation:
           alternatePopupOrientation ?? this.alternatePopupOrientation,
@@ -881,7 +881,7 @@ class KeyBinding implements RowItem {
           other.label == label &&
           other.icon == icon &&
           other.activeIcon == activeIcon &&
-          other.themeOverride == themeOverride &&
+          other.style == style &&
           other.semanticLabel == semanticLabel &&
           other.role == role &&
           other.shiftedLabel == shiftedLabel &&
@@ -913,7 +913,7 @@ class KeyBinding implements RowItem {
     label,
     icon,
     activeIcon,
-    themeOverride,
+    style,
     semanticLabel,
     role,
     shiftedLabel,

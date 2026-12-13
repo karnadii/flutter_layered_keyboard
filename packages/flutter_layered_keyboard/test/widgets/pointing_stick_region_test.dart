@@ -27,7 +27,7 @@ const _layoutWithMiddle = KeyboardLayout(
   'regions',
   RowNode([
     LayoutChild.flex(RegionSlot(_pad), 1),
-    LayoutChild.flex(KeySlot(KeyId(_middleKey)), 1),
+    LayoutChild.flex(KeySlot(_middleKey), 1),
   ]),
 );
 
@@ -76,7 +76,7 @@ Future<_StickHarness> _pump(
   KeyboardFeedback feedback = KeyboardFeedback.none,
   KeyboardKeymap? keymap,
   KeyboardLayout layout = _layout,
-  Map<KeyId, KeyBinding> bindings = const {},
+  Map<String, KeyBinding> bindings = const {},
   KeyboardOutput? output,
   double width = 400,
 }) async {
@@ -493,12 +493,12 @@ void main() {
             width: 2,
             height: 1,
             children: [
-              PlacedChild(KeySlot(KeyId('a')), x: 0, y: 0, width: 1, height: 1),
+              PlacedChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1),
               PlacedChild(RegionSlot(_pad), x: 0, y: 0, width: 1, height: 1),
             ],
           ),
         ),
-        bindings: const {KeyId('a'): _a},
+        bindings: const {'a': _a},
       );
       final centre = regionCenter(tester, _pad);
 
@@ -801,7 +801,7 @@ void main() {
         withDevices: true,
         region: _mouseRegion,
         layout: _layoutWithMiddle,
-        bindings: const {KeyId(_middleKey): _middleBinding},
+        bindings: const {_middleKey: _middleBinding},
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
       expect(harness.buttons, isEmpty);
@@ -825,7 +825,7 @@ void main() {
         withDevices: true,
         region: _mouseRegion,
         layout: _layoutWithMiddle,
-        bindings: const {KeyId(_middleKey): _middleBinding},
+        bindings: const {_middleKey: _middleBinding},
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
       final stick = await _down(tester, regionCenter(tester, _pad), pointer: 2);
@@ -855,27 +855,27 @@ void main() {
         keymap: const KeyboardKeymap(
           name: 'two sticks',
           defaultLayerName: 'default',
-          layouts: {
-            'regions': KeyboardLayout(
+          layouts: [
+            KeyboardLayout(
               'regions',
               RowNode([
                 LayoutChild.flex(RegionSlot('arrows'), 1),
                 LayoutChild.flex(RegionSlot(_pad), 1),
-                LayoutChild.flex(KeySlot(KeyId(_middleKey)), 1),
+                LayoutChild.flex(KeySlot(_middleKey), 1),
               ]),
             ),
-          },
-          layers: {
-            'default': KeyboardLayer(
+          ],
+          layers: [
+            KeyboardLayer(
               name: 'default',
               layoutId: 'regions',
-              bindings: {KeyId(_middleKey): _middleBinding},
+              bindings: {_middleKey: _middleBinding},
               sensorBindings: {
                 'arrows': DirectionBinding.arrows(),
                 _pad: MotionBinding.mouse(),
               },
             ),
-          },
+          ],
           sensors: {
             'arrows': PointingStickSensor(),
             _pad: PointingStickSensor(),
@@ -905,7 +905,7 @@ void main() {
         region: _mouseRegion,
         hasHorizontalWheel: false,
         layout: _layoutWithMiddle,
-        bindings: const {KeyId(_middleKey): _middleBinding},
+        bindings: const {_middleKey: _middleBinding},
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
       final stick = await _down(tester, regionCenter(tester, _pad), pointer: 2);
@@ -932,7 +932,7 @@ void main() {
           MotionBinding.mouse(),
         ),
         layout: _layoutWithMiddle,
-        bindings: const {KeyId(_middleKey): _middleBinding},
+        bindings: const {_middleKey: _middleBinding},
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
       expect(harness.buttons, [(button: MouseButton.middle, isPressed: true)]);
@@ -953,7 +953,7 @@ void main() {
           withDevices: true,
           region: _mouseRegion,
           layout: _layoutWithMiddle,
-          bindings: const {KeyId(_middleKey): _middleBinding},
+          bindings: const {_middleKey: _middleBinding},
         );
         final middle = await _down(tester, tester.getCenter(find.text('M')));
         harness.controller.switchLayer('plain');
@@ -999,7 +999,7 @@ void main() {
         withDevices: true,
         region: _mouseRegion,
         layout: _layoutWithMiddle,
-        bindings: const {KeyId(_middleKey): _middleBinding},
+        bindings: const {_middleKey: _middleBinding},
       );
       final middle = await _down(tester, tester.getCenter(find.text('M')));
       await middle.up();

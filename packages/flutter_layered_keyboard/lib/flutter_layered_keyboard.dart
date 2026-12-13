@@ -70,7 +70,6 @@ export 'src/models/key_alternate.dart'
         resolveAlternateSemanticLabel;
 export 'src/models/key_binding.dart';
 export 'src/models/key_hint_alignment.dart';
-export 'src/models/key_id.dart';
 export 'src/models/key_label_builder.dart' hide leftRightLabel;
 export 'src/models/key_role.dart';
 export 'src/models/keyboard_action.dart';
@@ -91,6 +90,7 @@ export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardHost;
 export 'src/popup/popup_types.dart';
 export 'src/storage/keyboard_data_store.dart';
 export 'src/suggestions/suggestion.dart';
+export 'src/theme/key_style.dart';
 export 'src/theme/keyboard_theme.dart';
 export 'src/theme/keyboard_themes.dart';
 export 'src/widgets/keyboard_bar.dart'

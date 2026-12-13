@@ -8,7 +8,6 @@ import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
-import '../models/key_id.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_output.dart';
@@ -148,7 +147,7 @@ class KeyPressSession {
   ///
   /// The owner re-resolves the binding by slot at press start when an
   /// interrupted hold-tap changed the active layers first.
-  final KeyId? slotId;
+  final String? slotId;
 
   /// How long before this press another key went down, when the owner
   /// measured it. Null before any press, which counts as idle.
@@ -1030,7 +1029,7 @@ class KeyPressSession {
     final keycap = host.keycapGlobalRect;
     if (keycap == null) return;
     final popupHost = host.popupHostSpace;
-    final theme = definition.themeOverride ?? host.theme;
+    final theme = host.theme;
     final orientation =
         definition.alternatePopupOrientation ?? host.alternatePopupOrientation;
 

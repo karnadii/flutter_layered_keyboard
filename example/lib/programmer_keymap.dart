@@ -24,15 +24,10 @@ abstract final class ProgrammerKeymap {
   static const String adjustLayerName = 'adjust';
 
   /// The programmer keymap.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final KeyboardKeymap standard = KeyboardKeymap(
     name: 'Programmer ZMK',
     defaultLayerName: baseLayerName,
-    layers: {
-      baseLayerName: _base,
-      lowerLayerName: _lower,
-      raiseLayerName: _raise,
-      adjustLayerName: _adjust,
-    },
+    layers: [_base, _lower, _raise, _adjust],
     conditionalLayers: [
       const ConditionalLayer(
         ifLayers: {lowerLayerName, raiseLayerName},

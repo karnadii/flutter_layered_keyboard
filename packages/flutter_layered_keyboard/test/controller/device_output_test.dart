@@ -25,11 +25,11 @@ void main() {
   KeyboardKeymap keymapOf(KeyBinding binding) => KeyboardKeymap(
     name: 'test',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [binding],
       ]),
-    },
+    ],
   );
 
   LayeredKeyboardController controllerFor(
@@ -785,14 +785,14 @@ void main() {
       KeyboardKeymap wheelKeymap(KeyboardAction increase) => KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'default',
-        layouts: const {
-          'regions': KeyboardLayout(
+        layouts: const [
+          KeyboardLayout(
             'regions',
             RowNode([LayoutChild.flex(RegionSlot('wheel'), 1)]),
           ),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'regions',
             bindings: const {},
@@ -803,7 +803,7 @@ void main() {
               ),
             },
           ),
-        },
+        ],
         sensors: const {'wheel': WheelSensor()},
       );
 

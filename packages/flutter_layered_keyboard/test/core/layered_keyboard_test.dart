@@ -30,8 +30,8 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'base',
-        layers: {
-          'base': KeyboardLayer.rows('base', [
+        layers: [
+          KeyboardLayer.rows('base', [
             [
               const KeyBinding(
                 action: KeyboardAction.character('a'),
@@ -39,7 +39,7 @@ void main() {
               ),
             ],
           ]),
-        },
+        ],
       );
       expect(keymap.defaultLayer.name, 'base');
     });
@@ -48,7 +48,7 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'test',
         defaultLayerName: 'base',
-        layers: {'base': KeyboardLayer.rows('base', [])},
+        layers: [KeyboardLayer.rows('base', [])],
       );
       expect(keymap.layerFor('missing').name, 'base');
     });
@@ -58,7 +58,7 @@ void main() {
     late LayeredKeyboardController controller;
 
     setUp(() {
-      controller = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     });
 
     tearDown(() {
@@ -141,7 +141,7 @@ void main() {
     });
 
     test('keymap can be swapped', () {
-      controller.keymap = NumericKeymap.defaultKeymap;
+      controller.keymap = NumericKeymap.standard;
       expect(controller.keymap.name, 'Numeric');
       expect(controller.currentLayerName, 'default');
     });
@@ -149,7 +149,7 @@ void main() {
     test('tapKey with alternate fires event with alternate', () {
       LayeredKeyboardEvent? captured;
       final ctrl = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) => captured = event,
       );
 
@@ -173,7 +173,7 @@ void main() {
     test('fires keyTap event on tap', () {
       LayeredKeyboardEvent? captured;
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) => captured = event,
       );
 
@@ -192,7 +192,7 @@ void main() {
     test('fires keyDown and keyUp events', () {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
 
@@ -210,7 +210,7 @@ void main() {
     test('event includes shift and caps state', () {
       LayeredKeyboardEvent? captured;
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) => captured = event,
       );
 
@@ -230,7 +230,7 @@ void main() {
     test('character event has uppercase when shift is active', () {
       LayeredKeyboardEvent? captured;
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) => captured = event,
       );
 
@@ -254,7 +254,7 @@ void main() {
     test('navigation keys emit events without character', () {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
 
@@ -623,28 +623,26 @@ void main() {
 
   group('Default Keymaps', () {
     test('UsEnKeymap has required layers', () {
-      final keymap = UsEnKeymap.defaultKeymap;
-      expect(keymap.layers.containsKey('default'), isTrue);
+      final keymap = UsEnKeymap.standard;
+      expect(keymap.layer('default') != null, isTrue);
       expect(
-        keymap.layers.containsKey('shift'),
+        keymap.layer('shift') != null,
         isFalse,
       ); // Redundant 'shift' layer removed
-      expect(keymap.layers.containsKey('symbols'), isTrue);
-      expect(keymap.layers.containsKey('symbolsAlt'), isTrue);
-      expect(keymap.layers.containsKey('numbers'), isTrue);
+      expect(keymap.layer('symbols') != null, isTrue);
+      expect(keymap.layer('symbolsAlt') != null, isTrue);
+      expect(keymap.layer('numbers') != null, isTrue);
     });
 
     test('NumericKeymap has default layer', () {
-      final keymap = NumericKeymap.defaultKeymap;
+      final keymap = NumericKeymap.standard;
       expect(keymap.defaultLayer.bindings.isNotEmpty, isTrue);
     });
   });
 
   group('Shift long-press to caps lock', () {
     test('long-press sets caps lock, release-tap clears it', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
@@ -661,9 +659,7 @@ void main() {
     });
 
     test('double-tap shift enables caps lock', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
@@ -686,9 +682,7 @@ void main() {
     });
 
     test('shift auto-releases after character typed', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
       const charKey = KeyBinding(
@@ -709,9 +703,7 @@ void main() {
 
   group('Momentary layer', () {
     test('same key held twice does not double-count', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
@@ -731,9 +723,7 @@ void main() {
     });
 
     test('different momentary keys stack correctly', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
@@ -752,9 +742,7 @@ void main() {
 
   group('FocusedKey', () {
     test('focused key is set and cleared', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
@@ -770,9 +758,7 @@ void main() {
     });
 
     test('setting same focused key does not notify', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
       var notifyCount = 0;
@@ -791,9 +777,7 @@ void main() {
 
   group('Dimmed popup count', () {
     test('increment and decrement work', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
 
@@ -807,9 +791,7 @@ void main() {
     });
 
     test('count cannot go below zero', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       KeyboardRuntime.of(controller).decrementDimmedPopupCount();
       expect(KeyboardRuntime.of(controller).shouldDim, isFalse);
@@ -1066,7 +1048,7 @@ void main() {
     test('repeatKey emits keyRepeat event without modifying state', () {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
 
@@ -1093,7 +1075,7 @@ void main() {
     test('repeatKey for backspace emits event without side effects', () {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
 
@@ -1111,7 +1093,7 @@ void main() {
   group('Sticky modifiers', () {
     test('sticky modifiers are not auto-released after character', () {
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         latchModifiers: true,
       );
 
@@ -1136,7 +1118,7 @@ void main() {
 
     test('non-sticky modifiers are auto-released after character', () {
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         latchModifiers: false,
       );
 

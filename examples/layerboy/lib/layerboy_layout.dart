@@ -44,7 +44,7 @@ final KeyboardLayout layerBoyLayout = KeyboardLayout(
 /// A round button [id] at ([x], [y]).
 PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
     PlacedChild(
-      KeySlot(KeyId(id), shape: const KeyShape.ellipse()),
+      KeySlot(id, shape: const KeyShape.ellipse()),
       x: x,
       y: y,
       width: size,
@@ -59,7 +59,7 @@ PlacedChild _pill(
   double width = 1.55,
   double height = 1.15,
 }) => PlacedChild(
-  KeySlot(KeyId(id), shape: const KeyShape.stadium()),
+  KeySlot(id, shape: const KeyShape.stadium()),
   x: x,
   y: y,
   width: width,
@@ -90,23 +90,12 @@ List<PlacedChild> _diamond(
 ];
 
 /// The button colors of a key in [base], pressed toward [pressed].
-KeyboardTheme _faceTheme(Color base, Color pressed, Color text) =>
-    KeyboardTheme.fromSeed(
-      seedColor: base,
-      brightness: Brightness.dark,
-    ).copyWith(
-      keyColor: base,
-      keyPressedColor: pressed,
-      textColor: text,
-      actionKeyColor: base,
-      actionKeyPressedColor: pressed,
-      actionKeyTextColor: text,
-      keyBorder: BorderSide(color: pressed),
-      // Square spacing, so an ellipse slot gives a round button.
-      keySpacing: 4,
-      horizontalKeySpacing: 4,
-      verticalKeySpacing: 4,
-    );
+KeyStyle _faceStyle(Color base, Color pressed, Color text) => KeyStyle(
+  color: base,
+  pressedColor: pressed,
+  textColor: text,
+  border: BorderSide(color: pressed),
+);
 
 /// A label builder drawing [label] in the bundled pixel font.
 ///
@@ -151,7 +140,7 @@ KeyBinding _faceKey(
   labelBuilder: _pixelLabel(label),
   caption: caption,
   semanticLabel: '$label button',
-  themeOverride: _faceTheme(base, pressed, text),
+  style: _faceStyle(base, pressed, text),
 );
 
 /// A dark system button: FN, Select or Start.
@@ -201,7 +190,7 @@ const Map<String, KeyboardSensor> layerBoySensors = {
 /// Captions name what each button does on this cartridge, printed
 /// under its letter: the deck teaches itself, so the screen does not
 /// have to spend play-field height on control hints.
-Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
+Map<String, KeyBinding> _bindings({required bool fn, required String layer}) {
   final aCaption = fn
       ? 'SLOW'
       : switch (layer) {
@@ -254,7 +243,7 @@ Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
       label: 'FN',
       labelBuilder: _pixelLabel('FN'),
       semanticLabel: 'Function layer',
-      themeOverride: _faceTheme(
+      style: _faceStyle(
         const Color(0xFF232327),
         const Color(0xFF45454C),
         const Color(0xFFE8E8EC),
@@ -272,7 +261,7 @@ Map<KeyId, KeyBinding> _bindings({required bool fn, required String layer}) {
       'Start',
       caption: fn ? null : (layer == 'menu' ? 'PLAY' : 'PAUSE'),
     ),
-  }.map((id, binding) => MapEntry(KeyId(id), binding));
+  }.map((id, binding) => MapEntry(id, binding));
 }
 
 KeyboardKeymap _buildKeymap() {
@@ -289,26 +278,15 @@ KeyboardKeymap _buildKeymap() {
   return KeyboardKeymap(
     name: 'layerboy',
     defaultLayerName: 'menu',
-    layouts: {layerBoyLayout.id: layerBoyLayout},
-    layers: {
-      'menu': layer('menu', fn: false),
-      'snake': layer('snake', fn: false),
-      'breakout': layer(
-        'breakout',
-        fn: false,
-        sensorBindings: _breakoutSensorBindings,
-      ),
-      'tetris': layer('tetris', fn: false),
-      '2048': layer('2048', fn: false),
-      // No sensor bindings here: while FN is held, the D-pad falls
-      // through to the cartridge below, so Breakout keeps its
-      // gamepad hat while FN+A slows time. Only A's binding changes.
-      'fn': layer(
-        'fn',
-        fn: true,
-        sensorBindings: const <String, SensorBinding>{},
-      ),
-    },
+    layouts: [layerBoyLayout],
+    layers: [
+      layer('menu', fn: false),
+      layer('snake', fn: false),
+      layer('breakout', fn: false, sensorBindings: _breakoutSensorBindings),
+      layer('tetris', fn: false),
+      layer('2048', fn: false),
+      layer('fn', fn: true, sensorBindings: const <String, SensorBinding>{}),
+    ],
     sensors: layerBoySensors,
   );
 }
