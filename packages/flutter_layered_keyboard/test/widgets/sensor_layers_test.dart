@@ -63,7 +63,7 @@ Future<_Harness> _pump(
   KeyboardSensor sensor,
   SensorBinding base,
   Map<String, SensorBinding?> upper, {
-  Map<KeyId, KeyBinding> keys = const {},
+  Map<String, KeyBinding> keys = const {},
 }) async {
   final devices = FakeDeviceOutput(
     mouseButtons: 3,

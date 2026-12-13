@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/key_id.dart';
 import 'floating_region.dart';
 import 'layout_node.dart';
 
@@ -23,7 +22,7 @@ const double _canvasTolerance = 1e-9;
 /// const KeyboardLayout(
 ///   'letters',
 ///   ColumnNode([
-///     LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot(KeyId('a')), 1)]), 1),
+///     LayoutChild.flex(RowNode([LayoutChild.flex(KeySlot('a'), 1)]), 1),
 ///   ]),
 /// );
 /// ```
@@ -88,7 +87,7 @@ class KeyboardLayout {
   double get pinnedUnits => pinnedRoot?.intrinsicUnits ?? 0;
 
   /// Every key id in [root] and [pinnedRoot], in tree order.
-  Iterable<KeyId> get keyIds sync* {
+  Iterable<String> get keyIds sync* {
     yield* walkLayout(root).whereType<KeySlot>().map((slot) => slot.id);
     final pinned = pinnedRoot;
     if (pinned != null) {
@@ -117,7 +116,7 @@ class KeyboardLayout {
   /// size, a non-positive or non-finite flex, and a floating region that names
   /// no keys, or keys that are not together outside the scroll strips.
   void validate() {
-    final seenIds = <KeyId>{};
+    final seenIds = <String>{};
     final seenRegions = <String>{};
     final seenStrips = <String>{};
     _validateTree(root, seenIds, seenRegions, seenStrips);
@@ -132,13 +131,13 @@ class KeyboardLayout {
 
   void _validateFloating(
     FloatingRegion region,
-    Set<KeyId> keyIds,
+    Set<String> keyIds,
     Set<String> seenRegions,
   ) {
     ArgumentError invalid(String message) =>
         ArgumentError.value(region, 'layout "$id"', message);
 
-    if (keyIds.contains(KeyId(region.id))) {
+    if (keyIds.contains(region.id)) {
       throw invalid('Region id "${region.id}" is also a key id');
     }
     if (!seenRegions.add(region.id)) {
@@ -161,34 +160,34 @@ class KeyboardLayout {
   }
 
   /// Whether [tree] has every one of [keys] outside its scroll strips.
-  static bool _hasFixedKeys(LayoutNode tree, List<KeyId> keys) =>
+  static bool _hasFixedKeys(LayoutNode tree, List<String> keys) =>
       fixedKeyIds(tree).toSet().containsAll(keys);
 
   void _validateTree(
     LayoutNode tree,
-    Set<KeyId> seenIds,
+    Set<String> seenIds,
     Set<String> seenRegions,
     Set<String> seenStrips,
   ) {
     for (final node in walkLayout(tree)) {
       switch (node) {
         case KeySlot(:final id):
-          if (seenRegions.contains(id.value)) {
+          if (seenRegions.contains(id)) {
             throw ArgumentError.value(
-              id.value,
+              id,
               'layout "${this.id}"',
-              'Key id "${id.value}" is also a region id',
+              'Key id "$id" is also a region id',
             );
           }
           if (!seenIds.add(id)) {
             throw ArgumentError.value(
-              id.value,
+              id,
               'layout "${this.id}"',
-              'Duplicate key id "${id.value}"',
+              'Duplicate key id "$id"',
             );
           }
         case RegionSlot(:final id):
-          if (seenIds.contains(KeyId(id))) {
+          if (seenIds.contains(id)) {
             throw ArgumentError.value(
               id,
               'layout "${this.id}"',

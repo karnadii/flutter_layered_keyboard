@@ -255,9 +255,7 @@ void main() {
 
     testWidgets('reuses one PopupGeometry across move updates and clears it '
         'on release', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       final key = GlobalKey<State<KeyGestureHandler>>();

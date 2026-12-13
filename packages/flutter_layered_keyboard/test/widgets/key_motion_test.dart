@@ -64,12 +64,12 @@ void main() {
     final keymap = KeyboardKeymap(
       name: 'swap',
       defaultLayerName: 'actions',
-      layers: {
-        'actions': KeyboardLayer.rows('actions', [
+      layers: [
+        KeyboardLayer.rows('actions', [
           [const KeyBinding.enter(), const KeyBinding.backspace()],
         ]),
-        'letters': KeyboardLayer.rows('letters', keys),
-      },
+        KeyboardLayer.rows('letters', keys),
+      ],
     );
 
     Color? fill(WidgetTester tester, int index) {

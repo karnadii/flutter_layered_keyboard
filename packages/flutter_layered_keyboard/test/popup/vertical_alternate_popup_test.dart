@@ -236,13 +236,13 @@ void main() {
   group('vertical selection in a keyboard', () {
     KeyboardKeymap keymap({
       KeyBinding? owner,
-      Map<String, KeyboardLayer>? extraLayers,
+      List<KeyboardLayer>? extraLayers,
     }) {
       return KeyboardKeymap(
         name: 'vertical',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [
               owner ??
                   const KeyBinding(
@@ -253,7 +253,7 @@ void main() {
             ],
           ]),
           ...?extraLayers,
-        },
+        ],
       );
     }
 
@@ -365,8 +365,8 @@ void main() {
                 label: 'e',
                 alternates: [layerAlternate],
               ),
-              extraLayers: {
-                'symbols': KeyboardLayer.rows('symbols', [
+              extraLayers: [
+                KeyboardLayer.rows('symbols', [
                   [
                     const KeyBinding(
                       action: KeyboardAction.character('!'),
@@ -374,7 +374,7 @@ void main() {
                     ),
                   ],
                 ]),
-              },
+              ],
             ),
             events: events,
             orientation: orientation,

@@ -12,14 +12,14 @@ const _c = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 KeyboardKeymap _twoLayers(KeyBinding dual) => KeyboardKeymap(
   name: 'flavor',
   defaultLayerName: 'first',
-  layers: {
-    'first': KeyboardLayer.rows('first', [
+  layers: [
+    KeyboardLayer.rows('first', [
       [dual, _a],
     ]),
-    'second': KeyboardLayer.rows('second', [
+    KeyboardLayer.rows('second', [
       [_b, _c],
     ]),
-  },
+  ],
 );
 
 List<LayeredKeyboardEvent> _taps(KeyboardHarness harness, KeyBinding key) =>
@@ -107,11 +107,11 @@ void main() {
         KeyboardKeymap(
           name: 'idle',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [dual, _a],
             ]),
-          },
+          ],
         ),
       );
 
@@ -163,11 +163,11 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'oneshot',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [ctrl, _a, _b],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(c.dispose);
@@ -231,11 +231,11 @@ void main() {
         KeyboardKeymap(
           name: 'oneshot-held',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [ctrl, _a],
             ]),
-          },
+          ],
         ),
       );
       final first = await tester.startGesture(

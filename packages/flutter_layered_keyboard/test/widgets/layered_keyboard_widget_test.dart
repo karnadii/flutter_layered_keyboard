@@ -21,9 +21,7 @@ void main() {
       required double expectedBody,
       required double expectedScale,
     }) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       Widget keyboard = LayeredKeyboard(
         controller: controller,
@@ -53,9 +51,7 @@ void main() {
     testWidgets('minWidth greater than maxWidth does not throw', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -123,9 +119,7 @@ void main() {
       tester.view.physicalSize = const Size(3000, 2400);
       await tester.pump();
       addTearDown(() => tester.view.physicalSize = previousSize);
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -149,9 +143,7 @@ void main() {
 
   group('momentary layer edge cases', () {
     test('holding two different momentary keys uses last layer', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
@@ -178,9 +170,7 @@ void main() {
     });
 
     test('duplicate keyDown does not double-count momentary layer', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 
       const symKey = KeyBinding(
         action: KeyboardAction.layerMomentary('symbols'),
@@ -202,7 +192,7 @@ void main() {
     test('long press event is emitted for keys without alternates', () {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
 
@@ -406,13 +396,11 @@ void main() {
   });
   group('LayeredKeyboard lifecycle', () {
     testWidgets('swapping controllers clears pressed keys', (tester) async {
-      final first = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
-      final second = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final first = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+      final second = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(first.dispose);
       addTearDown(second.dispose);
-      final qKey = UsEnKeymap.defaultKeymap
+      final qKey = UsEnKeymap.standard
           .layerFor('default')
           .bindings
           .values
@@ -451,9 +439,7 @@ void main() {
     testWidgets('changing animationCurve rebuilds the curved animation', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       Widget build({required bool visible, required Curve curve}) =>
           MaterialApp(
@@ -483,8 +469,8 @@ void main() {
     KeyboardKeymap fourRowKeymap() => KeyboardKeymap(
       name: 'FourRows',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           for (var r = 0; r < 4; r++)
             [
               KeyBinding(
@@ -493,7 +479,7 @@ void main() {
               ),
             ],
         ]),
-      },
+      ],
     );
 
     Future<LayeredKeyboardController> pumpKeyboard(

@@ -5,8 +5,8 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _a = KeyId('a');
-const _b = KeyId('b');
+const _a = 'a';
+const _b = 'b';
 const _trackpad = 'trackpad';
 
 LayoutMetrics _metrics({
@@ -183,10 +183,10 @@ void main() {
       for (final root in const [
         RowNode([
           LayoutChild.flex(RegionSlot('shared'), 1),
-          LayoutChild.flex(KeySlot(KeyId('shared')), 1),
+          LayoutChild.flex(KeySlot('shared'), 1),
         ]),
         RowNode([
-          LayoutChild.flex(KeySlot(KeyId('shared')), 1),
+          LayoutChild.flex(KeySlot('shared'), 1),
           LayoutChild.flex(RegionSlot('shared'), 1),
         ]),
       ]) {

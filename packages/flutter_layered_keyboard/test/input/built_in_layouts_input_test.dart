@@ -22,9 +22,7 @@ void main() {
     });
 
     testWidgets('leaves a shared controller keymap alone', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -36,7 +34,7 @@ void main() {
         ),
       );
       await focusField(tester);
-      expect(controller.keymap, UsEnKeymap.defaultKeymap);
+      expect(controller.keymap, UsEnKeymap.standard);
     });
 
     testWidgets('moving from a text field hides the keyboard', (tester) async {
@@ -88,7 +86,7 @@ void main() {
     update(() => obscure = false);
     await tester.pumpAndSettle();
 
-    expect(controller.keymap, PasswordKeymap.defaultKeymap);
+    expect(controller.keymap, PasswordKeymap.standard);
     expect(controller.baseLayerName, 'symbols');
     expect(tester.getSize(keyboard).height, closeTo(height, 1));
   });
@@ -108,7 +106,7 @@ void main() {
         ),
       );
       await focusField(tester);
-      expect(shownKeymap(tester), DigitPadKeymap.defaultKeymap);
+      expect(shownKeymap(tester), DigitPadKeymap.standard);
     });
 
     testWidgets('a text code keeps the letters keymap', (tester) async {
@@ -118,7 +116,7 @@ void main() {
         ),
       );
       await focusField(tester);
-      expect(shownKeymap(tester), UsEnKeymap.defaultKeymap);
+      expect(shownKeymap(tester), UsEnKeymap.standard);
     });
   });
 
@@ -167,9 +165,7 @@ void main() {
     }
 
     testWidgets('a supplied action label wins over the icon', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(

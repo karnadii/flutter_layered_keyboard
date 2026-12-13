@@ -6,7 +6,7 @@ import 'package:flutter_layered_keyboard/src/layout/key_cutout.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-KeySlot _slot(String id) => KeySlot(KeyId(id));
+KeySlot _slot(String id) => KeySlot(id);
 
 RowNode _row(String ids) =>
     RowNode([for (final id in ids.split('')) LayoutChild.flex(_slot(id), 1)]);
@@ -17,7 +17,7 @@ final _grid = ColumnNode([
 
 FloatingRegion _stick(String keys, {double size = 0.5}) => FloatingRegion(
   'stick',
-  between: [for (final id in keys.split('')) KeyId(id)],
+  between: [for (final id in keys.split('')) id],
   size: size,
 );
 
@@ -29,7 +29,7 @@ LayoutResolution _resolve(FloatingRegion region) => resolveLayoutFully(
 
 Set<String> _cutKeys(LayoutResolution resolution) => {
   for (final MapEntry(:key, :value) in resolution.geometry.entries)
-    if (value.cutouts.isNotEmpty) key.value,
+    if (value.cutouts.isNotEmpty) key,
 };
 
 void main() {
@@ -62,7 +62,7 @@ void main() {
         'test',
         root,
         floatingRegions: [
-          FloatingRegion('stick', between: [for (final id in keys) KeyId(id)]),
+          FloatingRegion('stick', between: [for (final id in keys) id]),
         ],
       ),
       const LayoutMetrics(width: 400, unitHeight: 100),
@@ -123,7 +123,7 @@ void main() {
 
     test('leaves the key gap between the region and the keycaps', () {
       final resolution = _resolve(_stick('abde'));
-      final cutout = resolution.geometry[const KeyId('a')]!.cutouts.single;
+      final cutout = resolution.geometry['a']!.cutouts.single;
 
       expect(cutout, const KeyCutout(center: Offset(100, 50), radius: 22.5));
     });
@@ -179,7 +179,7 @@ void main() {
       );
       expectInvalid(
         layout([
-          const FloatingRegion('a', between: [KeyId('b')]),
+          const FloatingRegion('a', between: ['b']),
         ]),
         'Region id "a" is also a key id',
       );

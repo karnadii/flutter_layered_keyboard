@@ -208,9 +208,9 @@ void main() {
   testWidgets('every hint of the stock layouts is drawn', (tester) async {
     for (final width in [320.0, 360.0, 412.0, 840.0]) {
       for (final keymap in [
-        UsEnKeymap.defaultKeymap,
-        NumericKeymap.defaultKeymap,
-        PasswordKeymap.defaultKeymap,
+        UsEnKeymap.standard,
+        NumericKeymap.standard,
+        PasswordKeymap.standard,
       ]) {
         final controller = LayeredKeyboardController(keymap: keymap);
         addTearDown(controller.dispose);

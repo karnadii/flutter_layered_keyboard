@@ -17,10 +17,10 @@ KeyboardKeymap _layers(
 ) => KeyboardKeymap(
   name: 'two',
   defaultLayerName: 'first',
-  layers: {
-    'first': KeyboardLayer.rows('first', first),
-    'second': KeyboardLayer.rows('second', second),
-  },
+  layers: [
+    KeyboardLayer.rows('first', first),
+    KeyboardLayer.rows('second', second),
+  ],
 );
 
 /// Events of [type] emitted for [key], by identity of the binding.
@@ -162,14 +162,14 @@ void main() {
     KeyboardKeymap shrinking() => KeyboardKeymap(
       name: 'shrinking',
       defaultLayerName: 'tall',
-      layers: {
-        'tall': KeyboardLayer.rows('tall', [
+      layers: [
+        KeyboardLayer.rows('tall', [
           [const KeyBinding(action: KeyboardAction.backspace(), label: 'del')],
         ]),
-        'short': KeyboardLayer.rows('short', [
+        KeyboardLayer.rows('short', [
           [const KeyBinding(action: KeyboardAction.noop(), label: 'gone')],
         ]),
-      },
+      ],
     );
 
     testWidgets('stops repeat and tap, but still releases exactly once', (
@@ -221,14 +221,14 @@ void main() {
         KeyboardKeymap(
           name: 'popup',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [withAlternates],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [const KeyBinding(action: KeyboardAction.noop(), label: 'gone')],
             ]),
-          },
+          ],
         ),
       );
 
@@ -267,14 +267,14 @@ void main() {
         KeyboardKeymap(
           name: 'plain',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [_a],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [_b],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -308,14 +308,14 @@ void main() {
         KeyboardKeymap(
           name: 'hold-tap',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [holdCtrl],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [_b],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -348,16 +348,15 @@ void main() {
         KeyboardKeymap(
           name: 'momentary',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [_a],
               [momentary],
             ]),
-            // Only one row: the held key is unmounted on the switch.
-            'symbols': KeyboardLayer.rows('symbols', [
+            KeyboardLayer.rows('symbols', [
               [_b],
             ]),
-          },
+          ],
         ),
       );
       final gesture = await tester.startGesture(
@@ -481,14 +480,14 @@ void main() {
         KeyboardKeymap(
           name: 'two',
           defaultLayerName: 'tall',
-          layers: {
-            'tall': KeyboardLayer.rows('tall', [
+          layers: [
+            KeyboardLayer.rows('tall', [
               [_a, _b],
             ]),
-            'short': KeyboardLayer.rows('short', [
+            KeyboardLayer.rows('short', [
               [_a, const KeyBinding(action: KeyboardAction.noop(), label: 'x')],
             ]),
-          },
+          ],
         ),
       );
       final first = await tester.startGesture(tester.getCenter(find.text('a')));

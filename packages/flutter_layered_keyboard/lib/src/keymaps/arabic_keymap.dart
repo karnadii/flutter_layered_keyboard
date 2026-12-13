@@ -37,7 +37,7 @@ abstract final class ArabicKeymap {
   );
 
   /// The Arabic letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
     name: 'Arabic',
     rows: rows,
   );

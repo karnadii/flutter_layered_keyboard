@@ -12,8 +12,8 @@ void main() {
         final keymap = KeyboardKeymap(
           name: 'lt-test',
           defaultLayerName: 'base',
-          layers: {
-            'base': KeyboardLayer.rows('base', [
+          layers: [
+            KeyboardLayer.rows('base', [
               [
                 RowSpan(
                   KeyBinding(
@@ -28,7 +28,7 @@ void main() {
                 ),
               ],
             ]),
-            'nav': KeyboardLayer.rows('nav', [
+            KeyboardLayer.rows('nav', [
               [
                 const KeyBinding(
                   action: KeyboardAction.arrowLeft(),
@@ -40,7 +40,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         );
         final controller = LayeredKeyboardController(
           keymap: keymap,
@@ -100,8 +100,8 @@ void main() {
           keymap: KeyboardKeymap(
             name: 'mt-test',
             defaultLayerName: 'base',
-            layers: {
-              'base': KeyboardLayer.rows('base', [
+            layers: [
+              KeyboardLayer.rows('base', [
                 [
                   KeyBinding(
                     action: KeyboardAction.modTap(
@@ -114,7 +114,7 @@ void main() {
                   ),
                 ],
               ]),
-            },
+            ],
           ),
           onKeyEvent: events.add,
         );
@@ -152,8 +152,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'cancel-test',
           defaultLayerName: 'base',
-          layers: {
-            'base': KeyboardLayer.rows('base', [
+          layers: [
+            KeyboardLayer.rows('base', [
               [
                 KeyBinding(
                   action: KeyboardAction.modTap(
@@ -164,7 +164,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -198,11 +198,11 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'shift-pair',
           defaultLayerName: 'base',
-          layers: {
-            'base': KeyboardLayer.rows('base', [
+          layers: [
+            KeyboardLayer.rows('base', [
               [keyOne],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -238,11 +238,11 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'macro-seq',
           defaultLayerName: 'base',
-          layers: {
-            'base': KeyboardLayer.rows('base', [
+          layers: [
+            KeyboardLayer.rows('base', [
               [pairMacro],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);

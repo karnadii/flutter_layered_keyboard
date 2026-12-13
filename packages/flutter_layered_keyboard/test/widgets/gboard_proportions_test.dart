@@ -24,7 +24,7 @@ void main() {
           '($name)', (tester) async {
         await pumpKeymap(
           tester,
-          UsEnKeymap.defaultKeymap,
+          UsEnKeymap.standard,
           theme: theme,
           width: width,
         );
@@ -49,7 +49,7 @@ void main() {
   }
 
   testWidgets('only Enter and the main layer key are pills', (tester) async {
-    final harness = await pumpKeymap(tester, UsEnKeymap.defaultKeymap);
+    final harness = await pumpKeymap(tester, UsEnKeymap.standard);
 
     double radiusOf(String label) {
       final key = find.ancestor(

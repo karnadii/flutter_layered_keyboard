@@ -16,11 +16,11 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'gap-hit',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [KeyBinding.char('a'), KeyBinding.char('b')],
           ]),
-        },
+        ],
       );
       final controller = LayeredKeyboardController(
         keymap: keymap,
@@ -63,9 +63,7 @@ void main() {
     testWidgets('TextInputAction adapts Enter icon & semantics', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       Future<void> pumpWithAction(TextInputAction action) async {
@@ -96,9 +94,7 @@ void main() {
     testWidgets('toolbar, spacebarLabel and showKeyHints are applied', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       await tester.pumpWidget(
@@ -314,7 +310,7 @@ void main() {
         addTearDown(tester.view.reset);
 
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
         );
         addTearDown(controller.dispose);
 
@@ -376,14 +372,14 @@ void main() {
         final keymap = KeyboardKeymap(
           name: 'center-check',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 KeyBinding.char('q', alternates: [KeyAlternate.char('1')]),
                 KeyBinding.char('z'),
               ],
             ]),
-          },
+          ],
         );
         final controller = LayeredKeyboardController(keymap: keymap);
         addTearDown(controller.dispose);

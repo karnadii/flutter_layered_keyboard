@@ -10,8 +10,8 @@ void main() {
       conditionalLayers: const [
         ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
       ],
-      layers: {
-        'base': KeyboardLayer.rows('base', [
+      layers: [
+        KeyboardLayer.rows('base', [
           [KeyBinding.char('q'), KeyBinding.char('w')],
           [
             RowSpan(KeyBinding.layerToggle('lower', label: 'LWR'), 1.5),
@@ -19,7 +19,7 @@ void main() {
             const RowSpan(KeyBinding.enter(), 1.5),
           ],
         ]),
-        'lower': KeyboardLayer.rows('lower', [
+        KeyboardLayer.rows('lower', [
           [KeyBinding.char('1'), const KeyBinding.transparent()],
           const [
             KeyBinding.transparent(),
@@ -27,7 +27,7 @@ void main() {
             KeyBinding.transparent(),
           ],
         ]),
-        'raise': KeyboardLayer.rows('raise', [
+        KeyboardLayer.rows('raise', [
           [const KeyBinding.transparent(), KeyBinding.char('!')],
           [
             const KeyBinding.transparent(),
@@ -35,7 +35,7 @@ void main() {
             KeyBinding.char('?'),
           ],
         ]),
-        'adjust': KeyboardLayer.rows('adjust', [
+        KeyboardLayer.rows('adjust', [
           [KeyBinding.macro('ADJ'), const KeyBinding.transparent()],
           const [
             KeyBinding.transparent(),
@@ -43,7 +43,7 @@ void main() {
             KeyBinding.transparent(),
           ],
         ]),
-      },
+      ],
     );
 
     test('base layer starts alone on activeLayerNames', () {
@@ -182,7 +182,7 @@ void main() {
 
 /// The resolved binding of the slot at [row], [column].
 KeyBinding _bindingAt(KeyboardLayer layer, int row, int column) =>
-    layer.bindings[KeyId('auto:$row:$column')]!;
+    layer.bindings['auto:$row:$column']!;
 
 /// The width in units of the slot at [row], [column].
 double _widthAt(

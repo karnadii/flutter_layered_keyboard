@@ -51,9 +51,7 @@ void main() {
     testWidgets('suggestions and bar labels inherit the key font', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await pumpHosted(
         tester,

@@ -9,7 +9,7 @@ void main() {
       'two equal-but-distinct keys with same layer name both must release',
       () {
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
         );
         addTearDown(controller.dispose);
 
@@ -49,9 +49,7 @@ void main() {
     );
 
     test('out-of-order release reverts to remaining top', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       const symKey = KeyBinding(
@@ -83,7 +81,7 @@ void main() {
       'long-press shift enters caps lock, char keeps caps, next tap clears',
       () async {
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           // Short duration keeps the test fast but still exercises the
           // real timer path.
           shiftLongPressDuration: const Duration(milliseconds: 50),
@@ -117,9 +115,7 @@ void main() {
     );
 
     test('rapid shift double-tap toggles caps lock', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       const shiftKey = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
@@ -141,7 +137,7 @@ void main() {
       'hold shift via pressKey then tap char keeps caps (caps path)',
       () async {
         final controller = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
+          keymap: UsEnKeymap.standard,
           shiftLongPressDuration: const Duration(milliseconds: 50),
         );
         addTearDown(controller.dispose);
@@ -174,7 +170,7 @@ void main() {
       List<LayeredKeyboardEvent> events,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
@@ -258,8 +254,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'plain-key',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('a'),
@@ -267,7 +263,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -321,8 +317,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'space-no-trackpad',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.space(),
@@ -330,7 +326,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -388,8 +384,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'space-multi',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.space(),
@@ -397,7 +393,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -471,8 +467,8 @@ void main() {
           keymap: KeyboardKeymap(
             name: 'shared',
             defaultLayerName: 'default',
-            layers: {
-              'default': KeyboardLayer.rows('default', [
+            layers: [
+              KeyboardLayer.rows('default', [
                 [
                   const KeyBinding(
                     action: KeyboardAction.character('a'),
@@ -480,7 +476,7 @@ void main() {
                   ),
                 ],
               ]),
-            },
+            ],
           ),
           onKeyEvent: events.add,
         );
@@ -543,14 +539,14 @@ void main() {
     KeyboardKeymap keymap() => KeyboardKeymap(
       name: 'shared-hold',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [momentary],
         ]),
-        'symbols': KeyboardLayer.rows('symbols', [
+        KeyboardLayer.rows('symbols', [
           [one],
         ]),
-      },
+      ],
     );
 
     Widget twoKeyboards(

@@ -110,17 +110,17 @@ KeyboardKeymap buildLetterKeymapFromRows({
   required String name,
   required List<List<RowItem>> rows,
 }) {
-  final usLayers = UsEnKeymap.defaultKeymap.layers;
+  final us = UsEnKeymap.standard;
   return KeyboardKeymap(
     name: name,
     defaultLayerName: 'default',
-    layouts: {'numbers': UsEnKeymap.numbersLayout},
-    layers: {
-      'default': KeyboardLayer.rows('default', rows),
-      'symbols': usLayers['symbols']!,
-      'symbolsAlt': usLayers['symbolsAlt']!,
-      'numbers': usLayers['numbers']!,
-    },
+    layouts: [UsEnKeymap.numbersLayout],
+    layers: [
+      KeyboardLayer.rows('default', rows),
+      us.layer('symbols')!,
+      us.layer('symbolsAlt')!,
+      us.layer('numbers')!,
+    ],
   );
 }
 

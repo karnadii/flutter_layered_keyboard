@@ -39,7 +39,7 @@ Future<TextEditingController> pumpKeypadField(
       composer: composer,
       suggestionProvider: suggestionProvider,
       body: LayeredKeyboardInputOptions(
-        keymap: KeypadTextKeymap.defaultKeymap,
+        keymap: KeypadTextKeymap.standard,
         child: TextField(
           controller: text,
           obscureText: obscure,
@@ -303,11 +303,11 @@ void main() {
             child: Column(
               children: [
                 LayeredKeyboardInputOptions(
-                  keymap: KeypadTextKeymap.defaultKeymap,
+                  keymap: KeypadTextKeymap.standard,
                   child: TextField(controller: first),
                 ),
                 LayeredKeyboardInputOptions(
-                  keymap: KeypadTextKeymap.defaultKeymap,
+                  keymap: KeypadTextKeymap.standard,
                   child: TextField(controller: second),
                 ),
               ],
@@ -425,7 +425,7 @@ void main() {
       final composer = InputComposer();
       addTearDown(composer.dispose);
       final keyboard = LayeredKeyboardController(
-        keymap: KeypadTextKeymap.defaultKeymap,
+        keymap: KeypadTextKeymap.standard,
       );
       final target = TextEditingControllerTarget(text);
       addTearDown(target.dispose);
@@ -523,7 +523,7 @@ void main() {
       final fakeOutput = FakeDeviceOutput(hostLayout: HostKeyboardLayout.us);
       addTearDown(fakeOutput.dispose);
       final keyboard = LayeredKeyboardController(
-        keymap: KeypadTextKeymap.defaultKeymap,
+        keymap: KeypadTextKeymap.standard,
         deviceOutput: fakeOutput,
       );
       addTearDown(keyboard.dispose);
@@ -570,10 +570,10 @@ void main() {
     });
 
     test('the keypad layers and keys follow the plan', () {
-      final keymap = KeypadTextKeymap.defaultKeymap;
-      expect(keymap.layers.keys, ['default', 'digits', 'symbols']);
+      final keymap = KeypadTextKeymap.standard;
+      expect(keymap.layerNames, ['default', 'digits', 'symbols']);
 
-      final defaults = keymap.layers['default']!.bindings.values.toList();
+      final defaults = keymap.layer('default')!.bindings.values.toList();
       final twos = defaults.whereType<KeyBinding>().where(
         (key) => key.label == '2',
       );
@@ -603,7 +603,7 @@ void main() {
     });
 
     test('every ASCII character is reachable, held symbols included', () {
-      final keymap = KeypadTextKeymap.defaultKeymap;
+      final keymap = KeypadTextKeymap.standard;
       final reachable = <String>{};
       void collect(KeyboardAction action) {
         switch (action) {
@@ -616,7 +616,7 @@ void main() {
         }
       }
 
-      for (final layer in keymap.layers.values) {
+      for (final layer in keymap.layers) {
         for (final key in layer.bindings.values) {
           collect(key.action);
           if (key.shiftedAction != null) collect(key.shiftedAction!);

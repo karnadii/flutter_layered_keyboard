@@ -19,6 +19,7 @@ import '../models/key_label_builder.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../popup/popup_overlay_manager.dart';
+import '../theme/key_style.dart';
 import '../theme/keyboard_theme.dart';
 import 'custom_key_label.dart';
 import 'key_face.dart';
@@ -73,10 +74,10 @@ class LayeredKeyboardKey extends StatefulWidget {
 
   /// Overrides the scope's theme for this key.
   ///
-  /// Like [KeyBinding.themeOverride], its spacing and elevation are scaled by
-  /// the scope's `scaleFactor`, so a theme written at scale 1 looks right on
-  /// every keyboard width. [KeyBinding.themeOverride] still wins when both are
-  /// set.
+  /// Its spacing and elevation are scaled by the scope's `scaleFactor`, so
+  /// a theme written at scale 1 looks right on every keyboard width. The
+  /// key's own [KeyBinding.style] still merges over it for the fields it
+  /// sets.
   ///
   /// Passing the scope's own theme instance back is a no-op: it is already
   /// scaled. Only that exact instance is exempt, so
@@ -223,8 +224,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     super.dispose();
   }
 
+  /// The key's own style, merged over [_effectiveTheme]'s role values.
+  KeyStyle? get _keyStyle => widget.definition.style;
+
   KeyboardTheme get _effectiveTheme {
-    final override = widget.definition.themeOverride ?? widget.theme;
+    final override = widget.theme;
     if (override == null) return _baseTheme;
     // The scope's theme already carries its scale, so passing it back must
     // not scale its spacing a second time.
@@ -285,6 +289,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final isPrimary = _isPrimaryRole;
 
     if (isPressed) {
+      if (_keyStyle?.pressedColor != null) {
+        return _keyStyle!.pressedColor!;
+      }
       if (isPrimary && theme.primaryKeyPressedColor != null) {
         return theme.primaryKeyPressedColor!;
       }
@@ -292,6 +299,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         return theme.actionKeyPressedColor!;
       }
       return theme.keyPressedColor;
+    }
+
+    if (_keyStyle?.color != null) {
+      return _keyStyle!.color!;
     }
 
     if (isFocused) {
@@ -319,6 +330,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   Color get _foregroundColor {
+    if (_keyStyle?.textColor != null) {
+      return _keyStyle!.textColor!;
+    }
     final theme = _effectiveTheme;
     if (_isPrimaryRole && theme.primaryKeyTextColor != null) {
       return theme.primaryKeyTextColor!;
@@ -591,14 +605,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   BorderRadiusGeometry _scaledBorderRadius(double scaleFactor) {
     final theme = _effectiveTheme;
-    final br = _isPrimaryRole && theme.primaryKeyBorderRadius != null
-        ? theme.primaryKeyBorderRadius!
-        : widget.definition.effectiveRole == KeyRole.layer &&
-              theme.layerKeyBorderRadius != null
-        ? theme.layerKeyBorderRadius!
-        : (_isActionKey && theme.actionKeyBorderRadius != null
-              ? theme.actionKeyBorderRadius!
-              : theme.keyBorderRadius);
+    final br =
+        _keyStyle?.borderRadius ??
+        (_isPrimaryRole && theme.primaryKeyBorderRadius != null
+            ? theme.primaryKeyBorderRadius!
+            : widget.definition.effectiveRole == KeyRole.layer &&
+                  theme.layerKeyBorderRadius != null
+            ? theme.layerKeyBorderRadius!
+            : (_isActionKey && theme.actionKeyBorderRadius != null
+                  ? theme.actionKeyBorderRadius!
+                  : theme.keyBorderRadius));
     return switch (br) {
       final BorderRadius b => BorderRadius.only(
         topLeft: _scaleRadius(b.topLeft, scaleFactor),
@@ -634,6 +650,21 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           offset: Offset(0, elevation * 2 * scaleFactor),
           spreadRadius: 1 * scaleFactor,
         ),
+      ];
+    }
+    final styleShadow = _keyStyle?.shadow;
+    if (styleShadow != null) {
+      return [
+        for (final shadow in styleShadow)
+          BoxShadow(
+            color: shadow.color,
+            blurRadius: shadow.blurRadius * scaleFactor,
+            offset: Offset(
+              shadow.offset.dx * scaleFactor,
+              shadow.offset.dy * scaleFactor,
+            ),
+            spreadRadius: shadow.spreadRadius * scaleFactor,
+          ),
       ];
     }
     return keycapShadows(theme, isPressed: isPressed, scaleFactor: scaleFactor);
@@ -707,6 +738,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final builder = _showsHint(scope) ? widget.definition.hintBuilder : null;
     final hint = builder == null ? _resolveCornerHint(scope) : null;
     final color =
+        _keyStyle?.hintTextStyle?.color ??
         theme.hintColor ??
         theme.hintTextStyle?.color ??
         _foregroundColor.withValues(alpha: 0.62);
@@ -721,11 +753,15 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           ? null
           : (base * scale).clamp(base * 0.8, base * 1.2);
     }
-    final style = TextStyle(
-      fontSize: (9.5 * scale).clamp(8.0, 11.0),
-      fontWeight: FontWeight.w600,
-      height: 1,
-    ).merge(theme.hintTextStyle).copyWith(color: color, fontSize: sized);
+    final style =
+        TextStyle(
+              fontSize: (9.5 * scale).clamp(8.0, 11.0),
+              fontWeight: FontWeight.w600,
+              height: 1,
+            )
+            .merge(theme.hintTextStyle)
+            .merge(_keyStyle?.hintTextStyle)
+            .copyWith(color: color, fontSize: sized);
 
     if (builder != null) {
       final size = (style.fontSize ?? 10) * 1.6;
@@ -827,6 +863,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         (isFocused && focusTheme.textStyle != null
                 ? baseStyle.merge(focusTheme.textStyle)
                 : baseStyle)
+            .merge(_keyStyle?.textStyle)
             .copyWith(color: fgColor);
 
     final isSpaceKey =
@@ -856,11 +893,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ),
       );
     } else if (icon != null) {
-      final resolvedIconColor = _isPrimaryRole || _isToggleActive
-          ? fgColor
-          : (_isActionKey
-                ? theme.actionIconColor ?? fgColor
-                : theme.iconColor ?? fgColor);
+      final resolvedIconColor =
+          _keyStyle?.iconColor ??
+          (_isPrimaryRole || _isToggleActive
+              ? fgColor
+              : (_isActionKey
+                    ? theme.actionIconColor ?? fgColor
+                    : theme.iconColor ?? fgColor));
       mainLabel = Icon(icon, color: resolvedIconColor, size: 20 * scaleFactor);
     } else if (isSpaceKey &&
         label.isEmpty &&
@@ -995,7 +1034,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final List<KeyCutout> cutouts = _localCutouts;
     final BorderSide? border = _isFocused && focusBorder != null
         ? focusBorder
-        : _effectiveTheme.keyBorder;
+        : _keyStyle?.border ?? _effectiveTheme.keyBorder;
     final keyColor = isSpacebarTrackpad
         ? (_effectiveTheme.actionKeyPressedColor ??
               _effectiveTheme.keyPressedColor)

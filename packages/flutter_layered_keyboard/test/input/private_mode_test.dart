@@ -8,9 +8,7 @@ import 'input_harness.dart';
 void main() {
   group('the switch', () {
     test('isPrivate is the user switch or the field wish', () {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       var notifications = 0;
       controller.addListener(() => notifications++);
@@ -180,9 +178,7 @@ void main() {
   testWidgets('removing the keyboard clears the wish of its field', (
     tester,
   ) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
 
     // The listener stays when the keyboard goes, as a settings page could.

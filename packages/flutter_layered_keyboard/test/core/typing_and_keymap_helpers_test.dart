@@ -11,7 +11,7 @@ void main() {
       () {
         final tc = TextEditingController();
         addTearDown(tc.dispose);
-        final kc = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+        final kc = LayeredKeyboardController(keymap: UsEnKeymap.standard);
         final target = TextEditingControllerTarget(tc);
         addTearDown(target.dispose);
         kc.attachTarget(
@@ -83,7 +83,7 @@ void main() {
 
     test('returnToDefaultLayerOnSpace returns from symbols layer on Space', () {
       final kc = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         returnToDefaultLayerOnSpace: true,
       );
       addTearDown(kc.dispose);
@@ -110,28 +110,22 @@ void main() {
     test(
       'KeyboardLayer & KeyboardKeymap immutable transforms preserve other entries',
       () {
-        final updated = UsEnKeymap.defaultKeymap
+        final updated = UsEnKeymap.standard
             .withLayer(
               KeyboardLayer.rows('custom', [
                 [KeyBinding.char('z')],
               ]),
             )
             .mapBindings((layerName, id, key) {
-              if (layerName == 'custom' && id == const KeyId('auto:0:0')) {
+              if (layerName == 'custom' && id == 'auto:0:0') {
                 return key.copyWith(label: 'ZED');
               }
               return key;
             });
 
-        expect(updated.layers.containsKey('custom'), isTrue);
-        expect(
-          updated.layers['custom']!.bindings[const KeyId('auto:0:0')]!.label,
-          'ZED',
-        );
-        expect(
-          updated.withoutLayer('custom').layers.containsKey('custom'),
-          isFalse,
-        );
+        expect(updated.layer('custom') != null, isTrue);
+        expect(updated.layer('custom')!.bindings['auto:0:0']!.label, 'ZED');
+        expect(updated.withoutLayer('custom').layer('custom') != null, isFalse);
       },
     );
 

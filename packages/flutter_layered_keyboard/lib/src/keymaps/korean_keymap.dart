@@ -38,7 +38,7 @@ abstract final class KoreanKeymap {
   );
 
   /// The Korean letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
     name: 'Korean',
     rows: rows,
   );

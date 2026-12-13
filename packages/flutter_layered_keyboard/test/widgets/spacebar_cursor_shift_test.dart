@@ -13,7 +13,7 @@ void main() {
     setUp(() {
       text = TextEditingController();
       target = TextEditingControllerTarget(text);
-      keyboard = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       keyboard.attachTarget(
         target,
         capitalization: TextCapitalization.sentences,

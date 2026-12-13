@@ -268,8 +268,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'focus-highlight',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -283,7 +283,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -339,8 +339,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'pointer-focus',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -354,7 +354,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -404,8 +404,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'hint-character',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -419,7 +419,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -480,8 +480,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'hint',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -495,7 +495,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -604,9 +604,7 @@ void main() {
   group('overlay lifecycle and dim balance', () {
     testWidgets('replacing a large alternate popup with a one-item popup '
         'releases dim', (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -664,7 +662,7 @@ void main() {
     ) async {
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: taps.add,
       );
       addTearDown(controller.dispose);
@@ -716,8 +714,8 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'semantic',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('e'),
@@ -735,7 +733,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: taps.add,
       );
@@ -778,8 +776,8 @@ void main() {
       keymap: KeyboardKeymap(
         name: 'barrier',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [
               const KeyBinding(
                 action: KeyboardAction.character('e'),
@@ -797,7 +795,7 @@ void main() {
               ),
             ],
           ]),
-        },
+        ],
       ),
     );
     addTearDown(controller.dispose);
@@ -934,7 +932,7 @@ void main() {
     ) async {
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
           if (event.type == LayeredKeyboardEventType.keyTap) taps.add(event);
         },
@@ -1018,7 +1016,7 @@ void main() {
       final selected = <int>[];
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
           if (event.type == LayeredKeyboardEventType.keyTap) taps.add(event);
         },

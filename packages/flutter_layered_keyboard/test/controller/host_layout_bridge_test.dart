@@ -17,11 +17,11 @@ void main() {
   KeyboardKeymap keymapOf(KeyBinding binding) => KeyboardKeymap(
     name: 'test',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [binding],
       ]),
-    },
+    ],
   );
 
   LayeredKeyboardController controllerFor(

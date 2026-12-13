@@ -37,9 +37,7 @@ void main() {
       node.flagsCollection.isToggled.value == 1;
 
   Future<LayeredKeyboardController> pumpKeyboard(WidgetTester tester) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -130,9 +128,7 @@ void main() {
     testWidgets('semanticLabelBuilder overrides resolved labels', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       const definition = KeyBinding(
         action: KeyboardAction.character('a'),
@@ -250,11 +246,11 @@ void main() {
   KeyboardKeymap oneKeyKeymap(KeyBinding definition) => KeyboardKeymap(
     name: 'single',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [definition],
       ]),
-    },
+    ],
   );
 
   group('Semantic tap lifecycle', () {
@@ -315,11 +311,11 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'momentary',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [momentaryKey],
             ]),
-            'symbols': KeyboardLayer.rows('symbols', [
+            KeyboardLayer.rows('symbols', [
               [
                 const KeyBinding(
                   action: KeyboardAction.character('1'),
@@ -327,7 +323,7 @@ void main() {
                 ),
               ],
             ]),
-          },
+          ],
         ),
         onKeyEvent: events.add,
       );
@@ -365,14 +361,14 @@ void main() {
     KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
       name: 'focus',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [const KeyBinding(action: KeyboardAction.character('a'), label: 'a')],
         ]),
-        'symbols': KeyboardLayer.rows('symbols', [
+        KeyboardLayer.rows('symbols', [
           [const KeyBinding(action: KeyboardAction.character('1'), label: '1')],
         ]),
-      },
+      ],
     );
 
     Future<LayeredKeyboardController> pumpFocusable(WidgetTester tester) async {
@@ -511,11 +507,11 @@ void main() {
     KeyboardKeymap singleKeyKeymap(KeyBinding definition) => KeyboardKeymap(
       name: 'single',
       defaultLayerName: 'default',
-      layers: {
-        'default': KeyboardLayer.rows('default', [
+      layers: [
+        KeyboardLayer.rows('default', [
           [definition],
         ]),
-      },
+      ],
     );
 
     Future<void> pumpSingleKeyKeyboard(
@@ -599,7 +595,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
@@ -622,7 +618,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(AlternatePopup), findsOneWidget);
 
-      final target = UsEnKeymap.defaultKeymap
+      final target = UsEnKeymap.standard
           .layerFor('default')
           .bindings
           .values

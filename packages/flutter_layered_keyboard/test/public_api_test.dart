@@ -10,7 +10,7 @@ void main() {
     const layout = KeyboardLayout(
       'letters',
       ColumnNode([
-        LayoutChild.flex(KeySlot(KeyId('a')), 1),
+        LayoutChild.flex(KeySlot('a'), 1),
         LayoutChild.flex(Gap(), 1),
       ]),
     );
@@ -23,7 +23,7 @@ void main() {
       id: 'operators',
       axis: Axis.vertical,
       visibleUnits: 1,
-      children: [KeySlot(KeyId('a')), KeySlot(KeyId('b'))],
+      children: [KeySlot('a'), KeySlot('b')],
     );
     const span = RowSpan(key, 2);
     const rowGap = RowGap();
@@ -31,16 +31,14 @@ void main() {
     const split = RowSplit.horizontal([key, key], units: 2);
     const pinnedLayout = KeyboardLayout(
       'pinned',
-      ColumnNode([LayoutChild.flex(KeySlot(KeyId('a')), 1)]),
-      pinnedRoot: RowNode([LayoutChild.flex(KeySlot(KeyId('pinned')), 1)]),
+      ColumnNode([LayoutChild.flex(KeySlot('a'), 1)]),
+      pinnedRoot: RowNode([LayoutChild.flex(KeySlot('pinned'), 1)]),
     );
     final pinnedLayer = KeyboardLayer.rows('pinned', [
       [key],
       [key],
     ], pinnedRowCount: 1);
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
 
     final widgets = <Widget>[
@@ -93,8 +91,7 @@ void main() {
     expect(feedbackEvent.sensorId, isNull);
     expect(controller.pressedKeys.value, isEmpty);
     expect(() => controller.pressedKeys.value.add(key), throwsUnsupportedError);
-    expect(const KeyId('space'), const KeyId('space'));
-    expect(layout.keyIds, [const KeyId('a')]);
+    expect(layout.keyIds, ['a']);
     expect(layout.intrinsicUnits, 2);
     expect(strip.intrinsicUnits, 1);
     expect(strip.axis, Axis.vertical);
@@ -153,9 +150,7 @@ void main() {
   });
 
   test('the panels controller is on the controller', () {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
 
     expect(controller.panels, isA<KeyboardPanelController>());
@@ -179,7 +174,7 @@ void main() {
   test('activations are taps and repeats, heard after key listeners', () {
     final seen = <String>[];
     final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: UsEnKeymap.standard,
       onKeyEvent: (event) => seen.add('key:${event.type.name}'),
       onActivation: (event) => seen.add('activation:${event.type.name}'),
     );
@@ -222,9 +217,7 @@ void main() {
     addTearDown(field.dispose);
     final other = TextEditingController();
     addTearDown(other.dispose);
-    final keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
     final target = TextEditingControllerTarget(field);
     addTearDown(target.dispose);
@@ -255,7 +248,7 @@ void main() {
     final output = _TestDeviceOutput();
     addTearDown(output.dispose);
     final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
+      keymap: UsEnKeymap.standard,
       deviceOutput: output,
     );
     addTearDown(controller.dispose);
@@ -269,20 +262,63 @@ void main() {
     expect(const KeyboardLeds(isCapsLock: true).isCapsLock, isTrue);
   });
 
+  test('a key style merges per key and string ids name keys', () {
+    const style = KeyStyle(
+      color: Color(0xFF111111),
+      pressedColor: Color(0xFF222222),
+      textColor: Color(0xFFEEEEEE),
+      borderRadius: BorderRadius.all(Radius.circular(4)),
+    );
+    const key = KeyBinding(
+      action: KeyboardAction.character('a'),
+      label: 'a',
+      id: 'space',
+      style: style,
+    );
+    expect(key.id, 'space');
+    expect(key.style, style);
+    expect(
+      style.copyWith(color: const Color(0xFF333333)).color,
+      const Color(0xFF333333),
+    );
+    expect(KeyStyle.lerp(style, null, 0).color, style.color);
+    expect(const KeyStyle(), isNot(style));
+
+    final built = UsEnKeymap.build(
+      emojiKey: true,
+      numberRow: true,
+      pointingStick: PointingStickPlacement.key,
+    );
+    expect(built.layer('default'), isNotNull);
+    expect(built.layer('missing'), isNull);
+    expect(built.layout('missing'), isNull);
+    expect(built.layerNames, ['default', 'symbols', 'symbolsAlt', 'numbers']);
+    expect(built.defaultLayerName, 'default');
+    expect(UsEnKeymap.standard.name, 'English (US)');
+    expect(
+      UsEnKeymap.standard
+          .layer('default')!
+          .bindings
+          .values
+          .any((binding) => binding.id == 'emoji'),
+      isFalse,
+    );
+  });
+
   test('every built-in keymap starts on a layer it defines', () {
     for (final keymap in [
-      UsEnKeymap.defaultKeymap,
-      EmailKeymap.defaultKeymap,
-      UrlKeymap.defaultKeymap,
-      PasswordKeymap.defaultKeymap,
-      DigitPadKeymap.defaultKeymap,
-      PhoneKeymap.defaultKeymap,
-      DateTimeKeymap.defaultKeymap,
-      NumericKeymap.decimalKeymap,
-      NumericKeymap.signedKeymap,
-      NumericKeymap.defaultKeymap,
+      UsEnKeymap.standard,
+      EmailKeymap.standard,
+      UrlKeymap.standard,
+      PasswordKeymap.standard,
+      DigitPadKeymap.standard,
+      PhoneKeymap.standard,
+      DateTimeKeymap.standard,
+      NumericKeymap.decimal,
+      NumericKeymap.signed,
+      NumericKeymap.standard,
     ]) {
-      expect(keymap.layers, contains(keymap.defaultLayerName));
+      expect(keymap.layer(keymap.defaultLayerName), isNotNull);
     }
   });
 }

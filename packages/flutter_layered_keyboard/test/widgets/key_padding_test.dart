@@ -70,9 +70,7 @@ void main() {
     testWidgets('theme keyPadding is applied inside the key and scaled', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       const theme = KeyboardTheme(
         backgroundColor: Color(0xFFFFFFFF),
@@ -113,9 +111,7 @@ void main() {
     testWidgets('disableAnimations zeroes key animation durations', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await pumpKey(
         tester,
@@ -154,9 +150,7 @@ void main() {
     testWidgets('animations keep their durations when not disabled', (
       tester,
     ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       await pumpKey(
         tester,
@@ -187,11 +181,11 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'space',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [spaceKey],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);

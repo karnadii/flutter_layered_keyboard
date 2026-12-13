@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 
 import '../models/key_binding.dart';
-import '../models/key_id.dart';
 import 'floating_region.dart';
 import 'keyboard_layout.dart';
 import 'layout_node.dart';
@@ -17,7 +16,7 @@ class RowsLayout {
   final KeyboardLayout layout;
 
   /// The key at each slot of [layout], by slot id.
-  final Map<KeyId, KeyBinding> bindings;
+  final Map<String, KeyBinding> bindings;
 
   @override
   bool operator ==(Object other) =>
@@ -68,7 +67,7 @@ RowsLayout buildRowsLayout(
     'pinnedRowCount',
   );
   final pinnedStart = rows.length - pinnedRowCount;
-  final bindings = <KeyId, KeyBinding>{};
+  final bindings = <String, KeyBinding>{};
   final rowNodes = <LayoutChild>[];
   final pinnedNodes = <LayoutChild>[];
   for (var row = 0; row < rows.length; row++) {
@@ -83,7 +82,7 @@ RowsLayout buildRowsLayout(
             LayoutChild.flex(RegionSlot(id, isKeySized: true), flex),
           );
         case RowSpan(:final binding, :final flex):
-          final keyId = KeyId('auto:$row:$column');
+          final keyId = 'auto:$row:$column';
           bindings[keyId] = binding;
           children.add(LayoutChild.flex(KeySlot(keyId), flex));
         case RowSplit(:final keys, :final units, :final axis):
@@ -96,7 +95,7 @@ RowsLayout buildRowsLayout(
           }
           final parts = <LayoutChild>[];
           for (var part = 0; part < keys.length; part++) {
-            final keyId = KeyId('auto:$row:$column:$part');
+            final keyId = 'auto:$row:$column:$part';
             bindings[keyId] = keys[part];
             parts.add(LayoutChild.flex(KeySlot(keyId), 1));
           }
@@ -107,7 +106,7 @@ RowsLayout buildRowsLayout(
             }, units),
           );
         case KeyBinding():
-          final keyId = KeyId('auto:$row:$column');
+          final keyId = 'auto:$row:$column';
           bindings[keyId] = item;
           children.add(LayoutChild.flex(KeySlot(keyId), 1));
       }
@@ -127,7 +126,7 @@ RowsLayout buildRowsLayout(
           bindFloatingRegion(region, bindings),
       ],
     ),
-    bindings: Map<KeyId, KeyBinding>.unmodifiable(bindings),
+    bindings: Map<String, KeyBinding>.unmodifiable(bindings),
   );
 }
 

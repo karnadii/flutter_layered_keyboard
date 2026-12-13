@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 
-/// Per-key override whose key metrics deliberately differ from the scope
+/// Per-key widget theme whose key metrics deliberately differ from the scope
 /// theme (materialLight uses keySpacing 8 / keyElevation 1.5).
 const _overrideTheme = KeyboardTheme(
   backgroundColor: Color(0xFFF0F2F5),
@@ -16,25 +16,34 @@ const _overrideTheme = KeyboardTheme(
   keyPadding: EdgeInsets.all(4),
 );
 
+/// The per-key style of [_styledKey]: a green keycap with a square-ish
+/// corner and its own shadow.
 const _styledKey = KeyBinding(
   action: KeyboardAction.character('a'),
   label: 'a',
-  themeOverride: _overrideTheme,
+  style: KeyStyle(
+    color: Color(0xFF00AA00),
+    pressedColor: Color(0xFF007700),
+    textColor: Color(0xFFFFFFFF),
+    borderRadius: BorderRadius.all(Radius.circular(10)),
+    shadow: [
+      BoxShadow(color: Color(0xFF000000), blurRadius: 4, offset: Offset(0, 2)),
+    ],
+  ),
 );
 
 void main() {
-  testWidgets('themeOverride key spacing and elevation use the scope scale', (
+  testWidgets('a key style merges over the theme and scales with the key', (
     tester,
   ) async {
     final controller = LayeredKeyboardController(
       keymap: KeyboardKeymap(
         name: 'single-key',
-        defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [_styledKey],
           ]),
-        },
+        ],
       ),
     );
     addTearDown(controller.dispose);
@@ -66,33 +75,26 @@ void main() {
     );
     expect(scope.scaleFactor, scaleFactor);
 
-    // keySpacing from the override is scaled before the key halves it inside
-    // KeyGestureHandler: 20 * 1.5 / 2 = 15 (unscaled would give 10).
-    final keyPadding = tester
-        .widgetList<Padding>(
-          find.descendant(
-            of: find.byType(KeyGestureHandler),
-            matching: find.byType(Padding),
-          ),
-        )
-        .firstWhere((padding) => padding.padding == const EdgeInsets.all(15.0));
-    expect(keyPadding.padding, const EdgeInsets.all(15.0));
-
     final keyBox = tester
         .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
         .firstWhere((box) => box.decoration is BoxDecoration);
     final decoration = keyBox.decoration! as BoxDecoration;
-    final shadow = decoration.boxShadow!.single;
-    // keyElevation from the override is scaled by 1.5 in _effectiveTheme and
-    // again by the key's own elevation scaling: 2 * 1.5 * 2.5 * 1.5 = 11.25
-    // (an unscaled override would give 7.5).
-    expect(shadow.blurRadius, 11.25);
-    expect(shadow.offset, const Offset(0, 4.5));
 
-    // Only keySpacing/keyElevation are scaled: keyPadding is applied by the
-    // key at 4 * 1.5 = 6, not 4 * 1.5 * 1.5.
-    expect(keyBox.child, isA<Padding>());
-    expect((keyBox.child! as Padding).padding, const EdgeInsets.all(6.0));
+    // The style's color wins over the theme's key color for this key.
+    expect(decoration.color, const Color(0xFF00AA00));
+
+    // The style's radius is scaled by the scope scale: 10 * 1.5.
+    final radius = decoration.borderRadius! as BorderRadius;
+    expect(radius.topLeft.x, 15.0);
+
+    // The style's shadow is scaled once, by the scope scale.
+    final shadow = decoration.boxShadow!.single;
+    expect(shadow.blurRadius, 6.0);
+    expect(shadow.offset, const Offset(0, 3.0));
+
+    // The label takes the style's text color.
+    final label = tester.widget<Text>(find.text('a'));
+    expect(label.style!.color, const Color(0xFFFFFFFF));
   });
 
   group('LayeredKeyboardKey.theme', () {
@@ -107,12 +109,11 @@ void main() {
       final controller = LayeredKeyboardController(
         keymap: KeyboardKeymap(
           name: 'single-key',
-          defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [_styledKey],
             ]),
-          },
+          ],
         ),
       );
       addTearDown(controller.dispose);
@@ -156,9 +157,15 @@ void main() {
         .first
         .padding;
 
-    testWidgets('scales like a KeyBinding.themeOverride', (tester) async {
-      // _styledKey has a themeOverride, so drop it to exercise the widget
-      // theme alone.
+    BoxDecoration keyDecoration(WidgetTester tester) =>
+        tester
+                .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+                .firstWhere((box) => box.decoration is BoxDecoration)
+                .decoration!
+            as BoxDecoration;
+
+    testWidgets('the widget theme scales by the scope scale', (tester) async {
+      // A plain key, so only the widget theme is in play.
       final plain = KeyBinding.char('a');
       await pumpKey(
         tester,
@@ -166,23 +173,21 @@ void main() {
             LayeredKeyboardKey(definition: plain, theme: _overrideTheme),
       );
 
-      // keySpacing 20 * 1.5 / 2 = 15, as for a themeOverride.
+      // keySpacing 20 * 1.5 / 2 = 15.
       expect(keycapPadding(tester), const EdgeInsets.all(15.0));
     });
 
-    testWidgets('a themeOverride still wins over the widget theme', (
+    testWidgets('a definition style still wins over the widget theme', (
       tester,
     ) async {
       await pumpKey(
         tester,
-        buildKey: (context, definition) => LayeredKeyboardKey(
-          definition: definition,
-          theme: _overrideTheme.copyWith(keySpacing: 40),
-        ),
+        buildKey: (context, definition) =>
+            LayeredKeyboardKey(definition: definition, theme: _overrideTheme),
       );
 
-      // The override's 20, not the widget theme's 40, at 1.5.
-      expect(keycapPadding(tester), const EdgeInsets.all(15.0));
+      // The style's green, not the widget theme's white key color.
+      expect(keyDecoration(tester).color, const Color(0xFF00AA00));
     });
 
     testWidgets('the scope theme is not scaled twice', (tester) async {

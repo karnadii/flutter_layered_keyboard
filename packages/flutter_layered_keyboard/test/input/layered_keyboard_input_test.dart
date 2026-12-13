@@ -100,7 +100,7 @@ void main() {
 
       await press(tester, actionKey<EnterAction>());
 
-      expect(shownKeymap(tester), NumericKeymap.decimalKeymap);
+      expect(shownKeymap(tester), NumericKeymap.decimal);
       expect(changes, isEmpty);
     });
 
@@ -332,13 +332,13 @@ void main() {
       await tester.pumpWidget(
         inputApp(
           body: LayeredKeyboardInputOptions(
-            keymap: DigitPadKeymap.defaultKeymap,
+            keymap: DigitPadKeymap.standard,
             child: const TextField(),
           ),
         ),
       );
       await focusField(tester);
-      expect(shownKeymap(tester), DigitPadKeymap.defaultKeymap);
+      expect(shownKeymap(tester), DigitPadKeymap.standard);
     });
 
     testWidgets('a password has no press previews', (tester) async {

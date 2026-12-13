@@ -10,7 +10,6 @@ import '../devices/engines/pointing_stick_transfer.dart';
 import '../devices/engines/stick_response.dart';
 import '../devices/engines/trigger_threshold.dart';
 import '../devices/engines/wheel_detents.dart';
-import 'key_id.dart';
 import 'sensor_binding.dart';
 import 'touchpad_options.dart';
 
@@ -43,7 +42,7 @@ sealed class KeyboardSensor {
   String get defaultSemanticLabel;
 
   /// The key that pressing the sensor presses, or null for none.
-  KeyId? get pressKey => null;
+  String? get pressKey => null;
 
   /// A short text on the sensor, or null for none.
   ///
@@ -267,7 +266,7 @@ final class JoystickSensor extends KeyboardSensor {
 
   /// The key of a short tap that does not move the stick, such as L3.
   @override
-  final KeyId? pressKey;
+  final String? pressKey;
 
   @override
   final String? label;
@@ -382,7 +381,7 @@ final class PointingStickSensor extends KeyboardSensor {
   /// The key of a short tap that does not move the stick, such as a left
   /// mouse click.
   @override
-  final KeyId? pressKey;
+  final String? pressKey;
 
   @override
   String get defaultSemanticLabel => 'Pointing stick';
@@ -485,7 +484,7 @@ final class DPadSensor extends KeyboardSensor {
   /// slides out. A touch that slides into the centre taps it when it lifts
   /// there.
   @override
-  final KeyId? pressKey;
+  final String? pressKey;
 
   @override
   String get defaultSemanticLabel => 'D-pad';
@@ -557,7 +556,7 @@ final class TriggerSensor extends KeyboardSensor {
 
   /// The key that is down while the value is past [pressThreshold].
   @override
-  final KeyId? pressKey;
+  final String? pressKey;
 
   @override
   final String? label;
@@ -688,7 +687,7 @@ final class RotaryEncoderSensor extends KeyboardSensor {
   final KnobMotion motion;
 
   @override
-  final KeyId? pressKey;
+  final String? pressKey;
 
   @override
   final String? label;

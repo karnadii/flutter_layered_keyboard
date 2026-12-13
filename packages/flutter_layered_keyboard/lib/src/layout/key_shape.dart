@@ -15,7 +15,7 @@ import 'package:flutter/foundation.dart';
 /// of its builder.
 ///
 /// ```dart
-/// const KeySlot(KeyId('a'), shape: KeyShape.ellipse());
+/// const KeySlot('a', shape: KeyShape.ellipse());
 /// ```
 @immutable
 sealed class KeyShape {

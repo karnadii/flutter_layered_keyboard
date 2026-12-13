@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 
-import '../models/key_id.dart';
 import 'key_shape.dart';
 
 /// One node of a keyboard layout tree.
@@ -29,7 +28,7 @@ final class KeySlot extends LayoutNode {
   const KeySlot(this.id, {this.shape});
 
   /// The key this slot shows.
-  final KeyId id;
+  final String id;
 
   /// The outline of the key, or null for a plain rectangle.
   ///
@@ -49,8 +48,7 @@ final class KeySlot extends LayoutNode {
   int get hashCode => Object.hash(id, shape);
 
   @override
-  String toString() =>
-      shape == null ? 'KeySlot(${id.value})' : 'KeySlot(${id.value}, $shape)';
+  String toString() => shape == null ? 'KeySlot($id)' : 'KeySlot($id, $shape)';
 }
 
 /// A non-key touch area of the layout, identified by [id].
@@ -348,7 +346,7 @@ final class GridNode extends LayoutNode {
 ///   id: 'operators',
 ///   axis: Axis.vertical,
 ///   visibleUnits: 1,
-///   children: [KeySlot(KeyId('plus')), KeySlot(KeyId('minus'))],
+///   children: [KeySlot('plus'), KeySlot('minus')],
 /// )
 /// ```
 final class ScrollNode extends LayoutNode {
@@ -495,8 +493,8 @@ class PlacedChild {
 ///   width: 4,
 ///   height: 2,
 ///   children: [
-///     PlacedChild(KeySlot(KeyId('left')), x: 0, y: 0.5, width: 1, height: 1),
-///     PlacedChild(KeySlot(KeyId('right')), x: 1, y: 0.5, width: 3, height: 1),
+///     PlacedChild(KeySlot('left'), x: 0, y: 0.5, width: 1, height: 1),
+///     PlacedChild(KeySlot('right'), x: 1, y: 0.5, width: 3, height: 1),
 ///   ],
 /// )
 /// ```
@@ -578,7 +576,7 @@ Iterable<LayoutNode> walkLayout(LayoutNode root) sync* {
 
 /// The keys below [node] that no scroll strip moves, in tree order.
 @internal
-Iterable<KeyId> fixedKeyIds(LayoutNode node) sync* {
+Iterable<String> fixedKeyIds(LayoutNode node) sync* {
   switch (node) {
     case KeySlot(:final id):
       yield id;

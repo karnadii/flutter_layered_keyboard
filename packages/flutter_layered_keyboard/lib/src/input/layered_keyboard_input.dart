@@ -61,7 +61,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.enabled = true,
     this.onEnabledChanged,
     this.keyboardBuilder = defaultKeyboardBuilder,
-    this.resolveKeymap = defaultKeymap,
+    this.resolveKeymap = standard,
     this.onKey,
     this.controller,
     this.composer,
@@ -222,7 +222,7 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// `TextInputType.none` is handled by the widget, which shows no keyboard.
   /// Each slot of [_resolver] can be replaced by an app that keeps its own
   /// layouts.
-  static KeyboardKeymap defaultKeymap(TextInputConfiguration configuration) =>
+  static KeyboardKeymap standard(TextInputConfiguration configuration) =>
       _resolver(configuration);
 
   static bool _isPasswordConfiguration(TextInputConfiguration configuration) {
@@ -284,7 +284,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   LayeredKeyboardController get controller =>
       widget.controller ??
       (_ownController ??= LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
+        keymap: UsEnKeymap.standard,
       ));
 
   @override
@@ -1076,7 +1076,7 @@ class _InputScope extends InheritedWidget {
 ///
 /// ```dart
 /// LayeredKeyboardInputOptions(
-///   keymap: DigitPadKeymap.defaultKeymap,
+///   keymap: DigitPadKeymap.standard,
 ///   child: const TextField(),
 /// )
 /// ```

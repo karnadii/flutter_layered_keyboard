@@ -13,14 +13,14 @@ void main() {
   KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
     name: 'test',
     defaultLayerName: 'default',
-    layers: {
-      'default': KeyboardLayer.rows('default', [
+    layers: [
+      KeyboardLayer.rows('default', [
         [KeyBinding.char('a', label: 'a')],
       ]),
-      'numbers': KeyboardLayer.rows('numbers', [
+      KeyboardLayer.rows('numbers', [
         [KeyBinding.char('1', label: 'one')],
       ]),
-    },
+    ],
   );
 
   Future<LayeredKeyboardController> pumpKeyboard(
@@ -175,7 +175,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(panelKey), findsOneWidget);
 
-      controller.keymap = UsEnKeymap.defaultKeymap;
+      controller.keymap = UsEnKeymap.standard;
       await tester.pumpAndSettle();
 
       expect(find.byKey(panelKey), findsNothing);

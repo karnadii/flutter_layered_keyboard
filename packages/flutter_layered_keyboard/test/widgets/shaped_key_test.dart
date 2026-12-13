@@ -20,12 +20,12 @@ const _circleGrid = KeyboardLayout(
     rows: 2,
     cells: [
       GridCell(
-        node: KeySlot(KeyId('a'), shape: KeyShape.ellipse()),
+        node: KeySlot('a', shape: KeyShape.ellipse()),
         column: 0,
         row: 0,
       ),
       GridCell(
-        node: KeySlot(KeyId('b'), shape: KeyShape.ellipse()),
+        node: KeySlot('b', shape: KeyShape.ellipse()),
         column: 1,
         row: 0,
       ),
@@ -36,22 +36,22 @@ const _circleGrid = KeyboardLayout(
 const _lRow = KeyboardLayout(
   'l-row',
   RowNode([
-    LayoutChild.flex(KeySlot(KeyId('l'), shape: KeyShape.custom(_lShape)), 1),
-    LayoutChild.flex(KeySlot(KeyId('b'), shape: KeyShape.ellipse()), 1),
+    LayoutChild.flex(KeySlot('l', shape: KeyShape.custom(_lShape)), 1),
+    LayoutChild.flex(KeySlot('b', shape: KeyShape.ellipse()), 1),
   ]),
 );
 
 KeyboardKeymap _keymap(String name, KeyboardLayout layout) => KeyboardKeymap(
   name: name,
   defaultLayerName: 'default',
-  layouts: {layout.id: layout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [layout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: layout.id,
-      bindings: {for (final id in layout.keyIds) id: KeyBinding.char(id.value)},
+      bindings: {for (final id in layout.keyIds) id: KeyBinding.char(id)},
     ),
-  },
+  ],
 );
 
 class _Harness {
@@ -226,7 +226,7 @@ void main() {
   });
 
   testWidgets('a plain rectangle keeps a box decoration', (tester) async {
-    await _pump(tester, UsEnKeymap.defaultKeymap);
+    await _pump(tester, UsEnKeymap.standard);
 
     final decorations = tester
         .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))

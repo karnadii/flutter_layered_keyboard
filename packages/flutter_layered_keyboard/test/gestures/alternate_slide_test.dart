@@ -36,19 +36,19 @@ void main() {
     bool showPressPopups = false,
     bool enableKeyPressAnimation = true,
     double? alternateSlideThreshold,
-    Map<String, KeyboardLayer> extraLayers = const {},
+    List<KeyboardLayer> extraLayers = const [],
   }) async {
     final events = <LayeredKeyboardEvent>[];
     final controller = LayeredKeyboardController(
       keymap: KeyboardKeymap(
         name: 'slide',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [key],
           ]),
           ...extraLayers,
-        },
+        ],
       ),
       onKeyEvent: events.add,
     );
@@ -394,11 +394,11 @@ void main() {
     final harness = await pumpKeyboard(
       tester,
       key: const KeyBinding(action: KeyboardAction.noop(), label: 'x'),
-      extraLayers: {
-        'plain': KeyboardLayer.rows('plain', showKeyHints: false, [
+      extraLayers: [
+        KeyboardLayer.rows('plain', showKeyHints: false, [
           [key],
         ]),
-      },
+      ],
     );
     harness.controller.switchLayer('plain');
     await tester.pumpAndSettle();
@@ -501,11 +501,11 @@ void main() {
     final harness = await pumpKeyboard(
       tester,
       key: key,
-      extraLayers: {
-        'lower': KeyboardLayer.rows('lower', [
+      extraLayers: [
+        KeyboardLayer.rows('lower', [
           [const KeyBinding(action: KeyboardAction.character('1'))],
         ]),
-      },
+      ],
     );
     final gesture = await pressAndSlide(tester, dy: 20);
     await tester.pump(const Duration(milliseconds: 400));
@@ -535,11 +535,11 @@ void main() {
     final harness = await pumpKeyboard(
       tester,
       key: key,
-      extraLayers: {
-        'lower': KeyboardLayer.rows('lower', [
+      extraLayers: [
+        KeyboardLayer.rows('lower', [
           [const KeyBinding(action: KeyboardAction.character('1'))],
         ]),
-      },
+      ],
     );
     final gesture = await pressAndSlide(tester, dy: 20);
 

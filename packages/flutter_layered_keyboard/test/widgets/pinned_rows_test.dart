@@ -30,12 +30,12 @@ KeyboardKeymap _pinnedKeymap({
 }) => KeyboardKeymap(
   name: 'pinned',
   defaultLayerName: 'default',
-  layers: {
-    'default': KeyboardLayer.rows('default', [
+  layers: [
+    KeyboardLayer.rows('default', [
       ...grid,
       [pinned],
     ], pinnedRowCount: pinnedRowCount),
-  },
+  ],
 );
 
 /// The key widget showing [label].
@@ -454,20 +454,20 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'two',
         defaultLayerName: 'one',
-        layers: {
-          'one': KeyboardLayer.rows('one', const [
+        layers: [
+          KeyboardLayer.rows('one', const [
             _row0,
             _row1,
             _row2,
             [_pin],
           ], pinnedRowCount: 1),
-          'two': KeyboardLayer.rows('two', const [
+          KeyboardLayer.rows('two', const [
             _row0,
             _row1,
             _row2,
             [_pin],
           ]),
-        },
+        ],
       );
       final harness = await _pump(tester, keymap);
       expect(find.byType(SingleChildScrollView), findsOneWidget);
@@ -540,20 +540,20 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'two',
         defaultLayerName: 'one',
-        layers: {
-          'one': KeyboardLayer.rows('one', const [
+        layers: [
+          KeyboardLayer.rows('one', const [
             _row0,
             _row1,
             _row2,
             [_pin],
           ], pinnedRowCount: 1),
-          'two': KeyboardLayer.rows('two', const [
+          KeyboardLayer.rows('two', const [
             _row0,
             _row1,
             _row2,
             [_pin],
           ]),
-        },
+        ],
       );
       final harness = await _pump(tester, keymap);
       final gesture = await tester.startGesture(
@@ -632,15 +632,15 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'two',
         defaultLayerName: 'one',
-        layers: {
-          'one': KeyboardLayer.rows('one', const [
+        layers: [
+          KeyboardLayer.rows('one', const [
             _row0,
             _row1,
             _row2,
             [_pin],
           ], pinnedRowCount: 1),
-          'two': KeyboardLayer.rows('two', const [_row0]),
-        },
+          KeyboardLayer.rows('two', const [_row0]),
+        ],
       );
       final harness = await _pump(tester, keymap);
       final gesture = await tester.startGesture(

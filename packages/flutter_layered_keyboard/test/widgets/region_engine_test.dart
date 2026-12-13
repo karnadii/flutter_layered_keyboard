@@ -120,20 +120,16 @@ void main() {
         keymap: const KeyboardKeymap(
           name: 'remount',
           defaultLayerName: 'default',
-          layouts: {'scrolling': _regionInScrolling, 'pinned': _regionInPinned},
-          layers: {
-            'default': KeyboardLayer(
+          layouts: [_regionInScrolling, _regionInPinned],
+          layers: [
+            KeyboardLayer(
               name: 'default',
               layoutId: 'scrolling',
               bindings: {},
               sensorBindings: {_pad: DirectionBinding.arrows()},
             ),
-            'moved': KeyboardLayer(
-              name: 'moved',
-              layoutId: 'pinned',
-              bindings: {},
-            ),
-          },
+            KeyboardLayer(name: 'moved', layoutId: 'pinned', bindings: {}),
+          ],
           sensors: {_pad: JoystickSensor()},
         ),
       );

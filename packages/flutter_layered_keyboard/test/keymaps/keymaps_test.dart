@@ -10,14 +10,14 @@ List<List<LayoutChild>> _rows(KeyboardKeymap keymap, KeyboardLayer layer) {
 void main() {
   group('UsEnKeymap', () {
     test("does not contain a redundant 'shift' layer", () {
-      final layers = UsEnKeymap.defaultKeymap.layers;
-      expect(layers.containsKey('shift'), isFalse);
+      final layers = UsEnKeymap.standard.layers;
+      expect(layers.any((layer) => layer.name == 'shift'), isFalse);
     });
 
     test('keeps the expected active layers', () {
-      final layers = UsEnKeymap.defaultKeymap.layers;
+      final layers = UsEnKeymap.standard.layers;
       expect(
-        layers.keys,
+        layers.map((layer) => layer.name),
         unorderedEquals(['default', 'symbols', 'symbolsAlt', 'numbers']),
       );
     });
@@ -25,8 +25,8 @@ void main() {
 
   group('NumericKeymap', () {
     test('the bottom row contains a balanced Backspace key', () {
-      final keymap = NumericKeymap.defaultKeymap;
-      final layer = keymap.layers['default']!;
+      final keymap = NumericKeymap.standard;
+      final layer = keymap.layer('default')!;
       final bottomRow = _rows(keymap, layer).last;
 
       expect(bottomRow.map((child) => child.flex), [2, 1, 1]);

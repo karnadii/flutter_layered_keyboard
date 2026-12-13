@@ -12,20 +12,20 @@ const _layout = KeyboardLayout(
 KeyboardKeymap _keymap(
   KeyboardSensor sensor,
   SensorBinding binding, {
-  Map<KeyId, KeyBinding> bindings = const {},
+  Map<String, KeyBinding> bindings = const {},
 }) => KeyboardKeymap(
   name: 'sensors',
   defaultLayerName: 'default',
-  layouts: const {'sensors': _layout},
+  layouts: const [_layout],
   sensors: {'pad': sensor},
-  layers: {
-    'default': KeyboardLayer(
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: 'sensors',
       bindings: bindings,
       sensorBindings: {'pad': binding},
     ),
-  },
+  ],
 );
 
 Matcher _stateError(String message) => throwsA(

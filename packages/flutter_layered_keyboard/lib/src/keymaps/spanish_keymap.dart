@@ -24,7 +24,7 @@ abstract final class SpanishKeymap {
   );
 
   /// The Spanish letters keymap.
-  static final KeyboardKeymap defaultKeymap = buildLetterKeymapFromRows(
+  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
     name: 'Spanish',
     rows: rows,
   );

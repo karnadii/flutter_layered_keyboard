@@ -5,9 +5,7 @@ KeyboardLayout _layout(String id, List<String> slots) => KeyboardLayout(
   id,
   ColumnNode([
     LayoutChild.flex(
-      RowNode([
-        for (final slot in slots) LayoutChild.flex(KeySlot(KeyId(slot)), 1),
-      ]),
+      RowNode([for (final slot in slots) LayoutChild.flex(KeySlot(slot), 1)]),
       1,
     ),
   ]),
@@ -19,16 +17,16 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layouts: {
-          'letters': _layout('letters', ['a']),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        layouts: [
+          _layout('letters', ['a']),
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'missing',
-            bindings: {const KeyId('a'): KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.char('a')},
           ),
-        },
+        ],
       );
 
       expect(
@@ -47,16 +45,16 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layouts: {
-          'letters': _layout('letters', ['a']),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        layouts: [
+          _layout('letters', ['a']),
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {const KeyId('b'): KeyBinding.char('b')},
+            bindings: {'b': KeyBinding.char('b')},
           ),
-        },
+        ],
       );
 
       expect(
@@ -75,16 +73,16 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'partial',
         defaultLayerName: 'default',
-        layouts: {
-          'letters': _layout('letters', ['a', 'b']),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        layouts: [
+          _layout('letters', ['a', 'b']),
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {const KeyId('a'): KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.char('a')},
           ),
-        },
+        ],
       );
 
       expect(keymap.validate, returnsNormally);
@@ -94,14 +92,14 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layouts: {
-          'default': _layout('default', ['a']),
-        },
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layouts: [
+          _layout('default', ['a']),
+        ],
+        layers: [
+          KeyboardLayer.rows('default', [
             [KeyBinding.char('b')],
           ]),
-        },
+        ],
       );
 
       expect(
@@ -120,22 +118,22 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layouts: {
-          'letters': const KeyboardLayout(
+        layouts: [
+          const KeyboardLayout(
             'letters',
             RowNode([
-              LayoutChild.flex(KeySlot(KeyId('a')), 1),
-              LayoutChild.flex(KeySlot(KeyId('a')), 1),
+              LayoutChild.flex(KeySlot('a'), 1),
+              LayoutChild.flex(KeySlot('a'), 1),
             ]),
           ),
-        },
-        layers: {
-          'default': KeyboardLayer(
+        ],
+        layers: [
+          KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {const KeyId('a'): KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.char('a')},
           ),
-        },
+        ],
       );
 
       expect(keymap.validate, throwsArgumentError);
@@ -145,13 +143,9 @@ void main() {
       final keymap = const KeyboardKeymap(
         name: 'bad',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer(
-            name: 'default',
-            layoutId: 'missing',
-            bindings: {},
-          ),
-        },
+        layers: [
+          KeyboardLayer(name: 'default', layoutId: 'missing', bindings: {}),
+        ],
       );
 
       expect(
@@ -166,18 +160,21 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'rows',
         defaultLayerName: 'default',
-        layers: {
-          'default': KeyboardLayer.rows('default', [
+        layers: [
+          KeyboardLayer.rows('default', [
             [KeyBinding.char('a')],
           ]),
-          'symbols': KeyboardLayer.rows('symbols', [
+          KeyboardLayer.rows('symbols', [
             [KeyBinding.char('1')],
             [KeyBinding.char('2')],
           ]),
-        },
+        ],
       );
 
-      expect(keymap.layouts.keys, unorderedEquals(['default', 'symbols']));
+      expect(
+        keymap.layouts.map((layout) => layout.id),
+        unorderedEquals(['default', 'symbols']),
+      );
       expect(keymap.defaultLayoutId, isNull);
       expect(keymap.resolvedDefaultLayoutId, 'default');
       expect(keymap.layoutFor(null)!.id, 'default');
@@ -188,29 +185,26 @@ void main() {
       final keymap = KeyboardKeymap(
         name: 'defaults',
         defaultLayerName: 'second',
-        layouts: {
-          'one': _layout('one', ['a']),
-          'two': _layout('two', ['b']),
-        },
-        layers: {
-          'second': KeyboardLayer(
-            name: 'second',
-            bindings: {const KeyId('b'): KeyBinding.char('b')},
-          ),
-        },
+        layouts: [
+          _layout('one', ['a']),
+          _layout('two', ['b']),
+        ],
+        layers: [
+          KeyboardLayer(name: 'second', bindings: {'b': KeyBinding.char('b')}),
+        ],
       );
 
       expect(keymap.resolvedDefaultLayoutId, 'one');
-      expect(keymap.layoutFor(null), keymap.layouts['one']);
+      expect(keymap.layoutFor(null), keymap.layout('one'));
     });
 
     test('bodyUnits is the tallest layout', () {
       final keymap = KeyboardKeymap(
         name: 'tall',
         defaultLayerName: 'default',
-        layouts: {
-          'short': _layout('short', ['a']),
-          'tall': const KeyboardLayout(
+        layouts: [
+          _layout('short', ['a']),
+          const KeyboardLayout(
             'tall',
             ColumnNode([
               LayoutChild.flex(RowNode([]), 1),
@@ -218,8 +212,8 @@ void main() {
               LayoutChild.flex(RowNode([]), 1),
             ]),
           ),
-        },
-        layers: {'default': const KeyboardLayer(name: 'default', bindings: {})},
+        ],
+        layers: [const KeyboardLayer(name: 'default', bindings: {})],
       );
 
       expect(keymap.bodyUnits, 3);

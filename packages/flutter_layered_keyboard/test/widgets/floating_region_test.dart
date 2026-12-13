@@ -24,7 +24,10 @@ RenderKeyFace _face(WidgetTester tester, String label) =>
 void main() {
   group('UsEnKeymap.withPointingStick', () {
     testWidgets('sits between G, H, V and B by default', (tester) async {
-      await pumpKeymap(tester, UsEnKeymap.withPointingStick());
+      await pumpKeymap(
+        tester,
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.ghvb),
+      );
 
       final centers = [
         'g',
@@ -38,12 +41,15 @@ void main() {
     });
 
     testWidgets('moves no key', (tester) async {
-      await pumpKeymap(tester, UsEnKeymap.defaultKeymap);
+      await pumpKeymap(tester, UsEnKeymap.standard);
       final before = [
         for (final letter in 'qghvbm'.split(''))
           tester.getRect(find.text(letter)),
       ];
-      await pumpKeymap(tester, UsEnKeymap.withPointingStick());
+      await pumpKeymap(
+        tester,
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.ghvb),
+      );
       final after = [
         for (final letter in 'qghvbm'.split(''))
           tester.getRect(find.text(letter)),
@@ -53,7 +59,10 @@ void main() {
     });
 
     testWidgets('a push sends arrows and types nothing', (tester) async {
-      final harness = await pumpKeymap(tester, UsEnKeymap.withPointingStick());
+      final harness = await pumpKeymap(
+        tester,
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.ghvb),
+      );
 
       final gesture = await tester.startGesture(tester.getCenter(_stick));
       await gesture.moveBy(const Offset(40, 0));
@@ -71,7 +80,10 @@ void main() {
     testWidgets('the cut keys still type, up to the edge of the stick', (
       tester,
     ) async {
-      final harness = await pumpKeymap(tester, UsEnKeymap.withPointingStick());
+      final harness = await pumpKeymap(
+        tester,
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.ghvb),
+      );
       for (final letter in 'ghvb'.split('')) {
         await tester.tap(find.text(letter));
         await tester.pump();
@@ -87,7 +99,10 @@ void main() {
     });
 
     testWidgets('a hint moves out of a cut corner', (tester) async {
-      await pumpKeymap(tester, UsEnKeymap.withPointingStick());
+      await pumpKeymap(
+        tester,
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.ghvb),
+      );
 
       for (final (letter, isLeft) in [
         ('v', true),
@@ -112,11 +127,10 @@ void main() {
     testWidgets('a hint between two cut corners is centered', (tester) async {
       await pumpKeymap(
         tester,
-        UsEnKeymap.withPointingStick().withFloatingRegion(
-          const FloatingRegion(
-            'menu',
-            between: [KeyId('f'), KeyId('g'), KeyId('c'), KeyId('v')],
-          ),
+        UsEnKeymap.build(
+          pointingStick: PointingStickPlacement.ghvb,
+        ).withFloatingRegion(
+          const FloatingRegion('menu', between: ['f', 'g', 'c', 'v']),
           const RadialMenuSensor(label: 'M'),
         ),
       );
@@ -160,7 +174,7 @@ void main() {
     testWidgets('can sit between F, G, C and V', (tester) async {
       await pumpKeymap(
         tester,
-        UsEnKeymap.withPointingStick(placement: PointingStickPlacement.fgcv),
+        UsEnKeymap.build(pointingStick: PointingStickPlacement.fgcv),
       );
 
       final stick = tester.getCenter(_stick).dx;
@@ -172,9 +186,9 @@ void main() {
       for (final placement in PointingStickPlacement.values) {
         await pumpKeymap(
           tester,
-          UsEnKeymap.withPointingStick(
-            placement: placement,
-            size: UsEnKeymap.maxPointingStickSize,
+          UsEnKeymap.build(
+            pointingStick: placement,
+            pointingStickSize: UsEnKeymap.maxPointingStickSize,
           ),
         );
         for (final letter in placement.name.split('')) {
@@ -185,7 +199,13 @@ void main() {
 
     testWidgets('size scales the stick', (tester) async {
       Future<double> widthAt(double size) async {
-        await pumpKeymap(tester, UsEnKeymap.withPointingStick(size: size));
+        await pumpKeymap(
+          tester,
+          UsEnKeymap.build(
+            pointingStick: PointingStickPlacement.ghvb,
+            pointingStickSize: size,
+          ),
+        );
         return tester.getSize(_stick).width;
       }
 
@@ -196,7 +216,10 @@ void main() {
     test('rejects a size out of range', () {
       for (final size in [0.0, 0.49, 0.91, double.nan]) {
         expect(
-          () => UsEnKeymap.withPointingStick(size: size),
+          () => UsEnKeymap.build(
+            pointingStick: PointingStickPlacement.ghvb,
+            pointingStickSize: size,
+          ),
           throwsRangeError,
         );
       }

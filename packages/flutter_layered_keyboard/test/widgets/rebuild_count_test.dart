@@ -7,9 +7,7 @@ void main() {
   testWidgets(
     'key down/up/tap updates only the affected key without ancestor rebuilds',
     (tester) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
 
       var keyBuilderInvocations = 0;
@@ -39,14 +37,14 @@ void main() {
         findsNothing,
       );
 
-      final qKey = UsEnKeymap.defaultKeymap
+      final qKey = UsEnKeymap.standard
           .layerFor('default')
           .bindings
           .values
           .firstWhere(
             (key) => key.action == const KeyboardAction.character('q'),
           );
-      final aKey = UsEnKeymap.defaultKeymap
+      final aKey = UsEnKeymap.standard
           .layerFor('default')
           .bindings
           .values

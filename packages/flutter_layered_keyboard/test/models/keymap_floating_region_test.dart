@@ -6,45 +6,41 @@ const _stick = PointingStickSensor();
 const _bound = {'stick': DirectionBinding.arrows()};
 
 FloatingRegion _between(List<String> keys) =>
-    FloatingRegion('stick', between: [for (final key in keys) KeyId(key)]);
+    FloatingRegion('stick', between: [for (final key in keys) key]);
 
 List<String> _slots(KeyboardKeymap keymap, String layoutId) => [
-  for (final id in keymap.layouts[layoutId]!.floatingRegions.single.between)
-    id.value,
+  for (final id in keymap.layout(layoutId)!.floatingRegions.single.between) id,
 ];
 
 const _tree = KeyboardLayout(
   'tree',
   RowNode([
-    LayoutChild.flex(KeySlot(KeyId('left')), 1),
-    LayoutChild.flex(KeySlot(KeyId('right')), 2),
+    LayoutChild.flex(KeySlot('left'), 1),
+    LayoutChild.flex(KeySlot('right'), 2),
   ]),
 );
 
 final _treeKeymap = KeyboardKeymap(
   name: 'tree',
   defaultLayerName: 'base',
-  layouts: const {'tree': _tree},
-  layers: {
+  layouts: const [_tree],
+  layers: [
     for (final name in ['base', 'upper'])
-      name: KeyboardLayer(
+      KeyboardLayer(
         name: name,
         layoutId: name == 'base' ? 'tree' : null,
-        bindings: {
-          const KeyId('left'): KeyBinding.char('a'),
-          const KeyId('right'): KeyBinding.char('b'),
-        },
+        bindings: {'left': KeyBinding.char('a'), 'right': KeyBinding.char('b')},
       ),
-    'other': KeyboardLayer.rows('other', [
+    KeyboardLayer.rows('other', [
       [KeyBinding.char('x'), KeyBinding.char('y')],
     ]),
-  },
+  ],
 );
 
 void main() {
   group('KeyboardKeymap.withFloatingRegion', () {
     test('finds keys of a built-in keymap by what they type', () {
-      final keymap = UsEnKeymap.defaultKeymap.withFloatingRegion(
+      final keymap = UsEnKeymap.standard.withFloatingRegion(
         _between(['j', 'k', 'n', 'm']),
         _stick,
         binding: const DirectionBinding.arrows(),
@@ -57,21 +53,21 @@ void main() {
         'auto:2:6',
         'auto:2:7',
       ]);
-      expect(keymap.layers['default']!.sensorBindings, _bound);
-      expect(keymap.layers['symbols']!.sensorBindings, isEmpty);
+      expect(keymap.layer('default')!.sensorBindings, _bound);
+      expect(keymap.layer('symbols')!.sensorBindings, isEmpty);
     });
 
     test('works on every built-in layer and keymap', () {
-      final symbols = UsEnKeymap.defaultKeymap.withFloatingRegion(
+      final symbols = UsEnKeymap.standard.withFloatingRegion(
         _between(['@', '#']),
         _stick,
         binding: const DirectionBinding.arrows(),
         layerName: 'symbols',
       );
       expect(symbols.validate, returnsNormally);
-      expect(symbols.layers['symbols']!.sensorBindings, _bound);
+      expect(symbols.layer('symbols')!.sensorBindings, _bound);
 
-      final english = UsEnKeymap.defaultKeymap.withFloatingRegion(
+      final english = UsEnKeymap.standard.withFloatingRegion(
         _between(['g', 'h']),
         _stick,
         binding: const DirectionBinding.arrows(),
@@ -92,9 +88,9 @@ void main() {
 
         expect(keymap.validate, returnsNormally);
         expect(_slots(keymap, 'tree'), ['left', 'right']);
-        expect(keymap.layers['base']!.sensorBindings, _bound);
-        expect(keymap.layers['upper']!.sensorBindings, _bound);
-        expect(keymap.layers['other']!.sensorBindings, isEmpty);
+        expect(keymap.layer('base')!.sensorBindings, _bound);
+        expect(keymap.layer('upper')!.sensorBindings, _bound);
+        expect(keymap.layer('other')!.sensorBindings, isEmpty);
       }
     });
 
@@ -138,7 +134,7 @@ void main() {
       [
         [
           KeyBinding.char('a'),
-          const KeyBinding(id: KeyId('space'), action: KeyboardAction.space()),
+          const KeyBinding(id: 'space', action: KeyboardAction.space()),
           KeyBinding.char('b'),
         ],
       ],
@@ -147,7 +143,7 @@ void main() {
       ],
     );
 
-    expect(layer.layout!.floatingRegions.single.between.map((id) => id.value), [
+    expect(layer.layout!.floatingRegions.single.between.map((id) => id), [
       'auto:0:0',
       'auto:0:1',
       'auto:0:2',

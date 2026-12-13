@@ -37,8 +37,8 @@ void main() {
       KeyboardKeymap(
         name: 'two-layers',
         defaultLayerName: 'one',
-        layers: {
-          'one': KeyboardLayer.rows('one', [
+        layers: [
+          KeyboardLayer.rows('one', [
             [
               const KeyBinding(
                 action: KeyboardAction.backspace(),
@@ -46,10 +46,10 @@ void main() {
               ),
             ],
           ]),
-          'two': KeyboardLayer.rows('two', [
+          KeyboardLayer.rows('two', [
             [const KeyBinding(action: KeyboardAction.enter(), label: 'ok')],
           ]),
-        },
+        ],
       ),
     );
 

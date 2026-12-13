@@ -14,7 +14,7 @@ KeyboardKeymap _keymap([
 ]) => KeyboardKeymap(
   name: 'focus',
   defaultLayerName: 'default',
-  layers: {'default': KeyboardLayer.rows('default', rows)},
+  layers: [KeyboardLayer.rows('default', rows)],
 );
 
 /// What happened, as `type:label` strings.
@@ -277,14 +277,14 @@ void main() {
         KeyboardKeymap(
           name: 'layers',
           defaultLayerName: 'default',
-          layers: {
-            'default': KeyboardLayer.rows('default', [
+          layers: [
+            KeyboardLayer.rows('default', [
               [layerKey],
             ]),
-            'symbols': KeyboardLayer.rows('symbols', [
+            KeyboardLayer.rows('symbols', [
               [_x],
             ]),
-          },
+          ],
         ),
       );
       await pumpHost(tester, controller, keyboard(controller));

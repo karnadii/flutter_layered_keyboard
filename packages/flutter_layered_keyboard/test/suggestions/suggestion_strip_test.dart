@@ -19,9 +19,7 @@ class _RecordingFeedback implements KeyboardFeedback {
 void main() {
   testWidgets('picking a suggestion answers like a key', (tester) async {
     final feedback = _RecordingFeedback();
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(
@@ -48,9 +46,7 @@ void main() {
     Map<String, KeyboardPanel> panels = const {},
     double textScale = 1,
   }) async {
-    final controller = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-    );
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       WidgetsApp(

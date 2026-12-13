@@ -508,18 +508,17 @@ void main() {
 
     testWidgets('opens between two keys and as a key', (tester) async {
       final places = {
-        RadialMenuButtonStyle.round: UsEnKeymap.defaultKeymap
-            .withFloatingRegion(
-              const FloatingRegion(_pad, between: [KeyId('g'), KeyId('v')]),
-              const RadialMenuSensor(),
-              binding: const RadialMenuBinding(_items),
-            ),
+        RadialMenuButtonStyle.round: UsEnKeymap.standard.withFloatingRegion(
+          const FloatingRegion(_pad, between: ['g', 'v']),
+          const RadialMenuSensor(),
+          binding: const RadialMenuBinding(_items),
+        ),
         RadialMenuButtonStyle.key: KeyboardKeymap(
           name: 'key',
           defaultLayerName: 'default',
           sensors: const {_pad: RadialMenuSensor()},
-          layers: {
-            'default': KeyboardLayer.rows(
+          layers: [
+            KeyboardLayer.rows(
               'default',
               [
                 [
@@ -530,7 +529,7 @@ void main() {
               ],
               sensorBindings: const {_pad: RadialMenuBinding(_items)},
             ),
-          },
+          ],
         ),
       };
       for (final MapEntry(key: style, value: keymap) in places.entries) {

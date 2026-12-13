@@ -33,9 +33,7 @@ void main() {
       final field = TextEditingController();
       final search = TextEditingController();
       final composer = InputComposer();
-      final keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       final fieldTarget = TextEditingControllerTarget(field);
       addTearDown(fieldTarget.dispose);
       keyboard.attachTarget(fieldTarget, composer: composer);
@@ -136,9 +134,7 @@ void main() {
       tester,
     ) async {
       final (:focus, :text) = await pumpField(tester);
-      final keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
+      final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       final target = TextEditingControllerTarget(text, focusNode: focus);
       addTearDown(target.dispose);
       keyboard.attachTarget(target);

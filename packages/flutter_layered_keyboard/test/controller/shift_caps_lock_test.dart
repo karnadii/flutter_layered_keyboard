@@ -16,7 +16,7 @@ void main() {
       final layer = KeyboardLayer.rows('default', []);
       keymap = KeyboardKeymap(
         name: 'test',
-        layers: {'default': layer},
+        layers: [layer],
         defaultLayerName: 'default',
       );
     });

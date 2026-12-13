@@ -27,7 +27,7 @@ void main() {
       final layer = KeyboardLayer.rows('default', []);
       final keymap = KeyboardKeymap(
         name: 'test',
-        layers: {'default': layer},
+        layers: [layer],
         defaultLayerName: 'default',
       );
 
@@ -287,7 +287,7 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'space-drag-off',
           defaultLayerName: 'default',
-          layers: {'default': KeyboardLayer.rows('default', [])},
+          layers: [KeyboardLayer.rows('default', [])],
         ),
         onKeyEvent: events.add,
       );
@@ -388,7 +388,7 @@ void main() {
         keymap: KeyboardKeymap(
           name: 'backspace',
           defaultLayerName: 'default',
-          layers: {'default': KeyboardLayer.rows('default', [])},
+          layers: [KeyboardLayer.rows('default', [])],
         ),
         onKeyEvent: events.add,
       );
