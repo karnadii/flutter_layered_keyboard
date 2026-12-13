@@ -63,7 +63,7 @@ and look at the new images before committing them.
   `packages/flutter_layered_keyboard/lib/panel_kit.dart` is the second public
   library, for panel packages: the bar, key motion and `StoredListSync`.
 - `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
-  `KeyBinding`, `KeyId`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
+  `KeyBinding`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
   `ConditionalLayer`, `KeyboardLanguage` and its registry), the sensors (`KeyboardSensor`) with what layers make them
   do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`.
 - `packages/flutter_layered_keyboard/lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
@@ -108,7 +108,7 @@ and look at the new images before committing them.
   Backspace swipe state, free of widgets and side effects. `sensor_engines/`
   has the behaviour of each sensor (`SensorEngine`) and their host, which the
   controller owns.
-- `packages/flutter_layered_keyboard/lib/src/theme/`: `KeyboardTheme`, its sub-themes and the presets.
+- `packages/flutter_layered_keyboard/lib/src/theme/`: `KeyboardTheme`, its sub-themes, `KeyStyle` (the per-key style merged over the theme) and the presets.
 - `packages/flutter_layered_keyboard_haptics/`: the haptics companion
   plugin. `KeyboardVibrationFeedback` and `VibrationCapabilities`, with
   Kotlin and Swift behind one method channel. Published separately

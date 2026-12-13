@@ -196,6 +196,37 @@ repository.
   strip now swaps at once while a panel is involved (the panel
   transition already fades the whole column), and the panel fade itself
   no longer overlaps the two contents or blurs its snapshot.
+- Breaking: `KeyId` is removed; every id is a `String`.
+  `KeyboardLayer.bindings` is `Map<String, KeyBinding>`, `KeySlot` takes a
+  `String` id, `KeyBinding.id` and `KeyboardSensor.pressKey` are `String?`.
+  `KeyboardKeymap.validate()` still rejects bindings with no slot, naming
+  the binding id and its layer.
+- Breaking: `KeyboardKeymap.layers` is now a `List<KeyboardLayer>` keyed by
+  `KeyboardLayer.name`, and `layouts` a `List<KeyboardLayout>` keyed by
+  `KeyboardLayout.id`. Duplicate layer names or layout ids throw an
+  `ArgumentError` from `validate()`. `defaultLayerName` is optional and
+  defaults to the first layer's name. Look layers and layouts up with
+  `layer(name)` and `layout(id)`; `layerNames` lists the names.
+  `copyWith`, `withLayer`, `withoutLayer`, `withIconFontFamily`,
+  `withFloatingRegion` and `mapBindings` follow.
+- Breaking: the built-in keymaps are built, not selected.
+  `UsEnKeymap.build({emojiKey, numberRow, pointingStick,
+  pointingStickSize})` replaces `defaultKeymap`, `withEmojiKey`,
+  `withNumberRow()`, `withPointingStick()` and `withPointingStickKey()`;
+  `UsEnKeymap.standard` is `build()` with no options.
+  `PointingStickPlacement` gains `key` for the stick-as-a-key variant.
+  Every other keymap's `defaultKeymap` is now `standard`, and
+  `NumericKeymap.decimalKeymap`/`signedKeymap` are `decimal`/`signed`
+  (likewise `KeyboardLanguage.signedKeymap` is now `signed`). The public
+  `defaultRows`, `rowsWithEmojiKey` and `numberRow` row constants stay
+  for hosts that compose their own letters layers.
+- Breaking: `KeyBinding.themeOverride` is replaced by `style`, a
+  `KeyStyle?` merged over the theme's values for the key's role. `KeyStyle`
+  carries `color`, `pressedColor`, `textColor`, `iconColor`, `border`,
+  `textStyle`, `hintTextStyle`, `borderRadius` and `shadow`, and has
+  `copyWith`, `lerp`, `==` and `hashCode`. Per-key spacing and elevation
+  from a theme override are gone; `LayeredKeyboardKey.theme` still
+  overrides the whole theme for one key widget.
 
 ## 0.5.0-dev.1
 
