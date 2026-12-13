@@ -330,6 +330,22 @@ class _TypingTabState extends State<_TypingTab> {
       onLanguageSelected: (language) {
         setState(() => _selectedLanguageId = language.id);
         _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
+        // Re-attach after the rebuild when either language carries
+        // stages, so the new language's are the ones appended. (Languages
+        // without stages need no re-attach, and skipping it keeps the
+        // capitalization the keymap switch settled.)
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          final current = _languages.byId(_selectedLanguageId);
+          final probe = current?.createInputStages() ?? const [];
+          final currentHasStages = probe.isNotEmpty;
+          for (final stage in probe) {
+            stage.dispose();
+          }
+          if (!_hasLanguageStages && !currentHasStages) return;
+          _attachment.detach();
+          _attachTextTarget();
+        });
       },
     ),
     ...AppearancePanel.panels(
@@ -526,12 +542,29 @@ class _TypingTabState extends State<_TypingTab> {
       returnToDefaultLayerOnSpace: _autoReturnOnSpace,
       onKeyEvent: _handleKeyEvent,
     );
+    _attachTextTarget();
+    _syncShift();
+  }
+
+  /// Whether the attached language brought typing stages.
+  bool _hasLanguageStages = false;
+
+  /// Attaches the text field through the composer, with the selected
+  /// language's typing stages (Korean's Hangul stage, say) after the
+  /// composer's own.
+  void _attachTextTarget() {
+    final language = _languages.byId(_selectedLanguageId);
+    final probe = language?.createInputStages() ?? const [];
+    _hasLanguageStages = probe.isNotEmpty;
+    for (final stage in probe) {
+      stage.dispose();
+    }
     _attachment = _keyboardController.attachTarget(
       _suggestionTarget,
       composer: _composer,
       capitalization: _capitalization,
+      language: language,
     );
-    _syncShift();
   }
 
   void _syncShift() {
@@ -842,11 +875,7 @@ class _TypingTabState extends State<_TypingTab> {
                           : TextCapitalization.none;
                     });
                     _attachment.detach();
-                    _attachment = _keyboardController.attachTarget(
-                      _suggestionTarget,
-                      composer: _composer,
-                      capitalization: _capitalization,
-                    );
+                    _attachTextTarget();
                     _syncShift();
                   },
                 ),
@@ -861,11 +890,7 @@ class _TypingTabState extends State<_TypingTab> {
                       enableDoubleSpacePeriod: v,
                       clipboardHistory: _clipboardController,
                     );
-                    _attachment = _keyboardController.attachTarget(
-                      _suggestionTarget,
-                      composer: _composer,
-                      capitalization: _capitalization,
-                    );
+                    _attachTextTarget();
                   });
                 }),
                 _switchTile('Space returns to letters', _autoReturnOnSpace, (
