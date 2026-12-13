@@ -293,7 +293,7 @@ That covers, among others:
 - press, release, tap, hold and repeat entry points
 - device helpers
 - sensor-engine access and stored sensor values
-- `isFieldPrivate`
+- the `isFieldPrivate` setter
 - focused key
 - popup dimming
 - `markKeyPressIdle`
