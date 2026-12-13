@@ -140,6 +140,23 @@ from the group's centre, reusing the hat composition the emulated
 gamepad already has. Cursor clusters (an inverted-T of arrows) and
 media clusters are the other obvious shapes.
 
+Also in 0.7.0: **free-form geometry**, specified in
+`doc/design/free-form-geometry.md`. It starts after the 1.0 API cleanup
+(`doc/design/api-1.0.md`).
+
+- **Rotated keys:** keys and sensors on a canvas turn about a pivot.
+  Labels and gestures turn with the key; popups stay upright.
+- **Polygon keys:** triangles, hexagons and rhombi whose spacing follows
+  the outline, so they tessellate with an even gap.
+- **`flutter_layered_keyboard_kle`:** imports keyboard-layout-editor.com
+  JSON, including rotated clusters and ISO Enter.
+- **`flutter_layered_keyboard_ergo`:** Ergogen-style placement (stagger,
+  spread, splay, mirrored split halves, anchors) from Dart or Ergogen YAML,
+  plus keys placed along a curve.
+
+**Combos**, several keys pressed together for one action as in ZMK, come
+later. A combo resolves before key behaviours.
+
 **Also planned:** voice input, with the level of the microphone, partial text as it
 is heard, pause, retry and clear errors.
 
