@@ -408,15 +408,18 @@ class _LayoutResolver {
 
   /// Places [sensor] between its keys and cuts every keycap it reaches.
   void _placeFloating(FloatingSensor sensor, List<String> fixedKeys) {
-    final cells = [for (final id in sensor.between) _geometry[id]!.hitBounds];
-    final shortest = cells.map((cell) => cell.shortestSide).reduce(math.min);
+    final keys = [for (final id in sensor.between) _geometry[id]!];
+    final shortest = keys
+        .map((key) => key.hitBounds.shortestSide)
+        .reduce(math.min);
     // What all cells share, which is a corner, an edge or, for a single key,
     // its cell. Cells apart from each other leave a negative size, whose
     // middle is the middle of the space between them. Unlike an average of the
     // cells, this stays on the corner when they differ in size or are staggered.
-    final center = cells
-        .reduce((shared, cell) => shared.intersect(cell))
-        .center;
+    // Turned cells share a turned polygon, so the shared part is found by
+    // clipping one cell's outline by the others in body coordinates; an
+    // empty clip falls back to the shared part of the cells' bounds.
+    final center = _sharedCenter(keys);
     final radius = shortest * sensor.size / 2;
     _sensors[sensor.id] = SensorGeometry(
       bounds: Rect.fromCircle(center: center, radius: radius),
@@ -431,13 +434,100 @@ class _LayoutResolver {
     );
     for (final id in fixedKeys) {
       final key = _geometry[id]!;
+      // Measured in the key's own frame, where the keycap is a rectangle
+      // again; turning preserves distances, so this is the body's measure.
+      final localCenter = key.toLocal(center);
       final nearest = Offset(
-        center.dx.clamp(key.keycap.left, key.keycap.right),
-        center.dy.clamp(key.keycap.top, key.keycap.bottom),
+        localCenter.dx.clamp(key.keycap.left, key.keycap.right),
+        localCenter.dy.clamp(key.keycap.top, key.keycap.bottom),
       );
-      if ((nearest - center).distance >= cutout.radius) continue;
+      if ((nearest - localCenter).distance >= cutout.radius) continue;
       _geometry[id] = key.withCutouts([...key.cutouts, cutout]);
     }
+  }
+
+  /// The middle of what the turned cells of [keys] share.
+  ///
+  /// The cells are clipped polygon by polygon in body coordinates. Cells
+  /// that do not touch clip to nothing, and then the middle of the space
+  /// between their bounds is used, as an upright layout's is.
+  Offset _sharedCenter(List<KeyGeometry> keys) {
+    var polygon = _cellPolygon(keys.first);
+    for (final key in keys.skip(1)) {
+      polygon = _clipPolygon(polygon, _cellPolygon(key));
+      if (polygon.isEmpty) break;
+    }
+    if (polygon.isNotEmpty) {
+      final bounds = _polygonBounds(polygon);
+      return bounds.center;
+    }
+    final shared = keys
+        .map((key) => key.bounds)
+        .reduce((shared, cell) => shared.intersect(cell));
+    return shared.center;
+  }
+
+  /// The corners of [key]'s cell, turned into body coordinates.
+  List<Offset> _cellPolygon(KeyGeometry key) => [
+    key.toBody(key.hitBounds.topLeft),
+    key.toBody(key.hitBounds.topRight),
+    key.toBody(key.hitBounds.bottomRight),
+    key.toBody(key.hitBounds.bottomLeft),
+  ];
+
+  /// [subject] clipped by the convex polygon [clip].
+  ///
+  /// Sutherland-Hodgman clipping: each edge of [clip] keeps the half of
+  /// [subject] on its inner side. Both polygons wind the same way, the
+  /// order [_cellPolygon] lists its corners in.
+  List<Offset> _clipPolygon(List<Offset> subject, List<Offset> clip) {
+    var output = subject;
+    for (var edge = 0; edge < clip.length; edge++) {
+      final start = clip[edge];
+      final end = clip[(edge + 1) % clip.length];
+      final input = output;
+      output = [];
+      if (input.isEmpty) break;
+      var previous = input.last;
+      var previousInside = _inside(start, end, previous);
+      for (final current in input) {
+        final currentInside = _inside(start, end, current);
+        if (currentInside) {
+          if (!previousInside) {
+            output.add(_crossing(start, end, previous, current));
+          }
+          output.add(current);
+        } else if (previousInside) {
+          output.add(_crossing(start, end, previous, current));
+        }
+        previous = current;
+        previousInside = currentInside;
+      }
+    }
+    return output;
+  }
+
+  /// Whether [point] is on the inner side of the edge [start]-[end].
+  ///
+  /// The cells wind clockwise on screen, top-left to top-right to
+  /// bottom-right, so the inside is where the edge turns left in body
+  /// coordinates (y down): the cross product is not negative.
+  bool _inside(Offset start, Offset end, Offset point) {
+    final edge = end - start;
+    final toPoint = point - start;
+    return edge.dx * toPoint.dy - edge.dy * toPoint.dx >= -1e-9;
+  }
+
+  /// Where the segment [from]-[to] crosses the line through [start]-[end].
+  Offset _crossing(Offset start, Offset end, Offset from, Offset to) {
+    final edge = end - start;
+    final segment = to - from;
+    final denominator = edge.dx * segment.dy - edge.dy * segment.dx;
+    if (denominator == 0) return to;
+    final t =
+        (edge.dx * (start.dy - from.dy) - edge.dy * (start.dx - from.dx)) /
+        denominator;
+    return Offset(from.dx + segment.dx * t, from.dy + segment.dy * t);
   }
 
   /// The flex weight in thousandths.
@@ -793,12 +883,35 @@ class _LayoutResolver {
           child.height * scaleY,
         ),
     ];
-    // Reading order decides focus; the list decides stacking.
+    // A turned child's pivot moves its centre before it turns about it,
+    // so its rectangle sits centred on the turned centre. The turn in
+    // canvas units keeps a stretched canvas honest: the pivot bakes in
+    // the space the child was authored in, then the canvas maps it.
+    final centers = [
+      for (var index = 0; index < children.length; index++)
+        if (children[index].rotation == 0)
+          rects[index].center
+        else
+          _canvasPoint(
+            canvasChildRotatedCenter(children[index]),
+            left: left,
+            top: top,
+            scaleX: scaleX,
+            scaleY: scaleY,
+          ),
+    ];
+    final shifted = [
+      for (var index = 0; index < children.length; index++)
+        rects[index].shift(centers[index] - rects[index].center),
+    ];
+    // Reading order decides focus; the list decides stacking. Reading
+    // order is by the centre of each child's bounds, top to bottom then
+    // left to right, which for a turned child is its turned centre.
     final order = List<int>.generate(children.length, (index) => index)
       ..sort((a, b) {
-        final byTop = rects[a].top.compareTo(rects[b].top);
+        final byTop = centers[a].dy.compareTo(centers[b].dy);
         if (byTop != 0) return byTop;
-        final byLeft = rects[a].left.compareTo(rects[b].left);
+        final byLeft = centers[a].dx.compareTo(centers[b].dx);
         return byLeft != 0 ? byLeft : a.compareTo(b);
       });
     var next = _focusOrder;
@@ -810,14 +923,93 @@ class _LayoutResolver {
     final end = next;
     for (var index = 0; index < children.length; index++) {
       _focusOrder = starts[index];
+      final child = children[index];
+      if (child.rotation == 0) {
+        _place(
+          child.node,
+          rects[index],
+          horizontalUnit: scaleX,
+          verticalUnit: scaleY,
+        );
+        continue;
+      }
+      final beforeKeys = _geometry.keys.toSet();
+      final beforeSensors = _sensors.keys.toSet();
       _place(
-        children[index].node,
-        rects[index],
+        child.node,
+        shifted[index],
         horizontalUnit: scaleX,
         verticalUnit: scaleY,
       );
+      _rotatePlaced(
+        beforeKeys,
+        beforeSensors,
+        center: centers[index],
+        radians: child.rotation * math.pi / 180,
+        isLabelUpright: child.isLabelUpright,
+      );
     }
     _focusOrder = end;
+  }
+
+  /// The body point a canvas point maps to.
+  Offset _canvasPoint(
+    Offset point, {
+    required double left,
+    required double top,
+    required double scaleX,
+    required double scaleY,
+  }) => Offset(left + point.dx * scaleX, top + point.dy * scaleY);
+
+  /// Turns every key and sensor placed since [beforeKeys] and
+  /// [beforeSensors] by [radians] about [center].
+  ///
+  /// The children of a turned canvas child were placed upright in the
+  /// child's rectangle, whose centre [center] is; turning each of them
+  /// about it, and by the child's angle, places the whole subtree as the
+  /// child describes. A scroll strip among them keeps its axis-aligned
+  /// viewport: its keys turn, its box does not.
+  void _rotatePlaced(
+    Set<String> beforeKeys,
+    Set<String> beforeSensors, {
+    required Offset center,
+    required double radians,
+    required bool isLabelUpright,
+  }) {
+    for (final id in _geometry.keys.toList()) {
+      if (beforeKeys.contains(id)) continue;
+      final key = _geometry[id]!;
+      final turned = center + rotateClockwise(key.center - center, radians);
+      final shift = turned - key.center;
+      _geometry[id] = KeyGeometry(
+        hitBounds: key.hitBounds.shift(shift),
+        keycap: key.keycap.shift(shift),
+        focusOrder: key.focusOrder,
+        paintOrder: key.paintOrder,
+        anchor: key.anchor.shift(shift),
+        shape: key.shape,
+        cutouts: key.cutouts,
+        slotId: key.slotId,
+        rotation: key.rotation + radians,
+        isLabelUpright: key.isLabelUpright || isLabelUpright,
+      );
+    }
+    for (final id in _sensors.keys.toList()) {
+      if (beforeSensors.contains(id)) continue;
+      final sensor = _sensors[id]!;
+      final turned = center + rotateClockwise(sensor.center - center, radians);
+      final shift = turned - sensor.center;
+      _sensors[id] = SensorGeometry(
+        bounds: sensor.bounds.shift(shift),
+        shape: sensor.shape,
+        faceInset: sensor.faceInset,
+        isKeySized: sensor.isKeySized,
+        isFloating: sensor.isFloating,
+        paintOrder: sensor.paintOrder,
+        rotation: sensor.rotation + radians,
+        isLabelUpright: sensor.isLabelUpright || isLabelUpright,
+      );
+    }
   }
 
   /// How many keys [node] holds, nested strips and canvases included.
@@ -828,4 +1020,19 @@ class _LayoutResolver {
     }
     return count;
   }
+}
+
+/// The axis-aligned bounds of a non-empty [polygon].
+Rect _polygonBounds(List<Offset> polygon) {
+  var left = polygon.first.dx;
+  var top = polygon.first.dy;
+  var right = left;
+  var bottom = top;
+  for (final point in polygon) {
+    left = math.min(left, point.dx);
+    top = math.min(top, point.dy);
+    right = math.max(right, point.dx);
+    bottom = math.max(bottom, point.dy);
+  }
+  return Rect.fromLTRB(left, top, right, bottom);
 }

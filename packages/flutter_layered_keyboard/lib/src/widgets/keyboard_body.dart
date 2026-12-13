@@ -19,6 +19,7 @@ import '../theme/key_style.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_press_owners_scope.dart';
 import 'keyboard_sensor_surface.dart';
+import 'rotated_paint.dart';
 import 'layered_keyboard_key.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -202,8 +203,12 @@ class KeyboardBody extends StatelessWidget {
             child: RepaintBoundary(
               child: _EmptySlot(
                 slotId: entry.key,
-                bounds: entry.value.bounds,
+                bounds: entry.value.rotation == 0
+                    ? entry.value.bounds
+                    : entry.value.rotatedBounds,
                 isSensor: true,
+                frameSize: entry.value.bounds.size,
+                rotation: entry.value.rotation,
               ),
             ),
           ),
@@ -276,7 +281,15 @@ class KeyboardBody extends StatelessWidget {
 
   Widget _buildKey(BuildContext context, String id) {
     if (!bindings.containsKey(id)) {
-      return _EmptySlot(slotId: id, bounds: geometry[id]!.keycap);
+      final keyGeometry = geometry[id]!;
+      return _EmptySlot(
+        slotId: id,
+        bounds: keyGeometry.rotation == 0
+            ? keyGeometry.keycap
+            : keyGeometry.bounds,
+        frameSize: keyGeometry.hitBounds.size,
+        rotation: keyGeometry.rotation,
+      );
     }
     final binding = bindings[id]!;
     final key = LayeredKeyboardKey(
@@ -422,7 +435,12 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
         order: keyGeometry.focusOrder,
         child: Positioned.fromRect(
           key: ValueKey(id),
-          rect: keyGeometry.hitBounds.shift(-viewport.topLeft),
+          // A turned key's box is its bounds, as in the body proper.
+          rect:
+              (keyGeometry.rotation == 0
+                      ? keyGeometry.hitBounds
+                      : keyGeometry.bounds)
+                  .shift(-viewport.topLeft),
           child: _RevealOnFocus(
             child: RepaintBoundary(child: _buildKey(context, id)),
           ),
@@ -487,8 +505,16 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
   }
 
   Widget _buildKey(BuildContext context, String id) {
+    final keyGeometry = widget.geometry[id]!;
     if (!widget.bindings.containsKey(id)) {
-      return _EmptySlot(slotId: id, bounds: widget.geometry[id]!.keycap);
+      return _EmptySlot(
+        slotId: id,
+        bounds: keyGeometry.rotation == 0
+            ? keyGeometry.keycap
+            : keyGeometry.bounds,
+        frameSize: keyGeometry.hitBounds.size,
+        rotation: keyGeometry.rotation,
+      );
     }
     final binding = widget.bindings[id]!;
     final key = LayeredKeyboardKey(
@@ -496,7 +522,11 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
       showHint: widget.showKeyHints,
       slotId: id,
     );
-    return widget.keyBuilder?.call(context, binding, key) ?? key;
+    final built = widget.keyBuilder?.call(context, binding, key) ?? key;
+    // Strip keys otherwise paint without their geometry; a turned key
+    // needs it to turn at all.
+    if (keyGeometry.rotation == 0) return built;
+    return KeyGeometryScope(geometry: keyGeometry, child: built);
   }
 }
 
@@ -510,16 +540,25 @@ class _EmptySlot extends StatefulWidget {
     required this.slotId,
     required this.bounds,
     this.isSensor = false,
+    this.frameSize,
+    this.rotation = 0,
   });
 
   /// The empty slot's id.
   final String slotId;
 
-  /// The slot's bounds in the keyboard's coordinates.
+  /// The slot's bounds in the keyboard's coordinates, for selection:
+  /// a turned slot's turned bounds.
   final Rect bounds;
 
   /// Whether the slot is a sensor slot.
   final bool isSensor;
+
+  /// The slot's unrotated size, centred in its turned bounds box.
+  final Size? frameSize;
+
+  /// How far the slot turns, in radians clockwise.
+  final double rotation;
 
   @override
   State<_EmptySlot> createState() => _EmptySlotState();
@@ -630,7 +669,8 @@ class _EmptySlotState extends State<_EmptySlot> {
     );
     final badge = mark?.badge;
     if (badge != null) {
-      final side = math.min(widget.bounds.width, widget.bounds.height) / 4;
+      final frame = widget.frameSize ?? widget.bounds.size;
+      final side = math.min(frame.width, frame.height) / 4;
       visual = Stack(
         children: [
           visual,
@@ -641,6 +681,16 @@ class _EmptySlotState extends State<_EmptySlot> {
             ),
           ),
         ],
+      );
+    }
+    // A turned slot's box is its turned bounds, with its unrotated
+    // visual centred and turned inside it, as a key's is.
+    if (widget.rotation != 0 && widget.frameSize != null) {
+      visual = Center(
+        child: SizedBox.fromSize(
+          size: widget.frameSize!,
+          child: RotatedPaint(rotation: widget.rotation, child: visual),
+        ),
       );
     }
     return Semantics(
@@ -788,6 +838,10 @@ class _SnapScrollPhysics extends ScrollPhysics {
 }
 
 /// Places every child of a [KeyboardBody] at its resolved hit bounds.
+///
+/// A turned key or sensor is placed at its rotated bounds instead: that
+/// box is its semantics and focus rectangle, and the key centres its
+/// unrotated self inside it.
 @internal
 class KeyboardBodyLayout extends MultiChildLayoutDelegate {
   /// Creates a delegate for [geometry].
@@ -813,16 +867,20 @@ class KeyboardBodyLayout extends MultiChildLayoutDelegate {
   void performLayout(Size size) {
     for (final entry in geometry.entries) {
       if (!hasChild(entry.key)) continue;
-      final hitBounds = entry.value.hitBounds;
-      layoutChild(entry.key, BoxConstraints.tight(hitBounds.size));
-      positionChild(entry.key, hitBounds.topLeft);
+      final rect = entry.value.rotation == 0
+          ? entry.value.hitBounds
+          : entry.value.bounds;
+      layoutChild(entry.key, BoxConstraints.tight(rect.size));
+      positionChild(entry.key, rect.topLeft);
     }
     for (final entry in sensorGeometry.entries) {
       final id = _SensorBoxId(entry.key);
       if (!hasChild(id)) continue;
-      final bounds = entry.value.bounds;
-      layoutChild(id, BoxConstraints.tight(bounds.size));
-      positionChild(id, bounds.topLeft);
+      final rect = entry.value.rotation == 0
+          ? entry.value.bounds
+          : entry.value.rotatedBounds;
+      layoutChild(id, BoxConstraints.tight(rect.size));
+      positionChild(id, rect.topLeft);
     }
     for (final entry in stripViewports.entries) {
       final id = _stripBoxId(entry.key);
@@ -1003,7 +1061,7 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
         if (!_contains(key, position)) continue;
         return child.hitTest(
           result,
-          position: _clampedToChild(local, child.size),
+          position: _clampedToKey(key, local, child.size),
         );
       }
       // A scroll strip is one child with its own keys inside; it hit tests them
@@ -1030,17 +1088,31 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
       final local = position - parentData.offset;
       return child.hitTest(
         result,
-        position: _clampedToChild(local, child.size),
+        position: _clampedToKey(geometry[targetId]!, local, child.size),
       );
     }
     return false;
   }
 
-  /// [local] inside [size], for a child that was chosen from outside its box.
+  /// [local] inside [key]'s box, for a child that was chosen from outside
+  /// its box.
   ///
   /// The nearest key can be a neighbour, and Flutter only hit tests inside a
   /// child's box. Clamping lets the press start there; the pointer's global
   /// position is unchanged, so gestures still see the real one.
+  ///
+  /// A turned key's box is its bounds, with its unrotated self centred
+  /// inside, so the clamp lands in that centred part: a touch in a
+  /// turned corner still reaches the key's handler.
+  static Offset _clampedToKey(KeyGeometry key, Offset local, Size size) {
+    if (key.rotation == 0) return _clampedToChild(local, size);
+    final inner = key.hitBounds.shift(-key.bounds.topLeft);
+    return Offset(
+      local.dx.clamp(inner.left, math.max(inner.left, inner.right - 0.01)),
+      local.dy.clamp(inner.top, math.max(inner.top, inner.bottom - 0.01)),
+    );
+  }
+
   static Offset _clampedToChild(Offset local, Size size) => Offset(
     local.dx.clamp(0.0, math.max(0.0, size.width - 0.01)),
     local.dy.clamp(0.0, math.max(0.0, size.height - 0.01)),
@@ -1064,7 +1136,8 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     }
     String? containing;
     for (final id in candidates) {
-      if (geometry[id]!.hitBounds.contains(position)) {
+      final key = geometry[id]!;
+      if (key.hitBounds.contains(key.toLocal(position))) {
         containing = id;
         break;
       }
@@ -1097,6 +1170,9 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     var best = double.infinity;
     for (final id in candidates) {
       final key = geometry[id]!;
+      // The room beside a row's outer keys is an upright row's, so only
+      // unrotated rectangle keys claim it.
+      if (key.rotation != 0) continue;
       final shape = key.shape;
       if (shape != null && shape is! RectangleKeyShape) continue;
       final bounds = key.hitBounds;
@@ -1117,22 +1193,38 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     return nearest;
   }
 
+  /// Whether [position], in body coordinates, is inside [geometry].
+  ///
+  /// The point is mapped into the key's frame first, so a turned key is
+  /// touched where it lies; an upright key's frame is the body's.
   bool _contains(KeyGeometry geometry, Offset position) {
+    final local = geometry.toLocal(position);
     final shape = geometry.shape;
     if (shape == null || shape is RectangleKeyShape) {
-      return geometry.hitBounds.contains(position);
+      return geometry.hitBounds.contains(local);
     }
-    return shape.contains(geometry.keycap, position);
+    return shape.contains(geometry.keycap, local);
   }
 
+  /// How far [position] is from [geometry]'s outline.
+  ///
+  /// Measured in the key's frame, which turning preserves distances in:
+  /// for a shaped key this is the distance to its turned outline in the
+  /// body. A plain turned rectangle measures to its keycap outline, as
+  /// its outline path does; an upright plain rectangle keeps its cell,
+  /// as it always has.
   double _distanceTo(KeyGeometry geometry, Offset position) {
+    final local = geometry.toLocal(position);
     final shape = geometry.shape;
     if (shape == null || shape is RectangleKeyShape) {
-      return _distanceToRect(geometry.hitBounds, position);
+      return _distanceToRect(
+        geometry.rotation == 0 ? geometry.hitBounds : geometry.keycap,
+        local,
+      );
     }
     final path = shape.pathFor(geometry.keycap);
-    if (path.contains(position)) return 0;
-    return _distanceToPath(path, position);
+    if (path.contains(local)) return 0;
+    return _distanceToPath(path, local);
   }
 
   static double _distanceToRect(Rect rect, Offset point) {

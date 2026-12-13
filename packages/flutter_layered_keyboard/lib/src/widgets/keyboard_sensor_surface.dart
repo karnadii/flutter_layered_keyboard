@@ -33,6 +33,7 @@ import '../theme/keyboard_theme.dart';
 import 'keyboard_press_owners_scope.dart';
 import 'keycap_shadows.dart';
 import 'layered_keyboard_scope.dart';
+import 'rotated_paint.dart';
 import 'sensor_face.dart';
 import 'sensor_painters.dart';
 
@@ -139,7 +140,9 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
       KeySelection(
         slotId: widget.sensorId,
         layerName: scope.controller.currentLayerName,
-        bounds: widget.geometry.bounds,
+        bounds: widget.geometry.rotation == 0
+            ? widget.geometry.bounds
+            : widget.geometry.rotatedBounds,
         isSensor: true,
         sensorBinding: scope.controller.sensorBinding(widget.sensorId),
       ),
@@ -228,6 +231,15 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     final rect = box is RenderBox && box.hasSize
         ? box.localToGlobal(Offset.zero) & box.size
         : Rect.zero;
+    // A turned sensor's box is its turned bounds; its contacts are in
+    // the unrotated frame about the same centre.
+    final frameRect = widget.geometry.rotation == 0
+        ? rect
+        : Rect.fromCenter(
+            center: rect.center,
+            width: widget.geometry.bounds.width,
+            height: widget.geometry.bounds.height,
+          );
     final host = resolvePopupHost(context);
     _overlaySensorTheme = scope!.theme.effectiveSensor;
     _overlayPopupTheme = scope.theme.effectivePopup;
@@ -237,12 +249,13 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
       pointer: event.pointer,
       sensorId: widget.sensorId,
       controller: controller,
-      sensorRect: rect,
+      sensorRect: frameRect,
       popupRect: host.origin & host.size,
       popupTopInset: host.origin.dy + host.topInset,
       scaleFactor: scope.scaleFactor,
       longPressDuration: scope.longPressDuration,
       feedback: scope.feedback,
+      rotation: widget.geometry.rotation,
     );
     final bound = _owner.bind(session);
     _session = bound;
@@ -657,6 +670,28 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
             ),
     );
     face = _withMark(face, scope);
+    // A turned sensor's box is its turned bounds, with its unrotated
+    // face centred and turned inside it; contacts arrive in the face's
+    // own frame either way. With an upright label the whole face is
+    // counter-turned inside the turn, so it reads upright.
+    if (widget.geometry.rotation != 0) {
+      final turn = widget.geometry.rotation;
+      face = Center(
+        child: SizedBox.fromSize(
+          size: widget.geometry.bounds.size,
+          child: RotatedPaint(
+            rotation: turn,
+            child: widget.geometry.isLabelUpright
+                ? Transform.rotate(
+                    angle: -turn,
+                    alignment: Alignment.center,
+                    child: face,
+                  )
+                : face,
+          ),
+        ),
+      );
+    }
     if (custom != null && custom.enableFocus) {
       face = Focus(
         canRequestFocus:

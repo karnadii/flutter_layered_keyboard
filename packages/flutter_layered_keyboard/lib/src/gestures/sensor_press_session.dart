@@ -1,4 +1,5 @@
-import 'dart:ui' show Rect;
+import 'dart:math' as math;
+import 'dart:ui' show Offset, Rect;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
@@ -28,6 +29,8 @@ class SensorPressSession {
   /// [sensorRect] is the sensor's bounds in global coordinates, for contacts
   /// and for sensors that work from their centre. [scaleFactor] is the
   /// keyboard's scale, for distances that are given in logical pixels.
+  /// [rotation] is how far the sensor turns, in radians clockwise: its
+  /// contacts are given in its own frame, so its "up" is its own up.
   SensorPressSession({
     required this.pointer,
     required this.sensorId,
@@ -38,6 +41,7 @@ class SensorPressSession {
     this.scaleFactor = 1,
     this.longPressDuration = KeyboardBehavior.defaultLongPressDuration,
     this.feedback = KeyboardFeedback.none,
+    this.rotation = 0,
   }) {
     _pointers.add(pointer);
     controller.addListener(_handleControllerChanged);
@@ -52,8 +56,12 @@ class SensorPressSession {
   /// The controller the sensor reports to.
   final LayeredKeyboardController controller;
 
-  /// The sensor's bounds in global coordinates at pointer-down.
+  /// The sensor's bounds in global coordinates at pointer-down, in its
+  /// unrotated frame.
   final Rect sensorRect;
+
+  /// How far the sensor turns, in radians clockwise about its centre.
+  final double rotation;
 
   /// The popup host's bounds in global coordinates at pointer-down.
   ///
@@ -155,15 +163,36 @@ class SensorPressSession {
 
   SensorContact _contactFor(PointerEvent event) => SensorContact(
     pointer: event.pointer,
-    localPosition: event.position - sensorRect.topLeft,
-    delta: event.delta,
+    localPosition: _toLocal(event.position),
+    delta: _counterTurn(event.delta),
     sensorRect: sensorRect,
     timeStamp: event.timeStamp,
     pressure: event.pressure,
     pressureMin: event.pressureMin,
     pressureMax: event.pressureMax,
     radiusMajor: event.radiusMajor,
+    rotation: rotation,
   );
+
+  /// [global] in the sensor's frame: counter-turned by [rotation] about
+  /// its centre, then measured from [sensorRect]'s top-left.
+  Offset _toLocal(Offset global) {
+    if (rotation == 0) return global - sensorRect.topLeft;
+    final center = sensorRect.center;
+    return center + _counterTurn(global - center) - sensorRect.topLeft;
+  }
+
+  /// [vector] counter-turned by [rotation], as a movement in the
+  /// sensor's own frame.
+  Offset _counterTurn(Offset vector) {
+    if (rotation == 0) return vector;
+    final cos = math.cos(rotation);
+    final sin = math.sin(rotation);
+    return Offset(
+      vector.dx * cos + vector.dy * sin,
+      -vector.dx * sin + vector.dy * cos,
+    );
+  }
 
   void _handleControllerChanged() {
     if (_ended || _pointers.isEmpty) return;

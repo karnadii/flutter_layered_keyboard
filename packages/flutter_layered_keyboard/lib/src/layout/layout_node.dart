@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show Axis;
+import 'package:flutter/painting.dart' show Axis, Offset, Rect;
 
 import 'key_shape.dart';
 
@@ -434,24 +434,32 @@ enum CanvasFit {
 
 /// One child of a [CanvasNode], placed at [x], [y] with a size, in canvas
 /// units.
+///
+/// [x], [y], [width] and [height] describe the child *before* [rotation],
+/// so a placement that turns keys, such as a KLE layout's `r` with its
+/// `rx`/`ry` pivot, maps directly: [pivot] is that turn's centre.
 @immutable
 class CanvasChild {
-  /// Places [node] at ([x], [y]) with [width] and [height] canvas units.
+  /// Places [node] at ([x], [y]) with [width] and [height] canvas units,
+  /// turned by [rotation] degrees clockwise about [pivot].
   const CanvasChild(
     this.node, {
     required this.x,
     required this.y,
     required this.width,
     required this.height,
+    this.rotation = 0,
+    this.pivot,
+    this.isLabelUpright = false,
   });
 
   /// The node to place.
   final LayoutNode node;
 
-  /// The left edge, in canvas units.
+  /// The left edge, in canvas units, before [rotation].
   final double x;
 
-  /// The top edge, in canvas units.
+  /// The top edge, in canvas units, before [rotation].
   final double y;
 
   /// The width, in canvas units.
@@ -460,6 +468,25 @@ class CanvasChild {
   /// The height, in canvas units.
   final double height;
 
+  /// How far the child turns, in degrees clockwise on screen.
+  ///
+  /// Zero keeps the child upright, as most children are.
+  final double rotation;
+
+  /// The point the child turns around, in canvas units.
+  ///
+  /// Null turns the child about its own centre. A pivot away from the
+  /// centre moves the child as it turns, so a whole cluster can share one
+  /// pivot, as KLE's `rx`/`ry` and Ergogen's splay origin do. The child
+  /// itself still turns about its own centre.
+  final Offset? pivot;
+
+  /// Whether a key's label and hints stay upright when the child turns.
+  ///
+  /// The keycap still turns with the child; only its content is
+  /// counter-rotated, so a legend stays readable on a turned key.
+  final bool isLabelUpright;
+
   @override
   bool operator ==(Object other) =>
       other is CanvasChild &&
@@ -467,14 +494,90 @@ class CanvasChild {
       other.x == x &&
       other.y == y &&
       other.width == width &&
-      other.height == height;
+      other.height == height &&
+      other.rotation == rotation &&
+      other.pivot == pivot &&
+      other.isLabelUpright == isLabelUpright;
 
   @override
-  int get hashCode => Object.hash(node, x, y, width, height);
+  int get hashCode =>
+      Object.hash(node, x, y, width, height, rotation, pivot, isLabelUpright);
 
   @override
   String toString() =>
-      'CanvasChild($node, x: $x, y: $y, width: $width, height: $height)';
+      'CanvasChild($node, x: $x, y: $y, width: $width, height: $height'
+      '${rotation == 0 ? '' : ', rotation: $rotation'}'
+      '${pivot == null ? '' : ', pivot: $pivot'}'
+      '${isLabelUpright ? ', isLabelUpright: true' : ''})';
+}
+
+/// [vector] turned by [radians] clockwise on screen, where y grows down
+/// (so turning right by a quarter turn points down).
+///
+/// Child of the layout math shared by the fitted canvas, validation and
+/// the resolver. Internal: not exported from the main library.
+@internal
+Offset rotateClockwise(Offset vector, double radians) {
+  if (radians == 0) return vector;
+  final cos = math.cos(radians);
+  final sin = math.sin(radians);
+  return Offset(
+    vector.dx * cos - vector.dy * sin,
+    vector.dx * sin + vector.dy * cos,
+  );
+}
+
+/// The centre of [child] before its rotation, in canvas units.
+///
+/// Internal: not exported from the main library.
+@internal
+Offset canvasChildCenter(CanvasChild child) =>
+    Offset(child.x + child.width / 2, child.y + child.height / 2);
+
+/// The centre of [child] after [CanvasChild.pivot] is baked in, in
+/// canvas units: `pivot + R(rotation) * (center - pivot)`.
+///
+/// Internal: not exported from the main library.
+@internal
+Offset canvasChildRotatedCenter(CanvasChild child) {
+  final pivot = child.pivot ?? canvasChildCenter(child);
+  final center = canvasChildCenter(child);
+  final radians = child.rotation * math.pi / 180;
+  return pivot + rotateClockwise(center - pivot, radians);
+}
+
+/// The axis-aligned bounds of [child] after its rotation, in canvas
+/// units.
+///
+/// Internal: not exported from the main library.
+@internal
+Rect canvasChildRotatedBounds(CanvasChild child) {
+  final center = canvasChildRotatedCenter(child);
+  final radians = child.rotation * math.pi / 180;
+  if (radians == 0) {
+    return Rect.fromLTWH(
+      center.dx - child.width / 2,
+      center.dy - child.height / 2,
+      child.width,
+      child.height,
+    );
+  }
+  final halfWidth = child.width / 2;
+  final halfHeight = child.height / 2;
+  final corners = [
+    for (final corner in [
+      Offset(-halfWidth, -halfHeight),
+      Offset(halfWidth, -halfHeight),
+      Offset(halfWidth, halfHeight),
+      Offset(-halfWidth, halfHeight),
+    ])
+      center + rotateClockwise(corner, radians),
+  ];
+  final left = corners.map((corner) => corner.dx).reduce(math.min);
+  final right = corners.map((corner) => corner.dx).reduce(math.max);
+  final top = corners.map((corner) => corner.dy).reduce(math.min);
+  final bottom = corners.map((corner) => corner.dy).reduce(math.max);
+  return Rect.fromLTRB(left, top, right, bottom);
 }
 
 /// A free canvas of [width] by [height] units with children placed on it.
@@ -513,6 +616,61 @@ final class CanvasNode extends LayoutNode {
     required this.children,
     this.fit = CanvasFit.contain,
   });
+
+  /// Creates a canvas that fits [children] turned as they are.
+  ///
+  /// [width] and [height] come from the rotated bounds of the children,
+  /// and the children move so the smallest x and y of those bounds equal
+  /// [padding]. Importers build their placements this way, so the core
+  /// never learns their pivots or anchors.
+  factory CanvasNode.fitted(
+    List<CanvasChild> children, {
+    double padding = 0,
+    CanvasFit fit = CanvasFit.contain,
+  }) {
+    assert(
+      padding.isFinite && padding >= 0,
+      'padding must be finite and not negative',
+    );
+    if (children.isEmpty) {
+      return CanvasNode(
+        width: padding * 2,
+        height: padding * 2,
+        children: children,
+        fit: fit,
+      );
+    }
+    var left = double.infinity;
+    var top = double.infinity;
+    var right = double.negativeInfinity;
+    var bottom = double.negativeInfinity;
+    for (final child in children) {
+      final bounds = canvasChildRotatedBounds(child);
+      left = math.min(left, bounds.left);
+      top = math.min(top, bounds.top);
+      right = math.max(right, bounds.right);
+      bottom = math.max(bottom, bounds.bottom);
+    }
+    final shift = Offset(padding - left, padding - top);
+    return CanvasNode(
+      width: right - left + padding * 2,
+      height: bottom - top + padding * 2,
+      fit: fit,
+      children: [
+        for (final child in children)
+          CanvasChild(
+            child.node,
+            x: child.x + shift.dx,
+            y: child.y + shift.dy,
+            width: child.width,
+            height: child.height,
+            rotation: child.rotation,
+            pivot: child.pivot == null ? null : child.pivot! + shift,
+            isLabelUpright: child.isLabelUpright,
+          ),
+      ],
+    );
+  }
 
   /// The canvas width, in units.
   final double width;

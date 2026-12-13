@@ -65,6 +65,7 @@ class KeyGestureHandler extends StatefulWidget {
     this.anchorRect,
     this.canSlideToAlternate = true,
     this.slotId,
+    this.rotation = 0,
   });
 
   /// The key binding describing action, label, and alternates.
@@ -108,6 +109,12 @@ class KeyGestureHandler extends StatefulWidget {
 
   /// The slot this key was built from, when the layout named it.
   final String? slotId;
+
+  /// How far the key turns, in radians clockwise about its centre.
+  ///
+  /// Presses measure their slides and swipes in this frame, so they run
+  /// along the key as it lies. Zero for an upright key.
+  final double rotation;
 
   @override
   State<KeyGestureHandler> createState() => _KeyGestureHandlerState();
@@ -196,6 +203,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       host: this,
       bounds: bounds,
       slotId: widget.slotId,
+      rotation: widget.rotation,
       onSpacebarLongPress: () {
         if (!KeyboardRuntime.of(
           widget.controller,

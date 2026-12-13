@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show Offset, Rect, Size;
 
 import 'package:flutter/gestures.dart';
@@ -114,6 +115,7 @@ class KeyPressSession {
     Rect? bounds,
     this.slotId,
     this.onSpacebarLongPress,
+    this.rotation = 0,
   }) : _host = host,
        alternates = binding.resolveAlternates(
          isShifted: controller.isShifted,
@@ -148,6 +150,13 @@ class KeyPressSession {
   /// The owner re-resolves the binding by slot at press start when an
   /// interrupted hold-tap changed the active layers first.
   final String? slotId;
+
+  /// How far the key turns, in radians clockwise about its centre.
+  ///
+  /// Gestures are measured in the key's own frame, so a slide "down" on
+  /// a key turned a quarter turn is a slide to the screen's left. Zero,
+  /// for an upright key, measures everything as before.
+  final double rotation;
 
   /// How long before this press another key went down, when the owner
   /// measured it. Null before any press, which counts as idle.
@@ -357,6 +366,32 @@ class KeyPressSession {
     _startNow(position);
   }
 
+  /// [global] in this key's own frame: turned back by [rotation] about
+  /// the key's centre, so directions read as the key's own.
+  ///
+  /// The centre is the centre of the key's bounds captured at
+  /// pointer-down. Without bounds there is nothing to turn about, and
+  /// the point is already in the frame.
+  Offset _toFrame(Offset global) {
+    if (rotation == 0) return global;
+    final bounds = _boundsAtDown;
+    if (bounds == null) return global;
+    final center = bounds.center;
+    return center + _counterTurn(global - center);
+  }
+
+  /// [vector] counter-turned by [rotation], as a movement in the key's
+  /// own frame.
+  Offset _counterTurn(Offset vector) {
+    if (rotation == 0) return vector;
+    final cos = math.cos(rotation);
+    final sin = math.sin(rotation);
+    return Offset(
+      vector.dx * cos + vector.dy * sin,
+      -vector.dx * sin + vector.dy * cos,
+    );
+  }
+
   void _startNow(Offset position) {
     _cancelHoldTapTimer();
     _holdTapActivated = false;
@@ -365,7 +400,8 @@ class KeyPressSession {
     _suppressedByScroll = false;
     _keyUpEmitted = false;
     _deferredReleasePending = false;
-    _pressStartPosition = position;
+    final framePosition = _toFrame(position);
+    _pressStartPosition = framePosition;
     _movedBeyondSlop = false;
     _lastMoveTimestamp = null;
     _defaultAlternateActive = false;
@@ -389,10 +425,10 @@ class KeyPressSession {
 
     if (!_bypassesRecognizers) {
       if (action is SpaceAction) {
-        _spacebarTracker.start(position.dx);
+        _spacebarTracker.start(framePosition.dx);
       } else if (action is BackspaceAction) {
         if (binding.enableBackspaceWordSwipe) {
-          _backspaceTracker.start(position.dx);
+          _backspaceTracker.start(framePosition.dx);
         } else {
           _backspaceTracker.reset();
         }
@@ -453,18 +489,24 @@ class KeyPressSession {
     // character key keeps them, since it types text.
     if (_isDevicePress && !_isTextDevicePress) return;
 
+    // Every direction below is the key's own: the pointer is mapped
+    // into the key's frame first, so a turned key's slide, swipe and
+    // trackpad run along the key as it lies.
+    final framePosition = _toFrame(event.position);
+    final frameDelta = _counterTurn(event.delta);
+
     final start = _pressStartPosition;
-    if (start != null && (event.position - start).distance > kTouchSlop) {
+    if (start != null && (framePosition - start).distance > kTouchSlop) {
       _movedBeyondSlop = true;
     }
 
-    final normalizedDelta = _normalizedDelta(event);
+    final normalizedDelta = _normalizedDelta(frameDelta.dx.abs(), event);
     final action = binding.action;
 
     if (action is BackspaceAction && binding.enableBackspaceWordSwipe) {
       if (_pressInvalidated) return;
       final wasActivated = _backspaceTracker.isActivated;
-      if (_backspaceTracker.consumeDeleteWord(event.position.dx)) {
+      if (_backspaceTracker.consumeDeleteWord(framePosition.dx)) {
         if (!wasActivated) {
           _stopRepeat();
           _host?.removePressPopup();
@@ -477,7 +519,7 @@ class KeyPressSession {
       }
       if (!_backspaceTracker.isActivated &&
           !_isLongPressing &&
-          _isPointerOutsideKey(event)) {
+          _isPointerOutsideKey(framePosition, event.position)) {
         _cancelPressFromDragOff();
       }
       return;
@@ -485,10 +527,10 @@ class KeyPressSession {
 
     if (action is SpaceAction && _enableSpacebarTrackpad) {
       if (!_spacebarTracker.isActivated) {
-        if (_spacebarTracker.shouldActivate(event.position.dx)) {
+        if (_spacebarTracker.shouldActivate(framePosition.dx)) {
           _stopRepeat();
           _spacebarTracker.activate();
-          _spacebarTracker.resetAnchor(event.position.dx);
+          _spacebarTracker.resetAnchor(framePosition.dx);
           _suppressNextTap = true;
           _host?.removePressPopup();
           _isSpacebarTrackpad = true;
@@ -497,7 +539,7 @@ class KeyPressSession {
         }
       } else {
         final decision = _spacebarTracker.decideMove(
-          x: event.position.dx,
+          x: framePosition.dx,
           velocityX: normalizedDelta,
         );
         if (decision.shouldEmit) {
@@ -508,7 +550,7 @@ class KeyPressSession {
                   : const KeyBinding(action: KeyboardAction.arrowLeft()),
             );
           }
-          _spacebarTracker.resetAnchor(event.position.dx);
+          _spacebarTracker.resetAnchor(framePosition.dx);
           _perform(KeyboardFeedbackType.cursorMove);
         }
         return;
@@ -516,8 +558,9 @@ class KeyPressSession {
     }
 
     if (_isLongPressing || _isSpacebarTrackpad || _holdTapActivated) return;
-    _updateDefaultAlternate(event);
-    if (!_defaultAlternateActive && _isPointerOutsideKey(event)) {
+    _updateDefaultAlternate(framePosition);
+    if (!_defaultAlternateActive &&
+        _isPointerOutsideKey(framePosition, event.position)) {
       _cancelPressFromDragOff();
     }
   }
@@ -942,8 +985,8 @@ class KeyPressSession {
   }
 
   /// Shows or hides the default alternate as the finger crosses the
-  /// threshold.
-  void _updateDefaultAlternate(PointerEvent event) {
+  /// threshold, measured downwards in the key's own frame.
+  void _updateDefaultAlternate(Offset framePosition) {
     if (!_canSlideToDefaultAlternate) {
       _slideProgress = 0;
       if (_defaultAlternateActive) _setDefaultAlternateActive(false);
@@ -951,7 +994,7 @@ class KeyPressSession {
     }
     final start = _pressStartPosition;
     if (start == null) return;
-    final distance = (event.position.dy - start.dy) / (_host?.scaleFactor ?? 1);
+    final distance = (framePosition.dy - start.dy) / (_host?.scaleFactor ?? 1);
     final active = distance > _alternateSlideThreshold;
     final progress = active
         ? 1.0
@@ -1298,26 +1341,39 @@ class KeyPressSession {
     _repeatScheduler?.stop();
   }
 
-  double _normalizedDelta(PointerEvent event) {
+  double _normalizedDelta(double frameDeltaX, PointerEvent event) {
     final previous = _lastMoveTimestamp;
     _lastMoveTimestamp = event.timeStamp;
     return normalizeTrackpadDeltaTo60Hz(
-      deltaX: event.delta.dx.abs(),
+      deltaX: frameDeltaX,
       sinceLastMove: previous == null ? null : event.timeStamp - previous,
     );
   }
 
-  bool _isPointerOutsideKey(PointerEvent event) {
+  /// Whether [framePosition] has left the key: the bounds captured at
+  /// pointer-down, expanded a little, in the key's own frame. Without
+  /// captured bounds the host's upright keycap rectangle is used, as
+  /// before.
+  bool _isPointerOutsideKey(Offset framePosition, Offset globalPosition) {
     final host = _host;
-    final bounds = _boundsAtDown ?? host?.keycapGlobalRect;
-    if (bounds == null) return false;
     final margin = 8.0 * (host?.scaleFactor ?? 1);
+    final bounds = _boundsAtDown;
+    if (bounds != null) {
+      return !Rect.fromLTRB(
+        bounds.left - margin,
+        bounds.top - margin,
+        bounds.right + margin,
+        bounds.bottom + margin,
+      ).contains(framePosition);
+    }
+    final keycap = host?.keycapGlobalRect;
+    if (keycap == null) return false;
     return !Rect.fromLTRB(
-      bounds.left - margin,
-      bounds.top - margin,
-      bounds.right + margin,
-      bounds.bottom + margin,
-    ).contains(event.position);
+      keycap.left - margin,
+      keycap.top - margin,
+      keycap.right + margin,
+      keycap.bottom + margin,
+    ).contains(globalPosition);
   }
 
   void _cancelPressFromDragOff() {

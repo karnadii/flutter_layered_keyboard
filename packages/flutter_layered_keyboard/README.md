@@ -1146,6 +1146,17 @@ default, keeps the canvas aspect ratio and centres it in the slot, so circles
 stay circles however the keyboard is sized; `CanvasFit.stretch` fills the slot
 on both axes instead. A canvas is `height` row units tall for intrinsic height.
 
+A child may turn: `rotation` is degrees clockwise on screen, about the
+child's centre or about `pivot`, a point in canvas units, so a whole cluster
+can share one pivot as KLE's `rx`/`ry` do. The child's `x`, `y`, `width` and
+`height` describe it before the turn. A turned key behaves like a key turned
+on the desk: it paints and presses turned, its slide, word swipe and trackpad
+run along it, a sensor in a turned slot reads contacts in its own frame, and
+its popups stay upright above its turned bounds. With `isLabelUpright`, the
+label and hints counter-rotate so they read upright while the cap turns.
+`CanvasNode.fitted(children, padding:)` sizes a canvas from its children's
+turned bounds instead of taking `width` and `height` by hand.
+
 Children may be any node, including rows, grids, scroll strips and shaped keys,
 and they may overlap: later children paint on top and win a touch where they
 overlap. Focus and screen reader order follow reading order, top to bottom and

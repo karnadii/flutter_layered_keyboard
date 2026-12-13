@@ -170,8 +170,9 @@ class KeyboardLayout {
   /// sensor id that appears twice or that equals a key id, a sensor inside a
   /// scroll strip, a scroll strip id that appears twice, a grid cell outside
   /// its grid, two grid cells that overlap, a scroll strip without a positive
-  /// visible extent, a canvas without a positive size, a placed child outside
-  /// its canvas or with a non-positive size, a negative or non-finite fixed
+  /// visible extent, a canvas without a positive size, a placed child whose
+  /// rotated bounds pass its canvas or with a non-positive size, a placed
+  /// child with a non-finite rotation or pivot, a negative or non-finite fixed
   /// size, a non-positive or non-finite flex, and a floating sensor that names
   /// no keys, or keys that are not together outside the scroll strips.
   void validate() {
@@ -367,21 +368,42 @@ class KeyboardLayout {
                 child.width > 0 &&
                 child.height.isFinite &&
                 child.height > 0;
-            final validPosition =
-                child.x.isFinite &&
-                child.y.isFinite &&
-                child.x >= 0 &&
-                child.y >= 0 &&
-                child.x + child.width <= width + _canvasTolerance &&
-                child.y + child.height <= height + _canvasTolerance;
-            if (!validSize || !validPosition) {
+            if (!validSize) {
               throw ArgumentError.value(
                 child,
                 'layout "$id"',
-                validSize
-                    ? 'Placed child is outside the $width x $height canvas'
-                    : 'Placed child width and height must be finite and '
-                          'positive',
+                'Placed child width and height must be finite and positive',
+              );
+            }
+            final validTurn =
+                child.rotation.isFinite &&
+                (child.pivot == null ||
+                    (child.pivot!.dx.isFinite && child.pivot!.dy.isFinite));
+            if (!validTurn) {
+              throw ArgumentError.value(
+                child,
+                'layout "$id"',
+                'Placed child rotation and pivot must be finite',
+              );
+            }
+            // A turned child may start outside the canvas, as a KLE key
+            // turned about a shared pivot does; what must fit is where it
+            // ends up. An upright child keeps the plain position check.
+            final validPosition = child.rotation == 0
+                ? child.x.isFinite &&
+                      child.y.isFinite &&
+                      child.x >= 0 &&
+                      child.y >= 0 &&
+                      child.x + child.width <= width + _canvasTolerance &&
+                      child.y + child.height <= height + _canvasTolerance
+                : child.x.isFinite &&
+                      child.y.isFinite &&
+                      _rotatedBoundsInside(child, width, height);
+            if (!validPosition) {
+              throw ArgumentError.value(
+                child,
+                'layout "$id"',
+                'Placed child is outside the $width x $height canvas',
               );
             }
           }
@@ -408,6 +430,16 @@ class KeyboardLayout {
       'KeyboardLayout($id, $root'
       '${pinnedRoot == null ? '' : ', pinned: $pinnedRoot'}'
       '${floatingSensors.isEmpty ? '' : ', floating: $floatingSensors'})';
+}
+
+/// Whether the rotated bounds of [child] lie inside a [width] by [height]
+/// canvas, allowing for a rounding past the edge.
+bool _rotatedBoundsInside(CanvasChild child, double width, double height) {
+  final bounds = canvasChildRotatedBounds(child);
+  return bounds.left >= -_canvasTolerance &&
+      bounds.top >= -_canvasTolerance &&
+      bounds.right <= width + _canvasTolerance &&
+      bounds.bottom <= height + _canvasTolerance;
 }
 
 /// The cached true-unit size of one layout.

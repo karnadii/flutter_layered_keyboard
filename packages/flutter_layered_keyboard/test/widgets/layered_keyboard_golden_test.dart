@@ -1349,7 +1349,78 @@ void main() {
       matchesGoldenFile('../goldens/layered_keyboard_suggestion_strip.png'),
     );
   });
+
+  testWidgets('rotated cluster golden', (tester) async {
+    await pumpKeyboard(
+      tester,
+      controller: LayeredKeyboardController(keymap: _rotatedClusterKeymap()),
+      theme: KeyboardTheme.materialLight,
+      height: surfaceSize.height,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_rotated_cluster.png'),
+    );
+  });
+
+  testWidgets('rotated cluster with upright labels golden', (tester) async {
+    await pumpKeyboard(
+      tester,
+      controller: LayeredKeyboardController(
+        keymap: _rotatedClusterKeymap(uprightLabels: true),
+      ),
+      theme: KeyboardTheme.materialLight,
+      height: surfaceSize.height,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile(
+        '../goldens/layered_keyboard_rotated_upright_labels.png',
+      ),
+    );
+  });
 }
+
+/// Four keys turned 25 degrees about their shared centre.
+CanvasNode _rotatedCluster({bool uprightLabels = false}) => CanvasNode.fitted([
+  for (final (id, x, y) in [
+    ('a', 1.0, 1.0),
+    ('b', 2.0, 1.0),
+    ('c', 1.0, 2.0),
+    ('d', 2.0, 2.0),
+  ])
+    CanvasChild(
+      KeySlot(id),
+      x: x,
+      y: y,
+      width: 1,
+      height: 1,
+      rotation: 25,
+      pivot: const Offset(2, 2),
+      isLabelUpright: uprightLabels,
+    ),
+], padding: 0.5);
+
+Keymap _rotatedClusterKeymap({bool uprightLabels = false}) => Keymap(
+  name: 'rotated-cluster',
+  defaultLayerName: 'default',
+  layouts: [
+    KeyboardLayout(
+      'rotated-cluster',
+      _rotatedCluster(uprightLabels: uprightLabels),
+    ),
+  ],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'rotated-cluster',
+      bindings: {
+        for (final id in ['a', 'b', 'c', 'd'])
+          id: KeyBinding.character(id, label: id.toUpperCase()),
+      },
+    ),
+  ],
+);
 
 class _ThreeSuggestionProvider implements SuggestionProvider {
   const _ThreeSuggestionProvider();
