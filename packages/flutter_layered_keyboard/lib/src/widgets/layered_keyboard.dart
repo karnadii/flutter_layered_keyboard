@@ -13,12 +13,11 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../icons/keyboard_icons.dart';
+import '../input/layered_keyboard_input_scope.dart';
 import '../input/text_target.dart';
 import '../gestures/region_press_owner.dart';
-import '../layout/key_shape.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
-import '../models/key_alternate.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_strings.dart';
 import '../models/keyboard_layer.dart';
@@ -32,6 +31,7 @@ import '../theme/keyboard_themes.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_announcement.dart';
 import 'keyboard_body.dart';
+import 'keyboard_options.dart';
 import 'key_area_transition.dart';
 import 'keyboard_toolbar.dart';
 import 'layered_keyboard_scope.dart';
@@ -64,29 +64,9 @@ class LayeredKeyboard extends StatefulWidget {
     this.strings,
     this.iconResolver,
     this.isVisible = true,
-    this.animationDuration = const Duration(milliseconds: 300),
-    this.animationCurve = Curves.easeOutCubic,
-    this.width,
-    this.height,
-    this.bodyUnits,
-    this.minWidth = 320,
-    this.maxWidth = 960,
-    this.baseWidth = 400,
-    this.minScale = 0.85,
-    this.maxScale = 1.4,
-    this.feedback = const KeyboardHapticFeedback(),
-    this.showPressPopups = true,
-    this.showKeyHints = true,
-    this.showKeyCaptions = true,
-    this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
-    this.dimOnAlternatePopup = true,
-    this.enableAlternateSlide = true,
-    this.alternateSlideThreshold,
-    this.enableSpacebarTrackpad = true,
-    this.enableKeyPressAnimation = true,
-    this.enableFocusNavigation = false,
-    this.shapeHitPolicy = KeyShapeHitPolicy.nearest,
-    this.longPressDuration = const Duration(milliseconds: 300),
+    this.sizing = const KeyboardSizing(),
+    this.behavior = const KeyboardBehavior(),
+    this.feedback,
     this.textInputAction,
     this.textInputActionLabel,
     this.spacebarLabel,
@@ -100,8 +80,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.keyBuilder,
     this.pressPopupBuilder,
     this.semanticLabelBuilder,
-  }) : assert(bodyUnits == null || bodyUnits > 0, 'bodyUnits must be positive'),
-       assert(height == null || height >= 0, 'height must not be negative');
+  });
 
   /// The layers, Shift state and key events of the keyboard.
   final LayeredKeyboardController controller;
@@ -112,6 +91,8 @@ class LayeredKeyboard extends StatefulWidget {
   /// The keyboard's own words (panel titles, button labels, spoken
   /// labels) in the language this keyboard shows. Null uses English.
   /// Pass the selected language's `KeyboardLanguage.strings` here.
+  /// Null takes the selected language's strings under
+  /// `LayeredKeyboardInput`, else English.
   final KeyboardStrings? strings;
 
   /// Maps each key's icon to the selected icon pack's glyph, or
@@ -124,123 +105,40 @@ class LayeredKeyboard extends StatefulWidget {
   /// time, with no keymap rebuild when the selection changes. Pass
   /// a `KeyboardIconPack`'s `resolveIcon` for the picked pack, or
   /// your own mapping. Icons elsewhere (your toolbar, a panel's own
-  /// buttons) are widgets; they draw what they are given.
+  /// buttons) are widgets; they draw what they are given. Null takes
+  /// the field options' resolver under `LayeredKeyboardInput`.
   final KeyboardIconResolver? iconResolver;
 
   /// Whether the keyboard is shown. Changing it slides the keyboard in or out.
   final bool isVisible;
 
-  /// How long showing or hiding takes.
-  final Duration animationDuration;
+  /// How big the keyboard is and how its keys scale with width: its
+  /// width, height and least key-area height included. A null
+  /// `sizing.bodyUnits` takes the focused field's least height under
+  /// `LayeredKeyboardInput`.
+  final KeyboardSizing sizing;
 
-  /// The curve of the show and hide animation.
-  final Curve animationCurve;
-
-  /// The width of the keyboard. Null fills the available width.
-  final double? width;
-
-  /// The exact total height. Null sizes the keyboard from its rows.
-  final double? height;
-
-  /// The least height of the key area, in layout units.
-  ///
-  /// Layouts with fewer units share that height, so switching between them does
-  /// not resize the keyboard. One with more units never squeezes its keys: the
-  /// keyboard grows for it, and shrinks back after. A layout with pinned rows
-  /// scrolls its other rows in that height instead. Null gives each layout its
-  /// own height. Ignored when [height] is set.
-  final double? bodyUnits;
-
-  /// Keys are never scaled for a width below this.
-  ///
-  /// A narrower parent or [width] still narrows the key area.
-  final double minWidth;
-
-  /// The widest the key area gets. Extra width is filled with
-  /// [KeyboardTheme.outerBackgroundColor].
-  final double maxWidth;
-
-  /// The width at which nothing is scaled.
-  final double baseWidth;
-
-  /// The smallest scale used on narrow keyboards.
-  final double minScale;
-
-  /// The largest scale used on wide keyboards.
-  final double maxScale;
+  /// What the keyboard does: press previews, hints, alternate slides,
+  /// focus navigation and timing. A null `behavior.showPressPopups`
+  /// follows the field: off for an obscured field, on otherwise.
+  final KeyboardBehavior behavior;
 
   /// Haptics and sounds. Use [KeyboardFeedback.none] to turn them off.
-  final KeyboardFeedback feedback;
-
-  /// Whether a preview appears above a pressed character key.
-  final bool showPressPopups;
-
-  /// Whether keys show their corner hints.
-  final bool showKeyHints;
-
-  /// Whether `KeyBinding.caption` is drawn under key labels, where a key
-  /// has room for it.
-  final bool showKeyCaptions;
-
-  /// How alternates popups arrange their options.
   ///
-  /// [AlternatePopupOrientation.horizontal] is the default row grid.
-  /// [AlternatePopupOrientation.vertical] stacks them in a column that opens
-  /// above the key, or below when there is no room. A key's own
-  /// `alternatePopupOrientation` overrides it.
-  final AlternatePopupOrientation alternatePopupOrientation;
-
-  /// Whether the keyboard darkens while an alternates popup is open.
-  ///
-  /// With false, watch the keyboard's dimming to draw your own.
-  final bool dimOnAlternatePopup;
-
-  /// Whether sliding down on a key with alternates previews and types its
-  /// first alternate.
-  ///
-  /// It is on by default: it needs a deliberate downward slide and only
-  /// applies to keys that already offer alternates, so ordinary taps and keys
-  /// without alternates are unchanged. Backspace, spacebar, hold-tap and
-  /// momentary layer keys keep their own gestures either way.
-  final bool enableAlternateSlide;
-
-  /// How far a finger must slide down, before the keyboard's scale
-  /// factor, before that first alternate is shown. Null uses the
-  /// built-in distance (16 before scaling, below touch slop, so a
-  /// slide is decided before the tap gives up on the press).
-  final double? alternateSlideThreshold;
-
-  /// Whether sliding along the spacebar moves the cursor.
-  final bool enableSpacebarTrackpad;
-
-  /// Whether keys move: they sink when pressed and spring back, and sliding
-  /// down on one draws its first alternate into the place of the label.
-  ///
-  /// Keys never move while the system asks for reduced motion.
-  final bool enableKeyPressAnimation;
-
-  /// Whether keys can take focus, for remotes and D-pads.
-  final bool enableFocusNavigation;
-
-  /// What a touch does when it is in a key's cell but outside its shape.
-  ///
-  /// A key without a shape is a plain rectangle that keeps its whole cell
-  /// tappable. This applies to keys with a shape such as a circle or an
-  /// L-shaped path. The default goes to the nearest key, which keeps the gaps
-  /// between keys responsive; [KeyShapeHitPolicy.none] makes the touch do
-  /// nothing instead.
-  final KeyShapeHitPolicy shapeHitPolicy;
-
-  /// How long a key must be held to count as a long press.
-  final Duration longPressDuration;
+  /// Null takes the feedback of the `LayeredKeyboardInput` above, or
+  /// the haptic default when there is none.
+  final KeyboardFeedback? feedback;
 
   /// The text field action to show on Enter keys, such as search or send.
+  /// Null takes the focused field's action under
+  /// `LayeredKeyboardInput`.
   final TextInputAction? textInputAction;
 
   /// A label supplied by the field for its Enter key.
   ///
   /// It wins over [textInputAction] when set, and is shown as text instead of
-  /// an action icon.
+  /// an action icon. Null takes the field's label under
+  /// `LayeredKeyboardInput`.
   final String? textInputActionLabel;
 
   /// Text shown on a spacebar that has no label, such as the language.
@@ -262,7 +160,7 @@ class LayeredKeyboard extends StatefulWidget {
   ///
   /// It takes the place of the safe area at the bottom, so it has to keep clear
   /// of the home indicator itself, as `KeyboardFooter` does. It is part of
-  /// [height].
+  /// `sizing.height`.
   final Widget? footer;
 
   /// Supplies word suggestions for the toolbar slot.
@@ -320,6 +218,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   late AnimationController _animationController;
   late CurvedAnimation _visibilityAnimation;
+  Curve _showCurve = Curves.easeOutCubic;
   bool _isDismissed = false;
   late final AnimationStatusListener _visibilityStatusListener;
   late final FocusScopeNode _focusNode;
@@ -337,6 +236,52 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   KeyboardTheme? _cachedBaseTheme;
 
   KeyboardPanel? _panelFor(String id) => widget.panels[id];
+
+  /// The input scope above this keyboard, without subscribing to it.
+  ///
+  /// Build subscribes through `LayeredKeyboardInputScope.maybeOf`, so a
+  /// scope change rebuilds the keyboard and reaches this during
+  /// [didChangeDependencies] and [didUpdateWidget].
+  LayeredKeyboardInputScope? get _inputScope =>
+      context.getInheritedWidgetOfExactType<LayeredKeyboardInputScope>();
+
+  KeyboardFeedback _resolvedFeedback(LayeredKeyboardInputScope? scope) =>
+      widget.feedback ?? scope?.feedback ?? const KeyboardHapticFeedback();
+
+  KeyboardStrings _resolvedStrings(LayeredKeyboardInputScope? scope) =>
+      widget.strings ?? scope?.strings ?? KeyboardStrings.english;
+
+  KeyboardIconResolver? _resolvedIconResolver(
+    LayeredKeyboardInputScope? scope,
+  ) => widget.iconResolver ?? scope?.iconResolver;
+
+  bool _resolvedShowPressPopups(LayeredKeyboardInputScope? scope) =>
+      widget.behavior.showPressPopups ?? !(scope?.isObscured ?? false);
+
+  double? _leastBodyUnits(LayeredKeyboardInputScope? scope) =>
+      widget.sizing.bodyUnits ?? scope?.bodyUnits;
+
+  /// How long showing or hiding takes, from the theme's motion.
+  Duration get _showDuration =>
+      _effectiveTheme.effectiveMotion.showDuration ??
+      const Duration(milliseconds: 300);
+
+  /// Applies the theme's show duration and curve to the animation.
+  void _syncShowAnimation() {
+    final motion = _effectiveTheme.effectiveMotion;
+    final curve = motion.showCurve ?? Curves.easeOutCubic;
+    if (curve != _showCurve) {
+      _showCurve = curve;
+      _visibilityAnimation.dispose();
+      _visibilityAnimation = CurvedAnimation(
+        parent: _animationController,
+        curve: curve,
+      );
+    }
+    _animationController.duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : (motion.showDuration ?? const Duration(milliseconds: 300));
+  }
 
   final LayoutGeometryCache _geometryCache = LayoutGeometryCache();
 
@@ -377,12 +322,12 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     WidgetsBinding.instance.addObserver(this);
     _animationController = AnimationController(
       vsync: this,
-      duration: widget.animationDuration,
+      duration: const Duration(milliseconds: 300),
       value: widget.isVisible ? 1.0 : 0.0,
     );
     _visibilityAnimation = CurvedAnimation(
       parent: _animationController,
-      curve: widget.animationCurve,
+      curve: Curves.easeOutCubic,
     );
     _isDismissed = !widget.isVisible;
     _visibilityStatusListener = (status) {
@@ -403,15 +348,14 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _animationController.duration = MediaQuery.disableAnimationsOf(context)
-        ? Duration.zero
-        : widget.animationDuration;
+    _syncShowAnimation();
     if (MediaQuery.disableAnimationsOf(context)) {
       _animationController.value = widget.isVisible ? 1.0 : 0.0;
     }
     final locale = Localizations.maybeLocaleOf(context);
     final localeChanged = locale != _suggestionLocale;
     _suggestionLocale = locale;
+    _syncSuggestionProvider();
     _bindSuggestionTarget();
     if (localeChanged) _scheduleSuggestionRefresh();
   }
@@ -434,12 +378,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   void didUpdateWidget(covariant LayeredKeyboard oldWidget) {
     super.didUpdateWidget(oldWidget);
     _syncRegisteredPanels();
-    if (oldWidget.suggestionProvider != widget.suggestionProvider) {
-      _syncSuggestionProvider();
-    }
-    if (oldWidget.suggestionTarget != widget.suggestionTarget) {
-      _bindSuggestionTarget();
-    }
+    // Either value may now come from the input scope above, which
+    // changed in the same frame as this widget.
+    _syncSuggestionProvider();
+    _bindSuggestionTarget();
     // The field's configuration can change without a new target, such as when
     // it turns into a password field.
     _scheduleSuggestionRefresh();
@@ -451,7 +393,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         _animationController.duration = Duration.zero;
         _animationController.value = widget.isVisible ? 1.0 : 0.0;
       } else {
-        _animationController.duration = widget.animationDuration;
+        _animationController.duration = _showDuration;
         if (widget.isVisible) {
           _animationController.forward();
         } else {
@@ -461,10 +403,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       // A zero-length animation may not notify the status listener.
       _isDismissed = _animationController.isDismissed;
     }
-    if (oldWidget.animationDuration != widget.animationDuration &&
-        !MediaQuery.disableAnimationsOf(context)) {
-      _animationController.duration = widget.animationDuration;
-    }
+    // The theme may have changed the show duration or curve.
+    _syncShowAnimation();
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onControllerChanged);
       oldWidget.controller.removeKeyEventListener(_handleKeyEvent);
@@ -483,13 +423,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       widget.controller.addListener(_onControllerChanged);
       widget.controller.addKeyEventListener(_handleKeyEvent);
       _syncControllerSnapshot();
-    }
-    if (oldWidget.animationCurve != widget.animationCurve) {
-      _visibilityAnimation.dispose();
-      _visibilityAnimation = CurvedAnimation(
-        parent: _animationController,
-        curve: widget.animationCurve,
-      );
     }
     if (!mapEquals(oldWidget.panels, widget.panels)) {
       // A panel that the new map no longer has cannot be shown, so close it
@@ -627,7 +560,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _syncControllerSnapshot();
     if (needsRebuild) setState(() {});
 
-    if (panelChanged && widget.enableFocusNavigation && c.panels.hasOpenPanel) {
+    if (panelChanged &&
+        widget.behavior.enableFocusNavigation &&
+        c.panels.hasOpenPanel) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _panelFocusNode.requestFocus();
@@ -693,7 +628,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   // Suggestions.
 
   void _syncSuggestionProvider() {
-    final provider = widget.suggestionProvider;
+    final provider =
+        widget.suggestionProvider ?? _inputScope?.suggestionProvider;
     final session = _suggestionSession;
     if (provider == null) {
       session?.dispose();
@@ -710,7 +646,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   /// Follows [LayeredKeyboard.suggestionTarget] and its outside edits.
   void _bindSuggestionTarget() {
-    final target = widget.suggestionTarget;
+    final target = widget.suggestionTarget ?? _inputScope?.suggestionTarget;
     if (identical(target, _watchedSuggestionTarget)) return;
     _watchedSuggestionTarget = target;
     _suggestionChanges?.cancel();
@@ -856,6 +792,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     // A validated keymap has a layout for every layer.
     final layout = widget.controller.keymap.layoutFor(layer.layoutId)!;
     final theme = _effectiveTheme;
+    final inputScope = LayeredKeyboardInputScope.maybeOf(context);
+    final sizing = widget.sizing;
+    final behavior = widget.behavior;
     final disableAnimations = MediaQuery.disableAnimationsOf(context);
     final suggestions = _suggestionSession?.suggestions ?? const <Suggestion>[];
     final toolbar = widget.toolbar;
@@ -908,28 +847,28 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   child: LayoutBuilder(
                     builder: (context, constraints) {
                       double rawWidth =
-                          widget.width ??
+                          sizing.width ??
                           (constraints.maxWidth.isFinite
                               ? constraints.maxWidth
-                              : widget.maxWidth);
+                              : sizing.maxWidth);
                       if (constraints.maxWidth.isFinite &&
                           rawWidth > constraints.maxWidth) {
                         rawWidth = constraints.maxWidth;
                       }
-                      final double clampLow = widget.minWidth <= widget.maxWidth
-                          ? widget.minWidth
-                          : widget.maxWidth;
+                      final double clampLow = sizing.minWidth <= sizing.maxWidth
+                          ? sizing.minWidth
+                          : sizing.maxWidth;
                       final double clampHigh =
-                          widget.minWidth <= widget.maxWidth
-                          ? widget.maxWidth
-                          : widget.minWidth;
+                          sizing.minWidth <= sizing.maxWidth
+                          ? sizing.maxWidth
+                          : sizing.minWidth;
                       final double effectiveWidth = rawWidth.clamp(
                         clampLow,
                         clampHigh,
                       );
 
-                      final scaleFactor = (effectiveWidth / widget.baseWidth)
-                          .clamp(widget.minScale, widget.maxScale);
+                      final scaleFactor = (effectiveWidth / sizing.baseWidth)
+                          .clamp(sizing.minScale, sizing.maxScale);
 
                       final scaledTheme = _resolveScaledTheme(
                         theme,
@@ -941,16 +880,16 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           _getTonalColor(theme.backgroundColor);
 
                       final double bodyWidth =
-                          widget.width ??
+                          sizing.width ??
                           (constraints.maxWidth.isFinite
                               ? double.infinity
                               : effectiveWidth);
 
-                      final bool hasExplicitHeight = widget.height != null;
+                      final bool hasExplicitHeight = sizing.height != null;
 
                       final double? bodyUnits = hasExplicitHeight
                           ? null
-                          : _bodyUnitsFor(layout);
+                          : _bodyUnitsFor(layout, _leastBodyUnits(inputScope));
 
                       // The key area resolves its geometry from the room it
                       // finally gets, after the toolbar.
@@ -999,12 +938,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                               scaleFactor: scaleFactor,
                               hasExplicitHeight: hasExplicitHeight,
                               bodyUnits: bodyUnits,
+                              strings: _resolvedStrings(inputScope),
                             );
 
                       final Widget keyboardBody = Container(
                         key: const ValueKey('layered-keyboard-body'),
                         width: bodyWidth,
-                        height: widget.height,
+                        height: sizing.height,
                         color: theme.backgroundColor,
                         child: SafeArea(
                           top: false,
@@ -1122,34 +1062,40 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       return LayeredKeyboardScope(
                         controller: widget.controller,
                         theme: scaledTheme,
-                        strings: widget.strings ?? KeyboardStrings.english,
-                        iconResolver: widget.iconResolver,
-                        feedback: widget.feedback,
-                        showPressPopups: widget.showPressPopups,
-                        enableFocusNavigation: widget.enableFocusNavigation,
+                        strings: _resolvedStrings(inputScope),
+                        iconResolver: _resolvedIconResolver(inputScope),
+                        feedback: _resolvedFeedback(inputScope),
+                        showPressPopups: _resolvedShowPressPopups(inputScope),
+                        enableFocusNavigation: behavior.enableFocusNavigation,
                         scaleFactor: scaleFactor,
                         pressPopupBuilder: widget.pressPopupBuilder,
                         pressedKeys: widget.controller.pressedKeys,
                         semanticLabelBuilder: widget.semanticLabelBuilder,
-                        enableSpacebarTrackpad: widget.enableSpacebarTrackpad,
-                        enableAlternateSlide: widget.enableAlternateSlide,
-                        alternateSlideThreshold: widget.alternateSlideThreshold,
-                        enableKeyPressAnimation: widget.enableKeyPressAnimation,
-                        longPressDuration: widget.longPressDuration,
+                        enableSpacebarTrackpad: behavior.enableSpacebarTrackpad,
+                        enableAlternateSlide: behavior.enableAlternateSlide,
+                        alternateSlideThreshold:
+                            behavior.alternateSlideThreshold,
+                        enableKeyPressAnimation:
+                            behavior.enableKeyPressAnimation,
+                        longPressDuration: behavior.longPressDuration,
                         keyPressOwner: _keyPressOwner,
                         regionPressOwner: _regionPressOwner,
-                        textInputAction: widget.textInputAction,
-                        textInputActionLabel: widget.textInputActionLabel,
+                        textInputAction:
+                            widget.textInputAction ??
+                            inputScope?.textInputAction,
+                        textInputActionLabel:
+                            widget.textInputActionLabel ??
+                            inputScope?.textInputActionLabel,
                         spacebarLabel: widget.spacebarLabel,
-                        showKeyHints: widget.showKeyHints,
-                        showKeyCaptions: widget.showKeyCaptions,
+                        showKeyHints: behavior.showKeyHints,
+                        showKeyCaptions: behavior.showKeyCaptions,
                         alternatePopupOrientation:
-                            widget.alternatePopupOrientation,
+                            behavior.alternatePopupOrientation,
                         child: PopupOverlayManager(
                           key: _popupManagerKey,
                           controller: widget.controller,
                           pressPopupBuilder: widget.pressPopupBuilder,
-                          iconResolver: widget.iconResolver,
+                          iconResolver: _resolvedIconResolver(inputScope),
                           tapRegionGroupId: widget.tapRegionGroupId,
                           child: Stack(
                             children: [
@@ -1167,7 +1113,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                   ),
                                 ),
                               ),
-                              if (widget.dimOnAlternatePopup)
+                              if (behavior.isDimmedOnAlternatePopup)
                                 Positioned.fill(
                                   child: IgnorePointer(
                                     child: AnimatedContainer(
@@ -1281,7 +1227,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 definitions: definitions,
                 showKeyHints: layer.showKeyHints,
                 keyBuilder: widget.keyBuilder,
-                hitPolicy: widget.shapeHitPolicy,
+                hitPolicy: widget.behavior.shapeHitPolicy,
               ),
             ),
           ),
@@ -1306,7 +1252,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   definitions: definitions,
                   showKeyHints: layer.showKeyHints,
                   keyBuilder: widget.keyBuilder,
-                  hitPolicy: widget.shapeHitPolicy,
+                  hitPolicy: widget.behavior.shapeHitPolicy,
                 ),
             ],
           ),
@@ -1329,6 +1275,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     required KeyboardTheme scaledTheme,
     required double scaleFactor,
     required bool hasExplicitHeight,
+    required KeyboardStrings strings,
     double? bodyUnits,
   }) {
     final panelContext = KeyboardPanelContext(
@@ -1336,7 +1283,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       controller: widget.controller,
       theme: scaledTheme,
       scaleFactor: scaleFactor,
-      strings: widget.strings ?? KeyboardStrings.english,
+      strings: strings,
     );
     final underLayerName = panel.keyLayerName;
     final underLayer = underLayerName == null
@@ -1428,9 +1375,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   }
 
   /// How many units tall the key area is for [layout].
-  double _bodyUnitsFor(KeyboardLayout layout) {
+  double _bodyUnitsFor(KeyboardLayout layout, double? least) {
     final units = layout.intrinsicUnits + layout.pinnedUnits;
-    final least = widget.bodyUnits;
     if (least == null) return units;
     return layout.pinnedRoot == null ? math.max(least, units) : least;
   }

@@ -34,8 +34,10 @@ void main() {
             controller: controller,
             theme: KeyboardThemes.materialLight,
             isVisible: isVisible,
-            enableFocusNavigation: enableFocusNavigation,
-            showPressPopups: false,
+            behavior: KeyboardBehavior(
+              enableFocusNavigation: enableFocusNavigation,
+              showPressPopups: false,
+            ),
             feedback: KeyboardFeedback.none,
             semanticLabelBuilder: semanticLabelBuilder,
           ),

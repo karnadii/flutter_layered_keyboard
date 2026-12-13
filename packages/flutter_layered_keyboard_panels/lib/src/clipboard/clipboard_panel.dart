@@ -18,20 +18,17 @@ import 'clipboard_panel_controller.dart';
 ///
 /// LayeredKeyboardInput(
 ///   clipboardHistory: clipboard,
-///   keyboardBuilder: (context, details) => LayeredKeyboard(
-///     controller: details.controller,
-///     panels: clipboardPanels,
-///     toolbar: KeyboardToolbar(
-///       items: [
-///         KeyboardToolbarItem(
-///           semanticLabel: 'Clipboard',
-///           icon: KeyboardIcons.assignment,
-///           action: const KeyboardAction.openPanel(
-///             KeyboardPanelIds.clipboard,
-///           ),
+///   panels: clipboardPanels,
+///   toolbar: KeyboardToolbar(
+///     items: [
+///       KeyboardToolbarItem(
+///         semanticLabel: 'Clipboard',
+///         icon: KeyboardIcons.assignment,
+///         action: const KeyboardAction.openPanel(
+///           KeyboardPanelIds.clipboard,
 ///         ),
-///       ],
-///     ),
+///       ),
+///     ],
 ///   ),
 ///   child: child,
 /// );

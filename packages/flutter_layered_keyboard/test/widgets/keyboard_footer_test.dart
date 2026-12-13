@@ -43,7 +43,7 @@ void main() {
                     controller: controller,
                     feedback: KeyboardFeedback.none,
                     footer: footer,
-                    height: height,
+                    sizing: KeyboardSizing(height: height),
                     panels: panels,
                   ),
                 ),

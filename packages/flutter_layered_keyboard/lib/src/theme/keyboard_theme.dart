@@ -492,9 +492,9 @@ class KeyboardSuggestionTheme {
 ///
 /// Every field is nullable: null keeps the built-in timing, so a
 /// theme that sets only the feel it cares about (a snappier press, a
-/// slower panel) leaves the rest as the presets draw them. Curves
-/// are not part of the theme — they stay the presets' ease curves,
-/// so a theme changes how long things take, not their easing shape.
+/// slower panel) leaves the rest as the presets draw them. The one
+/// curve field, [showCurve], defaults to the ease-out cubic the
+/// presets use; the key and panel curves stay the presets'.
 @immutable
 class KeyboardMotionTheme {
   /// Creates a motion theme; every timing left null keeps its
@@ -512,6 +512,8 @@ class KeyboardMotionTheme {
     this.alternatePopupDuration,
     this.barColorDuration,
     this.suggestionSwapDuration,
+    this.showDuration,
+    this.showCurve,
   });
 
   /// How long a key takes to sink on press. Defaults to 50ms.
@@ -560,6 +562,14 @@ class KeyboardMotionTheme {
   /// they share their slot. Defaults to 180ms.
   final Duration? suggestionSwapDuration;
 
+  /// How long showing and hiding the keyboard takes. Defaults to
+  /// 300ms.
+  final Duration? showDuration;
+
+  /// The curve of the show and hide animation. Defaults to
+  /// [Curves.easeOutCubic].
+  final Curve? showCurve;
+
   /// Creates a copy of this theme with the given fields replaced.
   KeyboardMotionTheme copyWith({
     Duration? keyPressDuration,
@@ -574,6 +584,8 @@ class KeyboardMotionTheme {
     Duration? alternatePopupDuration,
     Duration? barColorDuration,
     Duration? suggestionSwapDuration,
+    Duration? showDuration,
+    Curve? showCurve,
   }) {
     return KeyboardMotionTheme(
       keyPressDuration: keyPressDuration ?? this.keyPressDuration,
@@ -591,6 +603,8 @@ class KeyboardMotionTheme {
       barColorDuration: barColorDuration ?? this.barColorDuration,
       suggestionSwapDuration:
           suggestionSwapDuration ?? this.suggestionSwapDuration,
+      showDuration: showDuration ?? this.showDuration,
+      showCurve: showCurve ?? this.showCurve,
     );
   }
 
@@ -673,6 +687,16 @@ class KeyboardMotionTheme {
         b?.suggestionSwapDuration,
         const Duration(milliseconds: 180),
       ),
+      showDuration: duration(
+        a?.showDuration,
+        b?.showDuration,
+        const Duration(milliseconds: 300),
+      ),
+      showCurve: a?.showCurve == null && b?.showCurve == null
+          ? null
+          : (t < 0.5
+                ? (a?.showCurve ?? Curves.easeOutCubic)
+                : (b?.showCurve ?? Curves.easeOutCubic)),
     );
   }
 
@@ -691,7 +715,9 @@ class KeyboardMotionTheme {
           other.popupShowDuration == popupShowDuration &&
           other.alternatePopupDuration == alternatePopupDuration &&
           other.barColorDuration == barColorDuration &&
-          other.suggestionSwapDuration == suggestionSwapDuration;
+          other.suggestionSwapDuration == suggestionSwapDuration &&
+          other.showDuration == showDuration &&
+          other.showCurve == showCurve;
 
   @override
   int get hashCode => Object.hashAll([
@@ -707,6 +733,8 @@ class KeyboardMotionTheme {
     alternatePopupDuration,
     barColorDuration,
     suggestionSwapDuration,
+    showDuration,
+    showCurve,
   ]);
 }
 
@@ -1064,7 +1092,7 @@ class KeyboardTheme {
   final Color backgroundColor;
 
   /// Background color of the full-width keyboard strip outside
-  /// `LayeredKeyboard.maxWidth`.
+  /// `KeyboardSizing.maxWidth`.
   final Color? outerBackgroundColor;
 
   /// Default background color of an individual character/space key.

@@ -180,7 +180,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -274,7 +274,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -337,8 +337,10 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
-              enableSpacebarTrackpad: false,
+              behavior: const KeyboardBehavior(
+                showPressPopups: false,
+                enableSpacebarTrackpad: false,
+              ),
             ),
           ),
         ),
@@ -404,7 +406,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -491,14 +493,14 @@ void main() {
                     child: LayeredKeyboard(
                       controller: controller,
                       feedback: KeyboardFeedback.none,
-                      showPressPopups: false,
+                      behavior: const KeyboardBehavior(showPressPopups: false),
                     ),
                   ),
                   Expanded(
                     child: LayeredKeyboard(
                       controller: controller,
                       feedback: KeyboardFeedback.none,
-                      showPressPopups: false,
+                      behavior: const KeyboardBehavior(showPressPopups: false),
                     ),
                   ),
                 ],
@@ -562,7 +564,7 @@ void main() {
                   key: const ValueKey('vk-a'),
                   controller: first,
                   feedback: KeyboardFeedback.none,
-                  showPressPopups: false,
+                  behavior: const KeyboardBehavior(showPressPopups: false),
                 ),
               ),
               Expanded(
@@ -570,7 +572,7 @@ void main() {
                   key: const ValueKey('vk-b'),
                   controller: second,
                   feedback: KeyboardFeedback.none,
-                  showPressPopups: false,
+                  behavior: const KeyboardBehavior(showPressPopups: false),
                 ),
               ),
             ],
@@ -610,7 +612,7 @@ void main() {
                     key: const ValueKey('vk-b'),
                     controller: controller,
                     feedback: KeyboardFeedback.none,
-                    showPressPopups: false,
+                    behavior: const KeyboardBehavior(showPressPopups: false),
                   ),
                 ),
               ],

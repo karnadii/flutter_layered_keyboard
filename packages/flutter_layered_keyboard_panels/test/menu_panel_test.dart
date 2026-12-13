@@ -269,8 +269,8 @@ void main() {
           alignment: Alignment.bottomCenter,
           child: LayeredKeyboard(
             controller: keyboard,
-            height: 200,
-            enableFocusNavigation: true,
+            sizing: const KeyboardSizing(height: 200),
+            behavior: const KeyboardBehavior(enableFocusNavigation: true),
             panels: MenuPanel.panels(),
           ),
         ),

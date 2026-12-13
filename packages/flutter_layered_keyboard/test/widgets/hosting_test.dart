@@ -39,7 +39,7 @@ void main() {
       tester,
       LayeredKeyboard(
         controller: controller,
-        dimOnAlternatePopup: false,
+        behavior: const KeyboardBehavior(isDimmedOnAlternatePopup: false),
         feedback: KeyboardFeedback.none,
       ),
     );
@@ -148,7 +148,9 @@ void main() {
       LayeredKeyboard(
         controller: controller,
         isVisible: visible,
-        animationDuration: Duration.zero,
+        theme: KeyboardThemes.materialLight.copyWith(
+          motion: const KeyboardMotionTheme(showDuration: Duration.zero),
+        ),
         feedback: KeyboardFeedback.none,
       ),
     );

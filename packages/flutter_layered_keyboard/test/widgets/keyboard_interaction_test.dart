@@ -38,12 +38,14 @@ void main() {
           body: LayeredKeyboard(
             controller: controller,
             theme: theme ?? KeyboardThemes.materialLight,
-            enableFocusNavigation: enableFocusNavigation,
-            showPressPopups: showPressPopups,
+            behavior: KeyboardBehavior(
+              enableFocusNavigation: enableFocusNavigation,
+              showPressPopups: showPressPopups,
+              enableSpacebarTrackpad: enableSpacebarTrackpad,
+            ),
             feedback: enableHapticFeedback
                 ? const KeyboardHapticFeedback()
                 : KeyboardFeedback.none,
-            enableSpacebarTrackpad: enableSpacebarTrackpad,
             pressPopupBuilder: pressPopupBuilder,
             keyBuilder: keyBuilder,
           ),
@@ -73,7 +75,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('animationDuration change and controller swap', (tester) async {
+    testWidgets('show duration change and controller swap', (tester) async {
       final c1 = createController();
       final c2 = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(c2.dispose);
@@ -84,7 +86,11 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: c1,
-              animationDuration: const Duration(milliseconds: 1),
+              theme: KeyboardThemes.materialLight.copyWith(
+                motion: const KeyboardMotionTheme(
+                  showDuration: Duration(milliseconds: 1),
+                ),
+              ),
             ),
           ),
         ),
@@ -400,7 +406,7 @@ void main() {
             body: LayeredKeyboard(
               controller: c,
               theme: theme,
-              enableKeyPressAnimation: true,
+              behavior: const KeyboardBehavior(enableKeyPressAnimation: true),
             ),
           ),
         ),

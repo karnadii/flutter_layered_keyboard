@@ -195,7 +195,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: baseTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: KeyboardFeedback.none,
             ),
           ),

@@ -64,9 +64,9 @@ void main() {
               child: LayeredKeyboard(
                 controller: c,
                 theme: theme,
-                height: height,
+                sizing: KeyboardSizing(height: height),
                 panels: panels,
-                showPressPopups: false,
+                behavior: const KeyboardBehavior(showPressPopups: false),
                 feedback: KeyboardFeedback.none,
               ),
             ),

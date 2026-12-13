@@ -25,7 +25,7 @@ void main() {
       addTearDown(controller.dispose);
       Widget keyboard = LayeredKeyboard(
         controller: controller,
-        width: widgetWidth,
+        sizing: KeyboardSizing(width: widgetWidth),
       );
       if (unbounded) {
         keyboard = SingleChildScrollView(
@@ -58,8 +58,7 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              minWidth: 500,
-              maxWidth: 300,
+              sizing: const KeyboardSizing(minWidth: 500, maxWidth: 300),
             ),
           ),
         ),
@@ -127,7 +126,10 @@ void main() {
             body: SizedBox(
               width: 1000,
               height: 400,
-              child: LayeredKeyboard(controller: controller, maxWidth: 1000),
+              child: LayeredKeyboard(
+                controller: controller,
+                sizing: const KeyboardSizing(maxWidth: 1000),
+              ),
             ),
           ),
         ),
@@ -436,7 +438,7 @@ void main() {
       );
     });
 
-    testWidgets('changing animationCurve rebuilds the curved animation', (
+    testWidgets('changing showCurve rebuilds the curved animation', (
       tester,
     ) async {
       final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
@@ -446,7 +448,9 @@ void main() {
             home: LayeredKeyboard(
               controller: controller,
               isVisible: visible,
-              animationCurve: curve,
+              theme: KeyboardThemes.materialLight.copyWith(
+                motion: KeyboardMotionTheme(showCurve: curve),
+              ),
             ),
           );
       await tester.pumpWidget(build(visible: false, curve: Curves.linear));
@@ -503,10 +507,10 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: KeyboardThemes.materialLight,
-              // Width 400 with the default baseWidth 400 gives a scale factor
-              // of 1.0, so intrinsic row height is exactly keyHeight (52).
-              width: 400,
-              height: height,
+              // Width 400 with the default baseWidth 400 gives a scale
+              // factor of 1.0, so intrinsic row height is exactly
+              // keyHeight (52).
+              sizing: KeyboardSizing(width: 400, height: height),
             ),
           ),
         ),
@@ -586,7 +590,10 @@ void main() {
       final controller = LayeredKeyboardController(keymap: fourRowKeymap());
       addTearDown(controller.dispose);
       expect(
-        () => LayeredKeyboard(controller: controller, height: -1),
+        () => LayeredKeyboard(
+          controller: controller,
+          sizing: KeyboardSizing(height: -1),
+        ),
         throwsA(
           isA<AssertionError>().having(
             (error) => error.message.toString(),

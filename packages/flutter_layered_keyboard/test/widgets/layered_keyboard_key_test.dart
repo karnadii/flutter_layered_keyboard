@@ -22,7 +22,7 @@ void main() {
           builder: (context, current, _) {
             return LayeredKeyboard(
               controller: controller,
-              showPressPopups: showPressPopups,
+              behavior: KeyboardBehavior(showPressPopups: showPressPopups),
               feedback: KeyboardFeedback.none,
               keyBuilder: (context, def, child) {
                 // No Key: the layout body must reuse the same LayeredKeyboardKey

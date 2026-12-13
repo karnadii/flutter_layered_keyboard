@@ -32,7 +32,7 @@ Future<_Harness> _pump(
               controller: controller,
               theme: KeyboardThemes.materialLight,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),

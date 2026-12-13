@@ -125,7 +125,7 @@ void main() {
       tester,
       LayeredKeyboard(
         controller: controller,
-        showKeyCaptions: false,
+        behavior: const KeyboardBehavior(showKeyCaptions: false),
         feedback: KeyboardFeedback.none,
       ),
     );

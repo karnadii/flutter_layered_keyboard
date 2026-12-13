@@ -317,9 +317,13 @@ class _GamepadExampleState extends State<GamepadExample> {
                     child: LayeredKeyboard(
                       controller: _controllerFor(_style),
                       theme: _padTheme(colorScheme),
-                      width: padWidth,
-                      height: padHeight,
-                      shapeHitPolicy: KeyShapeHitPolicy.nearest,
+                      sizing: KeyboardSizing(
+                        width: padWidth,
+                        height: padHeight,
+                      ),
+                      behavior: const KeyboardBehavior(
+                        shapeHitPolicy: KeyShapeHitPolicy.nearest,
+                      ),
                     ),
                   ),
                 ),

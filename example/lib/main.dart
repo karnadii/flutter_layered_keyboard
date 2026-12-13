@@ -1064,18 +1064,20 @@ class _TypingTabState extends State<_TypingTab> {
                 _languages.byId(_selectedLanguageId)?.nativeName ??
                 _languages.byId(_selectedLanguageId)?.name,
             // Shorter keymaps keep this height, and 5-row ones grow.
-            bodyUnits: 4,
+            sizing: const KeyboardSizing(bodyUnits: 4),
             toolbar: _buildToolbar(),
             panels: _buildPanels(),
             suggestionProvider: _suggestionProvider,
             suggestionTarget: _suggestionTarget,
-            showKeyHints: _showKeyHints,
-            alternatePopupOrientation: _verticalAlternates
-                ? AlternatePopupOrientation.vertical
-                : AlternatePopupOrientation.horizontal,
-            enableAlternateSlide: _alternateSlide,
-            enableSpacebarTrackpad: _spacebarTrackpad,
-            enableKeyPressAnimation: _pressAnimation,
+            behavior: KeyboardBehavior(
+              showKeyHints: _showKeyHints,
+              alternatePopupOrientation: _verticalAlternates
+                  ? AlternatePopupOrientation.vertical
+                  : AlternatePopupOrientation.horizontal,
+              enableAlternateSlide: _alternateSlide,
+              enableSpacebarTrackpad: _spacebarTrackpad,
+              enableKeyPressAnimation: _pressAnimation,
+            ),
             feedback: _feedback,
             footer: KeyboardFooter.forPlatform(defaultTargetPlatform),
           )

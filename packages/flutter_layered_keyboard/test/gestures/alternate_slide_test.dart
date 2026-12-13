@@ -65,10 +65,12 @@ void main() {
               child: LayeredKeyboard(
                 controller: controller,
                 feedback: KeyboardFeedback.none,
-                showPressPopups: showPressPopups,
-                enableAlternateSlide: enableAlternateSlide,
-                alternateSlideThreshold: alternateSlideThreshold,
-                enableKeyPressAnimation: enableKeyPressAnimation,
+                behavior: KeyboardBehavior(
+                  showPressPopups: showPressPopups,
+                  enableAlternateSlide: enableAlternateSlide,
+                  alternateSlideThreshold: alternateSlideThreshold,
+                  enableKeyPressAnimation: enableKeyPressAnimation,
+                ),
               ),
             ),
           ),

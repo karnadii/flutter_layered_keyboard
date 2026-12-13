@@ -71,7 +71,7 @@ void main() {
 
   Widget keyboard(LayeredKeyboardController controller) => LayeredKeyboard(
     controller: controller,
-    enableFocusNavigation: true,
+    behavior: const KeyboardBehavior(enableFocusNavigation: true),
     feedback: KeyboardFeedback.none,
     theme: KeyboardThemes.materialLight,
   );

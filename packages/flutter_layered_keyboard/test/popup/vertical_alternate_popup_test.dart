@@ -278,8 +278,10 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
-              alternatePopupOrientation: orientation,
+              behavior: KeyboardBehavior(
+                showPressPopups: false,
+                alternatePopupOrientation: orientation,
+              ),
             ),
           ),
         ),

@@ -43,11 +43,8 @@ final panels = {
 
 LayeredKeyboardInput(
   clipboardHistory: clipboard,
-  keyboardBuilder: (context, details) => LayeredKeyboard(
-    controller: details.controller,
-    panels: panels,
-    toolbar: /* a button per panel, below */,
-  ),
+  panels: panels,
+  toolbar: /* a button per panel, below */,
   child: child,
 );
 ```

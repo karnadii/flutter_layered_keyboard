@@ -40,11 +40,13 @@ void main() {
             width: 400,
             child: LayeredKeyboard(
               controller: controller,
-              width: 400,
-              minWidth: 400,
-              maxWidth: 400,
+              sizing: const KeyboardSizing(
+                width: 400,
+                minWidth: 400,
+                maxWidth: 400,
+              ),
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               keyBuilder: keyBuilder,
             ),
           ),

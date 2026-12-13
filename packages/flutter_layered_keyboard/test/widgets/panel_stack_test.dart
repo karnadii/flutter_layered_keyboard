@@ -43,8 +43,10 @@ void main() {
         feedback: KeyboardFeedback.none,
         panels: panels,
         toolbar: toolbar,
-        height: height,
-        enableFocusNavigation: enableFocusNavigation,
+        sizing: KeyboardSizing(height: height),
+        behavior: KeyboardBehavior(
+          enableFocusNavigation: enableFocusNavigation,
+        ),
       ),
     );
     return controller;

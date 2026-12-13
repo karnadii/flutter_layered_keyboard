@@ -55,7 +55,7 @@ void main() {
               body: LayeredKeyboard(
                 controller: controller,
                 feedback: KeyboardFeedback.none,
-                showPressPopups: false,
+                behavior: const KeyboardBehavior(showPressPopups: false),
               ),
             ),
           ),
@@ -126,7 +126,7 @@ void main() {
               body: LayeredKeyboard(
                 controller: controller,
                 feedback: KeyboardFeedback.none,
-                showPressPopups: false,
+                behavior: const KeyboardBehavior(showPressPopups: false),
               ),
             ),
           ),
@@ -175,7 +175,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),

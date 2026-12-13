@@ -122,7 +122,7 @@ repository.
   titles, buttons and spoken labels speak the selected language;
   emoji category names remain catalog data.
 - Language selection can be automatic: `DefaultKeymapResolver(languages:
-  registry, automaticLanguage: true)` follows the system locale (exact
+  registry, useSystemLanguage: true)` follows the system locale (exact
   tag, then language and script, then language alone) with a
   `fallbackLanguageId` ahead of English; an explicit `language:` wins
   over automatic. `KeyboardLanguageRegistry.resolve` exposes the same
@@ -170,7 +170,7 @@ repository.
   swap (each unset field keeping its built-in timing); the popup
   theme sizes its items (`itemScale`, `minItemSize`, `padding`,
   `screenMargin`); keycap shadows take a `keyShadowColor`; and the
-  slide-to-alternate distance is a keyboard parameter
+  slide-to-alternate distance is part of `KeyboardBehavior`
   (`alternateSlideThreshold`), like `longPressDuration`.
 - Breaking: `CalculatorKeymap`, `NavigationKeymap`,
   `ProgrammerKeymap` and `KeypadTextKeymap` are removed. They were
@@ -227,6 +227,40 @@ repository.
   `copyWith`, `lerp`, `==` and `hashCode`. Per-key spacing and elevation
   from a theme override are gone; `LayeredKeyboardKey.theme` still
   overrides the whole theme for one key widget.
+- Breaking: `LayeredKeyboard`'s sizing and behavior parameters are
+  grouped into `KeyboardSizing` (`width`, `height`, `bodyUnits`,
+  `minWidth`, `maxWidth`, `baseWidth`, `minScale`, `maxScale`) and
+  `KeyboardBehavior` (`showPressPopups`, `showKeyHints`,
+  `showKeyCaptions`, `alternatePopupOrientation`,
+  `isDimmedOnAlternatePopup` — renamed from `dimOnAlternatePopup` —
+  `enableAlternateSlide`, `alternateSlideThreshold`,
+  `enableSpacebarTrackpad`, `enableKeyPressAnimation`,
+  `enableFocusNavigation`, `shapeHitPolicy`, `longPressDuration`),
+  passed as `sizing:` and `behavior:`. Both are `@immutable` with const
+  defaults, `copyWith`, `==` and `hashCode`; `showPressPopups` is now a
+  nullable `bool?` where null decides from the field (off when obscured,
+  on otherwise). `LayeredKeyboard.feedback` is now nullable too: null
+  takes the surrounding `LayeredKeyboardInput`'s feedback.
+- Breaking: `LayeredKeyboard.animationDuration`/`animationCurve` and
+  `LayeredKeyboardInput.animationDuration`/`animationCurve` are removed.
+  Showing and hiding now reads `showDuration`/`showCurve` from
+  `KeyboardMotionTheme` (300ms and `Curves.easeOutCubic` by default;
+  the input's slide was 250ms before and now shares the 300ms default).
+- Breaking: `DefaultKeymapResolver.automaticLanguage` is renamed
+  `useSystemLanguage`.
+- `LayeredKeyboardInput` gains `theme`, `toolbar`, `footer`, `panels`,
+  `sizing`, `behavior`, `language`, `languages`, `useSystemLanguage`
+  and `fallbackLanguageId`, which its default builder uses — a null
+  `theme` keeps the platform theme and a null `footer` keeps the
+  platform footer — so a themed, paneled or languages keyboard needs
+  no `keyboardBuilder` (which stays for full control). The language
+  feeds the default keymap resolver and chooses the keyboard's
+  `strings`. `LayeredKeyboardInputOptions` gains `language` with the
+  same effect for its subtree. Under the input, a `LayeredKeyboard`
+  that leaves a value unset (Enter action, feedback, suggestions,
+  words, icon resolver, least key-area height, obscured press
+  previews) now takes it from the focused field instead of its
+  builder having to copy those values by hand.
 
 ## 0.5.0-dev.1
 
