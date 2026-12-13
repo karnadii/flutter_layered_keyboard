@@ -5,7 +5,7 @@ changes with no deprecation period. Every change goes under the top
 `## 0.6.0-dev.1` section of `packages/flutter_layered_keyboard/CHANGELOG.md`
 as a `Breaking:` entry. The last phase adds a migration table there.
 
-Work happens in five phases, one PR each, merged into `dev` in order. Each
+Work happens in seven phases, one PR each, merged into `dev` in order. Each
 phase starts from the `dev` that holds the phase before it. **The names in
 this document are fixed.** If a name doesn't fit, stop and say so in the PR
 description instead of inventing another one.
@@ -18,8 +18,11 @@ description instead of inventing another one.
    package.
 2. **One obvious way to build a keyboard.** No name written twice, no
    values forwarded by hand.
-3. **Unambiguous names.** One word for one concept, and one concept per
-   word.
+. **Extensible without a fork.** A host adds a sensor, a binding, an
+   action, a typing stage, a device sink or a themed widget of its own in
+   its own code or package, using only public libraries, without a PR to
+   this repository. Every sealed family has one documented `Custom…`
+   escape hatch, the way `KeyShape` has `CustomKeyShape`.
 
 ## Rules for every phase
 
@@ -540,4 +543,238 @@ stays consistent. File names follow class names (`keyboard_keymap.dart` →
 
 - None of the old names in the table appear in any package, example, test,
   README or dartdoc, except in the CHANGELOG migration table.
+- All the checks under "Rules for every phase" pass.
+
+---
+
+## Phase 6: your own sensors and bindings
+
+Builds on the final names from phase 5. When this phase is done, a sensor
+written in a host's own package works exactly like a built-in one: it is
+placed with `SensorSlot`/`RowSensor`/`FloatingSensor`, layers bind it in
+`sensorBindings`, its presses go through `SensorKeyPress` and the
+controller, and it is themed, focused and announced the same way.
+
+### `sensor_kit.dart`
+
+Add `packages/flutter_layered_keyboard/lib/sensor_kit.dart`, the third
+public library, for packages that implement sensors. It exports:
+- `SensorEngine`, the base class every built-in engine extends, with
+  `canSwitch`. It is now documented as public API.
+- `SensorEngineContext`, a new class: what an engine may use and nothing
+  more. It is a facade over `KeyboardRuntime` and never exposes it. Members:
+  - `SensorBinding? currentBinding`: read at each step, as the invariant
+    requires
+  - `KeyboardSensor get sensor`, `String get sensorId`
+  - `void pressKey(String keyId)` and `void releaseKey(String keyId)`, which
+    go through `SensorKeyPress`
+  - `void tapAction(KeyboardAction action)`
+  - `void emit(SensorEvent event)`
+  - `void feedback(KeyboardFeedbackEvent event)`
+  - `double? storedValue` and `void storeValue(double value)`
+  - `DeviceOutput? get deviceOutput` and `KeyboardOutput get output`
+  - `KeyboardClock get clock`
+  - `void announce(String message)`, for screen readers
+- `MotionTicker`, `RegionContact` (renamed `SensorContact`),
+  `SensorPressVisuals` (today's `RegionPressVisuals`), `SensorEnvironment`
+  (today's `RegionEnvironment`) and `DirectionOutput`. Name them in the PR.
+- The painter building blocks a custom face needs: `SensorPalette` (today's
+  `RegionPalette`) and `SensorOutline` (today's `RegionOutline`).
+- The pure engines in `devices/engines/` that stayed in the core
+  (`StickResponse`, `PointingStickCurve`, `ScrollCoasting`, …), so a custom
+  sensor can reuse the same response curves.
+
+Built-in engines change their constructors to take a
+`SensorEngineContext` and nothing private. That proves the facade is
+enough: **no built-in engine may reach `KeyboardRuntime` directly.**
+
+### `CustomSensor`
+
+Add `final class CustomSensor extends KeyboardSensor` to the sensor models,
+exported from the main library:
+
+```dart
+const CustomSensor({
+  required SensorEngine Function(SensorEngineContext context) createEngine,
+  required Widget Function(BuildContext context, SensorFaceDetails details)
+      buildFace,
+  String? pressKey,
+  String? semanticLabel,
+  bool enableFocus = true,
+});
+```
+
+- `SensorFaceDetails` (exported from `sensor_kit.dart`) carries the engine,
+  the resolved `KeyboardSensorTheme`, the slot shape and its size, and
+  whether the sensor is focused, pressed and disabled.
+- The sensor engine host builds a `CustomSensor`'s engine with
+  `createEngine`, in place of its built-in `switch`.
+- The sensor's face widget builds it with `buildFace`, in place of a
+  built-in painter.
+- Gesture routing, cutouts around floating sensors, D-pad focus and
+  semantics work as they do for built-in sensors.
+- `KeyboardKeymap.validate()` accepts any binding on a `CustomSensor`; the
+  engine decides what it understands.
+
+### `CustomSensorBinding`
+
+Add `final class CustomSensorBinding extends SensorBinding`, exported:
+
+```dart
+const CustomSensorBinding({required String id, Object? data});
+```
+
+- It may be bound to any sensor. A built-in engine treats it as no binding.
+- `==` and `hashCode` use `id` and `data`.
+- A custom engine reads it from `context.currentBinding`, so it changes
+  with layers like any other binding.
+
+### Theme extensions
+
+`KeyboardTheme` gains
+`Map<Object, KeyboardThemeExtension<dynamic>> extensions` and a lookup,
+`T? extension<T>()`. This mirrors `ThemeData.extensions`: same
+registration by type, and `copyWith` and `lerp` include the extensions.
+- `abstract class KeyboardThemeExtension<T extends KeyboardThemeExtension<T>>`
+  declares `copyWith` and `lerp`, and is exported from the main library.
+- Custom sensors, panels and key label builders read their own tokens from
+  the theme with `theme.extension<MySensorTheme>()`.
+
+### Worked example
+
+Add `example/lib/extensions/xy_pad.dart`: an XY pad sensor.
+- It is a `CustomSensor` with its own `SensorEngine` and face.
+- A `CustomSensorBinding('xy')` makes it report `SensorValueEvent`s.
+- On another layer, a `DirectionBinding` turns it into arrow keys.
+- Its color comes from a theme extension.
+
+The example app shows it on a page. Its file may import only
+`package:flutter_layered_keyboard/flutter_layered_keyboard.dart` and
+`package:flutter_layered_keyboard/sensor_kit.dart`. A test in `example/`
+checks those imports.
+
+### Exit gate
+
+- `rg 'KeyboardRuntime' packages/flutter_layered_keyboard/lib/src/gestures/sensor_engines`
+  finds nothing.
+- The XY pad works, and widget tests cover drag, value events, the layer
+  switch to arrows, focus, and the semantics label.
+- The README gets an "Extending the keyboard" section, starting with
+  sensors.
+- Goldens don't change.
+- All the checks under "Rules for every phase" pass.
+
+---
+
+## Phase 7: your own actions, typing stages and device sinks
+
+### Typed custom actions
+
+- `CustomAction` stops being `final`. It becomes
+  `abstract base class CustomAction extends KeyboardAction`, so hosts
+  subclass it:
+
+  ```dart
+  final class ToggleTorchAction extends CustomAction {
+    const ToggleTorchAction();
+    @override
+    String get semanticLabel => 'Torch';
+  }
+  ```
+
+- `KeyboardAction.custom(String id, {Object? data})` stays and builds a
+  private `_NamedCustomAction` with `id` and `data`. `id` and `data` move
+  from `CustomAction` to that class, which is exported as
+  `NamedCustomAction` so hosts can match it.
+- A `CustomAction` subclass reports itself through `LayeredKeyboardEvent`
+  and the activation listeners. It is valid in a `KeyBinding`,
+  `KeyAlternate`, `HoldTapAction`, macro, toolbar item, radial menu item
+  and every sensor binding.
+- Overridable members, each with a default: `semanticLabel`, `label`,
+  `icon`, `bool get isRepeatable` (false), and
+  `bool get isDeviceAction` (false; see "Device sinks" below).
+
+### Typing stages
+
+- Add `abstract interface class InputStage` in
+  `lib/src/composer/input_stage.dart`, exported, with:
+  - `bool handle(LayeredKeyboardEvent event, TextTarget target)`
+  - `void reset()`
+  - `void dispose()`
+- `WordComposer` is removed; `InputStage` replaces it with the same
+  contract.
+- `InputComposer(stages: List<InputStage>)` runs the given stages after
+  macro expansion and before the double-space period. This replaces
+  `wordComposer:`. The first stage that returns true consumes the event.
+  `reset()` is called on every stage where `WordComposer.reset()` is called
+  today.
+- The built-in stages become public classes: `MultiTapStage` (already a
+  class) and `HangulStage`. `MultiTapStage` stays always-on in front of the
+  given stages, because multi-tap keys need it.
+- **Languages carry their stages.** `KeyboardLanguage` gains
+  `List<InputStage> Function() createInputStages`, which defaults to none.
+  Korean returns `[HangulStage()]`. `LayeredKeyboardInput` and
+  `attachTarget` add the active language's stages after the host's own.
+  This replaces today's hidden rule that the Hangul stage runs whenever no
+  `wordComposer` is set.
+- **Worked example:** `example/lib/extensions/telex_stage.dart`, a small
+  Vietnamese Telex stage (`aa` → `â`, `dd` → `đ`, `s` after a vowel →
+  acute accent), registered through a custom `KeyboardLanguage`. Same
+  import rule and import test as phase 6.
+
+### Device sinks
+
+- `DeviceOutput` becomes a plain `abstract class`: no `interface` modifier,
+  so a host can extend it or implement it. Every method gets a no-op
+  default, and every capability getter returns false or 0. A host that
+  drives an RC car extends it and overrides only the gamepad methods.
+- Add `void handleCustomAction(CustomAction action, {required bool isDown})`,
+  no-op by default.
+  - The controller calls it for a custom action whose `isDeviceAction` is
+    true, when `output` includes devices, on press and on release.
+  - Hold-tap, macros and sensor bindings reach it like any device action.
+- `EmulatedInputSource` in the devices package extends `DeviceOutput` and
+  keeps working.
+- **Worked example:** `example/lib/extensions/log_device.dart`, a
+  `DeviceOutput` that logs gamepad input and one custom device action, used
+  by the gamepad page in the example. Same import rule and import test.
+
+### Docs and rules
+
+- **README.** "Extending the keyboard" gets a table that maps each kind of
+  extension to its type and library:
+
+  | Extension | Type | Library |
+  |---|---|---|
+  | Panel | `KeyboardPanel` | main, plus `panel_kit.dart` |
+  | Sensor | `CustomSensor` | main, plus `sensor_kit.dart` |
+  | Binding | `CustomSensorBinding` | main |
+  | Action | `CustomAction` | main |
+  | Typing stage | `InputStage` | main |
+  | Device sink | `DeviceOutput` | main |
+  | Key shape | `CustomKeyShape` | main |
+  | Key content | `labelBuilder` | main |
+  | Theme tokens | `KeyboardThemeExtension` | main |
+  | Feedback | `KeyboardFeedback` | main |
+  | Suggestions | `SuggestionProvider` | main |
+  | Storage | `KeyboardDataStore` | main |
+  | Keymap per field | keymap resolver | main |
+
+  Then a short example for each kind.
+- **AGENTS.md.** Add these Design Invariants:
+  - "Every sealed family exported from the core has one documented
+    `Custom…` escape hatch; a built-in feature never uses a private
+    shortcut that a custom one could not."
+  - "The worked extension examples in `example/lib/extensions/` import only
+    public libraries."
+- **CHANGELOG.** Add `Breaking:` entries for `WordComposer`, `CustomAction`
+  and `DeviceOutput`, and add them to the migration table.
+
+### Exit gate
+
+- The Telex stage and the logging device have widget or unit tests in
+  `example/`.
+- Korean typing tests pass unchanged through the language-carried
+  `HangulStage`.
+- Goldens don't change.
 - All the checks under "Rules for every phase" pass.
