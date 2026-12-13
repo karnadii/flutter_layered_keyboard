@@ -33,7 +33,7 @@ void main() {
         home: Scaffold(
           body: MediaQuery(
             data: MediaQueryData(disableAnimations: disableAnimations),
-            child: LayeredKeyboardScope(
+            child: LayeredKeyboardScope.internal(
               controller: controller,
               theme: theme,
               feedback: KeyboardFeedback.none,

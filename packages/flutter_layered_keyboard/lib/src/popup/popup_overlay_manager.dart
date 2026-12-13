@@ -803,7 +803,7 @@ class LayeredKeyboardOverlay extends StatelessWidget {
   final Object? tapRegionGroupId;
 
   @override
-  Widget build(BuildContext context) => LayeredKeyboardScope(
+  Widget build(BuildContext context) => LayeredKeyboardScope.internal(
     controller: controller,
     theme: theme.scaled(scaleFactor),
     strings: strings,

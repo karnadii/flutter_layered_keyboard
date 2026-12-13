@@ -12,9 +12,9 @@ import '../layout/sensor_geometry.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_sensor.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_press_owners_scope.dart';
 import 'keyboard_sensor_surface.dart';
 import 'layered_keyboard_key.dart';
-import 'layered_keyboard_scope.dart';
 
 /// Wraps or replaces one key.
 ///
@@ -249,12 +249,11 @@ class KeyboardBody extends StatelessWidget {
 
   Widget _buildKey(BuildContext context, String id) {
     final binding = bindings[id]!;
-    final key = LayeredKeyboardKey(
-      binding: binding,
-      geometry: geometry[id],
-      showHint: showKeyHints,
-    );
-    return keyBuilder?.call(context, binding, key) ?? key;
+    final key = LayeredKeyboardKey(binding: binding, showHint: showKeyHints);
+    final built = keyBuilder?.call(context, binding, key) ?? key;
+    final keyGeometry = geometry[id];
+    if (keyGeometry == null) return built;
+    return KeyGeometryScope(geometry: keyGeometry, child: built);
   }
 }
 
@@ -355,9 +354,9 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
       if (details != null && notification.metrics.maxScrollExtent > 0) {
         final pointer = _pointerAt(details.globalPosition);
         if (pointer != null) {
-          LayeredKeyboardScope.maybeOf(
+          KeyboardPressOwnersScope.maybeOf(
             context,
-          )?.keyPressOwner?.cancelForScroll(pointer);
+          )?.keyPressOwner.cancelForScroll(pointer);
         }
       }
     }

@@ -4,8 +4,6 @@ import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
-import '../gestures/key_press_owner.dart';
-import '../gestures/sensor_press_owner.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../popup/popup_types.dart';
@@ -26,9 +24,37 @@ typedef KeySemanticLabelBuilder =
 /// `LayeredKeyboard` and `LayeredKeyboardOverlay` create the scope. Custom key
 /// widgets read it with [of].
 class LayeredKeyboardScope extends InheritedWidget {
-  /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardOverlay` instead.
+  /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardOverlay`
+  /// instead.
   @internal
-  const LayeredKeyboardScope({
+  const factory LayeredKeyboardScope.internal({
+    Key? key,
+    required LayeredKeyboardController controller,
+    required KeyboardTheme theme,
+    KeyboardStrings strings,
+    KeyboardIconResolver? iconResolver,
+    KeyboardFeedback feedback,
+    bool showPressPopups,
+    bool enableFocusNavigation,
+    double scaleFactor,
+    PressPopupBuilder? pressPopupBuilder,
+    ValueListenable<Set<KeyBinding>>? pressedBindings,
+    KeySemanticLabelBuilder? semanticLabelBuilder,
+    bool enableSpacebarTrackpad,
+    bool enableAlternateSlide,
+    double? alternateSlideThreshold,
+    bool enableKeyPressAnimation,
+    Duration longPressDuration,
+    TextInputAction? textInputAction,
+    String? textInputActionLabel,
+    String? spacebarLabel,
+    bool showKeyHints,
+    bool showKeyCaptions,
+    AlternatePopupOrientation alternatePopupOrientation,
+    required Widget child,
+  }) = LayeredKeyboardScope._;
+
+  const LayeredKeyboardScope._({
     super.key,
     required this.controller,
     required this.theme,
@@ -46,8 +72,6 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.alternateSlideThreshold,
     this.enableKeyPressAnimation = true,
     this.longPressDuration = const Duration(milliseconds: 300),
-    this.keyPressOwner,
-    this.sensorPressOwner,
     this.textInputAction,
     this.textInputActionLabel,
     this.spacebarLabel,
@@ -110,20 +134,6 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// How long a key must be held to count as a long press.
   final Duration longPressDuration;
 
-  /// The keyboard-level owner of pointer bindings.
-  ///
-  /// Keys under it share one owner, so a press survives its key widget.
-  /// Standalone keys create their own.
-  @internal
-  final KeyPressOwner? keyPressOwner;
-
-  /// The keyboard-level owner of sensor pointer bindings.
-  ///
-  /// Sensors under it share one owner, so a touch sequence survives its sensor
-  /// widget. Standalone sensors create their own.
-  @internal
-  final SensorPressOwner? sensorPressOwner;
-
   /// The text field action shown on Enter keys.
   final TextInputAction? textInputAction;
 
@@ -179,8 +189,6 @@ class LayeredKeyboardScope extends InheritedWidget {
       alternateSlideThreshold != oldWidget.alternateSlideThreshold ||
       enableKeyPressAnimation != oldWidget.enableKeyPressAnimation ||
       longPressDuration != oldWidget.longPressDuration ||
-      keyPressOwner != oldWidget.keyPressOwner ||
-      sensorPressOwner != oldWidget.sensorPressOwner ||
       textInputAction != oldWidget.textInputAction ||
       textInputActionLabel != oldWidget.textInputActionLabel ||
       spacebarLabel != oldWidget.spacebarLabel ||

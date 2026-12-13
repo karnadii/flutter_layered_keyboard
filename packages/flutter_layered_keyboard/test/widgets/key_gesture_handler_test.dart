@@ -140,7 +140,7 @@ Widget _wrapWithSound({
   return MaterialApp(
     home: Scaffold(
       body: Center(
-        child: LayeredKeyboardScope(
+        child: LayeredKeyboardScope.internal(
           controller: controller,
           theme: KeyboardTheme.materialLight,
           feedback: RecordingFeedback((event) => onFeedback(event.type)),
@@ -183,7 +183,7 @@ Widget _wrapWithOwners({
   return MaterialApp(
     home: Scaffold(
       body: Center(
-        child: LayeredKeyboardScope(
+        child: LayeredKeyboardScope.internal(
           controller: scopeController,
           theme: KeyboardTheme.materialLight,
           feedback: feedback,

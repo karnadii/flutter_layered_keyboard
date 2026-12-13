@@ -67,7 +67,7 @@ void main() {
     addTearDown(pressed.dispose);
     return MaterialApp(
       home: Scaffold(
-        body: LayeredKeyboardScope(
+        body: LayeredKeyboardScope.internal(
           controller: controller,
           theme: fixedTheme,
           feedback: enableHapticFeedback

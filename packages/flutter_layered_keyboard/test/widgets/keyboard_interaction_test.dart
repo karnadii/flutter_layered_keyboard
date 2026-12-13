@@ -1333,7 +1333,7 @@ void main() {
         MaterialApp(
           home: Scaffold(
             body: Center(
-              child: LayeredKeyboardScope(
+              child: LayeredKeyboardScope.internal(
                 controller: c,
                 theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,

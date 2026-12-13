@@ -25,6 +25,7 @@ import '../popup/popup_types.dart';
 import '../popup/radial_menu.dart';
 import '../popup/radial_menu_geometry.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_press_owners_scope.dart';
 import 'keycap_shadows.dart';
 import 'layered_keyboard_scope.dart';
 import 'sensor_face.dart';
@@ -90,7 +91,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = LayeredKeyboardScope.maybeOf(context);
-    _sharedOwner = scope?.sensorPressOwner;
+    _sharedOwner = KeyboardPressOwnersScope.maybeOf(context)?.sensorPressOwner;
     final slot = scope == null
         ? null
         : KeyboardRuntime.of(

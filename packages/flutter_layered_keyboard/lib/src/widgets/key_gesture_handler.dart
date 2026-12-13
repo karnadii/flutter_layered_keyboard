@@ -16,6 +16,7 @@ import '../popup/popup_host_space.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../models/keyboard_panel.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_press_owners_scope.dart';
 import 'layered_keyboard_scope.dart';
 
 /// Callback for building the visual representation of a key based on gesture
@@ -344,7 +345,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   @override
   Widget build(BuildContext context) {
     final scope = _scope;
-    _sharedOwner = scope?.keyPressOwner;
+    _sharedOwner = KeyboardPressOwnersScope.maybeOf(context)?.keyPressOwner;
     final session = _session;
     final isPressed = widget.isPressedOverride ?? session?.isPressed ?? false;
     final longPressDuration =

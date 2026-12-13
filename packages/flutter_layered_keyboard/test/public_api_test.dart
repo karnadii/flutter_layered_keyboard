@@ -218,7 +218,7 @@ void main() {
     expect(seen, ['key:keyTap', 'activation:keyTap']);
 
     seen.clear();
-    controller.tapAction(KeyboardAction.character('d'));
+    controller.tapAction(const KeyboardAction.character('d'));
     expect(seen, ['key:keyTap', 'activation:keyTap']);
   });
 
@@ -237,17 +237,17 @@ void main() {
     );
     panel.tap(
       KeyBinding.character('x'),
-      alternate: KeyAlternate(
+      alternate: const KeyAlternate(
         action: KeyboardAction.character('y'),
         label: 'y',
       ),
     );
-    expect(seen.last, KeyboardAction.character('y'));
+    expect(seen.last, const KeyboardAction.character('y'));
     panel.tap(
       KeyBinding.character('x'),
-      actionOverride: KeyboardAction.character('z'),
+      actionOverride: const KeyboardAction.character('z'),
     );
-    expect(seen.last, KeyboardAction.character('z'));
+    expect(seen.last, const KeyboardAction.character('z'));
   });
 
   test('attachTarget types into its target until detached', () {

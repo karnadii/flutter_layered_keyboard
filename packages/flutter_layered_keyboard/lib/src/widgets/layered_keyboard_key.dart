@@ -43,6 +43,32 @@ double _cornerClearance(BorderRadiusGeometry radius, double scaleFactor) =>
     // The corner arc's closest point to the corner, plus a hairline.
     (_topRightRadius(radius) * (1 - 1 / sqrt2) + 0.6) * scaleFactor;
 
+/// Where the key below it sits in its keyboard, for the keyboard body
+/// that builds it.
+///
+/// It carries the slot's outline and the anchor of its popups. Without
+/// one a key is standalone and paints a plain rectangle. Internal: not
+/// exported from `flutter_layered_keyboard.dart`.
+class KeyGeometryScope extends InheritedWidget {
+  /// Creates a scope holding [geometry] for the key in [child].
+  const KeyGeometryScope({
+    super.key,
+    required this.geometry,
+    required super.child,
+  });
+
+  /// Where the key below sits in its keyboard.
+  final KeyGeometry? geometry;
+
+  /// The geometry above [context], or null for a standalone key.
+  static KeyGeometry? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<KeyGeometryScope>()?.geometry;
+
+  @override
+  bool updateShouldNotify(KeyGeometryScope oldWidget) =>
+      geometry != oldWidget.geometry;
+}
+
 /// One key of a keyboard.
 ///
 /// It reads the controller, theme and settings from the surrounding
@@ -54,20 +80,12 @@ class LayeredKeyboardKey extends StatefulWidget {
   const LayeredKeyboardKey({
     super.key,
     required this.binding,
-    this.geometry,
     this.theme,
     this.showHint = true,
   });
 
   /// What the key does and shows.
   final KeyBinding binding;
-
-  /// Where the key sits in its keyboard, when a keyboard body builds it.
-  ///
-  /// It carries the slot's outline and the anchor of its popups. Null is a
-  /// standalone key, which paints a plain rectangle.
-  @internal
-  final KeyGeometry? geometry;
 
   /// Whether the key may show a hint and slide down to its first alternate.
   ///
@@ -125,6 +143,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     listenable?.addListener(_onPressedBindingsChanged);
     _isPressedGlobally = listenable?.value.contains(widget.binding) ?? false;
   }
+
+  /// Where this key sits in its keyboard, when a keyboard body builds it.
+  KeyGeometry? get _geometry => KeyGeometryScope.maybeOf(context);
 
   LayeredKeyboardController get _controller => _scope.controller;
 
@@ -532,7 +553,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The part of the cell popups anchor to, in this key's coordinates.
   Rect? get _anchorLocalRect {
-    final geometry = widget.geometry;
+    final geometry = _geometry;
     if (geometry == null) return null;
     return geometry.anchor.shift(-geometry.hitBounds.topLeft);
   }
@@ -626,7 +647,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The bites out of this keycap, relative to its top-left corner.
   List<KeyCutout> get _localCutouts {
-    final geometry = widget.geometry;
+    final geometry = _geometry;
     if (geometry == null || geometry.cutouts.isEmpty) return const [];
     return [
       for (final cutout in geometry.cutouts)
@@ -642,7 +663,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final wanted = _effectiveTheme.hintAlignment;
     final cutouts = _localCutouts;
     if (cutouts.isEmpty) return wanted;
-    final size = widget.geometry!.keycap.size;
+    final size = _geometry!.keycap.size;
     final corner = Size(size.width * 0.4, size.height * 0.3);
     bool isFree(KeyHintAlignment place) {
       final left = switch (place) {
@@ -1112,7 +1133,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ],
       );
     }
-    final KeyShape? shape = widget.geometry?.shape;
+    final KeyShape? shape = _geometry?.shape;
     final usesShape = shape != null && shape is! RectangleKeyShape;
     final List<KeyCutout> cutouts = _localCutouts;
     final BorderSide? border = _isFocused && focusBorder != null
@@ -1293,7 +1314,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               curve: Curves.easeOutCubic,
               child: KeyGestureHandler(
                 canSlideToAlternate: widget.showHint,
-                slotId: widget.geometry?.slotId,
+                slotId: _geometry?.slotId,
                 binding: widget.binding,
                 controller: _controller,
                 theme: _baseTheme,
