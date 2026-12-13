@@ -62,6 +62,7 @@ LayoutMetrics keyboardBodyMetrics({
     height: height,
     bodyUnits: bodyUnits,
     keyGap: keyGap,
+    keyCornerRadius: keyboardThemeCornerRadius(theme, scaleFactor),
     padding: EdgeInsets.fromLTRB(
       keyboardPadding.left * scaleFactor + sideMargin,
       applyVerticalPadding ? keyboardPadding.top * scaleFactor : 0.0,
@@ -69,6 +70,28 @@ LayoutMetrics keyboardBodyMetrics({
       applyVerticalPadding ? keyboardPadding.bottom * scaleFactor : 0.0,
     ),
   );
+}
+
+/// The theme's key corner radius as one number, scaled by [scaleFactor].
+///
+/// A polygon key rounds every corner by the same radius, so the four
+/// corners of a [BorderRadiusGeometry] are averaged (each elliptical corner
+/// by the mean of its axes), resolved left to right because a keyboard's
+/// keys are laid out physically, not in the app's text direction.
+///
+/// Internal: the true-unit metrics in `layered_keyboard.dart` ask for this
+/// beside [keyboardBodyMetrics].
+@internal
+double keyboardThemeCornerRadius(KeyboardTheme theme, double scaleFactor) {
+  final resolved = theme.keyBorderRadius.resolve(TextDirection.ltr);
+  double corner(Radius radius) => (radius.x + radius.y) / 2;
+  final average =
+      (corner(resolved.topLeft) +
+          corner(resolved.topRight) +
+          corner(resolved.bottomLeft) +
+          corner(resolved.bottomRight)) /
+      4;
+  return average * scaleFactor;
 }
 
 /// The layout id of the viewport of the strip [id].
@@ -284,9 +307,7 @@ class KeyboardBody extends StatelessWidget {
       final keyGeometry = geometry[id]!;
       return _EmptySlot(
         slotId: id,
-        bounds: keyGeometry.rotation == 0
-            ? keyGeometry.keycap
-            : keyGeometry.bounds,
+        bounds: selectionBoundsOf(keyGeometry),
         frameSize: keyGeometry.hitBounds.size,
         rotation: keyGeometry.rotation,
       );
@@ -509,9 +530,7 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
     if (!widget.bindings.containsKey(id)) {
       return _EmptySlot(
         slotId: id,
-        bounds: keyGeometry.rotation == 0
-            ? keyGeometry.keycap
-            : keyGeometry.bounds,
+        bounds: selectionBoundsOf(keyGeometry),
         frameSize: keyGeometry.hitBounds.size,
         rotation: keyGeometry.rotation,
       );
@@ -1203,6 +1222,18 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
     if (shape == null || shape is RectangleKeyShape) {
       return geometry.hitBounds.contains(local);
     }
+    if (shape.usesOutlineSpacing) {
+      // The touchable outline is the inset one: a touch in the spacing on
+      // a shared edge belongs to no outline and falls through to the
+      // nearest one below.
+      return shape
+          .outlinePathFor(
+            geometry.keycap,
+            geometry.outlineInset,
+            geometry.outlineCornerRadius,
+          )
+          .contains(local);
+    }
     return shape.contains(geometry.keycap, local);
   }
 
@@ -1222,7 +1253,13 @@ class _RenderShapedMultiChildLayout extends RenderCustomMultiChildLayoutBox {
         local,
       );
     }
-    final path = shape.pathFor(geometry.keycap);
+    final path = shape.usesOutlineSpacing
+        ? shape.outlinePathFor(
+            geometry.keycap,
+            geometry.outlineInset,
+            geometry.outlineCornerRadius,
+          )
+        : shape.pathFor(geometry.keycap);
     if (path.contains(local)) return 0;
     return _distanceToPath(path, local);
   }
