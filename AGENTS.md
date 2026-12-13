@@ -51,8 +51,10 @@ and look at the new images before committing them.
 
 ## Architecture
 
-- `packages/flutter_layered_keyboard/lib/flutter_layered_keyboard.dart`: the only public library. Anything it does
-  not export is private to the package.
+- `packages/flutter_layered_keyboard/lib/flutter_layered_keyboard.dart`: the main
+  public library. Anything it does not export is private to the package.
+  `packages/flutter_layered_keyboard/lib/panel_kit.dart` is the second public
+  library, for panel packages: the bar, key motion and `StoredListSync`.
 - `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
   `KeyBinding`, `KeyId`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
   `ConditionalLayer`, `KeyboardLanguage` and its registry), the sensors (`KeyboardSensor`) with what layers make them
@@ -75,7 +77,10 @@ and look at the new images before committing them.
 - `packages/flutter_layered_keyboard/lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
   `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver,
   rows-to-layout conversion and the geometry cache.
-- `packages/flutter_layered_keyboard/lib/src/language/`: `LanguagePanel`, the picker a long press of the spacebar opens.
+- `packages/flutter_layered_keyboard_panels/`: the built-in panels (emoji and
+  its search, clipboard, text editing, menu, language and appearance),
+  built only on the core's public libraries. The language picker a long
+  press of the spacebar opens is one of them; register it to get the gesture.
 - `packages/flutter_layered_keyboard/lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target, turns key
   events into edits on the focused client, and handles back.
@@ -93,17 +98,14 @@ and look at the new images before committing them.
   under its own tag (`flutter_layered_keyboard_haptics-v...`).
 - `packages/flutter_layered_keyboard/lib/src/feedback/`: `KeyboardFeedback` and its events, the haptic default,
   `SystemSoundFeedback` and `KeyboardFeedbackSettings`.
-- `packages/flutter_layered_keyboard/lib/src/clipboard/`: `ClipboardPanelController` and `ClipboardEntry`, the
-  clipboard panel that shows them, and the internal system-clipboard reads
-  and writes that cut, copy and paste share.
-- `packages/flutter_layered_keyboard/lib/src/text_editing/`: `TextEditingPanel`, the panel of cursor keys,
-  selection, select all, copy, paste and delete-word.
-- `packages/flutter_layered_keyboard/lib/src/menu/`: `MenuPanel`, the list of panels the keyboard can open
-  and actions it can do, some of them placeholders until they exist.
+- `packages/flutter_layered_keyboard/lib/src/clipboard/`: the `ClipboardHistory`
+  a host's history implements, and the internal system-clipboard reads
+  and writes that cut, copy and paste share. The clipboard panel and its
+  controller live in `flutter_layered_keyboard_panels`.
 - `packages/flutter_layered_keyboard/lib/src/storage/`: `KeyboardDataStore` and `InMemoryKeyboardDataStore`,
-  the stores a host implements to keep small lists between runs, and the
-  `@internal` `StoredListSync` that loads one list once and saves it after
-  every change, one write at a time.
+  the stores a host implements to keep small lists between runs, and
+  `StoredListSync` (exported only from `panel_kit.dart`) that loads one
+  list once and saves it after every change, one write at a time.
 - `packages/flutter_layered_keyboard/lib/src/keymaps/`: built-in keymaps.
 - `packages/flutter_layered_keyboard/lib/src/icons/`: `KeyboardIcons`, glyphs of Material Symbols in the
   rounded style, from `material_symbols_icons` (the main library also

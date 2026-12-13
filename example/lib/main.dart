@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_layered_keyboard_haptics/flutter_layered_keyboard_haptics.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -423,7 +424,7 @@ class _TypingTabState extends State<_TypingTab> {
       // The stick-as-a-key layout has no number-row variant composed in
       // this example, so choosing it turns the number row off.
       _numberRow = false;
-      _lettersKeymap = UsEnKeymap.withPointingStickKey();
+      _lettersKeymap = lettersKeymap(stickKey: true);
       _keyboardController.keymap = _lettersKeymap;
     });
   }
@@ -507,7 +508,7 @@ class _TypingTabState extends State<_TypingTab> {
     super.initState();
     _handler = TextInputHandler(
       enableDoubleSpacePeriod: _doubleSpacePeriod,
-      clipboard: _clipboardController,
+      clipboardHistory: _clipboardController,
     );
     _keyboardController = LayeredKeyboardController(
       keymap: _lettersKeymap,
@@ -619,7 +620,7 @@ class _TypingTabState extends State<_TypingTab> {
             semanticLabel: 'Menu',
             icon: KeyboardIcons.gridView,
             fill: 1,
-            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.menu),
           ),
         ],
         items: [
@@ -638,13 +639,13 @@ class _TypingTabState extends State<_TypingTab> {
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
             icon: KeyboardIcons.assignment,
-            action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.clipboard),
           ),
           KeyboardToolbarItem.privateMode(_keyboardController),
           const KeyboardToolbarItem(
             semanticLabel: 'Text editing',
             icon: KeyboardIcons.textFields,
-            action: KeyboardAction.openPanel(TextEditingPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.textEditing),
           ),
         ],
       ),
@@ -834,7 +835,7 @@ class _TypingTabState extends State<_TypingTab> {
                     _handler.dispose();
                     _handler = TextInputHandler(
                       enableDoubleSpacePeriod: v,
-                      clipboard: _clipboardController,
+                      clipboardHistory: _clipboardController,
                     );
                   });
                 }),

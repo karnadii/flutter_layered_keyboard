@@ -52,14 +52,15 @@ sensors, your own panels.
   generatable from a seed or your app's colors, with themed motion
   and popup geometry.
 - Toolbar with layout tabs and buttons.
-- Panels in place of the keys — emoji, clipboard, text editing, menu and
-  appearance built in, and your own (a GIF, sticker or symbol picker)
-  behind the same registration, with text hand-off to a panel's search box.
+- Panels in place of the keys — your own (a GIF, sticker or symbol picker)
+  behind a simple registration, with text hand-off to a panel's search box;
+  the built-in emoji, clipboard, text-editing, menu, language and appearance
+  panels come from the companion `flutter_layered_keyboard_panels`.
 - Emulated keyboard, mouse, gamepad and touchpad output, driven by device keys
   and by sensors: joystick, D-pad, trigger, wheel, touchpad, pointing stick,
   radial menu, rotary encoder, knob and slider.
-- A suggestion strip for your own suggestions, an emoji panel, and cut, copy
-  and paste actions with a clipboard panel for what they took.
+- A suggestion strip for your own suggestions, and cut, copy and paste
+  actions whose history a clipboard panel (in the panels package) shows.
 - Any widget as a key label.
 - Screen reader labels and D-pad focus navigation.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
@@ -67,8 +68,9 @@ sensors, your own panels.
 - Languages: eight built-in letters layouts — Arabic right-to-left,
   Korean composed from jamo into syllables — with automatic selection
   from the system locale and translated keyboard text.
-- An appearance panel (themes, icon packs, emoji fonts, key fonts) that
-  applies the tapped choice through your callbacks.
+- An appearance panel (themes, icon packs, emoji fonts, key fonts) in the
+  companion panels package, applying the tapped choice through your
+  callbacks.
 
 What you can build with it: a phone that stands in for a gamepad, keyboard or
 touchpad; an emergency keyboard or touchpad when the real one breaks; a remote
@@ -85,18 +87,19 @@ that needs a plugin, a large font or dictionary, a permission, or your
 users' accounts stays out of the core by design, so the package stays lean:
 its only runtime dependencies are Flutter, `collection` and
 `material_symbols_icons`, and features that would bloat it land in companion
-packages behind the same interfaces (the haptics companion is the first).
-What the package does ship — built-in keymaps, themes, panels and the emoji
-catalog — are defaults behind seams, not commitments: every one sits behind
-a resolver slot, a registry entry, a panels-map registration, or a
-callback, ready to be replaced wholesale by the host's own.
+packages behind the same interfaces (the haptics and panels companions).
+What the package does ship — built-in keymaps and themes — are defaults
+behind seams, not commitments: every one sits behind a resolver slot, a
+registry entry, a panels-map registration, or a callback, ready to be
+replaced wholesale by the host's own. The built-in panels and their emoji
+catalog live in `flutter_layered_keyboard_panels`.
 
 |                        | Package provides                                                                                                                                                                        | Host wires                                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | Text                   | Key events, `TextInputHandler`, the composer pipeline, and `LayeredKeyboardInput`, which edits only through the focused text client | The text itself: a `TextEditingController` or `TextTarget` (and its `FocusNode`). The controller holds no text |
 | Layouts                | Built-in keymaps by field type, a resolver with one replaceable slot per kind, and keymaps, layouts and sensors you write yourself | Which keymap each field gets, and special-purpose layouts (PIN, kiosk, TV)                                      |
 | Suggestions            | The strip UI, its session, and the `SuggestionProvider` interface                                                       | The suggestions: the engine, dictionaries and any learning, or your service                                      |
-| Panels                 | Panel hosting, and built-in emoji, clipboard, text-editing, menu and appearance panels to register                      | Which panels to register; GIF/sticker services and what inserted media does                                      |
+| Panels                 | Panel hosting (the stack, text redirect, back handling), panel ids in `KeyboardPanelIds`, and the `panel_kit.dart` building blocks | Which panels to register — the built-in emoji, clipboard, text-editing, menu, language and appearance panels come from `flutter_layered_keyboard_panels`; GIF/sticker services and what inserted media does |
 | Fonts and icons        | `keyTextStyle`/`hintTextStyle` seams, font and icon-pack pickers, `KeyboardIcons` and the `Symbols` sets, icon remapping | The font families on offer — bundled or loaded by the app. The package ships no text or emoji fonts            |
 | Persistence            | The `KeyboardDataStore` interface small lists sync through                                                              | Storage itself: files, preferences or your sync backend, for recents, choices and remaps                         |
 | Feedback               | Feedback events, the system click, and haptics by default                                                              | Custom sounds and haptic patterns: a companion package (see `flutter_layered_keyboard_haptics`) or your own `KeyboardFeedback` |
@@ -339,8 +342,9 @@ from the panel overrides the automatic default. A language can also
 carry its own keymaps for the other slots (`emailKeymap`,
 `digitPadKeymap`, `phoneKeymap`, …); each slot falls back slot →
 language → built-in, so overriding any built-in layout — the digit
-pad included — is a resolver slot or a registry entry away. Register the `LanguagePanel` like
-the other panels and a long press of the spacebar opens it: tapping a
+pad included — is a resolver slot or a registry entry away. Register the
+`LanguagePanel` from `flutter_layered_keyboard_panels` like the other
+panels and a long press of the spacebar opens it: tapping a
 language reports it to your callback and closes, and keeping the
 selected id (and saving it) is yours to wire. Layouts stay physical
 for every language, Arabic included — its keymap is authored in
@@ -1331,179 +1335,60 @@ KeyboardPanel(
 )
 ```
 
-### Emoji panel
-
-Every `LayeredKeyboard` has an emoji picker with search, which the emoji key of
-`UsEnKeymap` opens. Any key or toolbar item can open it with
-`KeyboardAction.openPanel(EmojiPanel.defaultPanelId)`, and
-`UsEnKeymap.withoutEmojiKey` leaves the key out.
-
-Register the panels yourself to change them, or to keep the recent emoji when
-the keyboard is removed:
+The built-in panels — emoji with its search, clipboard, text editing, menu,
+language and appearance — live in the companion package
+`flutter_layered_keyboard_panels`. Register the ones you want from there,
+kept out of `build` so their controllers outlive one keyboard, and open
+them with the ids in `KeyboardPanelIds`:
 
 ```dart
-// Keep the map out of `build`, so the recent emoji are not reset.
-final emojiPanels = EmojiPanel.panels(
-  controller: EmojiPanelController(onRecentsChanged: saveRecents),
-);
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 
-LayeredKeyboard(controller: controller, panels: emojiPanels);
-```
-
-#### Keeping recent emoji between runs
-
-Give the controller a `KeyboardDataStore` and it loads the recent emoji once,
-as characters under `EmojiPanelController.storeKey`, and saves them back
-after every change — one write at a time, the latest winning. Emoji picked
-while the load is still running stay first, and the loaded ones follow.
-Characters the built-in catalog does not know are dropped on load. A store
-that throws is reported once through `FlutterError` and never breaks the
-panel. `controller.ready` completes when loading ended, also after an
-error, and at once when there is no store.
-
-The package needs no storage plugin of its own: the app adds one, such as
-`shared_preferences`, and implements the store. `InMemoryKeyboardDataStore`
-keeps values for the current run only, for tests and as a default.
-
-```dart
-import 'package:shared_preferences/shared_preferences.dart';
-
-// Your app's dependency: a store on shared_preferences.
-class SharedPreferencesDataStore implements KeyboardDataStore {
-  @override
-  Future<List<String>?> read(String key) async =>
-      (await SharedPreferences.getInstance()).getStringList(key);
-
-  @override
-  Future<void> write(String key, List<String> values) async {
-    await (await SharedPreferences.getInstance()).setStringList(key, values);
-  }
-
-  @override
-  Future<void> delete(String key) async {
-    await (await SharedPreferences.getInstance()).remove(key);
-  }
-}
-
-final emojiController = EmojiPanelController(
-  store: SharedPreferencesDataStore(),
-);
-final emojiPanels = EmojiPanel.panels(controller: emojiController);
-
-LayeredKeyboard(controller: controller, panels: emojiPanels);
-
-// Optional: await emojiController.ready to know the recents have loaded.
-```
-
-### Clipboard panel
-
-`KeyboardAction.cut()`, `copy()` and `paste()` work in the fields of
-`LayeredKeyboardInput` and through `TextInputHandler` for every
-`TextTarget`. Cut and copy need a selection and never work in an obscured
-field, also while its text is shown; paste goes through the field's
-formatters. In device output the three are Ctrl+X, Ctrl+C and Ctrl+V chords.
-Cut, copy and paste still use the system clipboard on their own.
-
-Give the input or the handler a `ClipboardPanelController` and what the
-keyboard cuts or copies is kept there too, unless typing is private. Only
-that is kept: the system clipboard is read only when the user pastes,
-never on its own, because iOS asks the user and
-Android shows a message on every read.
-
-```dart
-// Keep the controller and the map out of `build`.
-final clipboard = ClipboardPanelController(store: SharedPreferencesDataStore());
-final clipboardPanels = ClipboardPanel.panels(controller: clipboard);
+final clipboard = ClipboardPanelController(store: myStore);
+final panels = {
+  ...EmojiPanel.panels(controller: EmojiPanelController(store: myStore)),
+  ...ClipboardPanel.panels(controller: clipboard),
+  ...TextEditingPanel.panels(),
+  ...MenuPanel.panels(),
+};
 
 LayeredKeyboardInput(
-  clipboard: clipboard,
+  clipboardHistory: clipboard,
   keyboardBuilder: (context, details) => LayeredKeyboard(
     controller: details.controller,
-    panels: clipboardPanels,
-    toolbar: KeyboardToolbar(
-      items: [
-        KeyboardToolbarItem(
-          semanticLabel: 'Clipboard',
-          icon: KeyboardIcons.assignment,
-          action: const KeyboardAction.openPanel(
-            ClipboardPanel.defaultPanelId,
-          ),
-        ),
-      ],
-    ),
+    panels: panels,
   ),
   child: child,
 );
 ```
 
-The panel is not built in by default; register it as above. It shows the
-entries as cards in two columns under "Pinned" and "Recent" headers, each
-card as tall as its text, showing at most five lines. Tapping a card
-inserts its text into the focused field and leaves the panel open. A long
-press starts selecting cards: in that mode a tap selects or deselects —
-each card shows a circle at its trailing edge, filled with a check on the
-selected ones — back or the close button leaves the mode with the panel
-open, and the header deletes or pins the
-selection at once — `removeAll`, `pinAll` and `unpinAll` on the controller
-do the same for lists of your own, each saving and notifying once.
-Pinning and deleting one card are custom semantics actions on the card too.
-"Add", in the selecting header and under the empty text when there are no
-entries, opens a panel above the keys where a preset text can be typed;
-saving it keeps the text pinned in the panel, for inserting later and
-again.
+The emoji key beside the spacebar is `UsEnKeymap.withEmojiKey` (the default
+keymap has none); it opens `KeyboardPanelIds.emoji`. A long press of the
+spacebar opens the language panel the same way, when it is registered. The
+panels package's README covers each panel, its controller and its store.
+A package that ships its own panels builds them from
+`package:flutter_layered_keyboard/panel_kit.dart` — the bar, the key motion
+and the stored-list sync — never from internal members.
 
-The header switch turns keeping off (`ClipboardPanelController.isEnabled`).
-While off, nothing is kept and the panel shows what the clipboard does
-with a button to turn it on again; pinned entries are kept and come back
-when it is on. Cut, copy and paste through the system clipboard still
-work. `clear()` stays on the controller, removing every unpinned entry.
+### Cut, copy and paste
 
-Entries are stored as one JSON string each under
-`ClipboardPanelController.storeKey`, and the on/off choice under
-`ClipboardPanelController.enabledStoreKey`. Copying the same text again moves its
-entry to the top and keeps its pin. Unpinned entries expire after
-`maxAge` (one hour by default) and are capped at `maxEntries` (20), neither
-of which applies to pinned entries. Texts over 10 000 characters are not
-kept. A `TextInputHandler` used on its own takes the same `clipboard:`, and
+`KeyboardAction.cut()`, `copy()` and `paste()` work in the fields of
+`LayeredKeyboardInput` and through `TextInputHandler` for every
+`TextTarget`. Cut and copy need a selection and never work in an obscured
+field, also while its text is shown; paste goes through the field's
+formatters. In device output the three are Ctrl+X, Ctrl+C and Ctrl+V
+chords. Cut, copy and paste still use the system clipboard on their own.
+
+Give the input or the handler a `clipboardHistory` — the panels package's
+`ClipboardPanelController` is the built-in one — and what the keyboard cuts
+or copies is kept there too, unless typing is private; the core only ever
+adds to the `ClipboardHistory` it is given. Only that is kept: the system
+clipboard is read only when the user pastes, never on its own, because iOS
+asks the user and Android shows a message on every read. A
+`TextInputHandler` used on its own takes the same `clipboardHistory:`, and
 `applyEventToController` its `isPrivate:` for a switch of your own, which
-`applyAndCapitalize` fills in from the keyboard.
-
-### Text editing panel
-
-`TextEditingPanel` (id `TextEditingPanel.defaultPanelId`) is like
-Gboard's: tall left and right keys move the cursor (holding one keeps
-moving), ^ and ⌄ move between lines, **Select** toggles a mode where
-the arrows extend the selection instead, and the side column selects
-all, copies and pastes. The bottom row jumps to the start or end of
-the line and deletes the previous word. Copy is dimmed while nothing
-is selected, and disabled in obscured fields.
-
-It is not built in by default; register it as above with
-`panels: TextEditingPanel.panels()` and open it from a key or a toolbar
-item (`KeyboardAction.openPanel(TextEditingPanel.defaultPanelId)`,
-for example with `KeyboardIcons.textFields`). Every key dispatches
-the matching `KeyboardAction`, so it works in `LayeredKeyboardInput`
-fields, through a `TextInputHandler`, and as events for a host of its
-own. Extending a selection uses the focused field's own selection
-actions where it has one; elsewhere the same keys move the cursor.
-
-### Menu panel
-
-`MenuPanel` (id `MenuPanel.defaultPanelId`) lists what the keyboard
-can open, in two columns of pill rows like Gboard's features menu:
-Emoji, Text editing and Clipboard open their panels (register those
-the same way; opening one that is not registered does nothing), Undo
-and Redo dispatch their actions, and Private mode toggles the
-controller's switch. One-handed, Resize, Floating, Theme and Font
-have no behaviour yet, so they are shown dimmed and disabled, after
-everything that works. The items are split over pages that swipe
-sideways, with dots under them.
-
-Register it with `panels: MenuPanel.panels()` alongside the panels it
-opens, and open it from a key or a toolbar item
-(`KeyboardAction.openPanel(MenuPanel.defaultPanelId)`, for example
-with `KeyboardIcons.gridView`). Back from a panel it opened returns to
-the menu.
+`applyAndCapitalize` fills in from the keyboard. While private, the
+clipboard panel says so in one line; entries from before stay usable.
 
 ### Typing into a panel
 
@@ -1589,17 +1474,10 @@ snappies part of it. The slide-to-alternate distance is a keyboard
 parameter (`alternateSlideThreshold`, before scaling), like
 `longPressDuration`.
 
-The menu's **Appearance** item opens the appearance panel
-(`AppearancePanel`), like Gboard's and WMKeyboard's: tabs for Themes,
-Icons, Emoji and Fonts in one panel. Each tab pages through its choices
-two at a time, side by side like the menu — themes as little keyboard
-previews in their own colors, icon packs as glyph samples, emoji fonts
-as faces, fonts as a pangram in the font — and applies the tapped one
-through your callback. Register it with
-`AppearancePanel.panels(onThemeSelected: ..., onFontSelected: ..., ...)`
-like the clipboard panel, and pass your own options to offer seed or
-app-color themes and fonts the app bundles alongside the built-ins. A
-tab with no callback is disabled. One key can differ from the rest with
+The appearance panel — in `flutter_layered_keyboard_panels`, opened by the
+menu's **Appearance** item — offers themes, icon packs, emoji fonts and key
+fonts as tabs, applying the tapped choice through your callback; a tab
+with no callback is disabled. One key can differ from the rest with
 `KeyBinding.themeOverride`, or
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.

@@ -9,6 +9,32 @@ repository.
   `materialLight` and `materialDark`, and the previous `materialLight` and
   `materialDark` themes are removed. The Material themes carry Gboard's
   colors and spacing, as `forPlatform` already used elsewhere.
+- Breaking: the built-in panels moved to the companion package
+  `flutter_layered_keyboard_panels`. `EmojiPanel`, `EmojiSearchPanel`,
+  `EmojiPanelController`, `EmojiButton`, `EmojiCatalog`, `EmojiCategory`,
+  `EmojiEntry`, `ClipboardPanel`, `ClipboardPanelController`,
+  `ClipboardEntry`, `TextEditingPanel`, `MenuPanel`, `LanguagePanel`,
+  `AppearancePanel`, `KeyboardThemeOption`, `KeyboardFontOption`,
+  `KeyboardEmojiFontOption` and `KeyboardIconPack` are no longer in this
+  package, and the `ThemePanel` typedef is deleted. Register the panels
+  from that package instead; their `defaultPanelId` constants are gone,
+  and the ids are `KeyboardPanelIds` here.
+- Breaking: `LayeredKeyboard` no longer registers the emoji panel itself,
+  and `UsEnKeymap.defaultKeymap` has no emoji key. `withEmojiKey` and
+  `rowsWithEmojiKey` add it (opening `KeyboardPanelIds.emoji`);
+  `withoutEmojiKey` and `rowsWithoutEmojiKey` are removed, and
+  `withNumberRow({bool emojiKey})` now defaults to no emoji key. The other
+  letter keymaps likewise have no emoji key unless built with one.
+- Breaking: the cut/copy history parameters are renamed `clipboardHistory`
+  (`TextInputHandler.clipboard`, `LayeredKeyboardInput.clipboard` and the
+  `clipboard`/`clipboardOverride` parameters) and take the new
+  `ClipboardHistory` interface exported here; the panels package's
+  `ClipboardPanelController` implements it. Private typing still records
+  nothing.
+- `package:flutter_layered_keyboard/panel_kit.dart` is a second public
+  library for panel packages: `KeyboardBar`, `KeyboardBarMetrics`,
+  `KeyboardBarPlacement`, `keyboardBarHeight`, `KeyMotion`,
+  `KeyMotionBuilder` and `StoredListSync`.
 - `KeyboardThemes.material` builds a Material theme from a
   `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles,
   and `KeyboardThemes.materialFromSeed` generates one from a seed color;
@@ -26,8 +52,9 @@ repository.
   restyled keys). Hosts pass their own options — seed or app-color
   themes, bundled fonts, emoji font families — and a tab with no
   callback is disabled. The panel was first built as a themes-only
-  `ThemePanel` in this development cycle; `ThemePanel` remains as a
-  typedef alias, and its panel id is now `appearance`.
+  `ThemePanel` in this development cycle; it now lives in
+  `flutter_layered_keyboard_panels` as `AppearancePanel`, under
+  `KeyboardPanelIds.appearance`.
 - Languages: `KeyboardLanguage` (id, name, native name, direction,
   alphabet, accents and a letters keymap) and `KeyboardLanguageRegistry`,
   with built-in letters keymaps for Indonesian, Spanish, French
@@ -35,8 +62,9 @@ repository.
   takes a `language:` whose letters serve ordinary text under an
   explicit `text:` slot; email, URL, password and numeric layouts are
   unchanged, and French/German punctuation keys keep their US positions
-  for now. `LanguagePanel` is the picker: a long press of the spacebar
-  opens it when registered, tapping reports the language and closes.
+  for now. `LanguagePanel` (in `flutter_layered_keyboard_panels`) is the
+  picker: a long press of the spacebar opens it when registered, tapping
+  reports the language and closes.
 - The keyboard's own words are localized: `KeyboardStrings` (every
   field defaulting to English, so hosts override per word) carried on
   `KeyboardLanguage.strings` and read from the keyboard's `strings`

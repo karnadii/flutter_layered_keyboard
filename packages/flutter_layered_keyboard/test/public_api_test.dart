@@ -124,6 +124,32 @@ void main() {
     expect(KeyboardSuggestionTheme, isA<Type>());
   });
 
+  test('panel ids name the panels package panels', () {
+    expect(KeyboardPanelIds.emoji, 'emoji');
+    expect(KeyboardPanelIds.emojiSearch, 'emoji_search');
+    expect(KeyboardPanelIds.clipboard, 'clipboard');
+    expect(KeyboardPanelIds.textEditing, 'text-editing');
+    expect(KeyboardPanelIds.menu, 'menu');
+    expect(KeyboardPanelIds.language, 'language');
+    expect(KeyboardPanelIds.appearance, 'appearance');
+  });
+
+  test('a clipboard history is implementable and both pipelines take it', () {
+    final history = _TestClipboardHistory();
+    final handler = TextInputHandler(clipboardHistory: history);
+    addTearDown(handler.dispose);
+    expect(handler.clipboardHistory, history);
+    expect(
+      const LayeredKeyboardInput(child: SizedBox()).clipboardHistory,
+      isNull,
+    );
+    final input = LayeredKeyboardInput(
+      clipboardHistory: _TestClipboardHistory(),
+      child: const SizedBox(),
+    );
+    expect(input.clipboardHistory, isA<ClipboardHistory>());
+  });
+
   test('every built-in keymap starts on a layer it defines', () {
     for (final keymap in [
       UsEnKeymap.defaultKeymap,
@@ -159,3 +185,11 @@ class _TestWordComposer implements WordComposer {
 /// A host-side panel, to show the type is constructible.
 Widget _buildPanel(BuildContext context, KeyboardPanelContext panel) =>
     const SizedBox.shrink();
+
+/// A host-side clipboard history, to show the interface is implementable.
+class _TestClipboardHistory implements ClipboardHistory {
+  final List<String> texts = [];
+
+  @override
+  void add(String text) => texts.add(text);
+}
