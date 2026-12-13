@@ -273,8 +273,8 @@ void main() {
   });
 
   test('a delay step is a no-op on the text path', () {
-    final handler = TextInputHandler();
-    addTearDown(handler.dispose);
+    final composer = InputComposer();
+    addTearDown(composer.dispose);
     const binding = KeyBinding(
       action: KeyboardAction.macroSequence([
         KeyboardAction.character('a'),
@@ -282,7 +282,7 @@ void main() {
         KeyboardAction.character('b'),
       ]),
     );
-    final value = handler.applyEventToValue(
+    final value = composer.applyToValue(
       TextEditingValue.empty,
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,

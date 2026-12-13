@@ -107,7 +107,7 @@ void main() {
       final first = TextEditingController(text: 'hi');
       await tester.pumpWidget(
         inputApp(
-          textInputHandler: TextInputHandler(enableDoubleSpacePeriod: true),
+          composer: InputComposer(enableDoubleSpacePeriod: true),
           body: Column(
             children: [
               TextField(key: const Key('a'), controller: first),

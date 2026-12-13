@@ -22,7 +22,7 @@ class TVExampleView extends StatefulWidget {
 
 class _TVExampleViewState extends State<TVExampleView> {
   late final LayeredKeyboardController _keyboardController;
-  final TextInputHandler _inputHandler = TextInputHandler();
+  final _composer = InputComposer();
 
   String _text = '';
   int _cursorPosition = 0;
@@ -43,7 +43,7 @@ class _TVExampleViewState extends State<TVExampleView> {
   @override
   void dispose() {
     _keyboardController.removeListener(_onControllerTick);
-    _inputHandler.dispose();
+    _composer.dispose();
     _keyboardController.dispose();
     super.dispose();
   }
@@ -65,7 +65,7 @@ class _TVExampleViewState extends State<TVExampleView> {
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (event.type == LayeredKeyboardEventType.keyTap) {
-      final value = _inputHandler.applyEventToValue(
+      final value = _composer.applyToValue(
         TextEditingValue(
           text: _text,
           selection: TextSelection.collapsed(offset: _cursorPosition),

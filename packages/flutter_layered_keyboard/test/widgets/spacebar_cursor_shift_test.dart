@@ -7,20 +7,16 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   group('Cursor movement and auto-capitalization', () {
     late TextEditingController text;
-    late TextInputHandler handler;
+    late TextEditingControllerTarget target;
     late LayeredKeyboardController keyboard;
 
     setUp(() {
       text = TextEditingController();
-      handler = TextInputHandler();
-      keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-        onKeyEvent: (event) => handler.applyAndCapitalize(
-          text,
-          keyboard,
-          event,
-          textCapitalization: TextCapitalization.sentences,
-        ),
+      target = TextEditingControllerTarget(text);
+      keyboard = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+      keyboard.attachTarget(
+        target,
+        capitalization: TextCapitalization.sentences,
       );
     });
 
@@ -34,7 +30,15 @@ void main() {
         text: value,
         selection: TextSelection.collapsed(offset: offset),
       );
-      handler.syncAutoCapitalization(keyboard, text.value);
+      if (!keyboard.isCapsLocked) {
+        keyboard.setShift(
+          InputComposer.shouldCapitalize(
+            text.value,
+            textCapitalization: TextCapitalization.sentences,
+          ),
+          isAutomatic: true,
+        );
+      }
     }
 
     void tap(KeyboardAction action) =>

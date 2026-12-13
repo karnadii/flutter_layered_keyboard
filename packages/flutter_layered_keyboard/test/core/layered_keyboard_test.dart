@@ -273,8 +273,8 @@ void main() {
     });
   });
 
-  group('TextInputHandler', () {
-    final handler = TextInputHandler();
+  group('InputComposer', () {
+    final handler = InputComposer();
 
     test('inserts character at end when no cursor position', () {
       const event = LayeredKeyboardEvent(
@@ -389,7 +389,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
 
       // Deleting a word stops at punctuation
       expect(handler.applyEvent('hello.world', event).text, 'hello.');
@@ -410,7 +410,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       expect(handler.applyEvent('hello world', event).text, 'hello');
       expect(handler.applyEvent('hello world  ', event).text, 'hello');
       expect(handler.applyEvent('hello', event).text, '');
@@ -422,7 +422,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
-      final handler = TextInputHandler(enableDoubleSpacePeriod: true);
+      final handler = InputComposer(enableDoubleSpacePeriod: true);
 
       // First tap
       final update1 = handler.applyEvent('hello', event);
@@ -440,7 +440,7 @@ void main() {
         layerName: 'default',
       );
       var now = DateTime(2024, 1, 1, 12);
-      final handler = TextInputHandler(
+      final handler = InputComposer(
         enableDoubleSpacePeriod: true,
         clock: () => now,
       );
@@ -468,8 +468,8 @@ void main() {
         layerName: 'default',
         character: 'x',
       );
-      final handler = TextInputHandler();
-      final value = handler.applyEventToValue(
+      final handler = InputComposer();
+      final value = handler.applyToValue(
         const TextEditingValue(
           text: 'hello',
           selection: TextSelection.collapsed(offset: 2),
@@ -481,13 +481,13 @@ void main() {
     });
 
     test('applyEventToValue moves cursor on navigation keys', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       final event = const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
         key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
-      final value = handler.applyEventToValue(
+      final value = handler.applyToValue(
         const TextEditingValue(
           text: 'hello',
           selection: TextSelection.collapsed(offset: 3),
@@ -498,17 +498,20 @@ void main() {
       expect(value.selection.baseOffset, 2);
     });
 
-    test('applyEventToController updates selection for navigation', () {
-      final handler = TextInputHandler();
+    test('applying to a target updates selection for navigation', () {
+      final composer = InputComposer();
       final controller = TextEditingController(text: 'hello');
+      addTearDown(controller.dispose);
       controller.selection = const TextSelection.collapsed(offset: 3);
+      final target = TextEditingControllerTarget(controller);
+      addTearDown(target.dispose);
 
       final event = const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
         key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
-      handler.applyEventToController(controller, event);
+      composer.applyEventToTarget(target, event);
 
       expect(controller.selection.baseOffset, 2);
     });
@@ -850,14 +853,14 @@ void main() {
     });
   });
 
-  group('TextInputHandler edge cases', () {
+  group('InputComposer edge cases', () {
     test('double-space at start of text inserts normal spaces', () {
       const event = LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
         key: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
-      final handler = TextInputHandler(enableDoubleSpacePeriod: true);
+      final handler = InputComposer(enableDoubleSpacePeriod: true);
 
       // The smart-period shortcut requires at least one character
       // before the first space; at index 0 both taps insert literal spaces.
@@ -878,7 +881,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
 
       // "hello, world|" → "hello,|"
       final result = handler.applyEvent(
@@ -895,7 +898,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.deleteWord()),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
 
       final result = handler.applyEvent('hello', event, cursorPosition: 0);
       expect(result.text, 'hello');
@@ -907,8 +910,8 @@ void main() {
         key: KeyBinding(action: KeyboardAction.selectAll()),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
-      final result = handler.applyEventToValue(
+      final handler = InputComposer();
+      final result = handler.applyToValue(
         const TextEditingValue(
           text: 'hello world',
           selection: TextSelection.collapsed(offset: 5),
@@ -926,7 +929,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.macro('hello'), label: 'hi'),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       final result = handler.applyEvent('say ', event, cursorPosition: 4);
       expect(result.text, 'say hello');
       expect(result.cursorPosition, 9);
@@ -938,7 +941,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.tab(), label: '⇥'),
         layerName: 'default',
       );
-      final handler = TextInputHandler(useSpacesForTab: true, tabSize: 2);
+      final handler = InputComposer(useSpacesForTab: true, tabSize: 2);
       final result = handler.applyEvent('hi', event, cursorPosition: 2);
       expect(result.text, 'hi  ');
       expect(result.cursorPosition, 4);
@@ -951,7 +954,7 @@ void main() {
         layerName: 'default',
         character: 'x',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       final result = handler.applyEvent(
         'hello',
         event,
@@ -967,7 +970,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.backspace(), label: '⌫'),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       final result = handler.applyEvent(
         'hello',
         event,
@@ -983,7 +986,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       final result = handler.applyEvent(
         'hello',
         event,
@@ -999,7 +1002,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.arrowRight(), label: '→'),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       final result = handler.applyEvent(
         'hello',
         event,
@@ -1016,7 +1019,7 @@ void main() {
         layerName: 'default',
         character: 'a',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       final result = handler.applyEvent('hello', event, cursorPosition: 5);
       expect(result.text, 'helloa');
     });
@@ -1032,7 +1035,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.space(), label: ''),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
 
       // First tap: normal space
       final result1 = handler.applyEvent('hello', tapEvent);
@@ -1053,7 +1056,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
       );
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       final result = handler.applyEvent('hello', keyDownEvent);
       expect(result.text, 'hello');
     });

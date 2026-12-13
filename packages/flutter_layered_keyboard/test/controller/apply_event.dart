@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// Types events into plain strings, so tests need not build editing values.
-extension ApplyEvent on TextInputHandler {
+extension ApplyEvent on InputComposer {
   /// The text and cursor after typing [event] into [text].
   ///
   /// The cursor starts at the end unless [cursorPosition] is given.
@@ -13,7 +13,7 @@ extension ApplyEvent on TextInputHandler {
     int? selectionEnd,
   }) {
     final start = (cursorPosition ?? text.length).clamp(0, text.length);
-    final result = applyEventToValue(
+    final result = applyToValue(
       TextEditingValue(
         text: text,
         selection: TextSelection(

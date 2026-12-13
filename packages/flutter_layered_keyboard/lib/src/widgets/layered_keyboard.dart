@@ -44,7 +44,7 @@ export 'keyboard_body.dart' show KeyBuilder;
 ///
 /// It shows the current layer of [controller] and reports key presses through
 /// the controller's events. It does not change any text by itself; see
-/// `TextInputHandler`.
+/// `LayeredKeyboardController.attachTarget`.
 ///
 /// A [controller] may drive only one mounted [LayeredKeyboard] at a time.
 ///

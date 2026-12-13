@@ -8,27 +8,21 @@ void main() {
   late TextEditingController text;
   late UndoHistoryController history;
   late FocusNode focus;
-  late TextInputHandler handler;
+  late TextEditingControllerTarget target;
   late LayeredKeyboardController keyboard;
 
   setUp(() {
     text = TextEditingController();
     history = UndoHistoryController();
     focus = FocusNode();
-    handler = TextInputHandler();
-    keyboard = LayeredKeyboardController(
-      keymap: UsEnKeymap.defaultKeymap,
-      onKeyEvent: (event) => handler.applyAndCapitalize(
-        text,
-        keyboard,
-        event,
-        undoController: history,
-      ),
-    );
+    target = TextEditingControllerTarget(text, undoController: history);
+    keyboard = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+    keyboard.attachTarget(target);
   });
 
   tearDown(() {
     keyboard.dispose();
+    target.dispose();
     focus.dispose();
     history.dispose();
     text.dispose();

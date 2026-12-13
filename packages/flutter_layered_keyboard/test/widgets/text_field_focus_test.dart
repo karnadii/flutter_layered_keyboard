@@ -9,9 +9,10 @@ void main() {
     final focus = FocusNode();
     final keyboard = LayeredKeyboardController(
       keymap: UsEnKeymap.defaultKeymap,
-      onKeyEvent: (event) =>
-          TextInputHandler().applyEventToController(text, event),
     );
+    final target = TextEditingControllerTarget(text, focusNode: focus);
+    addTearDown(target.dispose);
+    keyboard.attachTarget(target);
     addTearDown(text.dispose);
     addTearDown(focus.dispose);
     addTearDown(keyboard.dispose);

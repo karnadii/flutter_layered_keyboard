@@ -138,9 +138,9 @@ void main() {
 
   test('a clipboard history is implementable and both pipelines take it', () {
     final history = _TestClipboardHistory();
-    final handler = TextInputHandler(clipboardHistory: history);
-    addTearDown(handler.dispose);
-    expect(handler.clipboardHistory, history);
+    final composer = InputComposer(clipboardHistory: history);
+    addTearDown(composer.dispose);
+    expect(composer.clipboardHistory, history);
     expect(
       const LayeredKeyboardInput(child: SizedBox()).clipboardHistory,
       isNull,
@@ -150,6 +150,105 @@ void main() {
       child: const SizedBox(),
     );
     expect(input.clipboardHistory, isA<ClipboardHistory>());
+  });
+
+  test('the panels controller is on the controller', () {
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(controller.dispose);
+
+    expect(controller.panels, isA<KeyboardPanelController>());
+    expect(controller.panels.hasOpenPanel, isFalse);
+    controller.panels.open('emoji');
+    expect(controller.panels.stack, ['emoji']);
+    expect(controller.panels.topPanelId, 'emoji');
+    expect(controller.panels.hasOpenPanel, isTrue);
+    controller.panels.replaceTop('emoji_search');
+    expect(controller.panels.topPanelId, 'emoji_search');
+    controller.panels.setBackHandler('emoji_search', () => true);
+    controller.panels.close();
+    expect(controller.panels.hasOpenPanel, isFalse);
+    controller.panels
+      ..open('menu')
+      ..open('clipboard')
+      ..closeAll();
+    expect(controller.panels.stack, isEmpty);
+  });
+
+  test('activations are taps and repeats, heard after key listeners', () {
+    final seen = <String>[];
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+      onKeyEvent: (event) => seen.add('key:${event.type.name}'),
+      onActivation: (event) => seen.add('activation:${event.type.name}'),
+    );
+    addTearDown(controller.dispose);
+
+    controller.tapBinding(KeyBinding.char('a'));
+    expect(seen, ['key:keyTap', 'activation:keyTap']);
+
+    seen.clear();
+    expect(
+      LayeredKeyboardEvent(
+        type: LayeredKeyboardEventType.keyDown,
+        key: KeyBinding.char('a'),
+        layerName: 'default',
+      ).isActivation,
+      isFalse,
+    );
+    expect(
+      LayeredKeyboardEvent(
+        type: LayeredKeyboardEventType.keyRepeat,
+        key: KeyBinding.char('a'),
+        layerName: 'default',
+      ).isActivation,
+      isTrue,
+    );
+
+    void listener(LayeredKeyboardEvent event) =>
+        seen.add('extra:${event.type.name}');
+    controller.addActivationListener(listener);
+    controller.tapBinding(KeyBinding.char('b'));
+    expect(seen, ['key:keyTap', 'activation:keyTap', 'extra:keyTap']);
+    controller.removeActivationListener(listener);
+    seen.clear();
+    controller.tapBinding(KeyBinding.char('c'));
+    expect(seen, ['key:keyTap', 'activation:keyTap']);
+  });
+
+  test('attachTarget types into its target until detached', () {
+    final field = TextEditingController();
+    addTearDown(field.dispose);
+    final other = TextEditingController();
+    addTearDown(other.dispose);
+    final keyboard = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(keyboard.dispose);
+    final target = TextEditingControllerTarget(field);
+    addTearDown(target.dispose);
+
+    final attachment = keyboard.attachTarget(
+      target,
+      capitalization: TextCapitalization.sentences,
+    );
+    expect(attachment.composer, isA<InputComposer>());
+    keyboard.tapBinding(KeyBinding.char('a'));
+    expect(field.text, 'A');
+
+    attachment.detach();
+    keyboard.tapBinding(KeyBinding.char('b'));
+    expect(field.text, 'A');
+
+    // Attaching again detaches the previous target.
+    final otherTarget = TextEditingControllerTarget(other);
+    addTearDown(otherTarget.dispose);
+    keyboard.attachTarget(otherTarget);
+    keyboard.attachTarget(target);
+    keyboard.tapBinding(KeyBinding.char('c'));
+    expect(field.text, 'Ac');
+    expect(other.text, isEmpty);
   });
 
   test('a device output is implementable and the controller takes it', () {

@@ -27,7 +27,7 @@ class _HhkbExampleState extends State<HhkbExample> {
   late final LayeredKeyboardController _controller;
   late final TextEditingController _text;
   late final TextEditingControllerTarget _target;
-  final TextInputHandler _handler = TextInputHandler();
+  final _composer = InputComposer();
   final List<String> _events = [];
 
   /// Where the pointer rests in the scene; null until the stick first
@@ -65,14 +65,14 @@ class _HhkbExampleState extends State<HhkbExample> {
       return;
     }
     switch (event.effectiveAction) {
-      // The board's Delete is a forward delete, which the text handler
+      // The board's Delete is a forward delete, which the text pipeline
       // has no action for; the devices still get the key itself.
       case KeyAction(:final key) when key == PhysicalKeyboardKey.delete:
         _target.deleteSurrounding(0, 1);
       case CustomAction(:final id):
         _log('Bluetooth profile ${id.substring(2)}');
       default:
-        _handler.applyEventToController(_text, event);
+        _composer.applyEventToTarget(_target, event);
     }
   }
 
@@ -130,6 +130,7 @@ class _HhkbExampleState extends State<HhkbExample> {
     _controller.dispose();
     _devices.dispose();
     _target.dispose();
+    _composer.dispose();
     _text.dispose();
     super.dispose();
   }

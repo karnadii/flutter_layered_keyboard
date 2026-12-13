@@ -207,12 +207,11 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      final handler = TextInputHandler();
       final text = TextEditingController();
       addTearDown(text.dispose);
-      controller.addKeyEventListener(
-        (e) => handler.applyEventToController(text, e),
-      );
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
+      controller.attachTarget(target);
 
       expect(keyOne.resolveLabel(isShifted: false, isCapsLocked: false), '1');
       expect(keyOne.resolveLabel(isShifted: true, isCapsLocked: false), '!');
@@ -248,12 +247,11 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      final handler = TextInputHandler();
       final text = TextEditingController();
       addTearDown(text.dispose);
-      controller.addKeyEventListener(
-        (e) => handler.applyEventToController(text, e),
-      );
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
+      controller.attachTarget(target);
 
       KeyboardRuntime.of(controller).tapBinding(pairMacro);
       expect(text.text, '()');

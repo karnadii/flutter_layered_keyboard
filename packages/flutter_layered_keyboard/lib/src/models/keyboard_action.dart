@@ -186,12 +186,12 @@ sealed class KeyboardAction {
 
   /// Reverts the last text edit.
   ///
-  /// `TextInputHandler` applies this through an `UndoHistoryController`.
+  /// The text pipeline applies this through an `UndoHistoryController`.
   const factory KeyboardAction.undo() = UndoAction._;
 
   /// Restores the last undone text edit.
   ///
-  /// `TextInputHandler` applies this through an `UndoHistoryController`.
+  /// The text pipeline applies this through an `UndoHistoryController`.
   const factory KeyboardAction.redo() = RedoAction._;
 
   /// Cuts the selected text to the system clipboard, deleting it from the

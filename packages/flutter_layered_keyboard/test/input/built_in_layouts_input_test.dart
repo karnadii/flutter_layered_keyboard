@@ -128,7 +128,7 @@ void main() {
     final controller = TextEditingController(text: 'hi');
     await tester.pumpWidget(
       inputApp(
-        textInputHandler: TextInputHandler(enableDoubleSpacePeriod: true),
+        composer: InputComposer(enableDoubleSpacePeriod: true),
         body: TextField(
           controller: controller,
           keyboardType: TextInputType.emailAddress,

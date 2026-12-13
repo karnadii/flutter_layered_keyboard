@@ -25,7 +25,9 @@ class _HostTypingExampleState extends State<HostTypingExample> {
   late final _host = SimulatedHost(_devices);
   final _text = TextEditingController();
   final _focusNode = FocusNode(debugLabel: 'App text field');
-  final _handler = TextInputHandler();
+  final _composer = InputComposer();
+  late final TextEditingControllerTarget _target =
+      TextEditingControllerTarget(_text, focusNode: _focusNode);
   late final _controller = LayeredKeyboardController(
     keymap: UsEnKeymap.defaultKeymap,
     deviceOutput: _devices.attach(),
@@ -54,7 +56,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
   void _handleKeyEvent(LayeredKeyboardEvent event) {
     // In device output the keys are the other computer's.
     if (_controller.output == KeyboardOutput.emulatedDevices) return;
-    _handler.applyEventToController(_text, event, focusNode: _focusNode);
+    _composer.applyEventToTarget(_target, event);
   }
 
   void _setOutput(KeyboardOutput output) =>
@@ -71,7 +73,8 @@ class _HostTypingExampleState extends State<HostTypingExample> {
     _controller.dispose();
     _host.dispose();
     _devices.dispose();
-    _handler.dispose();
+    _target.dispose();
+    _composer.dispose();
     _text.dispose();
     _focusNode.dispose();
     super.dispose();

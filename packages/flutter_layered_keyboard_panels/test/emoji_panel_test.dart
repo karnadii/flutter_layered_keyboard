@@ -765,15 +765,13 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final field = TextEditingController();
-      final handler = TextInputHandler();
-      late final LayeredKeyboardController keyboard;
-      keyboard = LayeredKeyboardController(
+      final keyboard = LayeredKeyboardController(
         keymap: UsEnKeymap.defaultKeymap,
-        onKeyEvent: (event) =>
-            handler.applyAndCapitalize(field, keyboard, event),
       );
+      final target = TextEditingControllerTarget(field);
+      addTearDown(target.dispose);
+      keyboard.attachTarget(target);
       addTearDown(field.dispose);
-      addTearDown(handler.dispose);
       addTearDown(keyboard.dispose);
 
       await tester.pumpWidget(

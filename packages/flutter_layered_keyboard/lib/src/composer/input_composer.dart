@@ -130,6 +130,10 @@ class InputComposer {
   // finishes late lands only while this is still the target it was asked for.
   TextTarget? _lastTarget;
 
+  // What the last [applyEventToTarget] left in [_lastTarget], to spot edits
+  // from outside between calls, before the watched stream reports them.
+  TextEditingValue? _lastTargetProcessed;
+
   final HangulStage _hangulStage = HangulStage();
 
   late final MultiTapStage _multiTapStage = MultiTapStage(
@@ -212,8 +216,60 @@ class InputComposer {
     VoidCallback? onUndo,
     VoidCallback? onRedo,
   }) {
+    // A value this composer did not leave in this target means the field
+    // changed elsewhere, so the pending word and punctuation end now, as
+    // the watched external changes would say a moment later.
+    if (identical(_lastTarget, target) &&
+        _lastTargetProcessed != null &&
+        target.value != _lastTargetProcessed) {
+      reset();
+    }
     _lastTarget = target;
     final before = target.value;
+    if (event.effectiveAction is MacroSequenceAction) {
+      target.batch(() {
+        for (final step in expandMacroSequence(event)) {
+          _applyToTargetStep(
+            target,
+            step,
+            clipboardHistory: clipboardHistory,
+            isPrivate: isPrivate,
+            isStillAttached: isStillAttached,
+            onUndo: onUndo,
+            onRedo: onRedo,
+          );
+        }
+      });
+    } else {
+      _applyToTargetStep(
+        target,
+        event,
+        clipboardHistory: clipboardHistory,
+        isPrivate: isPrivate,
+        isStillAttached: isStillAttached,
+        onUndo: onUndo,
+        onRedo: onRedo,
+      );
+    }
+    _lastTargetProcessed = target.value;
+    return shiftFor(
+      event,
+      before: before,
+      after: target.value,
+      textCapitalization: textCapitalization,
+    );
+  }
+
+  /// One step of [applyEventToTarget]: a single action, macros expanded.
+  void _applyToTargetStep(
+    TextTarget target,
+    LayeredKeyboardEvent event, {
+    ClipboardHistory? clipboardHistory,
+    bool isPrivate = false,
+    bool Function()? isStillAttached,
+    VoidCallback? onUndo,
+    VoidCallback? onRedo,
+  }) {
     final action = event.effectiveAction;
     if (typesSomething(event) &&
         (action is UndoAction || action is RedoAction)) {
@@ -223,12 +279,7 @@ class InputComposer {
       } else {
         onRedo?.call();
       }
-      return shiftFor(
-        event,
-        before: before,
-        after: target.value,
-        textCapitalization: textCapitalization,
-      );
+      return;
     }
     if (typesSomething(event) &&
         (action is CutAction ||
@@ -263,34 +314,19 @@ class InputComposer {
           }
         }
       }
-      return shiftFor(
-        event,
-        before: before,
-        after: target.value,
-        textCapitalization: textCapitalization,
-      );
+      return;
     }
     if (typesSomething(event) && isCursorMovementAction(action)) {
       // `arrowRight` with a letter pending only settles it, so two letters
       // of one key can be typed without waiting. The cursor stays put.
       if (action is ArrowRightAction && settleMultiTapOnArrowRight(target)) {
-        return shiftFor(
-          event,
-          before: before,
-          after: target.value,
-          textCapitalization: textCapitalization,
-        );
+        return;
       }
       handle(event, target);
       if (target case final TextTargetEditing editing) {
         editing.applyValue(_moveCursor(target.value, action));
       }
-      return shiftFor(
-        event,
-        before: before,
-        after: target.value,
-        textCapitalization: textCapitalization,
-      );
+      return;
     }
     if (typesSomething(event) && action is SelectAllAction) {
       handle(event, target);
@@ -305,20 +341,9 @@ class InputComposer {
           ),
         );
       }
-      return shiftFor(
-        event,
-        before: before,
-        after: target.value,
-        textCapitalization: textCapitalization,
-      );
+      return;
     }
     handle(event, target);
-    return shiftFor(
-      event,
-      before: before,
-      after: target.value,
-      textCapitalization: textCapitalization,
-    );
   }
 
   /// Pastes the system clipboard into [target] once it is read, if it is
@@ -332,6 +357,7 @@ class InputComposer {
     if (isStillAttached != null && !isStillAttached()) return;
     if (!identical(_lastTarget, target)) return;
     target.commitText(text);
+    _lastTargetProcessed = target.value;
   }
 
   /// The result of typing [event] into [value].
@@ -705,6 +731,9 @@ class InputComposer {
     }
     final before = target.value;
     target.batch(() => _settlePendingMultiTap(target));
+    if (identical(_lastTarget, target)) {
+      _lastTargetProcessed = target.value;
+    }
     onMultiTapTimeoutSettled?.call(before, target.value);
   }
 
@@ -924,6 +953,7 @@ class InputComposer {
     _watchedTarget = null;
     _lastTarget = null;
     _lastProcessed = null;
+    _lastTargetProcessed = null;
     _resetPunctuation();
     _multiTapStage.reset();
     _wordComposer.reset();
@@ -974,6 +1004,7 @@ class InputComposer {
     final pos = position.clamp(0, text.length);
     final newline = text.indexOf('\n', pos);
     if (newline < 0) return text.length;
+    if (newline > 0 && text[newline - 1] == '\r') return newline - 1;
     return newline;
   }
 

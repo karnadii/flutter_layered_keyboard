@@ -657,7 +657,7 @@ void main() {
     });
   });
 
-  group('TextInputHandler', () {
+  group('InputComposer', () {
     LayeredKeyboardEvent spaceEvent() => const LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
       key: KeyBinding(action: KeyboardAction.space()),
@@ -675,7 +675,7 @@ void main() {
 
     test('double-space after a cursor jump inserts a normal space', () {
       var now = DateTime(2026, 1, 1);
-      final handler = TextInputHandler(
+      final handler = InputComposer(
         enableDoubleSpacePeriod: true,
         clock: () => now,
       );
@@ -690,7 +690,7 @@ void main() {
     });
 
     test('arrow keys collapsed and with selection', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const right = KeyboardAction.arrowRight();
       // Collapsed: moves right by one.
       expect(
@@ -721,7 +721,7 @@ void main() {
     });
 
     test('vertical navigation and line edges', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const text = 'ab\ncdef\ngh';
       // Up from second line preserves column ('e' is column 2 of "cdef").
       expect(
@@ -826,7 +826,7 @@ void main() {
     });
 
     test('non-text actions are no-ops returning cursor', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const actions = [
         KeyboardAction.shift(),
         KeyboardAction.capsLock(),
@@ -849,7 +849,7 @@ void main() {
     });
 
     test('invalid selection falls back to end of text', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const value = TextEditingValue(
         text: 'hi',
         selection: TextSelection(baseOffset: -1, extentOffset: -1),
@@ -860,12 +860,12 @@ void main() {
         layerName: 'default',
         character: 'x',
       );
-      final updated = handler.applyEventToValue(value, event);
+      final updated = handler.applyToValue(value, event);
       expect(updated.text, 'hix');
     });
 
     test('applyEventToValue handles keyRepeat like keyTap', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const value = TextEditingValue(
         text: 'hi',
         selection: TextSelection.collapsed(offset: 2),
@@ -875,7 +875,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
-      final updated = handler.applyEventToValue(value, event);
+      final updated = handler.applyToValue(value, event);
       expect(updated.text, 'hi ');
       expect(updated.selection.baseOffset, 3);
     });

@@ -18,23 +18,29 @@ LayeredKeyboardEvent actionEvent(KeyboardAction action) => LayeredKeyboardEvent(
 void main() {
   group('Hangul composition in the default pipeline', () {
     late TextEditingController controller;
-    late TextInputHandler handler;
+    late InputComposer composer;
+    late TextEditingControllerTarget target;
 
     setUp(() {
       controller = TextEditingController();
-      handler = TextInputHandler();
+      composer = InputComposer();
+      target = TextEditingControllerTarget(controller);
     });
 
-    tearDown(() => controller.dispose());
+    tearDown(() {
+      target.dispose();
+      composer.dispose();
+      controller.dispose();
+    });
 
     void type(String text) {
       for (final value in text.split('')) {
-        handler.applyEventToController(controller, charEvent(value));
+        composer.applyEventToTarget(target, charEvent(value));
       }
     }
 
     void tap(KeyboardAction action) =>
-        handler.applyEventToController(controller, actionEvent(action));
+        composer.applyEventToTarget(target, actionEvent(action));
 
     test('jamo compose into a syllable, still composing', () {
       type('ㅎㅏㄴ');

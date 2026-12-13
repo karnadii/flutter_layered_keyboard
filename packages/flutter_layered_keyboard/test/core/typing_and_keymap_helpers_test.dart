@@ -11,24 +11,16 @@ void main() {
       () {
         final tc = TextEditingController();
         addTearDown(tc.dispose);
-        final handler = TextInputHandler(enableDoubleSpacePeriod: true);
-        late final LayeredKeyboardController kc;
-        kc = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
-          onKeyEvent: (e) => handler.applyAndCapitalize(
-            tc,
-            kc,
-            e,
-            textCapitalization: TextCapitalization.sentences,
-          ),
+        final kc = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+        final target = TextEditingControllerTarget(tc);
+        addTearDown(target.dispose);
+        kc.attachTarget(
+          target,
+          composer: InputComposer(enableDoubleSpacePeriod: true),
+          capitalization: TextCapitalization.sentences,
         );
         addTearDown(kc.dispose);
 
-        handler.syncAutoCapitalization(
-          kc,
-          tc.value,
-          textCapitalization: TextCapitalization.sentences,
-        );
         expect(kc.isShifted, isTrue);
 
         KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('h'));
@@ -67,21 +59,21 @@ void main() {
       );
 
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueAfterSpace,
           textCapitalization: TextCapitalization.words,
         ),
         isTrue,
       );
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueMidWord,
           textCapitalization: TextCapitalization.words,
         ),
         isFalse,
       );
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueMidWord,
           textCapitalization: TextCapitalization.characters,
         ),

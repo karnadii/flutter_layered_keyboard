@@ -8,7 +8,7 @@ import 'package:flutter/widgets.dart';
 import '../clipboard/clipboard_history.dart';
 import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
-import '../controller/text_input_handler.dart';
+import '../composer/input_composer.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../keymaps/default_keymap_resolver.dart';
@@ -64,7 +64,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.resolveKeymap = defaultKeymap,
     this.onKey,
     this.controller,
-    this.textInputHandler,
+    this.composer,
     this.clipboardHistory,
     this.feedback = const KeyboardHapticFeedback(),
     this.suggestionProvider,
@@ -106,12 +106,14 @@ class LayeredKeyboardInput extends StatefulWidget {
   final LayeredKeyboardController? controller;
 
   /// How keys change text, for example with a double-space period.
-  final TextInputHandler? textInputHandler;
+  ///
+  /// Without one, a plain [InputComposer] is made for this input.
+  final InputComposer? composer;
 
   /// Where texts cut or copied with the keyboard are also kept, for a
-  /// clipboard panel, unless the field is private. Without it the handler's
-  /// own history is used, and without either cut, copy and paste still
-  /// use the system clipboard.
+  /// clipboard panel, unless the field is private. Without it the
+  /// [composer]'s own history is used, and without either cut, copy and
+  /// paste still use the system clipboard.
   final ClipboardHistory? clipboardHistory;
 
   /// Haptics and sounds. Use [KeyboardFeedback.none] to turn them off.
@@ -250,10 +252,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   final ValueNotifier<bool> _visible = ValueNotifier<bool>(false);
   final ValueNotifier<double> _height = ValueNotifier<double>(0);
   late final InputClientEditor _editor = InputClientEditor(
-    _handlerFor(widget.textInputHandler),
+    _composerFor(widget.composer),
     clipboardHistory: widget.clipboardHistory,
   );
-  TextInputHandler? _ownedHandler;
+  InputComposer? _ownedComposer;
   LayeredKeyboardController? _ownController;
 
   bool _installed = false;
@@ -294,8 +296,8 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   @override
   ValueListenable<TextTarget?> get textTarget => _textTarget;
 
-  TextInputHandler _handlerFor(TextInputHandler? handler) =>
-      handler ?? (_ownedHandler = TextInputHandler());
+  InputComposer _composerFor(InputComposer? composer) =>
+      composer ?? (_ownedComposer ??= InputComposer());
 
   @override
   void initState() {
@@ -348,10 +350,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         _syncFieldPrivate();
       });
     }
-    if (oldWidget.textInputHandler != widget.textInputHandler) {
-      _ownedHandler?.dispose();
-      _ownedHandler = null;
-      _editor.handler = _handlerFor(widget.textInputHandler);
+    if (oldWidget.composer != widget.composer) {
+      _ownedComposer?.dispose();
+      _ownedComposer = null;
+      _editor.composer = _composerFor(widget.composer);
     }
     if (oldWidget.clipboardHistory != widget.clipboardHistory) {
       _editor.clipboardHistory = widget.clipboardHistory;
@@ -377,7 +379,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _visible.dispose();
     _height.dispose();
     _setClientTarget(null);
-    _ownedHandler?.dispose();
+    _ownedComposer?.dispose();
     _textTarget.dispose();
     _ownController?.dispose();
     super.dispose();
@@ -501,7 +503,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
       configuration,
     );
-    _editor.handler.resetComposer();
+    _editor.composer.reset();
     _whenIdle(() {
       if (!identical(_client, client)) return;
       setState(() {
@@ -696,7 +698,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     }
     _applying = true;
     try {
-      _editor.handler.applyEventToTarget(
+      _editor.composer.applyEventToTarget(
         target,
         event,
         textCapitalization: TextCapitalization.none,
