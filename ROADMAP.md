@@ -59,7 +59,7 @@ In 0.4.0-dev.1:
   Windows, macOS and GNOME presets.
 - Regions in a layout, in a row like a key, or floating between keys.
 - Typing characters and macros on the emulated keyboard's host through a
-  `HostKeyboardLayout`, with US QWERTY built in.
+  `TargetKeyboardLayout`, with US QWERTY built in.
 - A suggestion strip with a host-provided `SuggestionProvider`.
 - Panels, with an emoji panel and its search built in.
 - Built-in keymaps, themes and popups that follow Gboard.
