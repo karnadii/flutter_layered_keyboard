@@ -182,13 +182,13 @@ void main() {
 
       harness.controller.switchLayer('short');
       await tester.pumpAndSettle();
-      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
+      final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
 
       await tester.pump(const Duration(seconds: 1));
       expect(
         harness.count(LayeredKeyboardEventType.keyRepeat),
-        repeats,
-        reason: 'a press without a key repeats no more',
+        shouldRepeat,
+        reason: 'a press without a key shouldRepeat no more',
       );
       expect(
         harness.count(LayeredKeyboardEventType.keyUp),

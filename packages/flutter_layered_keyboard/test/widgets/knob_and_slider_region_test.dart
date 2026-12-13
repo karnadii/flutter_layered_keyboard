@@ -438,7 +438,9 @@ void main() {
     testWidgets('jumps to the finger when asked to', (tester) async {
       final harness = await _pump(
         tester,
-        const Control(SliderSensor(axis: Axis.horizontal, jumpsToTouch: true)),
+        const Control(
+          SliderSensor(axis: Axis.horizontal, shouldJumpToTouch: true),
+        ),
       );
       final box = tester.getRect(regionBox(_id));
       await tester.tapAt(box.center);
@@ -451,7 +453,7 @@ void main() {
     testWidgets('snaps to its steps', (tester) async {
       final harness = await _pump(
         tester,
-        const Control(SliderSensor(steps: 4, jumpsToTouch: true)),
+        const Control(SliderSensor(steps: 4, shouldJumpToTouch: true)),
       );
       final box = tester.getRect(regionBox(_id));
       await tester.tapAt(box.center + const Offset(0, -12));

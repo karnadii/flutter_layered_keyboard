@@ -375,19 +375,20 @@ class KeyboardHapticFeedback implements KeyboardFeedback {
 @immutable
 class SystemSoundFeedback implements KeyboardFeedback {
   /// Creates system sound feedback.
-  const SystemSoundFeedback({this.playsDetents = false});
+  const SystemSoundFeedback({this.shouldPlayDetents = false});
 
   /// Whether a detent also plays [SystemSoundType.tick].
   ///
   /// Only iOS has that sound; elsewhere the call does nothing.
-  final bool playsDetents;
+  final bool shouldPlayDetents;
 
   @override
   void perform(KeyboardFeedbackEvent event) {
     final type = switch (event.type) {
       KeyboardFeedbackType.press ||
       KeyboardFeedbackType.repeat => SystemSoundType.click,
-      KeyboardFeedbackType.detent when playsDetents => SystemSoundType.tick,
+      KeyboardFeedbackType.detent when shouldPlayDetents =>
+        SystemSoundType.tick,
       _ => null,
     };
     if (type == null) return;
@@ -398,10 +399,11 @@ class SystemSoundFeedback implements KeyboardFeedback {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is SystemSoundFeedback && other.playsDetents == playsDetents;
+      other is SystemSoundFeedback &&
+          other.shouldPlayDetents == shouldPlayDetents;
 
   @override
-  int get hashCode => playsDetents.hashCode;
+  int get hashCode => shouldPlayDetents.hashCode;
 }
 
 /// Drops events that come from a sensor, and passes the rest on.

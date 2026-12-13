@@ -61,10 +61,10 @@ void main() {
 
     harness.controller.switchLayer('two');
     await tester.pump();
-    final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
+    final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
     await tester.pump(const Duration(seconds: 1));
 
-    expect(harness.count(LayeredKeyboardEventType.keyRepeat), repeats);
+    expect(harness.count(LayeredKeyboardEventType.keyRepeat), shouldRepeat);
     await gesture.up();
     await tester.pumpAndSettle();
     expect(harness.count(LayeredKeyboardEventType.keyTap), 0);

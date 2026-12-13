@@ -1084,14 +1084,14 @@ void main() {
       addTearDown(controller.dispose);
       KeyboardToolbarItem item(
         String label, {
-        bool enabled = true,
-        bool selected = false,
+        bool isEnabled = true,
+        bool isSelected = false,
         bool isProminent = false,
       }) => KeyboardToolbarItem(
         semanticLabel: label,
         icon: KeyboardIcons.mic,
-        enabled: enabled,
-        selected: selected,
+        isEnabled: isEnabled,
+        isSelected: isSelected,
         isProminent: isProminent,
         onPressed: () {},
       );
@@ -1114,10 +1114,10 @@ void main() {
                     ],
                     items: [
                       item('Ordinary'),
-                      item('Off', enabled: false),
-                      item('On', selected: true),
+                      item('Off', isEnabled: false),
+                      item('On', isSelected: true),
                       item('Prominent', isProminent: true),
-                      item('Prominent on', isProminent: true, selected: true),
+                      item('Prominent on', isProminent: true, isSelected: true),
                     ],
                   ),
                 ),

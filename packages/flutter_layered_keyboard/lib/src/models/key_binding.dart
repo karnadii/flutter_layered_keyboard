@@ -202,7 +202,7 @@ class KeyBinding implements RowItem {
     this.caption,
     this.showPressPopup,
     this.showLongPressSemantics,
-    this.releaseWithoutMovingTypesKey = false,
+    this.shouldTypeKeyOnReleaseWithoutMoving = false,
     this.enableBackspaceWordSwipe = true,
     this.alternatePopupOrientation,
     this.fallThroughId,
@@ -230,7 +230,7 @@ class KeyBinding implements RowItem {
       caption = null,
       showPressPopup = null,
       showLongPressSemantics = null,
-      releaseWithoutMovingTypesKey = false,
+      shouldTypeKeyOnReleaseWithoutMoving = false,
       enableBackspaceWordSwipe = true,
       alternatePopupOrientation = null;
 
@@ -253,7 +253,7 @@ class KeyBinding implements RowItem {
       caption = null,
       showPressPopup = null,
       showLongPressSemantics = null,
-      releaseWithoutMovingTypesKey = false,
+      shouldTypeKeyOnReleaseWithoutMoving = false,
       enableBackspaceWordSwipe = true,
       alternatePopupOrientation = null,
       fallThroughId = null;
@@ -277,7 +277,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = 'shift';
@@ -301,7 +301,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = 'backspace';
@@ -325,7 +325,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = 'enter';
@@ -349,7 +349,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = 'space';
@@ -382,7 +382,7 @@ class KeyBinding implements RowItem {
        hintLabel = hintLabel ?? (alternates.isEmpty ? shifted : null),
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        fallThroughId = null;
 
@@ -407,7 +407,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = null;
@@ -433,7 +433,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = null;
@@ -459,7 +459,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = null;
@@ -485,7 +485,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = null;
@@ -521,7 +521,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = null;
@@ -546,7 +546,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = null;
@@ -572,7 +572,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = null;
@@ -597,7 +597,7 @@ class KeyBinding implements RowItem {
        caption = null,
        showPressPopup = null,
        showLongPressSemantics = null,
-       releaseWithoutMovingTypesKey = false,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
        fallThroughId = null;
@@ -686,7 +686,7 @@ class KeyBinding implements RowItem {
 
   /// Whether a long press released without moving types the key itself rather
   /// than the first alternate.
-  final bool releaseWithoutMovingTypesKey;
+  final bool shouldTypeKeyOnReleaseWithoutMoving;
 
   /// Whether sliding left on a Backspace key deletes whole words.
   final bool enableBackspaceWordSwipe;
@@ -840,7 +840,7 @@ class KeyBinding implements RowItem {
     String? caption,
     bool? showPressPopup,
     bool? showLongPressSemantics,
-    bool? releaseWithoutMovingTypesKey,
+    bool? shouldTypeKeyOnReleaseWithoutMoving,
     bool? enableBackspaceWordSwipe,
     String? fallThroughId,
   }) {
@@ -865,8 +865,9 @@ class KeyBinding implements RowItem {
       showPressPopup: showPressPopup ?? this.showPressPopup,
       showLongPressSemantics:
           showLongPressSemantics ?? this.showLongPressSemantics,
-      releaseWithoutMovingTypesKey:
-          releaseWithoutMovingTypesKey ?? this.releaseWithoutMovingTypesKey,
+      shouldTypeKeyOnReleaseWithoutMoving:
+          shouldTypeKeyOnReleaseWithoutMoving ??
+          this.shouldTypeKeyOnReleaseWithoutMoving,
       enableBackspaceWordSwipe:
           enableBackspaceWordSwipe ?? this.enableBackspaceWordSwipe,
       fallThroughId: fallThroughId ?? this.fallThroughId,
@@ -893,7 +894,8 @@ class KeyBinding implements RowItem {
           other.caption == caption &&
           other.showPressPopup == showPressPopup &&
           other.showLongPressSemantics == showLongPressSemantics &&
-          other.releaseWithoutMovingTypesKey == releaseWithoutMovingTypesKey &&
+          other.shouldTypeKeyOnReleaseWithoutMoving ==
+              shouldTypeKeyOnReleaseWithoutMoving &&
           other.enableBackspaceWordSwipe == enableBackspaceWordSwipe &&
           other.alternatePopupOrientation == alternatePopupOrientation &&
           other.fallThroughId == fallThroughId &&
@@ -924,7 +926,7 @@ class KeyBinding implements RowItem {
     caption,
     showPressPopup,
     showLongPressSemantics,
-    releaseWithoutMovingTypesKey,
+    shouldTypeKeyOnReleaseWithoutMoving,
     enableBackspaceWordSwipe,
     alternatePopupOrientation,
     fallThroughId,

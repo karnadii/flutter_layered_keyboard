@@ -39,7 +39,7 @@ class KeyboardPopupTheme {
     this.highlightTextColor,
     this.backdropBlur,
     this.gapAboveKey,
-    this.highlightSourceKey,
+    this.shouldHighlightSourceKey,
     this.itemScale,
     this.minItemSize,
     this.padding,
@@ -77,7 +77,7 @@ class KeyboardPopupTheme {
 
   /// Whether the pressed key is redrawn, outlined, while its alternates are
   /// open. Defaults to false.
-  final bool? highlightSourceKey;
+  final bool? shouldHighlightSourceKey;
 
   /// How large a popup item is, as a share of its key's height, before
   /// it is clamped to the space around the key. Defaults to 1.1.
@@ -104,7 +104,7 @@ class KeyboardPopupTheme {
     Color? highlightTextColor,
     double? backdropBlur,
     double? gapAboveKey,
-    bool? highlightSourceKey,
+    bool? shouldHighlightSourceKey,
     double? itemScale,
     double? minItemSize,
     double? padding,
@@ -119,7 +119,8 @@ class KeyboardPopupTheme {
       highlightTextColor: highlightTextColor ?? this.highlightTextColor,
       backdropBlur: backdropBlur ?? this.backdropBlur,
       gapAboveKey: gapAboveKey ?? this.gapAboveKey,
-      highlightSourceKey: highlightSourceKey ?? this.highlightSourceKey,
+      shouldHighlightSourceKey:
+          shouldHighlightSourceKey ?? this.shouldHighlightSourceKey,
       itemScale: itemScale ?? this.itemScale,
       minItemSize: minItemSize ?? this.minItemSize,
       padding: padding ?? this.padding,
@@ -139,7 +140,7 @@ class KeyboardPopupTheme {
           other.highlightTextColor == highlightTextColor &&
           other.backdropBlur == backdropBlur &&
           other.gapAboveKey == gapAboveKey &&
-          other.highlightSourceKey == highlightSourceKey &&
+          other.shouldHighlightSourceKey == shouldHighlightSourceKey &&
           other.itemScale == itemScale &&
           other.minItemSize == minItemSize &&
           other.padding == padding &&
@@ -155,7 +156,7 @@ class KeyboardPopupTheme {
     highlightTextColor,
     backdropBlur,
     gapAboveKey,
-    highlightSourceKey,
+    shouldHighlightSourceKey,
     itemScale,
     minItemSize,
     padding,
@@ -877,7 +878,7 @@ class KeyboardTheme {
     this.spacebarLabelColor,
     this.hintColor,
     this.hintFontSize,
-    this.hintScalesWithKey = false,
+    this.shouldScaleHintWithKey = false,
     this.hintAlignment = KeyHintAlignment.right,
     this.captionColor,
     this.captionFontSize,
@@ -1461,7 +1462,7 @@ class KeyboardTheme {
 
   /// Whether the corner hint sizes itself from the key's width, from 8 up to
   /// [hintFontSize] (12 when null), so narrow keys stay uncluttered.
-  final bool hintScalesWithKey;
+  final bool shouldScaleHintWithKey;
 
   /// Where keys show their hint.
   ///
@@ -1525,7 +1526,7 @@ class KeyboardTheme {
       highlightTextColor: popup?.highlightTextColor,
       backdropBlur: popup?.backdropBlur,
       gapAboveKey: popup?.gapAboveKey,
-      highlightSourceKey: popup?.highlightSourceKey ?? false,
+      shouldHighlightSourceKey: popup?.shouldHighlightSourceKey ?? false,
     );
   }
 
@@ -1671,7 +1672,7 @@ class KeyboardTheme {
     Color? spacebarLabelColor,
     Color? hintColor,
     double? hintFontSize,
-    bool? hintScalesWithKey,
+    bool? shouldScaleHintWithKey,
     KeyHintAlignment? hintAlignment,
     Color? captionColor,
     double? captionFontSize,
@@ -1723,7 +1724,8 @@ class KeyboardTheme {
       spacebarLabelColor: spacebarLabelColor ?? this.spacebarLabelColor,
       hintColor: hintColor ?? this.hintColor,
       hintFontSize: hintFontSize ?? this.hintFontSize,
-      hintScalesWithKey: hintScalesWithKey ?? this.hintScalesWithKey,
+      shouldScaleHintWithKey:
+          shouldScaleHintWithKey ?? this.shouldScaleHintWithKey,
       hintAlignment: hintAlignment ?? this.hintAlignment,
       captionColor: captionColor ?? this.captionColor,
       captionFontSize: captionFontSize ?? this.captionFontSize,
@@ -1775,7 +1777,7 @@ class KeyboardTheme {
           other.spacebarLabelColor == spacebarLabelColor &&
           other.hintColor == hintColor &&
           other.hintFontSize == hintFontSize &&
-          other.hintScalesWithKey == hintScalesWithKey &&
+          other.shouldScaleHintWithKey == shouldScaleHintWithKey &&
           other.hintAlignment == hintAlignment &&
           other.captionColor == captionColor &&
           other.captionFontSize == captionFontSize &&
@@ -1823,7 +1825,7 @@ class KeyboardTheme {
     spacebarLabelColor,
     hintColor,
     hintFontSize,
-    hintScalesWithKey,
+    shouldScaleHintWithKey,
     hintAlignment,
     captionColor,
     captionFontSize,

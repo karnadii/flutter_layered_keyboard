@@ -294,7 +294,7 @@ void main() {
         expect(
           await play(
             const KeyboardFeedbackEvent(KeyboardFeedbackType.detent, count: 2),
-            const SystemSoundFeedback(playsDetents: true),
+            const SystemSoundFeedback(shouldPlayDetents: true),
           ),
           ['SystemSound.play:SystemSoundType.tick'],
         );

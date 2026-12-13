@@ -91,13 +91,13 @@ class _MathToolbar extends StatelessWidget {
             KeyboardBarButton(
               icon: KeyboardIcons.undo,
               semanticLabel: 'Undo',
-              enabled: history.canUndo,
+              isEnabled: history.canUndo,
               onPressed: () => _dispatch(const KeyboardAction.undo()),
             ),
             KeyboardBarButton(
               icon: KeyboardIcons.redo,
               semanticLabel: 'Redo',
-              enabled: history.canRedo,
+              isEnabled: history.canRedo,
               onPressed: () => _dispatch(const KeyboardAction.redo()),
             ),
             if (onClear != null)

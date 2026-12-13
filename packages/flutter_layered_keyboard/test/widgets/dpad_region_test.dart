@@ -67,7 +67,7 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('repeats with the keymap timing and switches at once', (
+    testWidgets('shouldRepeat with the keymap timing and switches at once', (
       tester,
     ) async {
       final harness = await _pump(tester, repeatConfig: _fastRepeat);
@@ -126,9 +126,9 @@ void main() {
 
       await gesture.moveTo(centre);
       await tester.pump();
-      final repeats = harness.repeatedActionsAfter(0).length;
+      final shouldRepeat = harness.repeatedActionsAfter(0).length;
       await tester.pump(const Duration(milliseconds: 500));
-      expect(harness.repeatedActionsAfter(0), hasLength(repeats));
+      expect(harness.repeatedActionsAfter(0), hasLength(shouldRepeat));
 
       await gesture.up();
       await tester.pump();
@@ -141,8 +141,8 @@ void main() {
       final gesture = await tester.startGesture(centre + const Offset(20, 0));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 110));
-      final repeats = harness.repeatedActionsAfter(0).length;
-      expect(repeats, greaterThan(0));
+      final shouldRepeat = harness.repeatedActionsAfter(0).length;
+      expect(shouldRepeat, greaterThan(0));
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();

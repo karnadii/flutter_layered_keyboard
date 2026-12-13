@@ -14,7 +14,7 @@ import '../region_direction.dart';
 
 /// One key that a held direction pressed.
 class _DirectionKey {
-  _DirectionKey(this.key, {required this.isHeld, required this.repeats});
+  _DirectionKey(this.key, {required this.isHeld, required this.shouldRepeat});
 
   /// The instance that went down, which is the one that has to come up.
   final KeyBinding key;
@@ -23,7 +23,7 @@ class _DirectionKey {
   final bool isHeld;
 
   /// Whether this side repeats it.
-  final bool repeats;
+  final bool shouldRepeat;
 }
 
 /// Presses the keys of the directions that a stick or a D-pad holds.
@@ -173,10 +173,10 @@ class DirectionOutput {
       // The device holds the key and the host repeats it; the text side still
       // needs its own tap and repeat.
       if (types) runtime.tapBinding(key);
-      return _DirectionKey(key, isHeld: true, repeats: types);
+      return _DirectionKey(key, isHeld: true, shouldRepeat: types);
     }
     runtime.tapBindingForOutput(key);
-    return _DirectionKey(key, isHeld: false, repeats: true);
+    return _DirectionKey(key, isHeld: false, shouldRepeat: true);
   }
 
   void _release(_DirectionKey? pressed) {
@@ -206,7 +206,7 @@ class DirectionOutput {
   }
 
   Iterable<_DirectionKey> get _repeating =>
-      _keys.values.nonNulls.where((key) => key.repeats);
+      _keys.values.nonNulls.where((key) => key.shouldRepeat);
 
   void _startRepeat(KeyboardFeedback feedback) {
     if (_repeating.isEmpty) return;

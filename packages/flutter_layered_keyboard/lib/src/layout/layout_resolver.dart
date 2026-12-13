@@ -89,7 +89,7 @@ class ScrollStripGeometry {
     required this.axis,
     required this.viewport,
     required this.contentExtent,
-    required this.snapToPages,
+    required this.shouldSnapToPages,
     required this.keyIds,
     required this.firstFocusOrder,
     int? paintOrder,
@@ -111,7 +111,7 @@ class ScrollStripGeometry {
   final double contentExtent;
 
   /// Whether a drag settles on whole pages.
-  final bool snapToPages;
+  final bool shouldSnapToPages;
 
   /// The keys this strip shows itself, in content order.
   ///
@@ -145,7 +145,7 @@ class ScrollStripGeometry {
           other.axis == axis &&
           other.viewport == viewport &&
           other.contentExtent == contentExtent &&
-          other.snapToPages == snapToPages &&
+          other.shouldSnapToPages == shouldSnapToPages &&
           listEquals(other.keyIds, keyIds) &&
           other.firstFocusOrder == firstFocusOrder &&
           other.paintOrder == paintOrder;
@@ -157,7 +157,7 @@ class ScrollStripGeometry {
     axis,
     viewport,
     contentExtent,
-    snapToPages,
+    shouldSnapToPages,
     Object.hashAll(keyIds),
     firstFocusOrder,
     paintOrder,
@@ -555,7 +555,7 @@ class _LayoutResolver {
         axis: node.axis,
         viewport: viewport,
         contentExtent: offset,
-        snapToPages: node.snapToPages,
+        shouldSnapToPages: node.shouldSnapToPages,
         keyIds: List.unmodifiable(keyIds),
         firstFocusOrder: firstFocusOrder,
         paintOrder: paintOrder,

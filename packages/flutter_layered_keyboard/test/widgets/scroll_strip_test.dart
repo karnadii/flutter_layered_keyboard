@@ -48,7 +48,7 @@ Keymap _stripKeymap({
   List<KeyBinding> keys = const [_plus, _minus, _times, _divide],
   Axis axis = Axis.vertical,
   double visibleUnits = 2,
-  bool snapToPages = false,
+  bool shouldSnapToPages = false,
 }) {
   final ids = [for (final key in keys) key.fallThroughId!];
   return Keymap(
@@ -63,7 +63,7 @@ Keymap _stripKeymap({
               id: 'strip',
               axis: axis,
               visibleUnits: visibleUnits,
-              snapToPages: snapToPages,
+              shouldSnapToPages: shouldSnapToPages,
               children: [for (final id in ids) KeySlot(id)],
             ),
             1,
@@ -259,12 +259,12 @@ void main() {
       await tester.pump();
       await gesture.moveBy(const Offset(0, -30));
       await tester.pump();
-      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
+      final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
 
       await tester.pump(const Duration(seconds: 1));
       expect(
         harness.count(LayeredKeyboardEventType.keyRepeat),
-        repeats,
+        shouldRepeat,
         reason: 'a drag that scrolls is not a held key',
       );
 
@@ -425,7 +425,7 @@ void main() {
         _stripKeymap(
           axis: Axis.horizontal,
           visibleUnits: 2,
-          snapToPages: true,
+          shouldSnapToPages: true,
           keys: [for (var i = 0; i < 12; i++) _char('k$i')],
         ),
       );

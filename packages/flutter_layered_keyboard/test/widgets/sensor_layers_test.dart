@@ -410,7 +410,7 @@ void main() {
   });
 
   group('a slider', () {
-    const slider = SliderSensor(jumpsToTouch: true);
+    const slider = SliderSensor(shouldJumpToTouch: true);
 
     testWidgets('remembers a value for everything it drives', (tester) async {
       final harness = await _pump(

@@ -428,10 +428,10 @@ class PointingStickPad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final hasReducedMotion = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: reducedMotion ? 1 : 0, end: 1),
-      duration: reducedMotion
+      tween: Tween<double>(begin: hasReducedMotion ? 1 : 0, end: 1),
+      duration: hasReducedMotion
           ? Duration.zero
           : const Duration(milliseconds: 140),
       curve: Curves.easeOutCubic,

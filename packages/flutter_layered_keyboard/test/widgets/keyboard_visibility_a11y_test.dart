@@ -68,7 +68,7 @@ void main() {
       expect(offstageFinder, findsOneWidget);
       expect(tester.widget<Offstage>(offstageFinder).offstage, isTrue);
 
-      final ignorePointer = tester.widget<IgnorePointer>(
+      final shouldIgnorePointer = tester.widget<IgnorePointer>(
         find
             .descendant(
               of: offstageFinder,
@@ -77,7 +77,7 @@ void main() {
             )
             .first,
       );
-      expect(ignorePointer.ignoring, isTrue);
+      expect(shouldIgnorePointer.ignoring, isTrue);
 
       final excludeSemantics = tester.widget<ExcludeSemantics>(
         find

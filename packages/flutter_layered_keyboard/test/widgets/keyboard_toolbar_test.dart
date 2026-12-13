@@ -165,7 +165,7 @@ void main() {
           KeyboardToolbarItem(
             semanticLabel: 'Off',
             label: 'Off',
-            enabled: false,
+            isEnabled: false,
             onPressed: () => recording += 100,
           ),
         ],
@@ -290,7 +290,7 @@ void main() {
           KeyboardToolbarItem(
             semanticLabel: 'Off',
             label: 'Off',
-            enabled: false,
+            isEnabled: false,
             onPressed: () {},
           ),
         ],
@@ -351,14 +351,14 @@ void main() {
             KeyboardToolbarItem(
               semanticLabel: 'Clipboard',
               icon: KeyboardIcons.undo,
-              selected: isOn,
+              isSelected: isOn,
               onPressed: () {},
             ),
             KeyboardToolbarItem(
               semanticLabel: 'Voice',
               icon: KeyboardIcons.mic,
               isProminent: true,
-              selected: isOn,
+              isSelected: isOn,
               onPressed: () {},
             ),
           ],

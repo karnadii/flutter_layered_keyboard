@@ -20,7 +20,7 @@ void main() {
   ) async {
     final seen = <KeyLabelInfo>[];
     final theme = KeyboardTheme.materialLight.copyWith(
-      popup: const KeyboardPopupTheme(highlightSourceKey: true),
+      popup: const KeyboardPopupTheme(shouldHighlightSourceKey: true),
     );
     await pumpRows(tester, [
       [
@@ -77,7 +77,7 @@ void main() {
       ],
       theme: KeyboardTheme.materialLight.copyWith(
         popup: const KeyboardPopupTheme(
-          highlightSourceKey: true,
+          shouldHighlightSourceKey: true,
           textStyle: TextStyle(fontFamily: 'Brand'),
         ),
       ),
@@ -144,7 +144,9 @@ void main() {
   });
 
   testWidgets('a scaling hint follows the key width', (tester) async {
-    final theme = KeyboardTheme.materialLight.copyWith(hintScalesWithKey: true);
+    final theme = KeyboardTheme.materialLight.copyWith(
+      shouldScaleHintWithKey: true,
+    );
     const key = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',

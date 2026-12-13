@@ -10,7 +10,7 @@ void main() {
       KeyBinding(
         action: const KeyboardAction.custom('integral'),
         label: 'int',
-        releaseWithoutMovingTypesKey: primaryOnStillRelease,
+        shouldTypeKeyOnReleaseWithoutMoving: primaryOnStillRelease,
         alternates: const [
           KeyAlternate(action: KeyboardAction.custom('sum'), label: 'sum'),
           KeyAlternate(action: KeyboardAction.custom('prod'), label: 'prod'),

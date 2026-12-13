@@ -127,7 +127,9 @@ void main() {
       ], reason: 'w must not type without being pressed');
     });
 
-    testWidgets('a repeat after moving focus repeats nothing', (tester) async {
+    testWidgets('a repeat after moving focus shouldRepeat nothing', (
+      tester,
+    ) async {
       final controller = controllerFor(_keymap());
       final events = <LayeredKeyboardEvent>[];
       controller.addKeyEventListener(events.add);
@@ -152,7 +154,7 @@ void main() {
       await tester.pumpAndSettle();
     });
 
-    testWidgets('repeating a held select key repeats its own key', (
+    testWidgets('repeating a held select key shouldRepeat its own key', (
       tester,
     ) async {
       final controller = controllerFor(_keymap());

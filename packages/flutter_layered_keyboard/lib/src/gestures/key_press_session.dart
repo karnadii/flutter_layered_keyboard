@@ -1001,7 +1001,7 @@ class KeyPressSession {
         _isLongPressing && host != null && !host.hasAlternatePopup(binding);
 
     final activatePrimary =
-        binding.releaseWithoutMovingTypesKey &&
+        binding.shouldTypeKeyOnReleaseWithoutMoving &&
         !_movedBeyondSlop &&
         _highlightedAlternateIndex == 0;
 
@@ -1204,8 +1204,8 @@ bool _isSamePress(KeyBinding first, KeyBinding second) {
   if (identical(first, second)) return true;
   if (first.action != second.action ||
       first.shiftedAction != second.shiftedAction ||
-      first.releaseWithoutMovingTypesKey !=
-          second.releaseWithoutMovingTypesKey ||
+      first.shouldTypeKeyOnReleaseWithoutMoving !=
+          second.shouldTypeKeyOnReleaseWithoutMoving ||
       first.enableBackspaceWordSwipe != second.enableBackspaceWordSwipe ||
       first.alternatePopupOrientation != second.alternatePopupOrientation ||
       first.alternates.length != second.alternates.length) {

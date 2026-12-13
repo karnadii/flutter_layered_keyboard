@@ -537,7 +537,8 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         iconResolver: widget.iconResolver,
       );
       final highlight =
-          owner != null && alternate.theme.popup?.highlightSourceKey == true
+          owner != null &&
+              alternate.theme.popup?.shouldHighlightSourceKey == true
           ? _buildSourceHighlight(context, owner, alternate)
           : null;
 

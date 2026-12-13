@@ -69,7 +69,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.textInputAction,
     this.textInputActionLabel,
     this.spacebarLabel,
-    this.revealCursor = true,
+    this.shouldRevealCursor = true,
     this.tapRegionGroupId,
     this.toolbar,
     this.footer,
@@ -144,7 +144,7 @@ class LayeredKeyboard extends StatefulWidget {
   final String? spacebarLabel;
 
   /// Whether each key press scrolls the focused text field to its cursor.
-  final bool revealCursor;
+  final bool shouldRevealCursor;
 
   /// The [TapRegion] group the keyboard and its popups belong to.
   ///
@@ -616,7 +616,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   }
 
   void _handleKeyEvent(LayeredKeyboardEvent event) {
-    if (widget.revealCursor &&
+    if (widget.shouldRevealCursor &&
         (event.type == LayeredKeyboardEventType.keyTap ||
             event.type == LayeredKeyboardEventType.keyRepeat)) {
       _revealCursor();

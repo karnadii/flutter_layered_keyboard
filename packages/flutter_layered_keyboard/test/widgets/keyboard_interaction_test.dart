@@ -1000,11 +1000,11 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      final repeats = events
+      final shouldRepeat = events
           .where((e) => e.type == LayeredKeyboardEventType.keyRepeat)
           .toList();
-      expect(repeats.length, repeatsAtExit);
-      expect(repeats, isEmpty, reason: 'no repeat after leaving the key');
+      expect(shouldRepeat.length, repeatsAtExit);
+      expect(shouldRepeat, isEmpty, reason: 'no repeat after leaving the key');
       expect(
         events.where((e) => e.type == LayeredKeyboardEventType.keyUp),
         hasLength(1),
@@ -1261,12 +1261,14 @@ void main() {
       }
     });
 
-    testWidgets('holding backspace repeats with haptic ticks', (tester) async {
-      var repeats = 0;
+    testWidgets('holding backspace shouldRepeat with haptic ticks', (
+      tester,
+    ) async {
+      var shouldRepeat = 0;
       final c = LayeredKeyboardController(
         keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
-          if (event.type == LayeredKeyboardEventType.keyRepeat) repeats++;
+          if (event.type == LayeredKeyboardEventType.keyRepeat) shouldRepeat++;
         },
       );
       addTearDown(c.dispose);
@@ -1285,15 +1287,15 @@ void main() {
         await gesture.up();
         await tester.pumpAndSettle();
       });
-      expect(repeats, greaterThan(2));
+      expect(shouldRepeat, greaterThan(2));
     });
 
-    testWidgets('holding arrow repeats with haptic ticks', (tester) async {
-      var repeats = 0;
+    testWidgets('holding arrow shouldRepeat with haptic ticks', (tester) async {
+      var shouldRepeat = 0;
       final c = LayeredKeyboardController(
         keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
-          if (event.type == LayeredKeyboardEventType.keyRepeat) repeats++;
+          if (event.type == LayeredKeyboardEventType.keyRepeat) shouldRepeat++;
         },
       );
       addTearDown(c.dispose);
@@ -1312,10 +1314,10 @@ void main() {
         await gesture.up();
         await tester.pumpAndSettle();
       });
-      expect(repeats, greaterThan(2));
+      expect(shouldRepeat, greaterThan(2));
     });
 
-    testWidgets('space repeats when trackpad is disabled', (tester) async {
+    testWidgets('space shouldRepeat when trackpad is disabled', (tester) async {
       var spaces = 0;
       final c = LayeredKeyboardController(
         keymap: UsEnKeymap.standard,

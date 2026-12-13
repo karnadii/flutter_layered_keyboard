@@ -267,7 +267,9 @@ void main() {
     expect(fakeOutput.heldKeys, isEmpty);
   });
 
-  testWidgets('both output repeats text but not the device', (tester) async {
+  testWidgets('both output shouldRepeat text but not the device', (
+    tester,
+  ) async {
     final controller = await pumpDeviceKeyboard(tester, const [
       KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
     ], output: KeyboardOutput.both);

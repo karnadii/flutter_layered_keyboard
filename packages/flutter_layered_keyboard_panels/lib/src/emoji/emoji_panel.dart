@@ -684,7 +684,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                     key: ValueKey('emoji-kaomoji-tab-${section.id}'),
                     label: section.label,
                     semanticLabel: section.label,
-                    selected: index == active,
+                    isSelected: index == active,
                     onPressed: () => _jumpToKaomojiSection(index),
                   ),
                 );
@@ -720,7 +720,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                 key: ValueKey('emoji-category-${section.id}'),
                 icon: section.icon,
                 semanticLabel: section.label,
-                selected:
+                isSelected:
                     _mode == _EmojiPanelMode.emoji && index == activeIndex,
                 onPressed: () => _jumpToSection(index),
               );
@@ -906,7 +906,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                 key: const ValueKey('emoji-mode-emoji'),
                 icon: KeyboardIcons.sentimentSatisfied,
                 semanticLabel: widget.panelContext.strings.emoji,
-                selected: _mode == _EmojiPanelMode.emoji,
+                isSelected: _mode == _EmojiPanelMode.emoji,
                 onPressed: () => _showMode(_EmojiPanelMode.emoji),
               ),
               if (widget.showKaomojiTab &&
@@ -917,7 +917,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                   key: const ValueKey('emoji-mode-kaomoji'),
                   label: ':-)',
                   semanticLabel: widget.panelContext.strings.emoticons,
-                  selected: _mode == _EmojiPanelMode.kaomoji,
+                  isSelected: _mode == _EmojiPanelMode.kaomoji,
                   onPressed: () => _showMode(_EmojiPanelMode.kaomoji),
                 ),
             ],

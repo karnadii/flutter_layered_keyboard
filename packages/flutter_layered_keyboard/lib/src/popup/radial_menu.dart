@@ -56,7 +56,7 @@ class RadialMenuPopup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final hasReducedMotion = MediaQuery.disableAnimationsOf(context);
     final textScaler = MediaQuery.textScalerOf(context);
     final background =
         popupTheme.backgroundColor ??
@@ -71,8 +71,8 @@ class RadialMenuPopup extends StatelessWidget {
     final hubRadius = 9 * scaleFactor;
 
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: reducedMotion ? 1 : 0, end: 1),
-      duration: reducedMotion
+      tween: Tween<double>(begin: hasReducedMotion ? 1 : 0, end: 1),
+      duration: hasReducedMotion
           ? Duration.zero
           : const Duration(milliseconds: 200),
       builder: (context, t, _) => Stack(
@@ -106,7 +106,7 @@ class RadialMenuPopup extends StatelessWidget {
                 scaleFactor,
                 labelStyle,
                 textScaler,
-                reducedMotion,
+                hasReducedMotion,
               ),
           if (highlightedIndex >= 0 && highlightedIndex < items.length)
             _item(
@@ -120,7 +120,7 @@ class RadialMenuPopup extends StatelessWidget {
               scaleFactor,
               labelStyle,
               textScaler,
-              reducedMotion,
+              hasReducedMotion,
             ),
         ],
       ),
@@ -138,7 +138,7 @@ class RadialMenuPopup extends StatelessWidget {
     double scaleFactor,
     TextStyle labelStyle,
     TextScaler textScaler,
-    bool reducedMotion,
+    bool hasReducedMotion,
   ) => _buildItem(
     index,
     t,
@@ -154,7 +154,7 @@ class RadialMenuPopup extends StatelessWidget {
       scaleFactor: scaleFactor,
       labelStyle: labelStyle,
       textScaler: textScaler,
-      reducedMotion: reducedMotion,
+      hasReducedMotion: hasReducedMotion,
     ),
   );
 
@@ -192,7 +192,7 @@ class _RadialMenuCell extends StatelessWidget {
     required this.labelStyle,
     required this.scaleFactor,
     required this.textScaler,
-    required this.reducedMotion,
+    required this.hasReducedMotion,
   });
 
   final RadialMenuItem item;
@@ -204,11 +204,11 @@ class _RadialMenuCell extends StatelessWidget {
   final TextStyle labelStyle;
   final double scaleFactor;
   final TextScaler textScaler;
-  final bool reducedMotion;
+  final bool hasReducedMotion;
 
   @override
   Widget build(BuildContext context) {
-    final duration = reducedMotion
+    final duration = hasReducedMotion
         ? Duration.zero
         : const Duration(milliseconds: 110);
     final color = isHighlighted ? highlightText : idleText;

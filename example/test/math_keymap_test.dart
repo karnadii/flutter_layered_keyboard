@@ -156,7 +156,7 @@ void main() {
     expect(find.text('csc'), findsWidgets);
     bool tabSelected(String label) => tester
         .widgetList<KeyboardBarButton>(find.byType(KeyboardBarButton))
-        .any((button) => button.label == label && button.selected);
+        .any((button) => button.label == label && button.isSelected);
     expect(tabSelected('Trig'), isTrue);
 
     // Scrolling the one list moves the highlight with it.

@@ -370,7 +370,7 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
     if (!strip.canScroll || strip.visibleExtent <= 0) {
       return const NeverScrollableScrollPhysics();
     }
-    if (!strip.snapToPages) return null;
+    if (!strip.shouldSnapToPages) return null;
     return _SnapScrollPhysics(pageExtent: strip.visibleExtent);
   }
 

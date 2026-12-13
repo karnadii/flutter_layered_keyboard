@@ -245,7 +245,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-panel-delete')),
           )
-          .enabled,
+          .isEnabled,
       isFalse,
     );
 
@@ -311,7 +311,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-add-save')),
           )
-          .enabled,
+          .isEnabled,
       isFalse,
       reason: 'nothing typed yet',
     );
@@ -329,7 +329,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-add-save')),
           )
-          .enabled,
+          .isEnabled,
       isTrue,
     );
 
@@ -466,7 +466,7 @@ void main() {
 
     final switchKey = const ValueKey('clipboard-panel-switch');
     expect(
-      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).isSelected,
       isTrue,
     );
     expect(
@@ -488,7 +488,7 @@ void main() {
       contains('Keeps what you copy'),
     );
     expect(
-      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).isSelected,
       isFalse,
     );
     expect(
@@ -504,7 +504,7 @@ void main() {
     expect(find.text('pinned entry'), findsOneWidget);
     expect(find.text('plain entry'), findsNothing);
     expect(
-      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).isSelected,
       isTrue,
     );
   });
@@ -561,7 +561,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-panel-delete')),
           )
-          .enabled,
+          .isEnabled,
       isFalse,
     );
   });
@@ -591,7 +591,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-panel-add')),
           )
-          .enabled,
+          .isEnabled,
       isFalse,
     );
     await tester.tap(find.byKey(const ValueKey('clipboard-panel-add')));

@@ -744,7 +744,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final textScaler = MediaQuery.textScalerOf(context);
     final base = theme.hintFontSize;
     final double? sized;
-    if (theme.hintScalesWithKey) {
+    if (theme.shouldScaleHintWithKey) {
       final largest = textScaler.scale(1) > 1 ? 8.0 : base ?? 12.0;
       sized = (keyWidth * 0.26).clamp(8.0, max(8.0, largest));
     } else {
@@ -785,7 +785,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         style: style,
         // A hint is a badge, not a second label, so it must not grow into the
         // main one at large text sizes.
-        textScaler: theme.hintScalesWithKey
+        textScaler: theme.shouldScaleHintWithKey
             ? TextScaler.noScaling
             : textScaler.clamp(maxScaleFactor: 1.2),
       ),
@@ -955,7 +955,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
 
     if (!hasHint) return face(null);
-    if (!theme.hintScalesWithKey) return face(_buildHint(scope, 0));
+    if (!theme.shouldScaleHintWithKey) return face(_buildHint(scope, 0));
     return LayoutBuilder(
       builder: (context, constraints) => face(
         _buildHint(

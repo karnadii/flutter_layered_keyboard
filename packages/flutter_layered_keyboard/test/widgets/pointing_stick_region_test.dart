@@ -172,7 +172,9 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('repeats faster the further the finger is', (tester) async {
+    testWidgets('shouldRepeat faster the further the finger is', (
+      tester,
+    ) async {
       final harness = await _pump(
         tester,
         region: const Control(
@@ -288,10 +290,10 @@ void main() {
         await gesture.moveBy(const Offset(50, 0));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
-        final repeats = harness.keyboard.repeatedActionsAfter(0).length;
+        final shouldRepeat = harness.keyboard.repeatedActionsAfter(0).length;
         await gesture.up();
         await tester.pump();
-        return repeats;
+        return shouldRepeat;
       }
 
       // 50 px is 550 ms at any width. With the distance scaled by the
@@ -336,11 +338,11 @@ void main() {
       expect(regionBox(_pad), findsNothing);
       expect(KeyboardRuntime.of(harness.controller).shouldDim, isFalse);
 
-      final repeats = harness.keyboard.repeatedActionsAfter(0).length;
+      final shouldRepeat = harness.keyboard.repeatedActionsAfter(0).length;
       await tester.pump(const Duration(seconds: 2));
       expect(
         harness.keyboard.repeatedActionsAfter(0),
-        hasLength(repeats),
+        hasLength(shouldRepeat),
         reason: 'the repeat timer stops with the region',
       );
 
@@ -541,7 +543,7 @@ void main() {
       await tester.pump();
     });
 
-    testWidgets('hold repeats as text in text output', (tester) async {
+    testWidgets('hold shouldRepeat as text in text output', (tester) async {
       final harness = await _pump(
         tester,
         withDevices: true,

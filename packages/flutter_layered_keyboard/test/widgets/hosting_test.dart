@@ -91,7 +91,7 @@ void main() {
   });
 
   for (final reveal in [true, false]) {
-    testWidgets('revealCursor: $reveal', (tester) async {
+    testWidgets('shouldRevealCursor: $reveal', (tester) async {
       final text = TextEditingController(text: 'wide ' * 60);
       final scroll = ScrollController();
       final focus = FocusNode();
@@ -117,7 +117,7 @@ void main() {
             ),
             LayeredKeyboard(
               controller: controller,
-              revealCursor: reveal,
+              shouldRevealCursor: reveal,
               feedback: KeyboardFeedback.none,
             ),
           ],

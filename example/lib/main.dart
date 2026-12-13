@@ -639,13 +639,13 @@ class _TypingTabState extends State<_TypingTab> {
             semanticLabel: 'Undo',
             icon: KeyboardIcons.undo,
             action: const KeyboardAction.undo(),
-            enabled: history.canUndo,
+            isEnabled: history.canUndo,
           ),
           KeyboardToolbarItem(
             semanticLabel: 'Redo',
             icon: KeyboardIcons.redo,
             action: const KeyboardAction.redo(),
-            enabled: history.canRedo,
+            isEnabled: history.canRedo,
           ),
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',

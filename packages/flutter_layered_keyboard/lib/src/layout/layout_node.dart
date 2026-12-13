@@ -358,7 +358,7 @@ final class ScrollNode extends LayoutNode {
     required this.axis,
     required this.children,
     required this.visibleUnits,
-    this.snapToPages = false,
+    this.shouldSnapToPages = false,
   });
 
   /// The name the strip keeps its scroll position under.
@@ -379,7 +379,7 @@ final class ScrollNode extends LayoutNode {
   final double visibleUnits;
 
   /// Whether a drag settles on whole pages, a page being the visible length.
-  final bool snapToPages;
+  final bool shouldSnapToPages;
 
   @override
   double get intrinsicUnits => axis == Axis.vertical
@@ -396,7 +396,7 @@ final class ScrollNode extends LayoutNode {
       other.axis == axis &&
       listEquals(other.children, children) &&
       other.visibleUnits == visibleUnits &&
-      other.snapToPages == snapToPages;
+      other.shouldSnapToPages == shouldSnapToPages;
 
   @override
   int get hashCode => Object.hash(
@@ -404,13 +404,13 @@ final class ScrollNode extends LayoutNode {
     axis,
     Object.hashAll(children),
     visibleUnits,
-    snapToPages,
+    shouldSnapToPages,
   );
 
   @override
   String toString() =>
       'ScrollNode($id, axis: $axis, visibleUnits: $visibleUnits'
-      '${snapToPages ? ', snapToPages' : ''}, children: $children)';
+      '${shouldSnapToPages ? ', shouldSnapToPages' : ''}, children: $children)';
 }
 
 /// How a [CanvasNode] maps its unit space onto the slot it is given.

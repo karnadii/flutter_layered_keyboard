@@ -560,8 +560,8 @@ void main() {
         pointer: 61,
       );
       await tester.pump(const Duration(milliseconds: 700));
-      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
-      expect(repeats, greaterThan(0));
+      final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
+      expect(shouldRepeat, greaterThan(0));
 
       harness.controller.switchLayer('two');
       await tester.pump();
@@ -569,7 +569,7 @@ void main() {
 
       expect(
         harness.count(LayeredKeyboardEventType.keyRepeat),
-        greaterThan(repeats),
+        greaterThan(shouldRepeat),
         reason: 'the held key kept its element and its repeat',
       );
       await gesture.up();
@@ -605,8 +605,8 @@ void main() {
         pointer: 62,
       );
       await tester.pump(const Duration(milliseconds: 700));
-      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
-      expect(repeats, greaterThan(0));
+      final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
+      expect(shouldRepeat, greaterThan(0));
 
       await pumpHeight(80);
       expect(
@@ -620,7 +620,7 @@ void main() {
 
       expect(
         harness.count(LayeredKeyboardEventType.keyRepeat),
-        greaterThan(repeats),
+        greaterThan(shouldRepeat),
         reason: 'a grid that starts to scroll keeps the held key',
       );
       await gesture.up();

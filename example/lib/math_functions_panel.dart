@@ -503,7 +503,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
                                         .split(' ')
                                         .first
                                         .replaceAll(',', ''),
-                                    selected:
+                                    isSelected:
                                         i ==
                                         _activeSection.clamp(
                                           0,

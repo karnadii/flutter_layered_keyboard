@@ -59,7 +59,7 @@ void main() {
     ];
     const KeyboardFeedback feedback = KeyboardHapticFeedback();
     const settings = KeyboardFeedbackSettings(enableSounds: true);
-    const soundFeedback = SystemSoundFeedback(playsDetents: true);
+    const soundFeedback = SystemSoundFeedback(shouldPlayDetents: true);
     const feedbackEvent = KeyboardFeedbackEvent(
       KeyboardFeedbackType.press,
       key: key,
@@ -86,7 +86,7 @@ void main() {
     expect(KeyboardFeedback.all([feedback]), KeyboardFeedback.all([feedback]));
     expect(settings.enableSounds, isTrue);
     expect(settings.toFeedback(), isNot(KeyboardFeedback.none));
-    expect(soundFeedback.playsDetents, isTrue);
+    expect(soundFeedback.shouldPlayDetents, isTrue);
     expect(feedbackEvent.type, KeyboardFeedbackType.press);
     expect(feedbackEvent.sensorId, isNull);
     expect(controller.pressedKeys.value, isEmpty);
@@ -171,7 +171,7 @@ void main() {
     expect(controller.panels.stack, isEmpty);
   });
 
-  test('activations are taps and repeats, heard after key listeners', () {
+  test('activations are taps and shouldRepeat, heard after key listeners', () {
     final seen = <String>[];
     final controller = LayeredKeyboardController(
       keymap: UsEnKeymap.standard,

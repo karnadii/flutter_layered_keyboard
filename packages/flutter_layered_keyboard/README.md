@@ -934,7 +934,7 @@ sets the scale of the axis: exactly that many one-unit children fit the
 viewport. A horizontal strip of ten in a full-width row therefore has keys as
 wide as a plain ten-key row, and a vertical strip in a taller slot has taller
 keys. Hidden keys do not make the keyboard taller: a vertical strip counts as
-`visibleUnits` row units for intrinsic height. `snapToPages` settles a drag on
+`visibleUnits` row units for intrinsic height. `shouldSnapToPages` settles a drag on
 whole pages, a page being the visible length of the strip; with a fractional
 `visibleUnits` a page ends in the middle of a key. Children of a strip may be
 any node, including another strip.
@@ -1122,13 +1122,13 @@ LayeredKeyboard(
           semanticLabel: 'Undo',
           icon: KeyboardIcons.undo,
           action: const KeyboardAction.undo(),
-          enabled: history.canUndo,
+          isEnabled: history.canUndo,
         ),
         KeyboardToolbarItem(
           semanticLabel: 'Voice input',
           icon: KeyboardIcons.mic,
           isProminent: true,
-          selected: isListening,
+          isSelected: isListening,
           onPressed: toggleVoiceInput,
         ),
       ],
@@ -1938,7 +1938,7 @@ was while another layer uses the same slider for the light. Pass `layerName` to
 A finger goes around a large knob; a knob up to 80 pixels wide turns when the
 finger moves up or right, since the finger covers it. `motion` picks one of the
 two. A slider's cap moves with the finger from where it is, or goes to the finger
-with `jumpsToTouch`.
+with `shouldJumpToTouch`.
 
 To put one in a key's place, use `RowSensor`:
 
@@ -2175,7 +2175,7 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | `behavior.shapeHitPolicy` | Where a touch outside a shaped key goes       |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
 | `semanticLabelBuilder`  | Your own spoken key names                        |
-| `revealCursor`          | Whether typing scrolls the field to the cursor   |
+| `shouldRevealCursor`          | Whether typing scrolls the field to the cursor   |
 | `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion` |
 | `behavior.isDimmedOnAlternatePopup` | Whether alternates dim the keyboard |
 | `behavior.alternatePopupOrientation` | Row grid or column for alternates |

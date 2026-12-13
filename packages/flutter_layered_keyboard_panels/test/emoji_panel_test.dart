@@ -609,7 +609,7 @@ void main() {
       });
     });
 
-    testWidgets('backspace button deletes backward and repeats on hold', (
+    testWidgets('backspace button deletes backward and shouldRepeat on hold', (
       tester,
     ) async {
       final env = await pumpWithEmojiPanel(tester);

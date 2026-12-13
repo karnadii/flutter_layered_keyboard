@@ -447,11 +447,11 @@ void main() {
       );
       addTearDown(slowController.dispose);
 
-      var repeats = 0;
+      var shouldRepeat = 0;
       final fastController = LayeredKeyboardController(
         keymap: UsEnKeymap.standard,
         onKeyEvent: (event) {
-          if (event.type == LayeredKeyboardEventType.keyRepeat) repeats++;
+          if (event.type == LayeredKeyboardEventType.keyRepeat) shouldRepeat++;
         },
         repeatConfig: const KeyboardRepeatConfig(
           initialDelay: Duration(milliseconds: 1),
@@ -485,7 +485,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(repeats, greaterThan(2));
+      expect(shouldRepeat, greaterThan(2));
     });
 
     testWidgets('isPressedOverride transitions emit no controller events', (
