@@ -56,15 +56,39 @@ Golden images live in `packages/flutter_layered_keyboard/test/goldens/`. After a
 `flutter test --update-goldens test/widgets/layered_keyboard_golden_test.dart` from the core package directory
 and look at the new images before committing them.
 
+## Package boundary
+
+- The core (`flutter_layered_keyboard`) holds the engine, its seams and
+  the minimum defaults: keymaps and layers, the controller and runtime,
+  the text pipeline, sensors and their bindings, the device vocabulary
+  and `DeviceOutput`, themes, popups and the widgets. Anything a host
+  can replace wholesale — a catalog, a settings screen, a history, a
+  device model — goes in a companion package instead.
+- Companion packages use only the core's public libraries
+  (`flutter_layered_keyboard.dart` and `panel_kit.dart`), never `src/`
+  imports or `@internal` members.
+- The host wires the rest: text state, suggestions, fonts,
+  persistence, services and OS integration. The core has no plugins,
+  large data or account-backed features.
+- Companion packages:
+  - `flutter_layered_keyboard_panels`: the built-in panels (emoji and
+    its search, clipboard, text editing, menu, language and
+    appearance), built on `panel_kit.dart`.
+  - `flutter_layered_keyboard_devices`: the stateful emulated device
+    models (keyboard, mouse, gamepad, touchpad) behind the core's
+    `DeviceOutput`.
+  - `flutter_layered_keyboard_haptics`: vibration feedback through
+    platform channels, published separately under its own tag.
+
 ## Architecture
 
 - `packages/flutter_layered_keyboard/lib/flutter_layered_keyboard.dart`: the main
   public library. Anything it does not export is private to the package.
   `packages/flutter_layered_keyboard/lib/panel_kit.dart` is the second public
   library, for panel packages: the bar, key motion and `StoredListSync`.
-- `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`KeyboardKeymap`, `KeyboardLayer`,
+- `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`Keymap` in `keymap.dart`, `KeyboardLayer`,
   `KeyBinding`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
-  `ConditionalLayer`, `KeyboardLanguage` and its registry), the sensors (`KeyboardSensor`) with what layers make them
+  `ConditionalLayer`, `KeyboardLanguage` (with `KeyboardLanguage.builtIns`) and its registry), the sensors (`KeyboardSensor`) with what layers make them
   do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`.
 - `packages/flutter_layered_keyboard/lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events, `panels`, `attachTarget`), `KeyboardPanelController` (the panel stack) and
@@ -77,8 +101,8 @@ and look at the new images before committing them.
 - `packages/flutter_layered_keyboard/lib/src/devices/`: the device
   vocabulary (`MouseButton`, `GamepadButton`, `GamepadAxis`, `AuxiliaryAxis`,
   `DPadDirection`, `HatSwitchPosition`, `ConsumerKeys` and `SystemKeys` with
-  the `EmulatedKeyLabel` table, `KeyboardLeds`, `HostKeyboardLayout` and
-  `HostKeyStroke`), the `DeviceOutput` interface a controller sends device
+  the `EmulatedKeyLabel` table, `KeyboardLeds`, `TargetKeyboardLayout` and
+  `TargetKeyStroke`), the `DeviceOutput` interface a controller sends device
   actions to, and the pure engines in `engines/` that sensors use. The
   stateful device models live in `flutter_layered_keyboard_devices`.
 - `packages/flutter_layered_keyboard/lib/src/widgets/`: `LayeredKeyboard` (with
@@ -88,7 +112,7 @@ and look at the new images before committing them.
   layout, scope, toolbar and footer. `keyboard_bar.dart` has the sizes and
   the button that the toolbar, suggestion strip and panel headers share.
 - `packages/flutter_layered_keyboard/lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
-  `FloatingRegion`, `KeyGeometry`, `SliderGeometry`), its resolver,
+  `FloatingSensor`, `KeyGeometry`, `SensorGeometry`, `SliderGeometry`), its resolver,
   rows-to-layout conversion and the geometry cache.
 - `packages/flutter_layered_keyboard_panels/`: the built-in panels (emoji and
   its search, clipboard, text editing, menu, language and appearance),
@@ -105,13 +129,13 @@ and look at the new images before committing them.
   field's values for the keyboard it builds, turns key events into edits on
   the focused client, and handles back.
 - `packages/flutter_layered_keyboard/lib/src/popup/`: the press preview, the alternates popup, their geometry, the
-  overlay manager and `LayeredKeyboardHost`.
+  overlay manager and `LayeredKeyboardOverlay`.
 - `packages/flutter_layered_keyboard/lib/src/gestures/`: the key press owner and session, which bind pointers to
   keys across layer and layout changes, key repeat, spacebar trackpad and
   Backspace swipe state, free of widgets and side effects. `sensor_engines/`
   has the behaviour of each sensor (`SensorEngine`) and their host, which the
   controller owns.
-- `packages/flutter_layered_keyboard/lib/src/theme/`: `KeyboardTheme`, its sub-themes, `KeyStyle` (the per-key style merged over the theme) and the presets.
+- `packages/flutter_layered_keyboard/lib/src/theme/`: `KeyboardTheme` (with the preset themes as its static members), its sub-themes, and `KeyStyle` (the per-key style merged over the theme).
 - `packages/flutter_layered_keyboard_haptics/`: the haptics companion
   plugin. `KeyboardVibrationFeedback` and `VibrationCapabilities`, with
   Kotlin and Swift behind one method channel. Published separately
@@ -146,7 +170,7 @@ and look at the new images before committing them.
   in right-to-left apps.
 - A hint or caption never moves or resizes the label. Only a slide down does,
   and every motion of a key is paint, never layout.
-- A floating region cuts the keycaps around it. It never moves a key or its
+- A floating sensor cuts the keycaps around it. It never moves a key or its
   touch area.
 - A keymap's sensors are hardware, the same on every layer. What one does is in
   the layers' `sensorBindings`, and an engine asks for it at each step, never

@@ -87,8 +87,9 @@ that needs a plugin, a large font or dictionary, a permission, or your
 users' accounts stays out of the core by design, so the package stays lean:
 its only runtime dependencies are Flutter, `collection` and
 `material_symbols_icons`, and features that would bloat it land in companion
-packages behind the same interfaces (the haptics, panels and devices
-companions).
+packages behind the same interfaces (`flutter_layered_keyboard_haptics`,
+`flutter_layered_keyboard_panels` and
+`flutter_layered_keyboard_devices`).
 What the package does ship — built-in keymaps and themes — are defaults
 behind seams, not commitments: every one sits behind a resolver slot, a
 registry entry, a panels-map registration, or a callback, ready to be
