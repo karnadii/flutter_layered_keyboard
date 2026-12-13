@@ -13,3 +13,4 @@ workspace:
   - packages/flutter_layered_keyboard
   - packages/flutter_layered_keyboard_haptics
   - packages/flutter_layered_keyboard_haptics/example
+  - packages/flutter_layered_keyboard_panels

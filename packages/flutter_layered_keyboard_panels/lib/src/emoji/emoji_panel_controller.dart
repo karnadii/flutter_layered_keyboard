@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 
-import '../storage/keyboard_data_store.dart';
-import '../storage/stored_list_sync.dart';
 import 'emoji_data.dart';
 
 /// Holds shared state across `EmojiPanel` and `EmojiSearchPanel`, such as

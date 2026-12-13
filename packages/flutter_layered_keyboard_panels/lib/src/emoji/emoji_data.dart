@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
-
-import '../icons/keyboard_icons.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// One emoji entry with its display glyph, accessible name and search keywords.
 @immutable

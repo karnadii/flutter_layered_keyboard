@@ -2,18 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 
-import '../feedback/keyboard_feedback.dart';
-import '../icons/keyboard_icons.dart';
-import '../input/layered_keyboard_input.dart';
-import '../input/text_editing_controller_target.dart';
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keyboard_panel.dart';
-import '../theme/keyboard_theme.dart';
-import '../widgets/key_motion.dart';
-import '../widgets/keyboard_bar.dart';
-import '../widgets/layered_keyboard_scope.dart';
 import 'clipboard_panel_controller.dart';
 
 /// A panel of the texts cut or copied with the keyboard.
@@ -26,7 +17,7 @@ import 'clipboard_panel_controller.dart';
 /// final clipboardPanels = ClipboardPanel.panels(controller: clipboard);
 ///
 /// LayeredKeyboardInput(
-///   clipboard: clipboard,
+///   clipboardHistory: clipboard,
 ///   keyboardBuilder: (context, details) => LayeredKeyboard(
 ///     controller: details.controller,
 ///     panels: clipboardPanels,
@@ -36,7 +27,7 @@ import 'clipboard_panel_controller.dart';
 ///           semanticLabel: 'Clipboard',
 ///           icon: KeyboardIcons.assignment,
 ///           action: const KeyboardAction.openPanel(
-///             ClipboardPanel.defaultPanelId,
+///             KeyboardPanelIds.clipboard,
 ///           ),
 ///         ),
 ///       ],
@@ -73,7 +64,7 @@ class ClipboardPanel extends StatefulWidget {
   }) {
     final shared = controller ?? ClipboardPanelController();
     return {
-      defaultPanelId: KeyboardPanel(
+      KeyboardPanelIds.clipboard: KeyboardPanel(
         keepsToolbar: false,
         semanticLabel: 'Clipboard',
         builder: (context, panelContext) =>
@@ -89,9 +80,6 @@ class ClipboardPanel extends StatefulWidget {
       ),
     };
   }
-
-  /// Default panel id for the clipboard panel.
-  static const String defaultPanelId = 'clipboard';
 
   /// Panel id of the panel behind the Add buttons.
   static const String addPanelId = 'clipboard-add';

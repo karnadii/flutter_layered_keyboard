@@ -1,19 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-
-import '../clipboard/clipboard_panel.dart';
-import '../emoji/emoji_panel.dart';
-import '../feedback/keyboard_feedback.dart';
-import '../icons/keyboard_icons.dart';
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keyboard_panel.dart';
-import '../text_editing/text_editing_panel.dart';
-import '../theme/theme_panel.dart';
-import '../widgets/key_motion.dart';
-import '../widgets/keyboard_bar.dart';
-import '../widgets/layered_keyboard_scope.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 
 /// A menu of everything the keyboard can open or do, like the features
 /// menu of Gboard.
@@ -36,7 +25,7 @@ import '../widgets/layered_keyboard_scope.dart';
 ///       KeyboardToolbarItem(
 ///         semanticLabel: 'Menu',
 ///         icon: KeyboardIcons.gridView,
-///         action: const KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+///         action: const KeyboardAction.openPanel(KeyboardPanelIds.menu),
 ///       ),
 ///     ],
 ///   ),
@@ -61,7 +50,7 @@ class MenuPanel extends StatefulWidget {
   /// Builds a ready-to-register panel map holding [MenuPanel].
   static Map<String, KeyboardPanel> panels() {
     return {
-      defaultPanelId: KeyboardPanel(
+      KeyboardPanelIds.menu: KeyboardPanel(
         keepsToolbar: false,
         semanticLabel: 'Menu',
         builder: (context, panelContext) =>
@@ -69,9 +58,6 @@ class MenuPanel extends StatefulWidget {
       ),
     };
   }
-
-  /// Default panel id for the menu panel.
-  static const String defaultPanelId = 'menu';
 
   /// Context provided by `LayeredKeyboard`.
   final KeyboardPanelContext panelContext;
@@ -169,21 +155,21 @@ class _MenuPanelState extends State<MenuPanel> {
                     label: strings.emoji,
                     hasSubmenu: true,
                     onPressed: () =>
-                        _openPanel(context, EmojiPanel.defaultPanelId),
+                        _openPanel(context, KeyboardPanelIds.emoji),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.assignment,
                     label: strings.clipboard,
                     hasSubmenu: true,
                     onPressed: () =>
-                        _openPanel(context, ClipboardPanel.defaultPanelId),
+                        _openPanel(context, KeyboardPanelIds.clipboard),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.textFields,
                     label: strings.textEditing,
                     hasSubmenu: true,
                     onPressed: () =>
-                        _openPanel(context, TextEditingPanel.defaultPanelId),
+                        _openPanel(context, KeyboardPanelIds.textEditing),
                   ),
                   _MenuItemData(
                     icon: KeyboardIcons.privateMode,
@@ -223,7 +209,7 @@ class _MenuPanelState extends State<MenuPanel> {
                     label: strings.appearance,
                     hasSubmenu: true,
                     onPressed: () =>
-                        _openPanel(context, AppearancePanel.defaultPanelId),
+                        _openPanel(context, KeyboardPanelIds.appearance),
                   ),
                 ];
                 // Six items a page, swiped sideways like Gboard's, with

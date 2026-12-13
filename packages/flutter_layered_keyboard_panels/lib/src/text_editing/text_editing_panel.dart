@@ -1,18 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-
-import '../feedback/keyboard_feedback.dart';
-import '../icons/keyboard_icons.dart';
-import '../input/input_types.dart';
-import '../input/layered_keyboard_input.dart';
-import '../input/text_target.dart';
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keyboard_panel.dart';
-import '../widgets/key_motion.dart';
-import '../widgets/keyboard_bar.dart';
-import '../widgets/layered_keyboard_scope.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 
 /// A panel for moving the cursor and selecting text, like the text
 /// editing panel of Gboard.
@@ -32,7 +22,7 @@ import '../widgets/layered_keyboard_scope.dart';
 ///         semanticLabel: 'Text editing',
 ///         icon: KeyboardIcons.textFields,
 ///         action: const KeyboardAction.openPanel(
-///           TextEditingPanel.defaultPanelId,
+///           KeyboardPanelIds.textEditing,
 ///         ),
 ///       ),
 ///     ],
@@ -58,7 +48,7 @@ class TextEditingPanel extends StatefulWidget {
   /// Builds a ready-to-register panel map holding [TextEditingPanel].
   static Map<String, KeyboardPanel> panels() {
     return {
-      defaultPanelId: KeyboardPanel(
+      KeyboardPanelIds.textEditing: KeyboardPanel(
         keepsToolbar: false,
         semanticLabel: 'Text editing',
         builder: (context, panelContext) =>
@@ -66,9 +56,6 @@ class TextEditingPanel extends StatefulWidget {
       ),
     };
   }
-
-  /// Default panel id for the text editing panel.
-  static const String defaultPanelId = 'text-editing';
 
   /// Context provided by `LayeredKeyboard`.
   final KeyboardPanelContext panelContext;

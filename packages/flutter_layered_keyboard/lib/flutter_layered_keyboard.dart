@@ -15,10 +15,6 @@ import 'src/widgets/layered_keyboard.dart';
 export 'package:material_symbols_icons/symbols.dart' show Symbols;
 
 export 'src/clipboard/clipboard_history.dart';
-export 'src/clipboard/clipboard_panel.dart';
-export 'src/clipboard/clipboard_panel_controller.dart';
-export 'src/text_editing/text_editing_panel.dart';
-export 'src/menu/menu_panel.dart';
 export 'src/controller/layered_keyboard_controller.dart';
 export 'src/controller/text_input_handler.dart';
 export 'src/composer/input_composer.dart';
@@ -38,10 +34,6 @@ export 'src/devices/engines/pointing_stick_transfer.dart'
     show PointingStickCurve;
 export 'src/devices/engines/stick_response.dart'
     show DeadZoneShape, StickResponse;
-export 'src/emoji/emoji_data.dart';
-export 'src/emoji/emoji_panel.dart';
-export 'src/emoji/emoji_panel_controller.dart';
-export 'src/emoji/emoji_search_panel.dart';
 export 'src/feedback/keyboard_feedback.dart';
 export 'src/icons/keyboard_icons.dart';
 export 'src/input/input_types.dart';
@@ -49,7 +41,6 @@ export 'src/input/layered_keyboard_input.dart';
 export 'src/input/text_editing_controller_target.dart';
 export 'src/input/text_input_client_target.dart';
 export 'src/input/text_target.dart';
-export 'src/language/language_panel.dart';
 export 'src/keymaps/arabic_keymap.dart';
 export 'src/keymaps/date_time_keymap.dart';
 export 'src/keymaps/default_keymap_resolver.dart';
@@ -103,7 +94,6 @@ export 'src/popup/popup_types.dart';
 export 'src/storage/keyboard_data_store.dart';
 export 'src/suggestions/suggestion.dart';
 export 'src/theme/keyboard_theme.dart';
-export 'src/theme/theme_panel.dart';
 export 'src/theme/keyboard_themes.dart';
 export 'src/widgets/keyboard_bar.dart'
     show KeyboardBarButton, KeyboardPanelHeader;

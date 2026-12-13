@@ -2,10 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-
-import '../storage/keyboard_data_store.dart';
-import '../storage/stored_list_sync.dart';
-import 'clipboard_history.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 
 /// One text the keyboard cut or copied, kept for the clipboard panel.
 @immutable
