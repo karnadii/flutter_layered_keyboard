@@ -37,6 +37,11 @@ class KeyGroupGeometry {
     @internal this.centerRadiusUnits = 0,
     @internal this.sectorDividers = const [],
     @internal this.dividerWidth = 0,
+    @internal this.touch = KeyGroupTouch.independent,
+    @internal this.chordAngle = 30,
+    @internal this.angularMembers = const [],
+    @internal this.centreMemberId,
+    @internal this.centreMemberBounds,
   });
 
   /// The id of the group, as named by its [KeyGroupNode].
@@ -122,6 +127,43 @@ class KeyGroupGeometry {
   /// Internal: the plate painter asks.
   @internal
   final double dividerWidth;
+
+  /// How a touch resolves to the members of this group.
+  ///
+  /// Internal: the touch coordinator asks.
+  @internal
+  final KeyGroupTouch touch;
+
+  /// How wide a chord band between neighbouring members is, in degrees.
+  ///
+  /// Internal: touch resolution asks.
+  @internal
+  final double chordAngle;
+
+  /// The members a roll or chord touch resolves to by angle, as
+  /// `(member id, angle in degrees clockwise from up)` pairs in the
+  /// group's own frame, sorted by angle.
+  ///
+  /// The centre member, taken by radius instead, is not among them.
+  ///
+  /// Internal: touch resolution asks.
+  @internal
+  final List<(String, double)> angularMembers;
+
+  /// The centre member of a free-form roll or chord group, or null.
+  ///
+  /// A partitioned group's centre member is [centerId] instead.
+  ///
+  /// Internal: touch resolution asks.
+  @internal
+  final String? centreMemberId;
+
+  /// The centre member's axis-aligned bounds in group units, for a
+  /// free-form roll or chord group.
+  ///
+  /// Internal: touch resolution asks.
+  @internal
+  final Rect? centreMemberBounds;
 
   /// The axis-aligned bounds of the plate, or of the turned [cell] when
   /// the group has no plate.
@@ -215,6 +257,94 @@ class KeyGroupGeometry {
     return sectorIds[index];
   }
 
+  /// Whether [bodyPoint] is inside the area this group owns for a held
+  /// touch: its plate, or its fitted frame when it has no plate.
+  ///
+  /// A touch outside keeps its last member pressed until it lifts.
+  ///
+  /// Internal: the touch coordinator asks.
+  @internal
+  bool containsGroupArea(Offset bodyPoint) {
+    final plate = platePath;
+    if (plate != null) return plate.contains(bodyPoint);
+    final local = toLocal(bodyPoint);
+    return local.dx >= 0 &&
+        local.dy >= 0 &&
+        local.dx <= width &&
+        local.dy <= height;
+  }
+
+  /// The members [bodyPoint] belongs to under this group's touch rule.
+  ///
+  /// By angle from the group's centre to each member's centre, so the
+  /// gaps between members never drop the touch, with the centre member
+  /// taken by radius or by its bounds. A chord band between neighbours
+  /// returns both. Empty inside a partitioned dead hole.
+  ///
+  /// Internal: the touch coordinator asks.
+  @internal
+  List<String> resolveGroupMembers(Offset bodyPoint) {
+    if (touch == KeyGroupTouch.independent) {
+      final member = resolvePartitionedMember(bodyPoint);
+      return member == null ? const [] : [member];
+    }
+    final local = toLocal(bodyPoint);
+    final offset = Offset(local.dx - width / 2, local.dy - height / 2);
+    final radius = offset.distance;
+    if (isPartitioned && radius < centerRadiusUnits) {
+      return centerId == null ? const [] : [centerId!];
+    }
+    if (!isPartitioned &&
+        centreMemberId != null &&
+        centreMemberBounds != null &&
+        centreMemberBounds!.contains(local)) {
+      return [centreMemberId!];
+    }
+    if (angularMembers.isEmpty) {
+      final centre = centreMemberId ?? centerId;
+      return centre == null ? const [] : [centre];
+    }
+    final angle = radius == 0
+        ? 0.0
+        : (math.atan2(offset.dx, -offset.dy) * 180 / math.pi) % 360;
+    if (touch == KeyGroupTouch.chord && angularMembers.length > 1) {
+      for (var i = 0; i < angularMembers.length; i++) {
+        final (firstId, firstAngle) = angularMembers[i];
+        final (secondId, secondAngle) =
+            angularMembers[(i + 1) % angularMembers.length];
+        final gap = (secondAngle - firstAngle) % 360;
+        final boundary = (firstAngle + (gap == 0 ? 360.0 : gap) / 2) % 360;
+        if (_angularDistance(angle, boundary) <= chordAngle / 2 + 1e-9) {
+          return [firstId, secondId];
+        }
+      }
+    }
+    String? bestId;
+    var bestDistance = double.infinity;
+    var bestDelta = 1.0;
+    for (final (memberId, memberAngle) in angularMembers) {
+      var delta = (angle - memberAngle) % 360;
+      if (delta > 180) delta -= 360;
+      final distance = delta.abs();
+      final wins =
+          distance < bestDistance - 1e-9 ||
+          ((distance - bestDistance).abs() <= 1e-9 &&
+              delta < 0 &&
+              bestDelta >= 0);
+      if (wins) {
+        bestDistance = distance;
+        bestDelta = delta;
+        bestId = memberId;
+      }
+    }
+    return bestId == null ? const [] : [bestId];
+  }
+
+  static double _angularDistance(double a, double b) {
+    final difference = (a - b).abs() % 360;
+    return difference > 180 ? 360 - difference : difference;
+  }
+
   /// This group turned by [radians] clockwise about [pivot].
   ///
   /// Internal: the resolver turns a canvas child that holds the group.
@@ -284,6 +414,11 @@ class KeyGroupGeometry {
     centerRadiusUnits: centerRadiusUnits,
     sectorDividers: sectorDividers ?? this.sectorDividers,
     dividerWidth: dividerWidth,
+    touch: touch,
+    chordAngle: chordAngle,
+    angularMembers: angularMembers,
+    centreMemberId: centreMemberId,
+    centreMemberBounds: centreMemberBounds,
   );
 
   @override
@@ -304,7 +439,12 @@ class KeyGroupGeometry {
           listEquals(other.sectorIds, sectorIds) &&
           other.centerId == centerId &&
           other.startAngleDegrees == startAngleDegrees &&
-          other.centerRadiusUnits == centerRadiusUnits;
+          other.centerRadiusUnits == centerRadiusUnits &&
+          other.touch == touch &&
+          other.chordAngle == chordAngle &&
+          listEquals(other.angularMembers, angularMembers) &&
+          other.centreMemberId == centreMemberId &&
+          other.centreMemberBounds == centreMemberBounds;
 
   @override
   int get hashCode => Object.hashAll([
@@ -323,6 +463,11 @@ class KeyGroupGeometry {
     centerId,
     startAngleDegrees,
     centerRadiusUnits,
+    touch,
+    chordAngle,
+    Object.hashAll(angularMembers),
+    centreMemberId,
+    centreMemberBounds,
   ]);
 
   @override
@@ -357,6 +502,7 @@ abstract final class KeyGroups {
     String? center,
     KeyShape shape = const KeyShape.ellipse(),
     KeyGroupTouch touch = KeyGroupTouch.chord,
+    double chordAngle = 30,
   }) => KeyGroupNode.partitioned(
     id: id,
     sectorIds: [
@@ -369,6 +515,7 @@ abstract final class KeyGroups {
     centerId: center,
     centerRadius: center == null ? 0 : 0.3,
     touch: touch,
+    chordAngle: chordAngle,
     semanticLabel: 'D-pad',
   );
 
@@ -395,6 +542,7 @@ abstract final class KeyGroups {
       Offset(1 / 3, 1 / 3),
     ]),
     KeyGroupTouch touch = KeyGroupTouch.chord,
+    double chordAngle = 30,
   }) => KeyGroupNode.partitioned(
     id: id,
     sectorIds: [
@@ -407,6 +555,7 @@ abstract final class KeyGroups {
     centerId: center,
     centerRadius: center == null ? 0 : 0.3,
     touch: touch,
+    chordAngle: chordAngle,
     semanticLabel: 'D-pad',
   );
 
@@ -425,6 +574,8 @@ abstract final class KeyGroups {
     KeyShape buttonShape = const KeyShape.ellipse(),
     double buttonSize = 0.36,
     KeyGroupOutline outline = const KeyGroupOutline.plate(KeyShape.ellipse()),
+    KeyGroupTouch touch = KeyGroupTouch.independent,
+    double chordAngle = 30,
   }) {
     if (!buttonSize.isFinite || buttonSize <= 0 || buttonSize > 1) {
       throw ArgumentError.value(
@@ -447,6 +598,8 @@ abstract final class KeyGroups {
       width: 1,
       height: 1,
       outline: outline,
+      touch: touch,
+      chordAngle: chordAngle,
       members: [
         member(top, inset, 0),
         member(right, far, inset),
@@ -465,11 +618,15 @@ abstract final class KeyGroups {
     String down = 'down',
     String right = 'right',
     KeyGroupOutline outline = const KeyGroupOutline.union(),
+    KeyGroupTouch touch = KeyGroupTouch.independent,
+    double chordAngle = 30,
   }) => KeyGroupNode(
     id: id,
     width: 3,
     height: 2,
     outline: outline,
+    touch: touch,
+    chordAngle: chordAngle,
     members: [
       CanvasChild(KeySlot(up), x: 1, y: 0, width: 1, height: 1),
       CanvasChild(KeySlot(left), x: 0, y: 1, width: 1, height: 1),

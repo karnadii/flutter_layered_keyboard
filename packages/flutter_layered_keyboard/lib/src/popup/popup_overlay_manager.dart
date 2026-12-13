@@ -766,6 +766,7 @@ class LayeredKeyboardOverlay extends StatelessWidget {
     this.tapRegionGroupId,
     this.interaction = KeyboardInteraction.typing,
     this.onKeySelected,
+    this.onGroupSelected,
     this.marks,
   });
 
@@ -826,6 +827,10 @@ class LayeredKeyboardOverlay extends StatelessWidget {
   /// Called with a selected key in [KeyboardInteraction.select].
   final ValueChanged<KeySelection>? onKeySelected;
 
+  /// Called with a selected key group in [KeyboardInteraction.select]
+  /// when one of its members is long pressed.
+  final ValueChanged<KeyGroupSelection>? onGroupSelected;
+
   /// The marks drawn on the hosted keys, by slot id.
   final KeyMarks? marks;
 
@@ -850,6 +855,7 @@ class LayeredKeyboardOverlay extends StatelessWidget {
       pressedKeyIds: controller.pressedKeyIds,
       interaction: interaction,
       onKeySelected: onKeySelected,
+      onGroupSelected: onGroupSelected,
       marks: marks,
       showPressPopups: behavior.showPressPopups ?? true,
       showKeyHints: behavior.showKeyHints,

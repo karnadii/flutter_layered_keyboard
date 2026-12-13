@@ -74,7 +74,10 @@ export 'src/layout/layout_node.dart'
         rotateClockwise,
         canvasChildCenter,
         canvasChildRotatedCenter,
-        canvasChildRotatedBounds;
+        canvasChildRotatedBounds,
+        groupMemberIsCentreCandidate,
+        groupAngleDegrees,
+        groupNarrowestGap;
 export 'src/layout/sensor_geometry.dart';
 export 'src/layout/tessellations.dart';
 export 'src/models/conditional_layer.dart';

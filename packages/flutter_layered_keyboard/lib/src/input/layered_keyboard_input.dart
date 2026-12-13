@@ -111,6 +111,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.switchBarBuilder,
     this.interaction = KeyboardInteraction.typing,
     this.onKeySelected,
+    this.onGroupSelected,
     this.marks,
   });
 
@@ -266,6 +267,10 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// Called with a selected slot in [KeyboardInteraction.select].
   final ValueChanged<KeySelection>? onKeySelected;
 
+  /// Called with a selected key group in [KeyboardInteraction.select]
+  /// when one of its members is long pressed.
+  final ValueChanged<KeyGroupSelection>? onGroupSelected;
+
   /// The marks drawn on the keyboard's keys and sensors.
   final KeyMarks? marks;
 
@@ -335,6 +340,7 @@ class LayeredKeyboardInput extends StatefulWidget {
       behavior: effectiveBehavior,
       interaction: details.interaction,
       onKeySelected: details.onKeySelected,
+      onGroupSelected: details.onGroupSelected,
       marks: details.marks,
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
@@ -869,6 +875,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       fallbackLanguageId: widget.fallbackLanguageId,
       interaction: widget.interaction,
       onKeySelected: widget.onKeySelected,
+      onGroupSelected: widget.onGroupSelected,
       marks: widget.marks,
     );
   }

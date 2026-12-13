@@ -40,6 +40,7 @@ class KeymapView extends StatefulWidget {
     this.layerName,
     this.interaction = KeyboardInteraction.display,
     this.onKeySelected,
+    this.onGroupSelected,
     this.marks,
     this.sizing = const KeyboardSizing.units(),
     this.theme,
@@ -68,6 +69,10 @@ class KeymapView extends StatefulWidget {
 
   /// Called with a selected slot in select mode.
   final ValueChanged<KeySelection>? onKeySelected;
+
+  /// Called with a selected key group in select mode when one of its
+  /// members is long pressed.
+  final ValueChanged<KeyGroupSelection>? onGroupSelected;
 
   /// The marks drawn on the keys and sensors, by slot id.
   final KeyMarks? marks;
@@ -157,6 +162,7 @@ class _KeymapViewState extends State<KeymapView> {
       feedback: KeyboardFeedback.none,
       interaction: widget.interaction,
       onKeySelected: widget.onKeySelected,
+      onGroupSelected: widget.onGroupSelected,
       marks: widget.marks,
     );
   }

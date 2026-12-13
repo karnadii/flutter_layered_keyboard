@@ -728,6 +728,8 @@ enum KeyGroupTouch {
   /// Like [roll], and a touch between two neighbours presses both.
   ///
   /// A four-way group therefore gives eight directions, diagonals included.
+  /// The band between two neighbours is `KeyGroupNode.chordAngle` degrees
+  /// wide, centred on the boundary between them.
   chord,
 }
 
@@ -952,6 +954,7 @@ final class KeyGroupNode extends LayoutNode {
     required this.members,
     this.outline = const KeyGroupOutline.none(),
     this.touch = KeyGroupTouch.independent,
+    this.chordAngle = 30,
     this.plateStyle,
     this.semanticLabel,
   }) : sectorIds = const [],
@@ -993,6 +996,7 @@ final class KeyGroupNode extends LayoutNode {
     this.width = 1,
     this.height = 1,
     this.touch = KeyGroupTouch.roll,
+    this.chordAngle = 30,
     this.plateStyle,
     this.semanticLabel,
   }) : members = const [],
@@ -1020,7 +1024,25 @@ final class KeyGroupNode extends LayoutNode {
   final KeyGroupOutline outline;
 
   /// How a touch resolves to the members.
+  ///
+  /// With [KeyGroupTouch.roll] a held touch moves its press from member to
+  /// member by angle, without lifting; with [KeyGroupTouch.chord] a touch
+  /// in a band between two neighbours presses both. Inside a roll or chord
+  /// group the alternates popup, the slide down to an alternate, the
+  /// spacebar trackpad and the Backspace word swipe are off, because a
+  /// slide there means "move to the next member". Long press still
+  /// repeats, and behaviours still hear every press and release.
   final KeyGroupTouch touch;
+
+  /// How wide, in degrees, the band between two neighbouring members is
+  /// under [KeyGroupTouch.chord].
+  ///
+  /// The band is centred on the boundary between the neighbours, so a
+  /// four-way group with the default 30 degrees gives diagonals within
+  /// 15 degrees of each corner. It must be from 0 to half the narrowest
+  /// angle between neighbouring members; `KeyboardLayout.validate`
+  /// reports a wider band.
+  final double chordAngle;
 
   /// Overrides of the plate's colour, border and shadows.
   ///
@@ -1079,6 +1101,7 @@ final class KeyGroupNode extends LayoutNode {
       listEquals(other.members, members) &&
       other.outline == outline &&
       other.touch == touch &&
+      other.chordAngle == chordAngle &&
       other.plateStyle == plateStyle &&
       other.semanticLabel == semanticLabel &&
       listEquals(other.sectorIds, sectorIds) &&
@@ -1096,6 +1119,7 @@ final class KeyGroupNode extends LayoutNode {
     Object.hashAll(members),
     outline,
     touch,
+    chordAngle,
     plateStyle,
     semanticLabel,
     Object.hashAll(sectorIds),
@@ -1180,4 +1204,44 @@ Iterable<String> fixedKeyIds(LayoutNode node) sync* {
     case KeyGroupNode(:final memberIds):
       yield* memberIds;
   }
+}
+
+/// Whether [member]'s centre lies within half its smaller side of
+/// [frameCenter]: the member a roll or chord group takes by radius at
+/// its centre, where there can be at most one.
+///
+/// Internal: validation and the resolver ask.
+@internal
+bool groupMemberIsCentreCandidate(CanvasChild member, Offset frameCenter) {
+  final centre = canvasChildRotatedCenter(member);
+  final limit = math.min(member.width, member.height) / 2;
+  return (centre - frameCenter).distance <= limit + 1e-9;
+}
+
+/// The angle of [point] from [center], in degrees clockwise from up,
+/// from 0 to just under 360.
+///
+/// Internal: validation and touch resolution ask.
+@internal
+double groupAngleDegrees(Offset center, Offset point) {
+  final offset = point - center;
+  return (math.atan2(offset.dx, -offset.dy) * 180 / math.pi) % 360;
+}
+
+/// The narrowest clockwise gap between neighbouring [angles] (degrees
+/// from up, any range), or null with fewer than two.
+///
+/// Internal: validation asks how wide a chord band may be.
+@internal
+double? groupNarrowestGap(List<double> angles) {
+  if (angles.length < 2) return null;
+  final sorted = [for (final angle in angles) angle % 360]..sort();
+  var narrowest = 360.0;
+  for (var i = 0; i < sorted.length; i++) {
+    final next = sorted[(i + 1) % sorted.length];
+    final gap = (next - sorted[i]) % 360;
+    final clockwise = gap == 0 ? 360.0 : gap;
+    if (clockwise < narrowest) narrowest = clockwise;
+  }
+  return narrowest;
 }

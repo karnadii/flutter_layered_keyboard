@@ -134,7 +134,8 @@ and look at the new images before committing them.
   `key_shape.dart` holds the key shapes (polygons space along their outline, so their
   keycap is the whole cell and `KeyGeometry` carries the inset and corner radius);
   `tessellations.dart` builds triangle, hexagon and rhombus canvases of polygon keys;
-  `key_group.dart` holds resolved key group geometry (`KeyGroupGeometry`), the `KeyGroups`
+  `key_group.dart` holds resolved key group geometry (`KeyGroupGeometry`, with
+  roll and chord touch resolution), the `KeyGroups`
   presets and the slice and plate outline construction behind `KeyGroupNode`.
 - `packages/flutter_layered_keyboard_panels/`: the built-in panels (emoji and
   its search, clipboard, text editing, menu, language and appearance),
@@ -164,7 +165,8 @@ and look at the new images before committing them.
 - `packages/flutter_layered_keyboard/lib/src/popup/`: the press preview, the alternates popup, their geometry, the
   overlay manager and `LayeredKeyboardOverlay`.
 - `packages/flutter_layered_keyboard/lib/src/gestures/`: the key press owner and session, which bind pointers to
-  keys across layer and layout changes, key repeat, spacebar trackpad and
+  keys across layer and layout changes, coordinate key group roll and chord
+  touches between members, key repeat, spacebar trackpad and
   Backspace swipe state, free of widgets and side effects. `sensor_engines/`
   has the behaviour of each sensor (`SensorEngine`, public through
   `sensor_kit.dart`, working through its `SensorEngineContext` facade and

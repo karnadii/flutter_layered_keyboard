@@ -18,7 +18,7 @@ import '../input/text_target.dart';
 import '../gestures/sensor_press_owner.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
-import '../layout/layout_resolver.dart' show LayoutMetrics;
+import '../layout/layout_resolver.dart' show LayoutMetrics, LayoutResolution;
 import '../models/key_mark.dart';
 import '../models/key_selection.dart';
 import '../models/keyboard_interaction.dart';
@@ -38,6 +38,7 @@ import 'keyboard_press_owners_scope.dart';
 import 'keyboard_options.dart';
 import 'key_area_transition.dart';
 import 'keyboard_toolbar.dart';
+import 'layered_keyboard_key.dart' show KeyGeometryScope, LayeredKeyboardKey;
 import 'layered_keyboard_scope.dart';
 import 'panel_transition.dart';
 import 'suggestion_strip.dart';
@@ -86,6 +87,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.semanticLabelBuilder,
     this.interaction = KeyboardInteraction.typing,
     this.onKeySelected,
+    this.onGroupSelected,
     this.marks,
   });
 
@@ -228,6 +230,14 @@ class LayeredKeyboard extends StatefulWidget {
   /// Called with a selected slot in [KeyboardInteraction.select].
   final ValueChanged<KeySelection>? onKeySelected;
 
+  /// Called with a selected key group in [KeyboardInteraction.select]
+  /// when one of its members is long pressed.
+  ///
+  /// Without it, a long press in select mode selects the member, as a
+  /// tap does. A tap on a member always calls [onKeySelected], with the
+  /// member's group in `KeySelection.groupId`.
+  final ValueChanged<KeyGroupSelection>? onGroupSelected;
+
   /// The marks drawn on the keys and sensors, by slot id.
   ///
   /// Marks are paint only, in every interaction mode: they never
@@ -327,6 +337,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   /// The keyboard-level owner of pointer bindings, shared by every key below.
   final KeyPressOwner _keyPressOwner = KeyPressOwner();
+
+  /// The traversal policy of the keyboard's focus scope: reading order,
+  /// with each key group's members ordered by declaration and moved
+  /// between by direction inside the group.
+  final _GroupTraversalPolicy _traversalPolicy = _GroupTraversalPolicy();
 
   /// The keyboard-level owner of sensor pointer bindings.
   ///
@@ -1099,6 +1114,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           // the space it is centred in, not added on.
                           bottom: !isUnits && widget.footer == null,
                           child: FocusTraversalGroup(
+                            policy: _traversalPolicy,
                             child: Listener(
                               onPointerMove: (event) {
                                 _keyPressOwner.handlePointerMove(event);
@@ -1295,6 +1311,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           showKeyCaptions: behavior.showKeyCaptions,
                           interaction: widget.interaction,
                           onKeySelected: widget.onKeySelected,
+                          onGroupSelected: widget.onGroupSelected,
                           marks: widget.marks,
                           pressedKeyIds: widget.controller.pressedKeyIds,
                           alternatePopupOrientation:
@@ -1393,6 +1410,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
             );
         final bindings = layer.bindings;
         final split = _geometryCache.resolveSplit(layout, metrics);
+        _traversalPolicy.update(split.scrolling, split.pinned);
         final bool canScroll =
             split.scrolling.size.height > split.scrollingViewportHeight;
         _pruneStripControllers({
@@ -1634,6 +1652,133 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final units = bodyUnits ?? (layout.intrinsicUnits + layout.pinnedUnits);
     return theme.keyboardPadding.vertical * scaleFactor +
         units * theme.keyHeight * scaleFactor;
+  }
+}
+
+/// Reading-order traversal that treats each key group as one traversal
+/// group.
+///
+/// The keyboard body is a flat layout, so a group's members cannot sit
+/// under one [FocusTraversalGroup] widget; this policy is that group
+/// instead. Tab order inside a group is declaration order, as one block
+/// where reading order first reaches the group. Directional movement from
+/// a member goes to the nearest member in that direction, and leaves
+/// the group at its edge; entering the group from outside is reading
+/// order's nearest member in the direction of travel.
+class _GroupTraversalPolicy extends ReadingOrderTraversalPolicy {
+  final Map<String, String> _groupOfSlot = {};
+  final Map<String, Rect> _boundsOfSlot = {};
+  final Map<String, List<String>> _membersOfGroup = {};
+
+  /// Points the policy at the groups and keys of [scrolling] and
+  /// [pinned], the two parts of the layout being shown.
+  void update(LayoutResolution scrolling, LayoutResolution pinned) {
+    _groupOfSlot.clear();
+    _boundsOfSlot.clear();
+    _membersOfGroup.clear();
+    for (final resolution in [scrolling, pinned]) {
+      for (final group in resolution.groups) {
+        _membersOfGroup[group.id] = group.memberIds;
+      }
+      for (final MapEntry(:key, :value) in resolution.geometry.entries) {
+        _boundsOfSlot[key] = value.bounds;
+        final groupId = value.groupId;
+        if (groupId != null) _groupOfSlot[key] = groupId;
+      }
+    }
+  }
+
+  static String? _slotOf(FocusNode node) {
+    final context = node.context;
+    if (context == null) return null;
+    final key = context.findAncestorWidgetOfExactType<LayeredKeyboardKey>();
+    if (key?.slotId != null) return key!.slotId;
+    return context
+        .findAncestorWidgetOfExactType<KeyGeometryScope>()
+        ?.geometry
+        ?.slotId;
+  }
+
+  @override
+  Iterable<FocusNode> sortDescendants(
+    Iterable<FocusNode> descendants,
+    FocusNode currentNode,
+  ) {
+    final sorted = super.sortDescendants(descendants, currentNode).toList();
+    for (final MapEntry(:key, value: members) in _membersOfGroup.entries) {
+      final bySlot = <String, FocusNode>{};
+      final indices = <int>[];
+      for (var i = 0; i < sorted.length; i++) {
+        final slot = _slotOf(sorted[i]);
+        if (_groupOfSlot[slot] != key || slot == null) continue;
+        bySlot[slot] = sorted[i];
+        indices.add(i);
+      }
+      if (indices.length < 2) continue;
+      // One traversal group tabs as one block: its members, in
+      // declaration order, where reading order first reaches the group.
+      final ordered = [
+        for (final memberId in members)
+          if (bySlot[memberId] != null) bySlot[memberId]!,
+        for (final index in indices)
+          if (!members.contains(_slotOf(sorted[index]))) sorted[index],
+      ];
+      for (final index in indices.reversed) {
+        sorted.removeAt(index);
+      }
+      sorted.insertAll(indices.first, ordered);
+    }
+    return sorted;
+  }
+
+  @override
+  bool inDirection(FocusNode currentNode, TraversalDirection direction) {
+    final slot = _slotOf(currentNode);
+    final groupId = slot == null ? null : _groupOfSlot[slot];
+    final currentBounds = slot == null ? null : _boundsOfSlot[slot];
+    final members = groupId == null ? null : _membersOfGroup[groupId];
+    if (slot == null || currentBounds == null || members == null) {
+      return super.inDirection(currentNode, direction);
+    }
+    final scope = currentNode.nearestScope;
+    if (scope == null) return super.inDirection(currentNode, direction);
+    FocusNode? best;
+    var bestRatio = double.infinity;
+    var bestPrimary = double.infinity;
+    for (final memberId in members) {
+      if (memberId == slot) continue;
+      final bounds = _boundsOfSlot[memberId];
+      if (bounds == null) continue;
+      final delta = bounds.center - currentBounds.center;
+      final (primary, perpendicular) = switch (direction) {
+        TraversalDirection.right => (delta.dx, delta.dy.abs()),
+        TraversalDirection.left => (-delta.dx, delta.dy.abs()),
+        TraversalDirection.down => (delta.dy, delta.dx.abs()),
+        TraversalDirection.up => (-delta.dy, delta.dx.abs()),
+      };
+      if (primary <= 0) continue;
+      // The most aligned member in the direction first (down from the
+      // top arm reaches the centre or the bottom arm, not a side arm),
+      // then the nearest of those.
+      final ratio = perpendicular / primary;
+      final better =
+          ratio < bestRatio - 1e-6 ||
+          ((ratio - bestRatio).abs() <= 1e-6 && primary < bestPrimary);
+      if (!better) continue;
+      for (final candidate in scope.traversalDescendants) {
+        if (_slotOf(candidate) == memberId && candidate.canRequestFocus) {
+          best = candidate;
+          bestRatio = ratio;
+          bestPrimary = primary;
+          break;
+        }
+      }
+    }
+    if (best != null) {
+      best.requestFocus();
+      return true;
+    }
+    return super.inDirection(currentNode, direction);
   }
 }
 

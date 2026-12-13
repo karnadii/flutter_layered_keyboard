@@ -1220,6 +1220,27 @@ themed by `KeyboardTheme.keyGroup` and can be overridden per group with
 `plateStyle`. A touch on a free-form plate goes to its nearest member; a
 partitioned group resolves a touch by angle and radius, centre included.
 
+The group's `touch` rule decides what a held touch does next. With
+`independent` (the free-form default) each member is touched only where it
+lies. With `roll`, a touch that moves onto another member ends the first
+press — as a normal release, so a key that acts on release still does —
+and starts the second, resolving members by angle from the group's centre
+so the gaps between them never drop the touch; leaving the plate keeps
+the last member pressed until the touch lifts, and coming back rolls
+again. With `chord`, a touch in a band of `chordAngle` degrees (30 by
+default) centred on the boundary between two neighbours presses both, so
+a four-key D-pad gives eight directions; the centre member is never part
+of a chord. Inside roll and chord groups the alternates popup, the slide
+down to an alternate, the spacebar trackpad and the Backspace word swipe
+are off — a slide there means "move to the next member" — while long
+press still repeats and behaviours still hear every press and release.
+The group is one focus traversal group: directional focus enters at the
+nearest member, moves between members by direction and leaves at the
+edge, and tab order inside it is declaration order. In select mode a tap
+selects a member (`KeySelection.groupId` names its group) and a long
+press calls `onGroupSelected` with the whole group; `KeyMarks` accept a
+group id and paint on the plate, under the members.
+
 | Use | When |
 |---|---|
 | `KeyGroups.dPad` | The directions are **keys**: arrows, game buttons, anything bound per layer, selected in an editor or given a behaviour |

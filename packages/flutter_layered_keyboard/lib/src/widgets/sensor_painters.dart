@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../gestures/sensor_direction.dart';
+import '../layout/key_cutout.dart';
 import '../layout/key_shape.dart';
 import '../layout/slider_geometry.dart';
 import '../models/touchpad_options.dart';
@@ -696,6 +697,180 @@ class JoystickPainter extends CustomPainter {
       oldDelegate.textScaler != textScaler;
 }
 
+/// Paints a sectored plate: one outline filled and bordered, with sector
+/// divider lines across it and any floating-sensor bites cut out.
+///
+/// This is the one plate painter behind both a partitioned key group's
+/// plate and the pad of a `DPadSensor` face, so the two read as one
+/// control. A group plate paints it flat ([raisedHeight] zero), reading
+/// its colours from `KeyboardTheme.keyGroup`; a D-pad face paints its
+/// pad raised, reading its colours from the sensor palette, and draws
+/// its push, marks and centre button over it.
+///
+/// Internal: not exported from any public library.
+@internal
+class SectoredPlatePainter extends CustomPainter {
+  /// Creates a painter for [path] filled with [color].
+  ///
+  /// [origin] is where [path]'s coordinates start, subtracted before
+  /// drawing: a group plate's path is in body coordinates while its
+  /// widget is only as large as the plate, so the origin is the path's
+  /// bounds top-left. A raised pad's path is already local.
+  SectoredPlatePainter({
+    required this.path,
+    required this.color,
+    this.border,
+    this.shadows = const [],
+    this.scaleFactor = 1,
+    this.dividers = const [],
+    this.dividerWidth = 0,
+    this.dividerColor,
+    this.cutouts = const [],
+    this.origin = Offset.zero,
+    this.raisedHeight = 0,
+    this.markColor,
+  });
+
+  /// The plate outline, in the coordinates [origin] starts from.
+  final Path path;
+
+  /// The plate fill, or the raised pad's base colour.
+  final Color color;
+
+  /// The outline around the plate, or null for none.
+  final BorderSide? border;
+
+  /// The shadows below the plate.
+  final List<BoxShadow> shadows;
+
+  /// How much the keyboard is scaled, for shadow sizes.
+  final double scaleFactor;
+
+  /// The sector boundaries of a partitioned plate, as point pairs.
+  final List<(Offset, Offset)> dividers;
+
+  /// How wide a sector divider is drawn, in pixels.
+  final double dividerWidth;
+
+  /// The colour of the sector dividers.
+  final Color? dividerColor;
+
+  /// The bites floating sensors take out of the plate.
+  final List<KeyCutout> cutouts;
+
+  /// Where [path]'s coordinates start; subtracted before drawing.
+  final Offset origin;
+
+  /// How far the plate stands above what is below it, in pixels.
+  ///
+  /// Zero paints the plate flat, as a key group plate is; a D-pad pad
+  /// paints raised by this much.
+  final double raisedHeight;
+
+  /// A mark's tint drawn over the fill, or null for no mark.
+  final Color? markColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = path.getBounds();
+    if (bounds.isEmpty) return;
+    if (cutouts.isEmpty) {
+      canvas.save();
+      canvas.translate(-origin.dx, -origin.dy);
+      _drawPlate(canvas, bounds);
+      canvas.restore();
+      return;
+    }
+    // Cut on an isolated layer, so the bites show whatever is under the
+    // plate instead of erasing through to nothing.
+    canvas.saveLayer(bounds.inflate(32), Paint());
+    canvas.translate(-origin.dx, -origin.dy);
+    _drawPlate(canvas, bounds);
+    final erase = Paint()..blendMode = BlendMode.dstOut;
+    for (final cutout in cutouts) {
+      canvas.drawCircle(cutout.center, cutout.radius, erase);
+    }
+    canvas.restore();
+  }
+
+  void _drawPlate(Canvas canvas, Rect bounds) {
+    if (raisedHeight > 0) {
+      _paintRaised(canvas, path, color, raisedHeight);
+    } else {
+      for (final shadow in shadows) {
+        final blur = shadow.blurRadius * scaleFactor;
+        final spread = shadow.spreadRadius * scaleFactor;
+        canvas.save();
+        canvas.translate(
+          shadow.offset.dx * scaleFactor,
+          shadow.offset.dy * scaleFactor,
+        );
+        if (spread != 0 && bounds.width > 0 && bounds.height > 0) {
+          final center = bounds.center;
+          canvas.translate(center.dx, center.dy);
+          canvas.scale(
+            (bounds.width + spread * 2) / bounds.width,
+            (bounds.height + spread * 2) / bounds.height,
+          );
+          canvas.translate(-center.dx, -center.dy);
+        }
+        canvas.drawPath(
+          path,
+          Paint()
+            ..color = shadow.color
+            ..maskFilter = blur > 0
+                ? MaskFilter.blur(BlurStyle.normal, blur / 2)
+                : null,
+        );
+        canvas.restore();
+      }
+      canvas.drawPath(path, Paint()..color = color);
+    }
+    final tint = markColor;
+    if (tint != null) {
+      canvas.drawPath(path, Paint()..color = tint);
+    }
+    final side = border;
+    if (side != null && side.width > 0 && raisedHeight == 0) {
+      canvas.drawPath(
+        path,
+        Paint()
+          ..color = side.color
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = side.width,
+      );
+    }
+    if (dividers.isNotEmpty && dividerWidth > 0) {
+      final paint = Paint()
+        ..color = dividerColor ?? const Color(0x33000000)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = dividerWidth
+        ..strokeCap = StrokeCap.butt;
+      for (final (start, end) in dividers) {
+        canvas.drawLine(start, end, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(SectoredPlatePainter oldDelegate) =>
+      !identical(path, oldDelegate.path) ||
+      color != oldDelegate.color ||
+      border != oldDelegate.border ||
+      !listEquals(shadows, oldDelegate.shadows) ||
+      scaleFactor != oldDelegate.scaleFactor ||
+      !listEquals(dividers, oldDelegate.dividers) ||
+      dividerWidth != oldDelegate.dividerWidth ||
+      dividerColor != oldDelegate.dividerColor ||
+      !listEquals(cutouts, oldDelegate.cutouts) ||
+      origin != oldDelegate.origin ||
+      raisedHeight != oldDelegate.raisedHeight ||
+      markColor != oldDelegate.markColor;
+
+  @override
+  bool hitTest(Offset position) => false;
+}
+
 /// Paints a D-pad: a one-piece cross, or a disc for eight directions, that
 /// tips towards the pressed side.
 class DPadPainter extends CustomPainter {
@@ -776,7 +951,13 @@ class DPadPainter extends CustomPainter {
             Rect.fromCircle(center: Offset.zero, radius: radius * 0.84),
           ))
         : _cross(radius);
-    _paintRaised(canvas, pad, palette.control, radius * 0.09);
+    // The pad is the shared sectored plate, raised: the same painter a
+    // partitioned key group's plate uses, here in the sensor's colours.
+    SectoredPlatePainter(
+      path: pad,
+      color: palette.control,
+      raisedHeight: radius * 0.09,
+    ).paint(canvas, size);
     _paintPush(canvas, pad, radius);
     _paintMarks(canvas, radius);
     _paintCentre(canvas, radius);
@@ -868,12 +1049,11 @@ class DPadPainter extends CustomPainter {
       button,
       Paint()..color = _darken(palette.control, 0.14),
     );
-    _paintRaised(
-      canvas,
-      circle,
-      Color.lerp(palette.control, palette.accent, centerPress)!,
-      radius * (0.05 - 0.03 * centerPress),
-    );
+    SectoredPlatePainter(
+      path: circle,
+      color: Color.lerp(palette.control, palette.accent, centerPress)!,
+      raisedHeight: radius * (0.05 - 0.03 * centerPress),
+    ).paint(canvas, Size.zero);
   }
 
   @override

@@ -66,6 +66,7 @@ class KeyGestureHandler extends StatefulWidget {
     this.canSlideToAlternate = true,
     this.slotId,
     this.rotation = 0,
+    this.groupId,
   });
 
   /// The key binding describing action, label, and alternates.
@@ -116,6 +117,12 @@ class KeyGestureHandler extends StatefulWidget {
   /// along the key as it lies. Zero for an upright key.
   final double rotation;
 
+  /// The id of the key group this key belongs to, or null.
+  ///
+  /// When the shared owner coordinates that group's touches, this key
+  /// registers a starter with it and its presses are group-managed.
+  final String? groupId;
+
   @override
   State<KeyGestureHandler> createState() => _KeyGestureHandlerState();
 }
@@ -130,6 +137,48 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   KeyPressSession? _session;
 
   KeyPressOwner get _owner => _sharedOwner ?? _localOwner;
+
+  /// Whether the shared owner coordinates this key's group's touches.
+  bool get _isGroupManaged =>
+      widget.groupId != null && _owner.isManagingGroup(widget.groupId!);
+
+  late final GroupKeyStarter _groupStarter = _startGroupSession;
+
+  KeyPressOwner? _registeredOwner;
+  String? _registeredSlotId;
+
+  void _syncGroupRegistration() {
+    final owner = _sharedOwner;
+    final slotId = widget.slotId;
+    if (owner == null || slotId == null || widget.groupId == null) {
+      _unregisterGroupStarter();
+      return;
+    }
+    if (identical(_registeredOwner, owner) && _registeredSlotId == slotId) {
+      return;
+    }
+    _unregisterGroupStarter();
+    owner.registerGroupStarter(slotId, _groupStarter);
+    _registeredOwner = owner;
+    _registeredSlotId = slotId;
+  }
+
+  void _unregisterGroupStarter() {
+    final owner = _registeredOwner;
+    final slotId = _registeredSlotId;
+    if (owner != null && slotId != null) {
+      owner.unregisterGroupStarter(slotId, _groupStarter);
+    }
+    _registeredOwner = null;
+    _registeredSlotId = null;
+  }
+
+  /// Starts (or returns) this key's press for a group touch.
+  KeyPressSession? _startGroupSession(int pointer, Offset position) {
+    final current = _session;
+    if (current != null && current.isHeld) return current;
+    return _createSession(pointer, position);
+  }
 
   LayeredKeyboardScope? get _scope => LayeredKeyboardScope.maybeOf(context);
 
@@ -157,6 +206,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
 
   @override
   void dispose() {
+    _unregisterGroupStarter();
     final session = _session;
     _session = null;
     try {
@@ -175,6 +225,12 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   void _handlePointerDown(PointerDownEvent event) {
     final current = _session;
     if (current != null && current.isHeld) {
+      // A second finger on a group member joins the group's touch
+      // coordination instead of starting a press of its own.
+      if (current.isGroupTouchManaged && widget.slotId != null) {
+        _owner.groupPointerDown(event, widget.slotId!);
+        return;
+      }
       // A second finger only joins a press that holds a layer. Other keys
       // ignore it, as one press per key: its release is the first finger's.
       if (current.holdsMomentaryLayer && !current.isInvalidated) {
@@ -189,21 +245,32 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       return;
     }
 
-    current?.flushPendingRelease();
+    final session = _createSession(event.pointer, event.position);
+    if (session.isGroupTouchManaged && widget.slotId != null) {
+      _owner.groupPointerDown(event, widget.slotId!);
+    }
+  }
+
+  /// Creates, binds and starts this key's press for [pointer].
+  KeyPressSession _createSession(int pointer, Offset position) {
+    _session?.flushPendingRelease();
     if (_session != null && _session!.isReleased) _session = null;
 
     final renderObject = context.findRenderObject();
     final bounds = renderObject is RenderBox && renderObject.hasSize
         ? renderObject.localToGlobal(Offset.zero) & renderObject.size
         : null;
+    final managed = _isGroupManaged;
     final session = KeyPressSession(
-      pointer: event.pointer,
+      pointer: pointer,
       binding: widget.binding,
       controller: widget.controller,
       host: this,
       bounds: bounds,
       slotId: widget.slotId,
       rotation: widget.rotation,
+      groupId: widget.groupId,
+      isGroupTouchManaged: managed,
       onSpacebarLongPress: () {
         if (!KeyboardRuntime.of(
           widget.controller,
@@ -214,10 +281,11 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
         return true;
       },
     );
-    _owner.bind(session);
+    _owner.bind(session, allowSharedPointer: managed);
     _session = session;
     session.onFinished = _onSessionFinished;
-    session.start(event.position);
+    session.start(position);
+    return session;
   }
 
   @override
@@ -264,11 +332,14 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       resolvePopupHost(context);
 
   @override
-  bool get enableSpacebarTrackpad => _scope?.enableSpacebarTrackpad ?? true;
+  bool get enableSpacebarTrackpad =>
+      !_isGroupManaged && (_scope?.enableSpacebarTrackpad ?? true);
 
   @override
   bool get enableAlternateSlide =>
-      widget.canSlideToAlternate && (_scope?.enableAlternateSlide ?? true);
+      widget.canSlideToAlternate &&
+      !_isGroupManaged &&
+      (_scope?.enableAlternateSlide ?? true);
 
   @override
   double get alternateSlideThreshold =>
@@ -355,6 +426,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
   Widget build(BuildContext context) {
     final scope = _scope;
     _sharedOwner = KeyboardPressOwnersScope.maybeOf(context)?.keyPressOwner;
+    _syncGroupRegistration();
     final session = _session;
     final isPressed = widget.isPressedOverride ?? session?.isPressed ?? false;
     final longPressDuration =
