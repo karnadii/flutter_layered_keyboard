@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart' show immutable;
-import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+
+import '../models/key_binding.dart';
+import '../models/keyboard_action.dart';
+import 'key_behavior.dart';
 
 /// A tap-dance behaviour (ZMK `&td`): repeated taps in quick succession
 /// count, and the count decides the action.

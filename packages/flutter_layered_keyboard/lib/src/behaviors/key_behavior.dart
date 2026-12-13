@@ -1,5 +1,10 @@
 import 'package:flutter/foundation.dart' show internal;
-import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+
+import '../composer/keyboard_clock.dart';
+import '../feedback/keyboard_feedback.dart';
+import '../models/key_alternate.dart';
+import '../models/key_binding.dart';
+import '../models/keyboard_action.dart';
 
 /// A key behaviour: what a press means over time.
 ///

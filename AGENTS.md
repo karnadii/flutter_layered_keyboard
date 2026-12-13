@@ -131,8 +131,8 @@ and look at the new images before committing them.
 - `packages/flutter_layered_keyboard/lib/src/behaviors/`: `KeyBehavior` and
   its context facade, the behaviour presses the runtime hosts, and the
   built-in `TapDanceBehavior` and `ModMorphBehavior`, which import only
-  public types (`dart:`, `package:flutter/...` and the main library; a test
-  in `test/behaviors/` checks it).
+  public types (`dart:`, `package:flutter/...`, and relative imports of
+  files the main library exports; a test in `test/behaviors/` checks it).
 - `packages/flutter_layered_keyboard/lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target and the
   field's values for the keyboard it builds, turns key events into edits on

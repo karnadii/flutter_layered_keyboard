@@ -1,5 +1,8 @@
 import 'package:flutter/foundation.dart' show immutable, setEquals;
-import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+
+import '../models/key_alternate.dart';
+import '../models/keyboard_action.dart';
+import 'key_behavior.dart';
 
 /// A mod-morph behaviour (ZMK `&mm`): one action normally, another while
 /// Shift or a chosen modifier is on.
