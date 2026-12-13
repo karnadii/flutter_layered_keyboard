@@ -93,7 +93,10 @@ and look at the new images before committing them.
 - `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`Keymap` in `keymap.dart`, `KeyboardLayer`,
   `KeyBinding`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
   `ConditionalLayer`, `KeyboardLanguage` (with `KeyboardLanguage.builtIns`) and its registry), the sensors (`KeyboardSensor`) with what layers make them
-  do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`.
+  do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`, and the
+  tester/editor vocabulary (`KeyboardInteraction` and `KeySelection` in
+  `keyboard_interaction.dart`/`key_selection.dart`, `KeyMark` and `KeyMarks`
+  in `key_mark.dart`).
 - `packages/flutter_layered_keyboard/lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
   modifiers, events, `panels`, `attachTarget`), `KeyboardPanelController` (the panel stack) and
   `KeyboardRuntime` (not exported: the working state widgets, gestures and sensor engines use;

@@ -1239,6 +1239,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       // Paint only: the badge sits in a square a quarter of the
       // keycap's shorter side, inside the keycap at the mark's
       // alignment. It never moves the label or resizes the key.
+      final content = keyContent;
       keyContent = LayoutBuilder(
         builder: (context, constraints) {
           final shortSide =
@@ -1248,7 +1249,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           final side = shortSide > 0 ? shortSide / 4 : 16.0 * _scaleFactor;
           return Stack(
             children: [
-              keyContent,
+              content,
               Positioned.fill(
                 child: Align(
                   alignment: mark!.badgeAlignment,

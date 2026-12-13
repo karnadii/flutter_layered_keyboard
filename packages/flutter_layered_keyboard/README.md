@@ -477,6 +477,72 @@ shows where the text lands. Give the target the field's
 `UndoHistoryController` as `undoController:` and undo and redo keys go
 through it.
 
+## Testers and keymap editors
+
+Two kinds of app draw the keyboard without typing on it: a **tester**,
+where physical key presses light up the on-screen keys and tested
+keys stay marked, and a **keymap editor**, where tapping a key
+selects it instead of pressing it. Both rest on three pieces:
+an interaction mode, pressing keys from code, and marks on keys.
+
+`LayeredKeyboard(interaction: …)` — or the same parameter on
+`LayeredKeyboardInput` and `LayeredKeyboardOverlay` — chooses how
+keys answer touches:
+
+- `KeyboardInteraction.typing` (the default) is today's behaviour.
+- `KeyboardInteraction.select` selects instead of pressing. A tap
+  on a key slot, an empty slot or a sensor slot calls
+  `onKeySelected` with a `KeySelection` (slot id, layer name,
+  binding, sensor binding and bounds, so a popover can sit beside
+  the slot). No action runs and no `LayeredKeyboardEvent` is sent;
+  there are no popups, alternates, slides or sensor engines. The
+  key shows its pressed look while the finger is down, D-pad focus
+  works, and Enter or Space on the focused key selects it.
+- `KeyboardInteraction.display` ignores touch completely: pointer
+  events pass through to the widgets behind the keyboard, as with
+  `IgnorePointer`, and semantics show the keys as read-only.
+
+Keys can also be pressed from code, through the same path a touch
+takes — layers, hold-tap, behaviours, one-shot modifiers and device
+output all apply, and events are sent. `tapBinding` taps a binding
+you hold and `tapAction` taps a bare action; by slot id there are
+`pressKey` and `releaseKey` (the binding is resolved on the current
+layer at press time and released as pressed, even across a layer
+change; unknown ids throw an `ArgumentError` naming the id and the
+layer), `tapKey` to press, wait and release, and `releaseAllKeys`
+for every key pressed from code — `dispose` calls it, so every
+press gets its one release. For a tester that only mirrors a
+physical keyboard, `showPressed(id, isPressed: …)` and
+`clearShownPressed()` change only how a key looks: nothing
+resolves and no event is sent. `pressedKeyIds` sits next to
+`pressedBindings` and names the slots that look pressed, from
+touch, `pressKey` or `showPressed`.
+
+Marks are paint only — they never change layout, the label's
+position or the touch area. A `KeyMarks` holds one `KeyMark` per
+slot id (keys and sensors, in every mode):
+
+```dart
+final marks = KeyMarks({'auto:0:0': const KeyMark.success()});
+LayeredKeyboard(
+  controller: keyboard,
+  interaction: KeyboardInteraction.display,
+  marks: marks,
+);
+```
+
+A mark has a style, an optional badge and a semantic label, and
+presets `KeyMark.selected()`, `.success()`, `.warning()` and
+`.muted()` that take their look from `KeyboardTheme.mark` (one
+`KeyStyle` per kind: the accent for selected, green, amber, half
+opacity). A mark's own style merges over its kind's. Layering,
+bottom to top: the base style, the binding's `style`, the mark,
+the pressed look, the focus ring. The badge sits in a square a
+quarter of the keycap's shorter side and is never resized; the
+semantic label is appended to the key's spoken label, such as
+"A, tested". Which keys count as tested and what a selection
+means belong to the host: the package only draws them.
+
 ## Text targets
 
 `TextTarget` is the text side of an editor. A keyboard, a composer or a
