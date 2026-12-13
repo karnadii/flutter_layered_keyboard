@@ -98,7 +98,7 @@ void main() {
           height: surfaceSize.height,
           panels: ClipboardPanel.panels(controller: clipboard),
         );
-        controller.openPanel(KeyboardPanelIds.clipboard);
+        controller.panels.open(KeyboardPanelIds.clipboard);
         await tester.pumpAndSettle();
         if (mode == 'edit') {
           await tester.longPress(find.text('short'));
@@ -126,7 +126,7 @@ void main() {
         height: surfaceSize.height,
         panels: TextEditingPanel.panels(),
       );
-      controller.openPanel(KeyboardPanelIds.textEditing);
+      controller.panels.open(KeyboardPanelIds.textEditing);
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(LayeredKeyboard),
@@ -146,7 +146,7 @@ void main() {
         height: surfaceSize.height,
         panels: MenuPanel.panels(),
       );
-      controller.openPanel(KeyboardPanelIds.menu);
+      controller.panels.open(KeyboardPanelIds.menu);
       await tester.pumpAndSettle();
       await expectLater(
         find.byType(LayeredKeyboard),
@@ -164,7 +164,7 @@ void main() {
       height: 260,
       panels: MenuPanel.panels(),
     );
-    controller.openPanel(KeyboardPanelIds.menu);
+    controller.panels.open(KeyboardPanelIds.menu);
     await tester.pumpAndSettle();
     await expectLater(
       find.byType(LayeredKeyboard),

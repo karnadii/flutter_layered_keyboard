@@ -31,6 +31,7 @@ final class PointingStickEngine extends SensorEngine {
   PointingStickEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required PointingStickSensor super.sensor,
   });
 
@@ -51,13 +52,14 @@ final class PointingStickEngine extends SensorEngine {
   // Directions.
   late final DirectionOutput _output = DirectionOutput(
     controller: controller,
+    runtime: runtime,
     defaultRepeat: DirectionRepeat.pulsed,
     pulseInterval: _pulseInterval,
   );
   bool _isDimmed = false;
 
   // Pointer and wheel.
-  late final MotionTicker _ticker = MotionTicker(controller, _move);
+  late final MotionTicker _ticker = MotionTicker(runtime, _move);
   bool _hasLeftRest = false;
   int _middlePresses = 0;
   bool _isMiddleHeld = false;
@@ -177,7 +179,7 @@ final class PointingStickEngine extends SensorEngine {
   void _syncDim() {
     if (_isDimmed || !isSequenceActive || binding is! DirectionBinding) return;
     _isDimmed = true;
-    controller.incrementDimmedPopupCount();
+    runtime.incrementDimmedPopupCount();
   }
 
   double get _distance {
@@ -331,7 +333,7 @@ final class PointingStickEngine extends SensorEngine {
     // A region can be removed while the tree is locked, so the count is
     // released after the frame, as an alternates popup does.
     SchedulerBinding.instance.addPostFrameCallback(
-      (_) => controller.decrementDimmedPopupCount(),
+      (_) => runtime.decrementDimmedPopupCount(),
     );
   }
 

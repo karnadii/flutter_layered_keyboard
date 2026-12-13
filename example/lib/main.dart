@@ -398,8 +398,13 @@ class _TypingTabState extends State<_TypingTab> {
   }
 
   late final TextEditingControllerTarget _suggestionTarget =
-      TextEditingControllerTarget(_textController, focusNode: _textFocusNode);
-  late TextInputHandler _handler;
+      TextEditingControllerTarget(
+        _textController,
+        focusNode: _textFocusNode,
+        undoController: _undoController,
+      );
+  late InputComposer _composer;
+  late KeyboardTextAttachment _attachment;
   late final LayeredKeyboardController _keyboardController;
 
   /// The letters keymap, with a stick when [_stickPlacement] has one.
@@ -506,7 +511,7 @@ class _TypingTabState extends State<_TypingTab> {
   @override
   void initState() {
     super.initState();
-    _handler = TextInputHandler(
+    _composer = InputComposer(
       enableDoubleSpacePeriod: _doubleSpacePeriod,
       clipboardHistory: _clipboardController,
     );
@@ -515,14 +520,27 @@ class _TypingTabState extends State<_TypingTab> {
       returnToDefaultLayerOnSpace: _autoReturnOnSpace,
       onKeyEvent: _handleKeyEvent,
     );
+    _attachment = _keyboardController.attachTarget(
+      _suggestionTarget,
+      composer: _composer,
+      capitalization: _capitalization,
+    );
     _syncShift();
   }
 
-  void _syncShift() => _handler.syncAutoCapitalization(
-    _keyboardController,
-    _textController.value,
-    textCapitalization: _capitalization,
-  );
+  void _syncShift() {
+    if (_capitalization == TextCapitalization.none ||
+        _keyboardController.isCapsLocked) {
+      return;
+    }
+    _keyboardController.setShift(
+      InputComposer.shouldCapitalize(
+        _textController.value,
+        textCapitalization: _capitalization,
+      ),
+      isAutomatic: true,
+    );
+  }
 
   void _handleKeyEvent(LayeredKeyboardEvent event) {
     // The footer's hide button dismisses; this host has no system
@@ -532,14 +550,6 @@ class _TypingTabState extends State<_TypingTab> {
       setState(() => _keyboardVisible = false);
       return;
     }
-    _handler.applyAndCapitalize(
-      _textController,
-      _keyboardController,
-      event,
-      textCapitalization: _capitalization,
-      undoController: _undoController,
-      focusNode: _textFocusNode,
-    );
     if (event.type == LayeredKeyboardEventType.keyTap ||
         event.type == LayeredKeyboardEventType.keyRepeat) {
       setState(() {
@@ -552,7 +562,8 @@ class _TypingTabState extends State<_TypingTab> {
 
   @override
   void dispose() {
-    _handler.dispose();
+    _attachment.detach();
+    _composer.dispose();
     _emojiController.dispose();
     _clipboardController.dispose();
     _keyboardController.dispose();
@@ -824,6 +835,12 @@ class _TypingTabState extends State<_TypingTab> {
                           ? TextCapitalization.sentences
                           : TextCapitalization.none;
                     });
+                    _attachment.detach();
+                    _attachment = _keyboardController.attachTarget(
+                      _suggestionTarget,
+                      composer: _composer,
+                      capitalization: _capitalization,
+                    );
                     _syncShift();
                   },
                 ),
@@ -832,10 +849,16 @@ class _TypingTabState extends State<_TypingTab> {
                 ) {
                   setState(() {
                     _doubleSpacePeriod = v;
-                    _handler.dispose();
-                    _handler = TextInputHandler(
+                    _attachment.detach();
+                    _composer.dispose();
+                    _composer = InputComposer(
                       enableDoubleSpacePeriod: v,
                       clipboardHistory: _clipboardController,
+                    );
+                    _attachment = _keyboardController.attachTarget(
+                      _suggestionTarget,
+                      composer: _composer,
+                      capitalization: _capitalization,
                     );
                   });
                 }),

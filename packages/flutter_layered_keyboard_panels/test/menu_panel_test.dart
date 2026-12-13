@@ -65,7 +65,7 @@ void main() {
     WidgetTester tester,
     LayeredKeyboardController keyboard,
   ) async {
-    keyboard.openPanel(KeyboardPanelIds.menu);
+    keyboard.panels.open(KeyboardPanelIds.menu);
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsOneWidget);
   }
@@ -144,25 +144,25 @@ void main() {
     // keyboard, not to the menu.
     await tapItem(tester, 'Emoji');
     expect(find.byType(EmojiPanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [KeyboardPanelIds.emoji]);
-    env.keyboard.closePanel();
+    expect(env.keyboard.panels.stack, [KeyboardPanelIds.emoji]);
+    env.keyboard.panels.close();
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsNothing);
-    expect(env.keyboard.panelStack, isEmpty);
+    expect(env.keyboard.panels.stack, isEmpty);
 
     await openMenu(tester, env.keyboard);
     await tapItem(tester, 'Clipboard');
     expect(find.byType(ClipboardPanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [KeyboardPanelIds.clipboard]);
-    env.keyboard.closePanel();
+    expect(env.keyboard.panels.stack, [KeyboardPanelIds.clipboard]);
+    env.keyboard.panels.close();
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsNothing);
 
     await openMenu(tester, env.keyboard);
     await tapItem(tester, 'Text editing');
     expect(find.byType(TextEditingPanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [KeyboardPanelIds.textEditing]);
-    env.keyboard.closePanel();
+    expect(env.keyboard.panels.stack, [KeyboardPanelIds.textEditing]);
+    env.keyboard.panels.close();
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsNothing);
 
@@ -228,26 +228,26 @@ void main() {
     await openMenu(tester, env.keyboard);
 
     await tapItem(tester, 'Emoji');
-    expect(env.keyboard.panelStack, [KeyboardPanelIds.emoji]);
+    expect(env.keyboard.panels.stack, [KeyboardPanelIds.emoji]);
 
     await tester.tap(find.byKey(const ValueKey('emoji-panel-search-pill')));
     await tester.pumpAndSettle();
-    expect(env.keyboard.panelStack, [
+    expect(env.keyboard.panels.stack, [
       KeyboardPanelIds.emoji,
       KeyboardPanelIds.emojiSearch,
     ]);
 
     // Closing search returns to emoji; closing emoji returns to the
     // keyboard. The menu is not reopened either way.
-    env.keyboard.closePanel();
+    env.keyboard.panels.close();
     await tester.pumpAndSettle();
     expect(find.byType(EmojiPanel), findsOneWidget);
 
-    env.keyboard.closePanel();
+    env.keyboard.panels.close();
     await tester.pumpAndSettle();
     expect(find.byType(EmojiPanel), findsNothing);
     expect(find.byType(MenuPanel), findsNothing);
-    expect(env.keyboard.panelStack, isEmpty);
+    expect(env.keyboard.panels.stack, isEmpty);
   });
 
   testWidgets('dots turn pages; compact rows scroll instead of clipping', (
@@ -361,7 +361,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    keyboard.openPanel(KeyboardPanelIds.menu);
+    keyboard.panels.open(KeyboardPanelIds.menu);
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsNothing);
   });

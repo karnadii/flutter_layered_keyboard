@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart' show Axis;
 
+import '../../controller/keyboard_runtime.dart';
 import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
@@ -166,6 +167,7 @@ abstract class SensorEngine extends ChangeNotifier {
   SensorEngine({
     required this.sensorId,
     required this.controller,
+    required this.runtime,
     required this.sensor,
   });
 
@@ -175,12 +177,15 @@ abstract class SensorEngine extends ChangeNotifier {
   /// The controller key taps and device outputs go through.
   final LayeredKeyboardController controller;
 
+  /// The controller's runtime: presses, taps and device output go through it.
+  final KeyboardRuntime runtime;
+
   /// The control this engine runs.
   final KeyboardSensor sensor;
 
   /// The switch under the sensor.
   @protected
-  late final SensorKeyPress press = SensorKeyPress(controller);
+  late final SensorKeyPress press = SensorKeyPress(controller, runtime);
 
   /// Wires [press] so its going down interrupts other hold-taps.
   @internal
@@ -200,7 +205,7 @@ abstract class SensorEngine extends ChangeNotifier {
   /// does when [canSwitch] allows it, and otherwise stays with what the touch
   /// began with.
   LayerSensorBinding get layerBinding {
-    final current = controller.layerSensorBinding(sensorId);
+    final current = runtime.layerSensorBinding(sensorId);
     if (!_isSequenceActive) return current;
     if (canSwitch(_heldBinding.binding, current.binding)) {
       _heldBinding = current;
@@ -215,7 +220,7 @@ abstract class SensorEngine extends ChangeNotifier {
   String? get label => binding?.label ?? sensor.label;
 
   /// The key that pressing the sensor presses on the active layers, if any.
-  KeyBinding? get pressKey => controller.keyOfSensor(sensor);
+  KeyBinding? get pressKey => runtime.keyOfSensor(sensor);
 
   (SensorBinding?, KeyBinding?)? _shown;
 
@@ -254,7 +259,7 @@ abstract class SensorEngine extends ChangeNotifier {
   /// Runs [action] once, as a short press of a key does.
   void runAction(KeyboardAction action) {
     if (action is NoopAction) return;
-    controller.tapKeyForOutput(
+    runtime.tapBindingForOutput(
       KeyBinding(action: action, label: action.defaultLabel),
     );
   }
@@ -316,7 +321,7 @@ abstract class SensorEngine extends ChangeNotifier {
       _hasMoved = false;
       _maxPointers = 1;
       _downPositions.clear();
-      _heldBinding = controller.layerSensorBinding(sensorId);
+      _heldBinding = runtime.layerSensorBinding(sensorId);
       _isSequenceActive = true;
       _contacts[contact.pointer] = contact;
       _downPositions[contact.pointer] = contact.globalPosition;

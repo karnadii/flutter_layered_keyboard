@@ -4,6 +4,7 @@ import 'dart:ui' show Offset, Rect, Size;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
@@ -170,6 +171,9 @@ class KeyPressSession {
   /// The controller that key reported to at pointer-down.
   final LayeredKeyboardController controller;
 
+  /// The runtime presses go through.
+  KeyboardRuntime get runtime => KeyboardRuntime.of(controller);
+
   /// Tells the key widget about the single release.
   void Function(KeyPressSession session)? onFinished;
 
@@ -321,15 +325,15 @@ class KeyPressSession {
     _host?.updateVisuals();
 
     final action = definition.action;
-    _isDevicePress = controller.isDeviceKey(definition);
+    _isDevicePress = runtime.isDeviceKey(definition);
     // A character key types text, so it keeps the gestures of one; only the
     // place the text goes differs.
-    _isTextDevicePress = _isDevicePress && controller.typesOnHost(action);
+    _isTextDevicePress = _isDevicePress && runtime.typesOnHost(action);
     _bypassesRecognizers =
         _isDevicePress &&
         !_isTextDevicePress &&
         (controller.output == KeyboardOutput.emulatedDevices ||
-            controller.isExplicitDeviceAction(action) ||
+            runtime.isExplicitDeviceAction(action) ||
             action is HoldTapAction);
 
     if (!_bypassesRecognizers) {
@@ -345,7 +349,7 @@ class KeyPressSession {
     }
 
     _perform(KeyboardFeedbackType.press);
-    controller.pressKey(definition);
+    runtime.pressBinding(definition);
 
     if (!_bypassesRecognizers) {
       final typesCharacter =
@@ -408,7 +412,7 @@ class KeyPressSession {
           _host?.removePressPopup();
         }
         _suppressNextTap = true;
-        controller.tapKey(
+        runtime.tapBinding(
           const KeyBinding(action: KeyboardAction.deleteWord()),
         );
         _perform(KeyboardFeedbackType.deleteWord);
@@ -440,7 +444,7 @@ class KeyPressSession {
         );
         if (decision.shouldEmit) {
           for (var i = 0; i < decision.jumpCount; i++) {
-            controller.tapKey(
+            runtime.tapBinding(
               decision.direction > 0
                   ? const KeyBinding(action: KeyboardAction.arrowRight())
                   : const KeyBinding(action: KeyboardAction.arrowLeft()),
@@ -483,7 +487,7 @@ class KeyPressSession {
       // so the tap is emitted here instead of through handleTap.
       _isPressed = false;
       _host?.updateVisuals();
-      controller.tapKey(definition);
+      runtime.tapBinding(definition);
       _releaseOnce();
       return;
     }
@@ -518,9 +522,9 @@ class KeyPressSession {
       _host?.updateVisuals();
       final alternate = _defaultAlternateActive ? defaultAlternate : null;
       if (alternate != null) {
-        controller.tapKey(definition, alternate: alternate);
+        runtime.tapBinding(definition, alternate: alternate);
       } else {
-        controller.tapKey(definition);
+        runtime.tapBinding(definition);
       }
       _releaseOnce();
       return;
@@ -640,7 +644,7 @@ class KeyPressSession {
       _holdTapActivated = false;
       final action = definition.action;
       if (action is HoldTapAction) {
-        controller.releaseHold(definition, action.hold);
+        runtime.releaseHold(definition, action.hold);
       }
     }
     _isPressed = false;
@@ -687,10 +691,10 @@ class KeyPressSession {
     _keyUpEmitted = true;
     final action = definition.action;
     if (_holdTapActivated && action is HoldTapAction) {
-      controller.releaseHold(definition, action.hold);
+      runtime.releaseHold(definition, action.hold);
     }
     _perform(KeyboardFeedbackType.release);
-    controller.releaseKey(definition);
+    runtime.releaseBinding(definition);
     _finishSession();
   }
 
@@ -705,7 +709,7 @@ class KeyPressSession {
 
   void _releasePressedKey() {
     _perform(KeyboardFeedbackType.release);
-    controller.releaseKey(definition);
+    runtime.releaseBinding(definition);
   }
 
   void _releaseOnce({bool force = false}) {
@@ -764,7 +768,7 @@ class KeyPressSession {
     _stopRepeat();
     _host?.removePressPopup();
     if (!_isDevicePress) _perform(KeyboardFeedbackType.longPress);
-    controller.activateHold(definition, action.hold);
+    runtime.activateHold(definition, action.hold);
     return true;
   }
 
@@ -796,7 +800,7 @@ class KeyPressSession {
     if (_holdTapActivated) {
       final action = definition.action;
       if (action is HoldTapAction) {
-        controller.releaseHold(definition, action.hold);
+        runtime.releaseHold(definition, action.hold);
       }
       _holdTapActivated = false;
     }
@@ -867,9 +871,9 @@ class KeyPressSession {
     _cancelHoldTapTimer();
     final alternate = _defaultAlternateActive ? defaultAlternate : null;
     if (alternate != null) {
-      controller.tapKey(definition, alternate: alternate);
+      runtime.tapBinding(definition, alternate: alternate);
     } else {
-      controller.tapKey(definition);
+      runtime.tapBinding(definition);
     }
     _releaseOnce();
   }
@@ -982,7 +986,7 @@ class KeyPressSession {
         _releaseOnce();
         return;
       }
-      controller.longPressKey(definition);
+      runtime.longPressBinding(definition);
       _releaseOnce();
       return;
     }
@@ -1006,7 +1010,7 @@ class KeyPressSession {
         !popupStolen &&
         !_suppressNextTap &&
         !_pressInvalidated) {
-      controller.tapKey(
+      runtime.tapBinding(
         definition,
         alternate: activatePrimary ? null : selectedAlternate,
       );
@@ -1094,7 +1098,7 @@ class KeyPressSession {
       _stopRepeat();
       return;
     }
-    controller.repeatKey(definition);
+    runtime.repeatBinding(definition);
     if (scheduler.tickCount % 3 == 0) {
       _perform(KeyboardFeedbackType.repeat);
     }
@@ -1154,7 +1158,7 @@ class KeyPressSession {
     _holdTapActivated = false;
     final action = definition.action;
     if (action is HoldTapAction) {
-      controller.releaseHold(definition, action.hold);
+      runtime.releaseHold(definition, action.hold);
     }
     _releaseOnce();
   }
@@ -1175,7 +1179,7 @@ class KeyPressSession {
       _cleanup();
       _isPressed = false;
       _host?.updateVisuals();
-      controller.tapKeyForOutput(definition);
+      runtime.tapBindingForOutput(definition);
       _releaseOnce();
       return;
     }
@@ -1188,7 +1192,7 @@ class KeyPressSession {
     _cleanup();
     _isPressed = false;
     _host?.updateVisuals();
-    controller.completeDevicePress(definition);
+    runtime.completeDevicePress(definition);
     _releaseOnce();
   }
 }

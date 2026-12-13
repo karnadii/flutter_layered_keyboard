@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   KeyboardKeymap testKeymap() => KeyboardKeymap(
@@ -33,39 +34,39 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      expect(controller.hasOpenPanel, isFalse);
-      expect(controller.topPanelId, isNull);
-      expect(controller.panelStack, isEmpty);
+      expect(controller.panels.hasOpenPanel, isFalse);
+      expect(controller.panels.topPanelId, isNull);
+      expect(controller.panels.stack, isEmpty);
 
-      controller.openPanel('emoji');
-      expect(controller.panelStack, ['emoji']);
-      expect(controller.topPanelId, 'emoji');
-      expect(controller.hasOpenPanel, isTrue);
+      controller.panels.open('emoji');
+      expect(controller.panels.stack, ['emoji']);
+      expect(controller.panels.topPanelId, 'emoji');
+      expect(controller.panels.hasOpenPanel, isTrue);
       expect(notifications, 1);
 
-      controller.openPanel('emoji');
-      expect(controller.panelStack, [
+      controller.panels.open('emoji');
+      expect(controller.panels.stack, [
         'emoji',
       ], reason: 'opening the panel on top is a no-op');
       expect(notifications, 1);
 
-      controller.openPanel('symbols');
-      expect(controller.panelStack, ['emoji', 'symbols']);
-      expect(controller.topPanelId, 'symbols');
+      controller.panels.open('symbols');
+      expect(controller.panels.stack, ['emoji', 'symbols']);
+      expect(controller.panels.topPanelId, 'symbols');
       expect(notifications, 2);
 
-      controller.closePanel();
-      expect(controller.panelStack, ['emoji']);
-      expect(controller.topPanelId, 'emoji');
+      controller.panels.close();
+      expect(controller.panels.stack, ['emoji']);
+      expect(controller.panels.topPanelId, 'emoji');
       expect(notifications, 3);
 
-      controller.closeAllPanels();
-      expect(controller.panelStack, isEmpty);
-      expect(controller.topPanelId, isNull);
+      controller.panels.closeAll();
+      expect(controller.panels.stack, isEmpty);
+      expect(controller.panels.topPanelId, isNull);
       expect(notifications, 4);
 
-      controller.closePanel();
-      controller.closeAllPanels();
+      controller.panels.close();
+      controller.panels.closeAll();
       expect(notifications, 4, reason: 'nothing left to close');
     });
 
@@ -74,33 +75,33 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      controller.openPanel('menu');
+      controller.panels.open('menu');
       final text = TextEditingController();
       addTearDown(text.dispose);
       final target = TextEditingControllerTarget(text);
       addTearDown(target.dispose);
-      controller.redirectPanelText('menu', target);
-      expect(controller.redirectedTextTarget, same(target));
+      KeyboardRuntime.of(controller).redirectPanelText('menu', target);
+      expect(KeyboardRuntime.of(controller).redirectedTextTarget, same(target));
 
-      controller.replaceTopPanel('text_editing');
-      expect(controller.panelStack, ['text_editing']);
+      controller.panels.replaceTop('text_editing');
+      expect(controller.panels.stack, ['text_editing']);
       expect(
-        controller.redirectedTextTarget,
+        KeyboardRuntime.of(controller).redirectedTextTarget,
         isNull,
         reason: 'a replaced panel must not keep the keys',
       );
       expect(notifications, 2, reason: 'one notification for the swap');
 
-      controller.replaceTopPanel('text_editing');
+      controller.panels.replaceTop('text_editing');
       expect(
         notifications,
         2,
         reason: 'replacing the top with itself is a no-op',
       );
 
-      controller.closePanel();
+      controller.panels.close();
       expect(
-        controller.panelStack,
+        controller.panels.stack,
         isEmpty,
         reason: 'closing returns to the keyboard, not the menu',
       );
@@ -109,40 +110,40 @@ void main() {
     test('replacing with nothing open opens the panel', () {
       final controller = createController();
 
-      controller.replaceTopPanel('emoji');
-      expect(controller.panelStack, ['emoji']);
+      controller.panels.replaceTop('emoji');
+      expect(controller.panels.stack, ['emoji']);
     });
 
     test('the stack is read-only', () {
-      final controller = createController()..openPanel('emoji');
+      final controller = createController()..panels.open('emoji');
       expect(
-        () => controller.panelStack.add('symbols'),
+        () => controller.panels.stack.add('symbols'),
         throwsUnsupportedError,
       );
-      expect(controller.panelStack, ['emoji']);
+      expect(controller.panels.stack, ['emoji']);
     });
 
     test('reopening a panel in the stack returns to it', () {
       final controller = createController();
 
-      controller.openPanel('emoji');
-      controller.openPanel('emoji_search');
-      expect(controller.panelStack, ['emoji', 'emoji_search']);
+      controller.panels.open('emoji');
+      controller.panels.open('emoji_search');
+      expect(controller.panels.stack, ['emoji', 'emoji_search']);
 
       // The emoji key while the search panel is open returns to the
       // picker instead of nesting another panel above the search.
-      controller.openPanel('emoji');
-      expect(controller.panelStack, ['emoji']);
-      expect(controller.topPanelId, 'emoji');
+      controller.panels.open('emoji');
+      expect(controller.panels.stack, ['emoji']);
+      expect(controller.panels.topPanelId, 'emoji');
 
-      controller.closePanel();
-      expect(controller.panelStack, isEmpty);
+      controller.panels.close();
+      expect(controller.panels.stack, isEmpty);
     });
 
     test('panels leave the layers alone', () {
       final controller = createController();
       final layersBefore = controller.activeLayerNames;
-      controller.openPanel('emoji');
+      controller.panels.open('emoji');
       expect(controller.activeLayerNames, layersBefore);
       expect(controller.currentLayerName, 'default');
     });
@@ -151,72 +152,74 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       final controller = createController(events: events);
 
-      controller.tapKey(
-        const KeyBinding(action: KeyboardAction.openPanel('emoji')),
-      );
-      expect(controller.topPanelId, 'emoji');
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.openPanel('emoji')));
+      expect(controller.panels.topPanelId, 'emoji');
       expect(
         events.last.effectiveAction,
         const KeyboardAction.openPanel('emoji'),
       );
 
-      controller.tapKey(
+      KeyboardRuntime.of(controller).tapBinding(
         const KeyBinding(action: KeyboardAction.openPanel('symbols')),
       );
-      expect(controller.panelStack, ['emoji', 'symbols']);
+      expect(controller.panels.stack, ['emoji', 'symbols']);
 
-      controller.tapKey(const KeyBinding(action: KeyboardAction.closePanel()));
-      expect(controller.topPanelId, 'emoji');
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.closePanel()));
+      expect(controller.panels.topPanelId, 'emoji');
       expect(events.last.effectiveAction, const KeyboardAction.closePanel());
     });
 
     test('a keymap change closes panels and clears the redirect', () {
-      final controller = createController()..openPanel('emoji');
+      final controller = createController()..panels.open('emoji');
       final text = TextEditingController();
       addTearDown(text.dispose);
       final target = TextEditingControllerTarget(text);
       addTearDown(target.dispose);
-      controller.redirectPanelText('emoji', target);
-      expect(controller.redirectedTextTarget, same(target));
+      KeyboardRuntime.of(controller).redirectPanelText('emoji', target);
+      expect(KeyboardRuntime.of(controller).redirectedTextTarget, same(target));
 
       controller.keymap = testKeymap();
 
-      expect(controller.panelStack, isEmpty);
-      expect(controller.redirectedTextTarget, isNull);
+      expect(controller.panels.stack, isEmpty);
+      expect(KeyboardRuntime.of(controller).redirectedTextTarget, isNull);
     });
 
     test('the redirect belongs to the top panel', () {
-      final controller = createController()..openPanel('emoji');
+      final controller = createController()..panels.open('emoji');
       final text = TextEditingController();
       addTearDown(text.dispose);
       final target = TextEditingControllerTarget(text);
       addTearDown(target.dispose);
 
-      controller.redirectPanelText('emoji', target);
-      expect(controller.redirectedTextTarget, same(target));
+      KeyboardRuntime.of(controller).redirectPanelText('emoji', target);
+      expect(KeyboardRuntime.of(controller).redirectedTextTarget, same(target));
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       expect(
-        controller.redirectedTextTarget,
+        KeyboardRuntime.of(controller).redirectedTextTarget,
         isNull,
         reason: 'a replaced panel must not keep the keys',
       );
 
       // The panel below is no longer on top, so it cannot take the redirect.
-      controller.redirectPanelText('emoji', target);
-      expect(controller.redirectedTextTarget, isNull);
+      KeyboardRuntime.of(controller).redirectPanelText('emoji', target);
+      expect(KeyboardRuntime.of(controller).redirectedTextTarget, isNull);
 
-      controller.closePanel();
-      expect(controller.topPanelId, 'emoji');
+      controller.panels.close();
+      expect(controller.panels.topPanelId, 'emoji');
       expect(
-        controller.redirectedTextTarget,
+        KeyboardRuntime.of(controller).redirectedTextTarget,
         isNull,
         reason: 'closing a panel clears the redirect',
       );
 
-      controller.redirectPanelText('emoji', target);
-      controller.closePanel();
-      expect(controller.redirectedTextTarget, isNull);
+      KeyboardRuntime.of(controller).redirectPanelText('emoji', target);
+      controller.panels.close();
+      expect(KeyboardRuntime.of(controller).redirectedTextTarget, isNull);
     });
   });
 

@@ -2,6 +2,7 @@ import 'dart:collection';
 
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
@@ -383,14 +384,14 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
     if (!_isDimActive && needsDim) {
       _isDimActive = true;
       try {
-        widget.controller.incrementDimmedPopupCount();
+        KeyboardRuntime.of(widget.controller).incrementDimmedPopupCount();
       } catch (_) {
         _isDimActive = false;
       }
     } else if (_isDimActive && !needsDim) {
       _isDimActive = false;
       try {
-        widget.controller.decrementDimmedPopupCount();
+        KeyboardRuntime.of(widget.controller).decrementDimmedPopupCount();
       } catch (_) {}
     }
     _alternateData = PopupOverlayData.alternate(
@@ -413,7 +414,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 
   void _deferDimRelease(LayeredKeyboardController controller) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      controller.decrementDimmedPopupCount();
+      KeyboardRuntime.of(controller).decrementDimmedPopupCount();
     });
   }
 
@@ -514,7 +515,9 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       void selectDefault(int index) {
         final options = alternate.alternates;
         if (owner == null || index < 0 || index >= options.length) return;
-        controller.tapKey(owner, alternate: options[index]);
+        KeyboardRuntime.of(
+          controller,
+        ).tapBinding(owner, alternate: options[index]);
         hideAlternatePopup(owner: owner);
       }
 
@@ -720,8 +723,8 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 /// [LayeredKeyboardScope] and the preview and alternates popups. An [Overlay]
 /// must be above, as `MaterialApp` and `WidgetsApp` provide.
 ///
-/// Nothing dims by itself: watch [LayeredKeyboardController.shouldDim] to draw
-/// a scrim while alternates are open.
+/// Nothing dims by itself: watch the keyboard's dimming to draw a scrim
+/// while alternates are open.
 ///
 /// ```dart
 /// LayeredKeyboardHost(

@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 void main() {
   group('Auto-capitalization & auto-return to default layer', () {
@@ -10,46 +11,38 @@ void main() {
       () {
         final tc = TextEditingController();
         addTearDown(tc.dispose);
-        final handler = TextInputHandler(enableDoubleSpacePeriod: true);
-        late final LayeredKeyboardController kc;
-        kc = LayeredKeyboardController(
-          keymap: UsEnKeymap.defaultKeymap,
-          onKeyEvent: (e) => handler.applyAndCapitalize(
-            tc,
-            kc,
-            e,
-            textCapitalization: TextCapitalization.sentences,
-          ),
+        final kc = LayeredKeyboardController(keymap: UsEnKeymap.defaultKeymap);
+        final target = TextEditingControllerTarget(tc);
+        addTearDown(target.dispose);
+        kc.attachTarget(
+          target,
+          composer: InputComposer(enableDoubleSpacePeriod: true),
+          capitalization: TextCapitalization.sentences,
         );
         addTearDown(kc.dispose);
 
-        handler.syncAutoCapitalization(
-          kc,
-          tc.value,
-          textCapitalization: TextCapitalization.sentences,
-        );
         expect(kc.isShifted, isTrue);
 
-        kc.tapKey(KeyBinding.char('h'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('h'));
         expect(tc.text, 'H');
         expect(kc.isShifted, isFalse);
 
-        kc.tapKey(KeyBinding.char('i'));
-        kc.tapKey(KeyBinding.char('.'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('i'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('.'));
         // Period without trailing space does NOT capitalize (domains/emails).
         expect(tc.text, 'Hi.');
         expect(kc.isShifted, isFalse);
 
-        kc.tapKey(const KeyBinding.space());
+        KeyboardRuntime.of(kc).tapBinding(const KeyBinding.space());
         // Period followed by space re-arms Shift for the next sentence.
         expect(tc.text, 'Hi. ');
         expect(kc.isShifted, isTrue);
 
         // Manual Shift override is respected and not cleared by sync.
-        kc.tapKey(const KeyBinding.shift());
+        KeyboardRuntime.of(kc).tapBinding(const KeyBinding.shift());
         expect(kc.isShifted, isFalse);
-        kc.tapKey(KeyBinding.char('a'));
-        kc.tapKey(const KeyBinding.enter());
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('a'));
+        KeyboardRuntime.of(kc).tapBinding(const KeyBinding.enter());
         expect(tc.text, 'Hi. a\n');
         expect(kc.isShifted, isTrue);
       },
@@ -66,21 +59,21 @@ void main() {
       );
 
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueAfterSpace,
           textCapitalization: TextCapitalization.words,
         ),
         isTrue,
       );
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueMidWord,
           textCapitalization: TextCapitalization.words,
         ),
         isFalse,
       );
       expect(
-        TextInputHandler.shouldCapitalize(
+        InputComposer.shouldCapitalize(
           valueMidWord,
           textCapitalization: TextCapitalization.characters,
         ),
@@ -95,10 +88,10 @@ void main() {
       );
       addTearDown(kc.dispose);
 
-      kc.tapKey(KeyBinding.layerTo('symbols'));
+      KeyboardRuntime.of(kc).tapBinding(KeyBinding.layerTo('symbols'));
       expect(kc.currentLayerName, 'symbols');
 
-      kc.tapKey(const KeyBinding.space());
+      KeyboardRuntime.of(kc).tapBinding(const KeyBinding.space());
       expect(kc.currentLayerName, 'default');
     });
   });

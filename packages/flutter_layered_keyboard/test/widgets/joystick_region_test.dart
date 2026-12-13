@@ -4,6 +4,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
@@ -478,7 +479,9 @@ void main() {
       await tester.pump();
 
       expect(harness.gamepad.leftStick.x, closeTo(0.5, 1e-9));
-      final engine = harness.region.controller.sensorEngines.engineFor(_pad)!;
+      final engine = KeyboardRuntime.of(
+        harness.region.controller,
+      ).sensorEngines.engineFor(_pad)!;
       expect(engine.visuals.vector.dx, closeTo(0.5, 1e-9));
     });
 
@@ -501,11 +504,16 @@ void main() {
       await tester.pump();
       await gesture.moveBy(Offset(radius * 0.5, 0));
       await tester.pump();
-      final engine = harness.controller.sensorEngines.engineFor(_pad);
+      final engine = KeyboardRuntime.of(
+        harness.controller,
+      ).sensorEngines.engineFor(_pad);
 
       harness.controller.toggleLayer('overlay');
       await tester.pump();
-      expect(harness.controller.sensorEngines.engineFor(_pad), same(engine));
+      expect(
+        KeyboardRuntime.of(harness.controller).sensorEngines.engineFor(_pad),
+        same(engine),
+      );
 
       await gesture.moveBy(Offset(radius * 0.25, 0));
       await tester.pump();

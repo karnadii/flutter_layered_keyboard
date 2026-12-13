@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../devices/fake_device_output.dart';
@@ -87,12 +88,17 @@ void main() {
   group('region engine lifecycle', () {
     testWidgets('every sensor has an engine on every layer', (tester) async {
       final harness = await _pump(tester);
-      final engine = harness.controller.sensorEngines.engineFor(_pad);
+      final engine = KeyboardRuntime.of(
+        harness.controller,
+      ).sensorEngines.engineFor(_pad);
       expect(engine, isNotNull);
 
       harness.controller.switchLayer('plain');
       await tester.pump();
-      expect(harness.controller.sensorEngines.engineFor(_pad), same(engine));
+      expect(
+        KeyboardRuntime.of(harness.controller).sensorEngines.engineFor(_pad),
+        same(engine),
+      );
 
       harness.controller.keymap = _keymap(
         sensor: const JoystickSensor(),
@@ -100,7 +106,9 @@ void main() {
       );
       await tester.pump();
       expect(
-        harness.controller.sensorEngines.engineFor(_pad)!.sensor,
+        KeyboardRuntime.of(
+          harness.controller,
+        ).sensorEngines.engineFor(_pad)!.sensor,
         isA<JoystickSensor>(),
       );
       expect(engine!.isDisposed, isTrue);
@@ -134,7 +142,9 @@ void main() {
       final gesture = await tester.startGesture(rect.center);
       await tester.pump();
 
-      final engine = harness.controller.sensorEngines.engineFor(_pad);
+      final engine = KeyboardRuntime.of(
+        harness.controller,
+      ).sensorEngines.engineFor(_pad);
       expect(engine, isNotNull);
       await gesture.moveBy(Offset(radius * 0.5, 0));
       await tester.pump();
@@ -146,7 +156,10 @@ void main() {
       harness.controller.toggleLayer('moved');
       await tester.pumpAndSettle();
 
-      expect(harness.controller.sensorEngines.engineFor(_pad), same(engine));
+      expect(
+        KeyboardRuntime.of(harness.controller).sensorEngines.engineFor(_pad),
+        same(engine),
+      );
       expect(engine.visuals.vector.dx, greaterThan(0));
       await gesture.moveBy(Offset(0, radius * 0.5));
       await tester.pump();
@@ -172,7 +185,9 @@ void main() {
         pointer: 2,
       );
       await tester.pump();
-      final engine = harness.controller.sensorEngines.engineFor(_pad)!;
+      final engine = KeyboardRuntime.of(
+        harness.controller,
+      ).sensorEngines.engineFor(_pad)!;
       expect(engine.pointerCount, 2);
 
       await first.up();
@@ -204,7 +219,9 @@ void main() {
         pointer: 2,
       );
       await tester.pump();
-      final engine = harness.controller.sensorEngines.engineFor(_pad)!;
+      final engine = KeyboardRuntime.of(
+        harness.controller,
+      ).sensorEngines.engineFor(_pad)!;
 
       await first.cancel();
       await tester.pump();
@@ -237,7 +254,9 @@ void main() {
       );
       await tester.pump();
 
-      final engine = harness.controller.sensorEngines.engineFor(_pad)!;
+      final engine = KeyboardRuntime.of(
+        harness.controller,
+      ).sensorEngines.engineFor(_pad)!;
       var contact = engine.contacts[pointer]!;
       expect(contact.localPosition, centre - rect.topLeft);
       expect(contact.regionRect, rect);
@@ -309,7 +328,7 @@ void main() {
         action: KeyboardAction.layerMomentary('fn'),
         label: 'fn',
       );
-      harness.controller.pressKey(fn);
+      KeyboardRuntime.of(harness.controller).pressBinding(fn);
       await tester.pump();
 
       final gesture = await tester.startGesture(
@@ -321,10 +340,12 @@ void main() {
       await tester.pump();
       expect(harness.motions, hasLength(1));
 
-      harness.controller.releaseKey(fn);
+      KeyboardRuntime.of(harness.controller).releaseBinding(fn);
       await tester.pump();
       expect(
-        harness.controller.sensorEngines.engineFor(_pad)!.hasContacts,
+        KeyboardRuntime.of(
+          harness.controller,
+        ).sensorEngines.engineFor(_pad)!.hasContacts,
         isTrue,
         reason: 'the layer change does not end the touch',
       );
@@ -336,7 +357,9 @@ void main() {
       await gesture.up();
       await tester.pump();
       expect(
-        harness.controller.sensorEngines.engineFor(_pad)!.isSequenceActive,
+        KeyboardRuntime.of(
+          harness.controller,
+        ).sensorEngines.engineFor(_pad)!.isSequenceActive,
         isFalse,
       );
     });
@@ -364,14 +387,14 @@ void main() {
       await tester.pump();
       expect(harness.motions, hasLength(1));
 
-      harness.controller.pressKey(fn);
+      KeyboardRuntime.of(harness.controller).pressBinding(fn);
       await tester.pump();
       await gesture.moveBy(const Offset(0, -30));
       await tester.pump();
       expect(harness.motions, hasLength(1));
       expect(harness.devices.mouseScrolls, isNotEmpty);
 
-      harness.controller.releaseKey(fn);
+      KeyboardRuntime.of(harness.controller).releaseBinding(fn);
       await tester.pump();
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
@@ -391,12 +414,17 @@ void main() {
       await tester.pump(const Duration(milliseconds: 40));
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();
-      final engine = harness.controller.sensorEngines.engineFor(_pad);
+      final engine = KeyboardRuntime.of(
+        harness.controller,
+      ).sensorEngines.engineFor(_pad);
 
       harness.controller.switchLayer('plain');
       await tester.pumpAndSettle();
       expect(regionBox(_pad), findsNothing);
-      expect(harness.controller.sensorEngines.engineFor(_pad), same(engine));
+      expect(
+        KeyboardRuntime.of(harness.controller).sensorEngines.engineFor(_pad),
+        same(engine),
+      );
 
       await gesture.moveBy(const Offset(30, 0));
       await tester.pump();

@@ -283,7 +283,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
   late final TextEditingControllerTarget _target;
 
   bool get _typingInPanel =>
-      identical(widget.panelContext.controller.redirectedTextTarget, _target);
+      identical(widget.panelContext.redirectedTextTarget, _target);
 
   bool _caretVisible = true;
   Timer? _caretTimer;
@@ -412,7 +412,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
     final wasRedirected = _typingInPanel;
     if (wasRedirected) widget.panelContext.redirectTextTo(null);
     try {
-      widget.panelContext.controller.tapKey(
+      widget.panelContext.tap(
         KeyBinding(action: entry.action, label: entry.label),
       );
     } finally {

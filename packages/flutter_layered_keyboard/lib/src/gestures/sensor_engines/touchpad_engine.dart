@@ -61,6 +61,7 @@ final class TouchpadEngine extends SensorEngine {
   TouchpadEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required TouchpadSensor super.sensor,
   });
 
@@ -535,7 +536,7 @@ final class TouchpadEngine extends SensorEngine {
     final gesture = _gesture;
     if (gesture == null) return;
     final travel = _transform.travel;
-    controller.emitSensorEvent(
+    runtime.emitSensorEvent(
       TouchpadGestureEvent(
         sensorId,
         kind: gesture,
@@ -892,7 +893,7 @@ final class TouchpadEngine extends SensorEngine {
       return false;
     }
     _lastOneFingerTap = null;
-    controller.emitSensorEvent(
+    runtime.emitSensorEvent(
       TouchpadGestureEvent(
         sensorId,
         kind: TouchpadGestureKind.doubleTap,
@@ -919,7 +920,7 @@ final class TouchpadEngine extends SensorEngine {
       return false;
     }
     _lastTwoFingerTap = null;
-    controller.emitSensorEvent(
+    runtime.emitSensorEvent(
       TouchpadGestureEvent(
         sensorId,
         kind: TouchpadGestureKind.doubleTap,

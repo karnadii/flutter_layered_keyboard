@@ -14,6 +14,7 @@ final class WheelEngine extends SensorEngine {
   WheelEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required WheelSensor super.sensor,
   });
 

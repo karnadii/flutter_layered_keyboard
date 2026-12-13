@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../controller/keyboard_runtime.dart';
 import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
@@ -12,11 +13,14 @@ import '../../models/keyboard_output.dart';
 /// layer key and a device key all work. The key that went down is the one that
 /// comes up, also when the layer changed in between.
 class SensorKeyPress {
-  /// Creates a switch that presses keys of [controller].
-  SensorKeyPress(this.controller);
+  /// Creates a switch that presses keys through [runtime].
+  SensorKeyPress(this.controller, this.runtime);
 
-  /// The controller the key goes through.
+  /// The controller the key goes through, for its public state.
   final LayeredKeyboardController controller;
+
+  /// The runtime the presses go through.
+  final KeyboardRuntime runtime;
 
   KeyBinding? _key;
   Timer? _holdTimer;
@@ -43,13 +47,13 @@ class SensorKeyPress {
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
     );
-    controller.pressKey(key);
+    runtime.pressBinding(key);
     onDown?.call();
     if (key.action case HoldTapAction(
       :final tappingTerm,
       :final requirePriorIdle,
     )) {
-      final idle = controller.markKeyPressIdle();
+      final idle = runtime.markKeyPressIdle();
       final tooSoon =
           requirePriorIdle != null && idle != null && idle < requirePriorIdle;
       if (isHeldAlready) {
@@ -80,7 +84,7 @@ class SensorKeyPress {
     if (key == null) return;
     if (key.action case HoldTapAction(:final hold)) {
       _isHoldActive = true;
-      controller.activateHold(key, hold);
+      runtime.activateHold(key, hold);
     }
   }
 
@@ -106,26 +110,26 @@ class SensorKeyPress {
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
     );
-    controller.tapKeyForOutput(key);
+    runtime.tapBindingForOutput(key);
   }
 
   /// Does what the press has not done: a device key already went down.
   void _tapText(KeyBinding key) {
     final action = key.action;
     if (action is HoldTapAction) {
-      controller.tapKeyForOutput(key);
+      runtime.tapBindingForOutput(key);
       return;
     }
-    final isDevice = controller.isDeviceKey(key);
+    final isDevice = runtime.isDeviceKey(key);
     // Text waits for the lift, so its tap has not happened yet.
-    final isText = controller.typesOnHost(action);
+    final isText = runtime.typesOnHost(action);
     final typesToo =
         controller.output == KeyboardOutput.both &&
-        !controller.isExplicitDeviceAction(action);
+        !runtime.isExplicitDeviceAction(action);
     if (!isDevice || typesToo || isText) {
-      controller.tapKey(key);
+      runtime.tapBinding(key);
     } else {
-      controller.completeDevicePress(key);
+      runtime.completeDevicePress(key);
     }
   }
 
@@ -136,9 +140,9 @@ class SensorKeyPress {
     if (_isHoldActive) {
       _isHoldActive = false;
       if (key.action case HoldTapAction(:final hold)) {
-        controller.releaseHold(key, hold);
+        runtime.releaseHold(key, hold);
       }
     }
-    controller.releaseKey(key);
+    runtime.releaseBinding(key);
   }
 }

@@ -120,7 +120,7 @@ void main() {
       );
       expect(find.byType(KeyboardToolbar), findsOneWidget);
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.byType(KeyboardToolbar), findsNothing);
@@ -141,7 +141,7 @@ void main() {
         panels: {'symbols': placeholderPanel(keyLayerName: 'numbers')},
       );
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.text('panel symbols'), findsOneWidget);
@@ -159,7 +159,7 @@ void main() {
         panels: {'symbols': placeholderPanel(keyLayerName: 'missing')},
       );
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.text('panel symbols'), findsOneWidget);
@@ -171,7 +171,7 @@ void main() {
         tester,
         panels: {'symbols': placeholderPanel()},
       );
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
       expect(find.byKey(panelKey), findsOneWidget);
 
@@ -189,7 +189,7 @@ void main() {
         tester,
         panels: {'symbols': placeholderPanel()},
       );
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       await pumpHosted(
@@ -202,7 +202,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(controller.hasOpenPanel, isFalse);
+      expect(controller.panels.hasOpenPanel, isFalse);
       expect(find.byType(LayeredKeyboardKey), findsWidgets);
     });
 
@@ -216,7 +216,7 @@ void main() {
       );
       final heightBefore = columnHeight(tester);
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(columnHeight(tester), heightBefore);
@@ -244,7 +244,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pump();
 
       expect(tester.hasRunningAnimations, isFalse);
@@ -259,7 +259,7 @@ void main() {
         enableFocusNavigation: true,
       );
 
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       final panelScope = tester.widget<FocusScope>(
@@ -306,7 +306,7 @@ void main() {
         tester.element(find.byType(TextField)),
       ).controller;
 
-      controller.openPanel('search');
+      controller.panels.open('search');
       await tester.pumpAndSettle();
       expect(find.text('search:'), findsOneWidget);
 
@@ -314,7 +314,7 @@ void main() {
       expect(find.text('search:a'), findsOneWidget);
       expect(fieldText(tester), isEmpty);
 
-      controller.closePanel();
+      controller.panels.close();
       await tester.pumpAndSettle();
       await press(tester, charKey('a').first);
 
@@ -335,12 +335,12 @@ void main() {
       final controller = LayeredKeyboardInput.of(
         tester.element(find.byType(TextField)),
       ).controller;
-      controller.openPanel('search');
+      controller.panels.open('search');
       await tester.pumpAndSettle();
 
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
-      expect(controller.hasOpenPanel, isFalse);
+      expect(controller.panels.hasOpenPanel, isFalse);
       expect(keyboard, findsOneWidget);
 
       await tester.binding.handlePopRoute();
@@ -362,11 +362,11 @@ void main() {
         tester,
         panels: {'symbols': placeholderPanel(semanticLabel: 'Symbols')},
       );
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
       expect(announcements, ['Symbols panel opened']);
 
-      controller.closePanel();
+      controller.panels.close();
       await tester.pumpAndSettle();
       expect(announcements, ['Symbols panel opened', 'Symbols panel closed']);
     });
@@ -384,7 +384,7 @@ void main() {
           ),
         },
       );
-      controller.openPanel('symbols');
+      controller.panels.open('symbols');
       await tester.pumpAndSettle();
 
       expect(find.bySemanticsLabel('Symbols grid'), findsOneWidget);

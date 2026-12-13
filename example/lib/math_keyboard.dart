@@ -65,7 +65,7 @@ class _MathToolbar extends StatelessWidget {
   final VoidCallback? onClear;
 
   void _dispatch(KeyboardAction action) {
-    controller.tapKey(KeyBinding(action: action, label: ''));
+    controller.tapBinding(KeyBinding(action: action, label: ''));
   }
 
   @override

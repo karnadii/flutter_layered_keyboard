@@ -3,6 +3,7 @@ import 'dart:math' show max;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
@@ -195,10 +196,12 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       bounds: bounds,
       slotId: widget.slotId,
       onSpacebarLongPress: () {
-        if (!widget.controller.hasRegisteredPanel(KeyboardPanelIds.language)) {
+        if (!KeyboardRuntime.of(
+          widget.controller,
+        ).hasRegisteredPanel(KeyboardPanelIds.language)) {
           return false;
         }
-        widget.controller.openPanel(KeyboardPanelIds.language);
+        widget.controller.panels.open(KeyboardPanelIds.language);
         return true;
       },
     );

@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../gestures/region_direction.dart';
 import '../gestures/sensor_engines/direction_output.dart';
 import '../gestures/sensor_engines/sensor_engine.dart';
@@ -84,7 +85,11 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     super.didChangeDependencies();
     final scope = LayeredKeyboardScope.maybeOf(context);
     _sharedOwner = scope?.regionPressOwner;
-    final slot = scope?.controller.sensorEngines.slotFor(widget.regionId);
+    final slot = scope == null
+        ? null
+        : KeyboardRuntime.of(
+            scope.controller,
+          ).sensorEngines.slotFor(widget.regionId);
     if (identical(slot, _slot)) return;
     _slot?.removeListener(_handleSlotChanged);
     _slot = slot;
@@ -367,7 +372,7 @@ class _KeyboardRegionSurfaceState extends State<KeyboardRegionSurface> {
     SensorEngine engine,
   ) {
     VoidCallback tap(KeyBinding key) =>
-        () => engine.controller.tapKeyForOutput(key);
+        () => engine.runtime.tapBindingForOutput(key);
     return switch (engine.binding) {
       DirectionBinding(:final up, :final down, :final left, :final right) => {
         for (final (direction, action) in [

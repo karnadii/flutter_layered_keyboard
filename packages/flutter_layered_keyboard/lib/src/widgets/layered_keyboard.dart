@@ -8,6 +8,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
@@ -43,7 +44,7 @@ export 'keyboard_body.dart' show KeyBuilder;
 ///
 /// It shows the current layer of [controller] and reports key presses through
 /// the controller's events. It does not change any text by itself; see
-/// `TextInputHandler`.
+/// `LayeredKeyboardController.attachTarget`.
 ///
 /// A [controller] may drive only one mounted [LayeredKeyboard] at a time.
 ///
@@ -191,7 +192,7 @@ class LayeredKeyboard extends StatefulWidget {
 
   /// Whether the keyboard darkens while an alternates popup is open.
   ///
-  /// With false, watch [LayeredKeyboardController.shouldDim] to draw your own.
+  /// With false, watch the keyboard's dimming to draw your own.
   final bool dimOnAlternatePopup;
 
   /// Whether sliding down on a key with alternates previews and types its
@@ -418,15 +419,15 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   void _syncControllerSnapshot() {
     _previousLayerName = widget.controller.currentLayerName;
     _previousIsCapsLocked = widget.controller.isCapsLockShown;
-    _previousShouldDim = widget.controller.shouldDim;
-    _previousTopPanelId = widget.controller.topPanelId;
+    _previousShouldDim = _runtime.shouldDim;
+    _previousTopPanelId = widget.controller.panels.topPanelId;
     _previousKeymap = widget.controller.keymap;
   }
 
   /// Tells the controller which panels this widget can show, so a
   /// gesture can ask before opening one.
   void _syncRegisteredPanels() {
-    widget.controller.setRegisteredPanelIds(widget.panels.keys.toSet());
+    _runtime.setRegisteredPanelIds(widget.panels.keys.toSet());
   }
 
   @override
@@ -469,7 +470,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       oldWidget.controller.removeKeyEventListener(_handleKeyEvent);
       final oldFocus = oldWidget.controller.focusedKey;
       if (oldFocus != null) {
-        oldWidget.controller.replaceFocusedKey(oldFocus, null);
+        KeyboardRuntime.of(
+          oldWidget.controller,
+        ).replaceFocusedKey(oldFocus, null);
       }
       _popupManagerKey.currentState?.dismissAll(
         dimController: oldWidget.controller,
@@ -493,10 +496,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       // instead of leaving the stack pointing at nothing.
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        var top = widget.controller.topPanelId;
+        var top = widget.controller.panels.topPanelId;
         while (top != null && _panelFor(top) == null) {
-          widget.controller.closePanel();
-          top = widget.controller.topPanelId;
+          widget.controller.panels.close();
+          top = widget.controller.panels.topPanelId;
         }
       });
     }
@@ -535,7 +538,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       case AppLifecycleState.inactive:
       case AppLifecycleState.hidden:
       case AppLifecycleState.paused:
-        widget.controller.releaseAllDevices();
+        _runtime.releaseAllDevices();
       case AppLifecycleState.resumed:
       case AppLifecycleState.detached:
         break;
@@ -571,13 +574,15 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     }
   }
 
+  KeyboardRuntime get _runtime => KeyboardRuntime.of(widget.controller);
+
   void _onControllerChanged() {
     final c = widget.controller;
     final layerChanged = c.currentLayerName != _previousLayerName;
     final capsChanged = c.isCapsLockShown != _previousIsCapsLocked;
     final keymapChanged = c.keymap != _previousKeymap;
     final closedPanelId = _previousTopPanelId;
-    final panelChanged = c.topPanelId != closedPanelId;
+    final panelChanged = c.panels.topPanelId != closedPanelId;
     if (panelChanged) _measureTopBar();
     if (layerChanged || keymapChanged || panelChanged) {
       _popupManagerKey.currentState?.dismissAll();
@@ -605,7 +610,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         announce(c.isCapsLockShown ? 'Caps Lock on' : 'Caps Lock off');
       }
       if (panelChanged) {
-        final opened = c.topPanelId;
+        final opened = c.panels.topPanelId;
         announce(
           opened != null
               ? '${_panelName(opened)} panel opened'
@@ -618,11 +623,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         layerChanged ||
         keymapChanged ||
         panelChanged ||
-        c.shouldDim != _previousShouldDim;
+        _runtime.shouldDim != _previousShouldDim;
     _syncControllerSnapshot();
     if (needsRebuild) setState(() {});
 
-    if (panelChanged && widget.enableFocusNavigation && c.hasOpenPanel) {
+    if (panelChanged && widget.enableFocusNavigation && c.panels.hasOpenPanel) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         _panelFocusNode.requestFocus();
@@ -958,7 +963,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         bodyUnits: bodyUnits,
                       );
 
-                      final String? panelId = widget.controller.topPanelId;
+                      final String? panelId =
+                          widget.controller.panels.topPanelId;
                       final KeyboardPanel? panel = panelId == null
                           ? null
                           : _panelFor(panelId);
@@ -1029,7 +1035,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                     child: PanelTransition(
                                       panelId: panel == null ? null : panelId,
                                       depth:
-                                          widget.controller.panelStack.length,
+                                          widget.controller.panels.stack.length,
                                       child: Column(
                                         key: const ValueKey(
                                           'layered-keyboard-column',
@@ -1176,9 +1182,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                         0,
                                         0,
                                         0,
-                                        widget.controller.shouldDim
-                                            ? 0.45
-                                            : 0.0,
+                                        _runtime.shouldDim ? 0.45 : 0.0,
                                       ),
                                     ),
                                   ),

@@ -37,8 +37,8 @@ import 'package:flutter_layered_keyboard/panel_kit.dart';
 /// jumps to the start or end of the line and deletes the previous word.
 ///
 /// Every key dispatches the matching [KeyboardAction], so the panel
-/// works in the fields of `LayeredKeyboardInput`, through a
-/// `TextInputHandler`, and as events for a host of its own. Extending a
+/// works in the fields of `LayeredKeyboardInput`, through an attached
+/// target, and as events for a host of its own. Extending a
 /// selection goes through the focused field's own selection actions
 /// where it has one; elsewhere the same keys move the cursor.
 class TextEditingPanel extends StatefulWidget {
@@ -129,9 +129,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
   /// Dispatches [action] to the keyboard, as a key press would.
   void _dispatch(KeyboardAction action) {
     _performFeedback();
-    widget.panelContext.controller.tapKey(
-      KeyBinding(action: action, label: ''),
-    );
+    widget.panelContext.tap(KeyBinding(action: action, label: ''));
   }
 
   /// Moves the cursor with [action]. While selecting, [intent] extends

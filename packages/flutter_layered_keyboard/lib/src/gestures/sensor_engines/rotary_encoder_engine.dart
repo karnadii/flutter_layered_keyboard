@@ -21,6 +21,7 @@ final class RotaryEncoderEngine extends SensorEngine {
   RotaryEncoderEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required RotaryEncoderSensor super.sensor,
   });
 

@@ -5,9 +5,10 @@ import 'package:flutter/widgets.dart';
 
 import '../clipboard/clipboard_actions.dart';
 import '../clipboard/clipboard_history.dart';
+import '../composer/composer_rules.dart';
+import '../composer/input_composer.dart';
 import '../composer/macro_expansion.dart';
 import '../controller/layered_keyboard_controller.dart';
-import '../controller/text_input_handler.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'text_editing_delta.dart';
@@ -19,21 +20,21 @@ export 'text_editing_delta.dart' show textEditingDelta;
 /// Applies key events to the focused text input client, the way a platform
 /// keyboard would, so that the field's formatters and callbacks run.
 class InputClientEditor {
-  /// Creates an editor that computes text changes with [handler].
+  /// Creates an editor that computes text changes with [composer].
   ///
   /// [clipboardHistory] keeps what cut or copy takes from the field, unless
-  /// typing is private. Without it the handler's own history is used, and
+  /// typing is private. Without it the composer's own history is used, and
   /// without either the actions still use the system clipboard.
-  InputClientEditor(this.handler, {this.clipboardHistory});
+  InputClientEditor(this.composer, {this.clipboardHistory});
 
   /// How keys change text.
-  TextInputHandler handler;
+  InputComposer composer;
 
   /// Where texts cut or copied in the field are also kept.
   ClipboardHistory? clipboardHistory;
 
   ClipboardHistory? get _effectiveClipboard =>
-      clipboardHistory ?? handler.clipboardHistory;
+      clipboardHistory ?? composer.clipboardHistory;
 
   /// Applies [event] to [client], which was attached with [configuration].
   ///
@@ -102,10 +103,13 @@ class InputClientEditor {
   }) {
     final value = client.currentTextEditingValue;
     if (value == null) return;
-    handler.syncAutoCapitalization(
-      controller,
-      value,
-      textCapitalization: configuration.textCapitalization,
+    if (configuration.textCapitalization == TextCapitalization.none ||
+        controller.isCapsLocked) {
+      return;
+    }
+    controller.setShift(
+      shouldCapitalizeAt(value, configuration.textCapitalization),
+      isAutomatic: true,
     );
   }
 
@@ -125,18 +129,18 @@ class InputClientEditor {
           _edit(client, configuration, event, target);
         } else {
           // Enter settles a pending multi-tap letter before it submits.
-          if (target != null) handler.composer.settlePendingMultiTap(target);
-          handler.composer.reset();
+          if (target != null) composer.settlePendingMultiTap(target);
+          composer.reset();
         }
         client.performAction(configuration.inputAction);
       case UndoAction():
-        handler.composer.reset();
+        composer.reset();
         _invoke(const UndoTextIntent(SelectionChangedCause.keyboard));
       case RedoAction():
-        handler.composer.reset();
+        composer.reset();
         _invoke(const RedoTextIntent(SelectionChangedCause.keyboard));
       case SelectAllAction():
-        handler.composer.reset();
+        composer.reset();
         if (!_invoke(
           const SelectAllTextIntent(SelectionChangedCause.keyboard),
         )) {
@@ -153,10 +157,8 @@ class InputClientEditor {
           // `arrowRight` with a letter pending only settles it, so two
           // letters of one key can be typed without waiting. In particular
           // the field must not move the cursor for it.
-          if (action is ArrowRightAction &&
-              handler.composer.hasPendingMultiTap) {
-            if (target != null &&
-                handler.composer.settleMultiTapOnArrowRight(target)) {
+          if (action is ArrowRightAction && composer.hasPendingMultiTap) {
+            if (target != null && composer.settleMultiTapOnArrowRight(target)) {
               return;
             }
             if (target == null) {
@@ -164,7 +166,7 @@ class InputClientEditor {
               return;
             }
           }
-          handler.composer.reset();
+          composer.reset();
           if (_invoke(intent)) return;
           // The field has no handler for it; move the cursor in the value.
           _edit(client, configuration, event, target, throughComposer: false);
@@ -188,10 +190,10 @@ class InputClientEditor {
   ) {
     final isCut = event.effectiveAction is CutAction;
     if (target == null) {
-      // The handler's value path settles a pending letter itself.
+      // The composer's value path settles a pending letter itself.
       final before = client.currentTextEditingValue;
       if (before == null) return;
-      final after = handler.applyClipboardToValue(
+      final after = composer.applyToValue(
         before,
         event,
         clipboardHistory: _effectiveClipboard,
@@ -201,8 +203,8 @@ class InputClientEditor {
       if (after != before) _writeValue(client, configuration, before, after);
       return;
     }
-    handler.composer.settlePendingMultiTap(target);
-    handler.composer.reset();
+    composer.settlePendingMultiTap(target);
+    composer.reset();
     if (configuration.obscureText) return;
     final value = client.currentTextEditingValue;
     if (value == null) return;
@@ -228,8 +230,8 @@ class InputClientEditor {
     bool Function()? isStillAttached,
   ) {
     if (target != null) {
-      handler.composer.settlePendingMultiTap(target);
-      handler.composer.reset();
+      composer.settlePendingMultiTap(target);
+      composer.reset();
     } else {
       // Settle a pending letter through the value path, as cut does.
       _edit(client, configuration, event, target);
@@ -359,14 +361,14 @@ class InputClientEditor {
         action is! PageUpAction &&
         action is! PageDownAction;
     if (canCompose) {
-      handler.applyEventToTarget(
+      composer.applyEventToTarget(
         target,
         event,
         textCapitalization: configuration.textCapitalization,
       );
       return;
     }
-    final after = handler.applyEventToValue(before, event);
+    final after = composer.applyToValue(before, event);
     if (after == before) return;
     if (target != null) {
       target.applyValue(after);
@@ -384,7 +386,7 @@ class InputClientEditor {
   ) {
     final after = client.currentTextEditingValue;
     if (after == null) return;
-    final shift = handler.composer.shiftFor(
+    final shift = composer.shiftFor(
       event,
       before: before,
       after: after,

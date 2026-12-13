@@ -119,13 +119,12 @@ void main() {
       ({
         LayeredKeyboardController keyboard,
         TextEditingController field,
-        TextInputHandler handler,
+        InputComposer composer,
       })
     >
     pumpControllerField(
       WidgetTester tester, {
       ClipboardHistory? clipboardHistory,
-      required void Function(LayeredKeyboardEvent event) onKey,
       KeyboardKeymap? keymap,
     }) async {
       tester.view.physicalSize = const Size(390, 700);
@@ -134,13 +133,15 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final field = TextEditingController();
-      final handler = TextInputHandler(clipboardHistory: clipboardHistory);
+      final composer = InputComposer(clipboardHistory: clipboardHistory);
       final keyboard = LayeredKeyboardController(
         keymap: keymap ?? _clipKeymap(),
-        onKeyEvent: onKey,
       );
+      final target = TextEditingControllerTarget(field);
+      keyboard.attachTarget(target, composer: composer);
       addTearDown(field.dispose);
-      addTearDown(handler.dispose);
+      addTearDown(target.dispose);
+      addTearDown(composer.dispose);
       addTearDown(keyboard.dispose);
 
       await tester.pumpWidget(
@@ -152,7 +153,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      return (keyboard: keyboard, field: field, handler: handler);
+      return (keyboard: keyboard, field: field, composer: composer);
     }
 
     testWidgets('copy and cut set the system clipboard and keep entries', (
@@ -160,14 +161,11 @@ void main() {
     ) async {
       final mock = _MockClipboard()..install(tester);
       final clipboard = _RecordingHistory();
-      late TextInputHandler handler;
       late TextEditingController field;
       final env = await pumpControllerField(
         tester,
         clipboardHistory: clipboard,
-        onKey: (event) => handler.applyEventToController(field, event),
       );
-      handler = env.handler;
       field = env.field;
 
       field.text = 'hello world';
@@ -193,14 +191,11 @@ void main() {
     testWidgets('cut and copy do nothing without a selection', (tester) async {
       final mock = _MockClipboard()..install(tester);
       final clipboard = _RecordingHistory();
-      late TextInputHandler handler;
       late TextEditingController field;
       final env = await pumpControllerField(
         tester,
         clipboardHistory: clipboard,
-        onKey: (event) => handler.applyEventToController(field, event),
       );
-      handler = env.handler;
       field = env.field;
 
       field.text = 'abc';
@@ -220,13 +215,8 @@ void main() {
       final mock = _MockClipboard()
         ..text = 'pasted'
         ..install(tester);
-      late TextInputHandler handler;
       late TextEditingController field;
-      final env = await pumpControllerField(
-        tester,
-        onKey: (event) => handler.applyEventToController(field, event),
-      );
-      handler = env.handler;
+      final env = await pumpControllerField(tester);
       field = env.field;
 
       field.text = 'ab';
@@ -247,14 +237,12 @@ void main() {
       final clipboard = _RecordingHistory();
       final field = TextEditingController(text: 'ab');
       final target = TextEditingControllerTarget(field);
-      final handler = TextInputHandler(clipboardHistory: clipboard);
-      final keyboard = LayeredKeyboardController(
-        keymap: _clipKeymap(),
-        onKeyEvent: (event) => handler.applyEventToTarget(target, event),
-      );
+      final composer = InputComposer(clipboardHistory: clipboard);
+      final keyboard = LayeredKeyboardController(keymap: _clipKeymap());
+      keyboard.attachTarget(target, composer: composer);
       addTearDown(field.dispose);
       addTearDown(target.dispose);
-      addTearDown(handler.dispose);
+      addTearDown(composer.dispose);
       addTearDown(keyboard.dispose);
 
       await tester.pumpWidget(
@@ -296,14 +284,11 @@ void main() {
         _MockClipboard()
           ..text = 'X'
           ..install(tester);
-        late TextInputHandler handler;
         late TextEditingController field;
         final env = await pumpControllerField(
           tester,
           keymap: _multiTapKeymap(),
-          onKey: (event) => handler.applyEventToController(field, event),
         );
-        handler = env.handler;
         field = env.field;
 
         await tester.tap(find.text('m2'));
@@ -321,13 +306,8 @@ void main() {
         ..failSet = true
         ..failGet = true
         ..install(tester);
-      late TextInputHandler handler;
       late TextEditingController field;
-      final env = await pumpControllerField(
-        tester,
-        onKey: (event) => handler.applyEventToController(field, event),
-      );
-      handler = env.handler;
+      final env = await pumpControllerField(tester);
       field = env.field;
 
       field.text = 'abc';
@@ -349,15 +329,12 @@ void main() {
     ) async {
       final mock = _MockClipboard()..install(tester);
       final clipboard = _RecordingHistory();
-      late TextInputHandler handler;
       late TextEditingController field;
       late LayeredKeyboardController keyboard;
       final env = await pumpControllerField(
         tester,
         clipboardHistory: clipboard,
-        onKey: (event) => handler.applyAndCapitalize(field, keyboard, event),
       );
-      handler = env.handler;
       field = env.field;
       keyboard = env.keyboard;
 
@@ -382,17 +359,12 @@ void main() {
     ) async {
       final mock = _MockClipboard()..install(tester);
       final clipboard = _RecordingHistory()..isEnabled = false;
-      late TextInputHandler handler;
       late TextEditingController field;
-      late LayeredKeyboardController keyboard;
       final env = await pumpControllerField(
         tester,
         clipboardHistory: clipboard,
-        onKey: (event) => handler.applyAndCapitalize(field, keyboard, event),
       );
-      handler = env.handler;
       field = env.field;
-      keyboard = env.keyboard;
 
       field.text = 'secret';
       field.selection = const TextSelection(baseOffset: 0, extentOffset: 6);

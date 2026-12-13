@@ -59,7 +59,7 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
   /// controller, so tapping the text field (which gives the keys back)
   /// shows here without the panel having to be told.
   bool get _typingInPanel =>
-      identical(widget.panelContext.controller.redirectedTextTarget, _target);
+      identical(widget.panelContext.redirectedTextTarget, _target);
 
   bool _caretVisible = true;
   Timer? _caretTimer;
@@ -121,7 +121,7 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
     final wasRedirected = _typingInPanel;
     if (wasRedirected) widget.panelContext.redirectTextTo(null);
     try {
-      widget.panelContext.controller.tapKey(
+      widget.panelContext.tap(
         KeyBinding(
           action: KeyboardAction.character(entry.char),
           label: entry.char,

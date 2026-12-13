@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -206,24 +207,23 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      final handler = TextInputHandler();
       final text = TextEditingController();
       addTearDown(text.dispose);
-      controller.addKeyEventListener(
-        (e) => handler.applyEventToController(text, e),
-      );
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
+      controller.attachTarget(target);
 
       expect(keyOne.resolveLabel(isShifted: false, isCapsLocked: false), '1');
       expect(keyOne.resolveLabel(isShifted: true, isCapsLocked: false), '!');
       expect(keyOne.resolveLabel(isShifted: false, isCapsLocked: true), '1');
 
       controller.setShift(true);
-      controller.tapKey(keyOne);
+      KeyboardRuntime.of(controller).tapBinding(keyOne);
       expect(text.text, '!');
       expect(controller.isShifted, isFalse);
 
       controller.setCapsLock(true);
-      controller.tapKey(keyOne);
+      KeyboardRuntime.of(controller).tapBinding(keyOne);
       expect(text.text, '!1');
     });
 
@@ -247,14 +247,13 @@ void main() {
       );
       addTearDown(controller.dispose);
 
-      final handler = TextInputHandler();
       final text = TextEditingController();
       addTearDown(text.dispose);
-      controller.addKeyEventListener(
-        (e) => handler.applyEventToController(text, e),
-      );
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
+      controller.attachTarget(target);
 
-      controller.tapKey(pairMacro);
+      KeyboardRuntime.of(controller).tapBinding(pairMacro);
       expect(text.text, '()');
       expect(text.selection, const TextSelection.collapsed(offset: 1));
     });

@@ -1,5 +1,6 @@
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -178,11 +179,11 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       c.addKeyEventListener(events.add);
 
-      c.tapKey(ctrl);
+      KeyboardRuntime.of(c).tapBinding(ctrl);
       expect(c.oneShotModifiers, {ModifierType.ctrl});
       expect(c.isModifierActive(ModifierType.ctrl), isTrue);
 
-      c.tapKey(_a);
+      KeyboardRuntime.of(c).tapBinding(_a);
       final aTap = events.lastWhere(
         (e) =>
             e.type == LayeredKeyboardEventType.keyTap && identical(e.key, _a),
@@ -195,26 +196,26 @@ void main() {
     test('rapid taps latch it, one more tap turns it off', () {
       final c = controller();
       for (var i = 0; i < 5; i++) {
-        c.tapKey(ctrl);
+        KeyboardRuntime.of(c).tapBinding(ctrl);
       }
       expect(c.oneShotModifiers, isEmpty, reason: 'latched, not armed');
       expect(c.isModifierActive(ModifierType.ctrl), isTrue);
 
-      c.tapKey(_a);
+      KeyboardRuntime.of(c).tapBinding(_a);
       expect(
         c.isModifierActive(ModifierType.ctrl),
         isTrue,
         reason: 'latched survives a content key',
       );
 
-      c.tapKey(ctrl);
+      KeyboardRuntime.of(c).tapBinding(ctrl);
       expect(c.isModifierActive(ModifierType.ctrl), isFalse);
     });
 
     test('an unused arm times out', () {
       fakeAsync((async) {
         final c = controller();
-        c.tapKey(ctrl);
+        KeyboardRuntime.of(c).tapBinding(ctrl);
         expect(c.oneShotModifiers, {ModifierType.ctrl});
         async.elapse(const Duration(seconds: 6));
         expect(c.oneShotModifiers, isEmpty);
@@ -272,8 +273,8 @@ void main() {
   });
 
   test('a delay step is a no-op on the text path', () {
-    final handler = TextInputHandler();
-    addTearDown(handler.dispose);
+    final composer = InputComposer();
+    addTearDown(composer.dispose);
     const binding = KeyBinding(
       action: KeyboardAction.macroSequence([
         KeyboardAction.character('a'),
@@ -281,7 +282,7 @@ void main() {
         KeyboardAction.character('b'),
       ]),
     );
-    final value = handler.applyEventToValue(
+    final value = composer.applyToValue(
       TextEditingValue.empty,
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,

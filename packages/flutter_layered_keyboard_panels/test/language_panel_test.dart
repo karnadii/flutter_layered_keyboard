@@ -112,7 +112,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LanguagePanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [KeyboardPanelIds.language]);
+    expect(env.keyboard.panels.stack, [KeyboardPanelIds.language]);
     // Built-ins in registry order, native names first.
     expect(find.text('English (US)'), findsOneWidget);
     expect(find.text('Bahasa Indonesia'), findsOneWidget);
@@ -131,10 +131,10 @@ void main() {
 
     expect(env.picked.map((language) => language.id), ['fr']);
     expect(find.byType(LanguagePanel), findsNothing);
-    expect(env.keyboard.panelStack, isEmpty);
+    expect(env.keyboard.panels.stack, isEmpty);
 
     // Reopening with French selected marks its row.
-    env.keyboard.openPanel(KeyboardPanelIds.language);
+    env.keyboard.panels.open(KeyboardPanelIds.language);
     await tester.pumpAndSettle();
     await scrollToText(tester, 'Français');
     final selected = tester
@@ -171,7 +171,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LanguagePanel), findsNothing);
-    expect(env.keyboard.panelStack, isEmpty);
+    expect(env.keyboard.panels.stack, isEmpty);
   });
 
   testWidgets('panels speak the strings the keyboard was given', (
@@ -203,7 +203,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    controller.openPanel(KeyboardPanelIds.menu);
+    controller.panels.open(KeyboardPanelIds.menu);
     await tester.pumpAndSettle();
 
     expect(find.text('Presse-papiers'), findsOneWidget);

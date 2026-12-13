@@ -1,13 +1,13 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:flutter_layered_keyboard/src/controller/text_input_handler.dart';
+import 'package:flutter_layered_keyboard/src/composer/input_composer.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
 import 'package:flutter_layered_keyboard/src/models/key_binding.dart';
 import 'package:flutter_layered_keyboard/src/models/layered_keyboard_event.dart';
 
 void main() {
-  group('TextInputHandler Selection Tests', () {
-    final handler = TextInputHandler();
+  group('InputComposer selection', () {
+    final composer = InputComposer();
 
     LayeredKeyboardEvent createEvent(
       KeyboardAction action, {
@@ -34,7 +34,7 @@ void main() {
         character: 'Flutter',
       );
 
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
 
       expect(result.text, 'Hello Flutter');
       expect(result.selection.isCollapsed, true);
@@ -48,7 +48,7 @@ void main() {
       );
       final event = createEvent(const KeyboardAction.backspace());
 
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
 
       expect(result.text, ' World');
       expect(result.selection.baseOffset, 0);
@@ -61,7 +61,7 @@ void main() {
       );
       final event = createEvent(const KeyboardAction.enter());
 
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
 
       expect(result.text, 'Hello\nWorld');
       expect(result.selection.baseOffset, 6);
@@ -74,7 +74,7 @@ void main() {
       );
       final event = createEvent(const KeyboardAction.space());
 
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
 
       expect(result.text, 'Hello World');
       expect(result.selection.baseOffset, 6);
@@ -87,7 +87,7 @@ void main() {
       );
       final event = createEvent(const KeyboardAction.deleteWord());
 
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
 
       expect(result.text, 'Helrld');
       expect(result.selection.baseOffset, 3);
@@ -100,7 +100,7 @@ void main() {
       );
       final event = createEvent(const KeyboardAction.arrowLeft());
 
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
 
       expect(result.text, 'Hello World');
       expect(result.selection.baseOffset, 3);
@@ -113,7 +113,7 @@ void main() {
       );
       final event = createEvent(const KeyboardAction.arrowRight());
 
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
 
       expect(result.text, 'Hello World');
       expect(result.selection.baseOffset, 8);
@@ -125,7 +125,7 @@ void main() {
         selection: TextSelection.collapsed(offset: 5),
       );
       final event = createEvent(const KeyboardAction.tab());
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
       expect(result.text, 'Hello\t');
       expect(result.selection.baseOffset, 6);
     });
@@ -136,7 +136,7 @@ void main() {
         selection: TextSelection.collapsed(offset: 11),
       );
       final event = createEvent(const KeyboardAction.clear());
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
       expect(result.text, '');
       expect(result.selection.baseOffset, 0);
     });
@@ -147,7 +147,7 @@ void main() {
         selection: TextSelection.collapsed(offset: 11),
       );
       final event = createEvent(const KeyboardAction.selectAll());
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
       expect(result.text, 'Hello World');
       expect(result.selection.start, 0);
       expect(result.selection.end, 11);
@@ -159,44 +159,44 @@ void main() {
         selection: TextSelection.collapsed(offset: 6),
       );
       final event = createEvent(const KeyboardAction.macro('Flutter'));
-      final result = handler.applyEventToValue(value, event);
+      final result = composer.applyToValue(value, event);
       expect(result.text, 'Hello Flutter');
       expect(result.selection.baseOffset, 13);
     });
 
     group('Tab Behavior', () {
       test('tab inserts tab character by default', () {
-        final handler = TextInputHandler();
+        final composer = InputComposer();
         const value = TextEditingValue(
           text: '  ',
           selection: TextSelection.collapsed(offset: 2),
         );
         final event = createEvent(const KeyboardAction.tab());
-        final result = handler.applyEventToValue(value, event);
+        final result = composer.applyToValue(value, event);
         expect(result.text, '  \t');
         expect(result.selection.baseOffset, 3);
       });
 
       test('tab inserts 2 spaces when configured', () {
-        final handler = TextInputHandler(useSpacesForTab: true, tabSize: 2);
+        final composer = InputComposer(useSpacesForTab: true, tabSize: 2);
         const value = TextEditingValue(
           text: '  ',
           selection: TextSelection.collapsed(offset: 2),
         );
         final event = createEvent(const KeyboardAction.tab());
-        final result = handler.applyEventToValue(value, event);
+        final result = composer.applyToValue(value, event);
         expect(result.text, '    ');
         expect(result.selection.baseOffset, 4);
       });
 
       test('tab inserts 4 spaces when configured', () {
-        final handler = TextInputHandler(useSpacesForTab: true, tabSize: 4);
+        final composer = InputComposer(useSpacesForTab: true, tabSize: 4);
         const value = TextEditingValue(
           text: '  ',
           selection: TextSelection.collapsed(offset: 2),
         );
         final event = createEvent(const KeyboardAction.tab());
-        final result = handler.applyEventToValue(value, event);
+        final result = composer.applyToValue(value, event);
         expect(result.text, '      ');
         expect(result.selection.baseOffset, 6);
       });

@@ -21,7 +21,8 @@ class MathExampleView extends StatefulWidget {
 class _MathExampleViewState extends State<MathExampleView> {
   final _textController = TextEditingController(text: 'sin(x)^2 + ∫(x) dx');
   final _focusNode = FocusNode(debugLabel: 'Math expression field');
-  final _handler = TextInputHandler(wordComposer: const MathWordComposer());
+  final _composer = InputComposer(wordComposer: const MathWordComposer());
+  late final TextEditingControllerTarget _target;
   final _undoController = UndoHistoryController();
   final List<String> _history = [];
   late final LayeredKeyboardController _controller;
@@ -93,6 +94,12 @@ class _MathExampleViewState extends State<MathExampleView> {
       keymap: keymap,
       onKeyEvent: _onKeyEvent,
     );
+    _target = TextEditingControllerTarget(
+      _textController,
+      focusNode: _focusNode,
+      undoController: _undoController,
+    );
+    _controller.attachTarget(_target, composer: _composer);
   }
 
   void _insertSnippet(String snippet, int cursorBack) {
@@ -167,21 +174,15 @@ class _MathExampleViewState extends State<MathExampleView> {
       }
       return;
     }
-    // applyAndCapitalize, not applyEventToController, so a panel that
-    // redirects the keys (the functions search) receives them.
-    _handler.applyAndCapitalize(
-      _textController,
-      _controller,
-      event,
-      undoController: _undoController,
-      focusNode: _focusNode,
-    );
+    // The attached target types, and a panel that redirects the keys (the
+    // functions search) receives them instead.
     setState(() => _lastAction = action.runtimeType.toString());
   }
 
   @override
   void dispose() {
-    _handler.dispose();
+    _target.dispose();
+    _composer.dispose();
     _controller.dispose();
     _textController.dispose();
     _focusNode.dispose();

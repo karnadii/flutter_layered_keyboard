@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 /// When a second finger switches layers while
 /// a normal key is held, releasing must emit `keyUp` for the definition that
@@ -197,7 +198,7 @@ void main() {
     // The second finger is on a target-layer key, not a second hold of the
     // momentary key: the layer must unwind on the first finger's release.
     expect(controller.currentLayerName, 'default');
-    expect(controller.heldMomentaryKeys, isEmpty);
+    expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
     final keyUps = events
         .where((e) => e.type == LayeredKeyboardEventType.keyUp)
         .toList();
@@ -228,7 +229,7 @@ void main() {
     await second.up();
     await tester.pumpAndSettle();
     expect(controller.currentLayerName, 'default');
-    expect(controller.heldMomentaryKeys, isEmpty);
+    expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
     expect(count(events, LayeredKeyboardEventType.keyUp), 1);
     expect(count(events, LayeredKeyboardEventType.keyTap), 0);
   });

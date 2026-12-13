@@ -30,13 +30,13 @@ Future<TextEditingController> pumpKeypadField(
   bool obscure = false,
   TextCapitalization textCapitalization = TextCapitalization.none,
   SuggestionProvider? suggestionProvider,
-  TextInputHandler? handler,
+  InputComposer? composer,
 }) async {
   final text = controller ?? TextEditingController();
   addTearDown(text.dispose);
   await tester.pumpWidget(
     inputApp(
-      textInputHandler: handler,
+      composer: composer,
       suggestionProvider: suggestionProvider,
       body: LayeredKeyboardInputOptions(
         keymap: KeypadTextKeymap.defaultKeymap,
@@ -372,9 +372,9 @@ void main() {
 
     testWidgets('the word stage sees each settled letter once', (tester) async {
       final words = DictionaryWordComposer();
-      final handler = TextInputHandler(wordComposer: words);
-      addTearDown(handler.dispose);
-      final text = await pumpKeypadField(tester, handler: handler);
+      final composer = InputComposer(wordComposer: words);
+      addTearDown(composer.dispose);
+      final text = await pumpKeypadField(tester, composer: composer);
 
       await tapKey(tester, multiTapKey('8'));
       await tapKey(tester, multiTapKey('3'));
@@ -416,20 +416,20 @@ void main() {
     });
   });
 
-  group('multi-tap through a TextInputHandler and its own keyboard', () {
-    Future<({TextEditingController text, TextInputHandler handler})>
+  group('multi-tap through an attached target and its own keyboard', () {
+    Future<({TextEditingController text, InputComposer composer})>
     pumpHandlerKeyboard(
       WidgetTester tester, {
       required TextEditingController text,
     }) async {
-      final handler = TextInputHandler();
-      addTearDown(handler.dispose);
-      late final LayeredKeyboardController keyboard;
-      keyboard = LayeredKeyboardController(
+      final composer = InputComposer();
+      addTearDown(composer.dispose);
+      final keyboard = LayeredKeyboardController(
         keymap: KeypadTextKeymap.defaultKeymap,
-        onKeyEvent: (event) =>
-            handler.applyAndCapitalize(text, keyboard, event),
       );
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
+      keyboard.attachTarget(target, composer: composer);
       addTearDown(keyboard.dispose);
       await tester.pumpWidget(
         MaterialApp(
@@ -451,7 +451,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      return (text: text, handler: handler);
+      return (text: text, composer: composer);
     }
 
     testWidgets('arrowRight settles without moving the cursor mid-text', (

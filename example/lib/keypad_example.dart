@@ -24,23 +24,27 @@ class PhoneKeypadExample extends StatefulWidget {
 class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
   final _message = TextEditingController();
   final _focusNode = FocusNode(debugLabel: 'Keypad message field');
-  final _handler = TextInputHandler();
+  final _composer = InputComposer();
+  late final TextEditingControllerTarget _target = TextEditingControllerTarget(
+    _message,
+    focusNode: _focusNode,
+  );
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: KeypadTextKeymap.defaultKeymap,
     onKeyEvent: _onKeyEvent,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    _controller.attachTarget(_target, composer: _composer);
+  }
 
   /// The newest key actions, for the log at the foot of the page.
   final List<String> _actions = [];
   String? _lastAction;
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
-    _handler.applyAndCapitalize(
-      _message,
-      _controller,
-      event,
-      focusNode: _focusNode,
-    );
     if (event.type != LayeredKeyboardEventType.keyTap || !mounted) return;
     final name = _actionName(event.effectiveAction);
     setState(() {
@@ -65,14 +69,13 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
   /// Types a synthetic tap of [action] into the message, as the
   /// softkeys do: Select settles the letter, Clear deletes.
   void _typeAction(KeyboardAction action) {
-    _handler.applyEventToController(
-      _message,
+    _composer.applyEventToTarget(
+      _target,
       LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
         key: KeyBinding(action: action),
         layerName: _controller.activeLayerNames.last,
       ),
-      focusNode: _focusNode,
     );
   }
 
@@ -96,7 +99,8 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
   @override
   void dispose() {
     _controller.dispose();
-    _handler.dispose();
+    _target.dispose();
+    _composer.dispose();
     _message.dispose();
     _focusNode.dispose();
     super.dispose();

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_geometry.dart';
 
 import '../controller/apply_event.dart';
@@ -502,10 +503,10 @@ void main() {
     test('macro consumes shift like a character', () {
       final c = createController();
       addTearDown(c.dispose);
-      c.tapKey(shiftKey);
+      KeyboardRuntime.of(c).tapBinding(shiftKey);
       expect(c.isShifted, isTrue);
       const macro = KeyBinding(action: KeyboardAction.macro('hi'));
-      c.tapKey(macro);
+      KeyboardRuntime.of(c).tapBinding(macro);
       expect(c.isShifted, isFalse);
       expect(c.isCapsLocked, isFalse);
     });
@@ -513,10 +514,10 @@ void main() {
     test('macro keeps caps lock', () {
       final c = createController();
       addTearDown(c.dispose);
-      c.tapKey(capsKey);
+      KeyboardRuntime.of(c).tapBinding(capsKey);
       expect(c.isCapsLocked, isTrue);
       const macro = KeyBinding(action: KeyboardAction.macro('hi'));
-      c.tapKey(macro);
+      KeyboardRuntime.of(c).tapBinding(macro);
       expect(c.isCapsLocked, isTrue);
     });
 
@@ -526,9 +527,9 @@ void main() {
       const ctrl = KeyBinding(
         action: KeyboardAction.modifier(ModifierType.ctrl),
       );
-      c.tapKey(ctrl);
+      KeyboardRuntime.of(c).tapBinding(ctrl);
       expect(c.isModifierActive(ModifierType.ctrl), isTrue);
-      c.tapKey(ctrl);
+      KeyboardRuntime.of(c).tapBinding(ctrl);
       expect(c.isModifierActive(ModifierType.ctrl), isFalse);
     });
 
@@ -538,13 +539,13 @@ void main() {
       const modShift = KeyBinding(
         action: KeyboardAction.modifier(ModifierType.shift),
       );
-      c.tapKey(modShift);
+      KeyboardRuntime.of(c).tapBinding(modShift);
       expect(c.isShifted, isTrue);
       expect(c.isModifierActive(ModifierType.shift), isTrue);
       // Caps on, then explicit shift-modifier off clears both.
-      c.tapKey(capsKey);
+      KeyboardRuntime.of(c).tapBinding(capsKey);
       expect(c.isCapsLocked, isTrue);
-      c.tapKey(modShift);
+      KeyboardRuntime.of(c).tapBinding(modShift);
       expect(c.isShifted, isFalse);
       expect(c.isCapsLocked, isFalse);
       expect(c.isModifierActive(ModifierType.shift), isFalse);
@@ -567,7 +568,7 @@ void main() {
         KeyboardAction.layerTo('nope'),
       ];
       for (final action in actions) {
-        c.tapKey(KeyBinding(action: action));
+        KeyboardRuntime.of(c).tapBinding(KeyBinding(action: action));
       }
       // Unknown layers are ignored, momentary tap is a no-op.
       expect(c.currentLayerName, 'default');
@@ -581,11 +582,11 @@ void main() {
       );
       addTearDown(c.dispose);
       const key = KeyBinding(action: KeyboardAction.character('a'));
-      c.repeatKey(key);
+      KeyboardRuntime.of(c).repeatBinding(key);
       expect(events.last.type, LayeredKeyboardEventType.keyRepeat);
       expect(events.last.character, 'a');
       events.clear();
-      c.tapKey(key);
+      KeyboardRuntime.of(c).tapBinding(key);
       expect(events.last.type, LayeredKeyboardEventType.keyTap);
     });
 
@@ -595,17 +596,17 @@ void main() {
       final c = createController();
       addTearDown(c.dispose);
       c.addKeyEventListener(listener);
-      c.tapKey(charKey);
+      KeyboardRuntime.of(c).tapBinding(charKey);
       expect(count, 1);
       c.removeKeyEventListener(listener);
-      c.tapKey(charKey);
+      KeyboardRuntime.of(c).tapBinding(charKey);
       expect(count, 1);
     });
 
     test('keymap setter resets transient state', () {
       final c = createController();
       addTearDown(c.dispose);
-      c.tapKey(shiftKey);
+      KeyboardRuntime.of(c).tapBinding(shiftKey);
       expect(c.isShifted, isTrue);
       c.keymap = NumericKeymap.defaultKeymap;
       expect(c.isShifted, isFalse);
@@ -621,9 +622,9 @@ void main() {
       var count = 0;
       c.addListener(() => count++);
       const key = KeyBinding(action: KeyboardAction.character('a'));
-      c.focusedKey = key;
+      KeyboardRuntime.of(c).focusedKey = key;
       expect(count, 1);
-      c.focusedKey = key;
+      KeyboardRuntime.of(c).focusedKey = key;
       expect(count, 1);
     });
 
@@ -633,27 +634,30 @@ void main() {
       c.addListener(() => count++);
       const a = KeyBinding(action: KeyboardAction.character('a'));
       const b = KeyBinding(action: KeyboardAction.character('b'));
-      c.focusedKey = a;
+      KeyboardRuntime.of(c).focusedKey = a;
       count = 0;
 
       // A mismatched previous key is ignored.
-      c.replaceFocusedKey(b, a);
+      KeyboardRuntime.of(c).replaceFocusedKey(b, a);
       expect(c.focusedKey, a);
       expect(count, 0);
 
-      c.replaceFocusedKey(a, b);
+      KeyboardRuntime.of(c).replaceFocusedKey(a, b);
       expect(c.focusedKey, b);
       expect(count, 0);
 
       // Safe after dispose: no notifier access and no throw.
       c.dispose();
       expect(c.focusedKey, b);
-      expect(() => c.replaceFocusedKey(b, null), returnsNormally);
+      expect(
+        () => KeyboardRuntime.of(c).replaceFocusedKey(b, null),
+        returnsNormally,
+      );
       expect(c.focusedKey, isNull);
     });
   });
 
-  group('TextInputHandler', () {
+  group('InputComposer', () {
     LayeredKeyboardEvent spaceEvent() => const LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
       key: KeyBinding(action: KeyboardAction.space()),
@@ -671,7 +675,7 @@ void main() {
 
     test('double-space after a cursor jump inserts a normal space', () {
       var now = DateTime(2026, 1, 1);
-      final handler = TextInputHandler(
+      final handler = InputComposer(
         enableDoubleSpacePeriod: true,
         clock: () => now,
       );
@@ -686,7 +690,7 @@ void main() {
     });
 
     test('arrow keys collapsed and with selection', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const right = KeyboardAction.arrowRight();
       // Collapsed: moves right by one.
       expect(
@@ -717,7 +721,7 @@ void main() {
     });
 
     test('vertical navigation and line edges', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const text = 'ab\ncdef\ngh';
       // Up from second line preserves column ('e' is column 2 of "cdef").
       expect(
@@ -822,7 +826,7 @@ void main() {
     });
 
     test('non-text actions are no-ops returning cursor', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const actions = [
         KeyboardAction.shift(),
         KeyboardAction.capsLock(),
@@ -845,7 +849,7 @@ void main() {
     });
 
     test('invalid selection falls back to end of text', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const value = TextEditingValue(
         text: 'hi',
         selection: TextSelection(baseOffset: -1, extentOffset: -1),
@@ -856,12 +860,12 @@ void main() {
         layerName: 'default',
         character: 'x',
       );
-      final updated = handler.applyEventToValue(value, event);
+      final updated = handler.applyToValue(value, event);
       expect(updated.text, 'hix');
     });
 
     test('applyEventToValue handles keyRepeat like keyTap', () {
-      final handler = TextInputHandler();
+      final handler = InputComposer();
       const value = TextEditingValue(
         text: 'hi',
         selection: TextSelection.collapsed(offset: 2),
@@ -871,7 +875,7 @@ void main() {
         key: KeyBinding(action: KeyboardAction.space()),
         layerName: 'default',
       );
-      final updated = handler.applyEventToValue(value, event);
+      final updated = handler.applyToValue(value, event);
       expect(updated.text, 'hi ');
       expect(updated.selection.baseOffset, 3);
     });

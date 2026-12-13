@@ -85,6 +85,15 @@ class LayeredKeyboardEvent {
   KeyboardAction get effectiveAction =>
       actionOverride ?? alternate?.action ?? key.action;
 
+  /// Whether this event activates its key: a tap or a repeat.
+  ///
+  /// Only activations type, run actions and change text, so a listener that
+  /// only cares about those can take activations alone. Key-down, key-up and
+  /// long-press events are not activations.
+  bool get isActivation =>
+      type == LayeredKeyboardEventType.keyTap ||
+      type == LayeredKeyboardEventType.keyRepeat;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||

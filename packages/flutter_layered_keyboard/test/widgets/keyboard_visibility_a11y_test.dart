@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keyboard_announcement.dart'
     as vk_a11y;
 
@@ -194,7 +195,7 @@ void main() {
       await pumpKeyboard(tester, controller: c, isVisible: true);
       await tester.pumpAndSettle();
 
-      c.tapKey(
+      KeyboardRuntime.of(c).tapBinding(
         const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
@@ -204,12 +205,16 @@ void main() {
       expect(announcements, contains('symbols layer'));
 
       announcements.clear();
-      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(announcements, contains('Caps Lock on'));
 
       announcements.clear();
-      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(announcements, contains('Caps Lock off'));
     });
@@ -222,13 +227,15 @@ void main() {
       await tester.pumpAndSettle();
       announcements.clear();
 
-      c.tapKey(
+      KeyboardRuntime.of(c).tapBinding(
         const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
         ),
       );
-      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
 
       expect(c.currentLayerName, 'symbols', reason: 'layer still changes');
@@ -244,7 +251,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('a'), findsWidgets);
 
-      c.tapKey(
+      KeyboardRuntime.of(c).tapBinding(
         const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
@@ -264,11 +271,15 @@ void main() {
       await pumpKeyboard(tester, controller: c);
       await tester.pumpAndSettle();
 
-      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(c.isCapsLocked, isTrue);
 
-      c.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
+      KeyboardRuntime.of(
+        c,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pump();
       expect(c.isCapsLocked, isFalse);
     });
@@ -336,7 +347,7 @@ void main() {
           )
           .focusNode!;
 
-      c.tapKey(
+      KeyboardRuntime.of(c).tapBinding(
         const KeyBinding(
           action: KeyboardAction.layerTo('symbols'),
           label: '?123',
@@ -369,7 +380,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      controller.incrementDimmedPopupCount();
+      KeyboardRuntime.of(controller).incrementDimmedPopupCount();
       await tester.pump();
 
       final dimContainers = tester

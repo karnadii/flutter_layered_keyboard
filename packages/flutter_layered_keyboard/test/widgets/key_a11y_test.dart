@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/widgets/layered_keyboard_key.dart'
     as vk;
@@ -115,7 +116,9 @@ void main() {
       final handle = tester.ensureSemantics();
 
       expect(find.semantics.byLabel('a'), findsOneWidget);
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       expect(controller.isShifted, isTrue, reason: 'shift state in controller');
       expect(find.text('A'), findsWidgets, reason: 'visual label updated');
@@ -149,7 +152,9 @@ void main() {
       final handle = tester.ensureSemantics();
 
       expect(find.semantics.byLabel('LOCALIZED:a:false'), findsOneWidget);
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       expect(find.semantics.byLabel('LOCALIZED:a:true'), findsOneWidget);
 
@@ -174,7 +179,9 @@ void main() {
       );
       expect(isToggled(shiftNode), isFalse);
 
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       shiftNode = findShiftNode();
       expect(hasToggledState(shiftNode), isTrue);
@@ -222,13 +229,17 @@ void main() {
       final offPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyColor);
 
-      controller.tapKey(const KeyBinding(action: KeyboardAction.shift()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
       await tester.pumpAndSettle();
       final shiftedPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyActiveColor);
       expect(shiftedPainter.shouldRepaint(offPainter), isTrue);
 
-      controller.tapKey(const KeyBinding(action: KeyboardAction.capsLock()));
+      KeyboardRuntime.of(
+        controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.capsLock()));
       await tester.pumpAndSettle();
       final capsPainter = shiftPainter(tester);
       expect(shiftBackgroundColor(tester), fixedTheme.actionKeyActiveColor);
@@ -344,7 +355,7 @@ void main() {
         LayeredKeyboardEventType.keyTap,
         LayeredKeyboardEventType.keyUp,
       ], reason: 'events=$events');
-      expect(controller.heldMomentaryKeys, isEmpty);
+      expect(KeyboardRuntime.of(controller).heldMomentaryKeys, isEmpty);
       expect(controller.currentLayerName, 'default');
       handle.dispose();
     });

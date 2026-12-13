@@ -2,6 +2,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/gestures/region_direction.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -283,7 +284,9 @@ void main() {
       final gesture = await tester.startGesture(centre + const Offset(20, -20));
       await tester.pump();
 
-      final engine = harness.controller.sensorEngines.engineFor(_pad)!;
+      final engine = KeyboardRuntime.of(
+        harness.controller,
+      ).sensorEngines.engineFor(_pad)!;
       expect(engine.visuals.directions, {
         RegionDirection.up,
         RegionDirection.right,

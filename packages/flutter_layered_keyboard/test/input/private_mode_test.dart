@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,12 +26,12 @@ void main() {
 
       // The same value again is no change, and hears nothing.
       controller.isPrivateModeOn = true;
-      controller.isFieldPrivate = false;
+      KeyboardRuntime.of(controller).isFieldPrivate = false;
       expect(notifications, 1);
 
       // The field's part changes too, even while the switch keeps
       // isPrivate true, so listeners that show it hear it.
-      controller.isFieldPrivate = true;
+      KeyboardRuntime.of(controller).isFieldPrivate = true;
       expect(controller.isPrivate, isTrue);
       expect(notifications, 2);
 
@@ -38,7 +39,7 @@ void main() {
       expect(controller.isPrivate, isTrue);
       expect(notifications, 3);
 
-      controller.isFieldPrivate = false;
+      KeyboardRuntime.of(controller).isFieldPrivate = false;
       expect(controller.isPrivate, isFalse);
       expect(notifications, 4);
     });

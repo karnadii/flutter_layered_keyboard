@@ -148,9 +148,8 @@ Entries are stored as one JSON string each under
 moves its entry to the top and keeps its pin. Unpinned entries expire after
 `maxAge` (one hour by default) and are capped at `maxEntries` (20), neither
 of which applies to pinned entries. Texts over 10 000 characters are not
-kept. A `TextInputHandler` used on its own takes the same
-`clipboardHistory:`, and `applyEventToController` its `isPrivate:` for a
-switch of your own, which `applyAndCapitalize` fills in from the keyboard.
+kept. An attached target takes the same `clipboardHistory:` on its
+composer, and privacy comes from the keyboard's own `isPrivate`.
 While the keyboard is private nothing is added, and the panel says so in
 one line; entries from before stay usable.
 
@@ -166,7 +165,7 @@ obscured fields.
 
 Register it with `panels: TextEditingPanel.panels()` and open it from a key
 or a toolbar item. Every key dispatches the matching `KeyboardAction`, so
-it works in `LayeredKeyboardInput` fields, through a `TextInputHandler`,
+it works in `LayeredKeyboardInput` fields, through an attached target,
 and as events for a host of its own. Extending a selection uses the focused
 field's own selection actions where it has one; elsewhere the same keys
 move the cursor.

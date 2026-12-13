@@ -14,11 +14,13 @@ final class DPadEngine extends SensorEngine {
   DPadEngine({
     required super.sensorId,
     required super.controller,
+    required super.runtime,
     required DPadSensor super.sensor,
   });
 
   late final DirectionOutput _output = DirectionOutput(
     controller: controller,
+    runtime: runtime,
     defaultRepeat: DirectionRepeat.hold,
   );
   Set<RegionDirection> _directions = const {};

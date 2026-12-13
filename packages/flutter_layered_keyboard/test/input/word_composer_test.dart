@@ -34,27 +34,33 @@ class _RecordingFormatter extends TextInputFormatter {
 }
 
 void main() {
-  group('DictionaryWordComposer in TextInputHandler', () {
+  group('DictionaryWordComposer in InputComposer', () {
     late TextEditingController controller;
     late DictionaryWordComposer words;
-    late TextInputHandler handler;
+    late InputComposer composer;
+    late TextEditingControllerTarget target;
 
     setUp(() {
       controller = TextEditingController();
       words = DictionaryWordComposer();
-      handler = TextInputHandler(wordComposer: words);
+      composer = InputComposer(wordComposer: words);
+      target = TextEditingControllerTarget(controller);
     });
 
-    tearDown(() => controller.dispose());
+    tearDown(() {
+      target.dispose();
+      composer.dispose();
+      controller.dispose();
+    });
 
     void type(String text) {
       for (final value in text.split('')) {
-        handler.applyEventToController(controller, charEvent(value));
+        composer.applyEventToTarget(target, charEvent(value));
       }
     }
 
     void tap(KeyboardAction action) =>
-        handler.applyEventToController(controller, actionEvent(action));
+        composer.applyEventToTarget(target, actionEvent(action));
 
     test('composes the current word', () {
       type('teh');
@@ -127,7 +133,7 @@ void main() {
 
     test('resetComposer ends the word, as on a focus change', () {
       type('te');
-      handler.resetComposer();
+      composer.reset();
       expect(words.word, isEmpty);
     });
   });
@@ -141,7 +147,7 @@ void main() {
     }) async {
       await tester.pumpWidget(
         inputApp(
-          textInputHandler: TextInputHandler(wordComposer: words),
+          composer: InputComposer(wordComposer: words),
           body: field,
         ),
       );

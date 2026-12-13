@@ -6,6 +6,7 @@ import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 import 'keyboard_harness.dart';
 
@@ -620,7 +621,7 @@ void main() {
           reason: 'the long press must latch caps',
         );
 
-        c.tapKey(shiftKey);
+        KeyboardRuntime.of(c).tapBinding(shiftKey);
 
         expect(
           c.isCapsLocked,

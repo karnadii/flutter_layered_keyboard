@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/sensor_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -61,7 +62,8 @@ class RegionHarness {
   final LayeredKeyboardController controller;
 
   /// The engine of the sensor [id], or null when there is none.
-  SensorEngine? engineFor(String id) => controller.sensorEngines.engineFor(id);
+  SensorEngine? engineFor(String id) =>
+      KeyboardRuntime.of(controller).sensorEngines.engineFor(id);
 
   /// Every key event so far, oldest first.
   final List<LayeredKeyboardEvent> keyEvents = [];

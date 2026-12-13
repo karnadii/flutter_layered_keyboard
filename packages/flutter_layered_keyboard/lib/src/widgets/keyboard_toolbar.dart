@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/key_binding.dart';
@@ -396,7 +397,9 @@ class KeyboardToolbarButton extends StatelessWidget {
       fill: item.fill,
       enabled: item.enabled,
       feedbackKey: key,
-      onPressed: item.onPressed ?? () => controller.tapKey(key),
+      onPressed:
+          item.onPressed ??
+          () => KeyboardRuntime.of(controller).tapBinding(key),
     );
   }
 }

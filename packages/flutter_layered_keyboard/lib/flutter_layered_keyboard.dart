@@ -3,11 +3,12 @@
 ///
 /// Give a [LayeredKeyboardController] a [KeyboardKeymap] and show it with a
 /// [LayeredKeyboard]. The controller reports key presses as
-/// [LayeredKeyboardEvent]s; [TextInputHandler] types them into a text field.
+/// [LayeredKeyboardEvent]s; `attachTarget` types them into a text field
+/// through an [InputComposer].
 library;
 
+import 'src/composer/input_composer.dart';
 import 'src/controller/layered_keyboard_controller.dart';
-import 'src/controller/text_input_handler.dart';
 import 'src/models/keyboard_keymap.dart';
 import 'src/models/layered_keyboard_event.dart';
 import 'src/widgets/layered_keyboard.dart';
@@ -15,8 +16,8 @@ import 'src/widgets/layered_keyboard.dart';
 export 'package:material_symbols_icons/symbols.dart' show Symbols;
 
 export 'src/clipboard/clipboard_history.dart';
+export 'src/controller/keyboard_panel_controller.dart';
 export 'src/controller/layered_keyboard_controller.dart';
-export 'src/controller/text_input_handler.dart';
 export 'src/composer/input_composer.dart';
 export 'src/composer/word_composer.dart';
 export 'src/devices/device_output.dart';

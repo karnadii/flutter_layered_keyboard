@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -383,7 +384,7 @@ void main() {
   ) async {
     final (controller, text) = await pumpKeyboard(tester, KeyboardOutput.both);
 
-    controller.tapKeyForOutput(
+    KeyboardRuntime.of(controller).tapBindingForOutput(
       const KeyBinding(
         action: KeyboardAction.macroSequence([
           KeyboardAction.character('a'),

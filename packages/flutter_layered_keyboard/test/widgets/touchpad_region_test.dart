@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/semantics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/gestures/sensor_engines/touchpad_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -28,7 +29,8 @@ class _TouchpadHarness {
   LayeredKeyboardController get controller => region.controller;
 
   TouchpadEngine get engine =>
-      controller.sensorEngines.engineFor(_pad) as TouchpadEngine;
+      KeyboardRuntime.of(controller).sensorEngines.engineFor(_pad)
+          as TouchpadEngine;
 
   List<({double dx, double dy})> get motions => devices.mouseMoves;
 
@@ -821,11 +823,11 @@ void main() {
         Offset(rect.right - 10, rect.bottom - 10),
       );
 
-      harness.controller.pressKey(_click);
+      KeyboardRuntime.of(harness.controller).pressBinding(_click);
       await tester.pump();
       expect(harness.buttons, [(button: MouseButton.right, isPressed: true)]);
 
-      harness.controller.releaseKey(_click);
+      KeyboardRuntime.of(harness.controller).releaseBinding(_click);
       await tester.pump();
       expect(harness.buttons.last, (
         button: MouseButton.right,
@@ -849,9 +851,9 @@ void main() {
       );
       final gesture = await _down(tester, regionCenter(tester, _pad));
 
-      harness.controller.pressKey(_click);
+      KeyboardRuntime.of(harness.controller).pressBinding(_click);
       await tester.pump();
-      harness.controller.releaseKey(_click);
+      KeyboardRuntime.of(harness.controller).releaseBinding(_click);
       await tester.pump();
       expect(harness.buttons.map((event) => event.button), [
         MouseButton.left,
@@ -880,10 +882,10 @@ void main() {
         Offset(rect.right - 10, rect.bottom - 10),
       );
 
-      harness.controller.pressKey(_click);
+      KeyboardRuntime.of(harness.controller).pressBinding(_click);
       await tester.pump();
       await _move(tester, gesture, const Offset(-100, -100));
-      harness.controller.releaseKey(_click);
+      KeyboardRuntime.of(harness.controller).releaseBinding(_click);
       await tester.pump();
 
       expect(harness.buttons, [
@@ -907,11 +909,11 @@ void main() {
       );
       final gesture = await _down(tester, regionCenter(tester, _pad));
 
-      harness.controller.pressKey(_click);
+      KeyboardRuntime.of(harness.controller).pressBinding(_click);
       await tester.pump();
       expect(harness.devices.isTouchpadButtonPressed, isTrue);
 
-      harness.controller.releaseKey(_click);
+      KeyboardRuntime.of(harness.controller).releaseBinding(_click);
       await tester.pump();
       expect(harness.devices.isTouchpadButtonPressed, isFalse);
 
@@ -1121,14 +1123,14 @@ void main() {
         tester,
         Offset(rect.right - 10, rect.bottom - 10),
       );
-      harness.controller.pressKey(_click);
+      KeyboardRuntime.of(harness.controller).pressBinding(_click);
       await tester.pump();
       expect(harness.devices.heldMouseButtons, [MouseButton.right]);
 
       harness.controller.toggleLayer('overlay');
       await tester.pump();
       expect(harness.devices.heldMouseButtons, [MouseButton.right]);
-      harness.controller.releaseKey(_click);
+      KeyboardRuntime.of(harness.controller).releaseBinding(_click);
       await tester.pump();
       expect(harness.devices.heldMouseButtons, isEmpty);
 
@@ -1218,7 +1220,7 @@ void main() {
       await tester.pump();
       expect(harness.devices.heldMouseButtons, contains(MouseButton.left));
 
-      harness.controller.releaseAllDevices();
+      KeyboardRuntime.of(harness.controller).releaseAllDevices();
       await tester.pump();
       expect(harness.devices.heldMouseButtons, isEmpty);
     });

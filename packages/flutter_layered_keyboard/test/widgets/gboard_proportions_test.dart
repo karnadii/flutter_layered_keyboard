@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keyboard_body.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -67,7 +68,9 @@ void main() {
     expect(radiusOf('?123'), greaterThanOrEqualTo(21));
     expect(radiusOf('q'), lessThanOrEqualTo(6));
 
-    harness.controller.tapKey(KeyBinding.layerTo('symbols'));
+    KeyboardRuntime.of(
+      harness.controller,
+    ).tapBinding(KeyBinding.layerTo('symbols'));
     await tester.pumpAndSettle();
     expect(radiusOf('ABC'), greaterThanOrEqualTo(21));
     expect(radiusOf(r'=\<'), lessThanOrEqualTo(6));

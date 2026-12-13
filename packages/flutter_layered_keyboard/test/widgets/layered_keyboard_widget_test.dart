@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/widgets/keyboard_body.dart';
 
 class _ConstantHalfCurve extends Curve {
@@ -161,16 +162,16 @@ void main() {
         label: 'Nav',
       );
 
-      controller.pressKey(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey);
       expect(controller.currentLayerName, 'symbols');
 
-      controller.pressKey(navKey);
+      KeyboardRuntime.of(controller).pressBinding(navKey);
       expect(controller.currentLayerName, 'symbolsAlt');
 
-      controller.releaseKey(symKey);
+      KeyboardRuntime.of(controller).releaseBinding(symKey);
       expect(controller.currentLayerName, 'symbolsAlt');
 
-      controller.releaseKey(navKey);
+      KeyboardRuntime.of(controller).releaseBinding(navKey);
       expect(controller.currentLayerName, 'default');
 
       controller.dispose();
@@ -186,11 +187,11 @@ void main() {
         label: '?123',
       );
 
-      controller.pressKey(symKey);
-      controller.pressKey(symKey); // duplicate
+      KeyboardRuntime.of(controller).pressBinding(symKey);
+      KeyboardRuntime.of(controller).pressBinding(symKey); // duplicate
       expect(controller.currentLayerName, 'symbols');
 
-      controller.releaseKey(symKey);
+      KeyboardRuntime.of(controller).releaseBinding(symKey);
       expect(controller.currentLayerName, 'default');
 
       controller.dispose();
@@ -210,7 +211,7 @@ void main() {
         label: 'Custom',
       );
 
-      controller.longPressKey(key);
+      KeyboardRuntime.of(controller).longPressBinding(key);
 
       expect(events.length, 1);
       expect(events[0].type, LayeredKeyboardEventType.keyLongPress);
@@ -422,8 +423,8 @@ void main() {
         MaterialApp(home: LayeredKeyboard(controller: first)),
       );
       await tester.pump();
-      first.pressKey(qKey);
-      first.focusedKey = qKey;
+      KeyboardRuntime.of(first).pressBinding(qKey);
+      KeyboardRuntime.of(first).focusedKey = qKey;
       await tester.pump();
       expect(
         tester

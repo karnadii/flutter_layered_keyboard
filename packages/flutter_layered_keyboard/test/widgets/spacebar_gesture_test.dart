@@ -9,14 +9,14 @@ import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart';
 import 'package:flutter_layered_keyboard/src/theme/keyboard_theme.dart';
 import 'package:flutter_layered_keyboard/src/models/layered_keyboard_event.dart';
-import 'package:flutter_layered_keyboard/src/controller/text_input_handler.dart';
+import 'package:flutter_layered_keyboard/src/composer/input_composer.dart';
 
 import '../controller/apply_event.dart';
 
 void main() {
   group('spacebar gestures', () {
     late LayeredKeyboardController controller;
-    late TextInputHandler handler;
+    late InputComposer handler;
     int spaceTapCount = 0;
     int leftArrowCount = 0;
     int rightArrowCount = 0;
@@ -32,7 +32,7 @@ void main() {
       );
 
       controller = LayeredKeyboardController(keymap: keymap);
-      handler = TextInputHandler(enableDoubleSpacePeriod: true);
+      handler = InputComposer(enableDoubleSpacePeriod: true);
       spaceTapCount = 0;
       leftArrowCount = 0;
       rightArrowCount = 0;

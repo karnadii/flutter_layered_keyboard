@@ -228,8 +228,8 @@ void main() {
   });
 
   test('typed names convert: sin( opens, pi+ becomes π+', () {
-    final handler = TextInputHandler(wordComposer: const MathWordComposer());
-    addTearDown(handler.dispose);
+    final composer = InputComposer(wordComposer: const MathWordComposer());
+    addTearDown(composer.dispose);
     LayeredKeyboardEvent typed(String char) => LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
       key: KeyBinding.char(char),
@@ -238,16 +238,16 @@ void main() {
 
     var value = TextEditingValue.empty;
     for (final char in 'sin('.split('')) {
-      value = handler.applyEventToValue(value, typed(char));
+      value = composer.applyToValue(value, typed(char));
     }
     expect(value.text, 'sin(');
     expect(value.selection.extentOffset, 4);
 
-    final constants = TextInputHandler(wordComposer: const MathWordComposer());
+    final constants = InputComposer(wordComposer: const MathWordComposer());
     addTearDown(constants.dispose);
     var other = TextEditingValue.empty;
     for (final char in 'pi+'.split('')) {
-      other = constants.applyEventToValue(other, typed(char));
+      other = constants.applyToValue(other, typed(char));
     }
     expect(other.text, 'π+');
     expect(other.selection.extentOffset, 2);

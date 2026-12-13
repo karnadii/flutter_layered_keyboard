@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
@@ -124,6 +125,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   LayeredKeyboardController get _controller => _scope.controller;
 
+  KeyboardRuntime get _runtime => KeyboardRuntime.of(_controller);
+
   /// The theme the gesture handler gets.
   ///
   /// It only reads popup colors and [KeyboardPopupTheme.gapAboveKey], which
@@ -145,7 +148,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       _activeOverlay = null;
       _isPressedGlobally =
           _pressedKeysListenable?.value.contains(widget.definition) ?? false;
-      _controller.replaceFocusedKey(
+      _runtime.replaceFocusedKey(
         oldWidget.definition,
         _isFocused ? widget.definition : null,
       );
@@ -167,7 +170,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     if (key == null || controller == null) return;
     _focusPressedKey = null;
     _focusPressedController = null;
-    controller.releaseKey(key);
+    KeyboardRuntime.of(controller).releaseBinding(key);
   }
 
   /// Releases the select press after the frame.
@@ -182,7 +185,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     _focusPressedKey = null;
     _focusPressedController = null;
     SchedulerBinding.instance
-      ..addPostFrameCallback((_) => controller.releaseKey(key))
+      ..addPostFrameCallback(
+        (_) => KeyboardRuntime.of(controller).releaseBinding(key),
+      )
       ..ensureVisualUpdate();
   }
 
@@ -214,7 +219,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     _releaseFocusPressAfterFrame();
     _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
     _removePressPopup();
-    _controller.replaceFocusedKey(widget.definition, null);
+    _runtime.replaceFocusedKey(widget.definition, null);
     super.dispose();
   }
 
@@ -252,7 +257,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       ),
       LayerStickyAction(:final layerName) => c.stickyLayerName == layerName,
       LayerMomentaryAction(:final layerName) =>
-        c.heldMomentaryKeys.any((k) => identical(k, widget.definition)) ||
+        _runtime.heldMomentaryKeys.any(
+              (k) => identical(k, widget.definition),
+            ) ||
             c.isLayerActive(layerName),
       HoldTapAction(hold: LayerMomentaryAction(:final layerName)) =>
         c.isLayerActive(layerName),
@@ -425,12 +432,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: definition),
     );
-    if (_controller.isDeviceKey(definition)) {
-      _controller.activateDeviceKey(definition);
+    if (_runtime.isDeviceKey(definition)) {
+      _runtime.activateDeviceKey(definition);
     } else {
-      _controller.pressKey(definition);
-      _controller.tapKey(definition);
-      _controller.releaseKey(definition);
+      _runtime.pressBinding(definition);
+      _runtime.tapBinding(definition);
+      _runtime.releaseBinding(definition);
     }
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.release, key: definition),
@@ -473,7 +480,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final manager = PopupOverlayController.maybeOf(context);
     final rect = _resolveAnchorRect();
     if (manager == null || rect == null || !mounted) {
-      _controller.longPressKey(widget.definition);
+      _runtime.longPressBinding(widget.definition);
       return;
     }
     manager.showAlternatePopup(
@@ -1085,7 +1092,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               ? _openAlternatesFromSemantics
               : widget.definition.showLongPressSemantics ??
                     widget.definition.action is CustomAction
-              ? () => _controller.longPressKey(widget.definition)
+              ? () => _runtime.longPressBinding(widget.definition)
               : null,
           child: Focus(
             canRequestFocus: scope.enableFocusNavigation,
@@ -1095,13 +1102,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               if (!mounted) return;
               setState(() => _isFocused = focused);
               if (focused) {
-                _controller.focusedKey = widget.definition;
+                _runtime.focusedKey = widget.definition;
               } else {
                 // The release belongs to the key that was pressed, not to
                 // whatever the focus moves to.
                 _releaseFocusPressSafely();
                 if (identical(_controller.focusedKey, widget.definition)) {
-                  _controller.focusedKey = null;
+                  _runtime.focusedKey = null;
                 }
               }
             },
@@ -1122,10 +1129,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 _focusPressedController = null;
                 if (key != null && controller != null) {
                   if (identical(key, widget.definition) &&
-                      !controller.isDeviceKey(key)) {
-                    controller.tapKey(key);
+                      !KeyboardRuntime.of(controller).isDeviceKey(key)) {
+                    KeyboardRuntime.of(controller).tapBinding(key);
                   }
-                  controller.releaseKey(key);
+                  KeyboardRuntime.of(controller).releaseBinding(key);
                 }
                 return KeyEventResult.handled;
               }
@@ -1136,8 +1143,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 if (key != null &&
                     controller != null &&
                     identical(key, widget.definition) &&
-                    !controller.isDeviceKey(key)) {
-                  controller.repeatKey(key);
+                    !KeyboardRuntime.of(controller).isDeviceKey(key)) {
+                  KeyboardRuntime.of(controller).repeatBinding(key);
                 }
                 return KeyEventResult.handled;
               }
@@ -1147,7 +1154,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               _releaseFocusPressSafely();
               _focusPressedKey = widget.definition;
               _focusPressedController = _controller;
-              _controller.pressKey(widget.definition);
+              _runtime.pressBinding(widget.definition);
               return KeyEventResult.handled;
             },
             child: AnimatedScale(

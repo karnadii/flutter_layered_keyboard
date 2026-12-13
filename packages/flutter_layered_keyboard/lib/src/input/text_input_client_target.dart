@@ -111,16 +111,6 @@ class TextInputClientTarget with TextTargetEditing {
     if (!_changes.isClosed) _changes.add(value);
   }
 
-  /// Writes [value] to the field as one edit.
-  ///
-  /// Used by the keyboard to apply an event's result; it is not part of
-  /// [TextTarget].
-  @internal
-  void applyValue(TextEditingValue value) {
-    if (_disposed) return;
-    applyEdit(value);
-  }
-
   @override
   void performAction(TextInputAction action) {
     if (_disposed) return;

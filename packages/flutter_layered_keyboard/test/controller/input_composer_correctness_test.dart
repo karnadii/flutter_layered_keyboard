@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 import 'apply_event.dart';
 
@@ -27,20 +28,20 @@ void main() {
     );
   }
 
-  group('panel redirect in applyAndCapitalize', () {
+  group('panel redirect in attachTarget', () {
     test('keys go to the redirected target, Enter reports done', () {
       final field = TextEditingController();
       final search = TextEditingController();
-      final handler = TextInputHandler();
-      late final LayeredKeyboardController keyboard;
-      keyboard = LayeredKeyboardController(
+      final composer = InputComposer();
+      final keyboard = LayeredKeyboardController(
         keymap: UsEnKeymap.defaultKeymap,
-        onKeyEvent: (event) =>
-            handler.applyAndCapitalize(field, keyboard, event),
       );
+      final fieldTarget = TextEditingControllerTarget(field);
+      addTearDown(fieldTarget.dispose);
+      keyboard.attachTarget(fieldTarget, composer: composer);
       addTearDown(field.dispose);
       addTearDown(search.dispose);
-      addTearDown(handler.dispose);
+      addTearDown(composer.dispose);
       addTearDown(keyboard.dispose);
 
       TextInputAction? doneAction;
@@ -49,20 +50,20 @@ void main() {
         onAction: (action) => doneAction = action,
       );
       addTearDown(target.dispose);
-      keyboard.openPanel('search');
-      keyboard.redirectPanelText('search', target);
+      keyboard.panels.open('search');
+      KeyboardRuntime.of(keyboard).redirectPanelText('search', target);
 
-      keyboard.tapKey(KeyBinding.char('r'));
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('r'));
       expect(search.text, 'r');
       expect(field.text, isEmpty);
 
-      keyboard.tapKey(const KeyBinding.enter());
+      KeyboardRuntime.of(keyboard).tapBinding(const KeyBinding.enter());
       expect(doneAction, TextInputAction.done);
       expect(search.text, 'r');
 
       // Giving the keys back types into the field again.
-      keyboard.redirectPanelText('search', null);
-      keyboard.tapKey(KeyBinding.char('x'));
+      KeyboardRuntime.of(keyboard).redirectPanelText('search', null);
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('x'));
       expect(field.text, 'x');
       expect(search.text, 'r');
     });
@@ -92,18 +93,19 @@ void main() {
       return (focus: focus, text: text);
     }
 
-    testWidgets('applyEventToController focuses the field it types into', (
+    testWidgets('typing into a target focuses the field it types into', (
       tester,
     ) async {
       final (:focus, :text) = await pumpField(tester);
-      final handler = TextInputHandler();
-      addTearDown(handler.dispose);
+      final composer = InputComposer();
+      addTearDown(composer.dispose);
+      final target = TextEditingControllerTarget(text, focusNode: focus);
+      addTearDown(target.dispose);
       expect(focus.hasFocus, isFalse);
 
-      handler.applyEventToController(
-        text,
+      composer.applyEventToTarget(
+        target,
         keyEvent(const KeyboardAction.character('q'), character: 'q'),
-        focusNode: focus,
       );
       await tester.pump();
 
@@ -111,15 +113,17 @@ void main() {
       expect(text.text, 'q');
     });
 
-    testWidgets('applyEventToController without a node does not focus', (
+    testWidgets('typing into a target without a node does not focus', (
       tester,
     ) async {
       final (:focus, :text) = await pumpField(tester);
-      final handler = TextInputHandler();
-      addTearDown(handler.dispose);
+      final composer = InputComposer();
+      addTearDown(composer.dispose);
+      final target = TextEditingControllerTarget(text);
+      addTearDown(target.dispose);
 
-      handler.applyEventToController(
-        text,
+      composer.applyEventToTarget(
+        target,
         keyEvent(const KeyboardAction.character('q'), character: 'q'),
       );
       await tester.pump();
@@ -128,22 +132,20 @@ void main() {
       expect(text.text, 'q');
     });
 
-    testWidgets('applyAndCapitalize focuses the field it types into', (
+    testWidgets('an attached target focuses the field it types into', (
       tester,
     ) async {
       final (:focus, :text) = await pumpField(tester);
-      final handler = TextInputHandler();
-      late final LayeredKeyboardController keyboard;
-      keyboard = LayeredKeyboardController(
+      final keyboard = LayeredKeyboardController(
         keymap: UsEnKeymap.defaultKeymap,
-        onKeyEvent: (event) =>
-            handler.applyAndCapitalize(text, keyboard, event, focusNode: focus),
       );
-      addTearDown(handler.dispose);
+      final target = TextEditingControllerTarget(text, focusNode: focus);
+      addTearDown(target.dispose);
+      keyboard.attachTarget(target);
       addTearDown(keyboard.dispose);
       expect(focus.hasFocus, isFalse);
 
-      keyboard.tapKey(KeyBinding.char('r'));
+      KeyboardRuntime.of(keyboard).tapBinding(KeyBinding.char('r'));
       await tester.pump();
 
       expect(focus.hasFocus, isTrue);
@@ -151,11 +153,11 @@ void main() {
     });
   });
 
-  group('effectiveAction in TextInputHandler', () {
+  group('effectiveAction in InputComposer', () {
     test(
       'alternate TabAction inserts a tab instead of the primary character',
       () {
-        final handler = TextInputHandler();
+        final composer = InputComposer();
         final event = keyEvent(
           const KeyboardAction.character('a'),
           alternate: const KeyAlternate(
@@ -164,7 +166,7 @@ void main() {
           ),
         );
 
-        final result = handler.applyEvent('hello', event);
+        final result = composer.applyEvent('hello', event);
 
         expect(result.text, 'hello\t');
         expect(result.cursorPosition, 6);
@@ -172,7 +174,7 @@ void main() {
     );
 
     test('alternate MacroAction inserts the macro text', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final event = keyEvent(
         const KeyboardAction.character('x'),
         alternate: const KeyAlternate(
@@ -181,13 +183,13 @@ void main() {
         ),
       );
 
-      final result = handler.applyEvent('user', event);
+      final result = composer.applyEvent('user', event);
 
       expect(result.text, 'user@example.com');
     });
 
     test('applyEventToValue honors a non-character alternate', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final event = keyEvent(
         const KeyboardAction.character('z'),
         alternate: const KeyAlternate(
@@ -196,7 +198,7 @@ void main() {
         ),
       );
 
-      final result = handler.applyEventToValue(
+      final result = composer.applyToValue(
         const TextEditingValue(
           text: 'ab',
           selection: TextSelection.collapsed(offset: 2),
@@ -222,10 +224,10 @@ void main() {
 
     for (final action in nonEditingActions) {
       test('${action.runtimeType} leaves the value untouched', () {
-        final handler = TextInputHandler();
+        final composer = InputComposer();
         final original = valueWith('hello world', 0, 5);
 
-        final result = handler.applyEventToValue(original, keyEvent(action));
+        final result = composer.applyToValue(original, keyEvent(action));
 
         expect(result, equals(original));
         expect(result.selection.baseOffset, 0);
@@ -234,10 +236,10 @@ void main() {
     }
 
     test('editing actions still replace the selection', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final original = valueWith('hello world', 0, 5);
 
-      final result = handler.applyEventToValue(
+      final result = composer.applyToValue(
         original,
         keyEvent(const KeyboardAction.character('X')),
       );
@@ -254,11 +256,11 @@ void main() {
     const deleteWord = KeyboardAction.deleteWord();
 
     test('arrowLeft steps atomically over a ZWJ emoji', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final text = 'a$family';
       final cursor = 1 + family.length;
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(arrowLeft),
         cursorPosition: cursor,
@@ -269,10 +271,10 @@ void main() {
     });
 
     test('arrowRight steps atomically over a ZWJ emoji', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final text = 'a$family';
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(arrowRight),
         cursorPosition: 1,
@@ -282,10 +284,10 @@ void main() {
     });
 
     test('arrowLeft steps over a combining-mark grapheme', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final text = 'cafe\u0301'; // e + combining acute = one grapheme
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(arrowLeft),
         cursorPosition: text.length,
@@ -296,10 +298,10 @@ void main() {
     });
 
     test('deleteWord removes accented words atomically (café)', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final text = 'caf\u00e9';
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(deleteWord),
         cursorPosition: text.length,
@@ -310,10 +312,10 @@ void main() {
     });
 
     test('deleteWord removes accented words atomically (naïve)', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final text = 'na\u00efve';
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(deleteWord),
         cursorPosition: text.length,
@@ -323,10 +325,10 @@ void main() {
     });
 
     test('deleteWord removes an emoji without splitting it', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       final text = 'hi $family';
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(deleteWord),
         cursorPosition: text.length,
@@ -345,17 +347,17 @@ void main() {
       layerName: 'default',
     );
 
-    TextInputHandler handlerWith(DateTime Function() clock) {
-      return TextInputHandler(enableDoubleSpacePeriod: true, clock: clock);
+    InputComposer composerWith(KeyboardClock clock) {
+      return InputComposer(enableDoubleSpacePeriod: true, clock: clock);
     }
 
     test('double space at index 0 inserts normal spaces', () {
       var now = DateTime(2024, 1, 1, 12);
-      final handler = handlerWith(() => now);
+      final composer = composerWith(() => now);
 
-      final first = handler.applyEvent('', space(), cursorPosition: 0);
+      final first = composer.applyEvent('', space(), cursorPosition: 0);
       now = now.add(const Duration(milliseconds: 100));
-      final second = handler.applyEvent(
+      final second = composer.applyEvent(
         first.text,
         space(),
         cursorPosition: first.cursorPosition,
@@ -368,11 +370,15 @@ void main() {
       'double space after a sentence-ending period inserts a normal space',
       () {
         var now = DateTime(2024, 1, 1, 12);
-        final handler = handlerWith(() => now);
+        final composer = composerWith(() => now);
 
-        final first = handler.applyEvent('hello. ', space(), cursorPosition: 7);
+        final first = composer.applyEvent(
+          'hello. ',
+          space(),
+          cursorPosition: 7,
+        );
         now = now.add(const Duration(milliseconds: 100));
-        final second = handler.applyEvent(
+        final second = composer.applyEvent(
           first.text,
           space(),
           cursorPosition: first.cursorPosition,
@@ -385,33 +391,33 @@ void main() {
 
     test('double space after an existing space inserts a normal space', () {
       var now = DateTime(2024, 1, 1, 12);
-      final handler = handlerWith(() => now);
+      final composer = composerWith(() => now);
 
-      handler.applyEvent('hello ', space(), cursorPosition: 6);
+      composer.applyEvent('hello ', space(), cursorPosition: 6);
       now = now.add(const Duration(milliseconds: 100));
-      final second = handler.applyEvent('hello  ', space(), cursorPosition: 7);
+      final second = composer.applyEvent('hello  ', space(), cursorPosition: 7);
 
       expect(second.text, 'hello   ');
     });
 
     test('moving the cursor between spaces suppresses the replacement', () {
       var now = DateTime(2024, 1, 1, 12);
-      final handler = handlerWith(() => now);
+      final composer = composerWith(() => now);
 
-      handler.applyEvent('hello', space(), cursorPosition: 5);
+      composer.applyEvent('hello', space(), cursorPosition: 5);
       now = now.add(const Duration(milliseconds: 100));
-      final second = handler.applyEvent(' hello', space(), cursorPosition: 0);
+      final second = composer.applyEvent(' hello', space(), cursorPosition: 0);
 
       expect(second.text, '  hello');
     });
 
     test('double space immediately after a word yields ". "', () {
       var now = DateTime(2024, 1, 1, 12);
-      final handler = handlerWith(() => now);
+      final composer = composerWith(() => now);
 
-      final first = handler.applyEvent('hello', space(), cursorPosition: 5);
+      final first = composer.applyEvent('hello', space(), cursorPosition: 5);
       now = now.add(const Duration(milliseconds: 100));
-      final second = handler.applyEvent(
+      final second = composer.applyEvent(
         first.text,
         space(),
         cursorPosition: first.cursorPosition,
@@ -423,18 +429,18 @@ void main() {
 
     test('a keyRepeat space does not arm the period heuristic', () {
       var now = DateTime(2024, 1, 1, 12);
-      final handler = handlerWith(() => now);
+      final composer = composerWith(() => now);
 
       // Holding space with the trackpad disabled emits keyRepeat spaces. They
       // insert literal spaces but must not start a double-space sequence.
-      final repeated = handler.applyEvent(
+      final repeated = composer.applyEvent(
         'hello',
         repeatSpace(),
         cursorPosition: 5,
       );
       expect(repeated.text, 'hello ');
       now = now.add(const Duration(milliseconds: 100));
-      final tapped = handler.applyEvent(
+      final tapped = composer.applyEvent(
         repeated.text,
         space(),
         cursorPosition: repeated.cursorPosition,
@@ -455,14 +461,14 @@ void main() {
 
     test('arrowUp preserves the grapheme column across lines with different '
         'UTF-16 widths', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       // First line: family + 'ab' -> 3 graphemes but 13 UTF-16 code units.
       // Second line: 'xyz' -> 3 graphemes and 3 UTF-16 code units.
       // An offset-based implementation lands at UTF-16 column 3, which is
       // inside the ZWJ emoji instead of after the third grapheme.
       final text = '${family}ab\nxyz';
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(arrowUp),
         cursorPosition: text.length,
@@ -474,14 +480,14 @@ void main() {
 
     test('arrowDown preserves the grapheme column into a line containing '
         'wide emoji graphemes', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       // Top line: 'xyz' -> 3 graphemes / 3 UTF-16 units.
       // Lower line: family + 'ab' -> 3 graphemes / 13 UTF-16 units.
       // Column 3 must map to the end of the lower line, not to UTF-16
       // offset 3 which splits the family emoji.
       final text = 'xyz\n${family}ab';
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(arrowDown),
         cursorPosition: 3,
@@ -494,14 +500,14 @@ void main() {
     test(
       'arrowUp does not split a combining-mark grapheme on the target line',
       () {
-        final handler = TextInputHandler();
+        final composer = InputComposer();
         // 'cafe\u0301' -> 4 graphemes / 5 UTF-16 units ('e'+acute is one cluster).
         // 'test' -> 4 graphemes / 4 UTF-16 units.
         // Column 4 must land after the combining cluster (offset 5), not
         // between 'e' and its combining acute (offset 4).
         final text = 'cafe\u0301\ntest';
 
-        final result = handler.applyEvent(
+        final result = composer.applyEvent(
           text,
           keyEvent(arrowUp),
           cursorPosition: text.length,
@@ -514,10 +520,10 @@ void main() {
 
     test('arrowUp still clamps to the target line end when the column is '
         'wider than the target line', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       const text = 'ab\nlonger line';
 
-      final result = handler.applyEvent(
+      final result = composer.applyEvent(
         text,
         keyEvent(arrowUp),
         cursorPosition: text.length,
@@ -530,15 +536,15 @@ void main() {
     test(
       'first-line and last-line vertical navigation stay at the boundaries',
       () {
-        final handler = TextInputHandler();
+        final composer = InputComposer();
         const text = 'first\nsecond';
 
-        final up = handler.applyEvent(
+        final up = composer.applyEvent(
           text,
           keyEvent(arrowUp),
           cursorPosition: 2,
         );
-        final down = handler.applyEvent(
+        final down = composer.applyEvent(
           text,
           keyEvent(arrowDown),
           cursorPosition: 9,
@@ -553,8 +559,8 @@ void main() {
   });
 
   group('text-input correctness', () {
-    TextInputHandler handlerWith(DateTime Function() clock) {
-      return TextInputHandler(enableDoubleSpacePeriod: true, clock: clock);
+    InputComposer composerWith(KeyboardClock clock) {
+      return InputComposer(enableDoubleSpacePeriod: true, clock: clock);
     }
 
     TextEditingController controllerWith(String text, int offset) {
@@ -567,24 +573,26 @@ void main() {
       'shift between two spaces within the window does not insert a period',
       () {
         var now = DateTime(2024, 1, 1, 12);
-        final handler = handlerWith(() => now);
+        final composer = composerWith(() => now);
         final controller = controllerWith('hello', 5);
         addTearDown(controller.dispose);
+        final target = TextEditingControllerTarget(controller);
+        addTearDown(target.dispose);
 
-        handler.applyEventToController(
-          controller,
+        composer.applyEventToTarget(
+          target,
           keyEvent(const KeyboardAction.space()),
         );
         expect(controller.text, 'hello ');
 
         now = now.add(const Duration(milliseconds: 100));
-        handler.applyEventToController(
-          controller,
+        composer.applyEventToTarget(
+          target,
           keyEvent(const KeyboardAction.shift()),
         );
         now = now.add(const Duration(milliseconds: 100));
-        handler.applyEventToController(
-          controller,
+        composer.applyEventToTarget(
+          target,
           keyEvent(const KeyboardAction.space()),
         );
 
@@ -593,17 +601,21 @@ void main() {
     );
 
     test(
-      'a shared handler does not leak double-space state across controllers',
+      'a shared composer does not leak double-space state across controllers',
       () {
         var now = DateTime(2024, 1, 1, 12);
-        final handler = handlerWith(() => now);
+        final composer = composerWith(() => now);
         final a = controllerWith('hello', 5);
         final b = controllerWith('world ', 6);
         addTearDown(a.dispose);
         addTearDown(b.dispose);
+        final aTarget = TextEditingControllerTarget(a);
+        final bTarget = TextEditingControllerTarget(b);
+        addTearDown(aTarget.dispose);
+        addTearDown(bTarget.dispose);
 
-        handler.applyEventToController(
-          a,
+        composer.applyEventToTarget(
+          aTarget,
           keyEvent(const KeyboardAction.space()),
         );
         expect(a.text, 'hello ');
@@ -611,8 +623,8 @@ void main() {
         now = now.add(const Duration(milliseconds: 100));
         // Controller B's first space starts on a buffer that already ends in a
         // space. It must be literal even though A just tapped space.
-        handler.applyEventToController(
-          b,
+        composer.applyEventToTarget(
+          bTarget,
           keyEvent(const KeyboardAction.space()),
         );
 
@@ -624,17 +636,19 @@ void main() {
       'a genuine double space on the same controller still inserts a period',
       () {
         var now = DateTime(2024, 1, 1, 12);
-        final handler = handlerWith(() => now);
+        final composer = composerWith(() => now);
         final controller = controllerWith('hello', 5);
         addTearDown(controller.dispose);
+        final target = TextEditingControllerTarget(controller);
+        addTearDown(target.dispose);
 
-        handler.applyEventToController(
-          controller,
+        composer.applyEventToTarget(
+          target,
           keyEvent(const KeyboardAction.space()),
         );
         now = now.add(const Duration(milliseconds: 100));
-        handler.applyEventToController(
-          controller,
+        composer.applyEventToTarget(
+          target,
           keyEvent(const KeyboardAction.space()),
         );
 
@@ -645,19 +659,21 @@ void main() {
 
     test('a cursor move between spaces still suppresses the period', () {
       var now = DateTime(2024, 1, 1, 12);
-      final handler = handlerWith(() => now);
+      final composer = composerWith(() => now);
       final controller = controllerWith('hey', 3);
       addTearDown(controller.dispose);
+      final target = TextEditingControllerTarget(controller);
+      addTearDown(target.dispose);
 
-      handler.applyEventToController(
-        controller,
+      composer.applyEventToTarget(
+        target,
         keyEvent(const KeyboardAction.space()),
       );
       expect(controller.text, 'hey ');
       now = now.add(const Duration(milliseconds: 100));
       controller.selection = const TextSelection.collapsed(offset: 1);
-      handler.applyEventToController(
-        controller,
+      composer.applyEventToTarget(
+        target,
         keyEvent(const KeyboardAction.space()),
       );
 
@@ -666,24 +682,26 @@ void main() {
 
     test('an external buffer change between spaces suppresses the period', () {
       var now = DateTime(2024, 1, 1, 12);
-      final handler = handlerWith(() => now);
+      final composer = composerWith(() => now);
       final controller = controllerWith('hello', 5);
       addTearDown(controller.dispose);
+      final target = TextEditingControllerTarget(controller);
+      addTearDown(target.dispose);
 
-      handler.applyEventToController(
-        controller,
+      composer.applyEventToTarget(
+        target,
         keyEvent(const KeyboardAction.space()),
       );
       expect(controller.text, 'hello ');
       now = now.add(const Duration(milliseconds: 100));
-      // Something other than this handler edits the buffer without changing
+      // Something other than this composer edits the buffer without changing
       // the cursor offset, so the double-space heuristic must start over.
       controller.value = const TextEditingValue(
         text: 'hello  world',
         selection: TextSelection.collapsed(offset: 6),
       );
-      handler.applyEventToController(
-        controller,
+      composer.applyEventToTarget(
+        target,
         keyEvent(const KeyboardAction.space()),
       );
 
@@ -691,12 +709,12 @@ void main() {
     });
 
     test('End never lands between CR and LF', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       const text = 'a\r\nb';
       const end = KeyboardAction.end();
       final positions = <int>[
         for (var position = 0; position <= 4; position++)
-          handler
+          composer
               .applyEvent(text, keyEvent(end), cursorPosition: position)
               .cursorPosition,
       ];
@@ -707,12 +725,12 @@ void main() {
     });
 
     test('End keeps newline-only behavior', () {
-      final handler = TextInputHandler();
+      final composer = InputComposer();
       const text = 'a\nb';
       const end = KeyboardAction.end();
       final positions = <int>[
         for (var position = 0; position <= 3; position++)
-          handler
+          composer
               .applyEvent(text, keyEvent(end), cursorPosition: position)
               .cursorPosition,
       ];
