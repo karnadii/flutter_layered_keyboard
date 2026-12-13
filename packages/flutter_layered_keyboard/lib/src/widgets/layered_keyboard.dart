@@ -18,6 +18,7 @@ import '../input/text_target.dart';
 import '../gestures/sensor_press_owner.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
+import '../layout/layout_resolver.dart' show LayoutMetrics;
 import '../models/key_mark.dart';
 import '../models/key_selection.dart';
 import '../models/keyboard_interaction.dart';
@@ -263,6 +264,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   KeyboardTheme? _cachedScaledTheme;
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
+  double? _cachedUnitsGapX;
+  double? _cachedUnitsGapY;
 
   KeyboardPanel? _panelFor(String id) => widget.panels[id];
 
@@ -618,18 +621,36 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   String _panelName(String panelId) =>
       _panelFor(panelId)?.semanticLabel ?? panelId;
 
-  KeyboardTheme _resolveScaledTheme(KeyboardTheme base, double scaleFactor) {
-    if (scaleFactor == 1.0) return base;
+  KeyboardTheme _resolveScaledTheme(
+    KeyboardTheme base,
+    double scaleFactor, {
+    double? unitsGapX,
+    double? unitsGapY,
+  }) {
     if (identical(base, _cachedBaseTheme) &&
         _cachedScaleFactor == scaleFactor &&
+        _cachedUnitsGapX == unitsGapX &&
+        _cachedUnitsGapY == unitsGapY &&
         _cachedScaledTheme != null) {
       return _cachedScaledTheme!;
     }
     final scaled = base.scaled(scaleFactor);
+    // In units mode the drawn gap is the units spacing, so the
+    // theme the keys paint with carries it, not the pixel spacing
+    // scaled as an ordinary keyboard's would be.
+    final withGap = unitsGapX == null
+        ? scaled
+        : scaled.copyWith(
+            keySpacing: unitsGapX,
+            horizontalKeySpacing: unitsGapX,
+            verticalKeySpacing: unitsGapY ?? unitsGapX,
+          );
     _cachedBaseTheme = base;
     _cachedScaleFactor = scaleFactor;
-    _cachedScaledTheme = scaled;
-    return scaled;
+    _cachedUnitsGapX = unitsGapX;
+    _cachedUnitsGapY = unitsGapY;
+    _cachedScaledTheme = withGap;
+    return withGap;
   }
 
   EditableTextState? _focusedField() => FocusManager
@@ -882,6 +903,40 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   skipTraversal: !widget.isVisible,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
+                      // True-unit sizing sizes the keyboard from the
+                      // keymap, centred in the space it gets, instead
+                      // of stretching it to fill that space.
+                      final bool isUnits = sizing.isUnits;
+                      final double keymapWidthUnits = isUnits
+                          ? (widget.controller.keymap.widthUnits > 0
+                                ? widget.controller.keymap.widthUnits
+                                : layout.widthUnits)
+                          : 0;
+                      final double keymapHeightUnits = isUnits
+                          ? (widget.controller.keymap.heightUnits > 0
+                                ? widget.controller.keymap.heightUnits
+                                : layout.heightUnits)
+                          : 0;
+                      final double unitSize = isUnits
+                          ? _resolveUnitSize(
+                              sizing,
+                              constraints.maxWidth,
+                              keymapWidthUnits,
+                            )
+                          : 0;
+                      final double unitsKeyboardWidth =
+                          keymapWidthUnits * unitSize;
+                      final double unitsKeyboardHeight =
+                          keymapHeightUnits * unitSize * sizing.unitAspectRatio;
+                      final bool unitsScrolls =
+                          isUnits &&
+                          sizing.overflow == KeyboardUnitOverflow.scroll &&
+                          constraints.maxWidth.isFinite &&
+                          unitsKeyboardWidth > constraints.maxWidth;
+                      final bool tightHeight =
+                          constraints.minHeight == constraints.maxHeight &&
+                          constraints.maxHeight.isFinite;
+
                       double rawWidth =
                           sizing.width ??
                           (constraints.maxWidth.isFinite
@@ -903,40 +958,86 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         clampHigh,
                       );
 
-                      final scaleFactor = (effectiveWidth / sizing.baseWidth)
-                          .clamp(sizing.minScale, sizing.maxScale);
+                      // In units mode the labels scale with the unit,
+                      // against the theme's own key height.
+                      final scaleFactor = isUnits
+                          ? (unitSize > 0
+                                ? unitSize /
+                                      (theme.keyHeight > 0
+                                          ? theme.keyHeight
+                                          : 52)
+                                : 1.0)
+                          : (effectiveWidth / sizing.baseWidth).clamp(
+                              sizing.minScale,
+                              sizing.maxScale,
+                            );
 
                       final scaledTheme = _resolveScaledTheme(
                         theme,
                         scaleFactor,
+                        unitsGapX: isUnits ? sizing.spacing * unitSize : null,
+                        unitsGapY: isUnits
+                            ? sizing.spacing * unitSize * sizing.unitAspectRatio
+                            : null,
                       );
 
                       final Color effectiveOuterColor =
                           theme.outerBackgroundColor ??
                           _getTonalColor(theme.backgroundColor);
 
-                      final double bodyWidth =
-                          sizing.width ??
-                          (constraints.maxWidth.isFinite
-                              ? double.infinity
-                              : effectiveWidth);
+                      final double bodyWidth = isUnits
+                          ? unitsKeyboardWidth
+                          : (sizing.width ??
+                                (constraints.maxWidth.isFinite
+                                    ? double.infinity
+                                    : effectiveWidth));
 
                       final bool hasExplicitHeight = sizing.height != null;
 
-                      final double? bodyUnits = hasExplicitHeight
+                      final double? bodyUnits = isUnits
+                          ? layout.heightUnits
+                          : hasExplicitHeight
                           ? null
                           : _bodyUnitsFor(layout, _leastBodyUnits(inputScope));
 
+                      // In units mode the metrics are the keyboard's
+                      // own: no theme padding, and the gap is a
+                      // fraction of 1u, so a cell is exactly one unit.
+                      LayoutMetrics? unitsMetrics;
+                      if (isUnits) {
+                        final layoutHeight = layout.heightUnits;
+                        unitsMetrics = LayoutMetrics(
+                          width: unitsKeyboardWidth,
+                          unitHeight: unitSize * sizing.unitAspectRatio,
+                          height:
+                              layoutHeight * unitSize * sizing.unitAspectRatio,
+                          bodyUnits: layoutHeight,
+                          keyGap: Size(
+                            sizing.spacing * unitSize,
+                            sizing.spacing * unitSize * sizing.unitAspectRatio,
+                          ),
+                          padding: EdgeInsets.zero,
+                        );
+                      }
+
                       // The key area resolves its geometry from the room it
                       // finally gets, after the toolbar.
-                      final Widget keyArea = _buildKeyArea(
+                      final Widget rawKeyArea = _buildKeyArea(
                         layer: layer,
                         layout: layout,
                         scaledTheme: scaledTheme,
                         scaleFactor: scaleFactor,
                         hasExplicitHeight: hasExplicitHeight,
                         bodyUnits: bodyUnits,
+                        metricsOverride: unitsMetrics,
                       );
+                      final Widget keyArea = isUnits
+                          ? SizedBox(
+                              width: unitsKeyboardWidth,
+                              height: unitsKeyboardHeight,
+                              child: rawKeyArea,
+                            )
+                          : rawKeyArea;
 
                       final String? panelId =
                           widget.controller.panels.topPanelId;
@@ -984,7 +1085,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         color: theme.backgroundColor,
                         child: SafeArea(
                           top: false,
-                          bottom: widget.footer == null,
+                          // A keyboard in true units is exactly as
+                          // tall as its units, safe area included in
+                          // the space it is centred in, not added on.
+                          bottom: !isUnits && widget.footer == null,
                           child: FocusTraversalGroup(
                             child: Listener(
                               onPointerMove: (event) {
@@ -1095,6 +1199,59 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         ),
                       );
 
+                      // A keyboard in true units is centred in the
+                      // space it gets, at its own size. One that
+                      // does not fit with scroll overflow sits in a
+                      // horizontal scroll view of the given width,
+                      // which takes no key presses while it scrolls.
+                      final Widget outerContent;
+                      if (!isUnits) {
+                        outerContent = Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minWidth: clampLow,
+                              maxWidth: clampHigh,
+                            ),
+                            child: keyboardBody,
+                          ),
+                        );
+                      } else if (unitsScrolls) {
+                        outerContent = NotificationListener<ScrollNotification>(
+                          onNotification: (notification) {
+                            if (notification is ScrollStartNotification) {
+                              final details = notification.dragDetails;
+                              if (details != null &&
+                                  notification.metrics.maxScrollExtent > 0) {
+                                final pointer = _gridPointerAt(
+                                  details.globalPosition,
+                                );
+                                if (pointer != null) {
+                                  _keyPressOwner.cancelForScroll(pointer);
+                                }
+                              }
+                            }
+                            return true;
+                          },
+                          child: SingleChildScrollView(
+                            primary: false,
+                            scrollDirection: Axis.horizontal,
+                            child: SizedBox(
+                              width: unitsKeyboardWidth,
+                              child: keyboardBody,
+                            ),
+                          ),
+                        );
+                      } else {
+                        outerContent = Align(
+                          alignment: Alignment.center,
+                          heightFactor: tightHeight ? null : 1,
+                          child: SizedBox(
+                            width: unitsKeyboardWidth,
+                            child: keyboardBody,
+                          ),
+                        );
+                      }
+
                       return KeyboardPressOwnersScope(
                         keyPressOwner: _keyPressOwner,
                         sensorPressOwner: _sensorPressOwner,
@@ -1143,17 +1300,16 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                               children: [
                                 Container(
                                   key: const ValueKey('layered-keyboard-outer'),
-                                  width: bodyWidth,
+                                  width: isUnits
+                                      ? (constraints.maxWidth.isFinite
+                                            ? constraints.maxWidth
+                                            : unitsKeyboardWidth)
+                                      : bodyWidth,
+                                  height: isUnits && tightHeight
+                                      ? constraints.maxHeight
+                                      : null,
                                   color: effectiveOuterColor,
-                                  child: Center(
-                                    child: ConstrainedBox(
-                                      constraints: BoxConstraints(
-                                        minWidth: clampLow,
-                                        maxWidth: clampHigh,
-                                      ),
-                                      child: keyboardBody,
-                                    ),
-                                  ),
+                                  child: outerContent,
                                 ),
                                 if (behavior.isDimmedOnAlternatePopup)
                                   Positioned.fill(
@@ -1211,18 +1367,21 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     required bool hasExplicitHeight,
     double? bodyUnits,
     double? explicitHeight,
+    LayoutMetrics? metricsOverride,
   }) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final metrics = keyboardBodyMetrics(
-          width: constraints.maxWidth,
-          theme: scaledTheme,
-          scaleFactor: scaleFactor,
-          height: hasExplicitHeight
-              ? (explicitHeight ?? constraints.maxHeight)
-              : null,
-          bodyUnits: bodyUnits,
-        );
+        final metrics =
+            metricsOverride ??
+            keyboardBodyMetrics(
+              width: constraints.maxWidth,
+              theme: scaledTheme,
+              scaleFactor: scaleFactor,
+              height: hasExplicitHeight
+                  ? (explicitHeight ?? constraints.maxHeight)
+                  : null,
+              bodyUnits: bodyUnits,
+            );
         final bindings = layer.bindings;
         final split = _geometryCache.resolveSplit(layout, metrics);
         final bool canScroll =
@@ -1424,6 +1583,34 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     final units = layout.intrinsicUnits + layout.pinnedUnits;
     if (least == null) return units;
     return layout.pinnedRoot == null ? math.max(least, units) : least;
+  }
+
+  /// The size of 1u for [sizing] in an [availableWidth] space.
+  ///
+  /// A fixed unit size wins unless the keyboard does not fit and
+  /// the overflow is scale. Fitting sizes to the width, clamped to
+  /// the sizing's limits, and only scroll keeps a fitting unit at
+  /// the minimum when that still does not fit.
+  static double _resolveUnitSize(
+    KeyboardSizing sizing,
+    double availableWidth,
+    double widthUnits,
+  ) {
+    if (widthUnits <= 0) return sizing.unitSize ?? sizing.maxUnitSize;
+    if (!availableWidth.isFinite) {
+      return sizing.unitSize ?? sizing.maxUnitSize;
+    }
+    final fitted =
+        sizing.unitSize ??
+        (availableWidth / widthUnits).clamp(
+          sizing.minUnitSize,
+          sizing.maxUnitSize,
+        );
+    if (sizing.overflow == KeyboardUnitOverflow.scale &&
+        widthUnits * fitted > availableWidth) {
+      return availableWidth / widthUnits;
+    }
+    return fitted;
   }
 
   /// The height of [layout]'s key area when it is sized from its units.

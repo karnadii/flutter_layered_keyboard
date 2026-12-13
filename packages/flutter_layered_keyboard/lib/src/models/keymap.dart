@@ -2,10 +2,13 @@ import 'dart:math' as math;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
+import '../devices/emulated_key.dart';
 import '../icons/keyboard_icons.dart';
 import '../layout/floating_sensor.dart';
 import '../layout/keyboard_layout.dart';
+import '../layout/layout_node.dart';
 import 'conditional_layer.dart';
 import 'key_binding.dart';
 import 'keyboard_action.dart';
@@ -137,6 +140,28 @@ class Keymap {
         math.max(tallest, layout.intrinsicUnits + layout.pinnedUnits),
   );
 
+  /// How many units wide this keymap is, for true-unit sizing.
+  ///
+  /// It is the widest of its layouts, so switching layers does not
+  /// resize a keyboard sized in true units. See
+  /// [KeyboardLayout.widthUnits]. Zero when the keymap has no
+  /// layouts.
+  double get widthUnits => layouts.fold(
+    0.0,
+    (widest, layout) => math.max(widest, layout.widthUnits),
+  );
+
+  /// How many units tall this keymap is, for true-unit sizing.
+  ///
+  /// It is the tallest of its layouts, so switching layers does not
+  /// resize a keyboard sized in true units. See
+  /// [KeyboardLayout.heightUnits]. Zero when the keymap has no
+  /// layouts.
+  double get heightUnits => layouts.fold(
+    0.0,
+    (tallest, layout) => math.max(tallest, layout.heightUnits),
+  );
+
   /// The layer named [defaultLayerName], or the first layer if there is none.
   ///
   /// Throws a [StateError] if there are no layers.
@@ -151,6 +176,267 @@ class Keymap {
   KeyboardLayer layerFor(String layerName) {
     return layer(layerName) ?? defaultLayer;
   }
+
+  /// The bindings of [layer] in reading order: by their place in
+  /// the layer's layout, then any binding with no place in it.
+  List<MapEntry<String, KeyBinding>> _orderedBindings(KeyboardLayer layer) {
+    final ordered = <MapEntry<String, KeyBinding>>[];
+    final seen = <String>{};
+    void addBinding(String slotId) {
+      final binding = layer.bindings[slotId];
+      if (binding != null && seen.add(slotId)) {
+        ordered.add(MapEntry(slotId, binding));
+      }
+    }
+
+    void walk(LayoutNode node) {
+      switch (node) {
+        case KeySlot(:final id):
+          addBinding(id);
+        case SensorSlot() || Gap():
+          break;
+        case RowNode(:final children) || ColumnNode(:final children):
+          for (final child in children) {
+            walk(child.node);
+          }
+        case GridNode(:final cells):
+          final sorted = [...cells]
+            ..sort((a, b) {
+              final byRow = a.row.compareTo(b.row);
+              return byRow != 0 ? byRow : a.column.compareTo(b.column);
+            });
+          for (final cell in sorted) {
+            walk(cell.node);
+          }
+        case CanvasNode(:final children):
+          final sorted = [...children]
+            ..sort((a, b) {
+              final byY = a.y.compareTo(b.y);
+              return byY != 0 ? byY : a.x.compareTo(b.x);
+            });
+          for (final child in sorted) {
+            walk(child.node);
+          }
+        case ScrollNode(:final children):
+          for (final child in children) {
+            walk(child);
+          }
+      }
+    }
+
+    final layout = layoutFor(layer.layoutId);
+    if (layout != null) {
+      walk(layout.root);
+      final pinned = layout.pinnedRoot;
+      if (pinned != null) walk(pinned);
+    }
+    for (final slotId in layer.bindings.keys) {
+      if (seen.add(slotId)) {
+        ordered.add(MapEntry(slotId, layer.bindings[slotId]!));
+      }
+    }
+    return ordered;
+  }
+
+  /// The layer a lookup searches: [layerName]'s, or the default
+  /// layer's when [layerName] is null or names no layer.
+  KeyboardLayer? _lookupLayer(String? layerName) {
+    if (layers.isEmpty) return null;
+    if (layerName == null) return defaultLayer;
+    return layer(layerName) ?? defaultLayer;
+  }
+
+  /// The ids of the keys of one layer whose binding passes [test],
+  /// in reading order.
+  ///
+  /// [layerName] null searches the default layer. A keymap editor
+  /// uses this to find every key that does one thing, such as every
+  /// layer key.
+  Iterable<String> keyIdsWhere(
+    bool Function(KeyBinding binding) test, {
+    String? layerName,
+  }) sync* {
+    final searched = _lookupLayer(layerName);
+    if (searched == null) return;
+    for (final entry in _orderedBindings(searched)) {
+      if (test(entry.value)) yield entry.key;
+    }
+  }
+
+  /// The id of the key [key] presses on one layer, or null.
+  ///
+  /// [layerName] null searches the default layer. Matches are
+  /// tried in this order, and the first in reading order wins
+  /// within each:
+  ///
+  /// 1. A binding whose action is `DeviceKeyAction(key)`, or a
+  ///    chord that contains it as its only non-modifier key.
+  /// 2. A binding whose character or label matches the key's
+  ///    logical key label, case aside: a letter key matches the
+  ///    `a` key, a digit key the `1` key, and so on.
+  /// 3. The built-in roles: Enter, Backspace, Space, Shift, Tab,
+  ///    Caps Lock and Escape (a dismiss key, as Escape closes a
+  ///    keyboard) mapped to their keys.
+  ///
+  /// A keyboard tester uses this to light the key a physical key
+  /// belongs to; how a firmware keycode maps is the host's own.
+  String? keyIdForPhysical(PhysicalKeyboardKey key, {String? layerName}) {
+    final searched = _lookupLayer(layerName);
+    if (searched == null) return null;
+    final ordered = _orderedBindings(searched);
+
+    for (final entry in ordered) {
+      if (_isDeviceKeyMatch(entry.value, key)) return entry.key;
+    }
+
+    final labels = _logicalLabels(key);
+    if (labels.isNotEmpty) {
+      for (final entry in ordered) {
+        for (final candidate in _bindingCharacters(entry.value)) {
+          if (labels.contains(candidate.toLowerCase())) {
+            return entry.key;
+          }
+        }
+      }
+    }
+
+    for (final entry in ordered) {
+      if (_isRoleMatch(entry.value, key)) return entry.key;
+    }
+    return null;
+  }
+
+  static bool _isModifierKey(PhysicalKeyboardKey key) => switch (key) {
+    PhysicalKeyboardKey.controlLeft ||
+    PhysicalKeyboardKey.controlRight ||
+    PhysicalKeyboardKey.altLeft ||
+    PhysicalKeyboardKey.altRight ||
+    PhysicalKeyboardKey.shiftLeft ||
+    PhysicalKeyboardKey.shiftRight ||
+    PhysicalKeyboardKey.metaLeft ||
+    PhysicalKeyboardKey.metaRight => true,
+    _ => false,
+  };
+
+  static bool _actionIsDeviceKeyMatch(
+    KeyboardAction action,
+    PhysicalKeyboardKey key,
+  ) {
+    if (action is DeviceKeyAction) return action.key == key;
+    if (action is DeviceKeyChordAction) {
+      final nonModifiers = [
+        for (final chordKey in action.keys)
+          if (!_isModifierKey(chordKey)) chordKey,
+      ];
+      return nonModifiers.length == 1 && nonModifiers.single == key;
+    }
+    return false;
+  }
+
+  static bool _isDeviceKeyMatch(KeyBinding binding, PhysicalKeyboardKey key) =>
+      _actionIsDeviceKeyMatch(binding.action, key) ||
+      (binding.shiftedAction != null &&
+          _actionIsDeviceKeyMatch(binding.shiftedAction!, key));
+
+  /// The logical labels of [key], lowercased: `a` for a letter key,
+  /// `1` for a digit key, `-` for the minus key, and so on.
+  static Set<String> _logicalLabels(PhysicalKeyboardKey key) {
+    final labels = <String>{};
+    final emulated = emulatedKeyLabel(key);
+    if (emulated != null) {
+      labels
+        ..add(emulated.label.toLowerCase())
+        ..add(emulated.spokenLabel.toLowerCase());
+    }
+    final extra = switch (key) {
+      PhysicalKeyboardKey.minus => '-',
+      PhysicalKeyboardKey.equal => '=',
+      PhysicalKeyboardKey.bracketLeft => '[',
+      PhysicalKeyboardKey.bracketRight => ']',
+      PhysicalKeyboardKey.semicolon => ';',
+      PhysicalKeyboardKey.quote => "'",
+      PhysicalKeyboardKey.backslash => r'\',
+      PhysicalKeyboardKey.comma => ',',
+      PhysicalKeyboardKey.period => '.',
+      PhysicalKeyboardKey.slash => '/',
+      PhysicalKeyboardKey.backquote => '`',
+      PhysicalKeyboardKey.space => ' ',
+      PhysicalKeyboardKey.enter => 'enter',
+      PhysicalKeyboardKey.backspace => 'backspace',
+      PhysicalKeyboardKey.tab => 'tab',
+      PhysicalKeyboardKey.escape => 'escape',
+      PhysicalKeyboardKey.numpadEnter => 'enter',
+      PhysicalKeyboardKey.numpad0 => '0',
+      PhysicalKeyboardKey.numpad1 => '1',
+      PhysicalKeyboardKey.numpad2 => '2',
+      PhysicalKeyboardKey.numpad3 => '3',
+      PhysicalKeyboardKey.numpad4 => '4',
+      PhysicalKeyboardKey.numpad5 => '5',
+      PhysicalKeyboardKey.numpad6 => '6',
+      PhysicalKeyboardKey.numpad7 => '7',
+      PhysicalKeyboardKey.numpad8 => '8',
+      PhysicalKeyboardKey.numpad9 => '9',
+      PhysicalKeyboardKey.numpadAdd => '+',
+      PhysicalKeyboardKey.numpadSubtract => '-',
+      PhysicalKeyboardKey.numpadMultiply => '*',
+      PhysicalKeyboardKey.numpadDivide => '/',
+      PhysicalKeyboardKey.numpadDecimal => '.',
+      _ => null,
+    };
+    if (extra != null) labels.add(extra);
+    return labels;
+  }
+
+  static List<String> _actionCharacters(KeyboardAction action) =>
+      switch (action) {
+        CharacterAction(:final character) => [character],
+        MultiTapAction(:final characters) => characters,
+        MacroAction(:final value) => [value],
+        HoldTapAction(:final tap) => _actionCharacters(tap),
+        _ => const [],
+      };
+
+  static List<String> _bindingCharacters(KeyBinding binding) => [
+    ..._actionCharacters(binding.action),
+    if (binding.shiftedAction != null)
+      ..._actionCharacters(binding.shiftedAction!),
+    binding.label ?? '',
+    binding.shiftedLabel ?? '',
+    binding.action.defaultLabel,
+  ];
+
+  static bool _isRoleMatch(KeyBinding binding, PhysicalKeyboardKey key) {
+    if (_actionIsRole(binding.action, key)) return true;
+    final action = binding.action;
+    if (action is HoldTapAction && _actionIsRole(action.tap, key)) {
+      return true;
+    }
+    if (key == PhysicalKeyboardKey.escape) {
+      final names = [
+        binding.label?.toLowerCase(),
+        binding.semanticLabel?.toLowerCase(),
+      ];
+      return names.contains('esc') || names.contains('escape');
+    }
+    return false;
+  }
+
+  static bool _actionIsRole(KeyboardAction action, PhysicalKeyboardKey key) =>
+      switch (key) {
+        PhysicalKeyboardKey.enter ||
+        PhysicalKeyboardKey.numpadEnter => action is EnterAction,
+        PhysicalKeyboardKey.backspace => action is BackspaceAction,
+        PhysicalKeyboardKey.space => action is SpaceAction,
+        PhysicalKeyboardKey.shiftLeft || PhysicalKeyboardKey.shiftRight =>
+          action is ShiftAction ||
+              (action is ModifierAction && action.type == ModifierType.shift) ||
+              (action is OneShotModifierAction &&
+                  action.type == ModifierType.shift),
+        PhysicalKeyboardKey.tab => action is TabAction,
+        PhysicalKeyboardKey.capsLock => action is CapsLockAction,
+        PhysicalKeyboardKey.escape => action is DismissKeyboardAction,
+        _ => false,
+      };
 
   /// Checks that every layer finds its layout and every binding its slot.
   ///
@@ -362,6 +648,48 @@ class Keymap {
         if (!exists) layer,
       ],
     );
+  }
+
+  /// A copy with [layer] in the place of the layer of the same name.
+  ///
+  /// This is the edit a keymap editor makes: it changes one layer
+  /// with `KeyboardLayer.withBinding` and puts it back here. Throws
+  /// an [ArgumentError] when no layer has that name. The result is
+  /// validated, so a binding on a slot the layer's layout does not
+  /// have is rejected here.
+  Keymap replaceLayer(KeyboardLayer layer) {
+    if (!layers.any((candidate) => candidate.name == layer.name)) {
+      throw ArgumentError.value(
+        layer.name,
+        'layer',
+        'Keymap "$name" has no layer "${layer.name}" to replace',
+      );
+    }
+    final result = copyWith(
+      layers: [
+        for (final candidate in layers)
+          if (candidate.name == layer.name) layer else candidate,
+      ],
+    );
+    result.validate();
+    return result;
+  }
+
+  /// A copy with [layer] added at the end.
+  ///
+  /// Throws an [ArgumentError] when a layer of that name is already
+  /// here. The result is validated, as [replaceLayer] validates.
+  Keymap addLayer(KeyboardLayer layer) {
+    if (layers.any((candidate) => candidate.name == layer.name)) {
+      throw ArgumentError.value(
+        layer.name,
+        'layer',
+        'Keymap "$name" already has a layer "${layer.name}"',
+      );
+    }
+    final result = copyWith(layers: [...layers, layer]);
+    result.validate();
+    return result;
   }
 
   /// A copy with every key icon redrawn from [fontFamily].

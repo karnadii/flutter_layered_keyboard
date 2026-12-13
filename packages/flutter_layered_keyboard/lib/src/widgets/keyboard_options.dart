@@ -7,6 +7,19 @@ import '../models/key_alternate.dart';
 /// null means something can be cleared by passing null explicitly.
 const Object _unset = Object();
 
+/// What a keyboard sized in true units does when it does not fit the
+/// width it is given.
+enum KeyboardUnitOverflow {
+  /// The unit shrinks below [KeyboardSizing.minUnitSize] to fit the
+  /// width. The minimum only limits fitting the keyboard to the width.
+  scale,
+
+  /// The unit stays at [KeyboardSizing.minUnitSize] or more, and the
+  /// keyboard scrolls horizontally inside its own scroll view. The
+  /// scroll view sends no touches to keys while it scrolls.
+  scroll,
+}
+
 /// How big a keyboard is, and how its keys scale with width.
 ///
 /// Pass one as `LayeredKeyboard(sizing: …)`, or to
@@ -23,8 +36,70 @@ class KeyboardSizing {
     this.baseWidth = 400,
     this.minScale = 0.85,
     this.maxScale = 1.4,
+    this.isUnits = false,
+    this.unitSize,
+    this.minUnitSize = 24,
+    this.maxUnitSize = 64,
+    this.unitAspectRatio = 1,
+    this.spacing = 0.05,
+    this.overflow = KeyboardUnitOverflow.scale,
   }) : assert(bodyUnits == null || bodyUnits > 0, 'bodyUnits must be positive'),
-       assert(height == null || height >= 0, 'height must not be negative');
+       assert(height == null || height >= 0, 'height must not be negative'),
+       assert(unitSize == null || unitSize > 0, 'unitSize must be positive'),
+       assert(minUnitSize > 0, 'minUnitSize must be positive'),
+       assert(
+         maxUnitSize >= minUnitSize,
+         'maxUnitSize must not be below minUnitSize',
+       ),
+       assert(unitAspectRatio > 0, 'unitAspectRatio must be positive'),
+       assert(spacing >= 0, 'spacing must not be negative');
+
+  /// Creates a sizing in true units, as a physical keyboard is drawn.
+  ///
+  /// One unit is a square of [unitSize] logical pixels on each side,
+  /// times [unitAspectRatio] for its height: a 1u key is
+  /// `unitSize × unitSize × unitAspectRatio`, and a 1.5u key is one
+  /// and a half units wide. The keyboard is
+  /// `keymap.widthUnits × unit` wide and
+  /// `keymap.heightUnits × unit × unitAspectRatio` tall in its key
+  /// area, centred in the space it gets and never stretched to fill
+  /// it. [spacing] is the gap between keys as a fraction of 1u, so
+  /// gaps grow and shrink with the keys; it replaces the theme's
+  /// pixel spacing in this mode.
+  ///
+  /// Null [unitSize] fits the width:
+  /// `unit = availableWidth / keymap.widthUnits`, clamped to
+  /// [minUnitSize]..[maxUnitSize]. A fixed [unitSize] fixes 1u,
+  /// subject to [overflow] when the keyboard does not fit. With
+  /// [KeyboardUnitOverflow.scale] the unit shrinks below
+  /// [minUnitSize] to fit; with [KeyboardUnitOverflow.scroll] it
+  /// stays at [minUnitSize] or more and the keyboard scrolls
+  /// horizontally. Labels scale with the unit, through the same
+  /// scale factor an ordinary keyboard uses for its width.
+  const KeyboardSizing.units({
+    this.unitSize,
+    this.minUnitSize = 24,
+    this.maxUnitSize = 64,
+    this.unitAspectRatio = 1,
+    this.spacing = 0.05,
+    this.overflow = KeyboardUnitOverflow.scale,
+  }) : width = null,
+       height = null,
+       bodyUnits = null,
+       minWidth = 320,
+       maxWidth = 960,
+       baseWidth = 400,
+       minScale = 0.85,
+       maxScale = 1.4,
+       isUnits = true,
+       assert(unitSize == null || unitSize > 0, 'unitSize must be positive'),
+       assert(minUnitSize > 0, 'minUnitSize must be positive'),
+       assert(
+         maxUnitSize >= minUnitSize,
+         'maxUnitSize must not be below minUnitSize',
+       ),
+       assert(unitAspectRatio > 0, 'unitAspectRatio must be positive'),
+       assert(spacing >= 0, 'spacing must not be negative');
 
   /// The width of the keyboard. Null fills the available width.
   final double? width;
@@ -60,10 +135,51 @@ class KeyboardSizing {
   /// The largest scale used on wide keyboards.
   final double maxScale;
 
+  /// Whether this sizing is in true units, as [KeyboardSizing.units]
+  /// makes.
+  ///
+  /// In this mode the width, height, body units and width scale
+  /// fields above do not size the keyboard: [unitSize] and its
+  /// limits do, and the keyboard is centred at that size.
+  final bool isUnits;
+
+  /// The size of 1u in logical pixels, or null to fit the width:
+  /// `availableWidth / keymap.widthUnits`, clamped to
+  /// [minUnitSize]..[maxUnitSize].
+  final double? unitSize;
+
+  /// The smallest 1u used when fitting the width, in logical pixels.
+  ///
+  /// With [KeyboardUnitOverflow.scale] a unit below this still fits
+  /// a narrower space; with [KeyboardUnitOverflow.scroll] it is the
+  /// smallest unit, and the keyboard scrolls instead.
+  final double minUnitSize;
+
+  /// The largest 1u used when fitting the width, in logical pixels.
+  final double maxUnitSize;
+
+  /// The height of 1u divided by its width.
+  ///
+  /// One for square keys; about 0.95 for an MX keycap drawn at
+  /// 19.05 by 18 mm.
+  final double unitAspectRatio;
+
+  /// The gap between keys as a fraction of 1u, in units mode only.
+  ///
+  /// It replaces the theme's pixel spacing there, so gaps grow and
+  /// shrink with the keys. 0.05 of a 19.05 mm unit is close to the
+  /// gap on real keycaps.
+  final double spacing;
+
+  /// What happens in units mode when the keyboard does not fit the
+  /// width it is given.
+  final KeyboardUnitOverflow overflow;
+
   /// A copy with the given fields replaced.
   ///
-  /// [width], [height] and [bodyUnits] may be cleared by passing null:
-  /// omitted arguments keep the current value, an explicit null clears.
+  /// [width], [height], [bodyUnits] and [unitSize] may be cleared by
+  /// passing null: omitted arguments keep the current value, an
+  /// explicit null clears.
   KeyboardSizing copyWith({
     Object? width = _unset,
     Object? height = _unset,
@@ -73,6 +189,13 @@ class KeyboardSizing {
     double? baseWidth,
     double? minScale,
     double? maxScale,
+    bool? isUnits,
+    Object? unitSize = _unset,
+    double? minUnitSize,
+    double? maxUnitSize,
+    double? unitAspectRatio,
+    double? spacing,
+    KeyboardUnitOverflow? overflow,
   }) {
     return KeyboardSizing(
       width: identical(width, _unset)
@@ -89,6 +212,15 @@ class KeyboardSizing {
       baseWidth: baseWidth ?? this.baseWidth,
       minScale: minScale ?? this.minScale,
       maxScale: maxScale ?? this.maxScale,
+      isUnits: isUnits ?? this.isUnits,
+      unitSize: identical(unitSize, _unset)
+          ? this.unitSize
+          : (unitSize as num?)?.toDouble(),
+      minUnitSize: minUnitSize ?? this.minUnitSize,
+      maxUnitSize: maxUnitSize ?? this.maxUnitSize,
+      unitAspectRatio: unitAspectRatio ?? this.unitAspectRatio,
+      spacing: spacing ?? this.spacing,
+      overflow: overflow ?? this.overflow,
     );
   }
 
@@ -103,7 +235,14 @@ class KeyboardSizing {
           other.maxWidth == maxWidth &&
           other.baseWidth == baseWidth &&
           other.minScale == minScale &&
-          other.maxScale == maxScale;
+          other.maxScale == maxScale &&
+          other.isUnits == isUnits &&
+          other.unitSize == unitSize &&
+          other.minUnitSize == minUnitSize &&
+          other.maxUnitSize == maxUnitSize &&
+          other.unitAspectRatio == unitAspectRatio &&
+          other.spacing == spacing &&
+          other.overflow == overflow;
 
   @override
   int get hashCode => Object.hash(
@@ -115,6 +254,13 @@ class KeyboardSizing {
     baseWidth,
     minScale,
     maxScale,
+    isUnits,
+    unitSize,
+    minUnitSize,
+    maxUnitSize,
+    unitAspectRatio,
+    spacing,
+    overflow,
   );
 }
 

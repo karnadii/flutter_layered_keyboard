@@ -206,6 +206,39 @@ class KeyboardLayer {
         : LayoutChild.fixed(node, child.units!);
   }
 
+  /// A copy with [binding] at [slotId], or with no binding there when
+  /// [binding] is null.
+  ///
+  /// This is the edit a keymap editor makes on one key. It does not
+  /// check [slotId] against the layout: put the layer back with
+  /// `Keymap.replaceLayer`, which validates the keymap, so a slot
+  /// the layout does not have is rejected there.
+  KeyboardLayer withBinding(String slotId, KeyBinding? binding) {
+    final next = {...bindings};
+    if (binding == null) {
+      next.remove(slotId);
+    } else {
+      next[slotId] = binding;
+    }
+    return copyWith(bindings: next);
+  }
+
+  /// A copy with [binding] for the sensor [sensorId], or with none
+  /// when [binding] is null.
+  ///
+  /// Like [withBinding], validation is the keymap's:
+  /// `Keymap.replaceLayer` rejects a sensor the keymap does not have
+  /// or that does not support the binding.
+  KeyboardLayer withSensorBinding(String sensorId, SensorBinding? binding) {
+    final next = {...sensorBindings};
+    if (binding == null) {
+      next.remove(sensorId);
+    } else {
+      next[sensorId] = binding;
+    }
+    return copyWith(sensorBindings: next);
+  }
+
   /// A copy with every binding replaced by what [transform] returns.
   KeyboardLayer mapBindings(
     KeyBinding Function(String id, KeyBinding binding) transform,

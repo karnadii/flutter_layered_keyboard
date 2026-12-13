@@ -207,7 +207,9 @@ class LayeredKeyboardInput extends StatefulWidget {
 
   /// How big the keyboard is and how its keys scale with width. Null
   /// uses the defaults, with each field's keymap height as the least
-  /// key-area height.
+  /// key-area height. A sizing in true units
+  /// (`KeyboardSizing.units`) is passed through as it is, and sizes
+  /// the keyboard from the keymap instead.
   ///
   /// A custom [keyboardBuilder] gets it as
   /// [LayeredKeyboardInputDetails.sizing].
@@ -310,7 +312,9 @@ class LayeredKeyboardInput extends StatefulWidget {
         );
     final keymapUnits = details.controller.keymap.bodyUnits;
     final sizing = details.sizing ?? const KeyboardSizing();
-    final effectiveSizing = sizing.bodyUnits != null
+    // A sizing in true units sizes itself from the keymap's units,
+    // so the least-height fill the ordinary sizing gets is skipped.
+    final effectiveSizing = sizing.bodyUnits != null || sizing.isUnits
         ? sizing
         : sizing.copyWith(bodyUnits: keymapUnits > 0 ? keymapUnits : null);
     final behavior = details.behavior ?? const KeyboardBehavior();
@@ -1194,8 +1198,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
             )?.strings ??
             KeyboardStrings.english,
         iconResolver: _options?.iconResolver,
-        bodyUnits:
-            widget.sizing?.bodyUnits ?? (keymapUnits > 0 ? keymapUnits : null),
+        bodyUnits: widget.sizing?.isUnits == true
+            ? null
+            : widget.sizing?.bodyUnits ??
+                  (keymapUnits > 0 ? keymapUnits : null),
         child: AnimatedBuilder(
           animation: _slide,
           builder: (context, child) => FractionalTranslation(

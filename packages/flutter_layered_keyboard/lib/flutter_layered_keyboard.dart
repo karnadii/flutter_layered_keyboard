@@ -105,7 +105,9 @@ export 'src/widgets/keyboard_bar.dart'
     show KeyboardBarButton, KeyboardPanelHeader;
 export 'src/widgets/keyboard_footer.dart';
 export 'src/widgets/keyboard_options.dart';
+export 'src/widgets/hardware_key_mirror.dart';
 export 'src/widgets/keyboard_toolbar.dart' hide KeyboardToolbarButton;
+export 'src/widgets/keymap_view.dart';
 export 'src/widgets/layered_keyboard.dart';
 export 'src/widgets/layered_keyboard_key.dart' show LayeredKeyboardKey;
 export 'src/widgets/layered_keyboard_scope.dart';
