@@ -97,6 +97,47 @@ void main() {
       () => controller.pressedBindings.value.add(key),
       throwsUnsupportedError,
     );
+    expect(controller.pressedKeyIds.value, isEmpty);
+    controller.showPressed('a', isPressed: true);
+    expect(controller.pressedKeyIds.value, {'a'});
+    controller.clearShownPressed();
+    expect(controller.pressedKeyIds.value, isEmpty);
+    expect(KeyboardInteraction.typing, isA<KeyboardInteraction>());
+    expect(KeyboardInteraction.select, isA<KeyboardInteraction>());
+    expect(KeyboardInteraction.display, isA<KeyboardInteraction>());
+    final marks = KeyMarks({'a': const KeyMark.success()});
+    addTearDown(marks.dispose);
+    expect(marks['a'], const KeyMark.success());
+    expect(marks.all, {'a': const KeyMark.success()});
+    expect(KeyboardTheme.materialLight.mark, isNotNull);
+    expect(KeyMark, isA<Type>());
+    expect(KeyMarks, isA<Type>());
+    expect(KeyboardMarkTheme, isA<Type>());
+    expect(KeySelection, isA<Type>());
+    const selection = KeySelection(
+      slotId: 'a',
+      layerName: 'default',
+      bounds: Rect.fromLTWH(0, 0, 10, 10),
+    );
+    expect(selection.binding, isNull);
+    expect(selection.isSensor, isFalse);
+    final selectable = LayeredKeyboard(
+      controller: controller,
+      interaction: KeyboardInteraction.select,
+      onKeySelected: (_) {},
+      marks: marks,
+    );
+    expect(selectable.interaction, KeyboardInteraction.select);
+    expect(selectable.onKeySelected, isNotNull);
+    expect(selectable.marks, marks);
+    final overlay = LayeredKeyboardOverlay(
+      controller: controller,
+      interaction: KeyboardInteraction.display,
+      marks: marks,
+      child: const SizedBox(),
+    );
+    expect(overlay.interaction, KeyboardInteraction.display);
+    expect(overlay.marks, marks);
     expect(layout.keyIds, ['a']);
     expect(layout.intrinsicUnits, 2);
     expect(strip.intrinsicUnits, 1);
