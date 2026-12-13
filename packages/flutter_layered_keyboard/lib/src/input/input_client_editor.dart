@@ -4,7 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../clipboard/clipboard_actions.dart';
-import '../clipboard/clipboard_panel_controller.dart';
+import '../clipboard/clipboard_history.dart';
 import '../composer/macro_expansion.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../controller/text_input_handler.dart';
@@ -21,19 +21,19 @@ export 'text_editing_delta.dart' show textEditingDelta;
 class InputClientEditor {
   /// Creates an editor that computes text changes with [handler].
   ///
-  /// [clipboard] keeps what cut or copy takes from the field, unless typing
-  /// is private. Without it the handler's own clipboard is used, and
+  /// [clipboardHistory] keeps what cut or copy takes from the field, unless
+  /// typing is private. Without it the handler's own history is used, and
   /// without either the actions still use the system clipboard.
-  InputClientEditor(this.handler, {this.clipboard});
+  InputClientEditor(this.handler, {this.clipboardHistory});
 
   /// How keys change text.
   TextInputHandler handler;
 
   /// Where texts cut or copied in the field are also kept.
-  ClipboardPanelController? clipboard;
+  ClipboardHistory? clipboardHistory;
 
-  ClipboardPanelController? get _effectiveClipboard =>
-      clipboard ?? handler.clipboard;
+  ClipboardHistory? get _effectiveClipboard =>
+      clipboardHistory ?? handler.clipboardHistory;
 
   /// Applies [event] to [client], which was attached with [configuration].
   ///
@@ -194,7 +194,7 @@ class InputClientEditor {
       final after = handler.applyClipboardToValue(
         before,
         event,
-        clipboard: _effectiveClipboard,
+        clipboardHistory: _effectiveClipboard,
         isPrivate: controller.isPrivate,
         isObscured: configuration.obscureText,
       );

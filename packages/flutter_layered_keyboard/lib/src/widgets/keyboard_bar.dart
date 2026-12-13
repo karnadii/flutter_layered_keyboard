@@ -12,14 +12,12 @@ import 'layered_keyboard_scope.dart';
 
 /// Height of the toolbar and the suggestion strip, before the keyboard's scale
 /// factor. The header of a panel adds the gap to its content.
-@internal
 const double keyboardBarHeight = 44;
 
 /// How long the surface of a bar button takes to change.
 const Duration _changeDuration = Duration(milliseconds: 160);
 
 /// Where a bar is, which decides the room around its buttons.
-@internal
 enum KeyboardBarPlacement {
   /// Right above the keys, whose own spacing is part of the gap below.
   aboveKeys,
@@ -34,7 +32,6 @@ enum KeyboardBarPlacement {
 
 /// The sizes that the strips above the keys share, so that one can take the
 /// place of another without anything moving.
-@internal
 @immutable
 class KeyboardBarMetrics {
   /// The sizes of a strip that is [height] tall before scaling.
@@ -114,7 +111,6 @@ class KeyboardBarMetrics {
 }
 
 /// A strip of [KeyboardBarButton]s and other [children].
-@internal
 class KeyboardBar extends StatelessWidget {
   /// Creates a strip that is [height] tall before scaling.
   const KeyboardBar({
@@ -276,7 +272,7 @@ class KeyboardBarButton extends StatefulWidget {
     this.fill = 0,
     @internal
     this.feedbackKey = const KeyBinding(action: KeyboardAction.noop()),
-    @internal this.onHoldChanged,
+    this.onHoldChanged,
   }) : assert(icon != null || label != null, 'A button needs an icon or label');
 
   /// Spoken name of the button.
@@ -314,7 +310,6 @@ class KeyboardBarButton extends StatefulWidget {
   ///
   /// [onPressed] then runs only for screen readers and the keyboard, and the
   /// callbacks give the feedback.
-  @internal
   final ValueChanged<bool>? onHoldChanged;
 
   @override

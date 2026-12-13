@@ -5,7 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../clipboard/clipboard_panel_controller.dart';
+import '../clipboard/clipboard_history.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../controller/text_input_handler.dart';
 import '../feedback/keyboard_feedback.dart';
@@ -64,7 +64,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.onKey,
     this.controller,
     this.textInputHandler,
-    this.clipboard,
+    this.clipboardHistory,
     this.feedback = const KeyboardHapticFeedback(),
     this.suggestionProvider,
     this.showSwitchBar = true,
@@ -109,9 +109,9 @@ class LayeredKeyboardInput extends StatefulWidget {
 
   /// Where texts cut or copied with the keyboard are also kept, for a
   /// clipboard panel, unless the field is private. Without it the handler's
-  /// own clipboard is used, and without either cut, copy and paste still
+  /// own history is used, and without either cut, copy and paste still
   /// use the system clipboard.
-  final ClipboardPanelController? clipboard;
+  final ClipboardHistory? clipboardHistory;
 
   /// Haptics and sounds. Use [KeyboardFeedback.none] to turn them off.
   ///
@@ -250,7 +250,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   final ValueNotifier<double> _height = ValueNotifier<double>(0);
   late final InputClientEditor _editor = InputClientEditor(
     _handlerFor(widget.textInputHandler),
-    clipboard: widget.clipboard,
+    clipboardHistory: widget.clipboardHistory,
   );
   TextInputHandler? _ownedHandler;
   LayeredKeyboardController? _ownController;
@@ -352,8 +352,8 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _ownedHandler = null;
       _editor.handler = _handlerFor(widget.textInputHandler);
     }
-    if (oldWidget.clipboard != widget.clipboard) {
-      _editor.clipboard = widget.clipboard;
+    if (oldWidget.clipboardHistory != widget.clipboardHistory) {
+      _editor.clipboardHistory = widget.clipboardHistory;
     }
     if (oldWidget.enabled != widget.enabled) {
       _afterFrame(_switchKeyboards);
@@ -699,7 +699,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         target,
         event,
         textCapitalization: TextCapitalization.none,
-        clipboard: widget.clipboard,
+        clipboardHistory: widget.clipboardHistory,
         isPrivate: controller.isPrivate,
         isStillAttached: () =>
             identical(controller.redirectedTextTarget, target),

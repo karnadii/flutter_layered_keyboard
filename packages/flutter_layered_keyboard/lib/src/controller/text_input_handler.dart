@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../clipboard/clipboard_actions.dart';
-import '../clipboard/clipboard_panel_controller.dart';
+import '../clipboard/clipboard_history.dart';
 import '../composer/composer_rules.dart';
 import '../composer/input_composer.dart';
 import '../composer/macro_expansion.dart';
@@ -45,8 +45,8 @@ class TextInputHandler {
   /// replaces the default word stage, also when the handler is given to
   /// `LayeredKeyboardInput`. [multiTapTimeout] is how long a press of the
   /// same multi-tap key may follow the previous one and cycle its letter.
-  /// [clipboard] also keeps what the keyboard cuts or copies, unless the
-  /// typing is private; without it the actions still use the system
+  /// [clipboardHistory] also keeps what the keyboard cuts or copies, unless
+  /// the typing is private; without it the actions still use the system
   /// clipboard.
   TextInputHandler({
     this.useSpacesForTab = false,
@@ -54,7 +54,7 @@ class TextInputHandler {
     this.enableDoubleSpacePeriod = false,
     this.wordComposer,
     this.multiTapTimeout = defaultMultiTapTimeout,
-    this.clipboard,
+    this.clipboardHistory,
     DateTime Function()? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _clock = clock ?? DateTime.now;
@@ -84,7 +84,7 @@ class TextInputHandler {
 
   /// Where texts cut or copied with the keyboard are also kept, for a
   /// clipboard panel. Null keeps them only on the system clipboard.
-  final ClipboardPanelController? clipboard;
+  final ClipboardHistory? clipboardHistory;
 
   final DateTime Function() _clock;
 
@@ -166,7 +166,7 @@ class TextInputHandler {
   TextEditingValue applyClipboardToValue(
     TextEditingValue value,
     LayeredKeyboardEvent event, {
-    ClipboardPanelController? clipboard,
+    ClipboardHistory? clipboardHistory,
     bool isPrivate = false,
     bool isObscured = false,
   }) => _processValue(
@@ -174,14 +174,15 @@ class TextInputHandler {
     event,
     isPrivate: isPrivate,
     isObscured: isObscured,
-    clipboardOverride: clipboard,
+    clipboardHistory: clipboardHistory,
   );
 
   /// Types [event] into [controller].
   ///
   /// Undo and redo keys go to [undoController], which should be the one given
   /// to the text field. Without it they do nothing. [isPrivate] says the
-  /// typing is private, so what is cut or copied is not kept in [clipboard];
+  /// typing is private, so what is cut or copied is not kept in
+  /// [clipboardHistory];
   /// it still goes to the system clipboard. Paste reads the system
   /// clipboard and lands in [controller] when the read finishes, unless
   /// this handler has typed into another controller or been disposed by
@@ -242,9 +243,9 @@ class TextInputHandler {
   /// Returns the Shift hint, or null when Shift should be left alone.
   ///
   /// Cut, copy and paste run here against [target]: cut and copy never work
-  /// in an obscured target, and what they take is kept in [clipboard]
-  /// unless [isPrivate] or the [clipboard] given here replaces it. Paste
-  /// reads the system clipboard and lands in [target] when the read
+  /// in an obscured target, and what they take is kept in [clipboardHistory]
+  /// unless [isPrivate] or the [clipboardHistory] given here replaces it.
+  /// Paste reads the system clipboard and lands in [target] when the read
   /// finishes, unless [target] is no longer this handler's last target (or
   /// [isStillAttached] says it went away) by then.
   @internal
@@ -252,7 +253,7 @@ class TextInputHandler {
     TextTarget target,
     LayeredKeyboardEvent event, {
     TextCapitalization textCapitalization = TextCapitalization.none,
-    ClipboardPanelController? clipboard,
+    ClipboardHistory? clipboardHistory,
     bool isPrivate = false,
     bool Function()? isStillAttached,
   }) {
@@ -277,7 +278,7 @@ class TextInputHandler {
         if (text != null) {
           setSystemClipboardText(text);
           if (!isPrivate) {
-            (clipboard ?? this.clipboard)?.add(text);
+            (clipboardHistory ?? this.clipboardHistory)?.add(text);
           }
           if (action is CutAction) {
             final value = target.value;
@@ -329,7 +330,7 @@ class TextInputHandler {
     bool? enableDoubleSpacePeriod,
     bool isPrivate = false,
     bool isObscured = false,
-    ClipboardPanelController? clipboardOverride,
+    ClipboardHistory? clipboardHistory,
     VoidCallback? onPaste,
   }) {
     _typedController = null;
@@ -362,7 +363,9 @@ class TextInputHandler {
         final text = isObscured ? null : selectedClipboardText(current);
         if (text != null) {
           setSystemClipboardText(text);
-          if (!isPrivate) (clipboardOverride ?? clipboard)?.add(text);
+          if (!isPrivate) {
+            (clipboardHistory ?? this.clipboardHistory)?.add(text);
+          }
           if (action is CutAction) {
             final selection = current.selection;
             final length = current.text.length;

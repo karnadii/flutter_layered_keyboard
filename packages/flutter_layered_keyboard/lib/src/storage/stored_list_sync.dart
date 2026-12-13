@@ -14,7 +14,6 @@ import 'keyboard_data_store.dart';
 /// A store that throws is reported once through [FlutterError.reportError]
 /// and never breaks the owner. Disposing stops any write that has not
 /// started yet; a write already running may finish.
-@internal
 class StoredListSync {
   /// Creates a sync for one key in one store, without loading anything yet.
   ///

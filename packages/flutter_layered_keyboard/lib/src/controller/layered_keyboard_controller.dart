@@ -517,8 +517,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Whether the focused field asked for private mode.
   ///
   /// Only `LayeredKeyboardInput` sets it: when a field attaches, and cleared
-  /// when none is attached.
-  @internal
+  /// when none is attached. A panel reads it to know whether the user's
+  /// own switch ([isPrivateModeOn]) is what is being shown.
   bool get isFieldPrivate => _isFieldPrivate;
 
   /// Sets whether the focused field asked for private mode. See
@@ -960,7 +960,6 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// the menu. A panel opened over another in the usual way still stacks,
   /// so closing it returns to the panel below. With no panel open this is
   /// [openPanel]; replacing the panel on top with itself does nothing.
-  @internal
   void replaceTopPanel(String panelId) {
     if (_replaceTopPanel(panelId)) notifyListeners();
   }
@@ -989,7 +988,6 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// when [panelId] is not the top panel, so a panel that is gone or
   /// covered cannot keep taking back from the one above it. Clearing only
   /// clears this panel's own handler.
-  @internal
   void setPanelBackHandler(String panelId, bool Function()? handler) {
     if (handler == null) {
       if (_panelBackPanelId == panelId) {

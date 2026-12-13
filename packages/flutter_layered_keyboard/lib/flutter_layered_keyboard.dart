@@ -14,6 +14,7 @@ import 'src/widgets/layered_keyboard.dart';
 
 export 'package:material_symbols_icons/symbols.dart' show Symbols;
 
+export 'src/clipboard/clipboard_history.dart';
 export 'src/clipboard/clipboard_panel.dart';
 export 'src/clipboard/clipboard_panel_controller.dart';
 export 'src/text_editing/text_editing_panel.dart';

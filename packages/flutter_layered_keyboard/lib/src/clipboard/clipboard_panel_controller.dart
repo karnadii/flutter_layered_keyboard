@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../storage/keyboard_data_store.dart';
 import '../storage/stored_list_sync.dart';
+import 'clipboard_history.dart';
 
 /// One text the keyboard cut or copied, kept for the clipboard panel.
 @immutable
@@ -58,7 +59,8 @@ class ClipboardEntry {
 /// nothing and [entries] is empty; unpinned entries are dropped at once,
 /// pinned ones are kept and come back when it is turned on again. Cut,
 /// copy and paste through the system clipboard are not affected.
-class ClipboardPanelController extends ChangeNotifier {
+class ClipboardPanelController extends ChangeNotifier
+    implements ClipboardHistory {
   /// Creates a clipboard panel controller.
   ///
   /// [maxEntries] caps the unpinned entries kept; pinned entries do not
@@ -172,6 +174,7 @@ class ClipboardPanelController extends ChangeNotifier {
   /// Copying the same text again moves its entry to the top instead of
   /// adding a second one, and keeps its pin. Empty texts and texts over
   /// [_maxTextLength] characters are not kept.
+  @override
   void add(String text) {
     if (_isDisposed ||
         !_isEnabled ||
