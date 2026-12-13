@@ -218,6 +218,13 @@ class KeyPressSession {
   Timer? _holdTapTimer;
   bool _holdTapActivated = false;
 
+  /// Whether this press runs a behaviour, and the presses deferring it.
+  bool _behaviorStarted = false;
+  List<BehaviorPressRecord> _behaviorDeferrals = [];
+  Offset? _deferredStartPosition;
+  bool _pointerUpWhileDeferred = false;
+  bool _tapWhileDeferred = false;
+
   /// Whether the press drives the emulated devices.
   bool _isDevicePress = false;
 
@@ -304,8 +311,47 @@ class KeyPressSession {
     if (_deferredReleasePending) _releaseOnce();
   }
 
+  /// Holds this press until every behaviour in [records] finishes.
+  ///
+  /// The owner calls it before [start], for a press whose resolution a
+  /// behaviour deferred; [start] then only remembers its position.
+  void deferForBehaviors(List<BehaviorPressRecord> records) {
+    _behaviorDeferrals = records;
+    for (final record in records) {
+      record.finishCallbacks.add(_onBehaviorDeferralFinished);
+    }
+  }
+
+  bool get _isDeferralPending =>
+      _behaviorDeferrals.any((record) => !record.isFinished);
+
+  void _onBehaviorDeferralFinished() {
+    if (_isDeferralPending || _host == null) return;
+    final position = _deferredStartPosition;
+    _behaviorDeferrals = [];
+    _deferredStartPosition = null;
+    if (position == null) return;
+    _startNow(position);
+    if (_tapWhileDeferred) {
+      _tapWhileDeferred = false;
+      _pointerUpWhileDeferred = false;
+      handleTap();
+    } else if (_pointerUpWhileDeferred) {
+      _pointerUpWhileDeferred = false;
+      _deferKeyUpFromPointerUp();
+    }
+  }
+
   /// Starts the press: reports it, previews it and arms its timers.
   void start(Offset position) {
+    if (_isDeferralPending) {
+      _deferredStartPosition = position;
+      return;
+    }
+    _startNow(position);
+  }
+
+  void _startNow(Offset position) {
     _cancelHoldTapTimer();
     _holdTapActivated = false;
     _holdTapForcedTap = false;
@@ -348,7 +394,9 @@ class KeyPressSession {
     }
 
     _perform(KeyboardFeedbackType.press);
-    runtime.pressBinding(binding);
+    runtime.pressBinding(binding, behaviorSlotId: slotId);
+    _behaviorStarted = binding.action is BehaviorAction;
+    if (_behaviorStarted) _attachBehaviorRecord();
 
     if (!_bypassesRecognizers) {
       final typesCharacter =
@@ -385,6 +433,7 @@ class KeyPressSession {
   void handlePointerMove(PointerEvent event) {
     // Only the pointer that started the press drives its gestures.
     if (event.pointer != pointer || _keyUpEmitted) return;
+    if (_isDeferralPending) return;
     // Without a key there is nothing to drag off or slide along: the press
     // only waits for its lift.
     if (!_isPressed || _host == null) return;
@@ -467,6 +516,10 @@ class KeyPressSession {
   void handlePointerUp(PointerEvent event) {
     final wasLast = removePointer(event.pointer);
     if (!wasLast) return;
+    if (_isDeferralPending) {
+      _pointerUpWhileDeferred = true;
+      return;
+    }
     if (_isDevicePress) {
       _handleDevicePointerUp();
       return;
@@ -474,6 +527,10 @@ class KeyPressSession {
     if (_releaseRequested) {
       _cleanup();
       _releaseOnce();
+      return;
+    }
+    if (_behaviorStarted) {
+      _finishBehaviorRelease();
       return;
     }
     if (_holdTapActivated) {
@@ -547,6 +604,14 @@ class KeyPressSession {
       _releaseOnce();
       return;
     }
+    if (_behaviorStarted) {
+      runtime.cancelBehaviorPress(binding);
+      _cleanup();
+      _isPressed = false;
+      _host?.updateVisuals();
+      _releaseOnce();
+      return;
+    }
     if (_holdTapActivated) {
       _finishHoldTapRelease();
       return;
@@ -597,6 +662,7 @@ class KeyPressSession {
 
   /// Stops what the press started because its key now means something else.
   void invalidate() {
+    if (_behaviorStarted) runtime.cancelBehaviorPress(binding);
     _pressInvalidated = true;
     _cancelHoldTapTimer();
     _stopRepeat();
@@ -646,6 +712,7 @@ class KeyPressSession {
         runtime.releaseHold(binding, action.hold);
       }
     }
+    if (_behaviorStarted) runtime.cancelBehaviorPress(binding);
     _isPressed = false;
     _host?.updateVisuals();
     _releaseOnce(force: true);
@@ -653,6 +720,7 @@ class KeyPressSession {
 
   /// The key widget is gone. Stop its timers and popup, keep the release.
   void detach() {
+    if (_behaviorStarted) runtime.cancelBehaviorPress(binding);
     _cancelHoldTapTimer();
     _stopRepeat();
     final host = _host;
@@ -670,6 +738,12 @@ class KeyPressSession {
   ///
   /// Listeners cannot be notified while the tree is locked.
   void releaseForOwnerDispose() {
+    if (_isDeferralPending) {
+      _behaviorDeferrals = [];
+      _deferredStartPosition = null;
+      _finishSession();
+      return;
+    }
     _cancelHoldTapTimer();
     _stopRepeat();
     _host?.removePressPopup();
@@ -692,6 +766,7 @@ class KeyPressSession {
     if (_holdTapActivated && action is HoldTapAction) {
       runtime.releaseHold(binding, action.hold);
     }
+    if (_behaviorStarted) runtime.cancelBehaviorPress(binding);
     _perform(KeyboardFeedbackType.release);
     runtime.releaseBinding(binding);
     _finishSession();
@@ -785,6 +860,36 @@ class KeyPressSession {
     return _activateHoldTapNow();
   }
 
+  void _attachBehaviorRecord() {
+    final record = runtime.behaviorRecordForBinding(binding);
+    if (record == null) return;
+    record.feedback ??= _feedback;
+    record.onPreviewChanged = _onBehaviorPreviewChanged;
+  }
+
+  void _onBehaviorPreviewChanged() {
+    _host?.updateVisuals();
+    final preview = runtime.behaviorPreviewForBinding(binding);
+    if (preview != null) {
+      _host?.showPressPopup(alternate: preview);
+    } else if (_pressPopupShown) {
+      _host?.showPressPopup();
+    } else {
+      _host?.removePressPopup();
+    }
+  }
+
+  /// Delivers this press's release to its behaviour through the release
+  /// below, which reports the physical key-up after it.
+  void _finishBehaviorRelease() {
+    _suppressNextTap = true;
+    _stopRepeat();
+    _host?.removePressPopup();
+    _isPressed = false;
+    _host?.updateVisuals();
+    _releaseOnce();
+  }
+
   void _handleTapCancel() {
     if (!_isPressed) return;
     _suppressNextTap = true;
@@ -818,6 +923,7 @@ class KeyPressSession {
     if (action is SpaceAction ||
         action is BackspaceAction ||
         action is HoldTapAction ||
+        action is BehaviorAction ||
         action is LayerMomentaryAction) {
       return false;
     }
@@ -867,6 +973,14 @@ class KeyPressSession {
     if (_holdTapActivated) return;
     if (_suppressNextTap) return;
     if (_pressInvalidated) return;
+    if (_behaviorStarted) {
+      if (_isDeferralPending) {
+        _tapWhileDeferred = true;
+      } else {
+        _releaseOnce();
+      }
+      return;
+    }
     _cancelHoldTapTimer();
     final alternate = _defaultAlternateActive ? defaultAlternate : null;
     if (alternate != null) {
@@ -883,6 +997,7 @@ class KeyPressSession {
     final action = binding.action;
     if (_suppressNextTap || _pressInvalidated || _keyUpEmitted) return;
     if (action is HoldTapAction) return;
+    if (_behaviorStarted || _isDeferralPending) return;
     if (action is SpaceAction) {
       if (onSpacebarLongPress?.call() ?? false) {
         _perform(KeyboardFeedbackType.longPress);
@@ -950,6 +1065,10 @@ class KeyPressSession {
   /// The long-press recognizer ended.
   void handleLongPressEnd() {
     if (_isDevicePress && !_isTextDevicePress) return;
+    if (_behaviorStarted) {
+      _releaseOnce();
+      return;
+    }
     _defaultAlternateActive = false;
     _slideAlternateEngaged = false;
     if (_suppressNextTap || _keyUpEmitted) {

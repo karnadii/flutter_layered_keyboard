@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show IconData;
 
+import '../behaviors/key_behavior.dart';
 import '../devices/gamepad_button.dart';
 import '../devices/device_output.dart';
 import '../devices/emulated_key.dart';
@@ -120,6 +121,20 @@ sealed class KeyboardAction {
     HoldTapFlavor? flavor,
     Duration? requirePriorIdle,
   }) = HoldTapAction._;
+
+  /// Runs [behavior] for the press, letting it decide over time what the
+  /// press means.
+  ///
+  /// The behaviour receives the press, its release, other keys pressed
+  /// meanwhile and its own timers, and emits the actions it chooses through
+  /// its context. A behaviour action works anywhere an action does — a key,
+  /// an alternate, a toolbar item, a radial menu item and a sensor's press
+  /// key — but not inside a macro, a hold-tap or the actions another
+  /// behaviour emits, because those would nest timelines. `Keymap.validate`
+  /// rejects those, and the context rejects a behaviour action emitted at
+  /// runtime.
+  const factory KeyboardAction.behavior(KeyBehavior behavior) =
+      BehaviorAction._;
 
   /// Does nothing (ZMK `&none`).
   const factory KeyboardAction.noop() = NoopAction._;
@@ -309,6 +324,7 @@ sealed class KeyboardAction {
     LayerStickyAction(:final layerName) => layerName,
     TransparentAction() => '',
     HoldTapAction(:final tap) => tap.defaultLabel,
+    BehaviorAction() => '',
     ArrowLeftAction() => '←',
     ArrowRightAction() => '→',
     ArrowUpAction() => '↑',
@@ -376,6 +392,7 @@ sealed class KeyboardAction {
     LayerStickyAction(:final layerName) => 'Sticky $layerName layer',
     TransparentAction() => '',
     HoldTapAction(:final tap) => tap.defaultSemanticLabel,
+    BehaviorAction(:final behavior) => behavior.semanticLabel ?? '',
     ArrowLeftAction() => 'Left arrow',
     ArrowRightAction() => 'Right arrow',
     ArrowUpAction() => 'Up arrow',
@@ -763,6 +780,23 @@ final class DelayAction extends KeyboardAction {
 
   @override
   int get hashCode => duration.hashCode;
+}
+
+/// Runs a [KeyBehavior] for a press: see [KeyboardAction.behavior].
+@immutable
+final class BehaviorAction extends KeyboardAction {
+  const BehaviorAction._(this.behavior);
+
+  /// The behaviour that decides what the press means.
+  final KeyBehavior behavior;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BehaviorAction && other.behavior == behavior;
+
+  @override
+  int get hashCode => behavior.hashCode;
 }
 
 /// A user-defined action of a host's own type.

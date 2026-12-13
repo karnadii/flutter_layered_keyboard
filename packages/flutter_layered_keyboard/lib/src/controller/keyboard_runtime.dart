@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:collection' show Queue;
+import 'dart:ui' show PlatformDispatcher, TextDirection;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
+import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart';
 
+import '../behaviors/key_behavior.dart';
 import '../composer/composer_rules.dart';
 import '../composer/input_composer.dart';
 import '../devices/device_output.dart';
@@ -20,6 +23,7 @@ import '../gestures/sensor_engines/value_engine.dart';
 import '../gestures/sensor_engines/touchpad_engine.dart';
 import '../input/text_editing_controller_target.dart';
 import '../input/text_target.dart';
+import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
@@ -33,6 +37,7 @@ import '../models/layered_keyboard_event.dart';
 import '../models/sensor_binding.dart';
 import '../models/sensor_event.dart';
 import '../models/touchpad_options.dart';
+import '../widgets/keyboard_announcement.dart';
 import 'keyboard_panel_controller.dart';
 import 'layered_keyboard_controller.dart';
 import 'sensor_engine_context_adapter.dart';
@@ -272,6 +277,10 @@ class KeyboardRuntime {
   /// its press sent.
   final Map<KeyBinding, List<_DeviceHold>> _deviceHolds = Map.identity();
 
+  /// Unfinished behaviour presses, and the state they span across presses.
+  final List<BehaviorPressRecord> _behaviorRecords = [];
+  final Map<(String, KeyBehavior), Map<Object, Object?>> _behaviorShared = {};
+
   /// Timers that release scheduled device taps and macro steps.
   final List<Timer> _deviceTimers = [];
   final Queue<List<_DeviceInput>> _waitingDeviceTaps = Queue();
@@ -317,6 +326,235 @@ class KeyboardRuntime {
   /// flavor is [HoldTapFlavor.holdPreferred], as a key press does.
   void activatePendingSensorHoldTaps() {
     _sensorEngines.activatePendingHoldTaps();
+  }
+
+  // Key behaviours.
+
+  String _behaviorSlotKey(KeyBinding key, String? slotId) =>
+      slotId ?? 'binding:${key.hashCode}';
+
+  BehaviorPressRecord? _behaviorRecord(String slotKey, KeyBehavior behavior) {
+    for (final record in _behaviorRecords) {
+      if (!record.isFinished &&
+          record.slotKey == slotKey &&
+          record.behavior == behavior) {
+        return record;
+      }
+    }
+    return null;
+  }
+
+  /// The unfinished behaviour press of [key], if any, for its session.
+  BehaviorPressRecord? behaviorRecordForBinding(KeyBinding key) {
+    for (final record in _behaviorRecords) {
+      if (!record.isFinished && identical(record.binding, key)) {
+        return record;
+      }
+    }
+    for (final record in _behaviorRecords) {
+      if (!record.isFinished && record.binding == key) return record;
+    }
+    return null;
+  }
+
+  /// The alternate [key]'s behaviour previews now, if any.
+  KeyAlternate? behaviorPreviewForBinding(KeyBinding key) =>
+      behaviorRecordForBinding(key)?.previewAlternate;
+
+  /// What [behavior]'s shared state holds under [key], across its keys.
+  ///
+  /// The key widget reads a tap-dance's count here for its hint.
+  Object? behaviorSharedValue(KeyBehavior behavior, Object key) {
+    for (final MapEntry(key: entryKey, value: shared)
+        in _behaviorShared.entries) {
+      if (entryKey.$2 == behavior) return shared[key];
+    }
+    return null;
+  }
+
+  void _behaviorDown(KeyBinding key, KeyBehavior behavior, {String? slotId}) {
+    final slotKey = _behaviorSlotKey(key, slotId);
+    var record = _behaviorRecord(slotKey, behavior);
+    if (record == null) {
+      final shared = _behaviorShared.putIfAbsent((
+        slotKey,
+        behavior,
+      ), () => <Object, Object?>{});
+      record = BehaviorPressRecord._(
+        binding: key,
+        behavior: behavior,
+        slotKey: slotKey,
+        shared: shared,
+      )..state = behavior.createState();
+      record.context = _BehaviorContext(this, record);
+      _behaviorRecords.add(record);
+    }
+    record.binding = key;
+    record.isDown = true;
+    record.state.onPress(record.context);
+  }
+
+  void _behaviorUp(BehaviorPressRecord record) {
+    record.isDown = false;
+    record.state.onRelease(record.context);
+    if (!record.isFinished && !_disposed) _notify();
+  }
+
+  /// Runs one tap of a behaviour key: its press, then its release, at once
+  /// when no press is already down.
+  void _behaviorTap(KeyBinding key, KeyBehavior behavior) {
+    var record = behaviorRecordForBinding(key);
+    record ??= _behaviorRecord(_behaviorSlotKey(key, null), behavior);
+    if (record == null) {
+      _behaviorDown(key, behavior);
+      record = behaviorRecordForBinding(key);
+      if (record == null) return;
+    }
+    if (record.behavior != behavior || record.isFinished) return;
+    record.binding = key;
+    if (!record.isDown) {
+      record.isDown = true;
+      record.state.onPress(record.context);
+    }
+    if (record.isDown && !record.isFinished) _behaviorUp(record);
+  }
+
+  /// Cancels the behaviour press of [key]: its state hears `onCancel`.
+  void cancelBehaviorPress(KeyBinding key) {
+    final record = behaviorRecordForBinding(key);
+    if (record != null) _cancelBehaviorRecord(record);
+  }
+
+  void _cancelAllBehaviorPresses() {
+    for (final record in List.of(_behaviorRecords)) {
+      _cancelBehaviorRecord(record);
+    }
+    _behaviorShared.clear();
+  }
+
+  void _cancelBehaviorRecord(BehaviorPressRecord record) {
+    if (record.isFinished) return;
+    for (final timer in record.timers.values) {
+      timer.cancel();
+    }
+    record.timers.clear();
+    try {
+      record.state.onCancel(record.context);
+    } finally {
+      _releaseBehaviorPressed(record);
+      record.isFinished = true;
+      record.isDown = false;
+      _behaviorRecords.remove(record);
+      record.shared.clear();
+      _behaviorShared.remove((record.slotKey, record.behavior));
+      record.previewAlternate = null;
+      _resumeBehaviorDeferrals(record);
+      if (!_disposed) _notify();
+    }
+  }
+
+  void _finishBehaviorRecord(BehaviorPressRecord record) {
+    if (record.isFinished) return;
+    for (final timer in record.timers.values) {
+      timer.cancel();
+    }
+    record.timers.clear();
+    final leaked = List<KeyboardAction>.of(record.pressedActions);
+    _releaseBehaviorPressed(record);
+    record.isFinished = true;
+    record.isDown = false;
+    _behaviorRecords.remove(record);
+    record.previewAlternate = null;
+    assert(
+      leaked.isEmpty,
+      'A KeyBehavior finished with ${leaked.length} action(s) still '
+      'pressed ($leaked). Release every press() before finish().',
+    );
+    _resumeBehaviorDeferrals(record);
+    if (!_disposed) _notify();
+  }
+
+  void _releaseBehaviorPressed(BehaviorPressRecord record) {
+    final pressed = List<KeyboardAction>.of(record.pressedActions);
+    record.pressedActions.clear();
+    for (final action in pressed.reversed) {
+      releaseHold(record.binding, action);
+    }
+  }
+
+  void _resumeBehaviorDeferrals(BehaviorPressRecord record) {
+    final callbacks = List<void Function()>.of(record.finishCallbacks);
+    record.finishCallbacks.clear();
+    for (final callback in callbacks) {
+      callback();
+    }
+  }
+
+  /// Tells every unfinished behaviour that [other] went down, before it
+  /// resolves.
+  ///
+  /// Returns the records that asked to defer it with
+  /// `KeyBehaviorContext.deferOtherKey` and are still unfinished. A re-press
+  /// of the same behaviour key is not another key.
+  List<BehaviorPressRecord> interruptBehaviors({
+    required KeyBinding other,
+    String? slotId,
+  }) {
+    final slotKey = _behaviorSlotKey(other, slotId);
+    final otherBehavior = switch (other.action) {
+      BehaviorAction(:final behavior) => behavior,
+      _ => null,
+    };
+    final deferred = <BehaviorPressRecord>[];
+    for (final record in List.of(_behaviorRecords)) {
+      if (record.isFinished) continue;
+      if (record.slotKey == slotKey && record.behavior == otherBehavior) {
+        continue;
+      }
+      record.defersOther = false;
+      record.state.onOtherKeyPress(record.context, other);
+      if (!record.isFinished && record.defersOther) deferred.add(record);
+    }
+    return deferred;
+  }
+
+  void _validateBehaviorEmission(KeyboardAction action) {
+    void walk(KeyboardAction candidate, bool nested) {
+      switch (candidate) {
+        case BehaviorAction():
+          if (nested) {
+            throw ArgumentError.value(
+              action,
+              'action',
+              'A behaviour may not emit a behaviour action: behaviours '
+                  'cannot nest timelines. Emit the actions the nested '
+                  'behaviour would have emitted instead.',
+            );
+          }
+        case HoldTapAction(:final tap, :final hold):
+          walk(tap, true);
+          walk(hold, true);
+        case MacroSequenceAction(:final actions):
+          for (final step in actions) {
+            walk(step, true);
+          }
+        default:
+          break;
+      }
+    }
+
+    walk(action, action is BehaviorAction);
+  }
+
+  void _announceBehavior(String message) {
+    final view = PlatformDispatcher.instance.implicitView;
+    if (view == null) return;
+    final sender = debugKeyboardAnnouncementSender;
+    if (sender != null) {
+      sender(view, message, TextDirection.ltr);
+    } else {
+      SemanticsService.sendAnnouncement(view, message, TextDirection.ltr);
+    }
   }
 
   /// The panel that redirected key events, and where it sent them.
@@ -900,6 +1138,7 @@ class KeyboardRuntime {
   /// itself is disposed by its caller afterwards.
   void dispose() {
     if (_disposed) return;
+    _cancelAllBehaviorPresses();
     _disposed = true;
     _textAttachment?.detach();
     _textAttachment = null;
@@ -1146,6 +1385,10 @@ class KeyboardRuntime {
           isShifted: _isShifted,
           isShiftAutomatic: _isShiftAutomatic,
         );
+    if (effectiveAction case BehaviorAction(:final behavior)) {
+      _behaviorTap(key, behavior);
+      return;
+    }
     String? character;
 
     if (effectiveAction is! ShiftAction) {
@@ -1256,6 +1499,7 @@ class KeyboardRuntime {
       case LayerMomentaryAction():
       case TransparentAction():
       case HoldTapAction():
+      case BehaviorAction():
       case BackspaceAction():
       case DeleteWordAction():
       case EnterAction():
@@ -1547,7 +1791,7 @@ class KeyboardRuntime {
   /// timer that turns a held
   /// Shift into Caps Lock. A [HoldTapAction] key waits for [activateHold]. The
   /// key is added to [pressedKeys] until its release.
-  void pressBinding(KeyBinding key) {
+  void pressBinding(KeyBinding key, {String? behaviorSlotId}) {
     if (_disposed) return;
     _pressedKeys.press(key);
     final action = key.action;
@@ -1592,6 +1836,10 @@ class KeyboardRuntime {
     }
 
     _emitEvent(LayeredKeyboardEventType.keyDown, key);
+
+    if (action case final BehaviorAction behaviorAction) {
+      _behaviorDown(key, behaviorAction.behavior, slotId: behaviorSlotId);
+    }
   }
 
   /// Reports that [key] came up, ending a held layer.
@@ -1634,6 +1882,11 @@ class KeyboardRuntime {
 
     _releaseLastDeviceHold(key);
     _pressStickyLayers.remove(key);
+
+    final behaviorRecord = behaviorRecordForBinding(key);
+    if (behaviorRecord != null && behaviorRecord.isDown) {
+      _behaviorUp(behaviorRecord);
+    }
 
     _emitEvent(LayeredKeyboardEventType.keyUp, key);
   }
@@ -1741,6 +1994,7 @@ class KeyboardRuntime {
           ? first.toUpperCase()
           : first;
     }
+    if (resolvedAction is BehaviorAction) return;
     final resolvedOverride = resolvedAction != key.action
         ? resolvedAction
         : null;
@@ -2415,6 +2669,7 @@ class KeyboardRuntime {
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
     _focusedKey = null;
+    _cancelAllBehaviorPresses();
     _invalidateLayerCache();
     _notify();
   }
@@ -2824,5 +3079,166 @@ final class _DeviceHold {
     for (final input in inputs.reversed) {
       input.release(output);
     }
+  }
+}
+
+/// One unfinished behaviour press, as its key session sees it.
+///
+/// The runtime keeps it from the press until the state finishes or the
+/// press is cancelled, across the releases of a tap-dance in between.
+@internal
+class BehaviorPressRecord {
+  BehaviorPressRecord._({
+    required this.binding,
+    required this.behavior,
+    required this.slotKey,
+    required this.shared,
+  });
+
+  /// The key whose press this is.
+  KeyBinding binding;
+
+  /// The behaviour driving the press.
+  final KeyBehavior behavior;
+
+  /// The shared-state key: the binding's slot id, or its hash without one.
+  final String slotKey;
+
+  /// The state spanning presses of this key.
+  final Map<Object, Object?> shared;
+
+  /// The per-press state.
+  late KeyBehaviorState state;
+
+  /// The context handed to [state].
+  late KeyBehaviorContext context;
+
+  /// Whether the key is physically down.
+  bool isDown = false;
+
+  /// Whether the press finished or was cancelled.
+  bool isFinished = false;
+
+  /// Whether the state asked to defer the other key at its interruption.
+  bool defersOther = false;
+
+  /// The timers armed through the context, by id.
+  final Map<Object, Timer> timers = {};
+
+  /// The actions pressed through the context and not yet released.
+  final List<KeyboardAction> pressedActions = [];
+
+  /// The alternate the context previews on the key, if any.
+  KeyAlternate? previewAlternate;
+
+  /// Tells the key session that [previewAlternate] changed.
+  void Function()? onPreviewChanged;
+
+  /// Runs when the press finishes or is cancelled.
+  final List<void Function()> finishCallbacks = [];
+
+  /// The feedback of the touch that started the press, when known.
+  KeyboardFeedback? feedback;
+}
+
+/// The context of one [BehaviorPressRecord] over its runtime.
+class _BehaviorContext implements KeyBehaviorContext {
+  _BehaviorContext(this._runtime, this._record);
+
+  final KeyboardRuntime _runtime;
+  final BehaviorPressRecord _record;
+
+  bool get _usable => !_record.isFinished && !_runtime._disposed;
+
+  @override
+  void tap(KeyboardAction action) {
+    if (!_usable) return;
+    _runtime._validateBehaviorEmission(action);
+    _runtime.tapBinding(_record.binding, actionOverride: action);
+  }
+
+  @override
+  void press(KeyboardAction action) {
+    if (!_usable) return;
+    _runtime._validateBehaviorEmission(action);
+    _record.pressedActions.add(action);
+    _runtime.activateHold(_record.binding, action);
+  }
+
+  @override
+  void release(KeyboardAction action) {
+    if (!_usable) return;
+    _record.pressedActions.remove(action);
+    _runtime.releaseHold(_record.binding, action);
+  }
+
+  @override
+  void startTimer(Object id, Duration duration) {
+    if (!_usable) return;
+    _record.timers.remove(id)?.cancel();
+    late final Timer timer;
+    timer = Timer(duration, () {
+      _record.timers.remove(id);
+      if (!_usable) return;
+      _record.state.onTimer(_record.context, id);
+    });
+    _record.timers[id] = timer;
+  }
+
+  @override
+  void cancelTimer(Object id) {
+    _record.timers.remove(id)?.cancel();
+  }
+
+  @override
+  KeyboardClock get clock => _runtime.now;
+
+  @override
+  String get currentLayerName => _runtime.currentLayerName;
+
+  @override
+  bool get isShifted => _runtime.isShifted;
+
+  @override
+  bool get isCapsLocked => _runtime.isCapsLocked;
+
+  @override
+  Set<ModifierType> get activeModifiers => _runtime.activeModifiers;
+
+  @override
+  bool get isPrivate => _runtime.isPrivate;
+
+  @override
+  KeyBinding get binding => _record.binding;
+
+  @override
+  Duration get tappingTerm => _runtime.tappingTerm;
+
+  @override
+  void showAlternate(KeyAlternate? alternate) {
+    _record.previewAlternate = alternate;
+    _record.onPreviewChanged?.call();
+  }
+
+  @override
+  void feedback(KeyboardFeedbackEvent event) {
+    _record.feedback?.perform(event);
+  }
+
+  @override
+  void announce(String message) => _runtime._announceBehavior(message);
+
+  @override
+  void finish() => _runtime._finishBehaviorRecord(_record);
+
+  @override
+  Map<Object, Object?> get sharedState => _record.shared;
+
+  @override
+  void resetShared() => _record.shared.clear();
+
+  @override
+  void deferOtherKey() {
+    _record.defersOther = true;
   }
 }

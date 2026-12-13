@@ -139,8 +139,15 @@ abstract interface class SensorEngineInternals implements SensorEngineContext {
   /// Keeps [value] as what this sensor stands at for [binding].
   void storeValueOf(SensorBinding? binding, double value);
 
+  /// Tells unfinished behaviours that [other] went down, before it
+  /// resolves, as a key press does.
+  void notifyBehaviorsOfKeyPress(KeyBinding other, {String? slotId});
+
+  /// Cancels the behaviour press of [key], if it has one.
+  void cancelBehaviorPress(KeyBinding key);
+
   /// Presses [key] like a key of the keyboard going down.
-  void pressBinding(KeyBinding key);
+  void pressBinding(KeyBinding key, {String? behaviorSlotId});
 
   /// Releases [key], which [pressBinding] pressed.
   void releaseBinding(KeyBinding key);

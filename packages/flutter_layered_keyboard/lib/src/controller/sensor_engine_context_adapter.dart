@@ -70,7 +70,7 @@ class _SensorEngineContext implements SensorEngineInternals {
     final key = keyBindingOf(keyId);
     if (key == null) return;
     _pressedKeyId = keyId;
-    _keyPress.down(key, _activeFeedback);
+    _keyPress.down(key, _activeFeedback, slotId: keyId);
   }
 
   @override
@@ -143,7 +143,16 @@ class _SensorEngineContext implements SensorEngineInternals {
       _runtime.storeSensorValue(sensorId, binding, value);
 
   @override
-  void pressBinding(KeyBinding key) => _runtime.pressBinding(key);
+  void notifyBehaviorsOfKeyPress(KeyBinding other, {String? slotId}) {
+    _runtime.interruptBehaviors(other: other, slotId: slotId);
+  }
+
+  @override
+  void cancelBehaviorPress(KeyBinding key) => _runtime.cancelBehaviorPress(key);
+
+  @override
+  void pressBinding(KeyBinding key, {String? behaviorSlotId}) =>
+      _runtime.pressBinding(key, behaviorSlotId: behaviorSlotId);
 
   @override
   void releaseBinding(KeyBinding key) => _runtime.releaseBinding(key);

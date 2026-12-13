@@ -36,19 +36,27 @@ class KeyPressOwner {
     _sessions[session.pointer] = session;
     session.onRemove = _remove;
 
-    var activated = false;
+    // Unfinished behaviours hear of the new key before it resolves, as
+    // hold-preferred hold-taps do below; one that defers holds this press
+    // until it finishes.
+    final deferred = KeyboardRuntime.of(
+      session.controller,
+    ).interruptBehaviors(other: session.binding, slotId: session.slotId);
+
     for (final held in sessions) {
       if (!identical(held, session) &&
-          identical(held.controller, session.controller) &&
-          held.tryActivateHoldTapOnInterrupt()) {
-        activated = true;
+          identical(held.controller, session.controller)) {
+        held.tryActivateHoldTapOnInterrupt();
       }
     }
     KeyboardRuntime.of(session.controller).activatePendingSensorHoldTaps();
     session.priorIdle = KeyboardRuntime.of(
       session.controller,
     ).markKeyPressIdle();
-    if (activated && session.slotId != null) {
+    if (deferred.isNotEmpty) session.deferForBehaviors(deferred);
+    // A behaviour resolved above may have changed the layers under this
+    // press, as an activated hold-tap does, so re-resolve by slot either way.
+    if (session.slotId != null) {
       final resolved = session.controller.currentLayer.bindings[session.slotId];
       if (resolved != null && !identical(resolved, session.binding)) {
         session.binding = resolved;

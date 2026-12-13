@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
+import '../behaviors/key_behavior.dart';
 import '../icons/keyboard_icons.dart';
 import '../theme/key_style.dart';
 import 'key_alternate.dart';
@@ -535,6 +536,37 @@ class KeyBinding implements RowItem {
        shouldTypeKeyOnReleaseWithoutMoving = false,
        enableBackspaceWordSwipe = true,
        alternatePopupOrientation = null,
+       fallThroughId = null;
+
+  /// Creates a key driven by [behavior] deciding over time what its press
+  /// means.
+  ///
+  /// The presentation parameters are the other factories': [label] or
+  /// [icon] shows at rest, [hintLabel] takes the corner, and [alternates]
+  /// are offered by a long press as for any key.
+  KeyBinding.behavior(
+    KeyBehavior behavior, {
+    this.label,
+    this.icon,
+    this.activeIcon,
+    this.hintLabel,
+    this.hintAlignment,
+    this.alternates = const [],
+    this.alternatePopupOrientation,
+    this.labelBuilder,
+    this.hintBuilder,
+    this.caption,
+    this.role,
+    this.style,
+    this.semanticLabel,
+    this.data,
+  }) : action = KeyboardAction.behavior(behavior),
+       shiftedLabel = null,
+       shiftedAction = null,
+       showPressPopup = null,
+       showLongPressSemantics = null,
+       shouldTypeKeyOnReleaseWithoutMoving = false,
+       enableBackspaceWordSwipe = true,
        fallThroughId = null;
 
   /// Creates a Ctrl, Alt, Meta or Shift key.

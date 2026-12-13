@@ -8,6 +8,7 @@ import '../layout/floating_sensor.dart';
 import '../layout/keyboard_layout.dart';
 import 'conditional_layer.dart';
 import 'key_binding.dart';
+import 'keyboard_action.dart';
 import 'keyboard_layer.dart';
 import 'keyboard_sensor.dart';
 import 'sensor_binding.dart';
@@ -226,9 +227,20 @@ class Keymap {
           );
         }
       }
+      for (final MapEntry(key: id, value: binding) in layer.bindings.entries) {
+        _validateBehaviorActions(layer.name, id, binding.action);
+        final shifted = binding.shiftedAction;
+        if (shifted != null) _validateBehaviorActions(layer.name, id, shifted);
+        for (final alternate in binding.alternates) {
+          _validateBehaviorActions(layer.name, id, alternate.action);
+        }
+      }
       for (final MapEntry(key: id, value: binding)
           in layer.sensorBindings.entries) {
         _validateSensorBinding(layer, id, binding);
+        for (final action in binding.actions) {
+          _validateBehaviorActions(layer.name, id, action);
+        }
       }
     }
 
@@ -239,6 +251,40 @@ class Keymap {
         'Keymap "$name"',
         'Unknown default layout id "$defaultId"',
       );
+    }
+  }
+
+  /// Rejects a behaviour action nested in a macro, a hold-tap or the
+  /// actions a behaviour emits: those would nest timelines.
+  void _validateBehaviorActions(
+    String layerName,
+    String id,
+    KeyboardAction action, {
+    bool nested = false,
+  }) {
+    switch (action) {
+      case BehaviorAction(:final behavior):
+        if (nested) {
+          throw ArgumentError.value(
+            id,
+            'layer "$layerName"',
+            'A behaviour action may not appear inside a macro, a hold-tap '
+                'or another behaviour on layer "$layerName", binding "$id": '
+                'behaviours cannot nest timelines',
+          );
+        }
+        for (final emitted in behavior.emittedActions) {
+          _validateBehaviorActions(layerName, id, emitted, nested: true);
+        }
+      case HoldTapAction(:final tap, :final hold):
+        _validateBehaviorActions(layerName, id, tap, nested: true);
+        _validateBehaviorActions(layerName, id, hold, nested: true);
+      case MacroSequenceAction(:final actions):
+        for (final step in actions) {
+          _validateBehaviorActions(layerName, id, step, nested: true);
+        }
+      default:
+        break;
     }
   }
 

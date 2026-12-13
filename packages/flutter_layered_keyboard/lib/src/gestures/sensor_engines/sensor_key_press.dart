@@ -43,13 +43,16 @@ class SensorKeyPress {
     KeyBinding key,
     KeyboardFeedback feedback, {
     bool isHeldAlready = false,
+    String? slotId,
   }) {
     cancel();
     _key = key;
+    final effectiveSlotId = slotId ?? _internals.sensor.pressKey;
+    _internals.notifyBehaviorsOfKeyPress(key, slotId: effectiveSlotId);
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
     );
-    _internals.pressBinding(key);
+    _internals.pressBinding(key, behaviorSlotId: effectiveSlotId);
     onDown?.call();
     if (key.action case HoldTapAction(
       :final tappingTerm,
@@ -104,7 +107,11 @@ class SensorKeyPress {
   /// Releases the key without a tap.
   void cancel() {
     final key = _key;
-    if (key != null) _release(key);
+    if (key == null) return;
+    if (key.action is BehaviorAction) {
+      _internals.cancelBehaviorPress(key);
+    }
+    _release(key);
   }
 
   /// Presses and releases [key] as a short touch does.
