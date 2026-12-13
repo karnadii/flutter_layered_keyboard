@@ -14,6 +14,24 @@ final _sensorThemeCache = Expando<KeyboardSensorTheme>();
 final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
 final _motionThemeCache = Expando<KeyboardMotionTheme>();
 
+/// Theme tokens of a host's own making, carried by a [KeyboardTheme].
+///
+/// A custom sensor, panel or key label builder registers its tokens in
+/// `KeyboardTheme.extensions` under its own type, and reads them back
+/// with `theme.extension<MyTokens>()`, as `ThemeData` extensions work in
+/// Flutter. [copyWith] makes a copy with new tokens, and [lerp] blends
+/// two token sets for a theme animation.
+abstract class KeyboardThemeExtension<T extends KeyboardThemeExtension<T>> {
+  /// Creates a theme extension.
+  const KeyboardThemeExtension();
+
+  /// A copy of these tokens with the given fields replaced.
+  T copyWith();
+
+  /// The tokens between this and [other] at [t], for a theme animation.
+  T lerp(covariant T other, double t);
+}
+
 /// The shadow drawn behind a keycap.
 enum KeyShadowStyle {
   /// A thin, hard edge below the key, as on phone keyboards.
@@ -128,6 +146,42 @@ class KeyboardPopupTheme {
     );
   }
 
+  /// Interpolates between [a] and [b], for a theme animation.
+  static KeyboardPopupTheme? lerp(
+    KeyboardPopupTheme? a,
+    KeyboardPopupTheme? b,
+    double t,
+  ) {
+    if (a == null && b == null) return null;
+    final from = a ?? const KeyboardPopupTheme();
+    final to = b ?? const KeyboardPopupTheme();
+    return KeyboardPopupTheme(
+      backgroundColor: Color.lerp(from.backgroundColor, to.backgroundColor, t),
+      textColor: Color.lerp(from.textColor, to.textColor, t),
+      textStyle: TextStyle.lerp(from.textStyle, to.textStyle, t),
+      borderRadius: BorderRadiusGeometry.lerp(
+        from.borderRadius,
+        to.borderRadius,
+        t,
+      ),
+      highlightColor: Color.lerp(from.highlightColor, to.highlightColor, t),
+      highlightTextColor: Color.lerp(
+        from.highlightTextColor,
+        to.highlightTextColor,
+        t,
+      ),
+      backdropBlur: lerpDouble(from.backdropBlur, to.backdropBlur, t),
+      gapAboveKey: lerpDouble(from.gapAboveKey, to.gapAboveKey, t),
+      shouldHighlightSourceKey: t < 0.5
+          ? from.shouldHighlightSourceKey
+          : to.shouldHighlightSourceKey,
+      itemScale: lerpDouble(from.itemScale, to.itemScale, t),
+      minItemSize: lerpDouble(from.minItemSize, to.minItemSize, t),
+      padding: lerpDouble(from.padding, to.padding, t),
+      screenMargin: lerpDouble(from.screenMargin, to.screenMargin, t),
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -205,6 +259,30 @@ class KeyboardFocusTheme {
       border: border ?? this.border,
       scale: scale ?? this.scale,
       textStyle: textStyle ?? this.textStyle,
+    );
+  }
+
+  /// Interpolates between [a] and [b], for a theme animation.
+  static KeyboardFocusTheme? lerp(
+    KeyboardFocusTheme? a,
+    KeyboardFocusTheme? b,
+    double t,
+  ) {
+    if (a == null && b == null) return null;
+    final from = a ?? const KeyboardFocusTheme();
+    final to = b ?? const KeyboardFocusTheme();
+    return KeyboardFocusTheme(
+      keyColor: Color.lerp(from.keyColor, to.keyColor, t),
+      highlightColor: Color.lerp(from.highlightColor, to.highlightColor, t),
+      border: from.border == null && to.border == null
+          ? null
+          : BorderSide.lerp(
+              from.border ?? BorderSide.none,
+              to.border ?? BorderSide.none,
+              t,
+            ),
+      scale: lerpDouble(from.scale, to.scale, t),
+      textStyle: TextStyle.lerp(from.textStyle, to.textStyle, t),
     );
   }
 
@@ -890,6 +968,7 @@ class KeyboardTheme {
     this.sensor,
     this.suggestion,
     this.motion,
+    this.extensions = const {},
   });
 
   /// Builds a Material theme from the host app's scheme [colors].
@@ -1505,6 +1584,18 @@ class KeyboardTheme {
   /// every built-in timing; see [effectiveMotion].
   final KeyboardMotionTheme? motion;
 
+  /// Theme tokens of a host's own making, by the type that reads them.
+  ///
+  /// Register each kind under its type, as
+  /// `{MyTokens: MyTokens(...)}`, and read it back with [extension].
+  final Map<Object, KeyboardThemeExtension<dynamic>> extensions;
+
+  /// The extension registered under the type [T], or null.
+  ///
+  /// Custom sensors, panels and key label builders keep their own
+  /// tokens here and read them with `theme.extension<MyTokens>()`.
+  T? extension<T>() => extensions[T] as T?;
+
   // --- Resolved accessors ---
 
   /// Horizontal key spacing falling back to [keySpacing].
@@ -1684,6 +1775,7 @@ class KeyboardTheme {
     KeyboardSensorTheme? sensor,
     KeyboardSuggestionTheme? suggestion,
     KeyboardMotionTheme? motion,
+    Map<Object, KeyboardThemeExtension<dynamic>>? extensions,
   }) {
     return KeyboardTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
@@ -1737,7 +1829,166 @@ class KeyboardTheme {
       sensor: sensor ?? this.sensor,
       suggestion: suggestion ?? this.suggestion,
       motion: motion ?? this.motion,
+      extensions: extensions ?? this.extensions,
     );
+  }
+
+  /// Interpolates between [a] and [b], for a theme animation.
+  ///
+  /// A field neither side sets stays unset; a field only one side sets
+  /// follows the rules of its own kind. The missing side of a null theme
+  /// is [materialLight]. [extensions] are blended pairwise by type, and
+  /// one only a side has switches over at the middle.
+  static KeyboardTheme lerp(KeyboardTheme? a, KeyboardTheme? b, double t) {
+    if (identical(a, b)) return a ?? b ?? materialLight;
+    final from = a ?? materialLight;
+    final to = b ?? materialLight;
+    BorderSide? border(BorderSide? x, BorderSide? y) => x == null && y == null
+        ? null
+        : BorderSide.lerp(x ?? BorderSide.none, y ?? BorderSide.none, t);
+    return KeyboardTheme(
+      backgroundColor: Color.lerp(from.backgroundColor, to.backgroundColor, t)!,
+      keyColor: Color.lerp(from.keyColor, to.keyColor, t)!,
+      keyPressedColor: Color.lerp(from.keyPressedColor, to.keyPressedColor, t)!,
+      textColor: Color.lerp(from.textColor, to.textColor, t)!,
+      actionKeyColor: Color.lerp(from.actionKeyColor, to.actionKeyColor, t),
+      actionKeyPressedColor: Color.lerp(
+        from.actionKeyPressedColor,
+        to.actionKeyPressedColor,
+        t,
+      ),
+      actionKeyActiveColor: Color.lerp(
+        from.actionKeyActiveColor,
+        to.actionKeyActiveColor,
+        t,
+      ),
+      actionKeyTextColor: Color.lerp(
+        from.actionKeyTextColor,
+        to.actionKeyTextColor,
+        t,
+      ),
+      actionKeyActiveTextColor: Color.lerp(
+        from.actionKeyActiveTextColor,
+        to.actionKeyActiveTextColor,
+        t,
+      ),
+      primaryKeyColor: Color.lerp(from.primaryKeyColor, to.primaryKeyColor, t),
+      primaryKeyPressedColor: Color.lerp(
+        from.primaryKeyPressedColor,
+        to.primaryKeyPressedColor,
+        t,
+      ),
+      primaryKeyTextColor: Color.lerp(
+        from.primaryKeyTextColor,
+        to.primaryKeyTextColor,
+        t,
+      ),
+      keyBorderRadius: BorderRadiusGeometry.lerp(
+        from.keyBorderRadius,
+        to.keyBorderRadius,
+        t,
+      )!,
+      actionKeyBorderRadius: BorderRadiusGeometry.lerp(
+        from.actionKeyBorderRadius,
+        to.actionKeyBorderRadius,
+        t,
+      ),
+      primaryKeyBorderRadius: BorderRadiusGeometry.lerp(
+        from.primaryKeyBorderRadius,
+        to.primaryKeyBorderRadius,
+        t,
+      ),
+      layerKeyBorderRadius: BorderRadiusGeometry.lerp(
+        from.layerKeyBorderRadius,
+        to.layerKeyBorderRadius,
+        t,
+      ),
+      keySpacing: lerpDouble(from.keySpacing, to.keySpacing, t)!,
+      horizontalKeySpacing: lerpDouble(
+        from.horizontalKeySpacing,
+        to.horizontalKeySpacing,
+        t,
+      ),
+      verticalKeySpacing: lerpDouble(
+        from.verticalKeySpacing,
+        to.verticalKeySpacing,
+        t,
+      ),
+      keyboardPadding: EdgeInsets.lerp(
+        from.keyboardPadding,
+        to.keyboardPadding,
+        t,
+      )!,
+      keyElevation: lerpDouble(from.keyElevation, to.keyElevation, t)!,
+      keyShadowStyle: t < 0.5 ? from.keyShadowStyle : to.keyShadowStyle,
+      keyShadowColor: Color.lerp(from.keyShadowColor, to.keyShadowColor, t),
+      hoverColor: Color.lerp(from.hoverColor, to.hoverColor, t),
+      keyTextStyle: TextStyle.lerp(from.keyTextStyle, to.keyTextStyle, t),
+      hintTextStyle: TextStyle.lerp(from.hintTextStyle, to.hintTextStyle, t),
+      keyPadding: EdgeInsets.lerp(from.keyPadding, to.keyPadding, t)!,
+      keyHeight: lerpDouble(from.keyHeight, to.keyHeight, t)!,
+      iconColor: Color.lerp(from.iconColor, to.iconColor, t),
+      actionIconColor: Color.lerp(from.actionIconColor, to.actionIconColor, t),
+      spacebarLabelColor: Color.lerp(
+        from.spacebarLabelColor,
+        to.spacebarLabelColor,
+        t,
+      ),
+      hintColor: Color.lerp(from.hintColor, to.hintColor, t),
+      hintFontSize: lerpDouble(from.hintFontSize, to.hintFontSize, t),
+      shouldScaleHintWithKey: t < 0.5
+          ? from.shouldScaleHintWithKey
+          : to.shouldScaleHintWithKey,
+      hintAlignment: t < 0.5 ? from.hintAlignment : to.hintAlignment,
+      captionColor: Color.lerp(from.captionColor, to.captionColor, t),
+      captionFontSize: lerpDouble(from.captionFontSize, to.captionFontSize, t),
+      modifierActiveColor: Color.lerp(
+        from.modifierActiveColor,
+        to.modifierActiveColor,
+        t,
+      ),
+      keyBorder: border(from.keyBorder, to.keyBorder),
+      outerBackgroundColor: Color.lerp(
+        from.outerBackgroundColor,
+        to.outerBackgroundColor,
+        t,
+      ),
+      popup: KeyboardPopupTheme.lerp(from.popup, to.popup, t),
+      focus: KeyboardFocusTheme.lerp(from.focus, to.focus, t),
+      sensor: from.sensor == null && to.sensor == null
+          ? null
+          : KeyboardSensorTheme.lerp(from.sensor, to.sensor, t),
+      suggestion: KeyboardSuggestionTheme.lerp(
+        from.suggestion,
+        to.suggestion,
+        t,
+      ),
+      motion: KeyboardMotionTheme.lerp(from.motion, to.motion, t),
+      extensions: _lerpExtensions(from.extensions, to.extensions, t),
+    );
+  }
+
+  static Map<Object, KeyboardThemeExtension<dynamic>> _lerpExtensions(
+    Map<Object, KeyboardThemeExtension<dynamic>> a,
+    Map<Object, KeyboardThemeExtension<dynamic>> b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    final result = <Object, KeyboardThemeExtension<dynamic>>{};
+    for (final key in {...a.keys, ...b.keys}) {
+      final from = a[key];
+      final to = b[key];
+      // Through dynamic below: the extension's bound instantiates
+      // differently for the map's value type.
+      if (from != null && to != null) {
+        result[key] = from.lerp(to, t);
+      } else if (t < 0.5) {
+        if (from != null) result[key] = from as dynamic;
+      } else {
+        if (to != null) result[key] = to as dynamic;
+      }
+    }
+    return result;
   }
 
   @override
@@ -1788,7 +2039,8 @@ class KeyboardTheme {
           other.focus == focus &&
           other.sensor == sensor &&
           other.suggestion == suggestion &&
-          other.motion == motion;
+          other.motion == motion &&
+          mapEquals(other.extensions, extensions);
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
@@ -1837,5 +2089,8 @@ class KeyboardTheme {
     sensor,
     suggestion,
     motion,
+    Object.hashAllUnordered(
+      extensions.entries.map((entry) => Object.hash(entry.key, entry.value)),
+    ),
   ]);
 }
