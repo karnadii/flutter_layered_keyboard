@@ -62,13 +62,13 @@ class ClipboardPanel extends StatefulWidget {
     final shared = controller ?? ClipboardPanelController();
     return {
       KeyboardPanelIds.clipboard: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Clipboard',
         builder: (context, panelContext) =>
             ClipboardPanel(panelContext: panelContext, controller: shared),
       ),
       addPanelId: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         keyLayerName: keyLayerName,
         headerHeight: _addHeaderHeight,
         semanticLabel: 'Add to clipboard',
@@ -308,7 +308,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
                         icon: KeyboardIcons.edit,
                         semanticLabel: strings.editClipboard,
                         isProminent: true,
-                        enabled: entries.isNotEmpty,
+                        isEnabled: entries.isNotEmpty,
                         onPressed: () {
                           setState(() => _isEditing = true);
                           _syncBackHandler();
@@ -359,7 +359,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
       semanticLabel: isEnabled
           ? widget.panelContext.strings.turnClipboardOff
           : widget.panelContext.strings.turnClipboardOn,
-      selected: isEnabled,
+      isSelected: isEnabled,
       isProminent: true,
       onPressed: () => _setEnabled(!isEnabled),
     );
@@ -383,7 +383,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
           icon: KeyboardIcons.delete,
           semanticLabel: widget.panelContext.strings.deleteSelectedItems,
           isProminent: true,
-          enabled: selected.isNotEmpty,
+          isEnabled: selected.isNotEmpty,
           onPressed: () => _deleteSelected(selected),
         ),
         KeyboardBarButton(
@@ -393,14 +393,14 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
               ? widget.panelContext.strings.unpinSelectedItems
               : widget.panelContext.strings.pinSelectedItems,
           isProminent: true,
-          enabled: selected.isNotEmpty,
+          isEnabled: selected.isNotEmpty,
           onPressed: () => _pinOrUnpinSelected(selected),
         ),
         KeyboardBarButton(
           key: const ValueKey('clipboard-panel-add'),
           icon: KeyboardIcons.add,
           semanticLabel: widget.panelContext.strings.addFromClipboard,
-          enabled: !isPrivate,
+          isEnabled: !isPrivate,
           onPressed: _openAddPanel,
         ),
       ],
@@ -462,7 +462,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
               label: widget.panelContext.strings.add,
               semanticLabel: widget.panelContext.strings.addFromClipboard,
               isProminent: true,
-              enabled: !isPrivate,
+              isEnabled: !isPrivate,
               onPressed: _openAddPanel,
             ),
           ],
@@ -696,9 +696,9 @@ class _ClipboardCardState extends State<_ClipboardCard> {
     final focusBorder =
         theme.focus?.border ??
         BorderSide(color: theme.textColor, width: 2 * scale);
-    final region = theme.effectiveRegion;
-    final accent = region.accentColor ?? theme.textColor;
-    final onAccent = region.onAccentColor ?? theme.textColor;
+    final sensorTheme = theme.effectiveSensor;
+    final accent = sensorTheme.accentColor ?? theme.textColor;
+    final onAccent = sensorTheme.onAccentColor ?? theme.textColor;
     // The border is always drawn at the same width, transparent until the
     // card is focused, so selecting never moves a card.
     final borderColor = _isFocused
@@ -706,7 +706,7 @@ class _ClipboardCardState extends State<_ClipboardCard> {
         : const Color(0x00000000);
 
     Widget card = KeyMotion(
-      definition: _key,
+      binding: _key,
       isEnabled: scope.enableKeyPressAnimation && !isStill,
       isPressed: _isPressed,
       slide: 0,
@@ -974,7 +974,7 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
                         ? 'Typing in the preset. Activate to type in the text field'
                         : 'Typing in the text field. Activate to type in the preset',
                     label: _typingInPanel ? strings.panel : strings.field,
-                    selected: _typingInPanel,
+                    isSelected: _typingInPanel,
                     onPressed: () => _setTypingInPanel(!_typingInPanel),
                   ),
                   KeyboardBarButton(
@@ -982,7 +982,7 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
                     label: strings.save,
                     semanticLabel: strings.saveClipboardEntry,
                     isProminent: true,
-                    enabled: draft.trim().isNotEmpty,
+                    isEnabled: draft.trim().isNotEmpty,
                     onPressed: _save,
                   ),
                 ],

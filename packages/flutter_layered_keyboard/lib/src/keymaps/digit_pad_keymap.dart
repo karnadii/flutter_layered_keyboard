@@ -4,7 +4,7 @@ import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import 'dial_pad.dart';
 
@@ -14,7 +14,7 @@ import 'dial_pad.dart';
 /// field's [TextInputAction], so the same pad can end with Done, Go or Send.
 abstract final class DigitPadKeymap {
   /// The digit pad.
-  static final KeyboardKeymap standard = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Digit pad',
     defaultLayerName: 'default',
     layers: [_defaultLayer],

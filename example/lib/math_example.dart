@@ -29,7 +29,7 @@ class _MathExampleViewState extends State<MathExampleView> {
 
   // Square caps throughout: the seed theme rounds layer and primary
   // keys into discs, which reads wrong among the square letter keys.
-  static final KeyboardTheme _theme = KeyboardThemes.materialDark.copyWith(
+  static final KeyboardTheme _theme = KeyboardTheme.materialDark.copyWith(
     actionKeyBorderRadius: BorderRadius.circular(6),
     primaryKeyBorderRadius: BorderRadius.circular(6),
     layerKeyBorderRadius: BorderRadius.circular(6),
@@ -192,7 +192,7 @@ class _MathExampleViewState extends State<MathExampleView> {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: KeyboardThemes.materialDark.backgroundColor,
+      color: KeyboardTheme.materialDark.backgroundColor,
       child: Column(
         children: [
           Expanded(

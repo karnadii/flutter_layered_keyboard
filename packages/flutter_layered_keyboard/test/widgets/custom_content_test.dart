@@ -19,8 +19,8 @@ void main() {
     tester,
   ) async {
     final seen = <KeyLabelInfo>[];
-    final theme = KeyboardThemes.materialLight.copyWith(
-      popup: const KeyboardPopupTheme(highlightSourceKey: true),
+    final theme = KeyboardTheme.materialLight.copyWith(
+      popup: const KeyboardPopupTheme(shouldHighlightSourceKey: true),
     );
     await pumpRows(tester, [
       [
@@ -28,8 +28,8 @@ void main() {
           action: const KeyboardAction.character('r'),
           labelBuilder: tagged('root', seen),
           alternates: [
-            KeyAlternate.char('2', labelBuilder: tagged('first')),
-            KeyAlternate.char('3', labelBuilder: tagged('second')),
+            KeyAlternate.character('2', labelBuilder: tagged('first')),
+            KeyAlternate.character('3', labelBuilder: tagged('second')),
           ],
         ),
       ],
@@ -68,13 +68,16 @@ void main() {
           KeyBinding(
             action: const KeyboardAction.character('a'),
             label: 'a',
-            alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
+            alternates: [
+              KeyAlternate.character('1'),
+              KeyAlternate.character('2'),
+            ],
           ),
         ],
       ],
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         popup: const KeyboardPopupTheme(
-          highlightSourceKey: true,
+          shouldHighlightSourceKey: true,
           textStyle: TextStyle(fontFamily: 'Brand'),
         ),
       ),
@@ -129,7 +132,7 @@ void main() {
           ),
         ],
       ],
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         hintColor: const Color(0xFF112233),
         hintFontSize: 11,
       ),
@@ -141,8 +144,8 @@ void main() {
   });
 
   testWidgets('a scaling hint follows the key width', (tester) async {
-    final theme = KeyboardThemes.materialLight.copyWith(
-      hintScalesWithKey: true,
+    final theme = KeyboardTheme.materialLight.copyWith(
+      shouldScaleHintWithKey: true,
     );
     const key = KeyBinding(
       action: KeyboardAction.character('a'),
@@ -157,7 +160,7 @@ void main() {
     expect(hintSize(), 12);
 
     await pumpRows(tester, [
-      [key, for (var i = 0; i < 9; i++) KeyBinding.char('x')],
+      [key, for (var i = 0; i < 9; i++) KeyBinding.character('x')],
     ], theme: theme);
     expect(hintSize(), lessThan(12));
     expect(hintSize(), greaterThanOrEqualTo(8));
@@ -175,7 +178,7 @@ void main() {
         const [
           [key],
         ],
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           keyBorderRadius: BorderRadius.circular(radius),
         ),
       );
@@ -203,7 +206,7 @@ void main() {
           ),
         ],
       ],
-      theme: KeyboardThemes.materialLight.copyWith(
+      theme: KeyboardTheme.materialLight.copyWith(
         keyBorder: border,
         modifierActiveColor: active,
       ),
@@ -238,11 +241,14 @@ void main() {
             KeyBinding(
               action: const KeyboardAction.character('a'),
               label: 'a',
-              alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
+              alternates: [
+                KeyAlternate.character('1'),
+                KeyAlternate.character('2'),
+              ],
             ),
           ],
         ],
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           popup: KeyboardPopupTheme(gapAboveKey: gap),
         ),
       );

@@ -100,9 +100,9 @@ void main() {
     });
   });
 
-  test('RowRegion compares by id and width', () {
-    expect(const RowRegion('a'), const RowRegion('a'));
-    expect(const RowRegion('a'), isNot(const RowRegion('b')));
-    expect(const RowRegion('a'), isNot(const RowRegion('a', flex: 2)));
+  test('RowSensor compares by id and width', () {
+    expect(const RowSensor('a'), const RowSensor('a'));
+    expect(const RowSensor('a'), isNot(const RowSensor('b')));
+    expect(const RowSensor('a'), isNot(const RowSensor('a', flex: 2)));
   });
 }

@@ -7,7 +7,7 @@ import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_output.dart';
 import '../models/keyboard_repeat_config.dart';
@@ -39,7 +39,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// keys. [onActivation] hears only taps and repeats, after [onKeyEvent]
   /// listeners.
   LayeredKeyboardController({
-    required KeyboardKeymap keymap,
+    required Keymap keymap,
     ValueChanged<LayeredKeyboardEvent>? onKeyEvent,
     ValueChanged<LayeredKeyboardEvent>? onActivation,
     DeviceOutput? deviceOutput,
@@ -101,7 +101,7 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   set latchModifiers(bool value) => _runtime.latchModifiers = value;
 
-  /// Whether Space returns to [KeyboardKeymap.defaultLayerName], as phone
+  /// Whether Space returns to [Keymap.defaultLayerName], as phone
   /// keyboards do after a symbol.
   bool get returnToDefaultLayerOnSpace => _runtime.returnToDefaultLayerOnSpace;
 
@@ -211,7 +211,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// 2. [toggledLayerNames], in the order the keymap declares them.
   /// 3. [stickyLayerName].
   /// 4. Held layers, the most recently pressed on top.
-  /// 5. Layers whose [KeyboardKeymap.conditionalLayers] rule is met.
+  /// 5. Layers whose [Keymap.conditionalLayers] rule is met.
   List<String> get activeLayerNames => _runtime.activeLayerNames;
 
   /// The layer at the bottom of the stack, changed by [switchLayer].
@@ -333,7 +333,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Arms [layerName] for the next key press, like a `&sl` key. Null disarms.
   void setStickyLayer(String? layerName) => _runtime.setStickyLayer(layerName);
 
-  /// Returns to [KeyboardKeymap.defaultLayerName] with no layers on top.
+  /// Returns to [Keymap.defaultLayerName] with no layers on top.
   void resetLayers() => _runtime.resetLayers();
 
   /// Taps [key]: applies its effect on layers, Shift and modifiers, and sends
@@ -357,15 +357,15 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// The layers being shown. Assigning another keymap resets layers, panels,
   /// Shift, modifiers and focus.
-  KeyboardKeymap get keymap => _runtime.keymap;
+  Keymap get keymap => _runtime.keymap;
 
-  set keymap(KeyboardKeymap value) => _runtime.keymap = value;
+  set keymap(Keymap value) => _runtime.keymap = value;
 
   /// The top layer, with its transparent keys (`&trans`) filled in from the
   /// layers below.
   ///
   /// A transparent key falls through to the same id lower in the stack: its
-  /// own [KeyBinding.id], or its slot id when it has none. A slot with no
+  /// own [KeyBinding.fallThroughId], or its slot id when it has none. A slot with no
   /// binding is left out, so it is empty space. What the sensors do is in
   /// [sensorBinding].
   KeyboardLayer get currentLayer => _runtime.currentLayer;

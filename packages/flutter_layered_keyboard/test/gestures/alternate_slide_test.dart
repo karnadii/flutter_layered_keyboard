@@ -40,7 +40,7 @@ void main() {
   }) async {
     final events = <LayeredKeyboardEvent>[];
     final controller = LayeredKeyboardController(
-      keymap: KeyboardKeymap(
+      keymap: Keymap(
         name: 'slide',
         defaultLayerName: 'default',
         layers: [
@@ -102,7 +102,8 @@ void main() {
   ) => events
       .where(
         (event) =>
-            event.type == LayeredKeyboardEventType.keyTap && event.key == key,
+            event.type == LayeredKeyboardEventType.keyTap &&
+            event.binding == key,
       )
       .toList();
 

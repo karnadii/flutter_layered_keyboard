@@ -33,8 +33,8 @@ class _Host {
     final isShifted = _held.contains(PhysicalKeyboardKey.shiftLeft);
     for (var code = 0x20; code < 0x7F; code++) {
       final character = String.fromCharCode(code);
-      if (HostKeyboardLayout.us.strokeFor(character) !=
-          HostKeyStroke(key, isShifted: isShifted)) {
+      if (TargetKeyboardLayout.us.strokeFor(character) !=
+          TargetKeyStroke(key, isShifted: isShifted)) {
         continue;
       }
       if (!_isCapsLocked) return character;
@@ -53,7 +53,7 @@ void main() {
   setUp(() {
     now = DateTime(2026);
     host = _Host();
-    fakeOutput = FakeDeviceOutput(hostLayout: HostKeyboardLayout.us)
+    fakeOutput = FakeDeviceOutput(targetLayout: TargetKeyboardLayout.us)
       ..keyListeners.add(host.handle);
   });
 
@@ -62,7 +62,7 @@ void main() {
   Future<(LayeredKeyboardController, TextEditingController)> pumpKeyboard(
     WidgetTester tester,
     KeyboardOutput output, {
-    KeyboardKeymap? keymap,
+    Keymap? keymap,
   }) async {
     final controller = LayeredKeyboardController(
       keymap: keymap ?? UsEnKeymap.standard,
@@ -102,10 +102,10 @@ void main() {
 
   Finder shift() => actionKey<ShiftAction>();
 
-  KeyboardKeymap keymapOf(
+  Keymap keymapOf(
     List<KeyBinding> base, {
     List<KeyBinding> other = const [KeyBinding(action: KeyboardAction.noop())],
-  }) => KeyboardKeymap(
+  }) => Keymap(
     name: 'test',
     defaultLayerName: 'base',
     layers: [
@@ -244,14 +244,16 @@ void main() {
           keymap: keymapOf(
             const [KeyBinding(action: KeyboardAction.layerSticky('other'))],
             other: const [
-              KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.f1)),
+              KeyBinding(
+                action: KeyboardAction.deviceKey(PhysicalKeyboardKey.f1),
+              ),
             ],
           ),
         );
 
         await type(tester, [
           actionKey<LayerStickyAction>(),
-          actionKey<KeyAction>(),
+          actionKey<DeviceKeyAction>(),
         ]);
 
         expect(controller.currentLayerName, 'base');

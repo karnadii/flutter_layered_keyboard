@@ -33,7 +33,7 @@ class KeyboardFooter extends StatelessWidget {
   /// changes it on the left, and closes it on the right as on an iPad. Desktops
   /// have none.
   ///
-  /// The closing button dispatches [KeyboardAction.dismiss], which
+  /// The closing button dispatches [KeyboardAction.dismissKeyboard], which
   /// `LayeredKeyboardInput` handles. Without it, hide your keyboard when that
   /// action arrives in `onKeyEvent`. The other button is there when
   /// [onSwitchKeyboard] is set.
@@ -54,7 +54,7 @@ class KeyboardFooter extends StatelessWidget {
       KeyboardToolbarItem(
         semanticLabel: strings.hideKeyboard,
         icon: icon,
-        action: const KeyboardAction.dismiss(),
+        action: const KeyboardAction.dismissKeyboard(),
       ),
     ];
     return switch (platform) {

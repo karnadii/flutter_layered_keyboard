@@ -100,7 +100,7 @@ class _EmojiButtonState extends State<EmojiButton> {
           onTapCancel: _release,
           onTap: widget.onPressed,
           child: KeyMotion(
-            definition: _key,
+            binding: _key,
             isEnabled: scope.enableKeyPressAnimation && !isStill,
             isPressed: _isPressed,
             slide: 0,

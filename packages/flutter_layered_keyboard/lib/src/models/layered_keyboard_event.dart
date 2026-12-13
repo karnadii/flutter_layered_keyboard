@@ -39,7 +39,7 @@ class LayeredKeyboardEvent {
   /// Creates an event.
   const LayeredKeyboardEvent({
     required this.type,
-    required this.key,
+    required this.binding,
     required this.layerName,
     this.character,
     this.isShifted = false,
@@ -53,7 +53,7 @@ class LayeredKeyboardEvent {
   final LayeredKeyboardEventType type;
 
   /// The key it happened to.
-  final KeyBinding key;
+  final KeyBinding binding;
 
   /// The layer on top at that moment.
   final String layerName;
@@ -78,12 +78,12 @@ class LayeredKeyboardEvent {
   final KeyboardAction? actionOverride;
 
   /// The action to run for this event: [actionOverride], else the action of
-  /// [alternate], else that of [key].
+  /// [alternate], else that of [binding].
   ///
-  /// Prefer this to `key.action`, which ignores alternates, Shift and
+  /// Prefer this to `binding.action`, which ignores alternates, Shift and
   /// hold-taps.
   KeyboardAction get effectiveAction =>
-      actionOverride ?? alternate?.action ?? key.action;
+      actionOverride ?? alternate?.action ?? binding.action;
 
   /// Whether this event activates its key: a tap or a repeat.
   ///
@@ -99,7 +99,7 @@ class LayeredKeyboardEvent {
       identical(this, other) ||
       other is LayeredKeyboardEvent &&
           other.type == type &&
-          other.key == key &&
+          other.binding == binding &&
           other.layerName == layerName &&
           other.character == character &&
           other.isShifted == isShifted &&
@@ -114,7 +114,7 @@ class LayeredKeyboardEvent {
   @override
   int get hashCode => Object.hash(
     type,
-    key,
+    binding,
     layerName,
     character,
     isShifted,

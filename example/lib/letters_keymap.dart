@@ -54,14 +54,14 @@ const _editMenuBinding = RadialMenuBinding([
 /// G and H, as `UsEnKeymap.build(pointingStick: PointingStickPlacement.key)`
 /// does — on the emoji
 /// key's layout, so the demo keeps its emoji key in that mode too.
-KeyboardKeymap lettersKeymap({
+Keymap lettersKeymap({
   PointingStickPlacement? stick,
   double stickSize = UsEnKeymap.defaultPointingStickSize,
   PointingStickPlacement? menu,
   bool menuOwnKey = false,
   bool numberRow = false,
   bool stickKey = false,
-  KeyboardKeymap? baseKeymap,
+  Keymap? baseKeymap,
   List<List<RowItem>>? letterRows,
 }) {
   if (stickKey) {
@@ -72,7 +72,7 @@ KeyboardKeymap lettersKeymap({
             for (final item in row)
               if (item is! RowGap) ...[
                 item,
-                if (_isGKey(item)) const RowRegion(UsEnKeymap.pointingStickId),
+                if (_isGKey(item)) const RowSensor(UsEnKeymap.pointingStickId),
               ],
           ]
         else
@@ -106,7 +106,7 @@ KeyboardKeymap lettersKeymap({
           ? UsEnKeymap.build(numberRow: true, emojiKey: true)
           : UsEnKeymap.build(emojiKey: true));
 
-  FloatingRegion stickRegion() => FloatingRegion(
+  FloatingSensor stickRegion() => FloatingSensor(
     UsEnKeymap.pointingStickId,
     between: [for (final letter in stick!.name.split('')) letter],
     size: stickSize,
@@ -122,7 +122,7 @@ KeyboardKeymap lettersKeymap({
             for (final item in row)
               if (item is! RowGap) ...[
                 item,
-                if (_isGKey(item)) const RowRegion(editMenuId),
+                if (_isGKey(item)) const RowSensor(editMenuId),
               ],
           ]
         else
@@ -143,7 +143,7 @@ KeyboardKeymap lettersKeymap({
         KeyboardLayer.rows(
           'default',
           rows,
-          floatingRegions: [if (stick != null) stickRegion()],
+          floatingSensors: [if (stick != null) stickRegion()],
           sensorBindings: {
             ...layer.sensorBindings,
             editMenuId: _editMenuBinding,
@@ -158,7 +158,7 @@ KeyboardKeymap lettersKeymap({
   }
 
   if (stick != null) {
-    letters = letters.withFloatingRegion(
+    letters = letters.withFloatingSensor(
       stickRegion(),
       const PointingStickSensor(),
       binding: const DirectionBinding.arrows(),
@@ -166,8 +166,8 @@ KeyboardKeymap lettersKeymap({
   }
 
   if (menu == null || menu == stick) return letters;
-  return letters.withFloatingRegion(
-    FloatingRegion(
+  return letters.withFloatingSensor(
+    FloatingSensor(
       editMenuId,
       between: [for (final letter in menu.name.split('')) letter],
       size: stickSize,

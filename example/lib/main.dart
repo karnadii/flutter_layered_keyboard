@@ -373,7 +373,7 @@ class _TypingTabState extends State<_TypingTab> {
 
   /// The selected language's letters keymap and rows, when it has its
   /// own layout.
-  KeyboardKeymap? get _languageKeymap => _selectedLanguageId == 'en'
+  Keymap? get _languageKeymap => _selectedLanguageId == 'en'
       ? null
       : _languages.byId(_selectedLanguageId)?.textKeymap;
 
@@ -410,7 +410,7 @@ class _TypingTabState extends State<_TypingTab> {
   /// The letters keymap, with a stick when [_stickPlacement] has one.
   ///
   /// It is kept because the toolbar compares keymaps to find its selected tab.
-  late KeyboardKeymap _lettersKeymap = lettersKeymap(
+  late Keymap _lettersKeymap = lettersKeymap(
     baseKeymap: _languageKeymap,
     letterRows: _languageRows,
   );
@@ -581,19 +581,19 @@ class _TypingTabState extends State<_TypingTab> {
         switch (_themeKey) {
           'Material Auto' =>
             brightness == Brightness.dark
-                ? KeyboardThemes.materialDark
-                : KeyboardThemes.materialLight,
-          'iOS Light' => KeyboardThemes.iosLight,
-          'iOS Dark' => KeyboardThemes.iosDark,
-          'Material Light' => KeyboardThemes.materialLight,
-          'Material Dark' => KeyboardThemes.materialDark,
-          'Windows Light' => KeyboardThemes.windowsLight,
-          'Windows Dark' => KeyboardThemes.windowsDark,
+                ? KeyboardTheme.materialDark
+                : KeyboardTheme.materialLight,
+          'iOS Light' => KeyboardTheme.iosLight,
+          'iOS Dark' => KeyboardTheme.iosDark,
+          'Material Light' => KeyboardTheme.materialLight,
+          'Material Dark' => KeyboardTheme.materialDark,
+          'Windows Light' => KeyboardTheme.windowsLight,
+          'Windows Dark' => KeyboardTheme.windowsDark,
           'Dynamic Seed' => KeyboardTheme.fromSeed(
             seedColor: _seedColor,
             brightness: brightness,
           ),
-          'App Colors' => KeyboardThemes.material(
+          'App Colors' => KeyboardTheme.material(
             KeyboardMaterialColors(
               primary: scheme.primary,
               onPrimary: scheme.onPrimary,
@@ -639,13 +639,13 @@ class _TypingTabState extends State<_TypingTab> {
             semanticLabel: 'Undo',
             icon: KeyboardIcons.undo,
             action: const KeyboardAction.undo(),
-            enabled: history.canUndo,
+            isEnabled: history.canUndo,
           ),
           KeyboardToolbarItem(
             semanticLabel: 'Redo',
             icon: KeyboardIcons.redo,
             action: const KeyboardAction.redo(),
-            enabled: history.canRedo,
+            isEnabled: history.canRedo,
           ),
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',

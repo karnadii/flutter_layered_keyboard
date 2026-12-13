@@ -9,7 +9,7 @@ class _FakeHost implements KeyPressHost {
   bool get isAttached => true;
 
   @override
-  KeyboardTheme get theme => KeyboardThemes.materialLight;
+  KeyboardTheme get theme => KeyboardTheme.materialLight;
 
   @override
   double get scaleFactor => 1;
@@ -85,7 +85,7 @@ void main() {
     addTearDown(controller.dispose);
     final session = KeyPressSession(
       pointer: 1,
-      definition: key,
+      binding: key,
       controller: controller,
       host: _FakeHost(),
       bounds: const Rect.fromLTWH(0, 0, 48, 48),
@@ -144,7 +144,7 @@ void main() {
 
   KeyPressSession session(int pointer) => KeyPressSession(
     pointer: pointer,
-    definition: a,
+    binding: a,
     controller: controller,
     host: host,
   );
@@ -176,7 +176,7 @@ void main() {
 
   test('two presses without a String are different sessions', () {
     expect(identical(session(1), session(2)), isFalse);
-    expect(a.id, isNull);
+    expect(a.fallThroughId, isNull);
   });
 
   testWidgets('detaching keeps the press until the pointer lifts', (
@@ -244,7 +244,7 @@ void main() {
       action: KeyboardAction.layerMomentary('symbols'),
       label: 'sym',
     );
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'momentary',
       defaultLayerName: 'default',
       layers: [
@@ -264,7 +264,7 @@ void main() {
     addTearDown(owner.dispose);
     final held = KeyPressSession(
       pointer: 1,
-      definition: momentary,
+      binding: momentary,
       controller: controller,
       host: host,
     );

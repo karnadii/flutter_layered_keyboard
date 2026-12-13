@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// The children of each row of [layer]'s layout, top to bottom.
-List<List<LayoutChild>> _rows(KeyboardKeymap keymap, KeyboardLayer layer) {
+List<List<LayoutChild>> _rows(Keymap keymap, KeyboardLayer layer) {
   final root = keymap.layoutFor(layer.layoutId)!.root as ColumnNode;
   return [for (final row in root.children) (row.node as RowNode).children];
 }

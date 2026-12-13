@@ -52,7 +52,7 @@ class RegionFace extends StatelessWidget {
   final RegionOutline outline;
 
   /// The region's resolved theme.
-  final KeyboardRegionTheme theme;
+  final KeyboardSensorTheme theme;
 
   /// The style of a control's label, without a colour or size.
   final TextStyle labelStyle;
@@ -413,7 +413,7 @@ class PointingStickPad extends StatelessWidget {
   const PointingStickPad({
     super.key,
     required this.visuals,
-    required this.regionTheme,
+    required this.sensorTheme,
     required this.surface,
   });
 
@@ -421,17 +421,17 @@ class PointingStickPad extends StatelessWidget {
   final RegionPressVisuals visuals;
 
   /// The region's resolved theme.
-  final KeyboardRegionTheme regionTheme;
+  final KeyboardSensorTheme sensorTheme;
 
   /// The colour of the pad.
   final Color surface;
 
   @override
   Widget build(BuildContext context) {
-    final reducedMotion = MediaQuery.disableAnimationsOf(context);
+    final hasReducedMotion = MediaQuery.disableAnimationsOf(context);
     return TweenAnimationBuilder<double>(
-      tween: Tween<double>(begin: reducedMotion ? 1 : 0, end: 1),
-      duration: reducedMotion
+      tween: Tween<double>(begin: hasReducedMotion ? 1 : 0, end: 1),
+      duration: hasReducedMotion
           ? Duration.zero
           : const Duration(milliseconds: 140),
       curve: Curves.easeOutCubic,
@@ -446,7 +446,7 @@ class PointingStickPad extends StatelessWidget {
         createTween: _offsetTween,
         builder: (context, push) => CustomPaint(
           painter: PointingStickPadPainter(
-            palette: RegionPalette(regionTheme),
+            palette: RegionPalette(sensorTheme),
             surface: surface,
             push: push,
             lean: visuals.vector,

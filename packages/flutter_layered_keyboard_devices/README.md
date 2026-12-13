@@ -38,7 +38,7 @@ final keyboard = LayeredKeyboardController(
 The core keeps the device vocabulary — the device actions, `MouseButton`,
 `GamepadButton`, `GamepadAxis`, `AuxiliaryAxis`, `DPadDirection`,
 `HatSwitchPosition`, `ConsumerKeys`, `SystemKeys`, `EmulatedKeyLabel`,
-`KeyboardLeds`, `HostKeyboardLayout` and `KeyboardOutput` — and the sensors
+`KeyboardLeds`, `TargetKeyboardLayout` and `KeyboardOutput` — and the sensors
 that drive an output. This package keeps the models those sensors and keys
 drive.
 
@@ -51,7 +51,7 @@ device out; the keyboard is always present.
 
 - `EmulatedKeyboard` — the held keys in press order, and the host LEDs the
   host last reported (`setHostLeds`, or null while they are unknown). With a
-  `hostLayout` in its config, character keys and text macros reach the devices
+  `targetLayout` in its config, character keys and text macros reach the devices
   as the key presses that type them; without one they are dropped from device
   output (see "Typing on the host" in the core README).
 - `EmulatedMouse` — a mouse of 3 to 5 buttons, optionally with a horizontal
@@ -76,7 +76,7 @@ not disturb the other. Presses are reference counted per source — two sources
 holding the same key keep it held until both release it — and analog axes are
 owned by the source that moved them last. A source implements the core's
 `DeviceOutput`, including the capability getters the controller validates
-against (`hostLayout`, `keyboardLeds`, `mouseButtonCount`,
+against (`targetLayout`, `keyboardLeds`, `mouseButtonCount`,
 `hasHorizontalWheel`, `hasGamepad`, `hasTouchpad`, `auxiliaryAxis`) and
 `releaseAll()`, which releases everything that source holds without
 detaching it, so it stays usable.

@@ -79,8 +79,8 @@ void main() {
   }
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
     for (final mode in ['normal', 'edit', 'off']) {
       testWidgets('clipboard panel $name $mode golden', (tester) async {
@@ -116,8 +116,8 @@ void main() {
   }
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
     testWidgets('text editing panel $name golden', (tester) async {
       final controller = await pumpKeyboard(
@@ -136,8 +136,8 @@ void main() {
   }
 
   for (final (name, theme) in [
-    ('light', KeyboardThemes.materialLight),
-    ('dark', KeyboardThemes.materialDark),
+    ('light', KeyboardTheme.materialLight),
+    ('dark', KeyboardTheme.materialDark),
   ]) {
     testWidgets('menu panel $name golden', (tester) async {
       final controller = await pumpKeyboard(
@@ -160,7 +160,7 @@ void main() {
     // panel actually has, dots included.
     final controller = await pumpKeyboard(
       tester,
-      theme: KeyboardThemes.materialDark,
+      theme: KeyboardTheme.materialDark,
       height: 260,
       panels: MenuPanel.panels(),
     );

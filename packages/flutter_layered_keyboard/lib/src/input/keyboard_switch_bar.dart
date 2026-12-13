@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import '../icons/keyboard_icons.dart';
 import '../widgets/layered_keyboard_scope.dart';
-import '../theme/keyboard_themes.dart';
+import '../theme/keyboard_theme.dart';
 
 /// The default strip above the device keyboard that leads back to the app's
 /// keyboard.
@@ -16,7 +16,7 @@ class KeyboardSwitchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = KeyboardThemes.forPlatform(
+    final theme = KeyboardTheme.forPlatform(
       defaultTargetPlatform,
       MediaQuery.platformBrightnessOf(context),
     );

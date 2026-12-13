@@ -118,7 +118,7 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'two',
           defaultLayerName: 'first',
           layers: [
@@ -152,7 +152,7 @@ void main() {
     ) async {
       final harness = await pumpKeymap(
         tester,
-        KeyboardKeymap(
+        Keymap(
           name: 'shrinking',
           defaultLayerName: 'tall',
           layers: [
@@ -234,16 +234,14 @@ void main() {
               controller: controller,
               feedback: KeyboardFeedback.none,
             ),
-            LayeredKeyboardHost(
+            LayeredKeyboardOverlay(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
               child: const SizedBox(
                 height: 56,
                 child: Row(
-                  children: [
-                    Expanded(child: LayeredKeyboardKey(definition: _a)),
-                  ],
+                  children: [Expanded(child: LayeredKeyboardKey(binding: _a))],
                 ),
               ),
             ),
@@ -253,7 +251,7 @@ void main() {
 
       final hostScope = tester.widget<LayeredKeyboardScope>(
         find.descendant(
-          of: find.byType(LayeredKeyboardHost),
+          of: find.byType(LayeredKeyboardOverlay),
           matching: find.byType(LayeredKeyboardScope),
         ),
       );
@@ -267,7 +265,7 @@ void main() {
 
       final standalone = tester.widget<KeyGestureHandler>(
         find.descendant(
-          of: find.byType(LayeredKeyboardHost),
+          of: find.byType(LayeredKeyboardOverlay),
           matching: find.byType(KeyGestureHandler),
         ),
       );

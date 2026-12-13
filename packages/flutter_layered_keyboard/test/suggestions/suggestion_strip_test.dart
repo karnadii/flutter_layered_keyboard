@@ -63,7 +63,7 @@ void main() {
               width: 400,
               child: LayeredKeyboard(
                 controller: controller,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
                 suggestionProvider: provider,
                 suggestionTarget: target,
@@ -200,7 +200,7 @@ void main() {
 
         final events = <LayeredKeyboardEvent>[];
         controller.addKeyEventListener(events.add);
-        KeyboardRuntime.of(controller).tapBinding(KeyBinding.char('b'));
+        KeyboardRuntime.of(controller).tapBinding(KeyBinding.character('b'));
         await tester.pumpAndSettle();
         expect(events, hasLength(1));
 
@@ -331,7 +331,7 @@ void main() {
         ),
         panels: {
           'symbols': KeyboardPanel(
-            keepsToolbar: true,
+            showToolbar: true,
             builder: (context, panel) => const SizedBox.expand(),
           ),
         },

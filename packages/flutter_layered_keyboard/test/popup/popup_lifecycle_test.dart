@@ -20,7 +20,7 @@ void main() {
     ],
   );
 
-  KeyboardKeymap keymap() => KeyboardKeymap(
+  Keymap keymap() => Keymap(
     name: 'lifecycle',
     defaultLayerName: 'default',
     layers: [
@@ -102,7 +102,7 @@ void main() {
     await tester.pumpAndSettle();
     final gesture = await openPopup(tester);
 
-    controller.keymap = KeyboardKeymap(
+    controller.keymap = Keymap(
       name: 'replacement',
       defaultLayerName: 'default',
       layers: [
@@ -345,7 +345,7 @@ void main() {
             KeyAlternate(action: KeyboardAction.character('$i'), label: '$i'),
       ),
       highlightedIndex: 0,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       offset: Offset.zero,
       size: const Size(36, 52),
       scaleFactor: 1.0,

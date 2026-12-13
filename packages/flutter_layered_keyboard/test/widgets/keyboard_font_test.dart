@@ -7,7 +7,7 @@ import 'keyboard_harness.dart';
 
 /// A theme whose key labels are lettered in a picked font, the way a
 /// host merges a font option into the theme.
-final pickedFontTheme = KeyboardThemes.materialLight.copyWith(
+final pickedFontTheme = KeyboardTheme.materialLight.copyWith(
   keyTextStyle: const TextStyle(fontFamily: 'CustomFont'),
   hintTextStyle: const TextStyle(fontFamily: 'CustomFont'),
 );
@@ -55,7 +55,7 @@ void main() {
       addTearDown(controller.dispose);
       await pumpHosted(
         tester,
-        LayeredKeyboardHost(
+        LayeredKeyboardOverlay(
           controller: controller,
           theme: pickedFontTheme,
           feedback: KeyboardFeedback.none,

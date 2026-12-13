@@ -4,7 +4,7 @@ import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  List<List<LayoutChild>> rowsOf(KeyboardKeymap keymap) {
+  List<List<LayoutChild>> rowsOf(Keymap keymap) {
     final layout = keymap.layoutFor(keymap.layer('default')!.layoutId)!;
     return [
       for (final row in (layout.root as ColumnNode).children)
@@ -12,7 +12,7 @@ void main() {
     ];
   }
 
-  final pads = <String, KeyboardKeymap>{
+  final pads = <String, Keymap>{
     'digit pad': DigitPadKeymap.standard,
     'phone': PhoneKeymap.standard,
     'date and time': DateTimeKeymap.standard,
@@ -65,13 +65,13 @@ void main() {
   });
 
   group('the numeric pads', () {
-    final numericPads = <String, KeyboardKeymap>{
+    final numericPads = <String, Keymap>{
       'numeric': NumericKeymap.standard,
       'decimal': NumericKeymap.decimal,
       'signed': NumericKeymap.signed,
     };
 
-    List<KeySlot> slotsOf(KeyboardKeymap keymap) {
+    List<KeySlot> slotsOf(Keymap keymap) {
       final layout = keymap.layoutFor(keymap.layer('default')!.layoutId)!;
       final slots = <KeySlot>[];
       void walk(LayoutNode node) {
@@ -352,8 +352,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final key = find.byWidgetPredicate(
-        (widget) =>
-            widget is LayeredKeyboardKey && widget.definition.label == '2',
+        (widget) => widget is LayeredKeyboardKey && widget.binding.label == '2',
       );
       final keyCenter = tester.getCenter(key);
       final digitCenter = tester.getCenter(find.text('2'));

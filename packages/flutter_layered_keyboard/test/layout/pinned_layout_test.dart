@@ -84,7 +84,7 @@ void main() {
     });
 
     test('a keymap counts the pinned units in its body height', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'pinned',
         defaultLayerName: 'default',
         layers: [

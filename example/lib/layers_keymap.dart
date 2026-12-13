@@ -103,7 +103,7 @@ class LayersKeymap {
   }) => KeyBinding(action: action, label: label, semanticLabel: semanticLabel);
 
   /// The Layers example keymap.
-  static final KeyboardKeymap keymap = KeyboardKeymap(
+  static final Keymap keymap = Keymap(
     name: 'Layers example',
     defaultLayerName: LayersLayerIds.letters,
     layers: [_letters, _numbers, _navigate, _code],

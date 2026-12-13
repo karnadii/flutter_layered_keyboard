@@ -1,7 +1,7 @@
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import 'us_en_keymap.dart';
 
@@ -15,7 +15,7 @@ import 'us_en_keymap.dart';
 /// (`KeyboardBehavior.showPressPopups`).
 abstract final class PasswordKeymap {
   /// The password keymap, with five rows on the letters layer.
-  static final KeyboardKeymap standard = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Password (US)',
     defaultLayerName: 'default',
     layouts: [UsEnKeymap.numbersLayout],

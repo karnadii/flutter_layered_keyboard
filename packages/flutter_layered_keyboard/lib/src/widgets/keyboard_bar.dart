@@ -163,12 +163,12 @@ class _KeyboardBarScope extends InheritedWidget {
 /// [children].
 ///
 /// Its buttons are where those of the toolbar are, so a panel with
-/// `KeyboardPanel.keepsToolbar` off takes the toolbar's place without a jump.
+/// `KeyboardPanel.showToolbar` off takes the toolbar's place without a jump.
 /// The gap below them is part of the header, so content can follow right away.
 ///
 /// ```dart
 /// KeyboardPanel(
-///   keepsToolbar: false,
+///   showToolbar: false,
 ///   builder: (context, panel) => Column(
 ///     children: [
 ///       KeyboardPanelHeader(onBack: panel.close, title: 'Clipboard'),
@@ -252,9 +252,9 @@ class KeyboardPanelHeader extends StatelessWidget {
 ///
 /// - An ordinary button, such as undo or clipboard, has no fill until it is
 ///   pressed or hovered.
-/// - A [selected] one, such as the current tab, has a light tint.
+/// - A [isSelected] one, such as the current tab, has a light tint.
 /// - A prominent one always has a fill. Keep it for going back and for the one
-///   main action of a bar, such as voice input. While [selected], for example
+///   main action of a bar, such as voice input. While [isSelected], for example
 ///   while recording, it takes the accent color.
 ///
 /// `KeyboardToolbar` makes its own from `KeyboardToolbarItem`s.
@@ -266,8 +266,8 @@ class KeyboardBarButton extends StatefulWidget {
     required this.onPressed,
     this.icon,
     this.label,
-    this.enabled = true,
-    this.selected = false,
+    this.isEnabled = true,
+    this.isSelected = false,
     this.isProminent = false,
     this.fill = 0,
     @internal
@@ -288,10 +288,10 @@ class KeyboardBarButton extends StatefulWidget {
   final String? label;
 
   /// Whether the button can be pressed.
-  final bool enabled;
+  final bool isEnabled;
 
   /// Whether the button is on, such as the current tab.
-  final bool selected;
+  final bool isSelected;
 
   /// Whether the button has a fill also at rest.
   final bool isProminent;
@@ -322,7 +322,7 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
   bool _isHovered = false;
 
   void _press() {
-    if (!widget.enabled) return;
+    if (!widget.isEnabled) return;
     if (widget.onHoldChanged == null) {
       LayeredKeyboardScope.of(context).feedback.perform(
         KeyboardFeedbackEvent(
@@ -343,16 +343,16 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
   }
 
   void _setHeld(bool value) {
-    if (value && !widget.enabled) return;
+    if (value && !widget.isEnabled) return;
     _setPressed(value);
     widget.onHoldChanged!(value);
   }
 
-  bool get _showHover => _isHovered && widget.enabled;
+  bool get _showHover => _isHovered && widget.isEnabled;
 
   Color? _background(KeyboardTheme theme) {
-    final selected = widget.selected;
-    if (_isPressed && widget.enabled) {
+    final selected = widget.isSelected;
+    if (_isPressed && widget.isEnabled) {
       final pressed = switch ((widget.isProminent, selected)) {
         (true, true) => theme.primaryKeyPressedColor,
         (true, false) => theme.actionKeyPressedColor,
@@ -376,15 +376,15 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
   }
 
   Color _foreground(KeyboardTheme theme) {
-    final color = switch ((widget.isProminent, widget.selected)) {
+    final color = switch ((widget.isProminent, widget.isSelected)) {
       (true, true) when theme.primaryKeyColor != null =>
         theme.primaryKeyTextColor,
       (true, _) => theme.actionIconColor,
       (false, _) => null,
     };
-    final alpha = !widget.enabled
+    final alpha = !widget.isEnabled
         ? 0.3
-        : widget.isProminent || widget.selected || _showHover
+        : widget.isProminent || widget.isSelected || _showHover
         ? 1.0
         : 0.72;
     return (color ?? theme.textColor).withValues(alpha: alpha);
@@ -440,7 +440,7 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
                 style: TextStyle(
                   color: color,
                   fontSize: 14 * scale,
-                  fontWeight: widget.selected
+                  fontWeight: widget.isSelected
                       ? FontWeight.w600
                       : FontWeight.w500,
                   fontFamily: theme.keyTextStyle?.fontFamily,
@@ -471,7 +471,7 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
 
     if (scope.enableFocusNavigation) {
       button = FocusableActionDetector(
-        enabled: widget.enabled,
+        enabled: widget.isEnabled,
         onShowFocusHighlight: (value) => setState(() => _isFocused = value),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
@@ -484,15 +484,15 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
 
     return Semantics(
       button: true,
-      enabled: widget.enabled,
-      selected: widget.selected,
+      enabled: widget.isEnabled,
+      selected: widget.isSelected,
       label: widget.semanticLabel,
       excludeSemantics: true,
-      onTap: widget.enabled ? _press : null,
+      onTap: widget.isEnabled ? _press : null,
       child: MouseRegion(
         onEnter: (_) => _setHovered(true),
         onExit: (_) => _setHovered(false),
-        cursor: widget.enabled
+        cursor: widget.isEnabled
             ? SystemMouseCursors.click
             : SystemMouseCursors.basic,
         child: button,

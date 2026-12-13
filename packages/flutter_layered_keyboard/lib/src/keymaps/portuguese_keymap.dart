@@ -1,5 +1,5 @@
 import '../models/key_binding.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'letter_keymap_builder.dart';
 
 /// The Portuguese letters keymap: QWERTY with `ç` at the end of the
@@ -24,7 +24,7 @@ abstract final class PortugueseKeymap {
   );
 
   /// The Portuguese letters keymap.
-  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
+  static final Keymap standard = buildLetterKeymapFromRows(
     name: 'Portuguese',
     rows: rows,
   );

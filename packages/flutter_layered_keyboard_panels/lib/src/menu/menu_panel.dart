@@ -51,7 +51,7 @@ class MenuPanel extends StatefulWidget {
   static Map<String, KeyboardPanel> panels() {
     return {
       KeyboardPanelIds.menu: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Menu',
         builder: (context, panelContext) =>
             MenuPanel(panelContext: panelContext),
@@ -548,7 +548,7 @@ class _MenuItemState extends State<_MenuItem> {
         : theme.textColor.withValues(alpha: 0.4);
 
     Widget item = KeyMotion(
-      definition: _key,
+      binding: _key,
       isEnabled: scope.enableKeyPressAnimation && !isStill,
       isPressed: _isPressed,
       slide: 0,

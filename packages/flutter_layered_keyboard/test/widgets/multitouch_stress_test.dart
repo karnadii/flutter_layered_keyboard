@@ -251,7 +251,7 @@ void main() {
         'finger tap', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'plain-key',
           defaultLayerName: 'default',
           layers: [
@@ -305,7 +305,7 @@ void main() {
       );
       expect(keyUps, hasLength(1), reason: 'no duplicate keyUp');
       expect(keyTaps, hasLength(1), reason: 'the first finger completed a tap');
-      expect((keyTaps.single.key.action as CharacterAction).value, 'a');
+      expect((keyTaps.single.binding.action as CharacterAction).value, 'a');
     });
   });
 
@@ -314,7 +314,7 @@ void main() {
         'first finger tap', (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'space-no-trackpad',
           defaultLayerName: 'default',
           layers: [
@@ -362,7 +362,7 @@ void main() {
             .where(
               (e) =>
                   e.type == LayeredKeyboardEventType.keyTap &&
-                  e.key.action is SpaceAction,
+                  e.binding.action is SpaceAction,
             )
             .toList(),
         hasLength(1),
@@ -383,7 +383,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'space-multi',
           defaultLayerName: 'default',
           layers: [
@@ -437,14 +437,14 @@ void main() {
       expect(
         taps.where(
           (e) =>
-              e.key.action is ArrowLeftAction ||
-              e.key.action is ArrowRightAction,
+              e.binding.action is ArrowLeftAction ||
+              e.binding.action is ArrowRightAction,
         ),
         isEmpty,
         reason: 'no arrow jump from an 8 px total move',
       );
       expect(
-        taps.where((e) => e.key.action is SpaceAction),
+        taps.where((e) => e.binding.action is SpaceAction),
         isEmpty,
         reason: 'no phantom space tap from a multi-touch key',
       );
@@ -466,7 +466,7 @@ void main() {
       (tester) async {
         final events = <LayeredKeyboardEvent>[];
         final controller = LayeredKeyboardController(
-          keymap: KeyboardKeymap(
+          keymap: Keymap(
             name: 'shared',
             defaultLayerName: 'default',
             layers: [
@@ -538,7 +538,7 @@ void main() {
     );
     const one = KeyBinding(action: KeyboardAction.character('1'), label: '1');
 
-    KeyboardKeymap keymap() => KeyboardKeymap(
+    Keymap keymap() => Keymap(
       name: 'shared-hold',
       defaultLayerName: 'default',
       layers: [

@@ -98,7 +98,7 @@ class KeyPopup extends StatelessWidget {
     final builder = labelBuilder;
     return AnimatedPopupShell(
       key: LayeredKeyboardWidgetKeys.pressPopup,
-      ignorePointer: true,
+      shouldIgnorePointer: true,
       geometry: geometry,
       duration: duration,
       textStyle: resolvedTextStyle,

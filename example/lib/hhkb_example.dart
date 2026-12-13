@@ -47,7 +47,9 @@ class _HhkbExampleState extends State<HhkbExample> {
     _text = TextEditingController();
     _target = TextEditingControllerTarget(_text);
     _devices = EmulatedDevices(
-      keyboard: const EmulatedKeyboardConfig(hostLayout: HostKeyboardLayout.us),
+      keyboard: const EmulatedKeyboardConfig(
+        targetLayout: TargetKeyboardLayout.us,
+      ),
       mouse: const EmulatedMouseConfig(buttons: 5, hasHorizontalWheel: true),
     );
     _controller = LayeredKeyboardController(
@@ -67,7 +69,7 @@ class _HhkbExampleState extends State<HhkbExample> {
     switch (event.effectiveAction) {
       // The board's Delete is a forward delete, which the text pipeline
       // has no action for; the devices still get the key itself.
-      case KeyAction(:final key) when key == PhysicalKeyboardKey.delete:
+      case DeviceKeyAction(:final key) when key == PhysicalKeyboardKey.delete:
         _target.deleteSurrounding(0, 1);
       case CustomAction(:final id):
         _log('Bluetooth profile ${id.substring(2)}');

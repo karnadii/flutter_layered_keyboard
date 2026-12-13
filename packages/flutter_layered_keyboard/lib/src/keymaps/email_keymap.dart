@@ -1,7 +1,7 @@
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'us_en_keymap.dart';
 
 /// A letters keymap for email addresses and social handles.
@@ -13,7 +13,7 @@ import 'us_en_keymap.dart';
 /// keyboard controller.
 abstract final class EmailKeymap {
   /// The email keymap, with the US English layers.
-  static final KeyboardKeymap standard = UsEnKeymap.standard
+  static final Keymap standard = UsEnKeymap.standard
       .mapBindings(_replace)
       .copyWith(name: 'Email (US)');
 

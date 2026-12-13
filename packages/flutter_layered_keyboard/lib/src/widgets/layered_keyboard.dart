@@ -18,7 +18,7 @@ import '../input/text_target.dart';
 import '../gestures/region_press_owner.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_strings.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_panel.dart';
@@ -27,7 +27,6 @@ import '../popup/popup_overlay_manager.dart';
 import '../popup/popup_types.dart';
 import '../suggestions/suggestion.dart';
 import '../suggestions/suggestion_session.dart';
-import '../theme/keyboard_themes.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_announcement.dart';
 import 'keyboard_body.dart';
@@ -51,7 +50,7 @@ export 'keyboard_body.dart' show KeyBuilder;
 /// ```dart
 /// LayeredKeyboard(
 ///   controller: controller,
-///   theme: KeyboardThemes.materialLight,
+///   theme: KeyboardTheme.materialLight,
 ///   spacebarLabel: 'English',
 /// )
 /// ```
@@ -70,7 +69,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.textInputAction,
     this.textInputActionLabel,
     this.spacebarLabel,
-    this.revealCursor = true,
+    this.shouldRevealCursor = true,
     this.tapRegionGroupId,
     this.toolbar,
     this.footer,
@@ -85,7 +84,7 @@ class LayeredKeyboard extends StatefulWidget {
   /// The layers, Shift state and key events of the keyboard.
   final LayeredKeyboardController controller;
 
-  /// How the keyboard looks. Null picks [KeyboardThemes.forPlatform].
+  /// How the keyboard looks. Null picks [KeyboardTheme.forPlatform].
   final KeyboardTheme? theme;
 
   /// The keyboard's own words (panel titles, button labels, spoken
@@ -145,7 +144,7 @@ class LayeredKeyboard extends StatefulWidget {
   final String? spacebarLabel;
 
   /// Whether each key press scrolls the focused text field to its cursor.
-  final bool revealCursor;
+  final bool shouldRevealCursor;
 
   /// The [TapRegion] group the keyboard and its popups belong to.
   ///
@@ -230,7 +229,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   bool _previousIsCapsLocked = false;
   bool _previousShouldDim = false;
   String? _previousTopPanelId;
-  KeyboardKeymap? _previousKeymap;
+  Keymap? _previousKeymap;
   KeyboardTheme? _cachedScaledTheme;
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
@@ -617,7 +616,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   }
 
   void _handleKeyEvent(LayeredKeyboardEvent event) {
-    if (widget.revealCursor &&
+    if (widget.shouldRevealCursor &&
         (event.type == LayeredKeyboardEventType.keyTap ||
             event.type == LayeredKeyboardEventType.keyRepeat)) {
       _revealCursor();
@@ -781,7 +780,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
   KeyboardTheme get _effectiveTheme =>
       widget.theme ??
-      KeyboardThemes.forPlatform(
+      KeyboardTheme.forPlatform(
         defaultTargetPlatform,
         MediaQuery.platformBrightnessOf(context),
       );
@@ -917,7 +916,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           child: suggestionStrip,
                         );
                       } else if (toolbar != null &&
-                          (panel == null || panel.keepsToolbar)) {
+                          (panel == null || panel.showToolbar)) {
                         topSlot = KeyedSubtree(
                           key: const ValueKey('toolbar-slot'),
                           child: toolbar,
@@ -1178,7 +1177,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
               : null,
           bodyUnits: bodyUnits,
         );
-        final definitions = layer.bindings;
+        final bindings = layer.bindings;
         final split = _geometryCache.resolveSplit(layout, metrics);
         final bool canScroll =
             split.scrolling.size.height > split.scrollingViewportHeight;
@@ -1224,7 +1223,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 regionGeometry: split.scrolling.regions,
                 strips: split.scrolling.strips,
                 stripControllerFor: _stripController,
-                definitions: definitions,
+                bindings: bindings,
                 showKeyHints: layer.showKeyHints,
                 keyBuilder: widget.keyBuilder,
                 hitPolicy: widget.behavior.shapeHitPolicy,
@@ -1249,7 +1248,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                   regionGeometry: split.pinned.regions,
                   strips: split.pinned.strips,
                   stripControllerFor: _stripController,
-                  definitions: definitions,
+                  bindings: bindings,
                   showKeyHints: layer.showKeyHints,
                   keyBuilder: widget.keyBuilder,
                   hitPolicy: widget.behavior.shapeHitPolicy,
@@ -1330,7 +1329,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                 scaleFactor: scaleFactor,
                 bodyUnits: bodyUnits,
               ) +
-              (panel.keepsToolbar ? 0 : _hiddenTopBarHeight);
+              (panel.showToolbar ? 0 : _hiddenTopBarHeight);
           underHeight = showsUnderLayer
               ? math.min(intrinsicUnderHeight, bodyHeight / 2)
               : 0.0;

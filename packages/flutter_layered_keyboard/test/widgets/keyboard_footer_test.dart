@@ -80,7 +80,7 @@ void main() {
           await tester.tap(hide());
           await tester.tap(change());
           await tester.pumpAndSettle();
-          expect(actions, [const KeyboardAction.dismiss()]);
+          expect(actions, [const KeyboardAction.dismissKeyboard()]);
           expect(changes, 1);
         });
       }

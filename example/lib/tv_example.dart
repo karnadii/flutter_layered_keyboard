@@ -76,7 +76,7 @@ class _TVExampleViewState extends State<TVExampleView> {
         _text = value.text;
         _cursorPosition = value.selection.baseOffset;
         _pressCount++;
-        _log('Pressed ${event.key.label}');
+        _log('Pressed ${event.binding.label}');
       });
     }
   }

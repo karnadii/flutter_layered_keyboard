@@ -185,7 +185,7 @@ void main() {
   });
 
   group('built-in keymaps', () {
-    final keymaps = <String, KeyboardKeymap>{
+    final keymaps = <String, Keymap>{
       'letters': UsEnKeymap.standard,
       'email': EmailKeymap.standard,
       'url': UrlKeymap.standard,
@@ -279,7 +279,7 @@ void main() {
     });
 
     test('email and URL offer the same domain endings', () {
-      List<String> domainsOf(KeyboardKeymap keymap) {
+      List<String> domainsOf(Keymap keymap) {
         final period = keymap
             .layer('default')!
             .bindings

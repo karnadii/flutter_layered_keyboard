@@ -6,14 +6,14 @@ import '../devices/fake_device_output.dart';
 
 const _layout = KeyboardLayout(
   'sensors',
-  RowNode([LayoutChild.flex(RegionSlot('pad'), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot('pad'), 1)]),
 );
 
-KeyboardKeymap _keymap(
+Keymap _keymap(
   KeyboardSensor sensor,
   SensorBinding binding, {
   Map<String, KeyBinding> bindings = const {},
-}) => KeyboardKeymap(
+}) => Keymap(
   name: 'sensors',
   defaultLayerName: 'default',
   layouts: const [_layout],

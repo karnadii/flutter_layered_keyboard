@@ -99,23 +99,23 @@ abstract interface class KeyPressHost {
 
 /// Everything about one press, owned by the keyboard instead of a key.
 ///
-/// It is plain Dart: it holds the definition and controller captured at
+/// It is plain Dart: it holds the binding and controller captured at
 /// pointer-down, the key's bounds then, its timers, trackers, popup state and
 /// the single release. A key widget only renders it and reports input. When
 /// that widget goes away the session stays with the owner, so the pointer
 /// still gets its release when it lifts.
 class KeyPressSession {
-  /// Creates the press of [pointer] on [definition].
+  /// Creates the press of [pointer] on [binding].
   KeyPressSession({
     required this.pointer,
-    required this.definition,
+    required this.binding,
     required this.controller,
     required KeyPressHost host,
     Rect? bounds,
     this.slotId,
     this.onSpacebarLongPress,
   }) : _host = host,
-       alternates = definition.resolveAlternates(
+       alternates = binding.resolveAlternates(
          isShifted: controller.isShifted,
          isShiftAutomatic: controller.isShiftAutomatic,
        ),
@@ -143,7 +143,7 @@ class KeyPressSession {
   /// The pointer that started the press.
   final int pointer;
 
-  /// The slot [definition] came from, when the layout named it.
+  /// The slot [binding] came from, when the layout named it.
   ///
   /// The owner re-resolves the binding by slot at press start when an
   /// interrupted hold-tap changed the active layers first.
@@ -160,11 +160,11 @@ class KeyPressSession {
   ///
   /// Replaced by the owner before [start] when an interrupted
   /// hold-tap changed the layers under this press.
-  KeyBinding definition;
+  KeyBinding binding;
 
-  /// The long-press choices of [definition] in the Shift state at
+  /// The long-press choices of [binding] in the Shift state at
   /// pointer-down.
-  /// Re-resolved with [definition] when the owner replaces it.
+  /// Re-resolved with [binding] when the owner replaces it.
   List<KeyAlternate> alternates;
 
   /// The controller that key reported to at pointer-down.
@@ -240,7 +240,7 @@ class KeyPressSession {
 
   /// Whether the key that started this press holds a momentary layer.
   bool get holdsMomentaryLayer {
-    final action = definition.action;
+    final action = binding.action;
     return action is LayerMomentaryAction ||
         (action is HoldTapAction && action.hold is LayerMomentaryAction);
   }
@@ -323,8 +323,8 @@ class KeyPressSession {
     _isPressed = true;
     _host?.updateVisuals();
 
-    final action = definition.action;
-    _isDevicePress = runtime.isDeviceKey(definition);
+    final action = binding.action;
+    _isDevicePress = runtime.isDeviceKey(binding);
     // A character key types text, so it keeps the gestures of one; only the
     // place the text goes differs.
     _isTextDevicePress = _isDevicePress && runtime.typesOnHost(action);
@@ -339,7 +339,7 @@ class KeyPressSession {
       if (action is SpaceAction) {
         _spacebarTracker.start(position.dx);
       } else if (action is BackspaceAction) {
-        if (definition.enableBackspaceWordSwipe) {
+        if (binding.enableBackspaceWordSwipe) {
           _backspaceTracker.start(position.dx);
         } else {
           _backspaceTracker.reset();
@@ -348,7 +348,7 @@ class KeyPressSession {
     }
 
     _perform(KeyboardFeedbackType.press);
-    runtime.pressBinding(definition);
+    runtime.pressBinding(binding);
 
     if (!_bypassesRecognizers) {
       final typesCharacter =
@@ -356,7 +356,7 @@ class KeyPressSession {
           action is MultiTapAction ||
           (action is HoldTapAction &&
               (action.tap is CharacterAction || action.tap is MultiTapAction));
-      _pressPopupShown = definition.showPressPopup ?? typesCharacter;
+      _pressPopupShown = binding.showPressPopup ?? typesCharacter;
       if (_pressPopupShown) {
         _host?.showPressPopup();
       }
@@ -400,9 +400,9 @@ class KeyPressSession {
     }
 
     final normalizedDelta = _normalizedDelta(event);
-    final action = definition.action;
+    final action = binding.action;
 
-    if (action is BackspaceAction && definition.enableBackspaceWordSwipe) {
+    if (action is BackspaceAction && binding.enableBackspaceWordSwipe) {
       if (_pressInvalidated) return;
       final wasActivated = _backspaceTracker.isActivated;
       if (_backspaceTracker.consumeDeleteWord(event.position.dx)) {
@@ -486,7 +486,7 @@ class KeyPressSession {
       // so the tap is emitted here instead of through handleTap.
       _isPressed = false;
       _host?.updateVisuals();
-      runtime.tapBinding(definition);
+      runtime.tapBinding(binding);
       _releaseOnce();
       return;
     }
@@ -521,9 +521,9 @@ class KeyPressSession {
       _host?.updateVisuals();
       final alternate = _defaultAlternateActive ? defaultAlternate : null;
       if (alternate != null) {
-        runtime.tapBinding(definition, alternate: alternate);
+        runtime.tapBinding(binding, alternate: alternate);
       } else {
-        runtime.tapBinding(definition);
+        runtime.tapBinding(binding);
       }
       _releaseOnce();
       return;
@@ -572,10 +572,10 @@ class KeyPressSession {
     if (_isPressed) _handleTapCancel();
   }
 
-  /// The key widget's definition changed under the held pointer.
+  /// The key widget's binding changed under the held pointer.
   void updateDefinition(KeyBinding next) {
     if (_keyUpEmitted) return;
-    if (_isSamePress(definition, next)) return;
+    if (_isSamePress(binding, next)) return;
     invalidate();
   }
 
@@ -605,7 +605,7 @@ class KeyPressSession {
     _slideAlternateEngaged = false;
     _highlightedAlternateIndex = -1;
     final host = _host;
-    final owner = definition;
+    final owner = binding;
     _activePopupGeometry = null;
     SchedulerBinding.instance.addPostFrameCallback((_) {
       host?.removePressPopup();
@@ -641,9 +641,9 @@ class KeyPressSession {
     if (_backspaceTracker.isActivated) _backspaceTracker.reset();
     if (_holdTapActivated) {
       _holdTapActivated = false;
-      final action = definition.action;
+      final action = binding.action;
       if (action is HoldTapAction) {
-        runtime.releaseHold(definition, action.hold);
+        runtime.releaseHold(binding, action.hold);
       }
     }
     _isPressed = false;
@@ -658,7 +658,7 @@ class KeyPressSession {
     final host = _host;
     _activePopupGeometry = null;
     host?.removePressPopup();
-    host?.hideAlternatePopup(definition);
+    host?.hideAlternatePopup(binding);
     _host = null;
     _pressInvalidated = true;
     _suppressNextTap = true;
@@ -673,7 +673,7 @@ class KeyPressSession {
     _cancelHoldTapTimer();
     _stopRepeat();
     _host?.removePressPopup();
-    _host?.hideAlternatePopup(definition);
+    _host?.hideAlternatePopup(binding);
     _host = null;
     _suppressNextTap = true;
     if (_keyUpEmitted) {
@@ -688,17 +688,17 @@ class KeyPressSession {
   void _forceRelease() {
     if (_keyUpEmitted) return;
     _keyUpEmitted = true;
-    final action = definition.action;
+    final action = binding.action;
     if (_holdTapActivated && action is HoldTapAction) {
-      runtime.releaseHold(definition, action.hold);
+      runtime.releaseHold(binding, action.hold);
     }
     _perform(KeyboardFeedbackType.release);
-    runtime.releaseBinding(definition);
+    runtime.releaseBinding(binding);
     _finishSession();
   }
 
   void _perform(KeyboardFeedbackType type) {
-    _feedback.perform(KeyboardFeedbackEvent(type, key: definition));
+    _feedback.perform(KeyboardFeedbackEvent(type, key: binding));
   }
 
   void _cancelHoldTapTimer() {
@@ -708,7 +708,7 @@ class KeyPressSession {
 
   void _releasePressedKey() {
     _perform(KeyboardFeedbackType.release);
-    runtime.releaseBinding(definition);
+    runtime.releaseBinding(binding);
   }
 
   void _releaseOnce({bool force = false}) {
@@ -758,7 +758,7 @@ class KeyPressSession {
     if (!_isPressed || _suppressNextTap || _pressInvalidated || _keyUpEmitted) {
       return false;
     }
-    final action = definition.action;
+    final action = binding.action;
     if (action is! HoldTapAction || _holdTapActivated) return false;
 
     _cancelHoldTapTimer();
@@ -767,7 +767,7 @@ class KeyPressSession {
     _stopRepeat();
     _host?.removePressPopup();
     if (!_isDevicePress) _perform(KeyboardFeedbackType.longPress);
-    runtime.activateHold(definition, action.hold);
+    runtime.activateHold(binding, action.hold);
     return true;
   }
 
@@ -777,7 +777,7 @@ class KeyPressSession {
   /// calls it before the interrupting press starts, so the new press
   /// resolves under the held layer or modifier.
   bool tryActivateHoldTapOnInterrupt() {
-    final action = definition.action;
+    final action = binding.action;
     if (action is! HoldTapAction ||
         action.flavor != HoldTapFlavor.holdPreferred) {
       return false;
@@ -797,9 +797,9 @@ class KeyPressSession {
     _host?.updateVisuals();
     _cleanup();
     if (_holdTapActivated) {
-      final action = definition.action;
+      final action = binding.action;
       if (action is HoldTapAction) {
-        runtime.releaseHold(definition, action.hold);
+        runtime.releaseHold(binding, action.hold);
       }
       _holdTapActivated = false;
     }
@@ -814,7 +814,7 @@ class KeyPressSession {
     if (_isDevicePress && !_isTextDevicePress) return false;
     if (!_enableAlternateSlide || _pressInvalidated) return false;
     if (alternates.isEmpty) return false;
-    final action = definition.action;
+    final action = binding.action;
     if (action is SpaceAction ||
         action is BackspaceAction ||
         action is HoldTapAction ||
@@ -870,9 +870,9 @@ class KeyPressSession {
     _cancelHoldTapTimer();
     final alternate = _defaultAlternateActive ? defaultAlternate : null;
     if (alternate != null) {
-      runtime.tapBinding(definition, alternate: alternate);
+      runtime.tapBinding(binding, alternate: alternate);
     } else {
-      runtime.tapBinding(definition);
+      runtime.tapBinding(binding);
     }
     _releaseOnce();
   }
@@ -880,7 +880,7 @@ class KeyPressSession {
   /// The long-press recognizer started.
   void handleLongPressStart() {
     if (_isDevicePress && !_isTextDevicePress) return;
-    final action = definition.action;
+    final action = binding.action;
     if (_suppressNextTap || _pressInvalidated || _keyUpEmitted) return;
     if (action is HoldTapAction) return;
     if (action is SpaceAction) {
@@ -920,7 +920,7 @@ class KeyPressSession {
     if (_isSpacebarTrackpad || _holdTapActivated) return;
     if (!_isLongPressing) return;
 
-    if (!host.hasAlternatePopup(definition)) {
+    if (!host.hasAlternatePopup(binding)) {
       _isLongPressing = false;
       _highlightedAlternateIndex = -1;
       _host?.updateVisuals();
@@ -942,7 +942,7 @@ class KeyPressSession {
     if (index != _highlightedAlternateIndex) {
       _highlightedAlternateIndex = index;
       _host?.updateVisuals();
-      _host?.updateAlternateHighlight(definition, index);
+      _host?.updateAlternateHighlight(binding, index);
       _perform(KeyboardFeedbackType.alternateHover);
     }
   }
@@ -961,7 +961,7 @@ class KeyPressSession {
       _releaseOnce();
       return;
     }
-    final action = definition.action;
+    final action = binding.action;
     if (!_isLongPressing) {
       if (action is ModifierAction) {
         handleTap();
@@ -985,7 +985,7 @@ class KeyPressSession {
         _releaseOnce();
         return;
       }
-      runtime.longPressBinding(definition);
+      runtime.longPressBinding(binding);
       _releaseOnce();
       return;
     }
@@ -998,10 +998,10 @@ class KeyPressSession {
 
     final host = _host;
     final popupStolen =
-        _isLongPressing && host != null && !host.hasAlternatePopup(definition);
+        _isLongPressing && host != null && !host.hasAlternatePopup(binding);
 
     final activatePrimary =
-        definition.releaseWithoutMovingTypesKey &&
+        binding.shouldTypeKeyOnReleaseWithoutMoving &&
         !_movedBeyondSlop &&
         _highlightedAlternateIndex == 0;
 
@@ -1010,7 +1010,7 @@ class KeyPressSession {
         !_suppressNextTap &&
         !_pressInvalidated) {
       runtime.tapBinding(
-        definition,
+        binding,
         alternate: activatePrimary ? null : selectedAlternate,
       );
     }
@@ -1031,7 +1031,7 @@ class KeyPressSession {
     final popupHost = host.popupHostSpace;
     final theme = host.theme;
     final orientation =
-        definition.alternatePopupOrientation ?? host.alternatePopupOrientation;
+        binding.alternatePopupOrientation ?? host.alternatePopupOrientation;
 
     _activePopupGeometry = PopupGeometry(
       keySize: keycap.size,
@@ -1051,7 +1051,7 @@ class KeyPressSession {
     );
 
     host.showAlternatePopup(
-      owner: definition,
+      owner: binding,
       alternates: alternates,
       highlightedIndex: _highlightedAlternateIndex,
       theme: theme,
@@ -1066,7 +1066,7 @@ class KeyPressSession {
 
   void _removeAlternatePopup() {
     _activePopupGeometry = null;
-    _host?.hideAlternatePopup(definition);
+    _host?.hideAlternatePopup(binding);
   }
 
   void _startRepeat() {
@@ -1080,7 +1080,7 @@ class KeyPressSession {
 
   bool get _supportsRepeat {
     if (_bypassesRecognizers) return false;
-    final action = definition.action;
+    final action = binding.action;
     if (action is SpaceAction) return !_enableSpacebarTrackpad;
     return action is BackspaceAction ||
         action is ArrowLeftAction ||
@@ -1097,7 +1097,7 @@ class KeyPressSession {
       _stopRepeat();
       return;
     }
-    runtime.repeatBinding(definition);
+    runtime.repeatBinding(binding);
     if (scheduler.tickCount % 3 == 0) {
       _perform(KeyboardFeedbackType.repeat);
     }
@@ -1155,9 +1155,9 @@ class KeyPressSession {
     _isPressed = false;
     _host?.updateVisuals();
     _holdTapActivated = false;
-    final action = definition.action;
+    final action = binding.action;
     if (action is HoldTapAction) {
-      runtime.releaseHold(definition, action.hold);
+      runtime.releaseHold(binding, action.hold);
     }
     _releaseOnce();
   }
@@ -1172,13 +1172,13 @@ class KeyPressSession {
       _finishHoldTapRelease();
       return;
     }
-    final action = definition.action;
+    final action = binding.action;
     if (action is HoldTapAction) {
       _cancelHoldTapTimer();
       _cleanup();
       _isPressed = false;
       _host?.updateVisuals();
-      runtime.tapBindingForOutput(definition);
+      runtime.tapBindingForOutput(binding);
       _releaseOnce();
       return;
     }
@@ -1191,21 +1191,21 @@ class KeyPressSession {
     _cleanup();
     _isPressed = false;
     _host?.updateVisuals();
-    runtime.completeDevicePress(definition);
+    runtime.completeDevicePress(binding);
     _releaseOnce();
   }
 }
 
 /// Whether a press that started on [first] still means the same on [second].
 ///
-/// Rebuilt keymaps create new but equivalent definitions, especially with
+/// Rebuilt keymaps create new but equivalent bindings, especially with
 /// builder closures, so identity would drop presses that are still valid.
 bool _isSamePress(KeyBinding first, KeyBinding second) {
   if (identical(first, second)) return true;
   if (first.action != second.action ||
       first.shiftedAction != second.shiftedAction ||
-      first.releaseWithoutMovingTypesKey !=
-          second.releaseWithoutMovingTypesKey ||
+      first.shouldTypeKeyOnReleaseWithoutMoving !=
+          second.shouldTypeKeyOnReleaseWithoutMoving ||
       first.enableBackspaceWordSwipe != second.enableBackspaceWordSwipe ||
       first.alternatePopupOrientation != second.alternatePopupOrientation ||
       first.alternates.length != second.alternates.length) {

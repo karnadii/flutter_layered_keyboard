@@ -48,7 +48,7 @@ abstract final class LayeredKeyboardWidgetKeys {
   );
 
   /// The outlined copy of the pressed key, shown when
-  /// `KeyboardPopupTheme.highlightSourceKey` is set.
+  /// `KeyboardPopupTheme.shouldHighlightSourceKey` is set.
   static const sourceKeyHighlight = ValueKey<String>(
     'layered_keyboard.source_key_highlight',
   );

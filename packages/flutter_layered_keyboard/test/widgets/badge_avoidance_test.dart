@@ -64,7 +64,7 @@ void main() {
       await pumpRows(
         tester,
         [row(key('q', hint: '1'))],
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           keyBorderRadius: BorderRadius.circular(radius),
         ),
       );
@@ -89,7 +89,7 @@ void main() {
   ) async {
     await pumpRows(tester, [
       row(key('b', hint: 'ab')),
-    ], theme: KeyboardThemes.materialLight.copyWith(keyHeight: 52));
+    ], theme: KeyboardTheme.materialLight.copyWith(keyHeight: 52));
 
     final face = faceOf(tester);
     expectClear(face, 'b');
@@ -221,7 +221,7 @@ void main() {
             child: LayeredKeyboard(
               key: UniqueKey(),
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
             ),
           ),
@@ -268,7 +268,7 @@ void main() {
               child: LayeredKeyboard(
                 key: UniqueKey(),
                 controller: controller,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
               ),
             ),

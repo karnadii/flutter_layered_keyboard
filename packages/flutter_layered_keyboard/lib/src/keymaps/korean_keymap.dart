@@ -1,5 +1,5 @@
 import '../models/key_binding.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'letter_keymap_builder.dart';
 
 /// The Korean letters keymap: Hangul jamo in the standard two-set
@@ -38,7 +38,7 @@ abstract final class KoreanKeymap {
   );
 
   /// The Korean letters keymap.
-  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
+  static final Keymap standard = buildLetterKeymapFromRows(
     name: 'Korean',
     rows: rows,
   );

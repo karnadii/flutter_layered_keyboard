@@ -5,8 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   test('rows name slots by position, gaps included', () {
     final rows = buildRowsLayout('letters', [
-      [KeyBinding.char('a'), const RowGap(flex: 0.5), KeyBinding.char('b')],
-      [KeyBinding.char('c')],
+      [
+        KeyBinding.character('a'),
+        const RowGap(flex: 0.5),
+        KeyBinding.character('b'),
+      ],
+      [KeyBinding.character('c')],
     ]);
 
     expect(rows.layout.keyIds.map((id) => id), [
@@ -23,10 +27,10 @@ void main() {
     const right = KeyBinding.shift();
 
     final rows = buildRowsLayout('letters', [
-      [left, KeyBinding.char('a'), right],
+      [left, KeyBinding.character('a'), right],
     ]);
 
-    final ids = rows.bindings.values.map((key) => key.id).toList();
+    final ids = rows.bindings.values.map((key) => key.fallThroughId).toList();
     expect(ids, ['shift', null, 'shift']);
   });
 
@@ -68,12 +72,12 @@ void main() {
     const first = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
-      id: 'letter',
+      fallThroughId: 'letter',
     );
     const second = KeyBinding(
       action: KeyboardAction.character('b'),
       label: 'b',
-      id: 'letter',
+      fallThroughId: 'letter',
     );
     const plain = KeyBinding(action: KeyboardAction.character('c'), label: 'c');
 

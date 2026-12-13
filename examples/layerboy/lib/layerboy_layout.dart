@@ -42,8 +42,8 @@ final KeyboardLayout layerBoyLayout = KeyboardLayout(
 );
 
 /// A round button [id] at ([x], [y]).
-PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
-    PlacedChild(
+CanvasChild _button(String id, double x, double y, {double size = 1.2}) =>
+    CanvasChild(
       KeySlot(id, shape: const KeyShape.ellipse()),
       x: x,
       y: y,
@@ -52,13 +52,13 @@ PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
     );
 
 /// A pill button [id] at ([x], [y]), for Select and Start.
-PlacedChild _pill(
+CanvasChild _pill(
   String id,
   double x,
   double y, {
   double width = 1.55,
   double height = 1.15,
-}) => PlacedChild(
+}) => CanvasChild(
   KeySlot(id, shape: const KeyShape.stadium()),
   x: x,
   y: y,
@@ -67,8 +67,8 @@ PlacedChild _pill(
 );
 
 /// The four-way D-pad region at ([x], [y]).
-PlacedChild _dpad(double x, double y, {double size = 3.1}) => PlacedChild(
-  RegionSlot('dpad', shape: const KeyShape.ellipse()),
+CanvasChild _dpad(double x, double y, {double size = 3.1}) => CanvasChild(
+  SensorSlot('dpad', shape: const KeyShape.ellipse()),
   x: x,
   y: y,
   width: size,
@@ -76,7 +76,7 @@ PlacedChild _dpad(double x, double y, {double size = 3.1}) => PlacedChild(
 );
 
 /// Four face buttons in a diamond around ([x], [y]), from the top clockwise.
-List<PlacedChild> _diamond(
+List<CanvasChild> _diamond(
   List<String> ids,
   double x,
   double y, {
@@ -264,7 +264,7 @@ Map<String, KeyBinding> _bindings({required bool fn, required String layer}) {
   }.map((id, binding) => MapEntry(id, binding));
 }
 
-KeyboardKeymap _buildKeymap() {
+Keymap _buildKeymap() {
   KeyboardLayer layer(
     String name, {
     required bool fn,
@@ -275,7 +275,7 @@ KeyboardKeymap _buildKeymap() {
     bindings: _bindings(fn: fn, layer: name),
     sensorBindings: sensorBindings,
   );
-  return KeyboardKeymap(
+  return Keymap(
     name: 'layerboy',
     defaultLayerName: 'menu',
     layouts: [layerBoyLayout],
@@ -294,7 +294,7 @@ KeyboardKeymap _buildKeymap() {
 /// The handheld's keymap: menu, snake, breakout, tetris and 2048
 /// cartridges over one deck, with the FN layer floating above all of
 /// them while held.
-final KeyboardKeymap layerBoyKeymap = _buildKeymap();
+final Keymap layerBoyKeymap = _buildKeymap();
 
 /// The deck theme over a shell of [shellColor].
 ///
@@ -311,7 +311,7 @@ KeyboardTheme layerBoyDeckTheme(Color shellColor) {
     horizontalKeySpacing: 4,
     verticalKeySpacing: 4,
     keyPadding: const EdgeInsets.all(1),
-    region: KeyboardRegionTheme(
+    sensor: KeyboardSensorTheme(
       backgroundColor: Color(darkShell ? 0xFF3D3D47 : 0xFF2A2A30),
       pressedColor: const Color(0xFF55555F),
       accentColor: const Color(0xFFFFFFFF),

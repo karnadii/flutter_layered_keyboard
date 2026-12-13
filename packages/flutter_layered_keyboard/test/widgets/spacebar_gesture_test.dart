@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/controller/layered_keyboard_controller.dart';
 import 'package:flutter_layered_keyboard/src/models/key_binding.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
-import 'package:flutter_layered_keyboard/src/models/keyboard_keymap.dart';
+import 'package:flutter_layered_keyboard/src/models/keymap.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_layer.dart';
 import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart';
@@ -25,7 +25,7 @@ void main() {
 
     setUp(() {
       final layer = KeyboardLayer.rows('default', []);
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'test',
         layers: [layer],
         defaultLayerName: 'default',
@@ -41,7 +41,7 @@ void main() {
 
       controller.addKeyEventListener((event) {
         if (event.type == LayeredKeyboardEventType.keyTap) {
-          if (event.key.action is SpaceAction) {
+          if (event.binding.action is SpaceAction) {
             spaceTapCount++;
             final result = handler.applyEvent(
               currentText,
@@ -50,9 +50,9 @@ void main() {
             );
             currentText = result.text;
             cursorPosition = result.cursorPosition;
-          } else if (event.key.action is ArrowLeftAction) {
+          } else if (event.binding.action is ArrowLeftAction) {
             leftArrowCount++;
-          } else if (event.key.action is ArrowRightAction) {
+          } else if (event.binding.action is ArrowRightAction) {
             rightArrowCount++;
           }
         }
@@ -73,7 +73,7 @@ void main() {
             child: PopupOverlayManager(
               controller: controller,
               child: KeyGestureHandler(
-                definition: const KeyBinding(action: KeyboardAction.space()),
+                binding: const KeyBinding(action: KeyboardAction.space()),
                 controller: controller,
                 theme: theme,
                 scaleFactor: 1.0,
@@ -284,7 +284,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'space-drag-off',
           defaultLayerName: 'default',
           layers: [KeyboardLayer.rows('default', [])],
@@ -300,7 +300,7 @@ void main() {
               child: PopupOverlayManager(
                 controller: c,
                 child: KeyGestureHandler(
-                  definition: const KeyBinding(action: KeyboardAction.space()),
+                  binding: const KeyBinding(action: KeyboardAction.space()),
                   controller: c,
                   theme: theme,
                   scaleFactor: 1.0,
@@ -345,7 +345,7 @@ void main() {
         events.where(
           (e) =>
               e.type == LayeredKeyboardEventType.keyTap &&
-              e.key.action is SpaceAction,
+              e.binding.action is SpaceAction,
         ),
         isEmpty,
       );
@@ -385,7 +385,7 @@ void main() {
     ) async {
       final events = <LayeredKeyboardEvent>[];
       final c = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'backspace',
           defaultLayerName: 'default',
           layers: [KeyboardLayer.rows('default', [])],
@@ -400,9 +400,7 @@ void main() {
               child: PopupOverlayManager(
                 controller: c,
                 child: KeyGestureHandler(
-                  definition: const KeyBinding(
-                    action: KeyboardAction.backspace(),
-                  ),
+                  binding: const KeyBinding(action: KeyboardAction.backspace()),
                   controller: c,
                   theme: theme,
                   scaleFactor: 1.0,
@@ -449,11 +447,14 @@ void main() {
           .toList();
 
       expect(keyDowns, hasLength(1));
-      expect(keyDowns.single.key.action, isA<BackspaceAction>());
-      expect(taps.where((e) => e.key.action is DeleteWordAction), hasLength(1));
-      expect(taps.where((e) => e.key.action is BackspaceAction), isEmpty);
+      expect(keyDowns.single.binding.action, isA<BackspaceAction>());
+      expect(
+        taps.where((e) => e.binding.action is DeleteWordAction),
+        hasLength(1),
+      );
+      expect(taps.where((e) => e.binding.action is BackspaceAction), isEmpty);
       expect(keyUps, hasLength(1));
-      expect(keyUps.single.key.action, isA<BackspaceAction>());
+      expect(keyUps.single.binding.action, isA<BackspaceAction>());
     });
   });
 }

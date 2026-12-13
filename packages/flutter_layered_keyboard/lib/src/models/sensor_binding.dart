@@ -12,26 +12,26 @@ part 'touchpad_binding.dart';
 
 /// What a sensor does on a layer.
 ///
-/// A keymap installs its sensors in `KeyboardKeymap.sensors`, and each layer
+/// A keymap installs its sensors in `Keymap.sensors`, and each layer
 /// says what they do in `KeyboardLayer.sensorBindings`, by sensor id. A sensor
 /// that the top layer does not bind does what the next lower active layer
 /// says, as a transparent key does. A sensor that no active layer binds is
 /// still drawn and reports to the app, but drives nothing.
 ///
 /// ```dart
-/// KeyboardKeymap(
+/// Keymap(
 ///   sensors: const {'volume': RotaryEncoderSensor()},
 ///   layers: [
 ///     KeyboardLayer.rows('base', rows, sensorBindings: const {
 ///       'volume': StepBinding(
-///         increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-///         decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+///         increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+///         decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
 ///       ),
 ///     }),
 ///     KeyboardLayer.rows('fn', fnRows, sensorBindings: const {
 ///       'volume': StepBinding(
-///         increase: KeyboardAction.key(ConsumerKeys.scanNext),
-///         decrease: KeyboardAction.key(ConsumerKeys.scanPrevious),
+///         increase: KeyboardAction.deviceKey(ConsumerKeys.scanNext),
+///         decrease: KeyboardAction.deviceKey(ConsumerKeys.scanPrevious),
 ///       ),
 ///     }),
 ///   ],
@@ -171,10 +171,10 @@ final class DirectionBinding extends SensorBinding {
   /// The W, A, S and D keys of the emulated keyboard, as games use them.
   const DirectionBinding.wasd({DirectionRepeat? repeat, String? label})
     : this(
-        up: const KeyboardAction.key(PhysicalKeyboardKey.keyW),
-        down: const KeyboardAction.key(PhysicalKeyboardKey.keyS),
-        left: const KeyboardAction.key(PhysicalKeyboardKey.keyA),
-        right: const KeyboardAction.key(PhysicalKeyboardKey.keyD),
+        up: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyW),
+        down: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyS),
+        left: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
+        right: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyD),
         repeat: repeat,
         label: label,
       );

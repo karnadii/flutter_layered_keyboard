@@ -60,7 +60,7 @@ class _DevicesExampleState extends State<DevicesExample> {
   }
 
   static KeyBinding _key(PhysicalKeyboardKey key, String label) =>
-      KeyBinding(action: KeyboardAction.key(key), label: label);
+      KeyBinding(action: KeyboardAction.deviceKey(key), label: label);
 
   static KeyBinding _button(GamepadButton button, String label) =>
       KeyBinding(action: KeyboardAction.gamepadButton(button), label: label);
@@ -68,7 +68,7 @@ class _DevicesExampleState extends State<DevicesExample> {
   static KeyBinding _dpad(DPadDirection direction, String label) =>
       KeyBinding(action: KeyboardAction.gamepadDPad(direction), label: label);
 
-  static KeyboardKeymap _buildKeymap() {
+  static Keymap _buildKeymap() {
     final rows = <List<KeyBinding>>[
       [
         _key(PhysicalKeyboardKey.keyW, 'W'),
@@ -76,7 +76,7 @@ class _DevicesExampleState extends State<DevicesExample> {
         _key(PhysicalKeyboardKey.keyS, 'S'),
         _key(PhysicalKeyboardKey.keyD, 'D'),
         const KeyBinding(
-          action: KeyboardAction.keyChord([
+          action: KeyboardAction.deviceKeyChord([
             PhysicalKeyboardKey.controlLeft,
             PhysicalKeyboardKey.keyC,
           ]),
@@ -106,20 +106,20 @@ class _DevicesExampleState extends State<DevicesExample> {
         _dpad(DPadDirection.down, '↓'),
         _dpad(DPadDirection.right, '→'),
         const KeyBinding(
-          action: KeyboardAction.key(ConsumerKeys.volumeDown),
+          action: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
           label: 'Vol −',
         ),
         const KeyBinding(
-          action: KeyboardAction.key(ConsumerKeys.volumeUp),
+          action: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
           label: 'Vol +',
         ),
         const KeyBinding(
-          action: KeyboardAction.key(ConsumerKeys.mute),
+          action: KeyboardAction.deviceKey(ConsumerKeys.mute),
           label: 'Mute',
         ),
       ],
     ];
-    return KeyboardKeymap(
+    return Keymap(
       name: 'devices',
       defaultLayerName: 'default',
       layers: [KeyboardLayer.rows('default', rows)],

@@ -28,7 +28,7 @@ KeyboardTheme thinkpadTheme(Color seedColor) =>
       layerKeyBorderRadius: const BorderRadius.all(Radius.circular(4)),
       keyBorder: const BorderSide(color: Color(0xFF060708)),
       keyboardPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      region: const KeyboardRegionTheme(
+      sensor: const KeyboardSensorTheme(
         backgroundColor: Color(0xFF1A1D23),
         pressedColor: Color(0xFF22252C),
         border: BorderSide(color: Color(0xFF060708)),

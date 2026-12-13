@@ -6,7 +6,7 @@ import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 /// A `LayerMomentaryAction` key must keep its
 /// target layer active only while the pointer is down. Releasing must return
 /// to the base layer, must not emit a phantom `keyTap` for whichever
-/// definition now occupies the reused widget position, and must clear the
+/// binding now occupies the reused widget position, and must clear the
 /// held-key stack.
 ///
 /// The short-tap cases deliberately use a short pump after pointer down so the
@@ -45,7 +45,7 @@ void main() {
   int count(List<LayeredKeyboardEvent> events, LayeredKeyboardEventType type) =>
       events.where((e) => e.type == type).length;
 
-  KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
+  Keymap twoLayerKeymap() => Keymap(
     name: 'two-layer',
     defaultLayerName: 'default',
     layers: [
@@ -99,14 +99,14 @@ void main() {
           count(events, LayeredKeyboardEventType.keyTap),
           0,
           reason:
-              'a layer change must not deliver a tap for the definition that '
+              'a layer change must not deliver a tap for the binding that '
               'now occupies the reused widget position',
         );
         expect(
           events
               .where((e) => e.type == LayeredKeyboardEventType.keyUp)
               .single
-              .key
+              .binding
               .action,
           isA<LayerMomentaryAction>(),
         );
@@ -138,10 +138,10 @@ void main() {
       events.where(
         (e) =>
             e.type == LayeredKeyboardEventType.keyTap &&
-            e.key.action is CharacterAction,
+            e.binding.action is CharacterAction,
       ),
       isEmpty,
-      reason: 'no tap may name the definition from the target layer',
+      reason: 'no tap may name the binding from the target layer',
     );
   });
 
@@ -176,7 +176,7 @@ void main() {
         events
             .where((e) => e.type == LayeredKeyboardEventType.keyUp)
             .single
-            .key
+            .binding
             .action,
         isA<LayerMomentaryAction>(),
       );
@@ -189,7 +189,7 @@ void main() {
     (tester) async {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'fewer-rows',
           defaultLayerName: 'default',
           layers: [
@@ -232,13 +232,15 @@ void main() {
         events
             .where((e) => e.type == LayeredKeyboardEventType.keyUp)
             .single
-            .key
+            .binding
             .action,
         isA<LayerMomentaryAction>(),
       );
       expect(
         events.where(
-          (e) => e.type == LayeredKeyboardEventType.keyUp && isChar(e.key, '1'),
+          (e) =>
+              e.type == LayeredKeyboardEventType.keyUp &&
+              isChar(e.binding, '1'),
         ),
         isEmpty,
         reason: 'no release may name the target-layer key',
@@ -289,7 +291,7 @@ void main() {
       final center = tester.getCenter(find.text('?123'));
       final first = await tester.startGesture(center);
       final second = await tester.startGesture(center);
-      // No pump between the downs: the widget definition is still the
+      // No pump between the downs: the widget binding is still the
       // momentary key when the second pointer arrives.
       await tester.pump(const Duration(milliseconds: 16));
       expect(controller.currentLayerName, 'symbols');
@@ -326,7 +328,7 @@ void main() {
     label: 'ABC',
   );
 
-  KeyboardKeymap nestedKeymap() => KeyboardKeymap(
+  Keymap nestedKeymap() => Keymap(
     name: 'nested',
     defaultLayerName: 'default',
     layers: [
@@ -389,14 +391,14 @@ void main() {
           .where((e) => e.type == LayeredKeyboardEventType.keyUp)
           .toList();
       expect(keyUps, hasLength(1));
-      expect(keyUps.single.key.label, '?123');
+      expect(keyUps.single.binding.label, '?123');
       for (final type in [
         LayeredKeyboardEventType.keyDown,
         LayeredKeyboardEventType.keyUp,
         LayeredKeyboardEventType.keyTap,
       ]) {
         expect(
-          events.where((e) => e.type == type && e.key.label == 'ABC'),
+          events.where((e) => e.type == type && e.binding.label == 'ABC'),
           isEmpty,
           reason: 'no $type for the nested target-layer key',
         );

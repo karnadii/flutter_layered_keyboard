@@ -49,7 +49,7 @@ class TextEditingPanel extends StatefulWidget {
   static Map<String, KeyboardPanel> panels() {
     return {
       KeyboardPanelIds.textEditing: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Text editing',
         builder: (context, panelContext) =>
             TextEditingPanel(panelContext: panelContext),
@@ -174,7 +174,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
       required IconData icon,
       required String label,
       required VoidCallback onPressed,
-      bool repeat = false,
+      bool shouldRepeat = false,
       bool isEnabled = true,
       bool isSelected = false,
       bool isActionSurface = false,
@@ -185,7 +185,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
       isEnabled: isEnabled,
       isSelected: isSelected,
       isActionSurface: isActionSurface,
-      repeat: repeat,
+      shouldRepeat: shouldRepeat,
       onPressed: onPressed,
     );
 
@@ -225,7 +225,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               child: key(
                                 icon: KeyboardIcons.chevronLeft,
                                 label: strings.moveCursorLeft,
-                                repeat: true,
+                                shouldRepeat: true,
                                 onPressed: () => _move(
                                   const KeyboardAction.arrowLeft(),
                                   const ExtendSelectionByCharacterIntent(
@@ -244,7 +244,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                                     child: key(
                                       icon: KeyboardIcons.chevronUp,
                                       label: strings.moveCursorUp,
-                                      repeat: true,
+                                      shouldRepeat: true,
                                       onPressed: () => _move(
                                         const KeyboardAction.arrowUp(),
                                         const ExtendSelectionVerticallyToAdjacentLineIntent(
@@ -269,7 +269,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                                     child: key(
                                       icon: KeyboardIcons.chevronDown,
                                       label: strings.moveCursorDown,
-                                      repeat: true,
+                                      shouldRepeat: true,
                                       onPressed: () => _move(
                                         const KeyboardAction.arrowDown(),
                                         const ExtendSelectionVerticallyToAdjacentLineIntent(
@@ -288,7 +288,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               child: key(
                                 icon: KeyboardIcons.chevronRight,
                                 label: strings.moveCursorRight,
-                                repeat: true,
+                                shouldRepeat: true,
                                 onPressed: () => _move(
                                   const KeyboardAction.arrowRight(),
                                   const ExtendSelectionByCharacterIntent(
@@ -355,7 +355,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               child: key(
                                 icon: KeyboardIcons.firstPage,
                                 label: strings.moveToStartOfLine,
-                                repeat: true,
+                                shouldRepeat: true,
                                 onPressed: () => _move(
                                   const KeyboardAction.home(),
                                   const ExtendSelectionToLineBreakIntent(
@@ -371,7 +371,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               child: key(
                                 icon: KeyboardIcons.lastPage,
                                 label: strings.moveToEndOfLine,
-                                repeat: true,
+                                shouldRepeat: true,
                                 onPressed: () => _move(
                                   const KeyboardAction.end(),
                                   const ExtendSelectionToLineBreakIntent(
@@ -387,7 +387,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
                               child: key(
                                 icon: KeyboardIcons.backspace,
                                 label: strings.deletePreviousWord,
-                                repeat: true,
+                                shouldRepeat: true,
                                 onPressed: () => _dispatch(
                                   const KeyboardAction.deleteWord(),
                                 ),
@@ -409,7 +409,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
 }
 
 /// One key of the panel: a large cap that answers a press and a mouse
-/// like a key, and repeats while held when [repeat] is set.
+/// like a key, and repeats while held when [shouldRepeat] is set.
 class _EditingKey extends StatefulWidget {
   const _EditingKey({
     required this.semanticLabel,
@@ -420,7 +420,7 @@ class _EditingKey extends StatefulWidget {
     this.isEnabled = true,
     this.isSelected = false,
     this.isActionSurface = false,
-    this.repeat = false,
+    this.shouldRepeat = false,
   }) : assert(icon != null || label != null, 'A key needs an icon or label');
 
   /// Spoken name of the key.
@@ -446,9 +446,9 @@ class _EditingKey extends StatefulWidget {
   final bool isActionSurface;
 
   /// Whether holding the key keeps pressing it.
-  final bool repeat;
+  final bool shouldRepeat;
 
-  /// Called when the key goes down, and while held when [repeat] is set.
+  /// Called when the key goes down, and while held when [shouldRepeat] is set.
   final VoidCallback onPressed;
 
   @override
@@ -470,7 +470,7 @@ class _EditingKeyState extends State<_EditingKey> {
     _repeatTimer?.cancel();
     setState(() => _isPressed = true);
     widget.onPressed();
-    if (widget.repeat) {
+    if (widget.shouldRepeat) {
       _repeatTimer = Timer(const Duration(milliseconds: 400), () {
         _repeatTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
           if (mounted) widget.onPressed();
@@ -528,7 +528,7 @@ class _EditingKeyState extends State<_EditingKey> {
         : theme.textColor.withValues(alpha: 0.35);
 
     Widget key = KeyMotion(
-      definition: _key,
+      binding: _key,
       isEnabled: scope.enableKeyPressAnimation && !isStill,
       isPressed: _isPressed,
       slide: 0,

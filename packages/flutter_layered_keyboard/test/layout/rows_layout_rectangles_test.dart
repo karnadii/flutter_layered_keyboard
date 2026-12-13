@@ -18,7 +18,7 @@ const _widths = <double>[320, 400, 800];
 /// Where the recorded layout lives.
 const _recordedPath = 'test/goldens/key_rectangles.json';
 
-final _keymaps = <String, KeyboardKeymap>{
+final _keymaps = <String, Keymap>{
   'us_en': UsEnKeymap.standard,
   'email': EmailKeymap.standard,
   'url': UrlKeymap.standard,
@@ -50,7 +50,7 @@ void main() {
       final keymap = entry.value;
       for (final width in _widths) {
         final scale = (width / 400).clamp(0.85, 1.4);
-        final theme = KeyboardThemes.forPlatform(
+        final theme = KeyboardTheme.forPlatform(
           defaultTargetPlatform,
           Brightness.light,
         ).scaled(scale);

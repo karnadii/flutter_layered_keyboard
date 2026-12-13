@@ -23,12 +23,12 @@ void main() {
 
         expect(kc.isShifted, isTrue);
 
-        KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('h'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.character('h'));
         expect(tc.text, 'H');
         expect(kc.isShifted, isFalse);
 
-        KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('i'));
-        KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('.'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.character('i'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.character('.'));
         // Period without trailing space does NOT capitalize (domains/emails).
         expect(tc.text, 'Hi.');
         expect(kc.isShifted, isFalse);
@@ -41,7 +41,7 @@ void main() {
         // Manual Shift override is respected and not cleared by sync.
         KeyboardRuntime.of(kc).tapBinding(const KeyBinding.shift());
         expect(kc.isShifted, isFalse);
-        KeyboardRuntime.of(kc).tapBinding(KeyBinding.char('a'));
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.character('a'));
         KeyboardRuntime.of(kc).tapBinding(const KeyBinding.enter());
         expect(tc.text, 'Hi. a\n');
         expect(kc.isShifted, isTrue);
@@ -98,7 +98,7 @@ void main() {
 
   group('DSL helpers, Keymap builders, and dynamic themes', () {
     test('KeyBinding convenience constructors set roles and defaults', () {
-      expect(KeyBinding.char('a').effectiveRole, KeyRole.character);
+      expect(KeyBinding.character('a').effectiveRole, KeyRole.character);
       expect(const KeyBinding.space().effectiveRole, KeyRole.space);
       expect(const KeyBinding.shift().effectiveRole, KeyRole.modifier);
       expect(KeyBinding.layerSticky('sym').effectiveRole, KeyRole.layer);
@@ -108,12 +108,12 @@ void main() {
     });
 
     test(
-      'KeyboardLayer & KeyboardKeymap immutable transforms preserve other entries',
+      'KeyboardLayer & Keymap immutable transforms preserve other entries',
       () {
         final updated = UsEnKeymap.standard
             .withLayer(
               KeyboardLayer.rows('custom', [
-                [KeyBinding.char('z')],
+                [KeyBinding.character('z')],
               ]),
             )
             .mapBindings((layerName, id, key) {

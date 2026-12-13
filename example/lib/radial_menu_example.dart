@@ -86,16 +86,16 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
   final List<String> _actions = [];
   String? _lastAction;
 
-  static KeyboardKeymap _keymapFor(RadialMenuPlace place, double size) =>
+  static Keymap _keymapFor(RadialMenuPlace place, double size) =>
       switch (place) {
         RadialMenuPlace.corner => _between(const ['g', 'h', 'v', 'b'], size),
         RadialMenuPlace.edge => _between(const ['g', 'v'], size),
         RadialMenuPlace.key => _asKey(),
       };
 
-  static KeyboardKeymap _between(List<String> letters, double size) =>
-      UsEnKeymap.standard.withFloatingRegion(
-        FloatingRegion(
+  static Keymap _between(List<String> letters, double size) =>
+      UsEnKeymap.standard.withFloatingSensor(
+        FloatingSensor(
           _menuId,
           between: [for (final letter in letters) letter],
           size: size,
@@ -106,7 +106,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
 
   /// The letters with the menu as its own key beside the spacebar,
   /// where the emoji key sits in the full layout.
-  static KeyboardKeymap _asKey() => UsEnKeymap.standard.copyWith(
+  static Keymap _asKey() => UsEnKeymap.standard.copyWith(
     name: 'English (US), menu key',
     sensors: const {_menuId: _sensor},
     layers: [
@@ -119,7 +119,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
                 for (final item in row)
                   if (item is RowSpan &&
                       item.binding.action is SpaceAction) ...[
-                    const RowRegion(_menuId),
+                    const RowSensor(_menuId),
                     RowSpan(KeyBinding.space(), 4),
                   ] else
                     item,

@@ -14,7 +14,7 @@ const _pad = 'pad';
 
 const _layout = KeyboardLayout(
   'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 Future<RegionHarness> _pump(
@@ -558,7 +558,7 @@ const _fastRepeat = KeyboardRepeatConfig(
   minInterval: Duration(milliseconds: 50),
 );
 
-KeyboardKeymap _layerKeymap(SensorBinding base, SensorBinding overlay) =>
+Keymap _layerKeymap(SensorBinding base, SensorBinding overlay) =>
     layeredSensorKeymap(
       _layout,
       const {_pad: JoystickSensor()},

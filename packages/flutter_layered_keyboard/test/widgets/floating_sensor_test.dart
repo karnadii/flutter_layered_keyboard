@@ -129,8 +129,8 @@ void main() {
         tester,
         UsEnKeymap.build(
           pointingStick: PointingStickPlacement.ghvb,
-        ).withFloatingRegion(
-          const FloatingRegion('menu', between: ['f', 'g', 'c', 'v']),
+        ).withFloatingSensor(
+          const FloatingSensor('menu', between: ['f', 'g', 'c', 'v']),
           const RadialMenuSensor(label: 'M'),
         ),
       );
@@ -162,7 +162,7 @@ void main() {
             for (final letter in ['u', 'n', 'm', 's', 'r']) key(letter),
           ],
         ],
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           hintAlignment: KeyHintAlignment.center,
         ),
       );

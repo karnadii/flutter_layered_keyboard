@@ -12,9 +12,9 @@ KeyboardLayout _layout(String id, List<String> slots) => KeyboardLayout(
 );
 
 void main() {
-  group('KeyboardKeymap validation', () {
+  group('Keymap validation', () {
     test('rejects a layer with an unknown layout id', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'bad',
         defaultLayerName: 'default',
         layouts: [
@@ -24,7 +24,7 @@ void main() {
           KeyboardLayer(
             name: 'default',
             layoutId: 'missing',
-            bindings: {'a': KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.character('a')},
           ),
         ],
       );
@@ -42,7 +42,7 @@ void main() {
     });
 
     test('rejects a binding with no slot', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'bad',
         defaultLayerName: 'default',
         layouts: [
@@ -52,7 +52,7 @@ void main() {
           KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {'b': KeyBinding.char('b')},
+            bindings: {'b': KeyBinding.character('b')},
           ),
         ],
       );
@@ -70,7 +70,7 @@ void main() {
     });
 
     test('a slot without a binding is empty space', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'partial',
         defaultLayerName: 'default',
         layouts: [
@@ -80,7 +80,7 @@ void main() {
           KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {'a': KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.character('a')},
           ),
         ],
       );
@@ -89,7 +89,7 @@ void main() {
     });
 
     test('rejects two different layouts with one id', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'bad',
         defaultLayerName: 'default',
         layouts: [
@@ -97,7 +97,7 @@ void main() {
         ],
         layers: [
           KeyboardLayer.rows('default', [
-            [KeyBinding.char('b')],
+            [KeyBinding.character('b')],
           ]),
         ],
       );
@@ -115,7 +115,7 @@ void main() {
     });
 
     test('rejects an invalid layout tree', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'bad',
         defaultLayerName: 'default',
         layouts: [
@@ -131,7 +131,7 @@ void main() {
           KeyboardLayer(
             name: 'default',
             layoutId: 'letters',
-            bindings: {'a': KeyBinding.char('a')},
+            bindings: {'a': KeyBinding.character('a')},
           ),
         ],
       );
@@ -140,7 +140,7 @@ void main() {
     });
 
     test('the controller validates its keymap', () {
-      final keymap = const KeyboardKeymap(
+      final keymap = const Keymap(
         name: 'bad',
         defaultLayerName: 'default',
         layers: [
@@ -155,18 +155,18 @@ void main() {
     });
   });
 
-  group('KeyboardKeymap layouts', () {
+  group('Keymap layouts', () {
     test('collects the layouts rows layers built', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'rows',
         defaultLayerName: 'default',
         layers: [
           KeyboardLayer.rows('default', [
-            [KeyBinding.char('a')],
+            [KeyBinding.character('a')],
           ]),
           KeyboardLayer.rows('symbols', [
-            [KeyBinding.char('1')],
-            [KeyBinding.char('2')],
+            [KeyBinding.character('1')],
+            [KeyBinding.character('2')],
           ]),
         ],
       );
@@ -182,7 +182,7 @@ void main() {
     });
 
     test('a layer without a layout id uses the keymap default', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'defaults',
         defaultLayerName: 'second',
         layouts: [
@@ -190,7 +190,10 @@ void main() {
           _layout('two', ['b']),
         ],
         layers: [
-          KeyboardLayer(name: 'second', bindings: {'b': KeyBinding.char('b')}),
+          KeyboardLayer(
+            name: 'second',
+            bindings: {'b': KeyBinding.character('b')},
+          ),
         ],
       );
 
@@ -199,7 +202,7 @@ void main() {
     });
 
     test('bodyUnits is the tallest layout', () {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'tall',
         defaultLayerName: 'default',
         layouts: [

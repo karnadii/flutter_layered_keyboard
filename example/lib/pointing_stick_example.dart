@@ -194,7 +194,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
             horizontal: 8,
             vertical: 6,
           ),
-          region: const KeyboardRegionTheme(
+          sensor: const KeyboardSensorTheme(
             backgroundColor: Color(0xFF1A1D23),
             pressedColor: Color(0xFF22252C),
             border: BorderSide(color: Color(0xFF060708)),
@@ -656,7 +656,7 @@ KeyboardLayout _layoutFor(_StickPlace place, double size) {
     if (place != _StickPlace.key) _gap(0.5),
     for (final id in 'asdfg'.split('')) _key(id),
     if (place == _StickPlace.key)
-      LayoutChild.flex(const RegionSlot(_stickId, isKeySized: true), 1),
+      LayoutChild.flex(const SensorSlot(_stickId, isKeySized: true), 1),
     for (final id in 'hjkl'.split('')) _key(id),
     if (place != _StickPlace.key) _gap(0.5),
   ];
@@ -704,9 +704,9 @@ KeyboardLayout _layoutFor(_StickPlace place, double size) {
         0.55,
       ),
     ]),
-    floatingRegions: [
+    floatingSensors: [
       if (place.between != null)
-        FloatingRegion(
+        FloatingSensor(
           _stickId,
           between: [for (final letter in place.between!) letter],
           size: size,
@@ -787,7 +787,7 @@ Widget _ledDotsLabel(BuildContext context, KeyLabelInfo info) {
   );
 }
 
-KeyboardKeymap _buildKeymap({
+Keymap _buildKeymap({
   required _StickPlace place,
   required double size,
   required bool isMouse,
@@ -796,7 +796,7 @@ KeyboardKeymap _buildKeymap({
   const mouse = MotionBinding.mouse();
   const arrows = DirectionBinding.arrows();
   final layout = _layoutFor(place, size);
-  return KeyboardKeymap(
+  return Keymap(
     name: 'pointing-stick',
     defaultLayerName: 'base',
     layouts: [layout],

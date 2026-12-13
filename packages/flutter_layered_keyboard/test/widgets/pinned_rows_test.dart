@@ -23,11 +23,11 @@ const _pinDelete = KeyBinding(
   label: 'pinDel',
 );
 
-KeyboardKeymap _pinnedKeymap({
+Keymap _pinnedKeymap({
   int pinnedRowCount = 1,
   List<List<KeyBinding>> grid = const [_row0, _row1, _row2],
   KeyBinding pinned = _pin,
-}) => KeyboardKeymap(
+}) => Keymap(
   name: 'pinned',
   defaultLayerName: 'default',
   layers: [
@@ -51,7 +51,7 @@ ScrollPosition _scrollPosition(WidgetTester tester) =>
 /// Pumps [keymap] at [width] and [height], with the harness recording events.
 Future<KeyboardHarness> _pump(
   WidgetTester tester,
-  KeyboardKeymap keymap, {
+  Keymap keymap, {
   double width = 400,
   double height = 150,
   double? bodyUnits,
@@ -62,7 +62,7 @@ Future<KeyboardHarness> _pump(
     tester,
     LayeredKeyboard(
       controller: controller,
-      theme: KeyboardThemes.materialLight,
+      theme: KeyboardTheme.materialLight,
       feedback: KeyboardFeedback.none,
       sizing: KeyboardSizing(height: height, bodyUnits: bodyUnits),
     ),
@@ -236,7 +236,7 @@ void main() {
         harness.events.where(
           (event) =>
               event.type == LayeredKeyboardEventType.keyTap &&
-              identical(event.key, _pin),
+              identical(event.binding, _pin),
         ),
         hasLength(1),
         reason: 'the pinned press is not cancelled by another pointer',
@@ -296,7 +296,7 @@ void main() {
         harness.events.where(
           (event) =>
               event.type == LayeredKeyboardEventType.keyTap &&
-              identical(event.key, _pin),
+              identical(event.binding, _pin),
         ),
         hasLength(3),
         reason: 'the pinned row is outside the scrolling area',
@@ -342,7 +342,7 @@ void main() {
           },
           child: LayeredKeyboard(
             controller: controller,
-            theme: KeyboardThemes.materialLight,
+            theme: KeyboardTheme.materialLight,
             feedback: KeyboardFeedback.none,
             sizing: const KeyboardSizing(height: 150),
           ),
@@ -450,7 +450,7 @@ void main() {
     });
 
     testWidgets('each layer pins its own rows, or none', (tester) async {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'two',
         defaultLayerName: 'one',
         layers: [
@@ -511,7 +511,7 @@ void main() {
                         height: 150,
                         child: LayeredKeyboard(
                           controller: controller,
-                          theme: KeyboardThemes.materialLight,
+                          theme: KeyboardTheme.materialLight,
                           feedback: KeyboardFeedback.none,
                           sizing: const KeyboardSizing(height: 150),
                         ),
@@ -536,7 +536,7 @@ void main() {
     testWidgets('a held key keeps repeating across a pinned change', (
       tester,
     ) async {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'two',
         defaultLayerName: 'one',
         layers: [
@@ -560,8 +560,8 @@ void main() {
         pointer: 61,
       );
       await tester.pump(const Duration(milliseconds: 700));
-      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
-      expect(repeats, greaterThan(0));
+      final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
+      expect(shouldRepeat, greaterThan(0));
 
       harness.controller.switchLayer('two');
       await tester.pump();
@@ -569,7 +569,7 @@ void main() {
 
       expect(
         harness.count(LayeredKeyboardEventType.keyRepeat),
-        greaterThan(repeats),
+        greaterThan(shouldRepeat),
         reason: 'the held key kept its element and its repeat',
       );
       await gesture.up();
@@ -585,7 +585,7 @@ void main() {
         tester,
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
           sizing: KeyboardSizing(height: height),
         ),
@@ -605,8 +605,8 @@ void main() {
         pointer: 62,
       );
       await tester.pump(const Duration(milliseconds: 700));
-      final repeats = harness.count(LayeredKeyboardEventType.keyRepeat);
-      expect(repeats, greaterThan(0));
+      final shouldRepeat = harness.count(LayeredKeyboardEventType.keyRepeat);
+      expect(shouldRepeat, greaterThan(0));
 
       await pumpHeight(80);
       expect(
@@ -620,7 +620,7 @@ void main() {
 
       expect(
         harness.count(LayeredKeyboardEventType.keyRepeat),
-        greaterThan(repeats),
+        greaterThan(shouldRepeat),
         reason: 'a grid that starts to scroll keeps the held key',
       );
       await gesture.up();
@@ -628,7 +628,7 @@ void main() {
     });
 
     testWidgets('a press across a layer change releases once', (tester) async {
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'two',
         defaultLayerName: 'one',
         layers: [
@@ -663,7 +663,7 @@ void main() {
         harness.events.where(
           (event) =>
               event.type == LayeredKeyboardEventType.keyUp &&
-              identical(event.key, _pin),
+              identical(event.binding, _pin),
         ),
         hasLength(1),
       );

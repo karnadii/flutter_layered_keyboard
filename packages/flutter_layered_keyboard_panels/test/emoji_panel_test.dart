@@ -84,7 +84,7 @@ void main() {
             resolveKeymap: (_) => UsEnKeymap.build(emojiKey: true),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
-              theme: KeyboardThemes.materialDark,
+              theme: KeyboardTheme.materialDark,
               panels: EmojiPanel.panels(controller: emoji),
             ),
             child: Scaffold(
@@ -512,7 +512,7 @@ void main() {
           await tester.pump();
           expect(
             surfaceOf(tester, smiley),
-            KeyboardThemes.materialDark.keyPressedColor,
+            KeyboardTheme.materialDark.keyPressedColor,
           );
           await tester.pumpAndSettle();
           expect(surfaceOf(tester, smiley), rest);
@@ -609,7 +609,7 @@ void main() {
       });
     });
 
-    testWidgets('backspace button deletes backward and repeats on hold', (
+    testWidgets('backspace button deletes backward and shouldRepeat on hold', (
       tester,
     ) async {
       final env = await pumpWithEmojiPanel(tester);

@@ -265,7 +265,7 @@ void main() {
         focus: const KeyboardFocusTheme(highlightColor: Color(0xFF222222)),
       );
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'focus-highlight',
           defaultLayerName: 'default',
           layers: [
@@ -338,7 +338,7 @@ void main() {
         focus: const KeyboardFocusTheme(highlightColor: Color(0xFF222222)),
       );
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'pointer-focus',
           defaultLayerName: 'default',
           layers: [
@@ -405,7 +405,7 @@ void main() {
   group('uppercase labels follow the inserted text', () {
     testWidgets('character corner hint uppercases after shift', (tester) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'hint-character',
           defaultLayerName: 'default',
           layers: [
@@ -481,7 +481,7 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'hint',
           defaultLayerName: 'default',
           layers: [
@@ -715,7 +715,7 @@ void main() {
     ) async {
       final taps = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'semantic',
           defaultLayerName: 'default',
           layers: [
@@ -777,7 +777,7 @@ void main() {
   ) async {
     final selected = <int>[];
     final controller = LayeredKeyboardController(
-      keymap: KeyboardKeymap(
+      keymap: Keymap(
         name: 'barrier',
         defaultLayerName: 'default',
         layers: [
@@ -981,7 +981,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(taps, hasLength(1));
-      expect(taps.single.key, alternateOwner);
+      expect(taps.single.binding, alternateOwner);
       expect(taps.single.alternate, alternateOwner.alternates[1]);
       expect(find.byType(AlternatePopup), findsNothing);
     });
@@ -996,7 +996,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(taps, hasLength(1));
-      expect(taps.single.key, alternateOwner);
+      expect(taps.single.binding, alternateOwner);
       expect(taps.single.alternate, alternateOwner.alternates[1]);
       expect(find.byType(AlternatePopup), findsNothing);
       handle.dispose();

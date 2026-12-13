@@ -1,7 +1,7 @@
 /// An on-screen keyboard built from layers, in the way keyboard firmware such as
 /// ZMK describes them.
 ///
-/// Give a [LayeredKeyboardController] a [KeyboardKeymap] and show it with a
+/// Give a [LayeredKeyboardController] a [Keymap] and show it with a
 /// [LayeredKeyboard]. The controller reports key presses as
 /// [LayeredKeyboardEvent]s; `attachTarget` types them into a text field
 /// through an [InputComposer].
@@ -9,7 +9,7 @@ library;
 
 import 'src/composer/input_composer.dart';
 import 'src/controller/layered_keyboard_controller.dart';
-import 'src/models/keyboard_keymap.dart';
+import 'src/models/keymap.dart';
 import 'src/models/layered_keyboard_event.dart';
 import 'src/widgets/layered_keyboard.dart';
 
@@ -23,7 +23,7 @@ export 'src/composer/word_composer.dart';
 export 'src/devices/device_output.dart';
 export 'src/devices/emulated_key.dart';
 export 'src/devices/gamepad_button.dart';
-export 'src/devices/host_keyboard_layout.dart';
+export 'src/devices/target_keyboard_layout.dart';
 export 'src/devices/keyboard_leds.dart';
 export 'src/devices/mouse_button.dart';
 export 'src/devices/engines/hat_switch_composer.dart'
@@ -55,13 +55,13 @@ export 'src/keymaps/portuguese_keymap.dart';
 export 'src/keymaps/spanish_keymap.dart';
 export 'src/keymaps/url_keymap.dart';
 export 'src/keymaps/us_en_keymap.dart';
-export 'src/layout/floating_region.dart' hide bindFloatingRegion;
+export 'src/layout/floating_sensor.dart' hide bindFloatingSensor;
 export 'src/layout/key_cutout.dart' show KeyCutout;
 export 'src/layout/key_geometry.dart';
 export 'src/layout/key_shape.dart';
 export 'src/layout/keyboard_layout.dart';
 export 'src/layout/layout_node.dart' hide fixedKeyIds;
-export 'src/layout/region_geometry.dart';
+export 'src/layout/sensor_geometry.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'
     hide
@@ -73,7 +73,7 @@ export 'src/models/key_hint_alignment.dart';
 export 'src/models/key_label_builder.dart' hide leftRightLabel;
 export 'src/models/key_role.dart';
 export 'src/models/keyboard_action.dart';
-export 'src/models/keyboard_keymap.dart';
+export 'src/models/keymap.dart';
 export 'src/models/keyboard_language.dart';
 export 'src/models/keyboard_layer.dart';
 export 'src/models/keyboard_output.dart';
@@ -86,13 +86,12 @@ export 'src/models/radial_menu_item.dart';
 export 'src/models/sensor_binding.dart' hide LayerSensorBinding;
 export 'src/models/sensor_event.dart';
 export 'src/models/touchpad_options.dart';
-export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardHost;
+export 'src/popup/popup_overlay_manager.dart' show LayeredKeyboardOverlay;
 export 'src/popup/popup_types.dart';
 export 'src/storage/keyboard_data_store.dart';
 export 'src/suggestions/suggestion.dart';
 export 'src/theme/key_style.dart';
 export 'src/theme/keyboard_theme.dart';
-export 'src/theme/keyboard_themes.dart';
 export 'src/widgets/keyboard_bar.dart'
     show KeyboardBarButton, KeyboardPanelHeader;
 export 'src/widgets/keyboard_footer.dart';

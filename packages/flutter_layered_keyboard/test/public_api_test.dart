@@ -27,7 +27,7 @@ void main() {
     );
     const span = RowSpan(key, 2);
     const rowGap = RowGap();
-    const rowRegion = RowRegion('stick');
+    const rowRegion = RowSensor('stick');
     const split = RowSplit.horizontal([key, key], units: 2);
     const pinnedLayout = KeyboardLayout(
       'pinned',
@@ -46,10 +46,10 @@ void main() {
         controller: controller,
         panels: {'test': const KeyboardPanel(builder: _buildPanel)},
       ),
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
-        child: const LayeredKeyboardKey(definition: key),
+        theme: KeyboardTheme.materialLight,
+        child: const LayeredKeyboardKey(binding: key),
       ),
       const KeyboardToolbar(),
       SuggestionStrip(suggestions: const [Suggestion('a')], onSelected: (_) {}),
@@ -59,7 +59,7 @@ void main() {
     ];
     const KeyboardFeedback feedback = KeyboardHapticFeedback();
     const settings = KeyboardFeedbackSettings(enableSounds: true);
-    const soundFeedback = SystemSoundFeedback(playsDetents: true);
+    const soundFeedback = SystemSoundFeedback(shouldPlayDetents: true);
     const feedbackEvent = KeyboardFeedbackEvent(
       KeyboardFeedbackType.press,
       key: key,
@@ -74,7 +74,7 @@ void main() {
     composer.handle(
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+        binding: KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
         layerName: 'default',
         character: 'a',
       ),
@@ -86,7 +86,7 @@ void main() {
     expect(KeyboardFeedback.all([feedback]), KeyboardFeedback.all([feedback]));
     expect(settings.enableSounds, isTrue);
     expect(settings.toFeedback(), isNot(KeyboardFeedback.none));
-    expect(soundFeedback.playsDetents, isTrue);
+    expect(soundFeedback.shouldPlayDetents, isTrue);
     expect(feedbackEvent.type, KeyboardFeedbackType.press);
     expect(feedbackEvent.sensorId, isNull);
     expect(controller.pressedKeys.value, isEmpty);
@@ -171,7 +171,7 @@ void main() {
     expect(controller.panels.stack, isEmpty);
   });
 
-  test('activations are taps and repeats, heard after key listeners', () {
+  test('activations are taps and shouldRepeat, heard after key listeners', () {
     final seen = <String>[];
     final controller = LayeredKeyboardController(
       keymap: UsEnKeymap.standard,
@@ -180,14 +180,14 @@ void main() {
     );
     addTearDown(controller.dispose);
 
-    controller.tapBinding(KeyBinding.char('a'));
+    controller.tapBinding(KeyBinding.character('a'));
     expect(seen, ['key:keyTap', 'activation:keyTap']);
 
     seen.clear();
     expect(
       LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyDown,
-        key: KeyBinding.char('a'),
+        binding: KeyBinding.character('a'),
         layerName: 'default',
       ).isActivation,
       isFalse,
@@ -195,7 +195,7 @@ void main() {
     expect(
       LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyRepeat,
-        key: KeyBinding.char('a'),
+        binding: KeyBinding.character('a'),
         layerName: 'default',
       ).isActivation,
       isTrue,
@@ -204,11 +204,11 @@ void main() {
     void listener(LayeredKeyboardEvent event) =>
         seen.add('extra:${event.type.name}');
     controller.addActivationListener(listener);
-    controller.tapBinding(KeyBinding.char('b'));
+    controller.tapBinding(KeyBinding.character('b'));
     expect(seen, ['key:keyTap', 'activation:keyTap', 'extra:keyTap']);
     controller.removeActivationListener(listener);
     seen.clear();
-    controller.tapBinding(KeyBinding.char('c'));
+    controller.tapBinding(KeyBinding.character('c'));
     expect(seen, ['key:keyTap', 'activation:keyTap']);
   });
 
@@ -227,11 +227,11 @@ void main() {
       capitalization: TextCapitalization.sentences,
     );
     expect(attachment.composer, isA<InputComposer>());
-    keyboard.tapBinding(KeyBinding.char('a'));
+    keyboard.tapBinding(KeyBinding.character('a'));
     expect(field.text, 'A');
 
     attachment.detach();
-    keyboard.tapBinding(KeyBinding.char('b'));
+    keyboard.tapBinding(KeyBinding.character('b'));
     expect(field.text, 'A');
 
     // Attaching again detaches the previous target.
@@ -239,7 +239,7 @@ void main() {
     addTearDown(otherTarget.dispose);
     keyboard.attachTarget(otherTarget);
     keyboard.attachTarget(target);
-    keyboard.tapBinding(KeyBinding.char('c'));
+    keyboard.tapBinding(KeyBinding.character('c'));
     expect(field.text, 'Ac');
     expect(other.text, isEmpty);
   });
@@ -255,7 +255,10 @@ void main() {
 
     expect(controller.deviceOutput, output);
     expect(controller.output, KeyboardOutput.emulatedDevices);
-    expect(HostKeyboardLayout.us.strokeFor('a')?.key, PhysicalKeyboardKey.keyA);
+    expect(
+      TargetKeyboardLayout.us.strokeFor('a')?.key,
+      PhysicalKeyboardKey.keyA,
+    );
     expect(emulatedKeyLabel(PhysicalKeyboardKey.keyA)?.label, 'A');
     expect(ConsumerKeys.volumeUp.usbHidUsage, 0x000C00E9);
     expect(SystemKeys.power.usbHidUsage, 0x00010081);
@@ -272,10 +275,10 @@ void main() {
     const key = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
-      id: 'space',
+      fallThroughId: 'space',
       style: style,
     );
-    expect(key.id, 'space');
+    expect(key.fallThroughId, 'space');
     expect(key.style, style);
     expect(
       style.copyWith(color: const Color(0xFF333333)).color,
@@ -300,7 +303,7 @@ void main() {
           .layer('default')!
           .bindings
           .values
-          .any((binding) => binding.id == 'emoji'),
+          .any((binding) => binding.fallThroughId == 'emoji'),
       isFalse,
     );
   });
@@ -374,13 +377,13 @@ void main() {
     );
 
     final input = LayeredKeyboardInput(
-      theme: KeyboardThemes.materialDark,
+      theme: KeyboardTheme.materialDark,
       sizing: const KeyboardSizing(height: 200),
       behavior: const KeyboardBehavior(enableFocusNavigation: true),
-      language: KeyboardLanguages.builtIns.first,
+      language: KeyboardLanguage.builtIns.first,
       child: const SizedBox(),
     );
-    expect(input.theme, KeyboardThemes.materialDark);
+    expect(input.theme, KeyboardTheme.materialDark);
     expect(input.sizing?.height, 200);
     expect(input.behavior?.enableFocusNavigation, isTrue);
     expect(input.language?.id, 'en');
@@ -465,7 +468,7 @@ class _TestDeviceOutput implements DeviceOutput {
   void dispose() => _leds.dispose();
 
   @override
-  HostKeyboardLayout? get hostLayout => null;
+  TargetKeyboardLayout? get targetLayout => null;
 
   @override
   ValueListenable<KeyboardLeds?> get keyboardLeds => _leds;

@@ -2,13 +2,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
-    show HostKeyboardLayout, KeyboardLeds;
+    show TargetKeyboardLayout, KeyboardLeds;
 
 /// Settings for the emulated keyboard.
 @immutable
 class EmulatedKeyboardConfig {
   /// Creates keyboard settings.
-  const EmulatedKeyboardConfig({this.hostLayout});
+  const EmulatedKeyboardConfig({this.targetLayout});
 
   /// The layout of the host the keyboard types into, or null for none.
   ///
@@ -17,15 +17,15 @@ class EmulatedKeyboardConfig {
   /// one they are dropped from device output, because the right key depends on
   /// the host's layout. A character the layout cannot type drops the key or
   /// macro that holds it, so text is never typed half way.
-  final HostKeyboardLayout? hostLayout;
+  final TargetKeyboardLayout? targetLayout;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EmulatedKeyboardConfig && other.hostLayout == hostLayout;
+      other is EmulatedKeyboardConfig && other.targetLayout == targetLayout;
 
   @override
-  int get hashCode => Object.hash(EmulatedKeyboardConfig, hostLayout);
+  int get hashCode => Object.hash(EmulatedKeyboardConfig, targetLayout);
 }
 
 /// An immutable snapshot of the emulated keyboard.

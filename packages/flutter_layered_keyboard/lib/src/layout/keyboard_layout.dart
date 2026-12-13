@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import 'floating_region.dart';
+import 'floating_sensor.dart';
 import 'layout_node.dart';
 
 /// How far a placed child may pass its canvas edge, in units.
@@ -38,12 +38,12 @@ class KeyboardLayout {
   /// [pinnedRoot] is the part kept fixed below the scrolling area, or null.
   /// Its key ids must be new ones, not ids of [root].
   ///
-  /// [floatingRegions] sit between keys and cut the keycaps around them.
+  /// [floatingSensors] sit between keys and cut the keycaps around them.
   const KeyboardLayout(
     this.id,
     this.root, {
     this.pinnedRoot,
-    this.floatingRegions = const [],
+    this.floatingSensors = const [],
   });
 
   /// Creates a layout and validates it immediately.
@@ -53,13 +53,13 @@ class KeyboardLayout {
     String id,
     LayoutNode root, {
     LayoutNode? pinnedRoot,
-    List<FloatingRegion> floatingRegions = const [],
+    List<FloatingSensor> floatingSensors = const [],
   }) {
     final layout = KeyboardLayout(
       id,
       root,
       pinnedRoot: pinnedRoot,
-      floatingRegions: floatingRegions,
+      floatingSensors: floatingSensors,
     );
     layout.validate();
     return layout;
@@ -78,7 +78,7 @@ class KeyboardLayout {
   final LayoutNode? pinnedRoot;
 
   /// The regions between keys, from back to front.
-  final List<FloatingRegion> floatingRegions;
+  final List<FloatingSensor> floatingSensors;
 
   /// How many row units [root] needs, before a body unit count overrides it.
   double get intrinsicUnits => root.intrinsicUnits;
@@ -95,14 +95,14 @@ class KeyboardLayout {
     }
   }
 
-  /// Every region id in [root], [pinnedRoot] and [floatingRegions], in order.
+  /// Every region id in [root], [pinnedRoot] and [floatingSensors], in order.
   Iterable<String> get regionIds sync* {
-    yield* walkLayout(root).whereType<RegionSlot>().map((slot) => slot.id);
+    yield* walkLayout(root).whereType<SensorSlot>().map((slot) => slot.id);
     final pinned = pinnedRoot;
     if (pinned != null) {
-      yield* walkLayout(pinned).whereType<RegionSlot>().map((slot) => slot.id);
+      yield* walkLayout(pinned).whereType<SensorSlot>().map((slot) => slot.id);
     }
-    yield* floatingRegions.map((region) => region.id);
+    yield* floatingSensors.map((region) => region.id);
   }
 
   /// Checks the trees, throwing an [ArgumentError] when one is invalid.
@@ -124,13 +124,13 @@ class KeyboardLayout {
     if (pinned != null) {
       _validateTree(pinned, seenIds, seenRegions, seenStrips);
     }
-    for (final region in floatingRegions) {
+    for (final region in floatingSensors) {
       _validateFloating(region, seenIds, seenRegions);
     }
   }
 
   void _validateFloating(
-    FloatingRegion region,
+    FloatingSensor region,
     Set<String> keyIds,
     Set<String> seenRegions,
   ) {
@@ -186,7 +186,7 @@ class KeyboardLayout {
               'Duplicate key id "$id"',
             );
           }
-        case RegionSlot(:final id):
+        case SensorSlot(:final id):
           if (seenIds.contains(id)) {
             throw ArgumentError.value(
               id,
@@ -281,7 +281,7 @@ class KeyboardLayout {
           }
           for (final child in children) {
             for (final descendant in walkLayout(child)) {
-              if (descendant is RegionSlot) {
+              if (descendant is SensorSlot) {
                 throw ArgumentError.value(
                   descendant.id,
                   'layout "${this.id}"',
@@ -338,15 +338,15 @@ class KeyboardLayout {
           other.id == id &&
           other.root == root &&
           other.pinnedRoot == pinnedRoot &&
-          listEquals(other.floatingRegions, floatingRegions);
+          listEquals(other.floatingSensors, floatingSensors);
 
   @override
   int get hashCode =>
-      Object.hash(id, root, pinnedRoot, Object.hashAll(floatingRegions));
+      Object.hash(id, root, pinnedRoot, Object.hashAll(floatingSensors));
 
   @override
   String toString() =>
       'KeyboardLayout($id, $root'
       '${pinnedRoot == null ? '' : ', pinned: $pinnedRoot'}'
-      '${floatingRegions.isEmpty ? '' : ', floating: $floatingRegions'})';
+      '${floatingSensors.isEmpty ? '' : ', floating: $floatingSensors'})';
 }

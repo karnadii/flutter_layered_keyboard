@@ -12,12 +12,12 @@ class KeyboardThemeOption {
 
   /// The built-in themes, Material first.
   static const List<KeyboardThemeOption> builtIns = [
-    KeyboardThemeOption('Material Light', KeyboardThemes.materialLight),
-    KeyboardThemeOption('Material Dark', KeyboardThemes.materialDark),
-    KeyboardThemeOption('iOS Light', KeyboardThemes.iosLight),
-    KeyboardThemeOption('iOS Dark', KeyboardThemes.iosDark),
-    KeyboardThemeOption('Windows Light', KeyboardThemes.windowsLight),
-    KeyboardThemeOption('Windows Dark', KeyboardThemes.windowsDark),
+    KeyboardThemeOption('Material Light', KeyboardTheme.materialLight),
+    KeyboardThemeOption('Material Dark', KeyboardTheme.materialDark),
+    KeyboardThemeOption('iOS Light', KeyboardTheme.iosLight),
+    KeyboardThemeOption('iOS Dark', KeyboardTheme.iosDark),
+    KeyboardThemeOption('Windows Light', KeyboardTheme.windowsLight),
+    KeyboardThemeOption('Windows Dark', KeyboardTheme.windowsDark),
   ];
 
   /// What the option is called, shown on its preview.
@@ -294,7 +294,7 @@ class KeyboardIconPack {
 /// system fonts. Pass your own to offer themes derived from the app's
 /// colors or a seed, fonts the app bundles, and emoji fonts by family
 /// name. Applying an icon pack restyles the keymaps the host builds
-/// (see `KeyboardKeymap.withIconFontFamily`); applying a font merges
+/// (see `Keymap.withIconFontFamily`); applying a font merges
 /// its style into the theme's key text style; applying an emoji font
 /// sets the emoji panel's `emojiFontFamily`.
 class AppearancePanel extends StatefulWidget {
@@ -333,7 +333,7 @@ class AppearancePanel extends StatefulWidget {
   }) {
     return {
       KeyboardPanelIds.appearance: KeyboardPanel(
-        keepsToolbar: false,
+        showToolbar: false,
         semanticLabel: 'Appearance',
         builder: (context, panelContext) => AppearancePanel(
           panelContext: panelContext,

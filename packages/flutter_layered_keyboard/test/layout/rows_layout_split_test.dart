@@ -5,7 +5,7 @@ import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
 import 'package:flutter_layered_keyboard/src/layout/rows_layout_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-KeyBinding _key(String value) => KeyBinding.char(value);
+KeyBinding _key(String value) => KeyBinding.character(value);
 
 LayoutMetrics _metrics({double width = 300}) =>
     LayoutMetrics(width: width, unitHeight: 50, keyGap: const Size(4, 4));
@@ -50,7 +50,7 @@ void main() {
     test('a part keeps its binding id', () {
       const key = KeyBinding(
         action: KeyboardAction.character('a'),
-        id: 'letter-a',
+        fallThroughId: 'letter-a',
       );
       final rows = buildRowsLayout('arrows', [
         [
@@ -58,7 +58,7 @@ void main() {
         ],
       ]);
 
-      expect(rows.bindings['auto:0:0:0']!.id, 'letter-a');
+      expect(rows.bindings['auto:0:0:0']!.fallThroughId, 'letter-a');
     });
 
     test('a split cell takes its units', () {

@@ -5,10 +5,10 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
-- Breaking: `KeyboardThemes.gboardLight` and `gboardDark` are renamed to
-  `materialLight` and `materialDark`, and the previous `materialLight` and
-  `materialDark` themes are removed. The Material themes carry Gboard's
-  colors and spacing, as `forPlatform` already used elsewhere.
+- Breaking: `KeyboardTheme.materialLight` and `materialDark` now carry
+  Gboard's colors and spacing; the `gboardLight`/`gboardDark` names and
+  the earlier themes of the same names are gone.
+  `KeyboardTheme.forPlatform` already used these colors elsewhere.
 - Breaking: the built-in panels moved to the companion package
   `flutter_layered_keyboard_panels`. `EmojiPanel`, `EmojiSearchPanel`,
   `EmojiPanelController`, `EmojiButton`, `EmojiCatalog`, `EmojiCategory`,
@@ -40,7 +40,7 @@ repository.
   device vocabulary stays here: the device actions, `MouseButton`,
   `GamepadButton`, `GamepadAxis`, `AuxiliaryAxis`, `DPadDirection`,
   `HatSwitchPosition`, `ConsumerKeys`, `SystemKeys`, `EmulatedKeyLabel`,
-  `KeyboardLeds`, `HostKeyboardLayout`, `HostKeyStroke`, `KeyboardOutput`,
+  `KeyboardLeds`, `TargetKeyboardLayout`, `TargetKeyStroke`, `KeyboardOutput`,
   and the sensors with their engines.
 - Breaking: `TextInputHandler` is removed; `InputComposer` is the only text
   pipeline. It now takes `clipboardHistory:` and its `clock:` is a
@@ -85,10 +85,9 @@ repository.
   library for panel packages: `KeyboardBar`, `KeyboardBarMetrics`,
   `KeyboardBarPlacement`, `keyboardBarHeight`, `KeyMotion`,
   `KeyMotionBuilder` and `StoredListSync`.
-- `KeyboardThemes.material` builds a Material theme from a
+- `KeyboardTheme.material` builds a Material theme from a
   `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles,
-  and `KeyboardThemes.materialFromSeed` generates one from a seed color;
-  `KeyboardTheme.fromSeed` now builds on the same Material shape, so
+  and `KeyboardTheme.fromSeed` generates one from a seed color, so
   different seeds give different themes in the Material presets' shape.
 - `AppearancePanel` groups appearance in one panel, like Gboard's and
   WMKeyboard's: the menu's Theme item (previously dimmed and disabled)
@@ -198,17 +197,17 @@ repository.
   no longer overlaps the two contents or blurs its snapshot.
 - Breaking: `KeyId` is removed; every id is a `String`.
   `KeyboardLayer.bindings` is `Map<String, KeyBinding>`, `KeySlot` takes a
-  `String` id, `KeyBinding.id` and `KeyboardSensor.pressKey` are `String?`.
-  `KeyboardKeymap.validate()` still rejects bindings with no slot, naming
+  `String` id, `KeyBinding.fallThroughId` and `KeyboardSensor.pressKey` are `String?`.
+  `Keymap.validate()` still rejects bindings with no slot, naming
   the binding id and its layer.
-- Breaking: `KeyboardKeymap.layers` is now a `List<KeyboardLayer>` keyed by
+- Breaking: `Keymap.layers` is now a `List<KeyboardLayer>` keyed by
   `KeyboardLayer.name`, and `layouts` a `List<KeyboardLayout>` keyed by
   `KeyboardLayout.id`. Duplicate layer names or layout ids throw an
   `ArgumentError` from `validate()`. `defaultLayerName` is optional and
   defaults to the first layer's name. Look layers and layouts up with
   `layer(name)` and `layout(id)`; `layerNames` lists the names.
   `copyWith`, `withLayer`, `withoutLayer`, `withIconFontFamily`,
-  `withFloatingRegion` and `mapBindings` follow.
+  `withFloatingSensor` and `mapBindings` follow.
 - Breaking: the built-in keymaps are built, not selected.
   `UsEnKeymap.build({emojiKey, numberRow, pointingStick,
   pointingStickSize})` replaces `defaultKeymap`, `withEmojiKey`,
@@ -241,7 +240,7 @@ repository.
   nullable `bool?` where null decides from the field (off when obscured,
   on otherwise). `LayeredKeyboard.feedback` is now nullable too: null
   takes the surrounding `LayeredKeyboardInput`'s feedback.
-- Breaking: `LayeredKeyboardHost` takes `behavior:` (a
+- Breaking: `LayeredKeyboardOverlay` takes `behavior:` (a
   `KeyboardBehavior`) in place of its `showPressPopups`, `showKeyHints`,
   `showKeyCaptions`, `alternatePopupOrientation`, `enableAlternateSlide`,
   `alternateSlideThreshold`, `enableKeyPressAnimation`,
@@ -266,6 +265,133 @@ repository.
   words, icon resolver, least key-area height, obscured press
   previews) now takes it from the focused field instead of its
   builder having to copy those values by hand.
+
+- Breaking: the renames of the last phase: `KeyboardKeymap` is `Keymap`,
+  a `LayeredKeyboardEvent`'s key is its `binding`, `KeyBinding`'s id is
+  its `fallThroughId` and its character factory is `character`, the
+  device actions are `DeviceKeyAction` and `KeyboardAction.deviceKey`
+  (and their chord forms), `KeyboardAction.dismiss` is
+  `dismissKeyboard`, and `layerTap`/`modTap` are gone in favour of
+  `holdTap`. The `KeyboardThemes` presets are static members of
+  `KeyboardTheme`, `KeyboardLanguage.builtIns` replaces
+  `KeyboardLanguages`, regions are sensors, placed children are canvas
+  children, `LayeredKeyboardHost` is `LayeredKeyboardOverlay`, the host
+  layout is the target layout, and the boolean fields that did not read
+  as questions now do. The table below lists every rename and removal
+  from all five phases.
+
+### Migrating from 0.5.0-dev.1
+
+Every rename and removal in this release, in phase order. Names that
+moved packages keep their names in the package named in the right
+column.
+
+| Phase | 0.5.0-dev.1 | 0.6.0-dev.1 |
+|---|---|---|
+| 1 | `EmojiPanel`, `EmojiSearchPanel`, `EmojiPanelController`, `EmojiButton`, `EmojiCatalog`, `EmojiCategory`, `EmojiEntry`, `ClipboardPanel`, `ClipboardPanelController`, `ClipboardEntry`, `TextEditingPanel`, `MenuPanel`, `LanguagePanel`, `AppearancePanel`, `KeyboardThemeOption`, `KeyboardFontOption`, `KeyboardEmojiFontOption`, `KeyboardIconPack` in the core | The same names in `flutter_layered_keyboard_panels` |
+| 1 | `typedef ThemePanel` | Removed; use `AppearancePanel` |
+| 1 | Each panel's `defaultPanelId` constant | `KeyboardPanelIds.emoji`, `.emojiSearch`, `.clipboard`, `.textEditing`, `.menu`, `.language`, `.appearance` |
+| 1 | The emoji panel registered by `LayeredKeyboard` itself | Register `EmojiPanel.panels()` from `flutter_layered_keyboard_panels` |
+| 1 | `clipboard:` and `clipboardOverride:` parameters typed `ClipboardPanelController?` | `clipboardHistory:` typed `ClipboardHistory?` |
+| 2 | `EmulatedDevices`, `EmulatedInputSource`, `EmulatedKeyboard`, `EmulatedMouse`, `EmulatedGamepad`, `EmulatedTouchpad` with their configs and states, `TouchpadContact`, `AuxiliaryAxisConfig`, `RumbleState`, `RumbleFeedback`, `EmulatedDeviceEvent` and subclasses, `EmulationClock`, `EmulationScheduler`, `EmulationTimer`, `SystemEmulationClock`, `SystemEmulationScheduler` in the core | The same names in `flutter_layered_keyboard_devices` |
+| 2 | `FakeEmulationScheduler` in the core | `FakeEmulationScheduler` in the devices package's `testing.dart` |
+| 2 | `LayeredKeyboardController(devices:)` | `LayeredKeyboardController(deviceOutput:)` taking a `DeviceOutput`, as `EmulatedDevices.attach()` provides |
+| 2 | `controller.devices` | `controller.deviceOutput` |
+| 2 | `controller.deviceSource` | `controller.deviceOutput` |
+| 3 | `TextInputHandler` | Removed; `InputComposer` is the only text pipeline |
+| 3 | `TextInputHandler.applyEventToController`, `TextInputHandler.applyAndCapitalize` | `controller.attachTarget(target, composer:, capitalization:)` returning a `KeyboardTextAttachment` |
+| 3 | `LayeredKeyboardInput(textInputHandler:)` | `LayeredKeyboardInput(composer:)` plus its own `clipboardHistory:` |
+| 3 | `controller.openPanel` | `controller.panels.open` |
+| 3 | `controller.closePanel` | `controller.panels.close` |
+| 3 | `controller.closeAllPanels` | `controller.panels.closeAll` |
+| 3 | `controller.replaceTopPanel` | `controller.panels.replaceTop` |
+| 3 | `controller.setPanelBackHandler` | `controller.panels.setBackHandler` |
+| 3 | `controller.panelStack` | `controller.panels.stack` |
+| 3 | `controller.topPanelId` | `controller.panels.topPanelId` |
+| 3 | `controller.hasOpenPanel` | `controller.panels.hasOpenPanel` |
+| 3 | `controller.tapKey(KeyBinding)` | `controller.tapBinding(KeyBinding)` |
+| 3 | `pressKey`, `releaseKey`, `longPressKey`, `repeatKey`, `activateHold`, `releaseHold` taking a `KeyBinding` on the controller | Removed from the controller (internal, on `KeyboardRuntime`) |
+| 3 | `clock:` parameters typed `DateTime Function()` | `clock:` parameters typed `KeyboardClock` |
+| 4 | `KeyId` | Removed; every id is a `String` |
+| 4 | `KeyboardKeymap.layers` and `layouts` as maps | `Keymap.layers` and `layouts` as lists keyed by `KeyboardLayer.name` and `KeyboardLayout.id`, looked up with `layer(name)` and `layout(id)` |
+| 4 | `UsEnKeymap.defaultKeymap` | `UsEnKeymap.standard` |
+| 4 | `UsEnKeymap.withEmojiKey` | `UsEnKeymap.build(emojiKey: true)` |
+| 4 | `UsEnKeymap.withNumberRow()` | `UsEnKeymap.build(numberRow: true)` |
+| 4 | `UsEnKeymap.withPointingStick()` | `UsEnKeymap.build(pointingStick: ...)` |
+| 4 | `UsEnKeymap.withPointingStickKey()` | `UsEnKeymap.build(pointingStick: PointingStickPlacement.key)` |
+| 4 | `UsEnKeymap.withoutEmojiKey`, `UsEnKeymap.rowsWithoutEmojiKey` | Removed; the standard keymap has no emoji key |
+| 4 | `defaultKeymap` on the other built-in keymaps | `standard` on each |
+| 4 | `NumericKeymap.decimalKeymap` | `NumericKeymap.decimal` |
+| 4 | `NumericKeymap.signedKeymap` | `NumericKeymap.signed` |
+| 4 | `KeyboardLanguage.signedKeymap` | `KeyboardLanguage.signed` |
+| 4 | `KeyBinding.themeOverride` | `KeyBinding.style` (`KeyStyle?`) |
+| 4 | `LayeredKeyboard(width:, height:, bodyUnits:, minWidth:, maxWidth:, baseWidth:, minScale:, maxScale:)` | `sizing: KeyboardSizing(...)` with those fields |
+| 4 | `LayeredKeyboard(showPressPopups:, showKeyHints:, showKeyCaptions:, alternatePopupOrientation:, dimOnAlternatePopup:, enableAlternateSlide:, alternateSlideThreshold:, enableSpacebarTrackpad:, enableKeyPressAnimation:, enableFocusNavigation:, shapeHitPolicy:, longPressDuration:)` | `behavior: KeyboardBehavior(...)` with those fields, `showPressPopups` now `bool?` |
+| 4 | `dimOnAlternatePopup` | `isDimmedOnAlternatePopup` |
+| 4 | `LayeredKeyboard.animationDuration`, `LayeredKeyboard.animationCurve` | Removed; `KeyboardMotionTheme.showDuration` and `showCurve` |
+| 4 | `LayeredKeyboardInput.animationDuration`, `LayeredKeyboardInput.animationCurve` | Removed; `KeyboardMotionTheme.showDuration` and `showCurve` |
+| 4 | `LayeredKeyboardHost` behavior parameters one by one | `LayeredKeyboardOverlay(behavior:)` (renamed in phase 5) |
+| 4 | `DefaultKeymapResolver.automaticLanguage` | `useSystemLanguage` |
+| 4 | `CalculatorKeymap`, `NavigationKeymap` | Removed |
+| 4 | `ProgrammerKeymap`, `KeypadTextKeymap` in the core | Removed from the core (they live in the example app) |
+| 4 | `KeyboardThemes.gboardLight` | `KeyboardTheme.materialLight` |
+| 4 | `KeyboardThemes.gboardDark` | `KeyboardTheme.materialDark` |
+| 4 | `KeyboardThemes.materialLight`, `KeyboardThemes.materialDark` (the 0.5 themes) | Removed; those names now carry the Gboard colors above |
+| 5 | `KeyboardKeymap` | `Keymap` |
+| 5 | `LayeredKeyboardEvent.key` | `binding` |
+| 5 | `LayeredKeyboardKey(definition:)` | `binding:` |
+| 5 | `KeyBinding.id` | `fallThroughId` |
+| 5 | `KeyBinding.char` | `KeyBinding.character` |
+| 5 | `KeyAlternate.char` | `KeyAlternate.character` |
+| 5 | `KeyAction` | `DeviceKeyAction` |
+| 5 | `KeyChordAction` | `DeviceKeyChordAction` |
+| 5 | `KeyboardAction.key` | `KeyboardAction.deviceKey` |
+| 5 | `KeyboardAction.keyChord` | `KeyboardAction.deviceKeyChord` |
+| 5 | `KeyboardAction.dismiss` | `KeyboardAction.dismissKeyboard` |
+| 5 | `KeyboardAction.layerTap` | Removed; `holdTap(tap:, hold: KeyboardAction.layerMomentary(...))` (ZMK layer-tap) |
+| 5 | `KeyboardAction.modTap` | Removed; `holdTap(tap:, hold: KeyboardAction.modifier(...))` (ZMK mod-tap) |
+| 5 | `KeyboardThemes` | Removed; its presets are static members of `KeyboardTheme` |
+| 5 | `KeyboardThemes.materialLight` | `KeyboardTheme.materialLight` |
+| 5 | `KeyboardThemes.materialDark` | `KeyboardTheme.materialDark` |
+| 5 | `KeyboardThemes.iosLight` | `KeyboardTheme.iosLight` |
+| 5 | `KeyboardThemes.iosDark` | `KeyboardTheme.iosDark` |
+| 5 | `KeyboardThemes.windowsLight` | `KeyboardTheme.windowsLight` |
+| 5 | `KeyboardThemes.windowsDark` | `KeyboardTheme.windowsDark` |
+| 5 | `KeyboardThemes.material(...)` | `KeyboardTheme.material(...)` |
+| 5 | `KeyboardThemes.forPlatform(...)` | `KeyboardTheme.forPlatform(...)` |
+| 5 | `KeyboardThemes.materialFromSeed(seed)` | `KeyboardTheme.fromSeed(seedColor: seed)` |
+| 5 | `KeyboardLanguages.builtIns` | `KeyboardLanguage.builtIns` |
+| 5 | `KeyboardLanguages` | Removed |
+| 5 | `RegionSlot` | `SensorSlot` |
+| 5 | `RowRegion` | `RowSensor` |
+| 5 | `FloatingRegion` | `FloatingSensor` |
+| 5 | `RegionGeometry` | `SensorGeometry` |
+| 5 | `KeyboardRegionTheme` | `KeyboardSensorTheme` |
+| 5 | `KeyboardTheme.region` | `KeyboardTheme.sensor` |
+| 5 | `KeyboardTheme.effectiveRegion` | `KeyboardTheme.effectiveSensor` |
+| 5 | `Keymap.withFloatingRegion`, `floatingRegions:` | `withFloatingSensor`, `floatingSensors:` |
+| 5 | `PlacedChild` | `CanvasChild` |
+| 5 | `LayeredKeyboardHost` | `LayeredKeyboardOverlay` |
+| 5 | `HostKeyboardLayout` | `TargetKeyboardLayout` |
+| 5 | `HostKeyStroke` | `TargetKeyStroke` |
+| 5 | `DeviceOutput.hostLayout`, `EmulatedKeyboardConfig.hostLayout` | `targetLayout` |
+| 5 | `KeyboardToolbarItem.selected` | `isSelected` |
+| 5 | `KeyboardToolbarItem.enabled` | `isEnabled` |
+| 5 | `KeyboardBarButton.selected` | `isSelected` |
+| 5 | `KeyboardBarButton.enabled` | `isEnabled` |
+| 5 | `KeyboardPanel.keepsToolbar` | `showToolbar` |
+| 5 | `emphasized` | `isEmphasized` |
+| 5 | `repeat` (text-editing panel key) | `shouldRepeat` |
+| 5 | `repeats` (direction output) | `shouldRepeat` |
+| 5 | `reducedMotion` | `hasReducedMotion` |
+| 5 | `snapToPages` | `shouldSnapToPages` |
+| 5 | `jumpsToTouch` | `shouldJumpToTouch` |
+| 5 | `playsDetents` | `shouldPlayDetents` |
+| 5 | `hintScalesWithKey` | `shouldScaleHintWithKey` |
+| 5 | `highlightSourceKey` | `shouldHighlightSourceKey` |
+| 5 | `ignorePointer` | `shouldIgnorePointer` |
+| 5 | `revealCursor` | `shouldRevealCursor` |
+| 5 | `releaseWithoutMovingTypesKey` | `shouldTypeKeyOnReleaseWithoutMoving` |
 
 ## 0.5.0-dev.1
 

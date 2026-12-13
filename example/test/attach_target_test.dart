@@ -18,12 +18,12 @@ void main() {
       capitalization: TextCapitalization.sentences,
     );
 
-    keyboard.tapBinding(KeyBinding.char('h'));
-    keyboard.tapBinding(KeyBinding.char('i'));
+    keyboard.tapBinding(KeyBinding.character('h'));
+    keyboard.tapBinding(KeyBinding.character('i'));
     expect(textController.text, 'Hi');
 
     keyboard.tapBinding(const KeyBinding.space());
-    keyboard.tapBinding(KeyBinding.char('t'));
+    keyboard.tapBinding(KeyBinding.character('t'));
     expect(textController.text, 'Hi t');
   });
 }

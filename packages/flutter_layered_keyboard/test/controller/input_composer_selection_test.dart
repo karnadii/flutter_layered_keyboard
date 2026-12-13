@@ -15,7 +15,7 @@ void main() {
     }) {
       return LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
-        key: KeyBinding(action: action),
+        binding: KeyBinding(action: action),
         layerName: 'default',
         character: character,
         isShifted: false,

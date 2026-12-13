@@ -89,7 +89,7 @@ void main() {
               feedback: feedback,
               keyboardBuilder: (context, details) => LayeredKeyboard(
                 controller: details.controller,
-                theme: KeyboardThemes.materialDark,
+                theme: KeyboardTheme.materialDark,
                 feedback: details.feedback,
                 behavior: KeyboardBehavior(
                   enableFocusNavigation: enableFocusNavigation,
@@ -245,7 +245,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-panel-delete')),
           )
-          .enabled,
+          .isEnabled,
       isFalse,
     );
 
@@ -311,14 +311,14 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-add-save')),
           )
-          .enabled,
+          .isEnabled,
       isFalse,
       reason: 'nothing typed yet',
     );
 
     // The keys below type into the draft, not the field behind the panel.
     for (final character in 'xyzab'.split('')) {
-      env.keyboard.tapBinding(KeyBinding.char(character));
+      env.keyboard.tapBinding(KeyBinding.character(character));
     }
     await tester.pumpAndSettle();
     final draft = (tester.widget<Text>(field).textSpan as TextSpan).text;
@@ -329,7 +329,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-add-save')),
           )
-          .enabled,
+          .isEnabled,
       isTrue,
     );
 
@@ -355,7 +355,7 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('clipboard-panel-add')));
     await tester.pumpAndSettle();
     expect(find.text('Add to clipboard'), findsOneWidget);
-    env.keyboard.tapBinding(KeyBinding.char('q'));
+    env.keyboard.tapBinding(KeyBinding.character('q'));
     await tester.pumpAndSettle();
     await tapBySemanticsLabel(tester, 'Cancel');
     expect(find.text('Add to clipboard'), findsNothing);
@@ -383,7 +383,7 @@ void main() {
                 as TextSpan)
             .text!;
 
-    env.keyboard.tapBinding(KeyBinding.char('a'));
+    env.keyboard.tapBinding(KeyBinding.character('a'));
     await tester.pumpAndSettle();
     expect(draft(), 'a');
     expect(env.field.text, isEmpty);
@@ -391,7 +391,7 @@ void main() {
     // The toggle gives the keys back to the text field.
     await tester.tap(find.byKey(const ValueKey('clipboard-add-target-toggle')));
     await tester.pumpAndSettle();
-    env.keyboard.tapBinding(KeyBinding.char('b'));
+    env.keyboard.tapBinding(KeyBinding.character('b'));
     await tester.pumpAndSettle();
     expect(env.field.text, 'b');
     expect(draft(), 'a');
@@ -399,7 +399,7 @@ void main() {
     // Tapping the draft aims the keys there again.
     await tester.tap(find.byKey(const ValueKey('clipboard-add-field')));
     await tester.pumpAndSettle();
-    env.keyboard.tapBinding(KeyBinding.char('c'));
+    env.keyboard.tapBinding(KeyBinding.character('c'));
     await tester.pumpAndSettle();
     expect(draft(), 'ac');
     expect(env.field.text, 'b');
@@ -466,7 +466,7 @@ void main() {
 
     final switchKey = const ValueKey('clipboard-panel-switch');
     expect(
-      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).isSelected,
       isTrue,
     );
     expect(
@@ -488,7 +488,7 @@ void main() {
       contains('Keeps what you copy'),
     );
     expect(
-      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).isSelected,
       isFalse,
     );
     expect(
@@ -504,7 +504,7 @@ void main() {
     expect(find.text('pinned entry'), findsOneWidget);
     expect(find.text('plain entry'), findsNothing);
     expect(
-      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).selected,
+      tester.widget<KeyboardBarButton>(find.byKey(switchKey)).isSelected,
       isTrue,
     );
   });
@@ -561,7 +561,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-panel-delete')),
           )
-          .enabled,
+          .isEnabled,
       isFalse,
     );
   });
@@ -591,7 +591,7 @@ void main() {
           .widget<KeyboardBarButton>(
             find.byKey(const ValueKey('clipboard-panel-add')),
           )
-          .enabled,
+          .isEnabled,
       isFalse,
     );
     await tester.tap(find.byKey(const ValueKey('clipboard-panel-add')));

@@ -3,7 +3,7 @@ import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import 'dial_pad.dart';
 
@@ -20,7 +20,7 @@ import 'dial_pad.dart';
 /// the phone, decimal and signed pads also use, with plain digits.
 abstract final class DateTimeKeymap {
   /// The date and time keymap.
-  static final KeyboardKeymap standard = KeyboardKeymap(
+  static final Keymap standard = Keymap(
     name: 'Date and time',
     defaultLayerName: 'default',
     layers: [_defaultLayer],

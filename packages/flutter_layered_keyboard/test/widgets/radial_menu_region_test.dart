@@ -13,7 +13,7 @@ const _pad = 'radial';
 
 const _layout = KeyboardLayout(
   'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_pad), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot(_pad), 1)]),
 );
 
 const _items = [
@@ -224,7 +224,7 @@ void main() {
         tester,
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
         ),
       );
@@ -508,12 +508,12 @@ void main() {
 
     testWidgets('opens between two keys and as a key', (tester) async {
       final places = {
-        RadialMenuButtonStyle.round: UsEnKeymap.standard.withFloatingRegion(
-          const FloatingRegion(_pad, between: ['g', 'v']),
+        RadialMenuButtonStyle.round: UsEnKeymap.standard.withFloatingSensor(
+          const FloatingSensor(_pad, between: ['g', 'v']),
           const RadialMenuSensor(),
           binding: const RadialMenuBinding(_items),
         ),
-        RadialMenuButtonStyle.key: KeyboardKeymap(
+        RadialMenuButtonStyle.key: Keymap(
           name: 'key',
           defaultLayerName: 'default',
           sensors: const {_pad: RadialMenuSensor()},
@@ -522,9 +522,9 @@ void main() {
               'default',
               [
                 [
-                  KeyBinding.char('x'),
-                  const RowRegion(_pad),
-                  KeyBinding.char('y'),
+                  KeyBinding.character('x'),
+                  const RowSensor(_pad),
+                  KeyBinding.character('y'),
                 ],
               ],
               sensorBindings: const {_pad: RadialMenuBinding(_items)},

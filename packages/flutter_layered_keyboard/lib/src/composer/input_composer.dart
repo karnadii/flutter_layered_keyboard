@@ -707,7 +707,7 @@ class InputComposer {
     }
     return LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: KeyBinding(action: action),
+      binding: KeyBinding(action: action),
       layerName: pending.layerName,
       character: character,
       isShifted: pending.isShifted,
@@ -868,8 +868,8 @@ class InputComposer {
       case HoldTapAction():
       case NoopAction():
       case CustomAction():
-      case KeyAction():
-      case KeyChordAction():
+      case DeviceKeyAction():
+      case DeviceKeyChordAction():
       case MouseButtonAction():
       case GamepadButtonAction():
       case GamepadDPadAction():

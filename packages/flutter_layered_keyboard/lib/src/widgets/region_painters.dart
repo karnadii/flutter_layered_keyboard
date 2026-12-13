@@ -9,12 +9,12 @@ import '../layout/slider_geometry.dart';
 import '../models/touchpad_options.dart';
 import '../theme/keyboard_theme.dart';
 
-/// The colours of a [KeyboardRegionTheme] with none of them missing.
+/// The colours of a [KeyboardSensorTheme] with none of them missing.
 @immutable
 class RegionPalette {
   /// Takes the colours of [theme], as resolved by
-  /// [KeyboardTheme.effectiveRegion].
-  factory RegionPalette(KeyboardRegionTheme theme) {
+  /// [KeyboardTheme.effectiveSensor].
+  factory RegionPalette(KeyboardSensorTheme theme) {
     final surface = theme.backgroundColor ?? const Color(0xFF808080);
     return RegionPalette._(
       surface: surface,

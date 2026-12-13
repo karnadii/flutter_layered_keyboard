@@ -15,8 +15,8 @@ import '../models/keyboard_action.dart';
 /// KeyboardLayout(
 ///   'letters',
 ///   root,
-///   floatingRegions: [
-///     FloatingRegion(
+///   floatingSensors: [
+///     FloatingSensor(
 ///       'stick',
 ///       between: ['g', 'h', 'v', 'b'],
 ///     ),
@@ -24,12 +24,12 @@ import '../models/keyboard_action.dart';
 /// );
 /// ```
 ///
-/// Like a region slot, it shows the sensor that `KeyboardKeymap.sensors` names
+/// Like a region slot, it shows the sensor that `Keymap.sensors` names
 /// [id]. The keys are cut either way, so without a sensor there is a hole.
 @immutable
-class FloatingRegion {
+class FloatingSensor {
   /// Creates a region named [id] in the middle of the keys [between].
-  const FloatingRegion(this.id, {required this.between, this.size = 0.55});
+  const FloatingSensor(this.id, {required this.between, this.size = 0.55});
 
   /// The id of the region and its sensor.
   final String id;
@@ -41,7 +41,7 @@ class FloatingRegion {
   /// single key has it in its middle.
   ///
   /// The ids are slot ids of the layout. `KeyboardLayer.rows` and
-  /// `KeyboardKeymap.withFloatingRegion` know the keys too, so there a
+  /// `Keymap.withFloatingSensor` know the keys too, so there a
   /// [String] can also be a key's own id or the character it types, such as
   /// `'g'`. The first match in that order counts.
   ///
@@ -56,7 +56,7 @@ class FloatingRegion {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is FloatingRegion &&
+      other is FloatingSensor &&
           other.id == id &&
           listEquals(other.between, between) &&
           other.size == size;
@@ -65,21 +65,21 @@ class FloatingRegion {
   int get hashCode => Object.hash(id, Object.hashAll(between), size);
 
   @override
-  String toString() => 'FloatingRegion($id, between: $between, size: $size)';
+  String toString() => 'FloatingSensor($id, between: $between, size: $size)';
 }
 
 /// [region] with the keys it sits between named by their slots in [bindings].
 ///
 /// Throws an [ArgumentError] for a name no key has.
 @internal
-FloatingRegion bindFloatingRegion(
-  FloatingRegion region,
+FloatingSensor bindFloatingSensor(
+  FloatingSensor region,
   Map<String, KeyBinding> bindings,
 ) {
   String slotOf(String name) {
     if (bindings.containsKey(name)) return name;
     for (final MapEntry(key: slot, value: key) in bindings.entries) {
-      if (key.id == name) return slot;
+      if (key.fallThroughId == name) return slot;
     }
     for (final MapEntry(key: slot, value: key) in bindings.entries) {
       if (key.action case CharacterAction(:final value) when value == name) {
@@ -93,7 +93,7 @@ FloatingRegion bindFloatingRegion(
     );
   }
 
-  return FloatingRegion(
+  return FloatingSensor(
     region.id,
     between: [for (final name in region.between) slotOf(name)],
     size: region.size,

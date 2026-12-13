@@ -537,7 +537,8 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         iconResolver: widget.iconResolver,
       );
       final highlight =
-          owner != null && alternate.theme.popup?.highlightSourceKey == true
+          owner != null &&
+              alternate.theme.popup?.shouldHighlightSourceKey == true
           ? _buildSourceHighlight(context, owner, alternate)
           : null;
 
@@ -728,24 +729,24 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
 /// while alternates are open.
 ///
 /// ```dart
-/// LayeredKeyboardHost(
+/// LayeredKeyboardOverlay(
 ///   controller: controller,
-///   theme: KeyboardThemes.materialLight,
+///   theme: KeyboardTheme.materialLight,
 ///   child: SizedBox(
 ///     height: 52,
 ///     child: Row(
 ///       children: [
 ///         Expanded(
-///           child: LayeredKeyboardKey(definition: KeyBinding.char('x')),
+///           child: LayeredKeyboardKey(binding: KeyBinding.character('x')),
 ///         ),
 ///       ],
 ///     ),
 ///   ),
 /// )
 /// ```
-class LayeredKeyboardHost extends StatelessWidget {
+class LayeredKeyboardOverlay extends StatelessWidget {
   /// Creates a host for the keys in [child].
-  const LayeredKeyboardHost({
+  const LayeredKeyboardOverlay({
     super.key,
     required this.controller,
     required this.theme,

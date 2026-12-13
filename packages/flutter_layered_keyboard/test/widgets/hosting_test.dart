@@ -3,7 +3,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_layered_keyboard/src/popup/alternate_popup.dart';
 import 'package:flutter_layered_keyboard/src/popup/popup_overlay_manager.dart'
-    hide LayeredKeyboardHost;
+    hide LayeredKeyboardOverlay;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -13,7 +13,7 @@ void main() {
   final withAlternates = KeyBinding(
     action: const KeyboardAction.character('a'),
     label: 'a',
-    alternates: [KeyAlternate.char('1'), KeyAlternate.char('2')],
+    alternates: [KeyAlternate.character('1'), KeyAlternate.character('2')],
   );
 
   LayeredKeyboardController controllerFor(List<List<KeyBinding>> rows) {
@@ -91,14 +91,14 @@ void main() {
   });
 
   for (final reveal in [true, false]) {
-    testWidgets('revealCursor: $reveal', (tester) async {
+    testWidgets('shouldRevealCursor: $reveal', (tester) async {
       final text = TextEditingController(text: 'wide ' * 60);
       final scroll = ScrollController();
       final focus = FocusNode();
       addTearDown(text.dispose);
       addTearDown(scroll.dispose);
       addTearDown(focus.dispose);
-      final key = KeyBinding.char('x');
+      final key = KeyBinding.character('x');
       final controller = controllerFor([
         [key],
       ]);
@@ -117,7 +117,7 @@ void main() {
             ),
             LayeredKeyboard(
               controller: controller,
-              revealCursor: reveal,
+              shouldRevealCursor: reveal,
               feedback: KeyboardFeedback.none,
             ),
           ],
@@ -141,14 +141,14 @@ void main() {
     tester,
   ) async {
     final controller = controllerFor([
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     Future<void> show({required bool visible}) => pumpHosted(
       tester,
       LayeredKeyboard(
         controller: controller,
         isVisible: visible,
-        theme: KeyboardThemes.materialLight.copyWith(
+        theme: KeyboardTheme.materialLight.copyWith(
           motion: const KeyboardMotionTheme(showDuration: Duration.zero),
         ),
         feedback: KeyboardFeedback.none,
@@ -165,7 +165,7 @@ void main() {
 
   testWidgets('a custom press popup keeps the popup key', (tester) async {
     final controller = controllerFor([
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     await pumpHosted(
       tester,
@@ -195,13 +195,13 @@ void main() {
     tester,
   ) async {
     final controller = controllerFor([
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     await pumpHosted(
       tester,
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         behavior: const KeyboardBehavior(
           showPressPopups: false,
           showKeyHints: false,
@@ -223,13 +223,13 @@ void main() {
     tester,
   ) async {
     final controller = controllerFor([
-      [KeyBinding.char('a')],
+      [KeyBinding.character('a')],
     ]);
     await pumpHosted(
       tester,
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         child: const SizedBox(width: 100, height: 100),
       ),
     );
@@ -255,9 +255,9 @@ void main() {
     second.addKeyEventListener(secondEvents.add);
     Future<void> host(LayeredKeyboardController controller) => pumpHosted(
       tester,
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         child: const SizedBox(width: 100, height: 100),
       ),
     );
@@ -269,7 +269,7 @@ void main() {
           owner: withAlternates,
           alternates: withAlternates.alternates,
           highlightedIndex: 0,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           offset: const Offset(100, 100),
           size: const Size(48, 48),
           scaleFactor: 1,
@@ -295,15 +295,15 @@ void main() {
     controller.addKeyEventListener(events.add);
     await pumpHosted(
       tester,
-      LayeredKeyboardHost(
+      LayeredKeyboardOverlay(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         feedback: KeyboardFeedback.none,
         child: SizedBox(
           height: 56,
           child: Row(
             children: [
-              Expanded(child: LayeredKeyboardKey(definition: withAlternates)),
+              Expanded(child: LayeredKeyboardKey(binding: withAlternates)),
             ],
           ),
         ),
@@ -331,7 +331,7 @@ void main() {
   testWidgets('a keymap tab stays selected for a rebuilt keymap', (
     tester,
   ) async {
-    KeyboardKeymap build() => KeyboardKeymap(
+    Keymap build() => Keymap(
       name: 'math',
       defaultLayerName: 'default',
       layers: [

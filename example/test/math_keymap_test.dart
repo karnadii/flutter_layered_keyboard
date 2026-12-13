@@ -156,7 +156,7 @@ void main() {
     expect(find.text('csc'), findsWidgets);
     bool tabSelected(String label) => tester
         .widgetList<KeyboardBarButton>(find.byType(KeyboardBarButton))
-        .any((button) => button.label == label && button.selected);
+        .any((button) => button.label == label && button.isSelected);
     expect(tabSelected('Trig'), isTrue);
 
     // Scrolling the one list moves the highlight with it.
@@ -215,11 +215,11 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is LayeredKeyboardKey &&
-            widget.definition.action is EnterAction,
+            widget.binding.action is EnterAction,
       ),
     );
-    final style = enter.definition.style!;
-    final theme = KeyboardThemes.materialDark;
+    final style = enter.binding.style!;
+    final theme = KeyboardTheme.materialDark;
     // Fill and pressed both come from the theme's primary pair, so the
     // chosen state stays vivid instead of the muted action tone.
     expect(style.color, theme.primaryKeyColor);
@@ -233,7 +233,7 @@ void main() {
     addTearDown(composer.dispose);
     LayeredKeyboardEvent typed(String char) => LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
-      key: KeyBinding.char(char),
+      binding: KeyBinding.character(char),
       layerName: MathLayerIds.abc,
     );
 

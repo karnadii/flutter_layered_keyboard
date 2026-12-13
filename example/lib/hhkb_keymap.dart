@@ -22,11 +22,11 @@ abstract final class HhkbKeymap {
   static const String stickId = 'pointingStick';
 
   /// The HHKB board with its Fn layer and mouse buttons.
-  static final KeyboardKeymap keymap = _build();
+  static final Keymap keymap = _build();
 
-  static KeyboardKeymap _build() {
+  static Keymap _build() {
     final base = _baseBindings();
-    return KeyboardKeymap(
+    return Keymap(
       name: 'hhkb',
       defaultLayerName: 'base',
       layouts: [_layout()],
@@ -119,14 +119,14 @@ abstract final class HhkbKeymap {
     final bindings = <String, KeyBinding>{};
     void put(String slot, KeyBinding binding) => bindings[slot] = binding;
 
-    KeyBinding letter(String value) => KeyBinding.char(
+    KeyBinding letter(String value) => KeyBinding.character(
       value,
       label: value.toUpperCase(),
       shifted: value.toUpperCase(),
       hintLabel: '',
       semanticLabel: value.toUpperCase(),
     );
-    KeyBinding dual(String value, String shifted) => KeyBinding.char(
+    KeyBinding dual(String value, String shifted) => KeyBinding.character(
       value,
       label: value,
       shifted: shifted,
@@ -137,7 +137,7 @@ abstract final class HhkbKeymap {
       String label, {
       String? semanticLabel,
     }) => KeyBinding(
-      action: KeyboardAction.key(usage),
+      action: KeyboardAction.deviceKey(usage),
       label: label,
       role: KeyRole.action,
       semanticLabel: semanticLabel ?? label,
@@ -190,7 +190,7 @@ abstract final class HhkbKeymap {
     put(
       'delete',
       const KeyBinding(
-        action: KeyboardAction.key(PhysicalKeyboardKey.delete),
+        action: KeyboardAction.deviceKey(PhysicalKeyboardKey.delete),
         labelBuilder: _deleteLabel,
         label: '',
         role: KeyRole.action,
@@ -318,7 +318,7 @@ abstract final class HhkbKeymap {
       String label, {
       String? semanticLabel,
     }) => KeyBinding(
-      action: KeyboardAction.key(usage),
+      action: KeyboardAction.deviceKey(usage),
       label: label,
       role: KeyRole.action,
       semanticLabel: semanticLabel ?? label,
@@ -403,9 +403,12 @@ abstract final class HhkbKeymap {
     put('f', key(PhysicalKeyboardKey.eject, 'Eject'));
     put(
       'h',
-      KeyBinding.char('*', label: '*', semanticLabel: 'Keypad asterisk'),
+      KeyBinding.character('*', label: '*', semanticLabel: 'Keypad asterisk'),
     );
-    put('j', KeyBinding.char('/', label: '/', semanticLabel: 'Keypad divide'));
+    put(
+      'j',
+      KeyBinding.character('/', label: '/', semanticLabel: 'Keypad divide'),
+    );
     put('k', action(const KeyboardAction.home(), 'Home'));
     put('l', action(const KeyboardAction.pageUp(), 'PgUp'));
     put('semicolon', action(const KeyboardAction.arrowLeft(), '←'));
@@ -420,8 +423,14 @@ abstract final class HhkbKeymap {
       ),
     );
 
-    put('n', KeyBinding.char('+', label: '+', semanticLabel: 'Keypad plus'));
-    put('m', KeyBinding.char('-', label: '−', semanticLabel: 'Keypad minus'));
+    put(
+      'n',
+      KeyBinding.character('+', label: '+', semanticLabel: 'Keypad plus'),
+    );
+    put(
+      'm',
+      KeyBinding.character('-', label: '−', semanticLabel: 'Keypad minus'),
+    );
     put('comma', action(const KeyboardAction.end(), 'End'));
     put('period', action(const KeyboardAction.pageDown(), 'PgDn'));
     put('slash', action(const KeyboardAction.arrowDown(), '↓'));
@@ -514,8 +523,8 @@ abstract final class HhkbKeymap {
           0.55,
         ),
       ]),
-      floatingRegions: const [
-        FloatingRegion(stickId, between: ['g', 'h', 'b'], size: 0.5),
+      floatingSensors: const [
+        FloatingSensor(stickId, between: ['g', 'h', 'b'], size: 0.5),
       ],
     );
   }

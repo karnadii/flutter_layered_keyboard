@@ -9,17 +9,17 @@ void main() {
       '&lt triggers tap before tappingTerm and momentary layer on hold',
       (tester) async {
         final events = <LayeredKeyboardEvent>[];
-        final keymap = KeyboardKeymap(
+        final keymap = Keymap(
           name: 'lt-test',
           defaultLayerName: 'base',
           layers: [
             KeyboardLayer.rows('base', [
               [
-                RowSpan(
+                const RowSpan(
                   KeyBinding(
-                    action: KeyboardAction.layerTap(
-                      'nav',
-                      const KeyboardAction.space(),
+                    action: KeyboardAction.holdTap(
+                      tap: KeyboardAction.space(),
+                      hold: KeyboardAction.layerMomentary('nav'),
                     ),
                     label: 'SPC/NAV',
                     role: KeyRole.space,
@@ -97,17 +97,17 @@ void main() {
       (tester) async {
         final events = <LayeredKeyboardEvent>[];
         final controller = LayeredKeyboardController(
-          keymap: KeyboardKeymap(
+          keymap: Keymap(
             name: 'mt-test',
             defaultLayerName: 'base',
             layers: [
               KeyboardLayer.rows('base', [
                 [
-                  KeyBinding(
-                    action: KeyboardAction.modTap(
-                      ModifierType.ctrl,
-                      const KeyboardAction.tab(),
-                      tappingTerm: const Duration(milliseconds: 120),
+                  const KeyBinding(
+                    action: KeyboardAction.holdTap(
+                      tap: KeyboardAction.tab(),
+                      hold: KeyboardAction.modifier(ModifierType.ctrl),
+                      tappingTerm: Duration(milliseconds: 120),
                     ),
                     label: 'TAB',
                     hintLabel: 'Ctrl',
@@ -149,16 +149,16 @@ void main() {
       tester,
     ) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'cancel-test',
           defaultLayerName: 'base',
           layers: [
             KeyboardLayer.rows('base', [
               [
-                KeyBinding(
-                  action: KeyboardAction.modTap(
-                    ModifierType.alt,
-                    const KeyboardAction.character('z'),
+                const KeyBinding(
+                  action: KeyboardAction.holdTap(
+                    tap: KeyboardAction.character('z'),
+                    hold: KeyboardAction.modifier(ModifierType.alt),
                   ),
                   label: 'z',
                 ),
@@ -193,9 +193,9 @@ void main() {
     });
 
     test('shifted symbol pairs apply on Shift but not Caps Lock alone', () {
-      final keyOne = KeyBinding.char('1', shifted: '!');
+      final keyOne = KeyBinding.character('1', shifted: '!');
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'shift-pair',
           defaultLayerName: 'base',
           layers: [
@@ -235,7 +235,7 @@ void main() {
       ], label: '()');
 
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'macro-seq',
           defaultLayerName: 'base',
           layers: [

@@ -4,9 +4,9 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 
 /// When a second finger switches layers while
-/// a normal key is held, releasing must emit `keyUp` for the definition that
-/// was pressed (`a`), never for the definition now occupying that position
-/// (`@`). No phantom `keyTap` may be emitted for either definition, and `a`
+/// a normal key is held, releasing must emit `keyUp` for the binding that
+/// was pressed (`a`), never for the binding now occupying that position
+/// (`@`). No phantom `keyTap` may be emitted for either binding, and `a`
 /// must be unpressed when the base layer is restored.
 void main() {
   const a = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
@@ -24,7 +24,7 @@ void main() {
   int count(List<LayeredKeyboardEvent> events, LayeredKeyboardEventType type) =>
       events.where((e) => e.type == type).length;
 
-  KeyboardKeymap keymap() => KeyboardKeymap(
+  Keymap keymap() => Keymap(
     name: 'switch-hold',
     defaultLayerName: 'default',
     layers: [
@@ -59,10 +59,10 @@ void main() {
     final taps = events
         .where((e) => e.type == LayeredKeyboardEventType.keyTap)
         .toList();
-    expect(taps, isEmpty, reason: 'no keyTap may name any definition');
+    expect(taps, isEmpty, reason: 'no keyTap may name any binding');
     for (final value in ['a', '@', 'z']) {
       expect(
-        taps.where((e) => isChar(e.key, value)),
+        taps.where((e) => isChar(e.binding, value)),
         isEmpty,
         reason: 'no phantom keyTap for $value',
       );
@@ -70,7 +70,7 @@ void main() {
   }
 
   testWidgets('releasing a held key after a layer switch releases the original '
-      'definition, not the new layer key at the same position', (tester) async {
+      'binding, not the new layer key at the same position', (tester) async {
     final events = <LayeredKeyboardEvent>[];
     final controller = LayeredKeyboardController(
       keymap: keymap(),
@@ -100,12 +100,12 @@ void main() {
         .toList();
     expect(keyUps, hasLength(1));
     expect(
-      isChar(keyUps.single.key, 'a'),
+      isChar(keyUps.single.binding, 'a'),
       isTrue,
       reason: 'must release the key that was actually pressed',
     );
     expect(
-      isChar(keyUps.single.key, '@'),
+      isChar(keyUps.single.binding, '@'),
       isFalse,
       reason: 'must never release the new layer key at the same position',
     );
@@ -165,13 +165,13 @@ void main() {
         .where((e) => e.type == LayeredKeyboardEventType.keyUp)
         .toList();
     expect(keyUps, hasLength(2));
-    expect(keyUps.any((e) => isChar(e.key, 'a')), isTrue);
-    expect(keyUps.any((e) => isChar(e.key, '@')), isFalse);
+    expect(keyUps.any((e) => isChar(e.binding, 'a')), isTrue);
+    expect(keyUps.any((e) => isChar(e.binding, '@')), isFalse);
     expectNoPhantomTaps(events);
   });
 
   testWidgets('releasing the first finger after a second joins the '
-      'target-layer key emits nothing for that definition', (tester) async {
+      'target-layer key emits nothing for that binding', (tester) async {
     final events = <LayeredKeyboardEvent>[];
     final controller = LayeredKeyboardController(
       keymap: keymap(),
@@ -204,7 +204,7 @@ void main() {
         .toList();
     expect(keyUps, hasLength(1));
     expect(
-      keyUps.single.key.action,
+      keyUps.single.binding.action,
       isA<LayerMomentaryAction>(),
       reason: 'exactly one keyUp for the held momentary key',
     );
@@ -215,14 +215,14 @@ void main() {
       LayeredKeyboardEventType.keyDown,
     ]) {
       expect(
-        events.where((e) => e.type == type && isChar(e.key, '@')),
+        events.where((e) => e.type == type && isChar(e.binding, '@')),
         isEmpty,
-        reason: 'no $type for the second finger definition',
+        reason: 'no $type for the second finger binding',
       );
       expect(
-        events.where((e) => e.type == type && isChar(e.key, 'z')),
+        events.where((e) => e.type == type && isChar(e.binding, 'z')),
         isEmpty,
-        reason: 'no $type for a target-layer definition',
+        reason: 'no $type for a target-layer binding',
       );
     }
 

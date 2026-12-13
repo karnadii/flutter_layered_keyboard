@@ -45,7 +45,7 @@ const KeyBinding dialSpaceKey = KeyBinding(
   icon: KeyboardIcons.spaceBar,
   role: KeyRole.action,
   semanticLabel: 'Space',
-  id: 'space',
+  fallThroughId: 'space',
 );
 
 /// The `.` key of the dial pads, in the digit tone.

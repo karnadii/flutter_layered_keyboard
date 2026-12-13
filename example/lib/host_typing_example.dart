@@ -20,7 +20,9 @@ class HostTypingExample extends StatefulWidget {
 
 class _HostTypingExampleState extends State<HostTypingExample> {
   final _devices = EmulatedDevices(
-    keyboard: const EmulatedKeyboardConfig(hostLayout: HostKeyboardLayout.us),
+    keyboard: const EmulatedKeyboardConfig(
+      targetLayout: TargetKeyboardLayout.us,
+    ),
   );
   late final _host = SimulatedHost(_devices);
   final _text = TextEditingController();
@@ -328,12 +330,12 @@ class SimulatedHost extends ChangeNotifier {
   final EmulatedDevices _devices;
 
   /// The characters of the US layout by the stroke that types them.
-  static final Map<HostKeyStroke, String> _characters = {
+  static final Map<TargetKeyStroke, String> _characters = {
     for (final character in [
       '\n',
       for (var code = 0x20; code < 0x7F; code++) String.fromCharCode(code),
     ])
-      HostKeyboardLayout.us.strokeFor(character)!: character,
+      TargetKeyboardLayout.us.strokeFor(character)!: character,
   };
 
   /// What the computer shows.
@@ -370,7 +372,7 @@ class SimulatedHost extends ChangeNotifier {
       PhysicalKeyboardKey.shiftLeft,
     );
     final character =
-        _characters[HostKeyStroke(key, isShifted: isShifted)] ?? '';
+        _characters[TargetKeyStroke(key, isShifted: isShifted)] ?? '';
     if (!_isCapsLocked) return character;
     final upper = character.toUpperCase();
     return character == upper ? character.toLowerCase() : upper;

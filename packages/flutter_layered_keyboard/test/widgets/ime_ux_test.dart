@@ -13,12 +13,12 @@ void main() {
       tester,
     ) async {
       final events = <LayeredKeyboardEvent>[];
-      final keymap = KeyboardKeymap(
+      final keymap = Keymap(
         name: 'gap-hit',
         defaultLayerName: 'default',
         layers: [
           KeyboardLayer.rows('default', [
-            [KeyBinding.char('a'), KeyBinding.char('b')],
+            [KeyBinding.character('a'), KeyBinding.character('b')],
           ]),
         ],
       );
@@ -33,7 +33,7 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight.copyWith(
+              theme: KeyboardTheme.materialLight.copyWith(
                 horizontalKeySpacing: 16,
                 verticalKeySpacing: 16,
               ),
@@ -46,7 +46,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final keyCell = find.byWidgetPredicate(
-        (w) => w is LayeredKeyboardKey && w.definition.label == 'a',
+        (w) => w is LayeredKeyboardKey && w.binding.label == 'a',
       );
       final rect = tester.getRect(keyCell);
       // Tap 2px inside the outer cell margin (outside the painted keycap).
@@ -136,14 +136,14 @@ void main() {
         const size = Size(36, 52);
         const screenSize = Size(400, 800);
         final alternates = [
-          KeyAlternate.char('à'),
-          KeyAlternate.char('á'),
-          KeyAlternate.char('â'),
+          KeyAlternate.character('à'),
+          KeyAlternate.character('á'),
+          KeyAlternate.character('â'),
         ];
 
         final themes = <String, KeyboardTheme>{
-          'materialLight': KeyboardThemes.materialLight,
-          'materialDark': KeyboardThemes.materialDark,
+          'materialLight': KeyboardTheme.materialLight,
+          'materialDark': KeyboardTheme.materialDark,
           'fromSeedLight': KeyboardTheme.fromSeed(
             seedColor: const Color(0xFF1A73E8),
           ),
@@ -232,14 +232,14 @@ void main() {
         const size = Size(36, 52);
         const screenSize = Size(400, 800);
         final alternates = [
-          KeyAlternate.char('à'),
-          KeyAlternate.char('á'),
-          KeyAlternate.char('â'),
+          KeyAlternate.character('à'),
+          KeyAlternate.character('á'),
+          KeyAlternate.character('â'),
         ];
 
         for (final theme in [
-          KeyboardThemes.materialLight,
-          KeyboardThemes.materialDark,
+          KeyboardTheme.materialLight,
+          KeyboardTheme.materialDark,
         ]) {
           await tester.pumpWidget(
             MaterialApp(
@@ -369,14 +369,17 @@ void main() {
     testWidgets(
       'main key label remains vertically centered regardless of corner hint',
       (tester) async {
-        final keymap = KeyboardKeymap(
+        final keymap = Keymap(
           name: 'center-check',
           defaultLayerName: 'default',
           layers: [
             KeyboardLayer.rows('default', [
               [
-                KeyBinding.char('q', alternates: [KeyAlternate.char('1')]),
-                KeyBinding.char('z'),
+                KeyBinding.character(
+                  'q',
+                  alternates: [KeyAlternate.character('1')],
+                ),
+                KeyBinding.character('z'),
               ],
             ]),
           ],
@@ -407,7 +410,7 @@ void main() {
         final qKeycapRect = tester.getRect(
           find.descendant(
             of: find.byWidgetPredicate(
-              (w) => w is LayeredKeyboardKey && w.definition.label == 'q',
+              (w) => w is LayeredKeyboardKey && w.binding.label == 'q',
             ),
             matching: find.byType(AnimatedContainer),
           ),
@@ -415,7 +418,7 @@ void main() {
         final zKeycapRect = tester.getRect(
           find.descendant(
             of: find.byWidgetPredicate(
-              (w) => w is LayeredKeyboardKey && w.definition.label == 'z',
+              (w) => w is LayeredKeyboardKey && w.binding.label == 'z',
             ),
             matching: find.byType(AnimatedContainer),
           ),

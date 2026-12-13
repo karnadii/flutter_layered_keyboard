@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 
 import '../models/key_binding.dart';
-import 'floating_region.dart';
+import 'floating_sensor.dart';
 import 'keyboard_layout.dart';
 import 'layout_node.dart';
 
@@ -38,27 +38,27 @@ class RowsLayout {
 /// Each row becomes a flexible [RowNode] in a [ColumnNode], so an explicit
 /// height shares space between rows just as the rows renderer does. A
 /// [KeyBinding] is one unit wide, a [RowSpan] sets its own width, a [RowSplit]
-/// shares one cell between keys, a [RowRegion] becomes a key-sized
-/// [RegionSlot] and a [RowGap] becomes a [Gap].
+/// shares one cell between keys, a [RowSensor] becomes a key-sized
+/// [SensorSlot] and a [RowGap] becomes a [Gap].
 ///
 /// Slots are named by position, `auto:<row>:<column>`, with zero-based indexes
 /// that count gaps and regions. A transparent key without an id therefore falls through to
 /// the same position of the layer below. The parts of a [RowSplit] add one
 /// index of their own, `auto:<row>:<column>:<part>`, so the ids of every other
-/// key stay where they were. A binding's own [KeyBinding.id] is matched
+/// key stay where they were. A binding's own [KeyBinding.fallThroughId] is matched
 /// separately, so shared ids still carry across layouts.
 ///
 /// [pinnedRowCount] moves the last rows into [KeyboardLayout.pinnedRoot], where
 /// they keep their natural height below the scrolling area. Their slot ids keep
 /// the row numbers of the whole layer.
 ///
-/// [floatingRegions] name the keys they sit between by those slot ids, by the
+/// [floatingSensors] name the keys they sit between by those slot ids, by the
 /// keys' own ids or by the characters they type.
 RowsLayout buildRowsLayout(
   String id,
   List<List<RowItem>> rows, {
   int pinnedRowCount = 0,
-  List<FloatingRegion> floatingRegions = const [],
+  List<FloatingSensor> floatingSensors = const [],
 }) {
   RangeError.checkValueInInterval(
     pinnedRowCount,
@@ -77,9 +77,9 @@ RowsLayout buildRowsLayout(
       switch (item) {
         case RowGap(:final flex):
           children.add(LayoutChild.flex(const Gap(), flex));
-        case RowRegion(:final id, :final flex):
+        case RowSensor(:final id, :final flex):
           children.add(
-            LayoutChild.flex(RegionSlot(id, isKeySized: true), flex),
+            LayoutChild.flex(SensorSlot(id, isKeySized: true), flex),
           );
         case RowSpan(:final binding, :final flex):
           final keyId = 'auto:$row:$column';
@@ -121,9 +121,9 @@ RowsLayout buildRowsLayout(
       id,
       ColumnNode(rowNodes),
       pinnedRoot: pinnedRowCount == 0 ? null : ColumnNode(pinnedNodes),
-      floatingRegions: [
-        for (final region in floatingRegions)
-          bindFloatingRegion(region, bindings),
+      floatingSensors: [
+        for (final region in floatingSensors)
+          bindFloatingSensor(region, bindings),
       ],
     ),
     bindings: Map<String, KeyBinding>.unmodifiable(bindings),

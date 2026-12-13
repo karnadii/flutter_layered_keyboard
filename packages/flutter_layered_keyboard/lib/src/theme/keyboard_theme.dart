@@ -10,7 +10,7 @@ import '../models/key_role.dart';
 
 final _popupThemeCache = Expando<KeyboardPopupTheme>();
 final _focusThemeCache = Expando<KeyboardFocusTheme>();
-final _regionThemeCache = Expando<KeyboardRegionTheme>();
+final _sensorThemeCache = Expando<KeyboardSensorTheme>();
 final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
 final _motionThemeCache = Expando<KeyboardMotionTheme>();
 
@@ -39,7 +39,7 @@ class KeyboardPopupTheme {
     this.highlightTextColor,
     this.backdropBlur,
     this.gapAboveKey,
-    this.highlightSourceKey,
+    this.shouldHighlightSourceKey,
     this.itemScale,
     this.minItemSize,
     this.padding,
@@ -77,7 +77,7 @@ class KeyboardPopupTheme {
 
   /// Whether the pressed key is redrawn, outlined, while its alternates are
   /// open. Defaults to false.
-  final bool? highlightSourceKey;
+  final bool? shouldHighlightSourceKey;
 
   /// How large a popup item is, as a share of its key's height, before
   /// it is clamped to the space around the key. Defaults to 1.1.
@@ -104,7 +104,7 @@ class KeyboardPopupTheme {
     Color? highlightTextColor,
     double? backdropBlur,
     double? gapAboveKey,
-    bool? highlightSourceKey,
+    bool? shouldHighlightSourceKey,
     double? itemScale,
     double? minItemSize,
     double? padding,
@@ -119,7 +119,8 @@ class KeyboardPopupTheme {
       highlightTextColor: highlightTextColor ?? this.highlightTextColor,
       backdropBlur: backdropBlur ?? this.backdropBlur,
       gapAboveKey: gapAboveKey ?? this.gapAboveKey,
-      highlightSourceKey: highlightSourceKey ?? this.highlightSourceKey,
+      shouldHighlightSourceKey:
+          shouldHighlightSourceKey ?? this.shouldHighlightSourceKey,
       itemScale: itemScale ?? this.itemScale,
       minItemSize: minItemSize ?? this.minItemSize,
       padding: padding ?? this.padding,
@@ -139,7 +140,7 @@ class KeyboardPopupTheme {
           other.highlightTextColor == highlightTextColor &&
           other.backdropBlur == backdropBlur &&
           other.gapAboveKey == gapAboveKey &&
-          other.highlightSourceKey == highlightSourceKey &&
+          other.shouldHighlightSourceKey == shouldHighlightSourceKey &&
           other.itemScale == itemScale &&
           other.minItemSize == minItemSize &&
           other.padding == padding &&
@@ -155,7 +156,7 @@ class KeyboardPopupTheme {
     highlightTextColor,
     backdropBlur,
     gapAboveKey,
-    highlightSourceKey,
+    shouldHighlightSourceKey,
     itemScale,
     minItemSize,
     padding,
@@ -222,14 +223,14 @@ class KeyboardFocusTheme {
       Object.hash(keyColor, highlightColor, border, scale, textStyle);
 }
 
-/// Theme for region surfaces such as a touchpad.
+/// Theme for sensor surfaces such as a touchpad.
 ///
-/// A region is a non-key touch area of the layout. Unset fields take their
-/// value from the key theme: see [KeyboardTheme.effectiveRegion].
+/// A sensor is a non-key touch area of the layout. Unset fields take their
+/// value from the key theme: see [KeyboardTheme.effectiveSensor].
 @immutable
-class KeyboardRegionTheme {
-  /// Creates a [KeyboardRegionTheme].
-  const KeyboardRegionTheme({
+class KeyboardSensorTheme {
+  /// Creates a [KeyboardSensorTheme].
+  const KeyboardSensorTheme({
     this.backgroundColor,
     this.pressedColor,
     this.border,
@@ -241,24 +242,24 @@ class KeyboardRegionTheme {
     this.markColor,
   });
 
-  /// Background of a resting region.
+  /// Background of a resting sensor.
   ///
   /// Defaults to [KeyboardTheme.actionKeyColor], then
   /// [KeyboardTheme.keyColor].
   final Color? backgroundColor;
 
-  /// Background of a region while it is touched.
+  /// Background of a sensor while it is touched.
   ///
   /// Defaults to [KeyboardTheme.actionKeyPressedColor], then
   /// [KeyboardTheme.keyPressedColor].
   final Color? pressedColor;
 
-  /// Outline around the region. Defaults to [KeyboardTheme.keyBorder].
+  /// Outline around the sensor. Defaults to [KeyboardTheme.keyBorder].
   final BorderSide? border;
 
-  /// Corner radius of a plain rectangular region.
+  /// Corner radius of a plain rectangular sensor.
   ///
-  /// Defaults to [KeyboardTheme.keyBorderRadius]. A region slot with its own
+  /// Defaults to [KeyboardTheme.keyBorderRadius]. A sensor slot with its own
   /// shape is painted through that shape instead.
   final BorderRadiusGeometry? borderRadius;
 
@@ -291,7 +292,7 @@ class KeyboardRegionTheme {
   final Color? markColor;
 
   /// Creates a copy of this theme with the given fields replaced.
-  KeyboardRegionTheme copyWith({
+  KeyboardSensorTheme copyWith({
     Color? backgroundColor,
     Color? pressedColor,
     BorderSide? border,
@@ -302,7 +303,7 @@ class KeyboardRegionTheme {
     Color? trackColor,
     Color? markColor,
   }) {
-    return KeyboardRegionTheme(
+    return KeyboardSensorTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
       pressedColor: pressedColor ?? this.pressedColor,
       border: border ?? this.border,
@@ -316,15 +317,15 @@ class KeyboardRegionTheme {
   }
 
   /// Interpolates between [a] and [b], for a theme animation.
-  static KeyboardRegionTheme lerp(
-    KeyboardRegionTheme? a,
-    KeyboardRegionTheme? b,
+  static KeyboardSensorTheme lerp(
+    KeyboardSensorTheme? a,
+    KeyboardSensorTheme? b,
     double t,
   ) {
-    if (identical(a, b)) return a ?? b ?? const KeyboardRegionTheme();
-    final from = a ?? const KeyboardRegionTheme();
-    final to = b ?? const KeyboardRegionTheme();
-    return KeyboardRegionTheme(
+    if (identical(a, b)) return a ?? b ?? const KeyboardSensorTheme();
+    final from = a ?? const KeyboardSensorTheme();
+    final to = b ?? const KeyboardSensorTheme();
+    return KeyboardSensorTheme(
       backgroundColor: Color.lerp(from.backgroundColor, to.backgroundColor, t),
       pressedColor: Color.lerp(from.pressedColor, to.pressedColor, t),
       border: BorderSide.lerp(
@@ -348,7 +349,7 @@ class KeyboardRegionTheme {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is KeyboardRegionTheme &&
+      other is KeyboardSensorTheme &&
           other.backgroundColor == backgroundColor &&
           other.pressedColor == pressedColor &&
           other.border == border &&
@@ -837,7 +838,7 @@ class KeyboardMaterialColors {
 
 /// How a `LayeredKeyboard` looks.
 ///
-/// Pick a preset from `KeyboardThemes`, derive one from your app's colors with
+/// Pick a preset from `KeyboardTheme`, derive one from your app's colors with
 /// [KeyboardTheme.fromMaterialColors], [KeyboardTheme.fromSeed] or
 /// [KeyboardTheme.fromPalette], or set every field yourself.
 @immutable
@@ -877,7 +878,7 @@ class KeyboardTheme {
     this.spacebarLabelColor,
     this.hintColor,
     this.hintFontSize,
-    this.hintScalesWithKey = false,
+    this.shouldScaleHintWithKey = false,
     this.hintAlignment = KeyHintAlignment.right,
     this.captionColor,
     this.captionFontSize,
@@ -886,7 +887,7 @@ class KeyboardTheme {
     this.outerBackgroundColor,
     this.popup,
     this.focus,
-    this.region,
+    this.sensor,
     this.suggestion,
     this.motion,
   });
@@ -894,7 +895,7 @@ class KeyboardTheme {
   /// Builds a Material theme from the host app's scheme [colors].
   ///
   /// The shape, spacing and elevation are the Material presets'
-  /// (`KeyboardThemes.materialLight` and `materialDark`); only the colors
+  /// (`KeyboardTheme.materialLight` and `materialDark`); only the colors
   /// come from [colors], mapped by role. Pressed primary keys are
   /// [colors]' primary darkened a little, as no role covers them.
   factory KeyboardTheme.fromMaterialColors(
@@ -1086,6 +1087,266 @@ class KeyboardTheme {
     );
   }
 
+  /// The light Material theme: Gboard's colors and spacing, with
+  /// pill-shaped Enter and layer keys.
+  ///
+  /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
+  /// sit where its users expect them.
+  static const KeyboardTheme materialLight = KeyboardTheme(
+    backgroundColor: Color(0xFFECEEF4),
+    keyColor: Color(0xFFFFFFFF),
+    keyPressedColor: Color(0xFFDFE3EB),
+    textColor: Color(0xFF202124),
+    actionKeyColor: Color(0xFFD5DAE4),
+    actionKeyPressedColor: Color(0xFFC0C7D4),
+    actionKeyActiveColor: Color(0xFFBED3FA),
+    actionKeyActiveTextColor: Color(0xFF174EA6),
+    primaryKeyColor: Color(0xFF1A73E8),
+    primaryKeyPressedColor: Color(0xFF1557B0),
+    primaryKeyTextColor: Color(0xFFFFFFFF),
+    keyBorderRadius: BorderRadius.all(Radius.circular(6)),
+    primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
+    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
+    keySpacing: 4.4,
+    horizontalKeySpacing: 4.4,
+    verticalKeySpacing: 10.0,
+    keyElevation: 1.0,
+    keyShadowStyle: KeyShadowStyle.keycapLip,
+    hoverColor: Color(0xFFEEF0F3),
+    keyPadding: EdgeInsets.all(4),
+    keyHeight: 52.0,
+    iconColor: Color(0xFF202124),
+    actionIconColor: Color(0xFF3C4043),
+    popup: KeyboardPopupTheme(
+      backgroundColor: Color(0xFFFFFFFF),
+      textColor: Color(0xFF202124),
+      highlightColor: Color(0xFF1A73E8),
+      highlightTextColor: Color(0xFFFFFFFF),
+    ),
+  );
+
+  /// The dark Material theme: Gboard's colors and spacing, with
+  /// pill-shaped Enter and layer keys.
+  ///
+  /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
+  /// sit where its users expect them.
+  static const KeyboardTheme materialDark = KeyboardTheme(
+    backgroundColor: Color(0xFF17191C),
+    keyColor: Color(0xFF2D3136),
+    keyPressedColor: Color(0xFF42474E),
+    textColor: Color(0xFFECEFF1),
+    actionKeyColor: Color(0xFF3B4047),
+    actionKeyPressedColor: Color(0xFF50565F),
+    actionKeyActiveColor: Color(0xFF3D5578),
+    actionKeyActiveTextColor: Color(0xFFD2E3FC),
+    primaryKeyColor: Color(0xFF8AB4F8),
+    primaryKeyPressedColor: Color(0xFF669DF6),
+    primaryKeyTextColor: Color(0xFF17263C),
+    keyBorderRadius: BorderRadius.all(Radius.circular(6)),
+    primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
+    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
+    keySpacing: 4.4,
+    horizontalKeySpacing: 4.4,
+    verticalKeySpacing: 10.0,
+    keyElevation: 0.0,
+    keyShadowStyle: KeyShadowStyle.none,
+    hoverColor: Color(0xFF3A3F46),
+    keyPadding: EdgeInsets.all(4),
+    keyHeight: 52.0,
+    iconColor: Color(0xFFECEFF1),
+    actionIconColor: Color(0xFFE0E3E7),
+    popup: KeyboardPopupTheme(
+      backgroundColor: Color(0xFF3F444A),
+      textColor: Color(0xFFECEFF1),
+      highlightColor: Color(0xFF8AB4F8),
+      highlightTextColor: Color(0xFF17263C),
+    ),
+  );
+
+  /// A light theme in the style of the iOS keyboard.
+  static const KeyboardTheme iosLight = KeyboardTheme(
+    backgroundColor: Color(0xFFD1D3D9),
+    keyColor: Color(0xFFFFFFFF),
+    keyPressedColor: Color(0xFFACB0B8),
+    textColor: Color(0xFF000000),
+    actionKeyColor: Color(0xFFACB0B8),
+    actionKeyPressedColor: Color(0xFF8E939B),
+    actionKeyActiveColor: Color(0xFFFFFFFF),
+    actionKeyActiveTextColor: Color(0xFF000000),
+    primaryKeyColor: Color(0xFF007AFF),
+    primaryKeyPressedColor: Color(0xFF005EC4),
+    primaryKeyTextColor: Color(0xFFFFFFFF),
+    keyBorderRadius: BorderRadius.all(Radius.circular(5)),
+    keySpacing: 6.0,
+    horizontalKeySpacing: 6.0,
+    verticalKeySpacing: 10.0,
+    keyElevation: 1.0,
+    keyShadowStyle: KeyShadowStyle.keycapLip,
+    hoverColor: Color(0xFFD6D8DC),
+    keyPadding: EdgeInsets.all(2),
+    keyHeight: 52.0,
+    iconColor: Color(0xFF000000),
+    actionIconColor: Color(0xFF000000),
+    popup: KeyboardPopupTheme(
+      backgroundColor: Color(0xCCFFFFFF),
+      textColor: Color(0xFF000000),
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+      highlightColor: Color(0xFFD1D3D9),
+      highlightTextColor: Color(0xFF000000),
+      backdropBlur: 16.0,
+    ),
+    focus: KeyboardFocusTheme(
+      keyColor: Color(0xFFBEC2C8),
+      border: BorderSide(color: Color(0xFF007AFF), width: 2),
+      scale: 1.05,
+    ),
+  );
+
+  /// A dark theme in the style of the iOS keyboard.
+  static const KeyboardTheme iosDark = KeyboardTheme(
+    backgroundColor: Color(0xFF161618),
+    keyColor: Color(0xFF3B3B3D),
+    keyPressedColor: Color(0xFF5A5A5E),
+    textColor: Color(0xFFFFFFFF),
+    actionKeyColor: Color(0xFF262628),
+    actionKeyPressedColor: Color(0xFF3E3E42),
+    actionKeyActiveColor: Color(0xFFFFFFFF),
+    actionKeyActiveTextColor: Color(0xFF000000),
+    primaryKeyColor: Color(0xFF0A84FF),
+    primaryKeyPressedColor: Color(0xFF006AE0),
+    primaryKeyTextColor: Color(0xFFFFFFFF),
+    keyBorderRadius: BorderRadius.all(Radius.circular(5)),
+    keySpacing: 6.0,
+    horizontalKeySpacing: 6.0,
+    verticalKeySpacing: 10.0,
+    keyElevation: 0.0,
+    keyShadowStyle: KeyShadowStyle.none,
+    hoverColor: Color(0xFF4A4A4E),
+    keyPadding: EdgeInsets.all(2),
+    keyHeight: 52.0,
+    iconColor: Color(0xFFFFFFFF),
+    actionIconColor: Color(0xFFFFFFFF),
+    popup: KeyboardPopupTheme(
+      backgroundColor: Color(0xCC333333),
+      textColor: Color(0xFFFFFFFF),
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+      highlightColor: Color(0xFF555555),
+      highlightTextColor: Color(0xFFFFFFFF),
+      backdropBlur: 16.0,
+    ),
+    focus: KeyboardFocusTheme(
+      keyColor: Color(0xFF5A5A5E),
+      border: BorderSide(color: Color(0xFF0A84FF), width: 2),
+      scale: 1.05,
+    ),
+  );
+
+  /// A light theme in the style of the Windows 11 touch keyboard.
+  static const KeyboardTheme windowsLight = KeyboardTheme(
+    backgroundColor: Color(0xFFF3F3F3),
+    keyColor: Color(0xFFFFFFFF),
+    keyPressedColor: Color(0xFFE5E5E5),
+    textColor: Color(0xFF000000),
+    actionKeyColor: Color(0xFFF9F9F9),
+    actionKeyPressedColor: Color(0xFFE0E0E0),
+    actionKeyActiveColor: Color(0xFFD1E4FF),
+    actionKeyActiveTextColor: Color(0xFF004578),
+    primaryKeyColor: Color(0xFF0067C0),
+    primaryKeyPressedColor: Color(0xFF00539C),
+    primaryKeyTextColor: Color(0xFFFFFFFF),
+    keyBorderRadius: BorderRadius.all(Radius.circular(4)),
+    keySpacing: 4.0,
+    horizontalKeySpacing: 4.0,
+    verticalKeySpacing: 5.0,
+    keyElevation: 0.5,
+    keyShadowStyle: KeyShadowStyle.keycapLip,
+    hoverColor: Color(0xFFEDEDED),
+    keyPadding: EdgeInsets.all(4),
+    keyHeight: 52.0,
+    iconColor: Color(0xFF000000),
+    actionIconColor: Color(0xFF000000),
+    keyBorder: BorderSide(color: Color(0x1A000000), width: 1),
+    popup: KeyboardPopupTheme(
+      backgroundColor: Color(0xFFFFFFFF),
+      textColor: Color(0xFF000000),
+      borderRadius: BorderRadius.all(Radius.circular(4)),
+      highlightColor: Color(0xFFF3F3F3),
+      highlightTextColor: Color(0xFF000000),
+    ),
+    focus: KeyboardFocusTheme(
+      keyColor: Color(0xFFD1E4FF),
+      border: BorderSide(color: Color(0xFF0067C0), width: 2),
+      scale: 1.05,
+    ),
+  );
+
+  /// A dark theme in the style of the Windows 11 touch keyboard.
+  static const KeyboardTheme windowsDark = KeyboardTheme(
+    backgroundColor: Color(0xFF1C1C1C),
+    keyColor: Color(0xFF2B2B2B),
+    keyPressedColor: Color(0xFF3B3B3B),
+    textColor: Color(0xFFFFFFFF),
+    actionKeyColor: Color(0xFF323232),
+    actionKeyPressedColor: Color(0xFF4B4B4B),
+    actionKeyActiveColor: Color(0xFF2F4B70),
+    actionKeyActiveTextColor: Color(0xFFE3F2FD),
+    primaryKeyColor: Color(0xFF4CC2FF),
+    primaryKeyPressedColor: Color(0xFF38AEE8),
+    primaryKeyTextColor: Color(0xFF001F33),
+    keyBorderRadius: BorderRadius.all(Radius.circular(4)),
+    keySpacing: 4.0,
+    horizontalKeySpacing: 4.0,
+    verticalKeySpacing: 5.0,
+    keyElevation: 0.0,
+    keyShadowStyle: KeyShadowStyle.none,
+    hoverColor: Color(0xFF333334),
+    keyPadding: EdgeInsets.all(4),
+    keyHeight: 52.0,
+    iconColor: Color(0xFFFFFFFF),
+    actionIconColor: Color(0xFFFFFFFF),
+    popup: KeyboardPopupTheme(
+      backgroundColor: Color(0xFF2B2B2B),
+      textColor: Color(0xFFFFFFFF),
+      borderRadius: BorderRadius.all(Radius.circular(4)),
+      highlightColor: Color(0xFF3B3B3B),
+      highlightTextColor: Color(0xFFFFFFFF),
+    ),
+    focus: KeyboardFocusTheme(
+      keyColor: Color(0xFF2F4B70),
+      border: BorderSide(color: Color(0xFF4CC2FF), width: 2),
+      scale: 1.05,
+    ),
+  );
+
+  /// A Material theme in your app's colors.
+  ///
+  /// [colors] carries the Material 3 roles of the host app's color scheme,
+  /// so the keyboard matches the app around it. The shape, spacing and
+  /// elevation are [materialLight]'s or [materialDark]'s, by [brightness];
+  /// only the colors come from [colors]. See `KeyboardMaterialColors` for
+  /// the roles and `KeyboardTheme.fromMaterialColors`.
+  static KeyboardTheme material(
+    KeyboardMaterialColors colors, {
+    required Brightness brightness,
+  }) => KeyboardTheme.fromMaterialColors(colors, brightness: brightness);
+
+  /// The built-in theme that suits [platform] and [brightness].
+  ///
+  /// iOS and Windows get a theme like their own keyboards, and every other
+  /// platform gets the Material one.
+  static KeyboardTheme forPlatform(
+    TargetPlatform platform,
+    Brightness brightness,
+  ) {
+    final isDark = brightness == Brightness.dark;
+
+    return switch (platform) {
+      TargetPlatform.iOS => isDark ? iosDark : iosLight,
+      TargetPlatform.windows => isDark ? windowsDark : windowsLight,
+      _ => isDark ? materialDark : materialLight,
+    };
+  }
+
   // --- Core key styling ---
 
   /// Background color of the interactive keyboard area.
@@ -1201,11 +1462,11 @@ class KeyboardTheme {
 
   /// Whether the corner hint sizes itself from the key's width, from 8 up to
   /// [hintFontSize] (12 when null), so narrow keys stay uncluttered.
-  final bool hintScalesWithKey;
+  final bool shouldScaleHintWithKey;
 
   /// Where keys show their hint.
   ///
-  /// A key whose keycap is cut there by a floating region uses another place,
+  /// A key whose keycap is cut there by a floating sensor uses another place,
   /// and [KeyBinding.hintAlignment] sets it for one key.
   final KeyHintAlignment hintAlignment;
 
@@ -1234,7 +1495,7 @@ class KeyboardTheme {
   final KeyboardFocusTheme? focus;
 
   /// Region surface styling, such as a touchpad.
-  final KeyboardRegionTheme? region;
+  final KeyboardSensorTheme? sensor;
 
   /// Suggestion strip styling, shown in the toolbar slot while a word is
   /// being typed.
@@ -1265,7 +1526,7 @@ class KeyboardTheme {
       highlightTextColor: popup?.highlightTextColor,
       backdropBlur: popup?.backdropBlur,
       gapAboveKey: popup?.gapAboveKey,
-      highlightSourceKey: popup?.highlightSourceKey ?? false,
+      shouldHighlightSourceKey: popup?.shouldHighlightSourceKey ?? false,
     );
   }
 
@@ -1288,9 +1549,9 @@ class KeyboardTheme {
     );
   }
 
-  /// [region], with unset colors, outline and radius taken from this theme.
-  KeyboardRegionTheme get effectiveRegion {
-    return _regionThemeCache[this] ??= _resolveRegion();
+  /// [sensor], with unset colors, outline and radius taken from this theme.
+  KeyboardSensorTheme get effectiveSensor {
+    return _sensorThemeCache[this] ??= _resolveSensor();
   }
 
   /// A part that stands above [background] catches more light than it.
@@ -1305,37 +1566,37 @@ class KeyboardTheme {
     return Color.lerp(brighter, const Color(0xFFFFFFFF), 0.14)!;
   }
 
-  KeyboardRegionTheme _resolveRegion() {
-    final background = region?.backgroundColor ?? actionKeyColor ?? keyColor;
+  KeyboardSensorTheme _resolveSensor() {
+    final background = sensor?.backgroundColor ?? actionKeyColor ?? keyColor;
     final accent =
-        region?.accentColor ??
+        sensor?.accentColor ??
         primaryKeyColor ??
         popup?.highlightColor ??
         textColor;
     // The primary key's text is chosen for the primary colour only.
     final onAccent =
-        region?.onAccentColor ??
+        sensor?.onAccentColor ??
         (accent == primaryKeyColor ? primaryKeyTextColor : null) ??
         (accent.computeLuminance() > 0.4
             ? const Color(0xFF000000)
             : const Color(0xFFFFFFFF));
     final isDark = background.computeLuminance() < 0.2;
-    return KeyboardRegionTheme(
+    return KeyboardSensorTheme(
       backgroundColor: background,
       pressedColor:
-          region?.pressedColor ?? actionKeyPressedColor ?? keyPressedColor,
-      border: region?.border ?? keyBorder,
-      borderRadius: region?.borderRadius ?? keyBorderRadius,
+          sensor?.pressedColor ?? actionKeyPressedColor ?? keyPressedColor,
+      border: sensor?.border ?? keyBorder,
+      borderRadius: sensor?.borderRadius ?? keyBorderRadius,
       accentColor: accent,
       onAccentColor: onAccent,
-      controlColor: region?.controlColor ?? _raisedColor(background, isDark),
+      controlColor: sensor?.controlColor ?? _raisedColor(background, isDark),
       trackColor:
-          region?.trackColor ??
+          sensor?.trackColor ??
           Color.alphaBlend(
             const Color(0xFF000000).withValues(alpha: isDark ? 0.34 : 0.09),
             background,
           ),
-      markColor: region?.markColor ?? textColor.withValues(alpha: 0.6),
+      markColor: sensor?.markColor ?? textColor.withValues(alpha: 0.6),
     );
   }
 
@@ -1411,7 +1672,7 @@ class KeyboardTheme {
     Color? spacebarLabelColor,
     Color? hintColor,
     double? hintFontSize,
-    bool? hintScalesWithKey,
+    bool? shouldScaleHintWithKey,
     KeyHintAlignment? hintAlignment,
     Color? captionColor,
     double? captionFontSize,
@@ -1420,7 +1681,7 @@ class KeyboardTheme {
     Color? outerBackgroundColor,
     KeyboardPopupTheme? popup,
     KeyboardFocusTheme? focus,
-    KeyboardRegionTheme? region,
+    KeyboardSensorTheme? sensor,
     KeyboardSuggestionTheme? suggestion,
     KeyboardMotionTheme? motion,
   }) {
@@ -1463,7 +1724,8 @@ class KeyboardTheme {
       spacebarLabelColor: spacebarLabelColor ?? this.spacebarLabelColor,
       hintColor: hintColor ?? this.hintColor,
       hintFontSize: hintFontSize ?? this.hintFontSize,
-      hintScalesWithKey: hintScalesWithKey ?? this.hintScalesWithKey,
+      shouldScaleHintWithKey:
+          shouldScaleHintWithKey ?? this.shouldScaleHintWithKey,
       hintAlignment: hintAlignment ?? this.hintAlignment,
       captionColor: captionColor ?? this.captionColor,
       captionFontSize: captionFontSize ?? this.captionFontSize,
@@ -1472,7 +1734,7 @@ class KeyboardTheme {
       outerBackgroundColor: outerBackgroundColor ?? this.outerBackgroundColor,
       popup: popup ?? this.popup,
       focus: focus ?? this.focus,
-      region: region ?? this.region,
+      sensor: sensor ?? this.sensor,
       suggestion: suggestion ?? this.suggestion,
       motion: motion ?? this.motion,
     );
@@ -1515,7 +1777,7 @@ class KeyboardTheme {
           other.spacebarLabelColor == spacebarLabelColor &&
           other.hintColor == hintColor &&
           other.hintFontSize == hintFontSize &&
-          other.hintScalesWithKey == hintScalesWithKey &&
+          other.shouldScaleHintWithKey == shouldScaleHintWithKey &&
           other.hintAlignment == hintAlignment &&
           other.captionColor == captionColor &&
           other.captionFontSize == captionFontSize &&
@@ -1524,7 +1786,7 @@ class KeyboardTheme {
           other.outerBackgroundColor == outerBackgroundColor &&
           other.popup == popup &&
           other.focus == focus &&
-          other.region == region &&
+          other.sensor == sensor &&
           other.suggestion == suggestion &&
           other.motion == motion;
 
@@ -1563,7 +1825,7 @@ class KeyboardTheme {
     spacebarLabelColor,
     hintColor,
     hintFontSize,
-    hintScalesWithKey,
+    shouldScaleHintWithKey,
     hintAlignment,
     captionColor,
     captionFontSize,
@@ -1572,7 +1834,7 @@ class KeyboardTheme {
     outerBackgroundColor,
     popup,
     focus,
-    region,
+    sensor,
     suggestion,
     motion,
   ]);

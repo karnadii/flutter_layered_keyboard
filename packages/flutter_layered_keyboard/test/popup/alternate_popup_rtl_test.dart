@@ -19,7 +19,7 @@ void main() {
         KeyAlternate(action: KeyboardAction.character('è'), label: 'è'),
       ],
     );
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'rtl',
       defaultLayerName: 'default',
       layers: [
@@ -97,7 +97,7 @@ void main() {
       label: 'e',
       alternates: alternates,
     );
-    final keymap = KeyboardKeymap(
+    final keymap = Keymap(
       name: 'rtl-multirow',
       defaultLayerName: 'default',
       layers: [

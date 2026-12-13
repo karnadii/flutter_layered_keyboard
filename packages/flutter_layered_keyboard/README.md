@@ -87,8 +87,9 @@ that needs a plugin, a large font or dictionary, a permission, or your
 users' accounts stays out of the core by design, so the package stays lean:
 its only runtime dependencies are Flutter, `collection` and
 `material_symbols_icons`, and features that would bloat it land in companion
-packages behind the same interfaces (the haptics, panels and devices
-companions).
+packages behind the same interfaces (`flutter_layered_keyboard_haptics`,
+`flutter_layered_keyboard_panels` and
+`flutter_layered_keyboard_devices`).
 What the package does ship — built-in keymaps and themes — are defaults
 behind seams, not commitments: every one sits behind a resolver slot, a
 registry entry, a panels-map registration, or a callback, ready to be
@@ -132,7 +133,7 @@ or the input options' for fields. It is asked for every key icon
 drawn — the Enter key's action icons included — and so do the
 built-in panels' and toolbar's chrome icons, so switching packs
 needs no keymap rebuild. (Swapping the keymap's font family with
-`KeyboardKeymap.withIconFontFamily` still works for the Material
+`Keymap.withIconFontFamily` still works for the Material
 Symbols styles.) The key font reaches the same places: merge a
 `KeyboardFontOption`'s style into the theme's key text style and
 the press popup, alternates popup, suggestion strip and bar labels
@@ -287,7 +288,7 @@ from the host side:
 ```dart
 final devices = EmulatedDevices(
   keyboard: const EmulatedKeyboardConfig(
-    hostLayout: HostKeyboardLayout.us,
+    targetLayout: TargetKeyboardLayout.us,
   ),
   mouse: const EmulatedMouseConfig(buttons: 5),
   gamepad: const EmulatedGamepadConfig(),
@@ -416,7 +417,7 @@ feedback filled in for you:
 
 ```dart
 LayeredKeyboardInput(
-  theme: KeyboardThemes.materialDark,
+  theme: KeyboardTheme.materialDark,
   sizing: const KeyboardSizing(bodyUnits: 4),
   behavior: const KeyboardBehavior(showKeyHints: false),
   // The layout of fields that give none in their options.
@@ -443,7 +444,7 @@ from the field and the input for you:
 ```dart
 keyboardBuilder: (context, details) => LayeredKeyboard(
   controller: details.controller,
-  theme: KeyboardThemes.materialDark,
+  theme: KeyboardTheme.materialDark,
 ),
 ```
 
@@ -618,7 +619,7 @@ text macros stay one atomic edit.
 ## Writing a keymap
 
 ```dart
-final keymap = KeyboardKeymap(
+final keymap = Keymap(
   name: 'editor',
   defaultLayerName: 'base',
   conditionalLayers: const [
@@ -627,12 +628,12 @@ final keymap = KeyboardKeymap(
   layers: [
     KeyboardLayer.rows('base', [
       [
-        KeyBinding.char('q', hintLabel: '1'),
-        KeyBinding.char(
+        KeyBinding.character('q', hintLabel: '1'),
+        KeyBinding.character(
           'e',
-          alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
+          alternates: [KeyAlternate.character('é'), KeyAlternate.character('è')],
         ),
-        KeyBinding.char(',', shifted: ';'),
+        KeyBinding.character(',', shifted: ';'),
       ],
       [
         RowSpan(KeyBinding.shift(), 1.5),
@@ -651,8 +652,8 @@ final keymap = KeyboardKeymap(
     ]),
     KeyboardLayer.rows('lower', [
       [
-        KeyBinding.char('1'),
-        KeyBinding.char('2'),
+        KeyBinding.character('1'),
+        KeyBinding.character('2'),
         KeyBinding.macroSequence(const [
           KeyboardAction.character('()'),
           KeyboardAction.arrowLeft(),
@@ -665,7 +666,7 @@ final keymap = KeyboardKeymap(
       ],
     ]),
     KeyboardLayer.rows('raise', [
-      [KeyBinding.char('!'), KeyBinding.char('@')],
+      [KeyBinding.character('!'), KeyBinding.character('@')],
       [KeyBinding.enter()],
     ]),
     KeyboardLayer.rows('adjust', [
@@ -677,8 +678,8 @@ final keymap = KeyboardKeymap(
 
 Widths and gaps live in the rows. A plain `KeyBinding` is one unit wide;
 `RowSpan(binding, units)` gives a key another width and `RowGap(flex: units)`
-leaves empty space. `RowRegion(id)` puts a [region](#region-slots) in a key's
-place, as large as the keys around it. `KeyboardLayer` and `KeyboardKeymap` have `copyWith` and
+leaves empty space. `RowSensor(id)` puts a [region](#region-slots) in a key's
+place, as large as the keys around it. `KeyboardLayer` and `Keymap` have `copyWith` and
 `mapBindings` to derive one keymap from another.
 
 ### Split keys
@@ -709,9 +710,9 @@ A key offers alternates with `alternates`. A long press opens them in a popup,
 and the finger slides to one and lifts to choose it:
 
 ```dart
-KeyBinding.char(
+KeyBinding.character(
   'e',
-  alternates: [KeyAlternate.char('é'), KeyAlternate.char('è')],
+  alternates: [KeyAlternate.character('é'), KeyAlternate.character('è')],
 )
 ```
 
@@ -761,7 +762,7 @@ moves.
 A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`,
 `GridNode`, `ScrollNode` and `CanvasNode` containers with `KeySlot` and `Gap`
 leaves. `LayoutChild` sizes each child by `flex` or fixed `units`.
-`KeyboardKeymap` holds the layouts, and a
+`Keymap` holds the layouts, and a
 layer shows one by `layoutId`; a layer without one uses the keymap's default
 layout. `KeyboardLayer.rows` builds a layout for you. For anything rows cannot
 express, write the tree:
@@ -803,7 +804,7 @@ const grid = KeyboardLayout(
   ]),
 );
 
-final keymap = KeyboardKeymap(
+final keymap = Keymap(
   name: 'grid',
   defaultLayerName: 'default',
   layouts: [grid],
@@ -812,11 +813,11 @@ final keymap = KeyboardKeymap(
       name: 'default',
       layoutId: 'grid',
       bindings: {
-        'a': KeyBinding.char('a'),
-        'b': KeyBinding.char('b'),
-        '0': KeyBinding.char('0'),
-        '1': KeyBinding.char('1'),
-        '.': KeyBinding.char('.'),
+        'a': KeyBinding.character('a'),
+        'b': KeyBinding.character('b'),
+        '0': KeyBinding.character('0'),
+        '1': KeyBinding.character('1'),
+        '.': KeyBinding.character('.'),
         'up': KeyBinding(action: KeyboardAction.arrowUp(), label: '↑'),
         'down': KeyBinding(action: KeyboardAction.arrowDown(), label: '↓'),
       },
@@ -825,7 +826,7 @@ final keymap = KeyboardKeymap(
 );
 ```
 
-A slot without a binding is empty space. `KeyboardKeymap.bodyUnits` is the
+A slot without a binding is empty space. `Keymap.bodyUnits` is the
 height of the tallest layout, in row units, pinned rows included.
 `LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
 resizes. `KeyboardSizing(bodyUnits: …)` sets the least height yourself: a
@@ -879,13 +880,13 @@ Pass `pinnedRowCount` to `KeyboardLayer.rows`, or `pinnedRoot` to a
 `KeyboardLayout` you write yourself:
 
 ```dart
-final mathLayers = KeyboardKeymap(
+final mathLayers = Keymap(
   name: 'math',
   defaultLayerName: 'symbols',
   layers: [
     KeyboardLayer.rows('symbols', [
-      [KeyBinding.char('1'), KeyBinding.char('2')],
-      [KeyBinding.char('+'), KeyBinding.char('-')],
+      [KeyBinding.character('1'), KeyBinding.character('2')],
+      [KeyBinding.character('+'), KeyBinding.character('-')],
       // Stays at the bottom while the rows above scroll.
       [KeyBinding.backspace(), KeyBinding.enter()],
     ], pinnedRowCount: 1),
@@ -934,7 +935,7 @@ sets the scale of the axis: exactly that many one-unit children fit the
 viewport. A horizontal strip of ten in a full-width row therefore has keys as
 wide as a plain ten-key row, and a vertical strip in a taller slot has taller
 keys. Hidden keys do not make the keyboard taller: a vertical strip counts as
-`visibleUnits` row units for intrinsic height. `snapToPages` settles a drag on
+`visibleUnits` row units for intrinsic height. `shouldSnapToPages` settles a drag on
 whole pages, a page being the visible length of the strip; with a fractional
 `visibleUnits` a page ends in the middle of a key. Children of a strip may be
 any node, including another strip.
@@ -958,7 +959,7 @@ there. Write the tree for a strip.
 A `CanvasNode` places its children freely on a canvas of its own units, for
 layouts that do not sit on a grid: a gamepad with a D-pad cluster on one side
 and face buttons on the other, a Steam-Deck-like layout, or a pointing stick
-between letter keys. Each `PlacedChild` gets an x, y, width and height in
+between letter keys. Each `CanvasChild` gets an x, y, width and height in
 canvas units:
 
 ```dart
@@ -968,9 +969,9 @@ const gamepad = KeyboardLayout(
     width: 8,
     height: 6,
     children: [
-      PlacedChild(KeySlot('up'), x: 1, y: 1, width: 1, height: 1),
-      PlacedChild(KeySlot('left'), x: 0, y: 2, width: 1, height: 1),
-      PlacedChild(
+      CanvasChild(KeySlot('up'), x: 1, y: 1, width: 1, height: 1),
+      CanvasChild(KeySlot('left'), x: 0, y: 2, width: 1, height: 1),
+      CanvasChild(
         KeySlot('a', shape: KeyShape.ellipse()),
         x: 6,
         y: 2,
@@ -996,7 +997,7 @@ along with non-finite sizes and a canvas without a positive size.
 
 ### Region slots
 
-A `RegionSlot` is a non-key touch area placed by the layout, such as a
+A `SensorSlot` is a non-key touch area placed by the layout, such as a
 touchpad on a remote control. It takes a cell like a key and may carry a
 `KeyShape`. The keymap's `sensors` say by id what is there, and each layer's
 `sensorBindings` what it does:
@@ -1006,11 +1007,11 @@ const remoteLayout = KeyboardLayout(
   'remote',
   RowNode([
     LayoutChild.flex(KeySlot('back'), 1),
-    LayoutChild.flex(RegionSlot('pad'), 3),
+    LayoutChild.flex(SensorSlot('pad'), 3),
   ]),
 );
 
-final remote = KeyboardKeymap(
+final remote = Keymap(
   name: 'remote',
   defaultLayerName: 'remote',
   layouts: const [remoteLayout],
@@ -1039,13 +1040,13 @@ The sensors, what they can do and the devices they drive are described in
 
 Set `isKeySized` on a slot among keys: the region is then drawn with the keys'
 gap and corners around it, and touches in the gap still reach it. In
-`KeyboardLayer.rows`, `RowRegion` does this:
+`KeyboardLayer.rows`, `RowSensor` does this:
 
 ```dart
 KeyboardLayer.rows(
   'letters',
   [
-    [KeyBinding.char('g'), const RowRegion('stick'), KeyBinding.char('h')],
+    [KeyBinding.character('g'), const RowSensor('stick'), KeyBinding.character('h')],
   ],
   sensorBindings: const {'stick': DirectionBinding.arrows()},
 )
@@ -1053,11 +1054,11 @@ KeyboardLayer.rows(
 
 ### Regions between keys
 
-A `FloatingRegion` sits on the corner or edge its keys share. The keys keep
+A `FloatingSensor` sits on the corner or edge its keys share. The keys keep
 their places and their touch areas around it; only the keycaps lose a bite:
 
 ```dart
-const stick = FloatingRegion(
+const stick = FloatingSensor(
   'stick',
   between: ['g', 'h', 'v', 'b'],
 );
@@ -1068,7 +1069,7 @@ sizes and keys placed freely on a canvas. To add one to a finished keymap,
 yours or a built-in one:
 
 ```dart
-final keymap = myKeymap.withFloatingRegion(
+final keymap = myKeymap.withFloatingSensor(
   stick,
   const PointingStickSensor(),
   binding: const DirectionBinding.arrows(),
@@ -1079,7 +1080,7 @@ final keymap = myKeymap.withFloatingRegion(
 It binds the sensor on every layer that shows the same layout.
 
 A key is named by its slot id, its own id or the character it types. In a
-layout of your own you can also pass it in `KeyboardLayout.floatingRegions`,
+layout of your own you can also pass it in `KeyboardLayout.floatingSensors`,
 which knows slot ids only, or to `KeyboardLayer.rows`, and give its id a sensor
 like a region slot's. `size` is its diameter as a fraction of the smallest of
 those keys. A hint whose corner is cut moves to the other top corner, or to the
@@ -1122,13 +1123,13 @@ LayeredKeyboard(
           semanticLabel: 'Undo',
           icon: KeyboardIcons.undo,
           action: const KeyboardAction.undo(),
-          enabled: history.canUndo,
+          isEnabled: history.canUndo,
         ),
         KeyboardToolbarItem(
           semanticLabel: 'Voice input',
           icon: KeyboardIcons.mic,
           isProminent: true,
-          selected: isListening,
+          isSelected: isListening,
           onPressed: toggleVoiceInput,
         ),
       ],
@@ -1181,7 +1182,7 @@ LayeredKeyboard(
 ```
 
 `LayeredKeyboardInput` shows it on its default keyboard. Elsewhere, hide your
-keyboard when `KeyboardAction.dismiss()` arrives in `onKeyEvent`. For other
+keyboard when `KeyboardAction.dismissKeyboard()` arrives in `onKeyEvent`. For other
 buttons, give `KeyboardFooter` your own `leading` and `trailing` items.
 
 The buttons sit beside the home indicator only where the app draws behind it.
@@ -1316,7 +1317,7 @@ another keymap closes every panel, since the new keymap may not have what the
 panel was built for. `KeyboardAction.closePanel()` closes the top one, and back
 closes it before the keyboard.
 
-The panel takes the key area below the toolbar. `KeyboardPanel.keepsToolbar`
+The panel takes the key area below the toolbar. `KeyboardPanel.showToolbar`
 says whether the toolbar stays; without it the panel takes the toolbar's
 room too. A panel taller than the key area grows the keyboard upwards as
 it opens, and shrinks it back as it closes. `KeyboardPanel.keyLayerName`
@@ -1337,7 +1338,7 @@ button, for use in a header:
 
 ```dart
 KeyboardPanel(
-  keepsToolbar: false,
+  showToolbar: false,
   builder: (context, panel) => Column(
     children: [
       KeyboardPanelHeader(
@@ -1461,21 +1462,21 @@ final fromSeed = KeyboardTheme.fromSeed(
   brightness: Brightness.dark,
 );
 
-final adjusted = KeyboardThemes.materialLight.copyWith(
+final adjusted = KeyboardTheme.materialLight.copyWith(
   keyHeight: 48,
   keyShadowStyle: KeyShadowStyle.none,
 );
 ```
 
-`KeyboardThemes` has `materialLight`, `materialDark`, `iosLight`, `iosDark`,
+`KeyboardTheme` has `materialLight`, `materialDark`, `iosLight`, `iosDark`,
 `windowsLight`, `windowsDark` and `forPlatform`, which a keyboard without a
 theme uses: the iOS and Windows themes on their platforms and the Material
 ones elsewhere. The Material themes carry Gboard's colors and spacing.
 
 To match your app, build a Material theme from its colors with
-`KeyboardThemes.material(colors, brightness: ...)`, where `colors` is a
+`KeyboardTheme.material(colors, brightness: ...)`, where `colors` is a
 `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles, or
-generate one from a single seed with `KeyboardThemes.materialFromSeed(seed)`
+generate one from a single seed with `KeyboardTheme.fromSeed(seed)`
 (also available as `KeyboardTheme.fromSeed`): different seeds give different
 themes. `KeyboardTheme.fromPalette` takes your own surface and accent
 colors. Beyond colors, a theme carries the shapes (border radius per
@@ -1506,7 +1507,7 @@ Device keys and sensors drive a `DeviceOutput`: the one interface between this
 package and whatever stands in for the hardware on the other side. This
 package keeps the device vocabulary — the device actions, `MouseButton`,
 `GamepadButton`, `ConsumerKeys`, `SystemKeys` and their kin, `KeyboardLeds`,
-`HostKeyboardLayout` — and the sensors. The stateful device models live in
+`TargetKeyboardLayout` — and the sensors. The stateful device models live in
 [`flutter_layered_keyboard_devices`](https://pub.dev/packages/flutter_layered_keyboard_devices):
 a keyboard, a mouse, a gamepad and a touchpad modelled as real hardware.
 
@@ -1559,7 +1560,7 @@ character into the keys that type it only when they know the host's layout:
 ```dart
 final devices = EmulatedDevices(
   keyboard: const EmulatedKeyboardConfig(
-    hostLayout: HostKeyboardLayout.us, // the one layout built in
+    targetLayout: TargetKeyboardLayout.us, // the one layout built in
   ),
 );
 final keyboard = LayeredKeyboardController(
@@ -1571,7 +1572,7 @@ final keyboard = LayeredKeyboardController(
 With a layout, `character` keys and `MacroAction` text type on the host, one
 character at a time, with Shift around a character that needs it. A `.` is the
 period key, `!` is Shift and `1`, `A` is Shift and `A`, and `hi!` types three
-characters in turn. Implement `HostKeyboardLayout` for another layout; anything
+characters in turn. Implement `TargetKeyboardLayout` for another layout; anything
 that needs more than Shift, such as AltGr for `€`, is a character the layout
 cannot type yet.
 
@@ -1593,11 +1594,11 @@ Use the device actions for keys that are real inputs:
 
 ```dart
 // In a keymap:
-KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyW), label: 'W'),
+KeyBinding(action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyW), label: 'W'),
 KeyBinding(action: KeyboardAction.mouseButton(MouseButton.left), label: 'L'),
 KeyBinding(action: KeyboardAction.gamepadButton(GamepadButton.south), label: 'A'),
 KeyBinding(
-  action: KeyboardAction.keyChord([
+  action: KeyboardAction.deviceKeyChord([
     PhysicalKeyboardKey.controlLeft,
     PhysicalKeyboardKey.keyC,
   ]),
@@ -1610,7 +1611,7 @@ KeyBinding(
   modifiers. Select all, undo and redo become Ctrl chords, which assumes a
   Windows or Linux host.
 - In device output, character keys have no meaning until the output's
-  `hostLayout` says what layout the host is set to; see
+  `targetLayout` says what layout the host is set to; see
   [Typing on the host](#typing-on-the-host-characters-and-text). Layers and
   panels still work, since they act on the keyboard.
 - A device key stays pressed while the finger is down, even when it slides off
@@ -1625,20 +1626,20 @@ KeyBinding(
 
 A sensor is a control that is not a key: a touchpad, a stick, a wheel, a knob.
 As with the encoders of a ZMK keyboard, installing one and giving it a job are
-two things. `KeyboardKeymap.sensors` lists the hardware by region id, and each
+two things. `Keymap.sensors` lists the hardware by region id, and each
 layer says in `sensorBindings` what it does there:
 
 ```dart
 const volume = StepBinding(
-  increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-  decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+  increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+  decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
 );
 const tracks = StepBinding(
-  increase: KeyboardAction.key(ConsumerKeys.scanNext),
-  decrease: KeyboardAction.key(ConsumerKeys.scanPrevious),
+  increase: KeyboardAction.deviceKey(ConsumerKeys.scanNext),
+  decrease: KeyboardAction.deviceKey(ConsumerKeys.scanPrevious),
 );
 
-final keymap = KeyboardKeymap(
+final keymap = Keymap(
   name: 'media',
   defaultLayerName: 'base',
   layouts: const [mediaLayout],
@@ -1652,7 +1653,7 @@ final keymap = KeyboardKeymap(
       bindings: {
         'dialPress': KeyBinding(
           action: KeyboardAction.holdTap(
-            tap: KeyboardAction.key(ConsumerKeys.mute),
+            tap: KeyboardAction.deviceKey(ConsumerKeys.mute),
             hold: KeyboardAction.layerMomentary('fn'),
           ),
         ),
@@ -1732,8 +1733,8 @@ sensorBindings: const {'pad': TouchpadBinding.macos},
 // On the Fn layer, where only these two swipes change:
 sensorBindings: const {
   'pad': TouchpadBinding(
-    threeFingerLeft: KeyboardAction.key(ConsumerKeys.scanPrevious),
-    threeFingerRight: KeyboardAction.key(ConsumerKeys.scanNext),
+    threeFingerLeft: KeyboardAction.deviceKey(ConsumerKeys.scanPrevious),
+    threeFingerRight: KeyboardAction.deviceKey(ConsumerKeys.scanNext),
   ),
 },
 ```
@@ -1904,8 +1905,8 @@ sensors: const {
 },
 sensorBindings: const {
   'volume': StepBinding(
-    increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-    decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+    increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+    decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
   ),
   'balance': MotionBinding.axis(AuxiliaryAxis.dial),
 },
@@ -1938,15 +1939,15 @@ was while another layer uses the same slider for the light. Pass `layerName` to
 A finger goes around a large knob; a knob up to 80 pixels wide turns when the
 finger moves up or right, since the finger covers it. `motion` picks one of the
 two. A slider's cap moves with the finger from where it is, or goes to the finger
-with `jumpsToTouch`.
+with `shouldJumpToTouch`.
 
-To put one in a key's place, use `RowRegion`:
+To put one in a key's place, use `RowSensor`:
 
 ```dart
 KeyboardLayer.rows(
   'media',
   [
-    [KeyBinding.char('a'), const RowRegion('volume'), KeyBinding.char('b')],
+    [KeyBinding.character('a'), const RowSensor('volume'), KeyBinding.character('b')],
   ],
   sensorBindings: const {'volume': volume},
 )
@@ -1980,13 +1981,13 @@ is open, it respects reduced motion and text scaling, and each item is a
 screen-reader custom action.
 
 The button can sit among the letters, as a [region between
-keys](#regions-between-keys) or in a key's place with `RowRegion`, where it is as
+keys](#regions-between-keys) or in a key's place with `RowSensor`, where it is as
 large as the keys beside it. Give it an `icon` or a `label` to show what it
 opens; without one it has three dots. A layer's binding can show another one:
 
 ```dart
-final keymap = UsEnKeymap.standard.withFloatingRegion(
-  const FloatingRegion('edit', between: ['g', 'v'], size: 0.8),
+final keymap = UsEnKeymap.standard.withFloatingSensor(
+  const FloatingSensor('edit', between: ['g', 'v'], size: 0.8),
   const RadialMenuSensor(icon: Icons.edit, semanticLabel: 'Edit actions'),
   binding: const RadialMenuBinding([
     RadialMenuItem(action: KeyboardAction.undo(), label: 'Undo'),
@@ -2015,8 +2016,8 @@ once when the system asks for reduced motion.
 theme, with the primary key's colour as the accent:
 
 ```dart
-KeyboardThemes.materialDark.copyWith(
-  region: const KeyboardRegionTheme(
+KeyboardTheme.materialDark.copyWith(
+  region: const KeyboardSensorTheme(
     accentColor: Color(0xFFFF7043),
     controlColor: Color(0xFF5F6368),
   ),
@@ -2125,7 +2126,7 @@ To wrap or replace whole keys, use `keyBuilder`:
 ```dart
 LayeredKeyboard(
   controller: keyboard,
-  keyBuilder: (context, definition, child) => definition.label == '?'
+  keyBuilder: (context, binding, child) => binding.label == '?'
       ? Tooltip(message: 'Help', child: child)
       : child,
 );
@@ -2134,19 +2135,19 @@ LayeredKeyboard(
 ## Laying out keys yourself
 
 For layouts that rows cannot express, put `LayeredKeyboardKey` widgets under a
-`LayeredKeyboardHost`, which supplies their settings and popups:
+`LayeredKeyboardOverlay`, which supplies their settings and popups:
 
 ```dart
-LayeredKeyboardHost(
+LayeredKeyboardOverlay(
   controller: keyboard,
-  theme: KeyboardThemes.materialLight,
+  theme: KeyboardTheme.materialLight,
   child: SizedBox(
     height: 52,
     child: Row(
       children: [
         for (final letter in ['x', 'y', 'z'])
           Expanded(
-            child: LayeredKeyboardKey(definition: KeyBinding.char(letter)),
+            child: LayeredKeyboardKey(binding: KeyBinding.character(letter)),
           ),
       ],
     ),
@@ -2175,7 +2176,7 @@ ValueListenableBuilder<Set<KeyBinding>>(
 | `behavior.shapeHitPolicy` | Where a touch outside a shaped key goes       |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
 | `semanticLabelBuilder`  | Your own spoken key names                        |
-| `revealCursor`          | Whether typing scrolls the field to the cursor   |
+| `shouldRevealCursor`          | Whether typing scrolls the field to the cursor   |
 | `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion` |
 | `behavior.isDimmedOnAlternatePopup` | Whether alternates dim the keyboard |
 | `behavior.alternatePopupOrientation` | Row grid or column for alternates |

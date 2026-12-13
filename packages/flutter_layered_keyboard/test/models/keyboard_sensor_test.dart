@@ -141,7 +141,7 @@ void main() {
       'sensors',
       RowNode([
         LayoutChild.flex(KeySlot('a'), 1),
-        LayoutChild.flex(RegionSlot('pad'), 1),
+        LayoutChild.flex(SensorSlot('pad'), 1),
       ]),
     );
     const key = KeyBinding(action: _a, label: 'a');
@@ -152,10 +152,10 @@ void main() {
       sensorBindings: {'pad': TouchpadBinding()},
     );
 
-    KeyboardKeymap keymap(
+    Keymap keymap(
       KeyboardLayer layer, [
       Map<String, KeyboardSensor> sensors = const {'pad': TouchpadSensor()},
-    ]) => KeyboardKeymap(
+    ]) => Keymap(
       name: 'sensors',
       defaultLayerName: 'default',
       layouts: const [layout],

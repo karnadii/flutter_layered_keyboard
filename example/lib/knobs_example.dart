@@ -428,7 +428,7 @@ const _keys = {
   ),
 };
 
-final _keymap = KeyboardKeymap(
+final _keymap = Keymap(
   name: 'knob-and-slider',
   defaultLayerName: 'base',
   layouts: const [
@@ -437,27 +437,27 @@ final _keymap = KeyboardKeymap(
       ColumnNode([
         LayoutChild.flex(
           RowNode([
-            LayoutChild.flex(RegionSlot('hue', isKeySized: true), 1),
-            LayoutChild.flex(RegionSlot('saturation', isKeySized: true), 1),
-            LayoutChild.flex(RegionSlot('brightness', isKeySized: true), 1),
+            LayoutChild.flex(SensorSlot('hue', isKeySized: true), 1),
+            LayoutChild.flex(SensorSlot('saturation', isKeySized: true), 1),
+            LayoutChild.flex(SensorSlot('brightness', isKeySized: true), 1),
           ]),
           2,
         ),
         LayoutChild.flex(
           RowNode([
             // Same width as a knob above, and the same gap after it.
-            LayoutChild.flex(RegionSlot('swarm', isKeySized: true), 1),
+            LayoutChild.flex(SensorSlot('swarm', isKeySized: true), 1),
             LayoutChild.flex(
               ColumnNode([
-                LayoutChild.flex(RegionSlot('speed', isKeySized: true), 1),
-                LayoutChild.flex(RegionSlot('glow', isKeySized: true), 1),
+                LayoutChild.flex(SensorSlot('speed', isKeySized: true), 1),
+                LayoutChild.flex(SensorSlot('glow', isKeySized: true), 1),
               ]),
               2,
             ),
           ]),
           2,
         ),
-        LayoutChild.flex(RegionSlot('spread', isKeySized: true), 1.1),
+        LayoutChild.flex(SensorSlot('spread', isKeySized: true), 1.1),
       ]),
     ),
   ],

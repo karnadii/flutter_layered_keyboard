@@ -16,7 +16,7 @@ import 'touchpad_options.dart';
 /// A control other than a key that a keymap installs: a touchpad, a stick, a
 /// wheel, a knob and so on.
 ///
-/// `KeyboardKeymap.sensors` names the sensors, as the devicetree of a ZMK
+/// `Keymap.sensors` names the sensors, as the devicetree of a ZMK
 /// keyboard does. A sensor sits in every region slot with its name, and says
 /// how the control feels: its detents, its dead zone, its curve. What it does
 /// is up to the layers, see [SensorBinding].
@@ -831,12 +831,12 @@ final class KnobSensor extends ValueSensor {
 /// A cap on a track: a linear potentiometer, or fader.
 ///
 /// The cap moves with the finger from wherever the finger lands, so a touch
-/// never makes the value jump unless [jumpsToTouch] is set.
+/// never makes the value jump unless [shouldJumpToTouch] is set.
 final class SliderSensor extends ValueSensor {
   /// Creates a slider along [axis], with 0 at the bottom or the left.
   const SliderSensor({
     this.axis = Axis.vertical,
-    this.jumpsToTouch = false,
+    this.shouldJumpToTouch = false,
     super.steps,
     super.initialValue,
     super.originValue,
@@ -848,7 +848,7 @@ final class SliderSensor extends ValueSensor {
   final Axis axis;
 
   /// Whether the cap goes to where the finger lands.
-  final bool jumpsToTouch;
+  final bool shouldJumpToTouch;
 
   @override
   String get defaultSemanticLabel => 'Slider';
@@ -856,7 +856,7 @@ final class SliderSensor extends ValueSensor {
   @override
   Map<String, Object?> get _options => {
     'axis': axis,
-    'jumpsToTouch': jumpsToTouch,
+    'shouldJumpToTouch': shouldJumpToTouch,
     ...super._options,
   };
 }

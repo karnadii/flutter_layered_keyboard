@@ -11,7 +11,7 @@ const _widths = <double>[320, 400, 800];
 /// Where the recorded layout lives.
 const _recordedPath = 'test/goldens/key_rectangles.json';
 
-final _keymaps = <String, KeyboardKeymap>{
+final _keymaps = <String, Keymap>{
   'us_en': UsEnKeymap.standard,
   'us_en_number_row': UsEnKeymap.build(numberRow: true),
   'indonesian': IndonesianKeymap.standard,
@@ -128,7 +128,7 @@ Widget _app(double width, LayeredKeyboardController controller) {
 /// each key by id instead.
 Map<String, String> _recordLayer(
   WidgetTester tester,
-  KeyboardKeymap keymap,
+  Keymap keymap,
   KeyboardLayer layer, {
   required String reason,
 }) {
@@ -156,7 +156,7 @@ Map<String, String> _recordLayer(
     final widget = element.widget as LayeredKeyboardKey;
     return '${_round(rect.left)},${_round(rect.top)},'
         '${_round(rect.width)},${_round(rect.height)} '
-        '${_describe(widget.definition.action)}';
+        '${_describe(widget.binding.action)}';
   }
 
   final root = layout.root;

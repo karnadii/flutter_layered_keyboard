@@ -23,10 +23,10 @@ typedef KeySemanticLabelBuilder =
 
 /// The state and settings that the keys below it share.
 ///
-/// `LayeredKeyboard` and `LayeredKeyboardHost` create the scope. Custom key
+/// `LayeredKeyboard` and `LayeredKeyboardOverlay` create the scope. Custom key
 /// widgets read it with [of].
 class LayeredKeyboardScope extends InheritedWidget {
-  /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardHost` instead.
+  /// Creates a scope. Use `LayeredKeyboard` or `LayeredKeyboardOverlay` instead.
   @internal
   const LayeredKeyboardScope({
     super.key,

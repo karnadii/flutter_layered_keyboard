@@ -37,7 +37,7 @@ void main() {
     tester,
   ) async {
     final controller = LayeredKeyboardController(
-      keymap: KeyboardKeymap(
+      keymap: Keymap(
         name: 'single-key',
         layers: [
           KeyboardLayer.rows('default', [
@@ -102,7 +102,7 @@ void main() {
   testWidgets('a key style colour does not hide D-pad focus', (tester) async {
     const focusColor = Color(0xFF3355FF);
     final controller = LayeredKeyboardController(
-      keymap: KeyboardKeymap(
+      keymap: Keymap(
         name: 'single-key',
         layers: [
           KeyboardLayer.rows('default', [
@@ -116,7 +116,7 @@ void main() {
       MaterialApp(
         home: LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight.copyWith(
+          theme: KeyboardTheme.materialLight.copyWith(
             focus: const KeyboardFocusTheme(keyColor: focusColor),
           ),
           behavior: const KeyboardBehavior(
@@ -148,12 +148,12 @@ void main() {
     /// so a test can pass the widget theme it wants.
     Future<LayeredKeyboardScope> pumpKey(
       WidgetTester tester, {
-      required Widget Function(BuildContext context, KeyBinding definition)
+      required Widget Function(BuildContext context, KeyBinding binding)
       buildKey,
       KeyboardTheme? theme,
     }) async {
       final controller = LayeredKeyboardController(
-        keymap: KeyboardKeymap(
+        keymap: Keymap(
           name: 'single-key',
           layers: [
             KeyboardLayer.rows('default', [
@@ -181,8 +181,7 @@ void main() {
               ),
               behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: KeyboardFeedback.none,
-              keyBuilder: (context, definition, _) =>
-                  buildKey(context, definition),
+              keyBuilder: (context, binding, _) => buildKey(context, binding),
             ),
           ),
         ),
@@ -214,24 +213,24 @@ void main() {
 
     testWidgets('the widget theme scales by the scope scale', (tester) async {
       // A plain key, so only the widget theme is in play.
-      final plain = KeyBinding.char('a');
+      final plain = KeyBinding.character('a');
       await pumpKey(
         tester,
-        buildKey: (context, definition) =>
-            LayeredKeyboardKey(definition: plain, theme: _overrideTheme),
+        buildKey: (context, binding) =>
+            LayeredKeyboardKey(binding: plain, theme: _overrideTheme),
       );
 
       // keySpacing 20 * 1.5 / 2 = 15.
       expect(keycapPadding(tester), const EdgeInsets.all(15.0));
     });
 
-    testWidgets('a definition style still wins over the widget theme', (
+    testWidgets('a binding style still wins over the widget theme', (
       tester,
     ) async {
       await pumpKey(
         tester,
-        buildKey: (context, definition) =>
-            LayeredKeyboardKey(definition: definition, theme: _overrideTheme),
+        buildKey: (context, binding) =>
+            LayeredKeyboardKey(binding: binding, theme: _overrideTheme),
       );
 
       // The style's green, not the widget theme's white key color.
@@ -242,8 +241,8 @@ void main() {
       final scope = await pumpKey(
         tester,
         theme: _overrideTheme,
-        buildKey: (context, definition) => LayeredKeyboardKey(
-          definition: KeyBinding.char('a'),
+        buildKey: (context, binding) => LayeredKeyboardKey(
+          binding: KeyBinding.character('a'),
           // Already scaled by the scope.
           theme: LayeredKeyboardScope.of(context).theme,
         ),

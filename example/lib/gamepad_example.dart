@@ -368,7 +368,7 @@ KeyboardTheme _padTheme(ColorScheme colorScheme) {
     // enough to show around it. The regions keep the quieter one, so a
     // touchpad lights only around the finger instead of filling solid.
     actionKeyPressedColor: colorScheme.inversePrimary,
-    region: KeyboardRegionTheme(pressedColor: theme.actionKeyPressedColor),
+    sensor: KeyboardSensorTheme(pressedColor: theme.actionKeyPressedColor),
   );
 }
 

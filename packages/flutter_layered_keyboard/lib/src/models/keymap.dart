@@ -4,7 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 
 import '../icons/keyboard_icons.dart';
-import '../layout/floating_region.dart';
+import '../layout/floating_sensor.dart';
 import '../layout/keyboard_layout.dart';
 import 'conditional_layer.dart';
 import 'key_binding.dart';
@@ -25,7 +25,7 @@ import 'sensor_binding.dart';
 /// knob. They are the same on every layer; what they do is up to
 /// [KeyboardLayer.sensorBindings].
 @immutable
-class KeyboardKeymap {
+class Keymap {
   /// Creates a keymap.
   ///
   /// [layers] are keyed by [KeyboardLayer.name]; [defaultLayerName] defaults
@@ -33,7 +33,7 @@ class KeyboardKeymap {
   /// written as trees; a [KeyboardLayer.rows] layer brings its own, which this
   /// keymap collects too. A layer with a null layoutId shows
   /// [defaultLayoutId], or else the default layer's layout.
-  const KeyboardKeymap({
+  const Keymap({
     required this.name,
     required this.layers,
     this._defaultLayerName,
@@ -141,7 +141,7 @@ class KeyboardKeymap {
   /// Throws a [StateError] if there are no layers.
   KeyboardLayer get defaultLayer {
     if (layers.isEmpty) {
-      throw StateError('KeyboardKeymap "$name" has no layers');
+      throw StateError('Keymap "$name" has no layers');
     }
     return layer(defaultLayerName) ?? layers.first;
   }
@@ -162,14 +162,14 @@ class KeyboardKeymap {
   /// not an error: it is empty space.
   void validate() {
     if (layers.isEmpty) {
-      throw StateError('KeyboardKeymap "$name" has no layers');
+      throw StateError('Keymap "$name" has no layers');
     }
     final seenNames = <String>{};
     for (final layer in layers) {
       if (!seenNames.add(layer.name)) {
         throw ArgumentError.value(
           layer.name,
-          'KeyboardKeymap "$name"',
+          'Keymap "$name"',
           'Duplicate layer name "${layer.name}"',
         );
       }
@@ -179,7 +179,7 @@ class KeyboardKeymap {
       if (declared.containsKey(layout.id)) {
         throw ArgumentError.value(
           layout.id,
-          'KeyboardKeymap "$name"',
+          'Keymap "$name"',
           'Duplicate layout id "${layout.id}"',
         );
       }
@@ -192,7 +192,7 @@ class KeyboardKeymap {
         if (declared.putIfAbsent(id, () => embedded) != embedded) {
           throw ArgumentError.value(
             id,
-            'KeyboardKeymap "$name"',
+            'Keymap "$name"',
             'Two different layouts have the id "$id"',
           );
         }
@@ -236,7 +236,7 @@ class KeyboardKeymap {
     if (defaultId != null && layout(defaultId) == null) {
       throw ArgumentError.value(
         defaultId,
-        'KeyboardKeymap "$name"',
+        'Keymap "$name"',
         'Unknown default layout id "$defaultId"',
       );
     }
@@ -248,7 +248,7 @@ class KeyboardKeymap {
       if (!regionIds.contains(id)) {
         throw ArgumentError.value(
           id,
-          'KeyboardKeymap "$name"',
+          'Keymap "$name"',
           'Sensor "$id" has no region slot in any layout',
         );
       }
@@ -284,7 +284,7 @@ class KeyboardKeymap {
   }
 
   /// A copy with the given fields replaced.
-  KeyboardKeymap copyWith({
+  Keymap copyWith({
     String? name,
     List<KeyboardLayer>? layers,
     String? defaultLayerName,
@@ -293,7 +293,7 @@ class KeyboardKeymap {
     List<ConditionalLayer>? conditionalLayers,
     Map<String, KeyboardSensor>? sensors,
   }) {
-    return KeyboardKeymap(
+    return Keymap(
       name: name ?? this.name,
       layers: layers ?? this.layers,
       defaultLayerName: defaultLayerName ?? _defaultLayerName,
@@ -305,7 +305,7 @@ class KeyboardKeymap {
   }
 
   /// A copy with [layer] added, replacing one of the same name.
-  KeyboardKeymap withLayer(KeyboardLayer layer) {
+  Keymap withLayer(KeyboardLayer layer) {
     final exists = layers.any((candidate) => candidate.name == layer.name);
     return copyWith(
       layers: [
@@ -323,7 +323,7 @@ class KeyboardKeymap {
   /// `'MaterialSymbolsOutlined'` or `'MaterialSymbolsSharp'` to restyle
   /// the built-in keymaps' rounded glyphs. Sensor icons are not keys
   /// and keep their own families.
-  KeyboardKeymap withIconFontFamily(String fontFamily) {
+  Keymap withIconFontFamily(String fontFamily) {
     KeyBinding remap(KeyBinding binding) {
       if (binding.icon == null && binding.activeIcon == null) return binding;
       return binding.copyWith(
@@ -350,7 +350,7 @@ class KeyboardKeymap {
   }
 
   /// A copy without the layer named [layerName].
-  KeyboardKeymap withoutLayer(String layerName) {
+  Keymap withoutLayer(String layerName) {
     return copyWith(
       layers: [
         for (final layer in layers)
@@ -365,8 +365,8 @@ class KeyboardKeymap {
   /// are named by slot id, by their own id or by the character they type:
   ///
   /// ```dart
-  /// final keymap = myKeymap.withFloatingRegion(
-  ///   const FloatingRegion(
+  /// final keymap = myKeymap.withFloatingSensor(
+  ///   const FloatingSensor(
   ///     'stick',
   ///     between: ['j', 'k', 'n', 'm'],
   ///   ),
@@ -383,8 +383,8 @@ class KeyboardKeymap {
   /// Throws an [ArgumentError] when the layer, its layout or a key is missing,
   /// when the layout already has a region or key with the region's id, or when
   /// the keymap has another sensor with it.
-  KeyboardKeymap withFloatingRegion(
-    FloatingRegion floating,
+  Keymap withFloatingSensor(
+    FloatingSensor floating,
     KeyboardSensor sensor, {
     SensorBinding? binding,
     String? layerName,
@@ -393,7 +393,7 @@ class KeyboardKeymap {
       throw ArgumentError.value(
         floating.id,
         'floating',
-        'KeyboardKeymap "$name" has another sensor with this id',
+        'Keymap "$name" has another sensor with this id',
       );
     }
     final layer = this.layer(layerName ?? defaultLayerName);
@@ -404,16 +404,16 @@ class KeyboardKeymap {
       throw ArgumentError.value(
         layerName ?? defaultLayerName,
         'layerName',
-        'KeyboardKeymap "$name" has no such layer with a layout',
+        'Keymap "$name" has no such layer with a layout',
       );
     }
     final changed = KeyboardLayout.validated(
       layout.id,
       layout.root,
       pinnedRoot: layout.pinnedRoot,
-      floatingRegions: [
-        ...layout.floatingRegions,
-        bindFloatingRegion(floating, layer.bindings),
+      floatingSensors: [
+        ...layout.floatingSensors,
+        bindFloatingSensor(floating, layer.bindings),
       ],
     );
 
@@ -437,7 +437,7 @@ class KeyboardKeymap {
 
   /// A copy with every binding of every layer replaced by what [transform]
   /// returns.
-  KeyboardKeymap mapBindings(
+  Keymap mapBindings(
     KeyBinding Function(String layerName, String id, KeyBinding key) transform,
   ) {
     return copyWith(
@@ -451,7 +451,7 @@ class KeyboardKeymap {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is KeyboardKeymap &&
+      other is Keymap &&
           other.name == name &&
           other._defaultLayerName == _defaultLayerName &&
           other.defaultLayoutId == defaultLayoutId &&

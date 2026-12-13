@@ -56,7 +56,7 @@ void main() {
               alignment: Alignment.bottomCenter,
               child: LayeredKeyboard(
                 controller: keyboard,
-                theme: KeyboardThemes.materialLight,
+                theme: KeyboardTheme.materialLight,
                 spacebarLabel: 'English',
               ),
             ),

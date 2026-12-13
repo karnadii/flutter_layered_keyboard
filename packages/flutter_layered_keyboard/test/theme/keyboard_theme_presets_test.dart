@@ -3,26 +3,26 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 void main() {
-  group('KeyboardThemes.forPlatform', () {
+  group('KeyboardTheme.forPlatform', () {
     test('iOS resolves to iOS themes', () {
       expect(
-        KeyboardThemes.forPlatform(TargetPlatform.iOS, Brightness.dark),
-        same(KeyboardThemes.iosDark),
+        KeyboardTheme.forPlatform(TargetPlatform.iOS, Brightness.dark),
+        same(KeyboardTheme.iosDark),
       );
       expect(
-        KeyboardThemes.forPlatform(TargetPlatform.iOS, Brightness.light),
-        same(KeyboardThemes.iosLight),
+        KeyboardTheme.forPlatform(TargetPlatform.iOS, Brightness.light),
+        same(KeyboardTheme.iosLight),
       );
     });
 
     test('windows resolves to windows themes', () {
       expect(
-        KeyboardThemes.forPlatform(TargetPlatform.windows, Brightness.dark),
-        same(KeyboardThemes.windowsDark),
+        KeyboardTheme.forPlatform(TargetPlatform.windows, Brightness.dark),
+        same(KeyboardTheme.windowsDark),
       );
       expect(
-        KeyboardThemes.forPlatform(TargetPlatform.windows, Brightness.light),
-        same(KeyboardThemes.windowsLight),
+        KeyboardTheme.forPlatform(TargetPlatform.windows, Brightness.light),
+        same(KeyboardTheme.windowsLight),
       );
     });
 
@@ -34,12 +34,12 @@ void main() {
         TargetPlatform.fuchsia,
       ]) {
         expect(
-          KeyboardThemes.forPlatform(platform, Brightness.dark),
-          same(KeyboardThemes.materialDark),
+          KeyboardTheme.forPlatform(platform, Brightness.dark),
+          same(KeyboardTheme.materialDark),
         );
         expect(
-          KeyboardThemes.forPlatform(platform, Brightness.light),
-          same(KeyboardThemes.materialLight),
+          KeyboardTheme.forPlatform(platform, Brightness.light),
+          same(KeyboardTheme.materialLight),
         );
       }
     });
@@ -47,12 +47,12 @@ void main() {
 
   group('Built-in action-key feedback colors', () {
     const themes = <String, KeyboardTheme>{
-      'materialLight': KeyboardThemes.materialLight,
-      'materialDark': KeyboardThemes.materialDark,
-      'iosLight': KeyboardThemes.iosLight,
-      'iosDark': KeyboardThemes.iosDark,
-      'windowsLight': KeyboardThemes.windowsLight,
-      'windowsDark': KeyboardThemes.windowsDark,
+      'materialLight': KeyboardTheme.materialLight,
+      'materialDark': KeyboardTheme.materialDark,
+      'iosLight': KeyboardTheme.iosLight,
+      'iosDark': KeyboardTheme.iosDark,
+      'windowsLight': KeyboardTheme.windowsLight,
+      'windowsDark': KeyboardTheme.windowsDark,
     };
 
     for (final entry in themes.entries) {
@@ -90,8 +90,8 @@ void main() {
 
     test('Material colors differ from the keyPressed/highlight fallbacks', () {
       for (final theme in <KeyboardTheme>[
-        KeyboardThemes.materialLight,
-        KeyboardThemes.materialDark,
+        KeyboardTheme.materialLight,
+        KeyboardTheme.materialDark,
       ]) {
         expect(theme.actionKeyPressedColor, isNot(theme.keyPressedColor));
         expect(theme.actionKeyActiveColor, isNot(theme.keyPressedColor));
@@ -120,10 +120,10 @@ void main() {
   });
   group('iOS and Windows presets', () {
     const themes = <String, KeyboardTheme>{
-      'iosLight': KeyboardThemes.iosLight,
-      'iosDark': KeyboardThemes.iosDark,
-      'windowsLight': KeyboardThemes.windowsLight,
-      'windowsDark': KeyboardThemes.windowsDark,
+      'iosLight': KeyboardTheme.iosLight,
+      'iosDark': KeyboardTheme.iosDark,
+      'windowsLight': KeyboardTheme.windowsLight,
+      'windowsDark': KeyboardTheme.windowsDark,
     };
 
     for (final entry in themes.entries) {
@@ -154,7 +154,7 @@ void main() {
 
     test('windowsLight draws a faint border around its keys', () {
       expect(
-        KeyboardThemes.windowsLight.keyBorder,
+        KeyboardTheme.windowsLight.keyBorder,
         const BorderSide(color: Color(0x1A000000), width: 1),
       );
     });
@@ -227,8 +227,8 @@ void main() {
 
     test('derived themes keep the Material presets shape', () {
       for (final (preset, brightness) in <(KeyboardTheme, Brightness)>[
-        (KeyboardThemes.materialLight, Brightness.light),
-        (KeyboardThemes.materialDark, Brightness.dark),
+        (KeyboardTheme.materialLight, Brightness.light),
+        (KeyboardTheme.materialDark, Brightness.dark),
       ]) {
         final theme = KeyboardTheme.fromMaterialColors(
           colors,
@@ -244,13 +244,13 @@ void main() {
         expect(theme.keyHeight, preset.keyHeight);
         expect(theme.keyElevation, preset.keyElevation);
         expect(theme.keyShadowStyle, preset.keyShadowStyle);
-        expect(KeyboardThemes.material(colors, brightness: brightness), theme);
+        expect(KeyboardTheme.material(colors, brightness: brightness), theme);
       }
     });
 
     test('different seeds give different Material themes', () {
-      final purple = KeyboardThemes.materialFromSeed(const Color(0xFF6750A4));
-      final teal = KeyboardThemes.materialFromSeed(const Color(0xFF00695C));
+      final purple = KeyboardTheme.fromSeed(seedColor: const Color(0xFF6750A4));
+      final teal = KeyboardTheme.fromSeed(seedColor: const Color(0xFF00695C));
 
       expect(purple.primaryKeyColor, isNot(teal.primaryKeyColor));
       expect(
@@ -259,11 +259,11 @@ void main() {
       );
       expect(
         purple.verticalKeySpacing,
-        KeyboardThemes.materialLight.verticalKeySpacing,
+        KeyboardTheme.materialLight.verticalKeySpacing,
       );
       expect(
-        KeyboardThemes.materialFromSeed(
-          const Color(0xFF6750A4),
+        KeyboardTheme.fromSeed(
+          seedColor: const Color(0xFF6750A4),
           brightness: Brightness.dark,
         ).backgroundColor,
         isNot(purple.backgroundColor),

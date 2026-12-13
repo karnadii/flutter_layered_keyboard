@@ -1,5 +1,5 @@
 import '../models/key_binding.dart';
-import '../models/keyboard_keymap.dart';
+import '../models/keymap.dart';
 import 'letter_keymap_builder.dart';
 
 /// The French letters keymap: AZERTY letter order with accented
@@ -30,7 +30,7 @@ abstract final class FrenchKeymap {
   );
 
   /// The French letters keymap.
-  static final KeyboardKeymap standard = buildLetterKeymapFromRows(
+  static final Keymap standard = buildLetterKeymapFromRows(
     name: 'French (AZERTY)',
     rows: rows,
   );

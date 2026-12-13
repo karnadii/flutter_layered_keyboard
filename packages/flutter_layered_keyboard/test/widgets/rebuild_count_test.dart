@@ -16,10 +16,10 @@ void main() {
         MaterialApp(
           home: LayeredKeyboard(
             controller: controller,
-            theme: KeyboardThemes.materialLight,
+            theme: KeyboardTheme.materialLight,
             feedback: KeyboardFeedback.none,
             behavior: const KeyboardBehavior(showPressPopups: false),
-            keyBuilder: (context, definition, child) {
+            keyBuilder: (context, binding, child) {
               keyBuilderInvocations++;
               return child;
             },

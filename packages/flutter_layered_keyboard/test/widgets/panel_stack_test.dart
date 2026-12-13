@@ -10,15 +10,15 @@ import 'keyboard_harness.dart';
 void main() {
   const panelKey = Key('panel');
 
-  KeyboardKeymap twoLayerKeymap() => KeyboardKeymap(
+  Keymap twoLayerKeymap() => Keymap(
     name: 'test',
     defaultLayerName: 'default',
     layers: [
       KeyboardLayer.rows('default', [
-        [KeyBinding.char('a', label: 'a')],
+        [KeyBinding.character('a', label: 'a')],
       ]),
       KeyboardLayer.rows('numbers', [
-        [KeyBinding.char('1', label: 'one')],
+        [KeyBinding.character('1', label: 'one')],
       ]),
     ],
   );
@@ -28,7 +28,7 @@ void main() {
     required Map<String, KeyboardPanel> panels,
     Widget? toolbar,
     double? height,
-    KeyboardKeymap? keymap,
+    Keymap? keymap,
     bool enableFocusNavigation = false,
   }) async {
     final controller = LayeredKeyboardController(
@@ -39,7 +39,7 @@ void main() {
       tester,
       LayeredKeyboard(
         controller: controller,
-        theme: KeyboardThemes.materialLight,
+        theme: KeyboardTheme.materialLight,
         feedback: KeyboardFeedback.none,
         panels: panels,
         toolbar: toolbar,
@@ -53,11 +53,11 @@ void main() {
   }
 
   KeyboardPanel placeholderPanel({
-    bool keepsToolbar = true,
+    bool showToolbar = true,
     String? keyLayerName,
     String? semanticLabel,
   }) => KeyboardPanel(
-    keepsToolbar: keepsToolbar,
+    showToolbar: showToolbar,
     keyLayerName: keyLayerName,
     semanticLabel: semanticLabel,
     builder: (context, panel) => ColoredBox(
@@ -104,12 +104,12 @@ void main() {
       expect(find.text('panel symbols'), findsOneWidget);
     });
 
-    testWidgets('without keepsToolbar the toolbar is gone and the panel '
+    testWidgets('without showToolbar the toolbar is gone and the panel '
         'takes its room in a keyboard of fixed height', (tester) async {
       final controller = await pumpKeyboard(
         tester,
         height: 300,
-        panels: {'symbols': placeholderPanel(keepsToolbar: false)},
+        panels: {'symbols': placeholderPanel(showToolbar: false)},
         toolbar: const KeyboardToolbar(
           items: [
             KeyboardToolbarItem(
@@ -198,7 +198,7 @@ void main() {
         tester,
         LayeredKeyboard(
           controller: controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
         ),
       );
@@ -208,11 +208,11 @@ void main() {
       expect(find.byType(LayeredKeyboardKey), findsWidgets);
     });
 
-    testWidgets('without keepsToolbar a keyboard sized to its content keeps '
+    testWidgets('without showToolbar a keyboard sized to its content keeps '
         'its height', (tester) async {
       final controller = await pumpKeyboard(
         tester,
-        panels: {'symbols': placeholderPanel(keepsToolbar: false)},
+        panels: {'symbols': placeholderPanel(showToolbar: false)},
         // Not a KeyboardToolbar, so its height is only known once laid out.
         toolbar: const SizedBox(height: 56, width: double.infinity),
       );
@@ -237,7 +237,7 @@ void main() {
             textDirection: TextDirection.ltr,
             child: LayeredKeyboard(
               controller: controller,
-              theme: KeyboardThemes.materialLight,
+              theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
               panels: {'symbols': placeholderPanel()},
             ),
@@ -280,7 +280,7 @@ void main() {
       builder: (context, child) => LayeredKeyboardInput(
         keyboardBuilder: (context, details) => LayeredKeyboard(
           controller: details.controller,
-          theme: KeyboardThemes.materialLight,
+          theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
           panels: panels,
         ),

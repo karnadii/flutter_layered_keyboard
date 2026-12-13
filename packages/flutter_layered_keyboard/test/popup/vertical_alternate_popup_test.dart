@@ -145,7 +145,7 @@ void main() {
                 AlternatePopup(
                   alternates: alternates,
                   highlightedIndex: 0,
-                  theme: KeyboardThemes.materialLight,
+                  theme: KeyboardTheme.materialLight,
                   keyGlobalOffset: keyOffset,
                   keySize: keySize,
                   orientation: AlternatePopupOrientation.vertical,
@@ -177,7 +177,7 @@ void main() {
                 AlternatePopup(
                   alternates: alternates,
                   highlightedIndex: 0,
-                  theme: KeyboardThemes.materialLight,
+                  theme: KeyboardTheme.materialLight,
                   keyGlobalOffset: keyOffset,
                   keySize: keySize,
                   orientation: AlternatePopupOrientation.vertical,
@@ -211,7 +211,7 @@ void main() {
                   AlternatePopup(
                     alternates: alternates,
                     highlightedIndex: 0,
-                    theme: KeyboardThemes.materialLight,
+                    theme: KeyboardTheme.materialLight,
                     keyGlobalOffset: keyOffset,
                     keySize: keySize,
                     orientation: AlternatePopupOrientation.vertical,
@@ -234,11 +234,8 @@ void main() {
   });
 
   group('vertical selection in a keyboard', () {
-    KeyboardKeymap keymap({
-      KeyBinding? owner,
-      List<KeyboardLayer>? extraLayers,
-    }) {
-      return KeyboardKeymap(
+    Keymap keymap({KeyBinding? owner, List<KeyboardLayer>? extraLayers}) {
+      return Keymap(
         name: 'vertical',
         defaultLayerName: 'default',
         layers: [
@@ -259,7 +256,7 @@ void main() {
 
     Future<LayeredKeyboardController> pumpKeyboard(
       WidgetTester tester, {
-      required KeyboardKeymap map,
+      required Keymap map,
       required List<LayeredKeyboardEvent> events,
       AlternatePopupOrientation orientation =
           AlternatePopupOrientation.vertical,

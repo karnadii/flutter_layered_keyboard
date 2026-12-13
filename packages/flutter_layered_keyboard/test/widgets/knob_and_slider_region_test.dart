@@ -12,12 +12,12 @@ const _id = 'control';
 
 const _layout = KeyboardLayout(
   'regions',
-  RowNode([LayoutChild.flex(RegionSlot(_id), 1)]),
+  RowNode([LayoutChild.flex(SensorSlot(_id), 1)]),
 );
 
-const _up = KeyboardAction.key(ConsumerKeys.volumeUp);
-const _down = KeyboardAction.key(ConsumerKeys.volumeDown);
-const _mute = KeyboardAction.key(ConsumerKeys.mute);
+const _up = KeyboardAction.deviceKey(ConsumerKeys.volumeUp);
+const _down = KeyboardAction.deviceKey(ConsumerKeys.volumeDown);
+const _mute = KeyboardAction.deviceKey(ConsumerKeys.mute);
 
 class _RecordingFeedback implements KeyboardFeedback {
   final List<KeyboardFeedbackEvent> events = [];
@@ -44,7 +44,7 @@ class _Harness {
   /// The presses that reached the emulated keyboard.
   List<KeyboardAction> get taps => [
     for (final event in devices.keyEvents)
-      if (event.isPressed) KeyboardAction.key(event.key),
+      if (event.isPressed) KeyboardAction.deviceKey(event.key),
   ];
 
   double axis(AuxiliaryAxis axis) => devices.auxiliaryValues[axis]!;
@@ -438,7 +438,9 @@ void main() {
     testWidgets('jumps to the finger when asked to', (tester) async {
       final harness = await _pump(
         tester,
-        const Control(SliderSensor(axis: Axis.horizontal, jumpsToTouch: true)),
+        const Control(
+          SliderSensor(axis: Axis.horizontal, shouldJumpToTouch: true),
+        ),
       );
       final box = tester.getRect(regionBox(_id));
       await tester.tapAt(box.center);
@@ -451,7 +453,7 @@ void main() {
     testWidgets('snaps to its steps', (tester) async {
       final harness = await _pump(
         tester,
-        const Control(SliderSensor(steps: 4, jumpsToTouch: true)),
+        const Control(SliderSensor(steps: 4, shouldJumpToTouch: true)),
       );
       final box = tester.getRect(regionBox(_id));
       await tester.tapAt(box.center + const Offset(0, -12));
@@ -474,7 +476,7 @@ void main() {
     });
 
     test('a step binding needs a slider with steps', () {
-      KeyboardKeymap keymap(SliderSensor sensor) => layeredSensorKeymap(
+      Keymap keymap(SliderSensor sensor) => layeredSensorKeymap(
         _layout,
         {_id: sensor},
         [

@@ -48,8 +48,8 @@ final class ValueEngine extends SensorEngine {
     switch (_sensor) {
       case KnobSensor(:final motion):
         _turn = startKnobTurn(contact, motion);
-      case SliderSensor(:final jumpsToTouch):
-        if (jumpsToTouch) {
+      case SliderSensor(:final shouldJumpToTouch):
+        if (shouldJumpToTouch) {
           _moveTo(_geometryOf(contact).valueAt(contact.localPosition));
         }
     }

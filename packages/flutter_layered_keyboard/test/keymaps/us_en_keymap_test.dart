@@ -13,18 +13,18 @@ void main() {
 
     test('standard has no emoji key, and build(emojiKey: true) adds one', () {
       expect(UsEnKeymap.build(emojiKey: true).validate, returnsNormally);
-      bool hasEmojiKey(KeyboardKeymap keymap) => keymap
+      bool hasEmojiKey(Keymap keymap) => keymap
           .layer('default')!
           .bindings
           .values
-          .any((binding) => binding.id == 'emoji');
+          .any((binding) => binding.fallThroughId == 'emoji');
       expect(hasEmojiKey(UsEnKeymap.standard), isFalse);
       expect(hasEmojiKey(UsEnKeymap.build(emojiKey: true)), isTrue);
       final emoji = UsEnKeymap.build(emojiKey: true)
           .layer('default')!
           .bindings
           .values
-          .firstWhere((binding) => binding.id == 'emoji');
+          .firstWhere((binding) => binding.fallThroughId == 'emoji');
       expect(
         emoji.action,
         const KeyboardAction.openPanel(KeyboardPanelIds.emoji),
@@ -80,7 +80,7 @@ void main() {
         );
       }
       expect(
-        layer.bindings.values.map((binding) => binding.id),
+        layer.bindings.values.map((binding) => binding.fallThroughId),
         contains('emoji'),
       );
     });
@@ -93,7 +93,7 @@ void main() {
 
         final layer = keymap.layer('default')!;
         expect(
-          layer.bindings.values.map((binding) => binding.id),
+          layer.bindings.values.map((binding) => binding.fallThroughId),
           isNot(contains('emoji')),
         );
         expect(layer.bindings['auto:0:0']?.label, '1');

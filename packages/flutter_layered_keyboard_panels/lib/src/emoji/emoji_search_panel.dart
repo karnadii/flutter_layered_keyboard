@@ -191,7 +191,7 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                     label: _typingInPanel
                         ? panel.strings.panel
                         : panel.strings.field,
-                    selected: _typingInPanel,
+                    isSelected: _typingInPanel,
                     onPressed: () => _setTypingInPanel(!_typingInPanel),
                   ),
                 ],

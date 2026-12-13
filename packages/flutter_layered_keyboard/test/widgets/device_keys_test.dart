@@ -25,19 +25,19 @@ void main() {
     List<KeyBinding> keys, {
     KeyboardOutput? output,
     KeyboardFeedback feedback = KeyboardFeedback.none,
-    HostKeyboardLayout? hostLayout,
+    TargetKeyboardLayout? targetLayout,
   }) async {
-    if (hostLayout != null) {
+    if (targetLayout != null) {
       fakeOutput.dispose();
       fakeOutput = FakeDeviceOutput(
-        hostLayout: hostLayout,
+        targetLayout: targetLayout,
         mouseButtons: 5,
         hasGamepad: true,
         hasTouchpad: true,
       );
     }
     final controller = LayeredKeyboardController(
-      keymap: KeyboardKeymap(
+      keymap: Keymap(
         name: 'test',
         defaultLayerName: 'default',
         layers: [
@@ -56,7 +56,7 @@ void main() {
   }
 
   const deviceKey = KeyBinding(
-    action: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+    action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
     label: 'A',
   );
 
@@ -126,7 +126,7 @@ void main() {
     final gesture = await tester.startGesture(tester.getCenter(find.text('A')));
     await tester.pump();
 
-    controller.keymap = KeyboardKeymap(
+    controller.keymap = Keymap(
       name: 'other',
       defaultLayerName: 'default',
       layers: [
@@ -147,7 +147,7 @@ void main() {
     final gesture = await tester.startGesture(tester.getCenter(find.text('A')));
     await tester.pump();
 
-    controller.keymap = KeyboardKeymap(
+    controller.keymap = Keymap(
       name: 'empty',
       defaultLayerName: 'default',
       layers: [
@@ -168,7 +168,7 @@ void main() {
   group('hold-tap', () {
     const binding = KeyBinding(
       action: KeyboardAction.holdTap(
-        tap: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+        tap: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
         hold: KeyboardAction.mouseButton(MouseButton.left),
       ),
       label: 'LT',
@@ -267,7 +267,9 @@ void main() {
     expect(fakeOutput.heldKeys, isEmpty);
   });
 
-  testWidgets('both output repeats text but not the device', (tester) async {
+  testWidgets('both output shouldRepeat text but not the device', (
+    tester,
+  ) async {
     final controller = await pumpDeviceKeyboard(tester, const [
       KeyBinding(action: KeyboardAction.arrowLeft(), label: '←'),
     ], output: KeyboardOutput.both);
@@ -317,7 +319,7 @@ void main() {
     testWidgets('a character key types on the lift', (tester) async {
       await pumpDeviceKeyboard(tester, const [
         KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
-      ], hostLayout: HostKeyboardLayout.us);
+      ], targetLayout: TargetKeyboardLayout.us);
 
       final gesture = await tester.startGesture(
         tester.getCenter(find.text('a')),
@@ -360,7 +362,7 @@ void main() {
           ),
         ],
         feedback: feedback,
-        hostLayout: HostKeyboardLayout.us,
+        targetLayout: TargetKeyboardLayout.us,
       );
 
       final gesture = await tester.startGesture(
@@ -379,7 +381,7 @@ void main() {
       final handle = tester.ensureSemantics();
       await pumpDeviceKeyboard(tester, const [
         KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
-      ], hostLayout: HostKeyboardLayout.us);
+      ], targetLayout: TargetKeyboardLayout.us);
 
       tester.semantics.tap(find.semantics.byLabel('a'));
       await tester.pump();
@@ -394,7 +396,7 @@ void main() {
         tester,
         const [KeyBinding(action: KeyboardAction.character('a'), label: 'a')],
         output: KeyboardOutput.both,
-        hostLayout: HostKeyboardLayout.us,
+        targetLayout: TargetKeyboardLayout.us,
       );
       final events = <LayeredKeyboardEvent>[];
       controller.addKeyEventListener(events.add);
