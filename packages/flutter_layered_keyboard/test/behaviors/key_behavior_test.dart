@@ -31,6 +31,19 @@ final class _TapOnceState extends KeyBehaviorState {
   void onRelease(KeyBehaviorContext context) {}
 }
 
+/// A host behaviour that lists the action it emits for validation.
+final class _WrappingBehavior extends KeyBehavior {
+  const _WrappingBehavior(this.action);
+
+  final KeyboardAction action;
+
+  @override
+  Iterable<KeyboardAction> get emittedActions => [action];
+
+  @override
+  KeyBehaviorState createState() => _TapOnceState(action);
+}
+
 /// A behaviour that logs its callbacks and finishes on release.
 final class _LogBehavior extends KeyBehavior {
   _LogBehavior(this.log, {this.onPressAction});
@@ -501,6 +514,20 @@ void main() {
             ],
           ),
           label: 'td',
+        ),
+      ]);
+      expect(() => keymap.validate(), throwsArgumentError);
+    });
+
+    test('a host behaviour\'s emitted actions are validated too', () {
+      final keymap = _keymap([
+        KeyBinding.behavior(
+          const _WrappingBehavior(
+            KeyboardAction.behavior(
+              _TapOnceBehavior(KeyboardAction.character('z')),
+            ),
+          ),
+          label: 'w',
         ),
       ]);
       expect(() => keymap.validate(), throwsArgumentError);

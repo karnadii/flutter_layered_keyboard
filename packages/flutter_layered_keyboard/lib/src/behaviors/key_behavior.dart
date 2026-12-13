@@ -1,5 +1,3 @@
-import 'package:flutter/foundation.dart' show internal;
-
 import '../composer/keyboard_clock.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
@@ -49,10 +47,10 @@ abstract class KeyBehavior {
 
   /// The actions this behaviour may emit, for `Keymap.validate`.
   ///
-  /// A behaviour whose emitted actions are fixed fields overrides this so
-  /// validation can reject a behaviour action nested inside them. The
-  /// context checks every emitted action at runtime either way.
-  @internal
+  /// Override it to list the actions your behaviour's fields hold, so that
+  /// validation rejects a behaviour action nested inside them before the
+  /// keyboard runs. The context checks every emitted action when it is
+  /// emitted either way.
   Iterable<KeyboardAction> get emittedActions => const [];
 }
 
