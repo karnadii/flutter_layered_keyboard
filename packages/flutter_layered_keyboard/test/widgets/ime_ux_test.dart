@@ -38,7 +38,7 @@ void main() {
                 verticalKeySpacing: 16,
               ),
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -103,7 +103,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               spacebarLabel: 'Dart ZMK',
-              showKeyHints: false,
+              behavior: const KeyboardBehavior(showKeyHints: false),
               toolbar: Container(
                 key: const Key('custom-toolbar'),
                 height: 36,
@@ -323,7 +323,7 @@ void main() {
                   width: 1200,
                   child: LayeredKeyboard(
                     controller: controller,
-                    maxWidth: 600,
+                    sizing: const KeyboardSizing(maxWidth: 600),
                     feedback: KeyboardFeedback.none,
                   ),
                 ),
@@ -390,7 +390,7 @@ void main() {
               home: Scaffold(
                 body: LayeredKeyboard(
                   controller: controller,
-                  showKeyHints: showHints,
+                  behavior: KeyboardBehavior(showKeyHints: showHints),
                   feedback: KeyboardFeedback.none,
                 ),
               ),

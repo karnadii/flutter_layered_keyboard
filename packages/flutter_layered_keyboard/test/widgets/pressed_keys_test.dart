@@ -193,7 +193,7 @@ void main() {
                 width: 400,
                 child: LayeredKeyboard(
                   controller: harness.controller,
-                  enableFocusNavigation: true,
+                  behavior: const KeyboardBehavior(enableFocusNavigation: true),
                   feedback: KeyboardFeedback.none,
                 ),
               ),

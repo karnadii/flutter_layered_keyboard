@@ -96,6 +96,7 @@ export 'src/theme/keyboard_themes.dart';
 export 'src/widgets/keyboard_bar.dart'
     show KeyboardBarButton, KeyboardPanelHeader;
 export 'src/widgets/keyboard_footer.dart';
+export 'src/widgets/keyboard_options.dart';
 export 'src/widgets/keyboard_toolbar.dart' hide KeyboardToolbarButton;
 export 'src/widgets/layered_keyboard.dart';
 export 'src/widgets/layered_keyboard_key.dart' show LayeredKeyboardKey;

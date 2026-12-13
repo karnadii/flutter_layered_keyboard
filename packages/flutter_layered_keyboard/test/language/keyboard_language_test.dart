@@ -287,18 +287,20 @@ void main() {
       expect(resolver(configuration()), UsEnKeymap.standard);
     });
 
-    testWidgets('automatic follows the system locale', (tester) async {
+    testWidgets('system language follows the system locale', (tester) async {
       tester.platformDispatcher.localeTestValue = const Locale('fr', 'CA');
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
       final resolver = DefaultKeymapResolver(
         languages: KeyboardLanguageRegistry(),
-        automaticLanguage: true,
+        useSystemLanguage: true,
       );
       expect(resolver(configuration()), FrenchKeymap.standard);
     });
 
-    testWidgets('an explicit language beats automatic', (tester) async {
+    testWidgets('an explicit language beats the system language', (
+      tester,
+    ) async {
       tester.platformDispatcher.localeTestValue = const Locale('fr');
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
@@ -307,7 +309,7 @@ void main() {
       );
       final resolver = DefaultKeymapResolver(
         languages: KeyboardLanguageRegistry(),
-        automaticLanguage: true,
+        useSystemLanguage: true,
         language: spanish,
       );
       expect(resolver(configuration()), SpanishKeymap.standard);

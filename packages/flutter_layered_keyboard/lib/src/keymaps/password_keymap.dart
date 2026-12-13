@@ -11,7 +11,8 @@ import 'us_en_keymap.dart';
 /// types symbols while Shift is on. The comma and period keys follow the
 /// same physical US mapping under Shift (`<` and `>`), instead of the
 /// prose keyboard's `!` and `…`.
-/// Press previews are still controlled by the keyboard's `showPressPopups`.
+/// Press previews are still controlled by the keyboard's behavior
+/// (`KeyboardBehavior.showPressPopups`).
 abstract final class PasswordKeymap {
   /// The password keymap, with five rows on the letters layer.
   static final KeyboardKeymap standard = KeyboardKeymap(

@@ -91,7 +91,9 @@ void main() {
                 controller: details.controller,
                 theme: KeyboardThemes.materialDark,
                 feedback: details.feedback,
-                enableFocusNavigation: enableFocusNavigation,
+                behavior: KeyboardBehavior(
+                  enableFocusNavigation: enableFocusNavigation,
+                ),
                 panels: ClipboardPanel.panels(controller: clipboard),
               ),
               child: Scaffold(
@@ -690,7 +692,7 @@ void main() {
           alignment: Alignment.bottomCenter,
           child: LayeredKeyboard(
             controller: keyboard,
-            enableFocusNavigation: true,
+            behavior: const KeyboardBehavior(enableFocusNavigation: true),
             panels: ClipboardPanel.panels(controller: clipboard),
           ),
         ),

@@ -5,8 +5,12 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/keyboard_keymap.dart';
+import '../models/keyboard_language.dart';
+import '../models/keyboard_panel.dart';
 import '../models/layered_keyboard_event.dart';
 import '../suggestions/suggestion.dart';
+import '../theme/keyboard_theme.dart';
+import '../widgets/keyboard_options.dart';
 import 'layered_keyboard_input.dart';
 import 'text_target.dart';
 
@@ -46,6 +50,16 @@ class LayeredKeyboardInputDetails {
     this.feedback = const KeyboardHapticFeedback(),
     this.textTarget,
     this.suggestionProvider,
+    this.theme,
+    this.toolbar,
+    this.footer,
+    this.panels = const {},
+    this.sizing,
+    this.behavior,
+    this.language,
+    this.languages,
+    this.useSystemLanguage = false,
+    this.fallbackLanguageId,
   });
 
   /// The controller the keyboard must be built with.
@@ -78,6 +92,42 @@ class LayeredKeyboardInputDetails {
 
   /// The [LayeredKeyboardInput.suggestionProvider] to build the keyboard with.
   final SuggestionProvider? suggestionProvider;
+
+  /// The [LayeredKeyboardInput.theme] to build the keyboard with, or
+  /// null for the platform theme.
+  final KeyboardTheme? theme;
+
+  /// The [LayeredKeyboardInput.toolbar] to build the keyboard with, or
+  /// null for the default builder's toolbar.
+  final Widget? toolbar;
+
+  /// The [LayeredKeyboardInput.footer] to build the keyboard with, or
+  /// null for the platform footer.
+  final Widget? footer;
+
+  /// The [LayeredKeyboardInput.panels] to build the keyboard with.
+  final Map<String, KeyboardPanel> panels;
+
+  /// The [LayeredKeyboardInput.sizing] to build the keyboard with, or
+  /// null for the defaults.
+  final KeyboardSizing? sizing;
+
+  /// The [LayeredKeyboardInput.behavior] to build the keyboard with,
+  /// or null for the defaults.
+  final KeyboardBehavior? behavior;
+
+  /// The [LayeredKeyboardInput.language] to build the keyboard with,
+  /// or null when the field's options or the system language choose.
+  final KeyboardLanguage? language;
+
+  /// The [LayeredKeyboardInput.languages] system selection picks from.
+  final KeyboardLanguageRegistry? languages;
+
+  /// Whether the keyboard follows the system locale's language.
+  final bool useSystemLanguage;
+
+  /// Language id system selection falls back to.
+  final String? fallbackLanguageId;
 }
 
 /// Controls the nearest [LayeredKeyboardInput].

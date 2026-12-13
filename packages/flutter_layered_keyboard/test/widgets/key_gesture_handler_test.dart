@@ -745,7 +745,7 @@ void main() {
             body: LayeredKeyboard(
               controller: c,
               theme: KeyboardThemes.materialLight,
-              enableFocusNavigation: true,
+              behavior: const KeyboardBehavior(enableFocusNavigation: true),
             ),
           ),
         ),

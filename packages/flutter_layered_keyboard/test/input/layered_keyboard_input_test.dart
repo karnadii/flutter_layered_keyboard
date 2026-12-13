@@ -355,8 +355,8 @@ void main() {
         ),
       );
       await focusField(tester);
-      bool previews() =>
-          tester.widget<LayeredKeyboard>(keyboard).showPressPopups;
+      bool? previews() =>
+          tester.widget<LayeredKeyboard>(keyboard).behavior.showPressPopups;
       expect(previews(), isTrue);
 
       update(() => obscure = true);
@@ -631,6 +631,163 @@ void main() {
       expect(keyboard, findsNothing);
       expect(find.byType(TextField), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
+
+  group('without copying the builder', () {
+    testWidgets('theme, obscured previews, Enter action and feedback come from '
+        'the input', (tester) async {
+      final feedback = _RecordingFeedback();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => LayeredKeyboardInput(
+            theme: KeyboardThemes.materialDark,
+            feedback: feedback,
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: TextField(
+              obscureText: true,
+              textInputAction: TextInputAction.search,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      expect(keyboard, findsOneWidget);
+      final keyboardWidget = tester.widget<LayeredKeyboard>(keyboard);
+      expect(keyboardWidget.theme, KeyboardThemes.materialDark);
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(
+        scope.theme.backgroundColor,
+        KeyboardThemes.materialDark.backgroundColor,
+      );
+      expect(scope.showPressPopups, isFalse);
+      expect(scope.textInputAction, TextInputAction.search);
+
+      final gesture = await tester.startGesture(tester.getCenter(charKey('a')));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(LayeredKeyboardWidgetKeys.pressPopup), findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(feedback.pressed, greaterThan(0));
+      expect(feedback.events.any((event) => event.isObscured), isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('a custom builder still gets field values from the scope', (
+      tester,
+    ) async {
+      final feedback = _RecordingFeedback();
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => LayeredKeyboardInput(
+            feedback: feedback,
+            keyboardBuilder: (context, details) => LayeredKeyboard(
+              controller: details.controller,
+              theme: KeyboardThemes.materialDark,
+            ),
+            child: child!,
+          ),
+          home: const Scaffold(
+            body: TextField(
+              obscureText: true,
+              textInputAction: TextInputAction.search,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(scope.showPressPopups, isFalse);
+      expect(scope.textInputAction, TextInputAction.search);
+
+      await tester.tap(charKey('a'));
+      await tester.pumpAndSettle();
+      expect(feedback.pressed, greaterThan(0));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('explicit press popups win over an obscured field', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) => LayeredKeyboardInput(
+            behavior: const KeyboardBehavior(showPressPopups: true),
+            child: child!,
+          ),
+          home: const Scaffold(body: TextField(obscureText: true)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(scope.showPressPopups, isTrue);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('the input language chooses keymap and words', (tester) async {
+      final french = KeyboardLanguages.builtIns.firstWhere(
+        (language) => language.id == 'fr',
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (context, child) =>
+              LayeredKeyboardInput(language: french, child: child!),
+          home: const Scaffold(body: TextField()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      expect(shownKeymap(tester), FrenchKeymap.standard);
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(scope.strings, french.strings);
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('options language chooses keymap and words for its field', (
+      tester,
+    ) async {
+      final french = KeyboardLanguages.builtIns.firstWhere(
+        (language) => language.id == 'fr',
+      );
+      await tester.pumpWidget(
+        inputApp(
+          body: LayeredKeyboardInputOptions(
+            language: french,
+            child: const TextField(),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(TextField));
+      await tester.pumpAndSettle();
+
+      expect(shownKeymap(tester), FrenchKeymap.standard);
+      final scope = tester.widget<LayeredKeyboardScope>(
+        find.byType(LayeredKeyboardScope),
+      );
+      expect(scope.strings, french.strings);
+      await tester.pumpAndSettle();
+    });
   });
 
   testWidgets('removing the input gives the device keyboard back', (

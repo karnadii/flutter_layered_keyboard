@@ -33,7 +33,7 @@ class DefaultKeymapResolver {
     this.dateTime,
     this.language,
     this.languages,
-    this.automaticLanguage = false,
+    this.useSystemLanguage = false,
     this.fallbackLanguageId,
   });
 
@@ -47,7 +47,7 @@ class DefaultKeymapResolver {
   final KeyboardLanguage? language;
 
   /// The languages automatic selection picks from, when
-  /// [automaticLanguage] is on. Ignored otherwise.
+  /// [useSystemLanguage] is on. Ignored otherwise.
   final KeyboardLanguageRegistry? languages;
 
   /// Whether ordinary fields follow the system locale's language
@@ -55,18 +55,19 @@ class DefaultKeymapResolver {
   ///
   /// The locale is read when a field connects, so a system language
   /// change applies to the next field. An explicit [language] always
-  /// wins over automatic.
-  final bool automaticLanguage;
+  /// wins over the system language.
+  final bool useSystemLanguage;
 
-  /// Language id automatic selection falls back to when the system
+  /// Language id system selection falls back to when the system
   /// locale has no registered match, ahead of `'en'`.
   final String? fallbackLanguageId;
 
   /// The language slots consult: the explicit [language], else the
-  /// system locale's match in [languages] when automatic.
+  /// system locale's match in [languages] when
+  /// [useSystemLanguage] is on.
   KeyboardLanguage? get _resolvedLanguage {
     if (language != null) return language;
-    if (!automaticLanguage) return null;
+    if (!useSystemLanguage) return null;
     final registry = languages;
     if (registry == null) return null;
     return registry.resolve(

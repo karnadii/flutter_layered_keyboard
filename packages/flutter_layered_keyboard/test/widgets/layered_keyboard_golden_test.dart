@@ -617,9 +617,9 @@ void main() {
               child: LayeredKeyboard(
                 controller: c,
                 theme: theme,
-                height: height,
+                sizing: KeyboardSizing(height: height),
                 panels: panels,
-                showPressPopups: showPressPopups,
+                behavior: KeyboardBehavior(showPressPopups: showPressPopups),
                 feedback: enableHapticFeedback
                     ? const KeyboardHapticFeedback()
                     : KeyboardFeedback.none,

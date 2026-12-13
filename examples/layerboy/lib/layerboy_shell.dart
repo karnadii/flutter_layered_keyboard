@@ -1073,11 +1073,12 @@ class _LayerBoyShellState extends State<LayerBoyShell>
         child: LayeredKeyboard(
           controller: _controller,
           theme: layerBoyDeckTheme(skin.shell),
-          width: width - 16,
-          height: height,
+          sizing: KeyboardSizing(width: width - 16, height: height),
           feedback: _feedback,
-          showPressPopups: false,
-          showKeyHints: false,
+          behavior: const KeyboardBehavior(
+            showPressPopups: false,
+            showKeyHints: false,
+          ),
         ),
       ),
     );

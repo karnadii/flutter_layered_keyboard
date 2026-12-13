@@ -305,6 +305,114 @@ void main() {
     );
   });
 
+  test('keyboard sizing and behavior group the keyboard parameters', () {
+    const sizing = KeyboardSizing();
+    expect(sizing.width, isNull);
+    expect(sizing.height, isNull);
+    expect(sizing.bodyUnits, isNull);
+    expect(sizing.minWidth, 320);
+    expect(sizing.maxWidth, 960);
+    expect(sizing.baseWidth, 400);
+    expect(sizing.minScale, 0.85);
+    expect(sizing.maxScale, 1.4);
+    expect(sizing.copyWith(width: 500, bodyUnits: 4).width, 500);
+    expect(sizing.copyWith(width: 500).bodyUnits, isNull);
+    expect(sizing.copyWith(maxWidth: 800), isNot(sizing));
+    expect(
+      const KeyboardSizing(width: 500, maxWidth: 800),
+      const KeyboardSizing(width: 500, maxWidth: 800),
+    );
+    expect(
+      const KeyboardSizing(width: 500).hashCode,
+      const KeyboardSizing(width: 500).hashCode,
+    );
+
+    const behavior = KeyboardBehavior();
+    expect(behavior.showPressPopups, isNull);
+    expect(behavior.showKeyHints, isTrue);
+    expect(behavior.showKeyCaptions, isTrue);
+    expect(
+      behavior.alternatePopupOrientation,
+      AlternatePopupOrientation.horizontal,
+    );
+    expect(behavior.isDimmedOnAlternatePopup, isTrue);
+    expect(behavior.enableAlternateSlide, isTrue);
+    expect(behavior.alternateSlideThreshold, isNull);
+    expect(behavior.enableSpacebarTrackpad, isTrue);
+    expect(behavior.enableKeyPressAnimation, isTrue);
+    expect(behavior.enableFocusNavigation, isFalse);
+    expect(behavior.shapeHitPolicy, KeyShapeHitPolicy.nearest);
+    expect(behavior.longPressDuration, const Duration(milliseconds: 300));
+    expect(behavior.copyWith(showPressPopups: false).showPressPopups, isFalse);
+    expect(
+      behavior
+          .copyWith(isDimmedOnAlternatePopup: false)
+          .isDimmedOnAlternatePopup,
+      isFalse,
+    );
+    expect(
+      const KeyboardBehavior(showPressPopups: true),
+      const KeyboardBehavior(showPressPopups: true),
+    );
+
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+    addTearDown(controller.dispose);
+    final keyboard = LayeredKeyboard(
+      controller: controller,
+      sizing: const KeyboardSizing(width: 500),
+      behavior: const KeyboardBehavior(showPressPopups: false),
+    );
+    expect(keyboard.sizing.width, 500);
+    expect(keyboard.behavior.showPressPopups, isFalse);
+    expect(
+      LayeredKeyboard(controller: controller).sizing,
+      const KeyboardSizing(),
+    );
+    expect(
+      LayeredKeyboard(controller: controller).behavior,
+      const KeyboardBehavior(),
+    );
+
+    final input = LayeredKeyboardInput(
+      theme: KeyboardThemes.materialDark,
+      sizing: const KeyboardSizing(height: 200),
+      behavior: const KeyboardBehavior(enableFocusNavigation: true),
+      language: KeyboardLanguages.builtIns.first,
+      child: const SizedBox(),
+    );
+    expect(input.theme, KeyboardThemes.materialDark);
+    expect(input.sizing?.height, 200);
+    expect(input.behavior?.enableFocusNavigation, isTrue);
+    expect(input.language?.id, 'en');
+    const bareInput = LayeredKeyboardInput(child: SizedBox());
+    expect(bareInput.theme, isNull);
+    expect(bareInput.toolbar, isNull);
+    expect(bareInput.footer, isNull);
+    expect(bareInput.panels, isEmpty);
+    expect(bareInput.sizing, isNull);
+    expect(bareInput.behavior, isNull);
+    expect(bareInput.useSystemLanguage, isFalse);
+
+    const resolver = DefaultKeymapResolver(useSystemLanguage: true);
+    expect(resolver.useSystemLanguage, isTrue);
+    expect(resolver.fallbackLanguageId, isNull);
+
+    const motion = KeyboardMotionTheme();
+    expect(motion.showDuration, isNull);
+    expect(motion.showCurve, isNull);
+    final shown = motion.copyWith(
+      showDuration: const Duration(milliseconds: 120),
+      showCurve: Curves.linear,
+    );
+    expect(shown.showDuration, const Duration(milliseconds: 120));
+    expect(shown.showCurve, Curves.linear);
+    expect(
+      KeyboardMotionTheme.lerp(motion, shown, 0.5)?.showDuration,
+      const Duration(milliseconds: 210),
+    );
+    expect(KeyboardMotionTheme.lerp(null, null, 0.5), isNull);
+  });
+
   test('every built-in keymap starts on a layer it defines', () {
     for (final keymap in [
       UsEnKeymap.standard,

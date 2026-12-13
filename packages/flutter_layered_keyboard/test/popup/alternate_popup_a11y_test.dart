@@ -293,9 +293,11 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: themed,
-              enableFocusNavigation: true,
+              behavior: const KeyboardBehavior(
+                enableFocusNavigation: true,
+                showPressPopups: false,
+              ),
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
             ),
           ),
         ),
@@ -364,9 +366,11 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: themed,
-              enableFocusNavigation: focusable,
+              behavior: KeyboardBehavior(
+                enableFocusNavigation: focusable,
+                showPressPopups: false,
+              ),
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
             ),
           ),
         ),
@@ -744,7 +748,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),

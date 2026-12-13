@@ -236,11 +236,7 @@ and wrap nothing in `LayeredKeyboardInputOptions.system`:
 ```dart
 LayeredKeyboardInput(
   resolveKeymap: (_) => myKeymap,
-  keyboardBuilder: (context, details) => LayeredKeyboard(
-    controller: details.controller,
-    theme: myTheme,
-    feedback: details.feedback,
-  ),
+  theme: myTheme,
   child: child,
 )
 ```
@@ -276,7 +272,7 @@ cannot be focused that way yet (see [Limitations](#limitations)):
 ```dart
 LayeredKeyboard(
   controller: keyboard,
-  enableFocusNavigation: true,
+  behavior: const KeyboardBehavior(enableFocusNavigation: true),
 )
 ```
 
@@ -328,7 +324,8 @@ word stage it sits in front of:
 final languages = KeyboardLanguageRegistry();
 
 final options = LayeredKeyboardInputOptions(
-  resolveKeymap: DefaultKeymapResolver(language: languages.byId('fr')),
+  language: languages.byId('fr'),
+  child: const TextField(),
 );
 ```
 
@@ -336,12 +333,14 @@ Ordinary text fields then use the language's letters, with accented
 variants a long press away on each letter; an explicit `text:` slot
 wins over the language.
 
-To start from the system locale instead of a fixed choice, pass the
-registry with `automaticLanguage: true`: each field follows the
-device locale (exact tag, then language and script, then language),
-falling back to `fallbackLanguageId`, then English. An explicit
-`language:` always wins over automatic, which is how a manual pick
-from the panel overrides the automatic default. A language can also
+To start from the system locale instead of a fixed choice, give
+`LayeredKeyboardInput` the registry with `useSystemLanguage: true`
+(or pass both to a `DefaultKeymapResolver` as `resolveKeymap`): each
+field follows the device locale (exact tag, then language and script,
+then language), falling back to `fallbackLanguageId`, then English.
+An explicit `language:` (on the input, or on a field's options) always
+wins over the system language, which is how a manual pick from the
+panel overrides the system default. A language can also
 carry its own keymaps for the other slots (`emailKeymap`,
 `digitPadKeymap`, `phoneKeymap`, …); each slot falls back slot →
 language → built-in, so overriding any built-in layout — the digit
@@ -355,9 +354,11 @@ visual order. A language's `direction` is for your field, not the
 keys: pass it as the field's `textDirection` (Arabic puts the text
 and cursor at the right) and the keyboard follows the selection.
 
-The keyboard's own words follow the same selection. Pass the
-language's `strings` as the keyboard's `strings` (or an options'
-`strings` for fields), and panel titles, button labels and spoken
+The keyboard's own words follow the same selection. Under
+`LayeredKeyboardInput` the selected language's `strings` are used for
+you (an options' `strings` still wins for its fields); when you place
+a `LayeredKeyboard` yourself, pass the language's `strings` as its
+`strings`. Panel titles, button labels and spoken
 labels — "Search emoji", "Clipboard", the menu and appearance tabs —
 speak that language, English by default. Every field defaults to its
 English word, so hosts override only what they want to change. Emoji
@@ -408,18 +409,16 @@ that runs when a field loses focus will run.
 
 ## Customizing the app keyboard
 
-`keyboardBuilder` replaces the keyboard. Build a `LayeredKeyboard` with
-`details.controller` and any of its options:
+Pass `theme`, `toolbar`, `footer`, `panels`, `sizing` and `behavior`
+to `LayeredKeyboardInput` and its default builder uses them, with the
+field's Enter action, its obscured press previews and the input's
+feedback filled in for you:
 
 ```dart
 LayeredKeyboardInput(
-  keyboardBuilder: (context, details) => LayeredKeyboard(
-    controller: details.controller,
-    theme: KeyboardThemes.materialDark,
-    textInputAction: details.configuration.inputAction,
-    showPressPopups: !details.configuration.obscureText,
-    feedback: details.feedback,
-  ),
+  theme: KeyboardThemes.materialDark,
+  sizing: const KeyboardSizing(bodyUnits: 4),
+  behavior: const KeyboardBehavior(showKeyHints: false),
   // The layout of fields that give none in their options.
   resolveKeymap: LayeredKeyboardInput.standard,
   // Handle your own actions. True means nothing is typed.
@@ -433,6 +432,19 @@ LayeredKeyboardInput(
   composer: InputComposer(enableDoubleSpacePeriod: true),
   child: child,
 );
+```
+
+`keyboardBuilder` replaces the keyboard for full control. Build a
+`LayeredKeyboard` with `details.controller`; whatever you leave unset
+(its feedback, the field's Enter action and words, suggestions, the
+least key-area height, press previews for obscured fields) is taken
+from the field and the input for you:
+
+```dart
+keyboardBuilder: (context, details) => LayeredKeyboard(
+  controller: details.controller,
+  theme: KeyboardThemes.materialDark,
+),
 ```
 
 `LayeredKeyboardInput.of(context)` gives `show`, `hide`, `isVisible`, `height`
@@ -707,13 +719,16 @@ An alternate can run any `KeyboardAction`, not only a character, so a host can
 build a layout-switch key from the same popup.
 
 The popup is a row grid above the key by default.
-`LayeredKeyboard.alternatePopupOrientation` turns it into a single column, and
+`KeyboardBehavior(alternatePopupOrientation: …)` turns it into a single
+column, and
 `KeyBinding.alternatePopupOrientation` overrides that for one key:
 
 ```dart
 LayeredKeyboard(
   controller: keyboard,
-  alternatePopupOrientation: AlternatePopupOrientation.vertical,
+  behavior: const KeyboardBehavior(
+    alternatePopupOrientation: AlternatePopupOrientation.vertical,
+  ),
 );
 ```
 
@@ -723,7 +738,7 @@ selecting by physical position in right-to-left apps, like the horizontal one.
 
 On a key with alternates, sliding down past the touch threshold previews the
 first alternate on the key and in the press preview. Lifting types it, and
-sliding back up cancels to the key. `LayeredKeyboard.enableAlternateSlide` is on
+sliding back up cancels to the key. `KeyboardBehavior.enableAlternateSlide` is on
 by default and turns it off. Backspace, spacebar, hold-tap and momentary layer
 keys keep their own gestures. With Shift on, a single-character alternate is
 uppercased, as in the popup.
@@ -737,7 +752,7 @@ but a slide types nothing else, since no hint says what it would be.
 Keys sink when pressed and spring back, also after a tap too short to see them
 go down. During a slide down, the alternate follows the finger from the corner
 to the middle of the key as the label drops away, and the press preview rolls
-from one to the other. `LayeredKeyboard.enableKeyPressAnimation` turns the
+from one to the other. `KeyboardBehavior.enableKeyPressAnimation` turns the
 motion of the keys off. With the system's reduced motion setting on, nothing
 moves.
 
@@ -813,7 +828,8 @@ final keymap = KeyboardKeymap(
 A slot without a binding is empty space. `KeyboardKeymap.bodyUnits` is the
 height of the tallest layout, in row units, pinned rows included.
 `LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
-resizes. `LayeredKeyboard.bodyUnits` sets the least height yourself: a layout
+resizes. `KeyboardSizing(bodyUnits: …)` sets the least height yourself: a
+layout
 with more rows never gets shorter keys, as the keyboard grows for it and eases
 back after.
 
@@ -851,7 +867,7 @@ const faceButtons = KeyboardLayout(
 key is a plain rectangle.
 
 A plain rectangle keeps its whole cell tappable. For a shaped key,
-`LayeredKeyboard.shapeHitPolicy` decides what a touch in the cell but outside
+`KeyboardBehavior.shapeHitPolicy` decides what a touch in the cell but outside
 the outline does: `KeyShapeHitPolicy.nearest` (the default) gives it to the
 nearest key, and `KeyShapeHitPolicy.none` drops it. `KeyboardLayer.rows` builds
 rectangles only; use a layout tree for shapes.
@@ -1089,7 +1105,7 @@ buttons on the other.
 LayeredKeyboard(
   controller: keyboard,
   // Shorter keymaps keep this height, and taller ones grow.
-  bodyUnits: 4,
+  sizing: const KeyboardSizing(bodyUnits: 4),
   toolbar: ValueListenableBuilder<UndoHistoryValue>(
     valueListenable: undoController,
     builder: (context, history, _) => KeyboardToolbar(
@@ -1360,10 +1376,7 @@ final panels = {
 
 LayeredKeyboardInput(
   clipboardHistory: clipboard,
-  keyboardBuilder: (context, details) => LayeredKeyboard(
-    controller: details.controller,
-    panels: panels,
-  ),
+  panels: panels,
   child: child,
 );
 ```
@@ -2156,18 +2169,18 @@ ValueListenableBuilder<Set<KeyBinding>>(
 
 | Option                  | Use                                              |
 | ----------------------- | ------------------------------------------------ |
-| `bodyUnits`             | Least height of the key area, in layout units    |
+| `sizing`                | Width, height, least height (`bodyUnits`), scaling |
 | `panels`                | Panels that keys and toolbar items can open      |
-| `enableFocusNavigation` | Move between keys with a remote or D-pad         |
-| `shapeHitPolicy`       | Where a touch outside a shaped key goes          |
+| `behavior`              | Press previews, hints, slides, focus and timing  |
+| `behavior.shapeHitPolicy` | Where a touch outside a shaped key goes       |
 | `textInputAction`       | Show search, send, done and so on on Enter       |
 | `semanticLabelBuilder`  | Your own spoken key names                        |
 | `revealCursor`          | Whether typing scrolls the field to the cursor   |
 | `tapRegionGroupId`      | Keep focus in an editor with its own `TapRegion` |
-| `dimOnAlternatePopup`   | Whether alternates dim the keyboard              |
-| `alternatePopupOrientation` | Row grid or column for alternates popups    |
-| `enableAlternateSlide`  | Slide down on a key to type its first alternate   |
-| `enableKeyPressAnimation` | Keys sink when pressed and follow a slide       |
+| `behavior.isDimmedOnAlternatePopup` | Whether alternates dim the keyboard |
+| `behavior.alternatePopupOrientation` | Row grid or column for alternates |
+| `behavior.enableAlternateSlide` | Slide down to type the first alternate |
+| `behavior.enableKeyPressAnimation` | Keys sink when pressed, follow a slide |
 
 ## Limitations
 
@@ -2176,7 +2189,8 @@ ValueListenableBuilder<Set<KeyBinding>>(
   own engine.
 - `LayeredKeyboardInput` works with Flutter text fields and other
   `TextInputClient`s. Its keys cannot be focused with a remote or D-pad;
-  a keyboard you place yourself can (`enableFocusNavigation`).
+  a keyboard you place yourself can (`KeyboardBehavior` with
+  `enableFocusNavigation`).
 - Which keyboard a field gets is decided before it connects, relying on
   the order Flutter's `FocusManager` notifies nodes — an order Flutter
   does not promise. The package's tests guard it across Flutter

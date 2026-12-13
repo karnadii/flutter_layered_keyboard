@@ -81,7 +81,9 @@ and look at the new images before committing them.
   `HostKeyStroke`), the `DeviceOutput` interface a controller sends device
   actions to, and the pure engines in `engines/` that sensors use. The
   stateful device models live in `flutter_layered_keyboard_devices`.
-- `packages/flutter_layered_keyboard/lib/src/widgets/`: `LayeredKeyboard`, the layout-driven key area
+- `packages/flutter_layered_keyboard/lib/src/widgets/`: `LayeredKeyboard` (with
+  `KeyboardSizing` and `KeyboardBehavior` in `keyboard_options.dart`), the
+  layout-driven key area
   (`KeyboardBody`), `LayeredKeyboardKey`, the key gesture handler, key face
   layout, scope, toolbar and footer. `keyboard_bar.dart` has the sizes and
   the button that the toolbar, suggestion strip and panel headers share.
@@ -99,8 +101,9 @@ and look at the new images before committing them.
   scheduler with `FakeEmulationScheduler` in its `testing.dart`), built only
   on the core's public libraries.
 - `packages/flutter_layered_keyboard/lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
-  which installs a `TextInputControl`, publishes the focused target, turns key
-  events into edits on the focused client, and handles back.
+  which installs a `TextInputControl`, publishes the focused target and the
+  field's values for the keyboard it builds, turns key events into edits on
+  the focused client, and handles back.
 - `packages/flutter_layered_keyboard/lib/src/popup/`: the press preview, the alternates popup, their geometry, the
   overlay manager and `LayeredKeyboardHost`.
 - `packages/flutter_layered_keyboard/lib/src/gestures/`: the key press owner and session, which bind pointers to

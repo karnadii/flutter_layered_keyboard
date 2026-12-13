@@ -165,7 +165,7 @@ class _TVExampleViewState extends State<TVExampleView> {
           ),
           LayeredKeyboard(
             controller: _keyboardController,
-            enableFocusNavigation: true,
+            behavior: const KeyboardBehavior(enableFocusNavigation: true),
             theme: theme,
           ),
         ],

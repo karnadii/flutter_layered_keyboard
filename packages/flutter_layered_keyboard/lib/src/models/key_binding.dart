@@ -626,7 +626,7 @@ class KeyBinding implements RowItem {
 
   /// Arranges this key's alternates popup as a row or a column.
   ///
-  /// Null uses the keyboard's `LayeredKeyboard.alternatePopupOrientation`,
+  /// Null uses the keyboard's `KeyboardBehavior.alternatePopupOrientation`,
   /// which is horizontal by default. A key's own [style] is not involved:
   /// this is a field of the binding.
   final AlternatePopupOrientation? alternatePopupOrientation;

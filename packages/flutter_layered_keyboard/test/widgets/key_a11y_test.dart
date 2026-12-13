@@ -45,7 +45,7 @@ void main() {
           body: LayeredKeyboard(
             controller: controller,
             theme: fixedTheme,
-            showPressPopups: false,
+            behavior: const KeyboardBehavior(showPressPopups: false),
             feedback: KeyboardFeedback.none,
           ),
         ),
@@ -275,7 +275,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: feedback,
             ),
           ),
@@ -334,7 +334,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: KeyboardFeedback.none,
             ),
           ),
@@ -380,8 +380,10 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              enableFocusNavigation: true,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(
+                enableFocusNavigation: true,
+                showPressPopups: false,
+              ),
               feedback: KeyboardFeedback.none,
             ),
           ),
@@ -524,7 +526,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: hapticConfig,
             ),
           ),
@@ -605,7 +607,7 @@ void main() {
             body: LayeredKeyboard(
               controller: controller,
               theme: fixedTheme,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
               feedback: KeyboardFeedback.none,
             ),
           ),

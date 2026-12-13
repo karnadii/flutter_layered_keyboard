@@ -12,6 +12,7 @@ import '../models/key_label_builder.dart';
 import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
 import '../widgets/custom_key_label.dart';
+import '../widgets/keyboard_options.dart';
 import '../widgets/layered_keyboard_key.dart';
 import '../widgets/layered_keyboard_scope.dart';
 import 'alternate_popup.dart';
@@ -753,15 +754,7 @@ class LayeredKeyboardHost extends StatelessWidget {
     required this.child,
     this.scaleFactor = 1,
     this.feedback = const KeyboardHapticFeedback(),
-    this.showPressPopups = true,
-    this.showKeyHints = true,
-    this.showKeyCaptions = true,
-    this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
-    this.enableAlternateSlide = true,
-    this.alternateSlideThreshold,
-    this.enableKeyPressAnimation = true,
-    this.enableFocusNavigation = false,
-    this.longPressDuration = const Duration(milliseconds: 300),
+    this.behavior = const KeyboardBehavior(),
     this.pressPopupBuilder,
     this.semanticLabelBuilder,
     this.tapRegionGroupId,
@@ -789,33 +782,15 @@ class LayeredKeyboardHost extends StatelessWidget {
   /// What responds to touches.
   final KeyboardFeedback feedback;
 
-  /// Whether a preview appears above a pressed character key.
-  final bool showPressPopups;
-
-  /// Whether keys show their corner hints.
-  final bool showKeyHints;
-
-  /// Whether keys show [KeyBinding.caption].
-  final bool showKeyCaptions;
-
-  /// How alternates popups arrange their options by default.
-  final AlternatePopupOrientation alternatePopupOrientation;
-
-  /// Whether sliding down on a key with alternates types its first alternate.
-  final bool enableAlternateSlide;
-
-  /// How far a finger must slide down, before scaling, before the
-  /// default alternate is shown. Null uses the built-in distance.
-  final double? alternateSlideThreshold;
-
-  /// Whether keys move when they are pressed and slid on.
-  final bool enableKeyPressAnimation;
-
-  /// Whether keys can take focus, for remotes and D-pads.
-  final bool enableFocusNavigation;
-
-  /// How long a key must be held to count as a long press.
-  final Duration longPressDuration;
+  /// What the hosted keys do: press previews, hints, captions,
+  /// alternates, focus and long-press timing.
+  ///
+  /// A null [KeyboardBehavior.showPressPopups] shows previews. The
+  /// fields that only the key area of `LayeredKeyboard` uses
+  /// ([KeyboardBehavior.isDimmedOnAlternatePopup],
+  /// [KeyboardBehavior.enableSpacebarTrackpad] and
+  /// [KeyboardBehavior.shapeHitPolicy]) do nothing here.
+  final KeyboardBehavior behavior;
 
   /// Replaces the default press preview.
   final PressPopupBuilder? pressPopupBuilder;
@@ -835,15 +810,15 @@ class LayeredKeyboardHost extends StatelessWidget {
     scaleFactor: scaleFactor,
     feedback: feedback,
     pressedKeys: controller.pressedKeys,
-    showPressPopups: showPressPopups,
-    showKeyHints: showKeyHints,
-    showKeyCaptions: showKeyCaptions,
-    alternatePopupOrientation: alternatePopupOrientation,
-    enableAlternateSlide: enableAlternateSlide,
-    alternateSlideThreshold: alternateSlideThreshold,
-    enableKeyPressAnimation: enableKeyPressAnimation,
-    enableFocusNavigation: enableFocusNavigation,
-    longPressDuration: longPressDuration,
+    showPressPopups: behavior.showPressPopups ?? true,
+    showKeyHints: behavior.showKeyHints,
+    showKeyCaptions: behavior.showKeyCaptions,
+    alternatePopupOrientation: behavior.alternatePopupOrientation,
+    enableAlternateSlide: behavior.enableAlternateSlide,
+    alternateSlideThreshold: behavior.alternateSlideThreshold,
+    enableKeyPressAnimation: behavior.enableKeyPressAnimation,
+    enableFocusNavigation: behavior.enableFocusNavigation,
+    longPressDuration: behavior.longPressDuration,
     pressPopupBuilder: pressPopupBuilder,
     semanticLabelBuilder: semanticLabelBuilder,
     child: PopupOverlayManager(

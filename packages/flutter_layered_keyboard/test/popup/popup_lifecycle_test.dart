@@ -43,7 +43,7 @@ void main() {
           controller: controller,
           isVisible: isVisible,
           feedback: KeyboardFeedback.none,
-          showPressPopups: false,
+          behavior: const KeyboardBehavior(showPressPopups: false),
         ),
       ),
     );
@@ -141,7 +141,7 @@ void main() {
                   controller: controller,
                   isVisible: isVisible,
                   feedback: KeyboardFeedback.none,
-                  showPressPopups: false,
+                  behavior: const KeyboardBehavior(showPressPopups: false),
                 ),
               ),
               ListenableBuilder(
@@ -195,7 +195,7 @@ void main() {
               controller: controller,
               isVisible: isVisible,
               feedback: KeyboardFeedback.none,
-              showPressPopups: false,
+              behavior: const KeyboardBehavior(showPressPopups: false),
             ),
           ),
         ),
@@ -244,7 +244,7 @@ void main() {
                 builder: (_, controller, _) => LayeredKeyboard(
                   controller: controller,
                   feedback: KeyboardFeedback.none,
-                  showPressPopups: false,
+                  behavior: const KeyboardBehavior(showPressPopups: false),
                 ),
               ),
               ListenableBuilder(
@@ -295,7 +295,7 @@ void main() {
               LayeredKeyboard(
                 controller: controller,
                 feedback: KeyboardFeedback.none,
-                showPressPopups: false,
+                behavior: const KeyboardBehavior(showPressPopups: false),
               ),
               ListenableBuilder(
                 listenable: controller,

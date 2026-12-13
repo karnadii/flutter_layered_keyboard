@@ -100,11 +100,11 @@ class AppKeyboard extends StatelessWidget {
         defaultTargetPlatform,
         configuration.keyboardAppearance,
       ),
-      bodyUnits: bodyUnits > 0 ? bodyUnits : null,
+      sizing: KeyboardSizing(bodyUnits: bodyUnits > 0 ? bodyUnits : null),
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
-      showPressPopups: !configuration.obscureText,
+      behavior: KeyboardBehavior(showPressPopups: !configuration.obscureText),
       panels: _panels,
       footer: footer,
       toolbar: KeyboardToolbar(

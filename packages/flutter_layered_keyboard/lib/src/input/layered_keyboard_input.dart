@@ -15,18 +15,23 @@ import '../keymaps/default_keymap_resolver.dart';
 import '../keymaps/us_en_keymap.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
+import '../models/keyboard_language.dart';
+import '../models/keyboard_panel.dart';
 import '../models/keyboard_strings.dart';
 import '../models/keyboard_output.dart';
 import '../models/layered_keyboard_event.dart';
 import '../suggestions/suggestion.dart';
+import '../theme/keyboard_theme.dart';
 import '../theme/keyboard_themes.dart';
 import '../widgets/keyboard_footer.dart';
+import '../widgets/keyboard_options.dart';
 import '../widgets/keyboard_toolbar.dart';
 import '../widgets/layered_keyboard.dart';
 import 'input_client_editor.dart';
 import 'input_types.dart';
 import 'keyboard_back_handler.dart';
 import 'keyboard_switch_bar.dart';
+import 'layered_keyboard_input_scope.dart';
 import 'size_observer.dart';
 import 'text_input_client_target.dart';
 import 'text_target.dart';
@@ -68,10 +73,18 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.clipboardHistory,
     this.feedback = const KeyboardHapticFeedback(),
     this.suggestionProvider,
+    this.theme,
+    this.toolbar,
+    this.footer,
+    this.panels = const {},
+    this.sizing,
+    this.behavior,
+    this.language,
+    this.languages,
+    this.useSystemLanguage = false,
+    this.fallbackLanguageId,
     this.showSwitchBar = true,
     this.switchBarBuilder,
-    this.animationDuration = const Duration(milliseconds: 250),
-    this.animationCurve = Curves.easeOutCubic,
   });
 
   /// The app.
@@ -137,6 +150,72 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// provider nothing.
   final SuggestionProvider? suggestionProvider;
 
+  /// How the keyboard looks for every field. Null keeps the platform
+  /// theme for the field's appearance, as the default builder did.
+  ///
+  /// A custom [keyboardBuilder] gets it as
+  /// [LayeredKeyboardInputDetails.theme].
+  final KeyboardTheme? theme;
+
+  /// A strip above the keys, usually a `KeyboardToolbar`. Null keeps
+  /// the default builder's toolbar (the device-keyboard button where
+  /// switching is offered, else an empty bar holding the suggestions'
+  /// place, else none).
+  ///
+  /// A custom [keyboardBuilder] gets it as
+  /// [LayeredKeyboardInputDetails.toolbar].
+  final Widget? toolbar;
+
+  /// A strip below the keys, usually a `KeyboardFooter`. Null keeps
+  /// the platform footer. Pass a widget of your own (an empty one to
+  /// show none) to replace it.
+  ///
+  /// A custom [keyboardBuilder] gets it as
+  /// [LayeredKeyboardInputDetails.footer].
+  final Widget? footer;
+
+  /// The panels that keys and toolbar items can open, by id.
+  ///
+  /// A custom [keyboardBuilder] gets them as
+  /// [LayeredKeyboardInputDetails.panels].
+  final Map<String, KeyboardPanel> panels;
+
+  /// How big the keyboard is and how its keys scale with width. Null
+  /// uses the defaults, with each field's keymap height as the least
+  /// key-area height.
+  ///
+  /// A custom [keyboardBuilder] gets it as
+  /// [LayeredKeyboardInputDetails.sizing].
+  final KeyboardSizing? sizing;
+
+  /// What the keyboard does: press previews, hints, slides, focus and
+  /// timing. Null uses the defaults, so an obscured field turns press
+  /// popups off.
+  ///
+  /// A custom [keyboardBuilder] gets it as
+  /// [LayeredKeyboardInputDetails.behavior].
+  final KeyboardBehavior? behavior;
+
+  /// The language ordinary fields are typed in, when the host offers
+  /// more than one. It feeds the default keymap resolver and chooses
+  /// the keyboard's words (`strings`): the language's own, else
+  /// English. A field's [LayeredKeyboardInputOptions.language] wins
+  /// for its subtree, and a custom [resolveKeymap] keeps choosing
+  /// keymaps while the language still chooses the words.
+  final KeyboardLanguage? language;
+
+  /// The languages system selection picks from, when
+  /// [useSystemLanguage] is on. Ignored otherwise.
+  final KeyboardLanguageRegistry? languages;
+
+  /// Whether ordinary fields follow the system locale's language
+  /// (from [languages]) until the host picks [language] itself.
+  final bool useSystemLanguage;
+
+  /// Language id system selection falls back to when the system
+  /// locale has no registered match, ahead of `'en'`.
+  final String? fallbackLanguageId;
+
   /// Whether a strip above the device keyboard offers to switch back, while
   /// [enabled] is false and [onEnabledChanged] is set.
   ///
@@ -146,12 +225,6 @@ class LayeredKeyboardInput extends StatefulWidget {
 
   /// Replaces the default switch strip.
   final LayeredKeyboardSwitchBarBuilder? switchBarBuilder;
-
-  /// How long showing or hiding takes.
-  final Duration animationDuration;
-
-  /// The curve of the show and hide animation.
-  final Curve animationCurve;
 
   /// The nearest input's handle.
   static LayeredKeyboardInputHandle of(BuildContext context) {
@@ -176,44 +249,69 @@ class LayeredKeyboardInput extends StatefulWidget {
   ) {
     final configuration = details.configuration;
     final switchToSystem = details.switchToSystemKeyboard;
-    final bodyUnits = details.controller.keymap.bodyUnits;
-    final strings = details.options?.strings ?? KeyboardStrings.english;
-    final footer = KeyboardFooter.forPlatform(
-      defaultTargetPlatform,
-      onSwitchKeyboard: switchToSystem,
-      strings: strings,
+    final language = _languageChoice(
+      optionsLanguage: details.options?.language,
+      language: details.language,
+      languages: details.languages,
+      useSystemLanguage: details.useSystemLanguage,
+      fallbackLanguageId: details.fallbackLanguageId,
     );
+    final strings =
+        details.options?.strings ??
+        language?.strings ??
+        KeyboardStrings.english;
+    final footer =
+        details.footer ??
+        KeyboardFooter.forPlatform(
+          defaultTargetPlatform,
+          onSwitchKeyboard: switchToSystem,
+          strings: strings,
+        );
+    final keymapUnits = details.controller.keymap.bodyUnits;
+    final sizing = details.sizing ?? const KeyboardSizing();
+    final effectiveSizing = sizing.bodyUnits != null
+        ? sizing
+        : sizing.copyWith(bodyUnits: keymapUnits > 0 ? keymapUnits : null);
+    final behavior = details.behavior ?? const KeyboardBehavior();
+    final effectiveBehavior = behavior.showPressPopups != null
+        ? behavior
+        : behavior.copyWith(showPressPopups: !configuration.obscureText);
     return LayeredKeyboard(
       controller: details.controller,
-      theme: KeyboardThemes.forPlatform(
-        defaultTargetPlatform,
-        configuration.keyboardAppearance,
-      ),
+      theme:
+          details.theme ??
+          KeyboardThemes.forPlatform(
+            defaultTargetPlatform,
+            configuration.keyboardAppearance,
+          ),
       strings: strings,
       iconResolver: details.options?.iconResolver,
-      bodyUnits: bodyUnits > 0 ? bodyUnits : null,
+      sizing: effectiveSizing,
+      behavior: effectiveBehavior,
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
-      showPressPopups: !configuration.obscureText,
       suggestionProvider: details.suggestionProvider,
       suggestionTarget: details.textTarget,
+      panels: details.panels,
       footer: footer,
-      toolbar: switchToSystem != null && footer == null
-          ? KeyboardToolbar(
-              items: [
-                KeyboardToolbarItem(
-                  semanticLabel: strings.useDeviceKeyboard,
-                  icon: KeyboardIcons.language,
-                  onPressed: switchToSystem,
-                ),
-              ],
-            )
-          // Holds the place of the suggestions, which come and go as the user
-          // types.
-          : details.suggestionProvider != null
-          ? const KeyboardToolbar()
-          : null,
+      toolbar:
+          details.toolbar ??
+          (switchToSystem != null && footer == null
+              ? KeyboardToolbar(
+                  items: [
+                    KeyboardToolbarItem(
+                      semanticLabel: strings.useDeviceKeyboard,
+                      icon: KeyboardIcons.language,
+                      onPressed: switchToSystem,
+                    ),
+                  ],
+                )
+              // Holds the place of the suggestions, which come and go
+              // as the user types.
+              : details.suggestionProvider != null
+              ? const KeyboardToolbar()
+              : null),
     );
   }
 
@@ -249,6 +347,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   late final AnimationController _slide = AnimationController(vsync: this)
     ..addListener(_updateHeight)
     ..addStatusListener(_onSlideStatus);
+  Curve _showCurve = Curves.easeOutCubic;
   final ValueNotifier<bool> _visible = ValueNotifier<bool>(false);
   final ValueNotifier<double> _height = ValueNotifier<double>(0);
   late final InputClientEditor _editor = InputClientEditor(
@@ -385,10 +484,22 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     super.dispose();
   }
 
+  /// The theme whose motion times the slide: the input's theme, or
+  /// the platform theme for the field's appearance.
+  KeyboardTheme get _motionTheme {
+    final brightness =
+        _configuration?.keyboardAppearance ??
+        MediaQuery.platformBrightnessOf(context);
+    return widget.theme ??
+        KeyboardThemes.forPlatform(defaultTargetPlatform, brightness);
+  }
+
   void _syncDuration() {
+    final motion = _motionTheme.effectiveMotion;
+    _showCurve = motion.showCurve ?? Curves.easeOutCubic;
     _slide.duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : widget.animationDuration;
+        : (motion.showDuration ?? const Duration(milliseconds: 300));
   }
 
   // Which keyboard.
@@ -506,6 +617,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _editor.composer.reset();
     _whenIdle(() {
       if (!identical(_client, client)) return;
+      _syncDuration();
       setState(() {
         _options = _focusedOptions();
         _applyKeymap(newField: true);
@@ -529,6 +641,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _configuration = configuration;
     _clientTarget?.updateConfiguration(configuration);
     _whenIdle(() {
+      _syncDuration();
       setState(() => _applyKeymap(newField: false));
       _syncFieldPrivate();
       _syncCapitalization();
@@ -551,6 +664,35 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _whenIdle(_refreshVisibility);
   }
 
+  /// The keymap for [configuration]: the field's own keymap, else its
+  /// language through the default resolver, else the host's resolver
+  /// (with the input's language feeding it when it is still the
+  /// default one).
+  KeyboardKeymap _keymapFor(TextInputConfiguration configuration) {
+    final options = _options;
+    final optionKeymap = options?.keymap;
+    if (optionKeymap != null) return optionKeymap;
+    final optionLanguage = options?.language;
+    if (optionLanguage != null) {
+      return DefaultKeymapResolver(language: optionLanguage)(configuration);
+    }
+    final hasLanguageParams =
+        widget.language != null ||
+        widget.languages != null ||
+        widget.useSystemLanguage ||
+        widget.fallbackLanguageId != null;
+    if (hasLanguageParams &&
+        widget.resolveKeymap == LayeredKeyboardInput.standard) {
+      return DefaultKeymapResolver(
+        language: widget.language,
+        languages: widget.languages,
+        useSystemLanguage: widget.useSystemLanguage,
+        fallbackLanguageId: widget.fallbackLanguageId,
+      )(configuration);
+    }
+    return widget.resolveKeymap(configuration);
+  }
+
   void _applyKeymap({required bool newField}) {
     final configuration = _configuration;
     if (configuration == null) return;
@@ -561,7 +703,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       return;
     }
     final effective = _effectiveConfiguration(configuration);
-    final keymap = _options?.keymap ?? widget.resolveKeymap(effective);
+    final keymap = _keymapFor(effective);
     // A new field starts on a fresh keyboard. Otherwise keep the layer and
     // Shift unless the field now wants another keymap.
     if (newField || keymap != _fieldKeymap) controller.keymap = keymap;
@@ -634,6 +776,16 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       switchToSystemKeyboard: onEnabledChanged == null
           ? null
           : () => onEnabledChanged(false),
+      theme: widget.theme,
+      toolbar: widget.toolbar,
+      footer: widget.footer,
+      panels: widget.panels,
+      sizing: widget.sizing,
+      behavior: widget.behavior,
+      language: widget.language,
+      languages: widget.languages,
+      useSystemLanguage: widget.useSystemLanguage,
+      fallbackLanguageId: widget.fallbackLanguageId,
     );
   }
 
@@ -769,8 +921,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   }
 
   void _updateHeight() {
-    _height.value =
-        widget.animationCurve.transform(_slide.value) * _keyboardHeight;
+    _height.value = _showCurve.transform(_slide.value) * _keyboardHeight;
   }
 
   void _onKeyboardSize(Size size) {
@@ -940,38 +1091,57 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       return const SizedBox.shrink();
     }
     final configuration = _effectiveConfiguration(rawConfiguration);
+    final keymapUnits = controller.keymap.bodyUnits;
     return Positioned(
       left: 0,
       right: 0,
       bottom: 0,
-      child: AnimatedBuilder(
-        animation: _slide,
-        builder: (context, child) => FractionalTranslation(
-          translation: Offset(
-            0,
-            1 - widget.animationCurve.transform(_slide.value),
+      child: LayeredKeyboardInputScope(
+        feedback: _ObscuredFeedback(widget.feedback, configuration.obscureText),
+        textInputAction: configuration.inputAction,
+        textInputActionLabel: configuration.actionLabel,
+        isObscured: configuration.obscureText,
+        suggestionProvider: widget.suggestionProvider,
+        suggestionTarget: _textTarget.value,
+        strings:
+            _options?.strings ??
+            _languageChoice(
+              optionsLanguage: _options?.language,
+              language: widget.language,
+              languages: widget.languages,
+              useSystemLanguage: widget.useSystemLanguage,
+              fallbackLanguageId: widget.fallbackLanguageId,
+            )?.strings ??
+            KeyboardStrings.english,
+        iconResolver: _options?.iconResolver,
+        bodyUnits:
+            widget.sizing?.bodyUnits ?? (keymapUnits > 0 ? keymapUnits : null),
+        child: AnimatedBuilder(
+          animation: _slide,
+          builder: (context, child) => FractionalTranslation(
+            translation: Offset(0, 1 - _showCurve.transform(_slide.value)),
+            child: child,
           ),
-          child: child,
-        ),
-        child: TextFieldTapRegion(
-          // Taking focus would disconnect the field being typed into.
-          child: ExcludeFocus(
-            child: IgnorePointer(
-              ignoring: !_visible.value,
-              child: SizeObserver(
-                onSize: _onKeyboardSize,
-                child: _PlainTextStyle(
-                  brightness: configuration.keyboardAppearance,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Builder(
-                        builder: (context) => widget.keyboardBuilder(
-                          context,
-                          _details(configuration),
+          child: TextFieldTapRegion(
+            // Taking focus would disconnect the field being typed into.
+            child: ExcludeFocus(
+              child: IgnorePointer(
+                ignoring: !_visible.value,
+                child: SizeObserver(
+                  onSize: _onKeyboardSize,
+                  child: _PlainTextStyle(
+                    brightness: configuration.keyboardAppearance,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Builder(
+                          builder: (context) => widget.keyboardBuilder(
+                            context,
+                            _details(configuration),
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -981,6 +1151,24 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       ),
     );
   }
+}
+
+/// The language a field is typed in: its options' language, else the
+/// input's, else the system locale's match when system selection is on.
+KeyboardLanguage? _languageChoice({
+  KeyboardLanguage? optionsLanguage,
+  KeyboardLanguage? language,
+  KeyboardLanguageRegistry? languages,
+  required bool useSystemLanguage,
+  String? fallbackLanguageId,
+}) {
+  if (optionsLanguage != null) return optionsLanguage;
+  if (language != null) return language;
+  if (!useSystemLanguage) return null;
+  return languages?.resolve(
+    WidgetsBinding.instance.platformDispatcher.locale,
+    fallbackId: fallbackLanguageId,
+  );
 }
 
 /// Replaces the text style inherited above the Navigator, which is Flutter's
@@ -1087,6 +1275,7 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
     this.keymap,
     this.strings,
     this.iconResolver,
+    this.language,
     this.isPrivate = false,
     required this.child,
   }) : useSystemKeyboard = false;
@@ -1099,6 +1288,7 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
   }) : keymap = null,
        strings = null,
        iconResolver = null,
+       language = null,
        useSystemKeyboard = true;
 
   /// The keymap of the fields below. Null leaves the choice to
@@ -1114,6 +1304,12 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
   /// fields below, or null to draw the icon its keymap chose. Pass
   /// the picked pack's `resolveIcon` here.
   final KeyboardIconResolver? iconResolver;
+
+  /// The language the fields below are typed in. Its letters keymap
+  /// serves ordinary fields when [keymap] is null (through the default
+  /// resolver), and its `strings` serve when [strings] is null. Null
+  /// leaves the choice to `LayeredKeyboardInput`'s language.
+  final KeyboardLanguage? language;
 
   /// Whether the fields below are private.
   ///
@@ -1153,6 +1349,7 @@ class _LayeredKeyboardInputOptionsState
         oldWidget.keymap != widget.keymap ||
         oldWidget.strings != widget.strings ||
         oldWidget.iconResolver != widget.iconResolver ||
+        oldWidget.language != widget.language ||
         oldWidget.isPrivate != widget.isPrivate) {
       _input?._optionsChanged(keyboardChanged: keyboardChanged);
     }

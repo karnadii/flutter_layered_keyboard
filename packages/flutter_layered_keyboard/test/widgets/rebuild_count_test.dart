@@ -18,7 +18,7 @@ void main() {
             controller: controller,
             theme: KeyboardThemes.materialLight,
             feedback: KeyboardFeedback.none,
-            showPressPopups: false,
+            behavior: const KeyboardBehavior(showPressPopups: false),
             keyBuilder: (context, definition, child) {
               keyBuilderInvocations++;
               return child;

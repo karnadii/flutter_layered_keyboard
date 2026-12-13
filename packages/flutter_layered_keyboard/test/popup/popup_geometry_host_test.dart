@@ -55,7 +55,9 @@ void main() {
                         builder: (context) => LayeredKeyboard(
                           controller: controller,
                           feedback: KeyboardFeedback.none,
-                          showPressPopups: false,
+                          behavior: const KeyboardBehavior(
+                            showPressPopups: false,
+                          ),
                         ),
                       ),
                     ],
@@ -135,7 +137,9 @@ void main() {
                         builder: (context) => LayeredKeyboard(
                           controller: controller,
                           feedback: KeyboardFeedback.none,
-                          showPressPopups: false,
+                          behavior: const KeyboardBehavior(
+                            showPressPopups: false,
+                          ),
                         ),
                       ),
                     ],
@@ -199,7 +203,7 @@ void main() {
               LayeredKeyboard(
                 controller: controller,
                 feedback: KeyboardFeedback.none,
-                showPressPopups: false,
+                behavior: const KeyboardBehavior(showPressPopups: false),
               ),
             ],
           ),
