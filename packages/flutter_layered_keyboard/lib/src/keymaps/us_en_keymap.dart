@@ -64,8 +64,11 @@ abstract final class UsEnKeymap {
   /// is easier to hit, and takes more of the keys' touch area.
   /// [PointingStickPlacement.key] gives the stick a key's place between G
   /// and H instead, and [pointingStickSize] does not apply.
-  /// [KeyboardKeymap.withFloatingRegion] puts a stick between any other
-  /// keys of any keymap.
+  /// [pointingStickSensor] is how the stick feels, and
+  /// [pointingStickBinding] what it does. The default arrows move the
+  /// cursor in any text field; [MotionBinding.mouse] needs a controller
+  /// with an emulated mouse. [KeyboardKeymap.withFloatingRegion] puts a
+  /// stick between any other keys of any keymap.
   ///
   /// Each call builds a new keymap, so keep the result instead of calling it
   /// in a build method. Throws a [RangeError] when a floating stick's
@@ -75,6 +78,8 @@ abstract final class UsEnKeymap {
     bool numberRow = false,
     PointingStickPlacement? pointingStick,
     double pointingStickSize = defaultPointingStickSize,
+    PointingStickSensor pointingStickSensor = const PointingStickSensor(),
+    SensorBinding pointingStickBinding = const DirectionBinding.arrows(),
   }) {
     final isFloatingStick =
         pointingStick != null && pointingStick != PointingStickPlacement.key;
@@ -123,16 +128,12 @@ abstract final class UsEnKeymap {
         if (isFloatingStick)
           FloatingRegion(
             pointingStickId,
-            between: [
-              for (final letter in pointingStick.name.split('')) letter,
-            ],
+            between: pointingStick.name.split(''),
             size: pointingStickSize,
           ),
       ],
-      pointingStick: pointingStick == null ? null : const PointingStickSensor(),
-      pointingStickBinding: pointingStick == null
-          ? null
-          : const DirectionBinding.arrows(),
+      pointingStick: pointingStick == null ? null : pointingStickSensor,
+      pointingStickBinding: pointingStick == null ? null : pointingStickBinding,
     );
   }
 

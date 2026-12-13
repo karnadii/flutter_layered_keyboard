@@ -31,6 +31,22 @@ void main() {
       );
     });
 
+    test('build takes the pointing stick\'s sensor and binding', () {
+      const sensor = PointingStickSensor(semanticLabel: 'Stick');
+      final keymap = UsEnKeymap.build(
+        pointingStick: PointingStickPlacement.ghvb,
+        pointingStickSensor: sensor,
+        pointingStickBinding: const MotionBinding.mouse(),
+      );
+
+      expect(keymap.validate, returnsNormally);
+      expect(keymap.sensors[UsEnKeymap.pointingStickId], same(sensor));
+      expect(
+        keymap.defaultLayer.sensorBindings[UsEnKeymap.pointingStickId],
+        const MotionBinding.mouse(),
+      );
+    });
+
     test('build(numberRow: true) puts the digit row above the letters', () {
       final keymap = UsEnKeymap.build(numberRow: true, emojiKey: true);
       expect(keymap.validate, returnsNormally);

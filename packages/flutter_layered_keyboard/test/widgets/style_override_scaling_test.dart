@@ -97,6 +97,48 @@ void main() {
     expect(label.style!.color, const Color(0xFFFFFFFF));
   });
 
+  testWidgets('a key style colour does not hide D-pad focus', (tester) async {
+    const focusColor = Color(0xFF3355FF);
+    final controller = LayeredKeyboardController(
+      keymap: KeyboardKeymap(
+        name: 'single-key',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [_styledKey],
+          ]),
+        ],
+      ),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: LayeredKeyboard(
+          controller: controller,
+          theme: KeyboardThemes.materialLight.copyWith(
+            focus: const KeyboardFocusTheme(keyColor: focusColor),
+          ),
+          enableFocusNavigation: true,
+          showPressPopups: false,
+          feedback: KeyboardFeedback.none,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Color keycapColor() {
+      final box = tester
+          .widgetList<AnimatedContainer>(find.byType(AnimatedContainer))
+          .firstWhere((box) => box.decoration is BoxDecoration);
+      return (box.decoration! as BoxDecoration).color!;
+    }
+
+    expect(keycapColor(), const Color(0xFF00AA00));
+
+    Focus.of(tester.element(find.text('a'))).requestFocus();
+    await tester.pumpAndSettle();
+    expect(keycapColor(), focusColor);
+  });
+
   group('LayeredKeyboardKey.theme', () {
     /// Pumps one key of [_styledKey]'s row, with [keyBuilder] replacing the key
     /// so a test can pass the widget theme it wants.

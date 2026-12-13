@@ -301,10 +301,6 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       return theme.keyPressedColor;
     }
 
-    if (_keyStyle?.color != null) {
-      return _keyStyle!.color!;
-    }
-
     if (isFocused) {
       return focusTheme.keyColor!;
     }
@@ -317,6 +313,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
     if (isHovered) {
       return theme.hoverColor ?? theme.keyPressedColor.withValues(alpha: 0.4);
+    }
+
+    // The key's own colour replaces its resting colour only, so focus,
+    // active toggles and hover still show on a styled key.
+    if (_keyStyle?.color != null) {
+      return _keyStyle!.color!;
     }
 
     if (isPrimary) {
