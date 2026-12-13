@@ -83,7 +83,7 @@ class _KnobAndSliderExampleState extends State<KnobAndSliderExample>
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (!mounted || event.type != LayeredKeyboardEventType.keyTap) return;
-    if (event.effectiveAction case CustomAction(id: 'scatter')) {
+    if (event.effectiveAction case NamedCustomAction(id: 'scatter')) {
       setState(() {
         _seeds = _seedSwarm();
         _log('scatter');

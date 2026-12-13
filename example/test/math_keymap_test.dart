@@ -1,7 +1,7 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_example/math_example.dart';
 import 'package:flutter_layered_keyboard_example/math_keymap.dart';
-import 'package:flutter_layered_keyboard_example/math_word_composer.dart';
+import 'package:flutter_layered_keyboard_example/math_input_stage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -229,7 +229,7 @@ void main() {
   });
 
   test('typed names convert: sin( opens, pi+ becomes π+', () {
-    final composer = InputComposer(wordComposer: const MathWordComposer());
+    final composer = InputComposer(stages: const [MathInputStage()]);
     addTearDown(composer.dispose);
     LayeredKeyboardEvent typed(String char) => LayeredKeyboardEvent(
       type: LayeredKeyboardEventType.keyTap,
@@ -244,7 +244,7 @@ void main() {
     expect(value.text, 'sin(');
     expect(value.selection.extentOffset, 4);
 
-    final constants = InputComposer(wordComposer: const MathWordComposer());
+    final constants = InputComposer(stages: const [MathInputStage()]);
     addTearDown(constants.dispose);
     var other = TextEditingValue.empty;
     for (final char in 'pi+'.split('')) {

@@ -23,6 +23,7 @@ import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
+import '../models/keyboard_language.dart';
 import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_output.dart';
@@ -148,7 +149,8 @@ class KeyboardRuntime {
   /// on this controller's clock is made for the attachment, and detaching
   /// disposes it. [capitalization] is the target field's capitalization,
   /// used for the Shift hint from the first event on, and to set Shift when
-  /// the target is attached.
+  /// the target is attached. [language]'s typing stages are appended after
+  /// the composer's own stages and disposed when the attachment detaches.
   ///
   /// One attachment at a time: attaching again detaches the previous one,
   /// and disposing the controller detaches. While a panel has redirected
@@ -158,10 +160,14 @@ class KeyboardRuntime {
     TextTarget target, {
     InputComposer? composer,
     TextCapitalization capitalization = TextCapitalization.none,
+    KeyboardLanguage? language,
   }) {
     _textAttachment?.detach();
     final ownedComposer = composer == null;
     final pipeline = composer ?? InputComposer(clock: _clock);
+    if (language != null) {
+      pipeline.replaceLanguageStages(language.createInputStages());
+    }
     var detached = false;
     late final KeyboardTextAttachment attachment;
     void onActivation(LayeredKeyboardEvent event) {
@@ -200,7 +206,11 @@ class KeyboardRuntime {
         if (detached) return;
         detached = true;
         removeActivationListener(onActivation);
-        if (ownedComposer) pipeline.dispose();
+        if (ownedComposer) {
+          pipeline.dispose();
+        } else {
+          pipeline.replaceLanguageStages(const []);
+        }
         if (identical(_textAttachment, attachment)) {
           _textAttachment = null;
         }
@@ -1754,7 +1764,8 @@ class KeyboardRuntime {
   /// Whether [action] is one of the actions that name a device input directly,
   /// such as `KeyboardAction.deviceKey` or `KeyboardAction.mouseButton`.
   bool isExplicitDeviceAction(KeyboardAction action) =>
-      _isExplicitDeviceAction(action);
+      _isExplicitDeviceAction(action) ||
+      (action is CustomAction && action.isDeviceAction);
 
   /// Sends [key] as a synthetic device tap for accessibility activation.
   ///
@@ -2038,6 +2049,12 @@ class KeyboardRuntime {
 
   /// The device inputs of [action] that need this controller's sensors.
   List<_DeviceInput>? _explicitDeviceInputsFor(KeyboardAction action) {
+    if (action is CustomAction && action.isDeviceAction) {
+      // A custom device action reaches the output only when the output
+      // includes devices; in text input it is an ordinary custom action.
+      if (_output == KeyboardOutput.textInput) return null;
+      return [_CustomActionInput(action)];
+    }
     if (action is TouchpadClickAction) {
       return [_TouchpadClickInput(_sensorEngines)];
     }
@@ -2134,6 +2151,9 @@ class KeyboardRuntime {
   }
 
   bool _isDeviceCapable(KeyboardAction action) {
+    if (action is CustomAction && action.isDeviceAction) {
+      return _output != KeyboardOutput.textInput;
+    }
     if (action is TouchpadClickAction) return true;
     if (_explicitDeviceInputs(action) != null) return true;
     switch (action) {
@@ -2679,6 +2699,21 @@ final class _DPadInput implements _DeviceInput {
 
   @override
   void release(DeviceOutput output) => output.releaseDPad(direction);
+}
+
+/// One press of a custom device action, released exactly as it was sent.
+final class _CustomActionInput implements _DeviceInput {
+  const _CustomActionInput(this.action);
+
+  final CustomAction action;
+
+  @override
+  void press(DeviceOutput output) =>
+      output.handleCustomAction(action, isDown: true);
+
+  @override
+  void release(DeviceOutput output) =>
+      output.handleCustomAction(action, isDown: false);
 }
 
 /// The touchpad button, or the button of the touchpad on the keyboard.

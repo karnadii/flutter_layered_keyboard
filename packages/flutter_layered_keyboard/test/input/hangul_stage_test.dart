@@ -16,14 +16,14 @@ LayeredKeyboardEvent actionEvent(KeyboardAction action) => LayeredKeyboardEvent(
 );
 
 void main() {
-  group('Hangul composition in the default pipeline', () {
+  group('HangulStage in InputComposer', () {
     late TextEditingController controller;
     late InputComposer composer;
     late TextEditingControllerTarget target;
 
     setUp(() {
       controller = TextEditingController();
-      composer = InputComposer();
+      composer = InputComposer(stages: [HangulStage()]);
       target = TextEditingControllerTarget(controller);
     });
 
@@ -130,4 +130,79 @@ void main() {
       expect(controller.value.composing.isValid, isFalse);
     });
   });
+
+  test('a plain composer does not compose Hangul', () {
+    final controller = TextEditingController();
+    final composer = InputComposer();
+    final target = TextEditingControllerTarget(controller);
+    addTearDown(() {
+      target.dispose();
+      composer.dispose();
+      controller.dispose();
+    });
+    for (final value in 'ㅎㅏㄴ'.split('')) {
+      composer.applyEventToTarget(target, charEvent(value));
+    }
+    expect(controller.text, 'ㅎㅏㄴ');
+  });
+
+  test('the Korean language carries its Hangul stage', () {
+    final korean = KeyboardLanguage.builtIns.singleWhere(
+      (language) => language.id == 'ko',
+    );
+    expect(korean.createInputStages(), [isA<HangulStage>()]);
+
+    final controller = TextEditingController();
+    final target = TextEditingControllerTarget(controller);
+    final keyboard = LayeredKeyboardController(keymap: KoreanKeymap.standard);
+    addTearDown(() {
+      keyboard.dispose();
+      target.dispose();
+      controller.dispose();
+    });
+    keyboard.attachTarget(target, language: korean);
+    for (final value in 'ㅎㅏㄴ'.split('')) {
+      keyboard.tapBinding(KeyBinding.character(value));
+    }
+    expect(controller.text, '한');
+  });
+
+  test('a language\'s stages keep the default composing stage behind them', () {
+    final language = KeyboardLanguage(
+      id: 'xx',
+      name: 'Passing',
+      createInputStages: () => [_PassingStage()],
+    );
+    final controller = TextEditingController();
+    final target = TextEditingControllerTarget(controller);
+    final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+    addTearDown(() {
+      keyboard.dispose();
+      target.dispose();
+      controller.dispose();
+    });
+    keyboard.attachTarget(target, language: language);
+    controller.value = const TextEditingValue(
+      text: 'hel',
+      selection: TextSelection.collapsed(offset: 3),
+      composing: TextRange(start: 0, end: 3),
+    );
+
+    keyboard.tapBinding(KeyBinding.character('l'));
+
+    expect(controller.text, 'hell');
+    expect(controller.value.composing, const TextRange(start: 0, end: 4));
+  });
+}
+
+/// A language stage that consumes nothing.
+class _PassingStage implements InputStage {
+  @override
+  bool handle(LayeredKeyboardEvent event, TextTarget target) => false;
+
+  @override
+  void reset() {}
+
+  @override
+  void dispose() {}
 }

@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'input_harness.dart';
-import 'word_composer.dart';
+import 'dictionary_input_stage.dart';
 
 LayeredKeyboardEvent charEvent(String value) => LayeredKeyboardEvent(
   type: LayeredKeyboardEventType.keyTap,
@@ -34,16 +34,16 @@ class _RecordingFormatter extends TextInputFormatter {
 }
 
 void main() {
-  group('DictionaryWordComposer in InputComposer', () {
+  group('DictionaryInputStage in InputComposer', () {
     late TextEditingController controller;
-    late DictionaryWordComposer words;
+    late DictionaryInputStage words;
     late InputComposer composer;
     late TextEditingControllerTarget target;
 
     setUp(() {
       controller = TextEditingController();
-      words = DictionaryWordComposer();
-      composer = InputComposer(wordComposer: words);
+      words = DictionaryInputStage();
+      composer = InputComposer(stages: [words]);
       target = TextEditingControllerTarget(controller);
     });
 
@@ -138,16 +138,16 @@ void main() {
     });
   });
 
-  group('DictionaryWordComposer in LayeredKeyboardInput', () {
+  group('DictionaryInputStage in LayeredKeyboardInput', () {
     Future<void> pumpField(
       WidgetTester tester, {
       required TextEditingController controller,
-      required DictionaryWordComposer words,
+      required DictionaryInputStage words,
       required Widget field,
     }) async {
       await tester.pumpWidget(
         inputApp(
-          composer: InputComposer(wordComposer: words),
+          composer: InputComposer(stages: [words]),
           body: field,
         ),
       );
@@ -158,7 +158,7 @@ void main() {
       tester,
     ) async {
       final controller = TextEditingController();
-      final words = DictionaryWordComposer();
+      final words = DictionaryInputStage();
       final formatter = _RecordingFormatter();
       await pumpField(
         tester,
@@ -183,7 +183,7 @@ void main() {
 
     testWidgets('an obscured field never gets word work', (tester) async {
       final controller = TextEditingController();
-      final words = DictionaryWordComposer();
+      final words = DictionaryInputStage();
       await pumpField(
         tester,
         controller: controller,
@@ -202,7 +202,7 @@ void main() {
 
     testWidgets('an email field never gets word work', (tester) async {
       final controller = TextEditingController();
-      final words = DictionaryWordComposer();
+      final words = DictionaryInputStage();
       await pumpField(
         tester,
         controller: controller,

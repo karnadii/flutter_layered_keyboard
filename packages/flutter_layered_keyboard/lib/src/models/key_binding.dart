@@ -811,7 +811,10 @@ class KeyBinding implements RowItem {
       HoldTapAction(:final tap) => tap,
       _ => action,
     };
-    final label = this.label ?? '';
+    final customLabel = resolvedAction is CustomAction
+        ? (resolvedAction.label ?? resolvedAction.semanticLabel)
+        : null;
+    final label = this.label ?? customLabel ?? '';
     if (resolvedAction is CharacterAction &&
         (isShifted || isCapsLocked) &&
         resolvedAction.value.length == 1) {

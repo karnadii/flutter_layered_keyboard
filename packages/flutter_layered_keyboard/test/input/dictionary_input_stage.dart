@@ -1,13 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
-/// A test-only word composer over the public [WordComposer] contract.
+/// A test-only input stage over the public [InputStage] contract.
 ///
 /// It composes the current word, corrects it from [dictionary] when a space
 /// commits it, and reverts that correction on an immediate Backspace.
-class DictionaryWordComposer implements WordComposer {
+class DictionaryInputStage implements InputStage {
   /// Composes with a tiny dictionary of common misspellings.
-  DictionaryWordComposer({
+  DictionaryInputStage({
     this.dictionary = const {
       'teh': 'the',
       'recieve': 'receive',
@@ -87,4 +87,7 @@ class DictionaryWordComposer implements WordComposer {
     _word = '';
     _correction = null;
   }
+
+  @override
+  void dispose() {}
 }

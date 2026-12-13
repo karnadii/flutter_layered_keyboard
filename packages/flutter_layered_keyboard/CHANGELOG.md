@@ -71,6 +71,34 @@ repository.
   moved to the non-exported `KeyboardRuntime`. A host that taps a binding
   from its own button uses the new `tapBinding(KeyBinding)`. The
   `isFieldPrivate` getter stays public; its setter is internal.
+- Breaking: `WordComposer` is removed; `InputStage` replaces it.
+  `InputComposer(wordComposer:)` is now `InputComposer(stages:)`, running
+  the stages in order after multi-tap and before the double-space period,
+  the first to consume the event winning, with `dispose()` added to the
+  contract. The default composing stage runs while the host gave no
+  stages, after any a language brought. `HangulStage` and `MultiTapStage` are public now, and a
+  language carries its stages in `KeyboardLanguage.createInputStages`
+  (none by default; Korean returns `[HangulStage()]`), which
+  `LayeredKeyboardInput` and `attachTarget(..., language:)` append after
+  the composer's own stages. The hidden rule that Hangul ran whenever no
+  word composer was set is gone: a plain `InputComposer()` types jamo
+  as themselves.
+- Breaking: `CustomAction` is now an `abstract base class` hosts
+  subclass, with overridable `semanticLabel`, `label`, `icon`,
+  `isRepeatable` and `isDeviceAction`. `KeyboardAction.custom(id, data:)`
+  keeps its name and builds the exported `NamedCustomAction`, which
+  carries the `id` and `data` `CustomAction` used to, with the same deep
+  value equality; subclasses work in key bindings, alternates, hold-taps,
+  macros, toolbar and radial items and sensor bindings, and are reported
+  through events and activation listeners like any action.
+- Breaking: `DeviceOutput` is now a plain `abstract class` to extend
+  rather than an interface to implement in full: every method defaults
+  to doing nothing and every capability getter to false or 0, so a sink
+  overrides only what it drives. It gains
+  `handleCustomAction(action, isDown:)`, which the controller calls on
+  the press and release of a custom action whose `isDeviceAction` is
+  true, when the output includes devices — from keys, hold-taps, macros
+  and sensors alike. `EmulatedInputSource` extends it.
 - `LayeredKeyboardEvent.isActivation` is true for taps and repeats, and the
   controller takes an `onActivation:` constructor listener plus
   `addActivationListener`/`removeActivationListener`, fired for activations
@@ -422,6 +450,10 @@ column.
 | 6 | `RegionOutline` (internal) | `SensorOutline` in `sensor_kit.dart` |
 | 6 | `RegionDirection` (internal) | `SensorDirection` in `sensor_kit.dart` |
 | 6 | `SensorEngine`, `SensorEngineContext` (internal) | The same names, public in `sensor_kit.dart` |
+| 7 | `WordComposer`, `InputComposer(wordComposer:)` | `InputStage`, `InputComposer(stages:)` (with `reset()` and `dispose()`) |
+| 7 | Hangul composition whenever no word composer was set, on the default pipeline | The Korean language's `HangulStage`, carried by `KeyboardLanguage.createInputStages` and appended by `LayeredKeyboardInput` and `attachTarget(..., language:)`; the default composing stage runs while the host gave no stages, after the language's |
+| 7 | `CustomAction` with `id` and `data` | Subclass `CustomAction` for your own actions; `KeyboardAction.custom(id, data:)` builds the exported `NamedCustomAction` carrying `id` and `data` |
+| 7 | `DeviceOutput` as an interface to implement in full | Extend `DeviceOutput`, overriding only what the sink drives; custom device actions arrive through `handleCustomAction` |
 
 ## 0.5.0-dev.1
 

@@ -100,7 +100,7 @@ and look at the new images before committing them.
   reached with `KeyboardRuntime.of(controller)` from inside the package).
 - `packages/flutter_layered_keyboard/lib/src/composer/`: `InputComposer`, the only pipeline from key events to a
   `TextTarget`: macro expansion, the multi-tap stage (`MultiTapStage`), the
-  word stage (`WordComposer`), the double-space period and the
+  typing stages (`InputStage`, `HangulStage`), the double-space period and the
   auto-capitalization hint.
 - `packages/flutter_layered_keyboard/lib/src/devices/`: the device
   vocabulary (`MouseButton`, `GamepadButton`, `GamepadAxis`, `AuxiliaryAxis`,
@@ -203,6 +203,11 @@ and look at the new images before committing them.
   suggestions, fonts, persistence, services and OS integration belong to the
   host or a companion package — no plugins, large data or account-backed
   features in the core (see the README's "What you wire yourself").
+- Every sealed family exported from the core has one documented `Custom…`
+  escape hatch, and a custom extension can do through the public libraries
+  everything the built-in ones of its kind do.
+- The worked extension examples in `example/lib/extensions/` import only
+  public libraries.
 
 ## API and Documentation Style
 

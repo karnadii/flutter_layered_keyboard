@@ -19,7 +19,7 @@ void main() {
 
   String describe(LayeredKeyboardEvent event) {
     final action = event.effectiveAction;
-    final id = action is CustomAction ? ' ${action.id}' : '';
+    final id = action is NamedCustomAction ? ' ${action.id}' : '';
     return '${event.type.name}$id';
   }
 

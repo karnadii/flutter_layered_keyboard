@@ -7,6 +7,7 @@ import '../input/text_target.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
+import '../models/keyboard_language.dart';
 import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
 import '../models/keyboard_output.dart';
@@ -166,17 +167,21 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// ```
   ///
   /// [composer] is the pipeline to use; without one a plain [InputComposer]
-  /// is made for the attachment. One attachment at a time: attaching again
-  /// detaches the previous one, and [dispose] detaches too. The returned
-  /// attachment's [KeyboardTextAttachment.detach] stops the routing.
+  /// is made for the attachment. [language]'s typing stages are appended
+  /// after the composer's own, for as long as the attachment lasts. One
+  /// attachment at a time: attaching again detaches the previous one, and
+  /// [dispose] detaches too. The returned attachment's
+  /// [KeyboardTextAttachment.detach] stops the routing.
   KeyboardTextAttachment attachTarget(
     TextTarget target, {
     InputComposer? composer,
     TextCapitalization capitalization = TextCapitalization.none,
+    KeyboardLanguage? language,
   }) => _runtime.attachTarget(
     target,
     composer: composer,
     capitalization: capitalization,
+    language: language,
   );
 
   /// What the sensor [sensorId] does on the active layers.

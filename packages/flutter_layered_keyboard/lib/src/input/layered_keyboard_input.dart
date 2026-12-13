@@ -196,10 +196,11 @@ class LayeredKeyboardInput extends StatefulWidget {
   final KeyboardBehavior? behavior;
 
   /// The language ordinary fields are typed in, when the host offers
-  /// more than one. It feeds the default keymap resolver and chooses
+  /// more than one. It feeds the default keymap resolver, chooses
   /// the keyboard's words (`strings`): the language's own, else
-  /// English. A field's [LayeredKeyboardInputOptions.language] wins
-  /// for its subtree, and a custom [resolveKeymap] keeps choosing
+  /// English, and appends its typing stages (`createInputStages`) after
+  /// the composer's own. A field's [LayeredKeyboardInputOptions.language]
+  /// wins for its subtree, and a custom [resolveKeymap] keeps choosing
   /// keymaps while the language still chooses the words.
   final KeyboardLanguage? language;
 
@@ -355,6 +356,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   );
   InputComposer? _ownedComposer;
   LayeredKeyboardController? _ownController;
+  KeyboardLanguage? _composerLanguage;
 
   bool _installed = false;
   TextInputClient? _client;
@@ -396,6 +398,23 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   InputComposer _composerFor(InputComposer? composer) =>
       composer ?? (_ownedComposer ??= InputComposer());
+
+  /// Appends the active language's typing stages after the composer's own,
+  /// replacing the ones the previous language brought.
+  void _syncComposerLanguageStages() {
+    final language = _languageChoice(
+      optionsLanguage: _options?.language,
+      language: widget.language,
+      languages: widget.languages,
+      useSystemLanguage: widget.useSystemLanguage,
+      fallbackLanguageId: widget.fallbackLanguageId,
+    );
+    if (language == _composerLanguage) return;
+    _composerLanguage = language;
+    _editor.composer.replaceLanguageStages(
+      language?.createInputStages() ?? const [],
+    );
+  }
 
   @override
   void initState() {
@@ -452,6 +471,14 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _ownedComposer?.dispose();
       _ownedComposer = null;
       _editor.composer = _composerFor(widget.composer);
+      _composerLanguage = null;
+      _syncComposerLanguageStages();
+    }
+    if (oldWidget.language != widget.language ||
+        oldWidget.languages != widget.languages ||
+        oldWidget.useSystemLanguage != widget.useSystemLanguage ||
+        oldWidget.fallbackLanguageId != widget.fallbackLanguageId) {
+      _syncComposerLanguageStages();
     }
     if (oldWidget.clipboardHistory != widget.clipboardHistory) {
       _editor.clipboardHistory = widget.clipboardHistory;
@@ -477,6 +504,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _visible.dispose();
     _height.dispose();
     _setClientTarget(null);
+    if (widget.composer != null) {
+      _editor.composer.replaceLanguageStages(const []);
+    }
     _ownedComposer?.dispose();
     _textTarget.dispose();
     _ownController?.dispose();
@@ -707,6 +737,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     // Shift unless the field now wants another keymap.
     if (newField || keymap != _fieldKeymap) controller.keymap = keymap;
     _fieldKeymap = keymap;
+    _syncComposerLanguageStages();
   }
 
   /// Follows the attached field's wish for private mode.

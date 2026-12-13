@@ -2,7 +2,7 @@
 ///
 /// [`EmulatedDevices`] models a keyboard and, optionally, a mouse, a gamepad
 /// and a touchpad as stateful hardware. Pass an attached
-/// [`EmulatedInputSource`], which implements the core's `DeviceOutput`, to a
+/// [`EmulatedInputSource`], which extends the core's `DeviceOutput`, to a
 /// `LayeredKeyboardController` as its `deviceOutput`, and read the device
 /// snapshots and edges here.
 library;

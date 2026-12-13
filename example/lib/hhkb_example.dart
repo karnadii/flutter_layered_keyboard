@@ -71,7 +71,7 @@ class _HhkbExampleState extends State<HhkbExample> {
       // has no action for; the devices still get the key itself.
       case DeviceKeyAction(:final key) when key == PhysicalKeyboardKey.delete:
         _target.deleteSurrounding(0, 1);
-      case CustomAction(:final id):
+      case NamedCustomAction(:final id):
         _log('Bluetooth profile ${id.substring(2)}');
       default:
         _composer.applyEventToTarget(_target, event);

@@ -71,9 +71,9 @@ const _constants = <String, String>{
 /// the cursor is inside their argument, where an operator would be
 /// wrong — and gain an open parenthesis. Constants convert and let the
 /// trigger type after them. Anything else is left to the pipeline.
-class MathWordComposer implements WordComposer {
-  /// Creates the composer.
-  const MathWordComposer();
+class MathInputStage implements InputStage {
+  /// Creates the stage.
+  const MathInputStage();
 
   @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) {
@@ -101,6 +101,9 @@ class MathWordComposer implements WordComposer {
 
   @override
   void reset() {}
+
+  @override
+  void dispose() {}
 
   /// The single non-word character [event] types, or null when it types
   /// a word character or edits something else entirely.

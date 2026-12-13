@@ -187,6 +187,116 @@ void main() {
     });
   });
 
+  group('custom device actions', () {
+    List<String> customEdges() => [
+      for (final event in output.customActionEvents)
+        '${event.action.runtimeType} ${event.isDown ? 'down' : 'up'}',
+    ];
+
+    test('press and release reach the output in device output', () {
+      final binding = const KeyBinding(action: _BeaconAction());
+      final controller = controllerFor(binding);
+
+      KeyboardRuntime.of(controller).pressBinding(binding);
+      expect(customEdges(), ['_BeaconAction down']);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
+      expect(customEdges(), ['_BeaconAction down', '_BeaconAction up']);
+    });
+
+    test('text output keeps them ordinary custom actions', () {
+      final binding = const KeyBinding(action: _BeaconAction());
+      final controller = controllerFor(
+        binding,
+        initialOutput: KeyboardOutput.textInput,
+      );
+      final activations = <LayeredKeyboardEvent>[];
+      controller.addActivationListener(activations.add);
+
+      KeyboardRuntime.of(controller).pressBinding(binding);
+      KeyboardRuntime.of(controller).tapBinding(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
+
+      expect(output.customActionEvents, isEmpty);
+      expect(activations.single.effectiveAction, isA<_BeaconAction>());
+    });
+
+    test('a plain custom action never reaches the output', () {
+      final binding = const KeyBinding(action: KeyboardAction.custom('beacon'));
+      final controller = controllerFor(binding);
+
+      KeyboardRuntime.of(controller).pressBinding(binding);
+      KeyboardRuntime.of(controller).tapBinding(binding);
+      KeyboardRuntime.of(controller).releaseBinding(binding);
+
+      expect(output.customActionEvents, isEmpty);
+    });
+
+    test('a tap reaches the output and the activation listeners', () {
+      fakeAsync((async) {
+        final binding = const KeyBinding(action: _BeaconAction());
+        final controller = controllerFor(
+          binding,
+          initialOutput: KeyboardOutput.both,
+        );
+        final activations = <LayeredKeyboardEvent>[];
+        controller.addActivationListener(activations.add);
+
+        controller.tapBinding(binding);
+        expect(customEdges(), ['_BeaconAction down']);
+        async.elapse(const Duration(milliseconds: 20));
+
+        expect(customEdges(), ['_BeaconAction down', '_BeaconAction up']);
+        expect(activations.single.effectiveAction, isA<_BeaconAction>());
+      });
+    });
+
+    test('a hold-tap hold reaches the output on hold and release', () {
+      final binding = const KeyBinding(
+        action: KeyboardAction.holdTap(
+          tap: KeyboardAction.space(),
+          hold: _BeaconAction(),
+        ),
+      );
+      final controller = controllerFor(binding);
+      const hold = _BeaconAction();
+
+      KeyboardRuntime.of(controller).activateHold(binding, hold);
+      expect(customEdges(), ['_BeaconAction down']);
+      KeyboardRuntime.of(controller).releaseHold(binding, hold);
+      expect(customEdges(), ['_BeaconAction down', '_BeaconAction up']);
+    });
+
+    test('a macro step reaches the output', () {
+      fakeAsync((async) {
+        final binding = const KeyBinding(
+          action: KeyboardAction.macroSequence([
+            _BeaconAction(),
+            KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
+          ]),
+        );
+        final controller = controllerFor(binding);
+
+        KeyboardRuntime.of(controller).tapBinding(binding);
+        async.elapse(const Duration(milliseconds: 100));
+
+        expect(customEdges(), ['_BeaconAction down', '_BeaconAction up']);
+        expect(keyEdges(), ['down 4', 'up 4']);
+      });
+    });
+
+    test('a sensor tap reaches the output', () {
+      fakeAsync((async) {
+        final binding = const KeyBinding(action: _BeaconAction());
+        final controller = controllerFor(binding);
+
+        KeyboardRuntime.of(controller).tapBindingForOutput(binding);
+        async.elapse(const Duration(milliseconds: 20));
+
+        expect(customEdges(), ['_BeaconAction down', '_BeaconAction up']);
+      });
+    });
+  });
+
   group('structural table', () {
     Future<List<String>> edgesFor(
       KeyboardAction action, {
@@ -862,4 +972,15 @@ void main() {
       });
     });
   });
+}
+
+/// A host's own action that also drives the device output.
+final class _BeaconAction extends CustomAction {
+  const _BeaconAction();
+
+  @override
+  String get semanticLabel => 'Beacon';
+
+  @override
+  bool get isDeviceAction => true;
 }

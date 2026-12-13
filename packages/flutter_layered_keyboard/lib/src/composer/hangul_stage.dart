@@ -1,15 +1,14 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../input/text_target.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
+import 'input_stage.dart';
 
 /// Composes Hangul jamo into syllables in the target's composing range.
 ///
-/// The stage runs before the word stage, and only while the default
-/// word composer is in charge: a host that plugs in its own word
-/// composer keeps full ownership of input methods. It works
+/// The Korean built-in language carries one as its input stage, and a
+/// host can add one to an `InputComposer`'s stages itself. It works
 /// from the composing text itself, so it needs no dictionary: jamo
 /// from the Korean keymap compose by the Unicode syllable rules
 /// (initial + medial + final, compound medials and finals, and the
@@ -19,26 +18,28 @@ import '../models/layered_keyboard_event.dart';
 /// Everything else delegates to the default composing behavior: a
 /// Latin word already composing keeps extending, and any other action
 /// commits the composed text and lets the pipeline go on.
-@internal
-class HangulStage {
+final class HangulStage implements InputStage {
   /// Creates a stage with nothing being composed.
   HangulStage();
 
   TextRange? _active;
   TextEditingValue? _expected;
 
-  /// Forgets the composed syllable, as when the word ends.
+  @override
   void reset() {
     _active = null;
     _expected = null;
   }
+
+  @override
+  void dispose() => reset();
 
   /// Runs [event] through Hangul composition on [target].
   ///
   /// Returns true when the event is done: a jamo was composed, or a
   /// Backspace decomposed the syllable. A non-jamo event commits any
   /// composed text and returns false, so the pipeline types it after.
-  @internal
+  @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) {
     final value = target.value;
     if (_expected != null && value != _expected) reset();
@@ -161,8 +162,8 @@ class HangulStage {
 
   /// The default composing behavior, for words that are not Hangul:
   /// extend the composing range, shorten it on Backspace, and commit
-  /// it for anything else. Copied from the pipeline's default word
-  /// composer so this stage can sit in front of it.
+  /// it for anything else. Copied from the pipeline's default stage so
+  /// this stage can take its place.
   bool _extendComposing(LayeredKeyboardEvent event, TextTarget target) {
     final value = target.value;
     final composing = value.composing;

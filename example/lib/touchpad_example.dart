@@ -72,7 +72,7 @@ class _TouchpadExampleState extends State<TouchpadExample> {
 
   void _onKeyEvent(LayeredKeyboardEvent event) {
     if (!mounted || event.type != LayeredKeyboardEventType.keyTap) return;
-    if (event.effectiveAction case CustomAction(:final id)) {
+    if (event.effectiveAction case NamedCustomAction(:final id)) {
       setState(() {
         if (id == 'zoomIn') {
           _zoomAtCursor(1);

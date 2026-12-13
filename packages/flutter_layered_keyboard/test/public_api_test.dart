@@ -70,8 +70,8 @@ void main() {
     addTearDown(textController.dispose);
     final target = TextEditingControllerTarget(textController);
     addTearDown(target.dispose);
-    final words = _TestWordComposer();
-    final composer = InputComposer(wordComposer: words);
+    final words = _TestInputStage();
+    final composer = InputComposer(stages: [words]);
     composer.handle(
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
@@ -116,7 +116,9 @@ void main() {
     expect(TextTarget, isA<Type>());
     expect(TextInputClientTarget, isA<Type>());
     expect(InputComposer, isA<Type>());
-    expect(WordComposer, isA<Type>());
+    expect(InputStage, isA<Type>());
+    expect(HangulStage, isA<Type>());
+    expect(MultiTapStage, isA<Type>());
     expect(SuggestionProvider, isA<Type>());
     expect(SuggestionQuery, isA<Type>());
     expect(SuggestionCancellation, isA<Type>());
@@ -256,6 +258,20 @@ void main() {
 
     expect(controller.deviceOutput, output);
     expect(controller.output, KeyboardOutput.emulatedDevices);
+    // The defaults a subclass inherits.
+    expect(output.targetLayout, isNull);
+    expect(output.mouseButtonCount, 0);
+    expect(output.hasGamepad, isFalse);
+    expect(output.hasTouchpad, isFalse);
+    expect(output.hasHorizontalWheel, isFalse);
+    expect(output.auxiliaryAxis(AuxiliaryAxis.throttle), isNull);
+    expect(output.keyboardLeds.value, isNull);
+    output.pressKey(PhysicalKeyboardKey.keyA);
+    output.pressGamepadButton(GamepadButton.south);
+    output.handleCustomAction(
+      const KeyboardAction.custom('beacon') as NamedCustomAction,
+      isDown: true,
+    );
     expect(
       TargetKeyboardLayout.us.strokeFor('a')?.key,
       PhysicalKeyboardKey.keyA,
@@ -498,8 +514,8 @@ void main() {
   });
 }
 
-/// A host-side word composer, to show the interface is implementable.
-class _TestWordComposer implements WordComposer {
+/// A host-side input stage, to show the interface is implementable.
+class _TestInputStage implements InputStage {
   int handled = 0;
 
   @override
@@ -510,6 +526,9 @@ class _TestWordComposer implements WordComposer {
 
   @override
   void reset() {}
+
+  @override
+  void dispose() {}
 }
 
 /// A host-side panel, to show the type is constructible.
@@ -524,108 +543,14 @@ class _TestClipboardHistory implements ClipboardHistory {
   void add(String text) => texts.add(text);
 }
 
-/// A host-side device output, to show the interface is implementable.
-class _TestDeviceOutput implements DeviceOutput {
+/// A host-side device output, to show a host extends it and overrides
+/// only what it drives, inheriting the no-op defaults for the rest.
+class _TestDeviceOutput extends DeviceOutput {
   final ValueNotifier<KeyboardLeds?> _leds = ValueNotifier(null);
 
   /// Releases the LED notifier.
   void dispose() => _leds.dispose();
 
   @override
-  TargetKeyboardLayout? get targetLayout => null;
-
-  @override
   ValueListenable<KeyboardLeds?> get keyboardLeds => _leds;
-
-  @override
-  int get mouseButtonCount => 0;
-
-  @override
-  bool get hasHorizontalWheel => false;
-
-  @override
-  bool get hasGamepad => false;
-
-  @override
-  bool get hasTouchpad => false;
-
-  @override
-  ({double min, double max, double restingValue})? auxiliaryAxis(
-    AuxiliaryAxis axis,
-  ) => null;
-
-  @override
-  void pressKey(PhysicalKeyboardKey key) {}
-
-  @override
-  void releaseKey(PhysicalKeyboardKey key) {}
-
-  @override
-  void pressMouseButton(MouseButton button) {}
-
-  @override
-  void releaseMouseButton(MouseButton button) {}
-
-  @override
-  void moveMouse(double dx, double dy) {}
-
-  @override
-  void scrollMouse({double vertical = 0, double horizontal = 0}) {}
-
-  @override
-  void pressGamepadButton(GamepadButton button) {}
-
-  @override
-  void releaseGamepadButton(GamepadButton button) {}
-
-  @override
-  void setLeftStick(double x, double y) {}
-
-  @override
-  void setRightStick(double x, double y) {}
-
-  @override
-  void setLeftTrigger(double value) {}
-
-  @override
-  void setRightTrigger(double value) {}
-
-  @override
-  void setAuxiliaryAxis(AuxiliaryAxis axis, double value) {}
-
-  @override
-  void pressDPad(DPadDirection direction) {}
-
-  @override
-  void releaseDPad(DPadDirection direction) {}
-
-  @override
-  void touchDown(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {}
-
-  @override
-  void touchMove(
-    int pointerId, {
-    required double x,
-    required double y,
-    double? pressure,
-    double? radius,
-  }) {}
-
-  @override
-  void touchUp(int pointerId) {}
-
-  @override
-  void touchCancel(int pointerId) {}
-
-  @override
-  void setTouchpadButton(bool isPressed) {}
-
-  @override
-  void releaseAll() {}
 }

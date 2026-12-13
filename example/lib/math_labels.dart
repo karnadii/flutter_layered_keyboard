@@ -72,7 +72,7 @@ KeyBinding _decorate(KeyBinding key) {
 }
 
 KeyLabelBuilder? _labelFor(KeyboardAction action) {
-  if (action is! CustomAction) return null;
+  if (action is! NamedCustomAction) return null;
   final tex = _templates[action.id];
   if (tex == null) return null;
   final display = _displayStyle.contains(action.id);

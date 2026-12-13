@@ -688,9 +688,9 @@ class EmulatedDevices {
 /// axes: two sources holding the same key keep it held until both release it,
 /// and the source that last moved an axis owns it. [detach] releases only what
 /// this source holds, and [releaseAll] does the same without detaching, so
-/// the source stays usable. A source implements [DeviceOutput], which is
+/// the source stays usable. A source extends [DeviceOutput], which is
 /// what a controller drives.
-class EmulatedInputSource implements DeviceOutput {
+class EmulatedInputSource extends DeviceOutput {
   EmulatedInputSource._(this._devices);
 
   final EmulatedDevices _devices;
