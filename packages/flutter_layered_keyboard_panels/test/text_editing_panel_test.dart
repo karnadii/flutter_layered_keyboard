@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -77,7 +78,7 @@ void main() {
     WidgetTester tester,
     LayeredKeyboardController keyboard,
   ) async {
-    keyboard.openPanel(TextEditingPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.textEditing);
     await tester.pumpAndSettle();
     expect(find.byType(TextEditingPanel), findsOneWidget);
   }
@@ -226,7 +227,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    keyboard.openPanel(TextEditingPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.textEditing);
     await tester.pumpAndSettle();
     expect(find.byType(TextEditingPanel), findsNothing);
 
@@ -243,7 +244,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    keyboard.openPanel(TextEditingPanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.textEditing);
     await tester.pumpAndSettle();
     expect(find.byType(TextEditingPanel), findsOneWidget);
 

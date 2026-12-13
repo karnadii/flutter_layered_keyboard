@@ -1,6 +1,5 @@
 import 'package:flutter/painting.dart' show Axis;
 
-import '../emoji/emoji_panel.dart';
 import '../icons/keyboard_icons.dart';
 import '../layout/floating_region.dart';
 import '../layout/keyboard_layout.dart';
@@ -12,6 +11,7 @@ import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keyboard_keymap.dart';
 import '../models/keyboard_layer.dart';
+import '../models/keyboard_panel.dart';
 import '../models/keyboard_sensor.dart';
 import '../models/sensor_binding.dart';
 
@@ -37,20 +37,18 @@ enum PointingStickPlacement {
 /// `numbers` layers.
 abstract final class UsEnKeymap {
   /// The default US English keyboard keymap.
-  ///
-  /// Its emoji key opens `EmojiPanel`, which every `LayeredKeyboard` has.
   static final KeyboardKeymap defaultKeymap = _keymap(
     'English (US)',
     defaultRows,
   );
 
-  /// [defaultKeymap] without the emoji key, with a wider spacebar.
+  /// [defaultKeymap] with an emoji key beside the spacebar.
   ///
-  /// Use it where emoji make no sense, such as a keyboard that drives
-  /// emulated devices. The email, URL and password keymaps build on it.
-  static final KeyboardKeymap withoutEmojiKey = _keymap(
-    'English (US), no emoji key',
-    rowsWithoutEmojiKey,
+  /// The emoji key opens the emoji panel ([KeyboardPanelIds.emoji]) from
+  /// `flutter_layered_keyboard_panels`; register that panel to use it.
+  static final KeyboardKeymap withEmojiKey = _keymap(
+    'English (US), emoji key',
+    rowsWithEmojiKey,
   );
 
   /// The region id of the stick in [withPointingStick] and
@@ -160,19 +158,19 @@ abstract final class UsEnKeymap {
   /// as a setting.
   ///
   /// The letters layer grows from four rows to five; the symbols and
-  /// numbers layers are unchanged. With [emojiKey] false it builds on
-  /// [withoutEmojiKey] instead, with a wider spacebar.
+  /// numbers layers are unchanged. With [emojiKey] true it builds on
+  /// [withEmojiKey] instead, with an emoji key beside a narrower spacebar.
   ///
   /// Pass the result to the resolver's `text:` slot (see
   /// `DefaultKeymapResolver`) to have ordinary fields use it. Password
   /// fields already get a number row from `PasswordKeymap`. Each call
   /// builds a new keymap, so keep the result instead of calling it in a
   /// build method.
-  static KeyboardKeymap withNumberRow({bool emojiKey = true}) => _keymap(
+  static KeyboardKeymap withNumberRow({bool emojiKey = false}) => _keymap(
     emojiKey
-        ? 'English (US), number row'
-        : 'English (US), number row, no emoji key',
-    [_numberRow, ...(emojiKey ? defaultRows : rowsWithoutEmojiKey)],
+        ? 'English (US), number row, emoji key'
+        : 'English (US), number row',
+    [_numberRow, ...(emojiKey ? rowsWithEmojiKey : defaultRows)],
   );
 
   static KeyboardKeymap _keymap(
@@ -200,7 +198,23 @@ abstract final class UsEnKeymap {
   );
 
   /// The rows of the default letters layer.
+  ///
+  /// Keymaps that add a row, such as the password keymap, build on them.
   static const List<List<RowItem>> defaultRows = [
+    _letterRowTopDefault,
+    _letterRowHome,
+    _letterRowBottom,
+    [
+      _symbolsKey,
+      _commaKey,
+      RowSpan(KeyBinding.space(), 5),
+      _periodKey,
+      RowSpan(KeyBinding.enter(), 1.5),
+    ],
+  ];
+
+  /// The rows of the letters layer of [withEmojiKey].
+  static const List<List<RowItem>> rowsWithEmojiKey = [
     _letterRowTopDefault,
     _letterRowHome,
     _letterRowBottom,
@@ -209,22 +223,6 @@ abstract final class UsEnKeymap {
       _commaKey,
       _emojiKey,
       RowSpan(KeyBinding.space(), 4),
-      _periodKey,
-      RowSpan(KeyBinding.enter(), 1.5),
-    ],
-  ];
-
-  /// The rows of the letters layer of [withoutEmojiKey].
-  ///
-  /// Keymaps that add a row, such as the password keymap, build on them.
-  static const List<List<RowItem>> rowsWithoutEmojiKey = [
-    _letterRowTopDefault,
-    _letterRowHome,
-    _letterRowBottom,
-    [
-      _symbolsKey,
-      _commaKey,
-      RowSpan(KeyBinding.space(), 5),
       _periodKey,
       RowSpan(KeyBinding.enter(), 1.5),
     ],
@@ -1200,7 +1198,7 @@ abstract final class UsEnKeymap {
   );
 
   static const KeyBinding _emojiKey = KeyBinding(
-    action: KeyboardAction.openPanel(EmojiPanel.defaultPanelId),
+    action: KeyboardAction.openPanel(KeyboardPanelIds.emoji),
     icon: KeyboardIcons.sentimentSatisfied,
     semanticLabel: 'Emoji',
     id: KeyId('emoji'),

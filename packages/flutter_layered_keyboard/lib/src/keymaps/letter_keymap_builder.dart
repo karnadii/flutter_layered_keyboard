@@ -36,7 +36,7 @@ KeyboardKeymap buildLetterKeymap({
   required String homeRow,
   required String bottomRow,
   required Map<String, String> accents,
-  bool emojiKey = true,
+  bool emojiKey = false,
   bool topDigitHints = true,
   bool shiftKey = true,
   Map<String, String> shifted = const {},
@@ -64,14 +64,14 @@ List<List<RowItem>> buildLetterRows({
   required String homeRow,
   required String bottomRow,
   required Map<String, String> accents,
-  bool emojiKey = true,
+  bool emojiKey = false,
   bool topDigitHints = true,
   bool shiftKey = true,
   Map<String, String> shifted = const {},
 }) {
   final templates = emojiKey
-      ? UsEnKeymap.defaultRows
-      : UsEnKeymap.rowsWithoutEmojiKey;
+      ? UsEnKeymap.rowsWithEmojiKey
+      : UsEnKeymap.defaultRows;
   return [
     _remapRow(
       templates[0],

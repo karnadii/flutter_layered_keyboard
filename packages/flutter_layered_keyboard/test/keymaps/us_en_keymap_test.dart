@@ -11,8 +11,25 @@ void main() {
       expect(UsEnKeymap.defaultKeymap.validate, returnsNormally);
     });
 
+    test('the default keymap has no emoji key, withEmojiKey adds one', () {
+      expect(UsEnKeymap.withEmojiKey.validate, returnsNormally);
+      bool hasEmojiKey(KeyboardKeymap keymap) => keymap
+          .layers['default']!
+          .bindings
+          .values
+          .any((binding) => binding.id == const KeyId('emoji'));
+      expect(hasEmojiKey(UsEnKeymap.defaultKeymap), isFalse);
+      expect(hasEmojiKey(UsEnKeymap.withEmojiKey), isTrue);
+      final emoji = UsEnKeymap.withEmojiKey.layers['default']!.bindings.values
+          .firstWhere((binding) => binding.id == const KeyId('emoji'));
+      expect(
+        emoji.action,
+        const KeyboardAction.openPanel(KeyboardPanelIds.emoji),
+      );
+    });
+
     test('withNumberRow puts the digit row above the letters', () {
-      final keymap = UsEnKeymap.withNumberRow();
+      final keymap = UsEnKeymap.withNumberRow(emojiKey: true);
       expect(keymap.validate, returnsNormally);
 
       final layer = keymap.layers['default']!;
@@ -26,7 +43,7 @@ void main() {
       expect(layer.bindings[const KeyId('auto:1:0')]?.label, 'q');
       expect(
         layer.bindings.length,
-        UsEnKeymap.defaultKeymap.layers['default']!.bindings.length + 10,
+        UsEnKeymap.withEmojiKey.layers['default']!.bindings.length + 10,
       );
 
       // The digit keys are the symbols layer's own top row, so a digit
@@ -38,11 +55,11 @@ void main() {
         );
       }
 
-      // The other layers are the default keymap's.
+      // The other layers are the emoji keymap's.
       for (final name in ['symbols', 'symbolsAlt', 'numbers']) {
         expect(
           keymap.layers[name],
-          same(UsEnKeymap.defaultKeymap.layers[name]),
+          same(UsEnKeymap.withEmojiKey.layers[name]),
           reason: '$name changed',
         );
       }
@@ -65,7 +82,7 @@ void main() {
       expect(layer.bindings[const KeyId('auto:1:0')]?.label, 'q');
       expect(
         layer.bindings.length,
-        UsEnKeymap.withoutEmojiKey.layers['default']!.bindings.length + 10,
+        UsEnKeymap.defaultKeymap.layers['default']!.bindings.length + 10,
       );
     });
 

@@ -49,6 +49,20 @@ class _MockClipboard {
   }
 }
 
+/// A history that remembers what it was given, newest first, and can be
+/// turned off the way the panel's keeping switch turns its history off.
+class _RecordingHistory implements ClipboardHistory {
+  final List<String> texts = [];
+  bool isEnabled = true;
+
+  @override
+  void add(String text) {
+    if (!isEnabled) return;
+    texts.remove(text);
+    texts.insert(0, text);
+  }
+}
+
 /// A keyboard with character keys and labelled clipboard keys.
 KeyboardKeymap _clipKeymap() => KeyboardKeymap(
   name: 'clip-test',
@@ -110,7 +124,7 @@ void main() {
     >
     pumpControllerField(
       WidgetTester tester, {
-      ClipboardPanelController? clipboard,
+      ClipboardHistory? clipboardHistory,
       required void Function(LayeredKeyboardEvent event) onKey,
       KeyboardKeymap? keymap,
     }) async {
@@ -120,7 +134,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final field = TextEditingController();
-      final handler = TextInputHandler(clipboard: clipboard);
+      final handler = TextInputHandler(clipboardHistory: clipboardHistory);
       final keyboard = LayeredKeyboardController(
         keymap: keymap ?? _clipKeymap(),
         onKeyEvent: onKey,
@@ -145,13 +159,12 @@ void main() {
       tester,
     ) async {
       final mock = _MockClipboard()..install(tester);
-      final clipboard = ClipboardPanelController();
-      addTearDown(clipboard.dispose);
+      final clipboard = _RecordingHistory();
       late TextInputHandler handler;
       late TextEditingController field;
       final env = await pumpControllerField(
         tester,
-        clipboard: clipboard,
+        clipboardHistory: clipboard,
         onKey: (event) => handler.applyEventToController(field, event),
       );
       handler = env.handler;
@@ -166,7 +179,7 @@ void main() {
       expect(mock.text, 'world');
       expect(mock.getCalls, 0, reason: 'copy never reads the clipboard');
       expect(field.text, 'hello world');
-      expect([for (final e in clipboard.entries) e.text], ['world']);
+      expect(clipboard.texts, ['world']);
 
       await tester.tap(find.text('Cut'));
       await tester.pumpAndSettle();
@@ -174,18 +187,17 @@ void main() {
       expect(field.text, 'hello ');
       expect(field.selection, const TextSelection.collapsed(offset: 6));
       // The same text again is kept once, at the top.
-      expect([for (final e in clipboard.entries) e.text], ['world']);
+      expect(clipboard.texts, ['world']);
     });
 
     testWidgets('cut and copy do nothing without a selection', (tester) async {
       final mock = _MockClipboard()..install(tester);
-      final clipboard = ClipboardPanelController();
-      addTearDown(clipboard.dispose);
+      final clipboard = _RecordingHistory();
       late TextInputHandler handler;
       late TextEditingController field;
       final env = await pumpControllerField(
         tester,
-        clipboard: clipboard,
+        clipboardHistory: clipboard,
         onKey: (event) => handler.applyEventToController(field, event),
       );
       handler = env.handler;
@@ -201,7 +213,7 @@ void main() {
 
       expect(mock.setCalls, 0);
       expect(field.text, 'abc');
-      expect(clipboard.entries, isEmpty);
+      expect(clipboard.texts, isEmpty);
     });
 
     testWidgets('paste inserts the system clipboard text', (tester) async {
@@ -232,11 +244,10 @@ void main() {
       final mock = _MockClipboard()
         ..text = 'into target'
         ..install(tester);
-      final clipboard = ClipboardPanelController();
-      addTearDown(clipboard.dispose);
+      final clipboard = _RecordingHistory();
       final field = TextEditingController(text: 'ab');
       final target = TextEditingControllerTarget(field);
-      final handler = TextInputHandler(clipboard: clipboard);
+      final handler = TextInputHandler(clipboardHistory: clipboard);
       final keyboard = LayeredKeyboardController(
         keymap: _clipKeymap(),
         onKeyEvent: (event) => handler.applyEventToTarget(target, event),
@@ -260,7 +271,7 @@ void main() {
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
       expect(mock.text, 'ab');
-      expect([for (final e in clipboard.entries) e.text], ['ab']);
+      expect(clipboard.texts, ['ab']);
 
       // Another app puts new text on the system clipboard.
       mock.text = 'into target';
@@ -337,14 +348,13 @@ void main() {
       tester,
     ) async {
       final mock = _MockClipboard()..install(tester);
-      final clipboard = ClipboardPanelController();
-      addTearDown(clipboard.dispose);
+      final clipboard = _RecordingHistory();
       late TextInputHandler handler;
       late TextEditingController field;
       late LayeredKeyboardController keyboard;
       final env = await pumpControllerField(
         tester,
-        clipboard: clipboard,
+        clipboardHistory: clipboard,
         onKey: (event) => handler.applyAndCapitalize(field, keyboard, event),
       );
       handler = env.handler;
@@ -358,27 +368,26 @@ void main() {
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
       expect(mock.text, 'secret');
-      expect(clipboard.entries, isEmpty);
+      expect(clipboard.texts, isEmpty);
 
       // The control case: private off, the copy is kept.
       keyboard.isPrivateModeOn = false;
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
-      expect([for (final e in clipboard.entries) e.text], ['secret']);
+      expect(clipboard.texts, ['secret']);
     });
 
     testWidgets('while keeping is off, copy still sets but keeps nothing', (
       tester,
     ) async {
       final mock = _MockClipboard()..install(tester);
-      final clipboard = ClipboardPanelController()..isEnabled = false;
-      addTearDown(clipboard.dispose);
+      final clipboard = _RecordingHistory()..isEnabled = false;
       late TextInputHandler handler;
       late TextEditingController field;
       late LayeredKeyboardController keyboard;
       final env = await pumpControllerField(
         tester,
-        clipboard: clipboard,
+        clipboardHistory: clipboard,
         onKey: (event) => handler.applyAndCapitalize(field, keyboard, event),
       );
       handler = env.handler;
@@ -391,13 +400,13 @@ void main() {
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
       expect(mock.text, 'secret');
-      expect(clipboard.entries, isEmpty);
+      expect(clipboard.texts, isEmpty);
 
       // The control case: keeping on, the copy is kept.
       clipboard.isEnabled = true;
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
-      expect([for (final e in clipboard.entries) e.text], ['secret']);
+      expect(clipboard.texts, ['secret']);
     });
   });
 
@@ -405,14 +414,14 @@ void main() {
     Future<
       ({
         LayeredKeyboardController keyboard,
-        ClipboardPanelController clipboard,
+        _RecordingHistory clipboardHistory,
         TextEditingController field,
       })
     >
     pumpInput(
       WidgetTester tester, {
       required TextEditingController field,
-      ClipboardPanelController? clipboard,
+      _RecordingHistory? clipboardHistory,
       KeyboardKeymap? keymap,
       Widget? fieldWidget,
       Map<String, KeyboardPanel> panels = const {},
@@ -425,15 +434,14 @@ void main() {
       final keyboard = LayeredKeyboardController(
         keymap: keymap ?? _clipKeymap(),
       );
-      final clip = clipboard ?? ClipboardPanelController();
+      final clip = clipboardHistory ?? _RecordingHistory();
       addTearDown(keyboard.dispose);
-      addTearDown(clip.dispose);
 
       await tester.pumpWidget(
         MaterialApp(
           home: LayeredKeyboardInput(
             controller: keyboard,
-            clipboard: clipboard ?? clip,
+            clipboardHistory: clipboardHistory ?? clip,
             resolveKeymap: (_) => keymap ?? _clipKeymap(),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
@@ -446,7 +454,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      return (keyboard: keyboard, clipboard: clip, field: field);
+      return (keyboard: keyboard, clipboardHistory: clip, field: field);
     }
 
     testWidgets('cut, copy and paste go through the field', (tester) async {
@@ -464,7 +472,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(mock.text, 'hello');
       expect(mock.getCalls, 0);
-      expect([for (final e in env.clipboard.entries) e.text], ['hello']);
+      expect(env.clipboardHistory.texts, ['hello']);
 
       await tester.tap(find.text('Paste'));
       await tester.pumpAndSettle();
@@ -526,7 +534,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(mock.setCalls, 0);
       expect(field.text, 'password');
-      expect(env.clipboard.entries, isEmpty);
+      expect(env.clipboardHistory.texts, isEmpty);
 
       field.selection = const TextSelection.collapsed(offset: 8);
       await tester.tap(find.text('Paste'));
@@ -541,15 +549,14 @@ void main() {
       var obscure = true;
       late StateSetter update;
       final keyboard = LayeredKeyboardController(keymap: _clipKeymap());
-      final clipboard = ClipboardPanelController();
+      final clipboard = _RecordingHistory();
       addTearDown(keyboard.dispose);
-      addTearDown(clipboard.dispose);
 
       await tester.pumpWidget(
         MaterialApp(
           home: LayeredKeyboardInput(
             controller: keyboard,
-            clipboard: clipboard,
+            clipboardHistory: clipboard,
             resolveKeymap: (_) => _clipKeymap(),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
@@ -584,7 +591,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(mock.setCalls, 0);
       expect(field.text, 'password');
-      expect(clipboard.entries, isEmpty);
+      expect(clipboard.texts, isEmpty);
     });
 
     testWidgets('a pending multi-tap letter settles before paste', (
@@ -693,7 +700,7 @@ void main() {
       await tester.tap(find.text('Copy'));
       await tester.pumpAndSettle();
       expect(mock.text, 'hello');
-      expect(env.clipboard.entries, isEmpty);
+      expect(env.clipboardHistory.texts, isEmpty);
     });
   });
 

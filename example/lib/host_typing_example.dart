@@ -26,7 +26,7 @@ class _HostTypingExampleState extends State<HostTypingExample> {
   final _focusNode = FocusNode(debugLabel: 'App text field');
   final _handler = TextInputHandler();
   late final _controller = LayeredKeyboardController(
-    keymap: UsEnKeymap.withoutEmojiKey,
+    keymap: UsEnKeymap.defaultKeymap,
     devices: _devices,
     output: KeyboardOutput.both,
     onKeyEvent: _handleKeyEvent,

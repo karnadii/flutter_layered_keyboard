@@ -1,16 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 
-import '../feedback/keyboard_feedback.dart';
-import '../icons/keyboard_icons.dart';
-import '../input/layered_keyboard_input.dart';
-import '../input/text_editing_controller_target.dart';
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keyboard_panel.dart';
-import '../widgets/keyboard_bar.dart';
-import '../widgets/layered_keyboard_scope.dart';
 import 'emoji_button.dart';
 import 'emoji_data.dart';
 import 'emoji_panel_controller.dart';

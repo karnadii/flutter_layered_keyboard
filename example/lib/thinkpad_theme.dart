@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// The dark ThinkPad board the device pages share: near-black matte
 /// keycaps, square corners, and the ThinkPad red as the region accent.
-/// Pages using it show [UsEnKeymap.withoutEmojiKey] (or a keymap built
+/// Pages using it show [UsEnKeymap.defaultKeymap] (or a keymap built
 /// on it), so the board is the same everywhere it appears.
 KeyboardTheme thinkpadTheme(Color seedColor) =>
     KeyboardTheme.fromSeed(

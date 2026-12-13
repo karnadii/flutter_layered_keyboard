@@ -1,16 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-
-import '../feedback/keyboard_feedback.dart';
-import '../icons/keyboard_icons.dart';
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keyboard_panel.dart';
-import '../widgets/keyboard_bar.dart';
-import '../widgets/layered_keyboard_scope.dart';
-import 'keyboard_theme.dart';
-import 'keyboard_themes.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// One choice in the appearance panel's Themes tab: a [name] and the
 /// [theme] it applies.
@@ -272,7 +263,7 @@ class KeyboardIconPack {
 /// host did not give is shown dimmed and disabled.
 ///
 /// Register it like the other panels, and open it from a key or toolbar
-/// item with `KeyboardAction.openPanel(AppearancePanel.defaultPanelId)`
+/// item with `KeyboardAction.openPanel(KeyboardPanelIds.appearance)`
 /// — the menu's Appearance item does exactly that:
 ///
 /// ```dart
@@ -292,7 +283,7 @@ class KeyboardIconPack {
 ///       KeyboardToolbarItem(
 ///         semanticLabel: 'Menu',
 ///         icon: KeyboardIcons.gridView,
-///         action: const KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+///         action: const KeyboardAction.openPanel(KeyboardPanelIds.menu),
 ///       ),
 ///     ],
 ///   ),
@@ -341,7 +332,7 @@ class AppearancePanel extends StatefulWidget {
     String? selectedEmojiFontFamily,
   }) {
     return {
-      defaultPanelId: KeyboardPanel(
+      KeyboardPanelIds.appearance: KeyboardPanel(
         keepsToolbar: false,
         semanticLabel: 'Appearance',
         builder: (context, panelContext) => AppearancePanel(
@@ -361,9 +352,6 @@ class AppearancePanel extends StatefulWidget {
       ),
     };
   }
-
-  /// Default panel id for the appearance panel.
-  static const String defaultPanelId = 'appearance';
 
   /// How many choices a page shows, side by side.
   static const int choicesPerPage = 2;
@@ -410,10 +398,6 @@ class AppearancePanel extends StatefulWidget {
   @override
   State<AppearancePanel> createState() => _AppearancePanelState();
 }
-
-/// The theme picker panel, as [AppearancePanel] was first named while
-/// it held only themes.
-typedef ThemePanel = AppearancePanel;
 
 enum _AppearanceTab { themes, icons, emoji, fonts }
 

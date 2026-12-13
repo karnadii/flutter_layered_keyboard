@@ -9,8 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
-import '../emoji/emoji_panel.dart';
-import '../emoji/emoji_panel_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../gestures/key_press_owner.dart';
 import '../icons/keyboard_icons.dart';
@@ -292,11 +290,10 @@ class LayeredKeyboard extends StatefulWidget {
   /// controller's stack is shown, in place of the keys. A panel whose id is no
   /// longer in this map is closed after the frame.
   ///
-  /// `EmojiPanel` and its search are always available, under
-  /// `EmojiPanel.defaultPanelId` and `EmojiPanel.defaultSearchPanelId`, so the
-  /// emoji key of `UsEnKeymap` works without setup. An entry here with the
-  /// same id replaces the built-in one; pass `EmojiPanel.panels()` with your
-  /// own `EmojiPanelController` to store the recent emoji.
+  /// The built-in panels (emoji, clipboard, text editing, menu, language
+  /// and appearance) come from `flutter_layered_keyboard_panels`; spread
+  /// their `panels()` maps in here to register them, under the ids in
+  /// [KeyboardPanelIds].
   final Map<String, KeyboardPanel> panels;
 
   /// Wraps or replaces each key.
@@ -338,14 +335,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   double? _cachedScaleFactor;
   KeyboardTheme? _cachedBaseTheme;
 
-  final EmojiPanelController _emojiController = EmojiPanelController();
-
-  late final Map<String, KeyboardPanel> _builtInPanels = EmojiPanel.panels(
-    controller: _emojiController,
-  );
-
-  KeyboardPanel? _panelFor(String id) =>
-      widget.panels[id] ?? _builtInPanels[id];
+  KeyboardPanel? _panelFor(String id) => widget.panels[id];
 
   final LayoutGeometryCache _geometryCache = LayoutGeometryCache();
 
@@ -436,10 +426,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   /// Tells the controller which panels this widget can show, so a
   /// gesture can ask before opening one.
   void _syncRegisteredPanels() {
-    widget.controller.setRegisteredPanelIds({
-      ..._builtInPanels.keys,
-      ...widget.panels.keys,
-    });
+    widget.controller.setRegisteredPanelIds(widget.panels.keys.toSet());
   }
 
   @override
@@ -526,7 +513,6 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     _animationController.dispose();
     _focusNode.dispose();
     _panelFocusNode.dispose();
-    _emojiController.dispose();
     _keyPressOwner.dispose();
     _regionPressOwner.dispose();
     _gridPointerPositions.clear();

@@ -3,16 +3,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 
-import '../feedback/keyboard_feedback.dart';
-import '../icons/keyboard_icons.dart';
-import '../input/layered_keyboard_input.dart';
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keyboard_panel.dart';
-import '../theme/keyboard_theme.dart';
-import '../widgets/keyboard_bar.dart';
-import '../widgets/layered_keyboard_scope.dart';
 import 'emoji_button.dart';
 import 'emoji_data.dart';
 import 'emoji_panel_controller.dart';
@@ -44,23 +37,17 @@ class EmojiPanel extends StatefulWidget {
     this.controller,
     this.categories = EmojiCatalog.defaultCategories,
     this.kaomojiCategories = EmojiCatalog.defaultKaomojiCategories,
-    this.searchPanelId = defaultSearchPanelId,
+    this.searchPanelId = KeyboardPanelIds.emojiSearch,
     this.onEmojiSelected,
     this.showKaomojiTab = true,
     this.emojiFontFamily,
   });
 
-  /// Default panel id for the emoji picker.
-  static const String defaultPanelId = 'emoji';
-
-  /// Default panel id for the paired emoji search panel.
-  static const String defaultSearchPanelId = 'emoji_search';
-
   /// Builds a ready-to-register panel map containing both [EmojiPanel] and
   /// [EmojiSearchPanel] sharing a single [EmojiPanelController].
   static Map<String, KeyboardPanel> panels({
-    String emojiPanelId = defaultPanelId,
-    String searchPanelId = defaultSearchPanelId,
+    String emojiPanelId = KeyboardPanelIds.emoji,
+    String searchPanelId = KeyboardPanelIds.emojiSearch,
     String searchKeyLayerName = 'default',
     double searchHeaderHeight = 172,
     EmojiPanelController? controller,

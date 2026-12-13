@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'letters_keymap.dart';
@@ -50,7 +51,7 @@ class AppKeyboard extends StatelessWidget {
             : null,
         keyboardBuilder: _buildKeyboard,
         resolveKeymap: _resolveKeymap,
-        clipboard: _clipboardController,
+        clipboardHistory: _clipboardController,
         child: child!,
       ),
     );
@@ -113,7 +114,7 @@ class AppKeyboard extends StatelessWidget {
             semanticLabel: 'Menu',
             icon: KeyboardIcons.gridView,
             fill: 1,
-            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.menu),
           ),
         ],
         // The middle buttons spread evenly across the bar; the
@@ -135,7 +136,7 @@ class AppKeyboard extends StatelessWidget {
           const KeyboardToolbarItem(
             semanticLabel: 'Clipboard',
             icon: KeyboardIcons.assignment,
-            action: KeyboardAction.openPanel(ClipboardPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.clipboard),
           ),
           // Desktops have no footer, so the switch goes above the keys there.
           if (switchToSystem != null && footer == null)

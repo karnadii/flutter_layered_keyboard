@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 
@@ -18,7 +17,6 @@ typedef KeyMotionBuilder =
 /// A press sinks the key and lets it spring back. A tap is often shorter than
 /// the way down, so a release waits for the key to arrive. A slide follows the
 /// finger, and the label returns after it.
-@internal
 class KeyMotion extends StatefulWidget {
   /// Creates the motion of one key.
   const KeyMotion({

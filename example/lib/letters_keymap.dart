@@ -38,7 +38,7 @@ const _editMenuBinding = RadialMenuBinding([
   ),
 ]);
 
-/// The plain US English letters by default.
+/// The plain US English letters by default, with an emoji key.
 ///
 /// A pointing stick and a radial edit menu are both opt-in, placed the
 /// same way: [stick] and [menu] name the corner or edge of the letters
@@ -49,19 +49,59 @@ const _editMenuBinding = RadialMenuBinding([
 /// `UsEnKeymap.withNumberRow`. [baseKeymap] (a language's letters
 /// keymap, say) replaces the US base instead, and takes precedence
 /// over [numberRow]; with [menuOwnKey] the rebuilt home row then
-/// comes from [letterRows], the base keymap's own rows.
+/// comes from [letterRows], the base keymap's own rows. [stickKey]
+/// gives the pointing stick a key of its own in the home row, between
+/// G and H, as `UsEnKeymap.withPointingStickKey` does — on the emoji
+/// key's layout, so the demo keeps its emoji key in that mode too.
 KeyboardKeymap lettersKeymap({
   PointingStickPlacement? stick,
   double stickSize = UsEnKeymap.defaultPointingStickSize,
   PointingStickPlacement? menu,
   bool menuOwnKey = false,
   bool numberRow = false,
+  bool stickKey = false,
   KeyboardKeymap? baseKeymap,
   List<List<RowItem>>? letterRows,
 }) {
+  if (stickKey) {
+    final rows = [
+      for (final row in UsEnKeymap.rowsWithEmojiKey)
+        if (identical(row, UsEnKeymap.rowsWithEmojiKey[1]))
+          [
+            for (final item in row)
+              if (item is! RowGap) ...[
+                item,
+                if (_isGKey(item)) const RowRegion(UsEnKeymap.pointingStickId),
+              ],
+          ]
+        else
+          row,
+    ];
+    final base = UsEnKeymap.withEmojiKey;
+    return base.copyWith(
+      sensors: {
+        ...base.sensors,
+        UsEnKeymap.pointingStickId: const PointingStickSensor(),
+      },
+      layouts: {...base.layouts}..remove('default'),
+      layers: {
+        ...base.layers,
+        'default': KeyboardLayer.rows(
+          'default',
+          rows,
+          sensorBindings: const {
+            UsEnKeymap.pointingStickId: DirectionBinding.arrows(),
+          },
+        ),
+      },
+    );
+  }
+
   var letters =
       baseKeymap ??
-      (numberRow ? UsEnKeymap.withNumberRow() : UsEnKeymap.defaultKeymap);
+      (numberRow
+          ? UsEnKeymap.withNumberRow(emojiKey: true)
+          : UsEnKeymap.withEmojiKey);
 
   FloatingRegion stickRegion() => FloatingRegion(
     UsEnKeymap.pointingStickId,
@@ -73,7 +113,7 @@ KeyboardKeymap lettersKeymap({
     final layer = letters.layers['default']!;
     final rows = [
       if (numberRow && baseKeymap == null) UsEnKeymap.numberRow,
-      for (final row in letterRows ?? UsEnKeymap.defaultRows)
+      for (final row in letterRows ?? UsEnKeymap.rowsWithEmojiKey)
         if (row.any(_isGKey))
           [
             for (final item in row)

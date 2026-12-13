@@ -1,15 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
-
-import '../feedback/keyboard_feedback.dart';
-import '../icons/keyboard_icons.dart';
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keyboard_language.dart';
-import '../models/keyboard_panel.dart';
-import '../widgets/keyboard_bar.dart';
-import '../widgets/layered_keyboard_scope.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// A picker of languages, opened in place of the keys.
 ///
@@ -54,7 +46,7 @@ class LanguagePanel extends StatelessWidget {
     required ValueChanged<KeyboardLanguage> onLanguageSelected,
   }) {
     return {
-      defaultPanelId: KeyboardPanel(
+      KeyboardPanelIds.language: KeyboardPanel(
         keepsToolbar: false,
         semanticLabel: 'Languages',
         builder: (context, panelContext) => LanguagePanel(
@@ -66,9 +58,6 @@ class LanguagePanel extends StatelessWidget {
       ),
     };
   }
-
-  /// Default panel id for the language panel.
-  static const String defaultPanelId = 'language';
 
   /// Context provided by `LayeredKeyboard`.
   final KeyboardPanelContext panelContext;

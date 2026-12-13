@@ -1,6 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show Align, Alignment, Locale;
-import 'package:material_ui/material_ui.dart' show MaterialApp, Scaffold;
+import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -250,10 +249,10 @@ void main() {
 
     test('an explicit text slot wins over the language', () {
       final resolver = DefaultKeymapResolver(
-        text: UsEnKeymap.withoutEmojiKey,
+        text: UsEnKeymap.withEmojiKey,
         language: french,
       );
-      expect(resolver(configuration()), UsEnKeymap.withoutEmojiKey);
+      expect(resolver(configuration()), UsEnKeymap.withEmojiKey);
     });
 
     test('email, URL and password layouts are unchanged by language', () {
@@ -366,43 +365,6 @@ void main() {
       expect(field('ar', (s) => s.languages), 'اللغات');
       expect(field('ko', (s) => s.clipboard), '클립보드');
       expect(field('ko', (s) => s.languages), '언어');
-    });
-
-    testWidgets('panels speak the strings the keyboard was given', (
-      tester,
-    ) async {
-      final controller = LayeredKeyboardController(
-        keymap: UsEnKeymap.defaultKeymap,
-      );
-      addTearDown(controller.dispose);
-      final french = KeyboardLanguages.builtIns.firstWhere(
-        (language) => language.id == 'fr',
-      );
-
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: Align(
-              alignment: Alignment.bottomCenter,
-              child: LayeredKeyboard(
-                controller: controller,
-                theme: KeyboardThemes.materialDark,
-                strings: french.strings,
-                feedback: KeyboardFeedback.none,
-                panels: MenuPanel.panels(),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      controller.openPanel(MenuPanel.defaultPanelId);
-      await tester.pumpAndSettle();
-
-      expect(find.text('Presse-papiers'), findsOneWidget);
-      expect(find.text('Annuler'), findsOneWidget);
-      expect(find.text('Clipboard'), findsNothing);
     });
   });
 }

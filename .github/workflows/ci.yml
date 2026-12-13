@@ -48,7 +48,7 @@ jobs:
           flutter-version: 3.44.0
           cache: true
       # The example app's dependencies need a newer Flutter than the
-      # packages do, so the floor check runs the two packages in a
+      # packages do, so the floor check runs the packages in a
       # standalone workspace without it.
       - name: Build the standalone floor workspace
         run: |
@@ -56,13 +56,17 @@ jobs:
           mkdir -p "$floor/packages"
           cp -R packages/flutter_layered_keyboard "$floor/packages/"
           cp -R packages/flutter_layered_keyboard_haptics "$floor/packages/"
+          cp -R packages/flutter_layered_keyboard_panels "$floor/packages/"
           rm -rf "$floor/packages/flutter_layered_keyboard/build" \
                  "$floor/packages/flutter_layered_keyboard/.dart_tool" \
                  "$floor/packages/flutter_layered_keyboard_haptics/build" \
                  "$floor/packages/flutter_layered_keyboard_haptics/.dart_tool" \
-                 "$floor/packages/flutter_layered_keyboard_haptics/example"
+                 "$floor/packages/flutter_layered_keyboard_haptics/example" \
+                 "$floor/packages/flutter_layered_keyboard_panels/build" \
+                 "$floor/packages/flutter_layered_keyboard_panels/.dart_tool"
           rm -f "$floor/packages/flutter_layered_keyboard/pubspec.lock" \
-                "$floor/packages/flutter_layered_keyboard_haptics/pubspec.lock"
+                "$floor/packages/flutter_layered_keyboard_haptics/pubspec.lock" \
+                "$floor/packages/flutter_layered_keyboard_panels/pubspec.lock"
           cat > "$floor/pubspec.yaml" <<'EOF'
           name: flutter_layered_keyboard_floor_workspace
           description: Standalone floor check workspace (packages only).
@@ -76,10 +80,12 @@ jobs:
           workspace:
             - packages/flutter_layered_keyboard
             - packages/flutter_layered_keyboard_haptics
+            - packages/flutter_layered_keyboard_panels
           EOF
       - run: cd "$RUNNER_TEMP/floor-workspace" && flutter pub get
       - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard" && flutter analyze --fatal-infos && flutter test
       - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_haptics" && flutter analyze --fatal-infos && flutter test
+      - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_panels" && flutter analyze --fatal-infos && flutter test
 
   example-web:
     name: Example and web build
@@ -158,6 +164,24 @@ jobs:
         working-directory: packages/flutter_layered_keyboard_haptics/example
       - run: flutter build apk --debug
         working-directory: packages/flutter_layered_keyboard_haptics/example
+
+  panels:
+    name: Panels package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter_layered_keyboard_panels
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
 
   site:
     name: Assemble Pages site

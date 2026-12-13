@@ -10,11 +10,11 @@ import 'us_en_keymap.dart';
 /// The comma slot becomes `@` — holding it also offers `#`, for social
 /// handles and tags typed on this pad — and the period offers common
 /// domain endings. This is a canonical instance derived once from
-/// [UsEnKeymap.withoutEmojiKey], so it keeps a stable identity for the
+/// [UsEnKeymap.defaultKeymap], so it keeps a stable identity for the
 /// keyboard controller.
 abstract final class EmailKeymap {
   /// The email keymap, with the US English layers.
-  static final KeyboardKeymap defaultKeymap = UsEnKeymap.withoutEmojiKey
+  static final KeyboardKeymap defaultKeymap = UsEnKeymap.defaultKeymap
       .mapBindings(_replace)
       .copyWith(name: 'Email (US)');
 

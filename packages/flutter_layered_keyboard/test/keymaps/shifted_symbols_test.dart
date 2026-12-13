@@ -12,7 +12,7 @@ void main() {
 
   final keymaps = [
     UsEnKeymap.defaultKeymap,
-    UsEnKeymap.withoutEmojiKey,
+    UsEnKeymap.withEmojiKey,
     EmailKeymap.defaultKeymap,
     UrlKeymap.defaultKeymap,
     PasswordKeymap.defaultKeymap,

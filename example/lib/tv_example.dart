@@ -34,7 +34,7 @@ class _TVExampleViewState extends State<TVExampleView> {
   void initState() {
     super.initState();
     _keyboardController = LayeredKeyboardController(
-      keymap: UsEnKeymap.withoutEmojiKey,
+      keymap: UsEnKeymap.defaultKeymap,
       onKeyEvent: _onKeyEvent,
     );
     _keyboardController.addListener(_onControllerTick);

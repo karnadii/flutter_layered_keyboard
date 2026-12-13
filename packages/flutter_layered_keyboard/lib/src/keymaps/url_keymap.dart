@@ -12,7 +12,7 @@ import 'us_en_keymap.dart';
 /// phrases. The instance is created once so it keeps a stable identity.
 abstract final class UrlKeymap {
   /// The URL keymap, with the US English layers.
-  static final KeyboardKeymap defaultKeymap = UsEnKeymap.withoutEmojiKey
+  static final KeyboardKeymap defaultKeymap = UsEnKeymap.defaultKeymap
       .mapBindings(_replace)
       .copyWith(name: 'URL (US)');
 

@@ -5,6 +5,35 @@ import '../input/text_target.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_strings.dart';
 
+/// The ids of the built-in panels from `flutter_layered_keyboard_panels`.
+///
+/// A host registers those panels itself and opens them from a key or a
+/// toolbar item with `KeyboardAction.openPanel` and one of these ids, so
+/// the strings are the contract between the two packages.
+abstract final class KeyboardPanelIds {
+  /// The emoji picker panel.
+  static const String emoji = 'emoji';
+
+  /// The emoji search panel, opened from the emoji picker.
+  static const String emojiSearch = 'emoji_search';
+
+  /// The clipboard panel.
+  static const String clipboard = 'clipboard';
+
+  /// The text editing panel.
+  static const String textEditing = 'text-editing';
+
+  /// The menu panel.
+  static const String menu = 'menu';
+
+  /// The language picker panel. A long press of the spacebar opens it
+  /// when it is registered.
+  static const String language = 'language';
+
+  /// The appearance panel.
+  static const String appearance = 'appearance';
+}
+
 /// Builds the content of a [KeyboardPanel].
 ///
 /// [panelContext] carries what the panel needs from the keyboard it is in.

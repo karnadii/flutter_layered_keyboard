@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -111,7 +112,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LanguagePanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [LanguagePanel.defaultPanelId]);
+    expect(env.keyboard.panelStack, [KeyboardPanelIds.language]);
     // Built-ins in registry order, native names first.
     expect(find.text('English (US)'), findsOneWidget);
     expect(find.text('Bahasa Indonesia'), findsOneWidget);
@@ -133,7 +134,7 @@ void main() {
     expect(env.keyboard.panelStack, isEmpty);
 
     // Reopening with French selected marks its row.
-    env.keyboard.openPanel(LanguagePanel.defaultPanelId);
+    env.keyboard.openPanel(KeyboardPanelIds.language);
     await tester.pumpAndSettle();
     await scrollToText(tester, 'Français');
     final selected = tester
@@ -171,5 +172,42 @@ void main() {
 
     expect(find.byType(LanguagePanel), findsNothing);
     expect(env.keyboard.panelStack, isEmpty);
+  });
+
+  testWidgets('panels speak the strings the keyboard was given', (
+    tester,
+  ) async {
+    final controller = LayeredKeyboardController(
+      keymap: UsEnKeymap.defaultKeymap,
+    );
+    addTearDown(controller.dispose);
+    final french = KeyboardLanguages.builtIns.firstWhere(
+      (language) => language.id == 'fr',
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: LayeredKeyboard(
+              controller: controller,
+              theme: KeyboardThemes.materialDark,
+              strings: french.strings,
+              feedback: KeyboardFeedback.none,
+              panels: MenuPanel.panels(),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    controller.openPanel(KeyboardPanelIds.menu);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Presse-papiers'), findsOneWidget);
+    expect(find.text('Annuler'), findsOneWidget);
+    expect(find.text('Clipboard'), findsNothing);
   });
 }

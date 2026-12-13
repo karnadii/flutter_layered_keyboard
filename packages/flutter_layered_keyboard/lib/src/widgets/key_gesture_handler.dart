@@ -14,7 +14,7 @@ import '../models/keyboard_action.dart';
 import '../popup/popup_geometry.dart';
 import '../popup/popup_host_space.dart';
 import '../popup/popup_overlay_manager.dart';
-import '../language/language_panel.dart';
+import '../models/keyboard_panel.dart';
 import '../theme/keyboard_theme.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -195,12 +195,10 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
       bounds: bounds,
       slotId: widget.slotId,
       onSpacebarLongPress: () {
-        if (!widget.controller.hasRegisteredPanel(
-          LanguagePanel.defaultPanelId,
-        )) {
+        if (!widget.controller.hasRegisteredPanel(KeyboardPanelIds.language)) {
           return false;
         }
-        widget.controller.openPanel(LanguagePanel.defaultPanelId);
+        widget.controller.openPanel(KeyboardPanelIds.language);
         return true;
       },
     );

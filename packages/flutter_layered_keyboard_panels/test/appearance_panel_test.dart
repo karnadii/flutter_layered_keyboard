@@ -1,4 +1,5 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,7 +88,7 @@ class _AppearanceHostState extends State<_AppearanceHost> {
           KeyboardToolbarItem(
             semanticLabel: 'Menu',
             icon: KeyboardIcons.gridView,
-            action: KeyboardAction.openPanel(MenuPanel.defaultPanelId),
+            action: KeyboardAction.openPanel(KeyboardPanelIds.menu),
           ),
         ],
       ),
@@ -181,7 +182,7 @@ void main() {
     WidgetTester tester,
     LayeredKeyboardController keyboard,
   ) async {
-    keyboard.openPanel(AppearancePanel.defaultPanelId);
+    keyboard.openPanel(KeyboardPanelIds.appearance);
     await tester.pumpAndSettle();
     expect(find.byType(AppearancePanel), findsOneWidget);
   }
@@ -262,7 +263,7 @@ void main() {
   testWidgets("the menu's Appearance item opens the panel", (tester) async {
     final env = await pumpHost(tester);
 
-    env.keyboard.openPanel(MenuPanel.defaultPanelId);
+    env.keyboard.openPanel(KeyboardPanelIds.menu);
     await tester.pumpAndSettle();
     expect(find.byType(MenuPanel), findsOneWidget);
 
@@ -277,7 +278,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(AppearancePanel), findsOneWidget);
-    expect(env.keyboard.panelStack, [AppearancePanel.defaultPanelId]);
+    expect(env.keyboard.panelStack, [KeyboardPanelIds.appearance]);
   });
 
   testWidgets('the Fonts tab applies the tapped font', (tester) async {
@@ -330,7 +331,7 @@ void main() {
     // The emoji panel now draws its glyphs with that family.
     env.keyboard.closePanel();
     await tester.pumpAndSettle();
-    env.keyboard.openPanel(EmojiPanel.defaultPanelId);
+    env.keyboard.openPanel(KeyboardPanelIds.emoji);
     await tester.pumpAndSettle();
     expect(
       tester

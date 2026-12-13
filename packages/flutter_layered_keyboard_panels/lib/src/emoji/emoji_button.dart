@@ -1,16 +1,11 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-
-import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../widgets/key_motion.dart';
-import '../widgets/layered_keyboard_scope.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 
 /// One emoji or kaomoji of a grid, which answers a press and a mouse like a
 /// key.
-@internal
 class EmojiButton extends StatefulWidget {
   /// Creates a button that shows [child].
   const EmojiButton({
