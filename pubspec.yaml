@@ -12,6 +12,7 @@ workspace:
   - example
   - packages/flutter_layered_keyboard
   - packages/flutter_layered_keyboard_devices
+  - packages/flutter_layered_keyboard_ergo
   - packages/flutter_layered_keyboard_haptics
   - packages/flutter_layered_keyboard_haptics/example
   - packages/flutter_layered_keyboard_kle
