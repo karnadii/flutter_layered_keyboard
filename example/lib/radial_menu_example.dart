@@ -62,12 +62,11 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
   final _text = TextEditingController(text: 'Flick or hold the menu button');
   final _focusNode = FocusNode(debugLabel: 'Radial menu text field');
   final _undo = UndoHistoryController();
-  late final TextEditingControllerTarget _target =
-      TextEditingControllerTarget(
-        _text,
-        focusNode: _focusNode,
-        undoController: _undo,
-      );
+  late final TextEditingControllerTarget _target = TextEditingControllerTarget(
+    _text,
+    focusNode: _focusNode,
+    undoController: _undo,
+  );
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: _keymapFor(_place, _menuSize),
     onKeyEvent: _onKeyEvent,

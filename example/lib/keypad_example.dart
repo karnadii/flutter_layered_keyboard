@@ -25,8 +25,10 @@ class _PhoneKeypadExampleState extends State<PhoneKeypadExample> {
   final _message = TextEditingController();
   final _focusNode = FocusNode(debugLabel: 'Keypad message field');
   final _composer = InputComposer();
-  late final TextEditingControllerTarget _target =
-      TextEditingControllerTarget(_message, focusNode: _focusNode);
+  late final TextEditingControllerTarget _target = TextEditingControllerTarget(
+    _message,
+    focusNode: _focusNode,
+  );
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: KeypadTextKeymap.defaultKeymap,
     onKeyEvent: _onKeyEvent,
