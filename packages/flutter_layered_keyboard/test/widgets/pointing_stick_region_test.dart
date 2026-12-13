@@ -589,6 +589,8 @@ void main() {
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
   });
 
