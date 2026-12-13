@@ -42,6 +42,18 @@ mixin TextTargetEditing implements TextTarget {
     }
   }
 
+  /// Writes [value] whole, as one edit, keeping it in an open batch.
+  ///
+  /// The composer uses it for cursor movement and select all, which change
+  /// only the selection: no [TextTarget] method moves a selection without
+  /// also replacing text. It is not part of [TextTarget], so a target that
+  /// does not use this mixin cannot be given a new selection.
+  @internal
+  void applyValue(TextEditingValue value) {
+    if (isDisposed) return;
+    applyEdit(value);
+  }
+
   /// Writes what an open [batch] has edited so far.
   ///
   /// An action must see the text typed before it, so adapters call this first.

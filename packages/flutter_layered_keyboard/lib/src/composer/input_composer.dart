@@ -4,16 +4,22 @@ import 'package:flutter/foundation.dart' show internal;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../clipboard/clipboard_actions.dart';
+import '../clipboard/clipboard_history.dart';
 import '../input/text_target.dart';
+import '../input/text_target_editing.dart';
 import '../input/text_target_edits.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'composer_rules.dart';
 import 'hangul_stage.dart';
+import 'keyboard_clock.dart';
 import 'macro_expansion.dart';
 import 'multi_tap_stage.dart';
 import 'word_composer.dart';
+
+export 'keyboard_clock.dart';
 
 /// The input composer pipeline between a keyboard and a [TextTarget].
 ///
@@ -71,13 +77,16 @@ class InputComposer {
   /// [wordComposer] replaces the default word stage. [multiTapTimeout] is how
   /// long a multi-tap key may be pressed again to cycle its letter. [clock]
   /// replaces [DateTime.now] for the double-space timing, for tests.
+  /// [clipboardHistory] also keeps what is cut or copied into a target,
+  /// unless the typing is private.
   InputComposer({
     this.enableDoubleSpacePeriod = false,
     this.useSpacesForTab = false,
     int tabSize = 4,
     WordComposer? wordComposer,
     this.multiTapTimeout = defaultMultiTapTimeout,
-    DateTime Function()? clock,
+    this.clipboardHistory,
+    KeyboardClock? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _wordComposer = wordComposer ?? const _ComposingWordComposer(),
        _useHangulStage = wordComposer == null,
@@ -101,9 +110,25 @@ class InputComposer {
   /// How many spaces Tab inserts when [useSpacesForTab] is true.
   final int tabSize;
 
+  /// Where texts cut or copied with the keyboard are also kept, for a
+  /// clipboard panel. Null keeps them only on the system clipboard.
+  final ClipboardHistory? clipboardHistory;
+
   final WordComposer _wordComposer;
   final bool _useHangulStage;
-  final DateTime Function() _clock;
+  final KeyboardClock _clock;
+
+  // One target for every value-only call, so the composer keeps its pending
+  // state between them.
+  final _ValueTextTarget _valueTarget = _ValueTextTarget();
+
+  // What the last value-only call left, to spot edits from outside between
+  // them.
+  TextEditingValue? _lastProcessed;
+
+  // The target the last [applyEventToTarget] typed into, so a paste that
+  // finishes late lands only while this is still the target it was asked for.
+  TextTarget? _lastTarget;
 
   final HangulStage _hangulStage = HangulStage();
 
@@ -152,6 +177,265 @@ class InputComposer {
         _handleStep(step, target, stateKey: stateKey, allowPeriod: allowPeriod);
       }
     });
+  }
+
+  /// Whether the next character typed into [value] should be a capital.
+  static bool shouldCapitalize(
+    TextEditingValue value, {
+    required TextCapitalization textCapitalization,
+  }) => shouldCapitalizeAt(value, textCapitalization);
+
+  /// Applies [event] to [target] in full, and returns the Shift hint from
+  /// [shiftFor].
+  ///
+  /// Text edits go through [handle]. Cut, copy and paste run against
+  /// [target] here: cut and copy never work in an obscured target, and what
+  /// they take is kept in [clipboardHistory] (or the [clipboardHistory]
+  /// given here) unless [isPrivate]. Paste reads the system clipboard and
+  /// lands in [target] when the read finishes, unless [target] is no longer
+  /// the last target this composer typed into, or [isStillAttached] says it
+  /// went away by then. Undo and redo call [onUndo] and [onRedo] and forget
+  /// the pending word; _without_ those callbacks they only forget the
+  /// pending state, as a target with no history does. Cursor movement and
+  /// select all move the selection: on a target built on
+  /// `TextTargetEditing` the new value is written whole, and on any other
+  /// target they only end the pending word, as [handle] does.
+  ///
+  /// [textCapitalization] only shapes the returned Shift hint.
+  bool? applyEventToTarget(
+    TextTarget target,
+    LayeredKeyboardEvent event, {
+    TextCapitalization textCapitalization = TextCapitalization.none,
+    ClipboardHistory? clipboardHistory,
+    bool isPrivate = false,
+    bool Function()? isStillAttached,
+    VoidCallback? onUndo,
+    VoidCallback? onRedo,
+  }) {
+    _lastTarget = target;
+    final before = target.value;
+    final action = event.effectiveAction;
+    if (typesSomething(event) &&
+        (action is UndoAction || action is RedoAction)) {
+      reset();
+      if (action is UndoAction) {
+        onUndo?.call();
+      } else {
+        onRedo?.call();
+      }
+      return shiftFor(
+        event,
+        before: before,
+        after: target.value,
+        textCapitalization: textCapitalization,
+      );
+    }
+    if (typesSomething(event) &&
+        (action is CutAction ||
+            action is CopyAction ||
+            action is PasteAction)) {
+      // A pending multi-tap letter settles before the clipboard action, so
+      // the selection it leaves is the one the action sees.
+      settlePendingMultiTap(target);
+      reset();
+      if (action is PasteAction) {
+        unawaited(_pasteIntoTarget(target, isStillAttached: isStillAttached));
+      } else {
+        final text = target.hints.isObscured
+            ? null
+            : selectedClipboardText(target.value);
+        if (text != null) {
+          setSystemClipboardText(text);
+          if (!isPrivate) {
+            (clipboardHistory ?? this.clipboardHistory)?.add(text);
+          }
+          if (action is CutAction) {
+            final value = target.value;
+            final selection = value.selection;
+            final length = value.text.length;
+            target.replaceRange(
+              TextRange(
+                start: selection.start.clamp(0, length),
+                end: selection.end.clamp(0, length),
+              ),
+              '',
+            );
+          }
+        }
+      }
+      return shiftFor(
+        event,
+        before: before,
+        after: target.value,
+        textCapitalization: textCapitalization,
+      );
+    }
+    if (typesSomething(event) && isCursorMovementAction(action)) {
+      // `arrowRight` with a letter pending only settles it, so two letters
+      // of one key can be typed without waiting. The cursor stays put.
+      if (action is ArrowRightAction && settleMultiTapOnArrowRight(target)) {
+        return shiftFor(
+          event,
+          before: before,
+          after: target.value,
+          textCapitalization: textCapitalization,
+        );
+      }
+      handle(event, target);
+      if (target case final TextTargetEditing editing) {
+        editing.applyValue(_moveCursor(target.value, action));
+      }
+      return shiftFor(
+        event,
+        before: before,
+        after: target.value,
+        textCapitalization: textCapitalization,
+      );
+    }
+    if (typesSomething(event) && action is SelectAllAction) {
+      handle(event, target);
+      if (target case final TextTargetEditing editing) {
+        final value = target.value;
+        editing.applyValue(
+          value.copyWith(
+            selection: TextSelection(
+              baseOffset: 0,
+              extentOffset: value.text.length,
+            ),
+          ),
+        );
+      }
+      return shiftFor(
+        event,
+        before: before,
+        after: target.value,
+        textCapitalization: textCapitalization,
+      );
+    }
+    handle(event, target);
+    return shiftFor(
+      event,
+      before: before,
+      after: target.value,
+      textCapitalization: textCapitalization,
+    );
+  }
+
+  /// Pastes the system clipboard into [target] once it is read, if it is
+  /// still the target asked for.
+  Future<void> _pasteIntoTarget(
+    TextTarget target, {
+    bool Function()? isStillAttached,
+  }) async {
+    final text = await readSystemClipboardText();
+    if (text == null || text.isEmpty) return;
+    if (isStillAttached != null && !isStillAttached()) return;
+    if (!identical(_lastTarget, target)) return;
+    target.commitText(text);
+  }
+
+  /// The result of typing [event] into [value].
+  ///
+  /// Only taps and repeats change anything. Undo and redo need a history, so
+  /// they leave [value] as it is. Cut and copy apply to the value, but paste
+  /// cannot: reading the system clipboard is asynchronous and a value has
+  /// nowhere to land later, so it leaves [value] as it is and calls [onPaste]
+  /// instead, so a caller with a real field can land the text when it
+  /// arrives.
+  ///
+  /// [enableDoubleSpacePeriod] overrides the setting of this composer for
+  /// this event. [isPrivate] and [isObscured] shape cut and copy, and
+  /// [clipboardHistory] replaces this composer's own history for them.
+  TextEditingValue applyToValue(
+    TextEditingValue value,
+    LayeredKeyboardEvent event, {
+    bool? enableDoubleSpacePeriod,
+    bool isPrivate = false,
+    bool isObscured = false,
+    ClipboardHistory? clipboardHistory,
+    VoidCallback? onPaste,
+  }) {
+    if (!typesSomething(event)) return value;
+    // A value this composer did not leave means the field changed elsewhere.
+    if (_lastProcessed != null && value != _lastProcessed) {
+      reset();
+    }
+    var current = value;
+    for (final step in expandMacroSequence(event)) {
+      final action = step.effectiveAction;
+      _valueTarget.setValue(current);
+      if (action is SelectAllAction) {
+        // The composer resets the word and punctuation state; selecting is
+        // done here, on the value.
+        handle(step, _valueTarget);
+        current = current.copyWith(
+          selection: TextSelection(
+            baseOffset: 0,
+            extentOffset: current.text.length,
+          ),
+        );
+        continue;
+      }
+      if (action is CutAction || action is CopyAction) {
+        // The composer settles a pending multi-tap letter first, so the
+        // selection it leaves is the one cut or copied here.
+        handle(step, _valueTarget);
+        current = _valueTarget.value;
+        final text = isObscured ? null : selectedClipboardText(current);
+        if (text != null) {
+          setSystemClipboardText(text);
+          if (!isPrivate) {
+            (clipboardHistory ?? this.clipboardHistory)?.add(text);
+          }
+          if (action is CutAction) {
+            final selection = current.selection;
+            final length = current.text.length;
+            current = replaceText(
+              current,
+              TextRange(
+                start: selection.start.clamp(0, length),
+                end: selection.end.clamp(0, length),
+              ),
+              '',
+            );
+          }
+        }
+        continue;
+      }
+      if (action is PasteAction) {
+        handle(step, _valueTarget);
+        current = _valueTarget.value;
+        // Reading the clipboard is asynchronous: the caller with a real
+        // field lands the text when it arrives. A bare value has nowhere
+        // for it to land, so paste leaves the value as settled.
+        onPaste?.call();
+        continue;
+      }
+      if (isCursorMovementAction(action)) {
+        // `arrowRight` with a letter pending only settles it, so two letters
+        // of one key can be typed without waiting. The cursor stays put.
+        if (action is ArrowRightAction &&
+            settleMultiTapOnArrowRight(_valueTarget)) {
+          current = _valueTarget.value;
+          continue;
+        }
+        handle(step, _valueTarget);
+        current = _moveCursor(current, action);
+        continue;
+      }
+      if (isNonEditingAction(action)) {
+        handle(step, _valueTarget);
+        continue;
+      }
+      handle(
+        step,
+        _valueTarget,
+        enableDoubleSpacePeriod: enableDoubleSpacePeriod,
+      );
+      current = _valueTarget.value;
+    }
+    _lastProcessed = current;
+    return current;
   }
 
   /// The Shift state the keyboard should show after [event], or null to leave
@@ -638,11 +922,134 @@ class InputComposer {
     _watch?.cancel();
     _watch = null;
     _watchedTarget = null;
+    _lastTarget = null;
+    _lastProcessed = null;
     _resetPunctuation();
     _multiTapStage.reset();
     _wordComposer.reset();
     _hangulStage.reset();
   }
+
+  /// The value after a cursor movement, which keeps the composing range.
+  static TextEditingValue _moveCursor(
+    TextEditingValue value,
+    KeyboardAction action,
+  ) {
+    final text = value.text;
+    final selection = value.selection;
+    final length = text.length;
+    final start = selection.isValid ? selection.start.clamp(0, length) : length;
+    final end = selection.isValid ? selection.end.clamp(0, length) : length;
+    final hasSelection = end > start;
+
+    final cursor = switch (action) {
+      ArrowLeftAction() when hasSelection => start,
+      ArrowLeftAction() when start == 0 => 0,
+      ArrowLeftAction() =>
+        start - text.substring(0, start).characters.last.length,
+      ArrowRightAction() when hasSelection => end,
+      ArrowRightAction() when start >= length => length,
+      ArrowRightAction() =>
+        start + text.substring(start).characters.first.length,
+      ArrowUpAction() => _moveUp(text, start),
+      ArrowDownAction() => _moveDown(text, start),
+      HomeAction() => _lineStart(text, start),
+      EndAction() => _lineEnd(text, start),
+      PageUpAction() => _pageUp(text, start),
+      PageDownAction() => _pageDown(text, start),
+      _ => start,
+    };
+
+    return value.copyWith(selection: TextSelection.collapsed(offset: cursor));
+  }
+
+  static int _lineStart(String text, int position) {
+    final pos = position.clamp(0, text.length);
+    if (pos == 0) return 0;
+    final newline = text.lastIndexOf('\n', pos - 1);
+    return newline < 0 ? 0 : newline + 1;
+  }
+
+  static int _lineEnd(String text, int position) {
+    final pos = position.clamp(0, text.length);
+    final newline = text.indexOf('\n', pos);
+    if (newline < 0) return text.length;
+    return newline;
+  }
+
+  static int _moveUp(String text, int position) {
+    final lineStart = _lineStart(text, position);
+    if (lineStart == 0) return 0;
+    final column = text.substring(lineStart, position).characters.length;
+    final prevLineStart = _lineStart(text, lineStart - 1);
+    final prevLineEnd = _lineEnd(text, lineStart - 1);
+    final targetLine = text.substring(prevLineStart, prevLineEnd);
+    final offset =
+        targetLine.characters.take(column).toString().length + prevLineStart;
+    return offset.clamp(prevLineStart, prevLineEnd);
+  }
+
+  static int _moveDown(String text, int position) {
+    final lineEnd = _lineEnd(text, position);
+    if (lineEnd >= text.length) return text.length;
+    final lineStart = _lineStart(text, position);
+    final column = text.substring(lineStart, position).characters.length;
+    var nextLineStart = lineEnd + 1;
+    if (lineEnd + 1 < text.length &&
+        text[lineEnd] == '\r' &&
+        text[lineEnd + 1] == '\n') {
+      nextLineStart = lineEnd + 2;
+    }
+    final nextLineEnd = _lineEnd(text, nextLineStart);
+    final targetLine = text.substring(nextLineStart, nextLineEnd);
+    final offset =
+        targetLine.characters.take(column).toString().length + nextLineStart;
+    return offset.clamp(nextLineStart, nextLineEnd);
+  }
+
+  static int _pageUp(String text, int position, [int pageSize = 10]) {
+    var pos = position;
+    for (var i = 0; i < pageSize; i++) {
+      pos = _moveUp(text, pos);
+    }
+    return pos;
+  }
+
+  static int _pageDown(String text, int position, [int pageSize = 10]) {
+    var pos = position;
+    for (var i = 0; i < pageSize; i++) {
+      pos = _moveDown(text, pos);
+    }
+    return pos;
+  }
+}
+
+/// A [TextTarget] over a value, for [InputComposer.applyToValue].
+class _ValueTextTarget with TextTargetEditing {
+  TextEditingValue _value = TextEditingValue.empty;
+
+  /// Points the target at [value].
+  void setValue(TextEditingValue value) => _value = value;
+
+  @override
+  final TextTargetHints hints = const TextTargetHints();
+
+  // Nobody edits this target from outside, so its stream never emits or ends.
+  @override
+  Stream<TextEditingValue> get externalChanges =>
+      Stream<TextEditingValue>.multi((_) {});
+
+  @override
+  bool get isDisposed => false;
+
+  @override
+  TextEditingValue readValue() => _value;
+
+  @override
+  void writeValue(TextEditingValue value) => _value = value;
+
+  @override
+  void performAction(TextInputAction action) {}
 }
 
 /// The default word stage: it extends the composing range while typing.

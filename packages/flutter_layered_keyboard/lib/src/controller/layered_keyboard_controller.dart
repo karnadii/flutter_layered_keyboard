@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/services.dart';
 
+import '../composer/keyboard_clock.dart';
 import '../devices/device_output.dart';
 import '../devices/engines/hat_switch_composer.dart';
 import '../devices/gamepad_button.dart';
@@ -63,7 +64,7 @@ class LayeredKeyboardController extends ChangeNotifier {
     this.shiftDoubleTapTimeout = const Duration(milliseconds: 300),
     this.tappingTerm = const Duration(milliseconds: 200),
     this.repeatConfig = const KeyboardRepeatConfig(),
-    DateTime Function()? clock,
+    KeyboardClock? clock,
   }) : _keymap = keymap,
        _baseLayerName = keymap.defaultLayerName,
        _clock = clock ?? DateTime.now,
@@ -214,7 +215,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Timing for keys that repeat while held.
   final KeyboardRepeatConfig repeatConfig;
 
-  final DateTime Function() _clock;
+  final KeyboardClock _clock;
 
   /// The time now, by the clock this controller was given.
   ///

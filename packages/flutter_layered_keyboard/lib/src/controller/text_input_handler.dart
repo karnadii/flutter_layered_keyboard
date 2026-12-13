@@ -55,7 +55,7 @@ class TextInputHandler {
     this.wordComposer,
     this.multiTapTimeout = defaultMultiTapTimeout,
     this.clipboardHistory,
-    DateTime Function()? clock,
+    KeyboardClock? clock,
   }) : tabSize = tabSize.clamp(1, 8),
        _clock = clock ?? DateTime.now;
 
@@ -86,7 +86,7 @@ class TextInputHandler {
   /// clipboard panel. Null keeps them only on the system clipboard.
   final ClipboardHistory? clipboardHistory;
 
-  final DateTime Function() _clock;
+  final KeyboardClock _clock;
 
   // One target for every value-only call, so the composer keeps its pending
   // state between them.

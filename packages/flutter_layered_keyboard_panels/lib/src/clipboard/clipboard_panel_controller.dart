@@ -69,7 +69,7 @@ class ClipboardPanelController extends ChangeNotifier
     KeyboardDataStore? store,
     this.maxEntries = 20,
     this.maxAge = const Duration(hours: 1),
-    DateTime Function()? clock,
+    KeyboardClock? clock,
   }) : assert(maxEntries >= 0, 'maxEntries must not be negative'),
        assert(!maxAge.isNegative, 'maxAge must not be negative'),
        _clock = clock ?? DateTime.now,
@@ -97,7 +97,7 @@ class ClipboardPanelController extends ChangeNotifier
   /// How long an unpinned entry is kept.
   final Duration maxAge;
 
-  final DateTime Function() _clock;
+  final KeyboardClock _clock;
   final StoredListSync _sync;
   final StoredListSync _enabledSync;
 
