@@ -288,9 +288,9 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Whether Caps Lock shows as on.
   ///
-  /// With a device output and host LEDs known, this is the host's Caps Lock,
-  /// which may differ from the controller's own [isCapsLocked]. Otherwise it
-  /// is the local state.
+  /// With a device output and target LEDs known, this is the target's
+  /// Caps Lock, which may differ from the controller's own [isCapsLocked].
+  /// Otherwise it is the local state.
   bool get isCapsLockShown => _runtime.isCapsLockShown;
 
   /// Whether characters are typed in capitals, by Shift or Caps Lock.

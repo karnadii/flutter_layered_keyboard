@@ -370,7 +370,9 @@ void main() {
       await waitForSettle(tester);
     });
 
-    testWidgets('the word stage sees each settled letter once', (tester) async {
+    testWidgets('the typing stage sees each settled letter once', (
+      tester,
+    ) async {
       final words = DictionaryInputStage();
       final composer = InputComposer(stages: [words]);
       addTearDown(composer.dispose);

@@ -289,6 +289,10 @@ final class DirectionBinding extends SensorBinding {
 ///
 /// Which sensor can drive what is up to the sensor, see
 /// `KeyboardSensor.supports`.
+///
+/// Closed on purpose: a continuous motion of your own is a
+/// `CustomSensorBinding` on a sensor that accepts it, driven by the
+/// sensor's own engine instead.
 sealed class MotionBinding extends SensorBinding {
   /// Creates a motion binding.
   const MotionBinding({super.label});

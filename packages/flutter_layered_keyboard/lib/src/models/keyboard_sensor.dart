@@ -319,8 +319,8 @@ enum MiddleButtonScrolling {
   /// becomes wheel and pan detents instead of pointer motion.
   onDevice,
 
-  /// The middle button goes straight to the host, which may do its own
-  /// on-button scrolling, as libinput and TPMiddle do.
+  /// The middle button goes straight to the target, which may do its
+  /// own on-button scrolling, as libinput and TPMiddle do.
   byHost,
 }
 
@@ -737,6 +737,9 @@ final class RotaryEncoderSensor extends KeyboardSensor {
 /// another binding it stands at another value, and goes back when the layer
 /// does. An app reads and sets it with `LayeredKeyboardController.sensorValue`
 /// and `setSensorValue`, and hears of changes as `SensorValueEvent`s.
+///
+/// Closed on purpose: a valued control of your own is a `CustomSensor`
+/// with its own engine instead.
 sealed class ValueSensor extends KeyboardSensor {
   /// Creates a sensor with a value.
   const ValueSensor({

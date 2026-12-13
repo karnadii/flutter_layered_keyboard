@@ -48,22 +48,29 @@ export 'keyboard_clock.dart';
 /// a keypad can type letters there too; its letter is composing text while
 /// pending, and plain replaced text where the field hides its text.
 ///
-/// [handle] only edits text on a target. [applyEventToTarget] runs a whole
-/// activation on a target — cursor movement, select all, cut, copy, paste
-/// and undo/redo callbacks included — and [applyToValue] does the same for
-/// a bare value; both return only the Shift hint, from [shiftFor]:
+/// [applyEventToTarget] is the entry point: it runs a whole activation
+/// on a target — text edits, cursor movement, select all, cut, copy,
+/// paste and undo/redo callbacks included — and returns the Shift hint,
+/// from [shiftFor]. [applyToValue] does the same for a bare value:
 ///
 /// ```dart
 /// final composer = InputComposer(enableDoubleSpacePeriod: true);
 /// final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
 ///
 /// void type(LayeredKeyboardEvent event, TextTarget target) {
-///   final before = target.value;
-///   composer.handle(event, target, stateKey: target);
-///   final shift = composer.shiftFor(event, before: before, after: target.value);
+///   final shift = composer.applyEventToTarget(
+///     target,
+///     event,
+///     textCapitalization: TextCapitalization.sentences,
+///   );
 ///   if (shift != null) keyboard.setShift(shift, isAutomatic: true);
 /// }
 /// ```
+///
+/// [handle] is the low-level stage hook underneath: it only edits text
+/// on a target, with cursor movement, select all, undo/redo and the
+/// field's action left to the caller. Reach for it only when building a
+/// pipeline of your own on top of the stages.
 ///
 /// Dead keys, transliteration and dictionary-based CJK input
 /// (pinyin-to-hanzi, kana-to-kanji) are not implemented; they fit in an
@@ -202,9 +209,11 @@ class InputComposer {
 
   /// Runs [event] through the pipeline on [target].
   ///
-  /// Every edit of the event, including each step of a macro, is batched into
-  /// one update of the field. Only text edits happen here: cursor movement,
-  /// select all, undo and redo and the field's action are the caller's job.
+  /// This is the low-level stage hook: every edit of the event, including
+  /// each step of a macro, is batched into one update of the field, but
+  /// only text edits happen here — cursor movement, select all, undo and
+  /// redo and the field's action are the caller's job. For the whole
+  /// activation use [applyEventToTarget].
   ///
   /// [stateKey] identifies the field behind [target] for the punctuation
   /// stage. It defaults to the text, so a caller that keeps using one field
@@ -546,7 +555,7 @@ class InputComposer {
   /// Forgets the pending double-space and the current word, as when another
   /// field gets focus.
   ///
-  /// A pending multi-tap letter settles without going to the word stage: it
+  /// A pending multi-tap letter settles without going to the typing stage: it
   /// stays in its target's text, and its timer stops.
   void reset() {
     _resetPunctuation();
@@ -635,7 +644,7 @@ class InputComposer {
     _edit(event, target);
   }
 
-  // Multi-tap stage. Runs before the word stage and before the rule that
+  // Multi-tap stage. Runs before the typing stage and before the rule that
   // skips obscured and non-prose fields, so a keypad types letters there too.
 
   /// Runs the multi-tap stage for [event]. True when the event is done.

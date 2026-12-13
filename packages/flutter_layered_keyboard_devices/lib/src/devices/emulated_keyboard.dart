@@ -10,12 +10,12 @@ class EmulatedKeyboardConfig {
   /// Creates keyboard settings.
   const EmulatedKeyboardConfig({this.targetLayout});
 
-  /// The layout of the host the keyboard types into, or null for none.
+  /// The layout of the target the keyboard types into, or null for none.
   ///
   /// With a layout, character keys and text macros go to the devices as the key
   /// presses that type them, whenever the output includes the devices. Without
   /// one they are dropped from device output, because the right key depends on
-  /// the host's layout. A character the layout cannot type drops the key or
+  /// the target's layout. A character the layout cannot type drops the key or
   /// macro that holds it, so text is never typed half way.
   final TargetKeyboardLayout? targetLayout;
 
@@ -41,8 +41,8 @@ class EmulatedKeyboardState {
   /// this order for the one-slot consumer stack.
   final List<PhysicalKeyboardKey> heldKeys;
 
-  /// The LEDs the host last reported, or null when they are unknown or the
-  /// host is disconnected.
+  /// The LEDs the target last reported, or null when they are unknown or
+  /// the target is disconnected.
   final KeyboardLeds? targetLeds;
 
   /// Whether [key] is held.
@@ -67,7 +67,8 @@ class EmulatedKeyboardState {
 /// The emulated keyboard device.
 ///
 /// Read the current snapshot through [state]. Presses come from an
-/// `EmulatedInputSource`; the host sets the lock LEDs through [setTargetLeds].
+/// `EmulatedInputSource`; the target sets the lock LEDs through
+/// [setTargetLeds].
 class EmulatedKeyboard {
   /// Creates the keyboard for an `EmulatedDevices`.
   @internal
@@ -83,8 +84,8 @@ class EmulatedKeyboard {
   /// The current snapshot, which notifies listeners when it changes.
   ValueListenable<EmulatedKeyboardState> get state => _state;
 
-  /// Sets the LEDs the host reports, or null when they are unknown or the
-  /// host is disconnected.
+  /// Sets the LEDs the target reports, or null when they are unknown or
+  /// the target is disconnected.
   ///
   /// The keyboard only records them: it never changes its own Caps Lock or
   /// adds Shift because of Caps Lock.

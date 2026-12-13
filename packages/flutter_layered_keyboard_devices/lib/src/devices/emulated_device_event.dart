@@ -15,6 +15,9 @@ import 'emulated_touchpad.dart';
 ///
 /// Receive them with `EmulatedDevices.addEventListener`. Delivery is
 /// synchronous and in the order the events happened.
+///
+/// Closed on purpose: hosts consume these events rather than emit them,
+/// so a fifth device kind is modelled in its own package instead.
 @immutable
 sealed class EmulatedDeviceEvent {
   /// Creates an event.

@@ -11,7 +11,7 @@ import 'mouse_button.dart';
 /// Where the keyboard's device actions and sensors send their output.
 ///
 /// A controller sends every device press, axis and touch here, and reads
-/// what the output has and which host layout it types into from the
+/// what the output has and which target layout it types into from the
 /// capability getters. The companion devices package provides an output
 /// for the emulated devices it models.
 ///
@@ -27,14 +27,14 @@ abstract class DeviceOutput {
   static final ValueListenable<KeyboardLeds?> _noKeyboardLeds =
       ValueNotifier<KeyboardLeds?>(null);
 
-  /// The layout of the host this output types into, or null when it has none.
+  /// The layout of the target this output types into, or null when it has none.
   ///
   /// Character keys reach the output only through a layout: without one they
   /// are dropped from device output, because the right key depends on the
-  /// host's layout.
+  /// target's layout.
   TargetKeyboardLayout? get targetLayout => null;
 
-  /// The LEDs the host last reported, or null when they are unknown.
+  /// The LEDs the target last reported, or null when they are unknown.
   ValueListenable<KeyboardLeds?> get keyboardLeds => _noKeyboardLeds;
 
   /// How many mouse buttons this output has, or 0 when it has no mouse.

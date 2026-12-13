@@ -30,10 +30,10 @@ final class TargetKeyStroke {
       '${isShifted ? ', shifted' : ''})';
 }
 
-/// The keyboard layout a host is set to.
+/// The keyboard layout a target is set to.
 ///
 /// A keyboard reports key positions, not characters, so typing text through
-/// the emulated devices needs to know which key the host turns into which
+/// the emulated devices needs to know which key the target turns into which
 /// character. Set one as the `targetLayout` of a device output to let character
 /// keys and text macros reach it as key presses. Without it they stay
 /// on the text output, since a guess would type the wrong text on any other
@@ -42,7 +42,7 @@ final class TargetKeyStroke {
 /// Implement it for another layout. A character that needs more than Shift,
 /// such as one behind AltGr, is one the layout cannot type yet.
 abstract interface class TargetKeyboardLayout {
-  /// A host set to the US QWERTY layout.
+  /// A target set to the US QWERTY layout.
   ///
   /// It types the printable ASCII characters, space, Enter for a line break and
   /// Tab. Anything else, such as accented letters, `€` or emoji, has no key on

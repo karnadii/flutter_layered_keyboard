@@ -243,6 +243,9 @@ class ClickpadZone {
 ///
 /// A mouse and a keyboard cannot send a pinch itself, so it is translated.
 /// [TouchpadMotion.multiTouch] sends the real fingers instead.
+///
+/// Closed on purpose: a pinch translation of your own replaces the
+/// whole touchpad sensor with a `CustomSensor` instead.
 @immutable
 sealed class TouchpadZoom {
   /// Creates a zoom.
