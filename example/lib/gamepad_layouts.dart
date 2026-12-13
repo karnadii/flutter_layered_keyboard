@@ -20,7 +20,11 @@ enum GamepadStyle {
   handheld('Handheld'),
 
   /// Two touchpads under small sticks, with a radial edit menu.
-  twinTouchpads('Twin touchpads');
+  twinTouchpads('Twin touchpads'),
+
+  /// Key groups: a D-pad formed from its arms, an inverted-T and ABXY
+  /// face buttons on a round plate, all ordinary keys.
+  keyGroups('Key groups');
 
   const GamepadStyle(this.label);
 
@@ -33,6 +37,7 @@ enum GamepadStyle {
     symmetricSticks => _symmetricKeymap,
     handheld => _handheldKeymap,
     twinTouchpads => _twinTouchpadKeymap,
+    keyGroups => _groupsKeymap,
   };
 
   /// The layout of this style.
@@ -41,6 +46,7 @@ enum GamepadStyle {
     symmetricSticks => _symmetricLayout,
     handheld => _handheldLayout,
     twinTouchpads => _twinTouchpadLayout,
+    keyGroups => _groupsLayout,
   };
 
   /// The width to height ratio of this style's canvas.
@@ -304,6 +310,113 @@ final _twinTouchpadLayout = KeyboardLayout(
       ),
     ],
   ),
+);
+
+/// Key groups: a cross D-pad from its arms on their union plate, an
+/// inverted-T of arrows, and ABXY face buttons on a round plate. Every
+/// member is an ordinary key: the arms press the gamepad's D-pad buttons
+/// and the arrows type arrow keys like any others.
+final _groupsLayout = KeyboardLayout(
+  'keyGroups',
+  CanvasNode(
+    width: 11,
+    height: 3,
+    children: [
+      CanvasChild(
+        KeyGroupNode(
+          id: 'dpad',
+          width: 3,
+          height: 3,
+          outline: const KeyGroupOutline.union(padding: 0.08),
+          semanticLabel: 'D-pad',
+          members: const [
+            CanvasChild(
+              KeySlot('dpad.up', shape: KeyShape.roundedRectangle()),
+              x: 1,
+              y: 0,
+              width: 1,
+              height: 1,
+            ),
+            CanvasChild(
+              KeySlot('dpad.right', shape: KeyShape.roundedRectangle()),
+              x: 2,
+              y: 1,
+              width: 1,
+              height: 1,
+            ),
+            CanvasChild(
+              KeySlot('dpad.down', shape: KeyShape.roundedRectangle()),
+              x: 1,
+              y: 2,
+              width: 1,
+              height: 1,
+            ),
+            CanvasChild(
+              KeySlot('dpad.left', shape: KeyShape.roundedRectangle()),
+              x: 0,
+              y: 1,
+              width: 1,
+              height: 1,
+            ),
+          ],
+        ),
+        x: 0,
+        y: 0,
+        width: 3,
+        height: 3,
+      ),
+      CanvasChild(
+        KeyGroups.invertedT(id: 'arrows'),
+        x: 4,
+        y: 0.5,
+        width: 3,
+        height: 2,
+      ),
+      CanvasChild(
+        KeyGroups.diamond(
+          id: 'face',
+          top: 'y',
+          right: 'b',
+          bottom: 'a',
+          left: 'x',
+        ),
+        x: 8,
+        y: 0,
+        width: 3,
+        height: 3,
+      ),
+    ],
+  ),
+);
+
+/// A D-pad direction key with a short label.
+KeyBinding _dpadKey(DPadDirection direction, String label) =>
+    KeyBinding(action: KeyboardAction.gamepadDPad(direction), label: label);
+
+final _groupsKeymap = _keymap(
+  GamepadStyle.keyGroups,
+  _groupsLayout,
+  keys: {
+    'dpad.up': _dpadKey(DPadDirection.up, '\u2191'),
+    'dpad.right': _dpadKey(DPadDirection.right, '\u2192'),
+    'dpad.down': _dpadKey(DPadDirection.down, '\u2193'),
+    'dpad.left': _dpadKey(DPadDirection.left, '\u2190'),
+    'up': const KeyBinding(action: KeyboardAction.arrowUp(), label: '\u2191'),
+    'left': const KeyBinding(
+      action: KeyboardAction.arrowLeft(),
+      label: '\u2190',
+    ),
+    'down': const KeyBinding(
+      action: KeyboardAction.arrowDown(),
+      label: '\u2193',
+    ),
+    'right': const KeyBinding(
+      action: KeyboardAction.arrowRight(),
+      label: '\u2192',
+    ),
+    ..._padKeys,
+  },
+  controls: const {},
 );
 
 /// A gamepad button key with a short label.
