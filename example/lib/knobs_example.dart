@@ -418,7 +418,7 @@ class _FireflyPainter extends CustomPainter {
 }
 
 const _keys = {
-  KeyId('scatter'): KeyBinding(
+  'scatter': KeyBinding(
     action: KeyboardAction.custom('scatter'),
     semanticLabel: 'Scatter fireflies',
   ),
@@ -427,8 +427,8 @@ const _keys = {
 final _keymap = KeyboardKeymap(
   name: 'knob-and-slider',
   defaultLayerName: 'base',
-  layouts: const {
-    'knob-and-slider': KeyboardLayout(
+  layouts: const [
+    KeyboardLayout(
       'knob-and-slider',
       ColumnNode([
         LayoutChild.flex(
@@ -456,14 +456,10 @@ final _keymap = KeyboardKeymap(
         LayoutChild.flex(RegionSlot('spread', isKeySized: true), 1.1),
       ]),
     ),
-  },
-  layers: const {
-    'base': KeyboardLayer(
-      name: 'base',
-      layoutId: 'knob-and-slider',
-      bindings: _keys,
-    ),
-  },
+  ],
+  layers: const [
+    KeyboardLayer(name: 'base', layoutId: 'knob-and-slider', bindings: _keys),
+  ],
   sensors: const {
     'hue': KnobSensor(
       steps: 36,
@@ -485,7 +481,7 @@ final _keymap = KeyboardKeymap(
     ),
     'swarm': RotaryEncoderSensor(
       detentsPerTurn: 24,
-      pressKey: KeyId('scatter'),
+      pressKey: 'scatter',
       label: 'SWARM',
       semanticLabel: 'Firefly count encoder',
     ),

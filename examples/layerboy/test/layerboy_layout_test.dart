@@ -6,12 +6,12 @@ import 'package:layerboy/layerboy_layout.dart';
 void main() {
   group('layerBoyKeymap', () {
     test('the fn layer binds no sensors, so cartridges fall through', () {
-      expect(layerBoyKeymap.layers['fn']!.sensorBindings, isEmpty);
+      expect(layerBoyKeymap.layer('fn')!.sensorBindings, isEmpty);
     });
 
     test('captions name each button per cartridge', () {
       String? captionOf(String layer, String key) =>
-          layerBoyKeymap.layers[layer]!.bindings[KeyId(key)]!.caption;
+          layerBoyKeymap.layer(layer)!.bindings[key]!.caption;
 
       expect(captionOf('snake', 'a'), 'BOOST');
       expect(captionOf('snake', 'b'), 'PAUSE');
@@ -34,8 +34,9 @@ void main() {
       addTearDown(devices.dispose);
 
       controller.switchLayer('breakout');
-      final breakoutDpad =
-          layerBoyKeymap.layers['breakout']!.sensorBindings['dpad'];
+      final breakoutDpad = layerBoyKeymap
+          .layer('breakout')!
+          .sensorBindings['dpad'];
       expect(controller.sensorBinding('dpad'), same(breakoutDpad));
 
       // Toggling the fn layer stands in for holding its momentary key,

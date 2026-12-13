@@ -13,14 +13,10 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// reachable.
 abstract final class KeypadTextKeymap {
   /// The keypad keymap.
-  static final KeyboardKeymap defaultKeymap = KeyboardKeymap(
+  static final KeyboardKeymap standard = KeyboardKeymap(
     name: 'Keypad text',
     defaultLayerName: 'default',
-    layers: {
-      'default': _defaultLayer,
-      'digits': _digitsLayer,
-      'symbols': _symbolsLayer,
-    },
+    layers: [_defaultLayer, _digitsLayer, _symbolsLayer],
   );
 
   static final KeyboardLayer _defaultLayer = KeyboardLayer.rows(

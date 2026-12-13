@@ -61,8 +61,8 @@ class AppKeyboard extends StatelessWidget {
 
   /// Adds the stick and the edit menu to fields for ordinary text.
   static KeyboardKeymap _resolveKeymap(TextInputConfiguration configuration) {
-    final keymap = LayeredKeyboardInput.defaultKeymap(configuration);
-    return identical(keymap, UsEnKeymap.defaultKeymap) ? _letters : keymap;
+    final keymap = LayeredKeyboardInput.standard(configuration);
+    return identical(keymap, UsEnKeymap.standard) ? _letters : keymap;
   }
 
   /// The panels of the keyboard's emoji key, kept here so the recent emoji
@@ -296,7 +296,7 @@ class _FieldsExampleViewState extends State<FieldsExampleView> {
           _Field(
             label: 'Code, with its own keymap',
             child: LayeredKeyboardInputOptions(
-              keymap: ProgrammerKeymap.defaultKeymap,
+              keymap: ProgrammerKeymap.standard,
               child: TextField(),
             ),
           ),

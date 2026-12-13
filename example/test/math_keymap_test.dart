@@ -7,9 +7,9 @@ import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('validates with three four-row layouts and no Greek layout', () {
-    final keymap = MathKeymap.defaultKeymap;
+    final keymap = MathKeymap.standard;
     expect(() => keymap.validate(), returnsNormally);
-    expect(keymap.layers.keys, [
+    expect(keymap.layerNames, [
       MathLayerIds.numbers,
       MathLayerIds.functions,
       MathLayerIds.abc,
@@ -17,8 +17,8 @@ void main() {
   });
 
   test('each bottom row carries layer keys to the other two layouts', () {
-    final keymap = MathKeymap.defaultKeymap;
-    for (final layer in keymap.layers.values) {
+    final keymap = MathKeymap.standard;
+    for (final layer in keymap.layers) {
       final switches = layer.bindings.values
           .map((b) => b.action)
           .whereType<LayerToAction>()
@@ -26,14 +26,14 @@ void main() {
       expect(switches, hasLength(2), reason: layer.name);
       expect(
         switches.map((a) => a.layerName).toSet(),
-        containsAll(keymap.layers.keys.where((n) => n != layer.name)),
+        containsAll(keymap.layerNames.where((n) => n != layer.name)),
         reason: layer.name,
       );
     }
   });
 
   test('Greek letters are alternates on their Latin keys', () {
-    final abc = MathKeymap.defaultKeymap.layers[MathLayerIds.abc]!;
+    final abc = MathKeymap.standard.layer(MathLayerIds.abc)!;
     KeyBinding letter(String label) => abc.bindings.values.firstWhere(
       (b) => b.label == label && b.action is CharacterAction,
     );
@@ -48,7 +48,7 @@ void main() {
   });
 
   test('digits stay pinned on the four-row home layout', () {
-    final home = MathKeymap.defaultKeymap.layers[MathLayerIds.numbers]!;
+    final home = MathKeymap.standard.layer(MathLayerIds.numbers)!;
     final labels = home.bindings.values.map((b) => b.label).toList();
     expect(
       labels,
@@ -85,9 +85,9 @@ void main() {
   });
 
   test('a trackpoint rides every layer, and no radial remains', () {
-    final keymap = MathKeymap.defaultKeymap;
+    final keymap = MathKeymap.standard;
     expect(keymap.sensors.keys, [MathSensorIds.trackpoint]);
-    for (final layer in keymap.layers.values) {
+    for (final layer in keymap.layers) {
       final stick = layer.sensorBindings[MathSensorIds.trackpoint];
       expect(stick, isA<DirectionBinding>(), reason: layer.name);
       final arrows = stick! as DirectionBinding;
@@ -104,7 +104,7 @@ void main() {
   });
 
   test('no cursor-arrow keys remain; the trackpoint moves the cursor', () {
-    for (final layer in MathKeymap.defaultKeymap.layers.values) {
+    for (final layer in MathKeymap.standard.layers) {
       final actions = layer.bindings.values.map((b) => b.action).toList();
       expect(
         actions.where(
@@ -121,7 +121,7 @@ void main() {
   });
 
   test('the home zero is a plain digit with no alternates', () {
-    final home = MathKeymap.defaultKeymap.layers[MathLayerIds.numbers]!;
+    final home = MathKeymap.standard.layer(MathLayerIds.numbers)!;
     final zero = home.bindings.values.firstWhere(
       (b) => b.label == '0' && b.action is CharacterAction,
     );
@@ -218,13 +218,14 @@ void main() {
             widget.definition.action is EnterAction,
       ),
     );
-    final override = enter.definition.themeOverride!;
+    final style = enter.definition.style!;
     final theme = KeyboardThemes.materialDark;
     // Fill and pressed both come from the theme's primary pair, so the
     // chosen state stays vivid instead of the muted action tone.
-    expect(override.actionKeyColor, theme.primaryKeyColor);
-    expect(override.actionKeyPressedColor, theme.primaryKeyPressedColor);
-    expect(override.hintColor, theme.primaryKeyTextColor);
+    expect(style.color, theme.primaryKeyColor);
+    expect(style.pressedColor, theme.primaryKeyPressedColor);
+    expect(style.textColor, theme.primaryKeyTextColor);
+    expect(style.hintTextStyle?.color, theme.primaryKeyTextColor);
   });
 
   test('typed names convert: sin( opens, pi+ becomes π+', () {
@@ -299,7 +300,7 @@ void main() {
         label.length == 1 &&
         label == label.toUpperCase() &&
         label != label.toLowerCase();
-    for (final layer in MathKeymap.defaultKeymap.layers.values) {
+    for (final layer in MathKeymap.standard.layers) {
       for (final binding in layer.bindings.values) {
         for (final alternate in binding.alternates) {
           expect(
@@ -313,7 +314,7 @@ void main() {
   });
 
   test('the ABC layer is four rows with no number row', () {
-    final abc = MathKeymap.defaultKeymap.layers[MathLayerIds.abc]!;
+    final abc = MathKeymap.standard.layer(MathLayerIds.abc)!;
     final labels = abc.bindings.values.map((b) => b.label).toList();
     for (final digit in '1234567890'.split('')) {
       expect(labels, isNot(contains(digit)), reason: digit);

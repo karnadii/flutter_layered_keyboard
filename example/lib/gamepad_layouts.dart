@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart' show Axis, BorderSide, Brightness, Color;
+import 'package:flutter/widgets.dart' show Axis, BorderSide, Color;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// The four gamepad demo styles.
@@ -53,7 +53,7 @@ enum GamepadStyle {
 /// A round face button [id] at ([x], [y]).
 PlacedChild _button(String id, double x, double y, {double size = 1.2}) =>
     PlacedChild(
-      KeySlot(KeyId(id), shape: const KeyShape.ellipse()),
+      KeySlot(id, shape: const KeyShape.ellipse()),
       x: x,
       y: y,
       width: size,
@@ -68,7 +68,7 @@ PlacedChild _pill(
   double width = 1.3,
   double height = 0.8,
 }) => PlacedChild(
-  KeySlot(KeyId(id), shape: const KeyShape.stadium()),
+  KeySlot(id, shape: const KeyShape.stadium()),
   x: x,
   y: y,
   width: width,
@@ -313,9 +313,9 @@ KeyBinding _buttonKey(GamepadButton button, String label) =>
 /// A face button in its pad's colour, as an Xbox pad prints them:
 /// green A, red B, blue X, yellow Y.
 ///
-/// Gamepad buttons are action-role keys, so they take their colours from
-/// the override's action fields — setting only the character fields would
-/// leave the seed theme's muted tones showing through.
+/// A face button in its pad's colour, as an Xbox pad prints them: the
+/// key style carries the printed base and pressed colours and the label
+/// colour, whatever theme the keyboard is showing.
 KeyBinding _faceKey(
   GamepadButton button,
   String label,
@@ -325,25 +325,12 @@ KeyBinding _faceKey(
 }) => KeyBinding(
   action: KeyboardAction.gamepadButton(button),
   label: label,
-  themeOverride:
-      KeyboardTheme.fromSeed(
-        seedColor: base,
-        brightness: Brightness.dark,
-      ).copyWith(
-        keyColor: base,
-        keyPressedColor: pressed,
-        textColor: text,
-        actionKeyColor: base,
-        actionKeyPressedColor: pressed,
-        actionKeyTextColor: text,
-        keyBorder: BorderSide(color: pressed),
-        // The pad theme's square 4/4 spacing, so the keycap margin is
-        // even and an ellipse stays a circle; the seed defaults are
-        // 4.4 across and 9 down, which would squash it into an oval.
-        keySpacing: 4,
-        horizontalKeySpacing: 4,
-        verticalKeySpacing: 4,
-      ),
+  style: KeyStyle(
+    color: base,
+    pressedColor: pressed,
+    textColor: text,
+    border: BorderSide(color: pressed),
+  ),
 );
 
 /// The A/B/X/Y face buttons, by id.
@@ -401,7 +388,7 @@ KeyBinding get _rtClick => _buttonKey(GamepadButton.misc3, 'R2');
 
 /// A four-way hat D-pad, drawn as a cross.
 const _Control _hatCross = (
-  DPadSensor(pressKey: KeyId('dpadCentre'), semanticLabel: 'Direction pad'),
+  DPadSensor(pressKey: 'dpadCentre', semanticLabel: 'Direction pad'),
   DirectionBinding.hat(),
 );
 
@@ -409,7 +396,7 @@ const _Control _hatCross = (
 const _Control _hatDisc = (
   DPadSensor(
     directions: 8,
-    pressKey: KeyId('dpadCentre'),
+    pressKey: 'dpadCentre',
     semanticLabel: 'Direction pad',
   ),
   DirectionBinding.hat(),
@@ -422,7 +409,7 @@ const _triggers = <String, _Control>{
     TriggerSensor(
       axis: Axis.horizontal,
       pressThreshold: 0.8,
-      pressKey: KeyId('ltClick'),
+      pressKey: 'ltClick',
       label: 'LT',
       semanticLabel: 'Left trigger',
     ),
@@ -432,7 +419,7 @@ const _triggers = <String, _Control>{
     TriggerSensor(
       axis: Axis.horizontal,
       pressThreshold: 0.8,
-      pressKey: KeyId('rtClick'),
+      pressKey: 'rtClick',
       label: 'RT',
       semanticLabel: 'Right trigger',
     ),
@@ -445,21 +432,13 @@ typedef _Control = (KeyboardSensor, SensorBinding);
 
 /// The left stick, which clicks on a tap.
 const _Control _leftStick = (
-  JoystickSensor(
-    pressKey: KeyId('l3'),
-    label: 'L',
-    semanticLabel: 'Left stick',
-  ),
+  JoystickSensor(pressKey: 'l3', label: 'L', semanticLabel: 'Left stick'),
   MotionBinding.leftStick(),
 );
 
 /// The right stick, which clicks on a tap.
 const _Control _rightStick = (
-  JoystickSensor(
-    pressKey: KeyId('r3'),
-    label: 'R',
-    semanticLabel: 'Right stick',
-  ),
+  JoystickSensor(pressKey: 'r3', label: 'R', semanticLabel: 'Right stick'),
   MotionBinding.rightStick(),
 );
 
@@ -467,7 +446,7 @@ const _Control _rightStick = (
 const _Control _leftStickShaped = (
   JoystickSensor(
     response: StickResponse(deadZone: 0.18, exponent: 1.4),
-    pressKey: KeyId('l3'),
+    pressKey: 'l3',
     label: 'L',
     semanticLabel: 'Left stick',
   ),
@@ -478,7 +457,7 @@ const _Control _leftStickShaped = (
 const _Control _rightStickShaped = (
   JoystickSensor(
     response: StickResponse(deadZone: 0.18, exponent: 1.4),
-    pressKey: KeyId('r3'),
+    pressKey: 'r3',
     label: 'R',
     semanticLabel: 'Right stick',
   ),
@@ -489,7 +468,7 @@ const _Control _rightStickShaped = (
 const _Control _leftStickFloating = (
   JoystickSensor(
     origin: StickOrigin.floating,
-    pressKey: KeyId('l3'),
+    pressKey: 'l3',
     label: 'L',
     semanticLabel: 'Left stick',
   ),
@@ -516,20 +495,18 @@ KeyboardKeymap _keymap(
 }) => KeyboardKeymap(
   name: style.name,
   defaultLayerName: 'default',
-  layouts: {layout.id: layout},
-  layers: {
-    'default': KeyboardLayer(
+  layouts: [layout],
+  layers: [
+    KeyboardLayer(
       name: 'default',
       layoutId: layout.id,
-      bindings: {
-        for (final entry in keys.entries) KeyId(entry.key): entry.value,
-      },
+      bindings: {for (final entry in keys.entries) entry.key: entry.value},
       sensorBindings: {
         for (final MapEntry(:key, value: (_, binding)) in controls.entries)
           key: binding,
       },
     ),
-  },
+  ],
   sensors: {
     for (final MapEntry(:key, value: (sensor, _)) in controls.entries)
       key: sensor,

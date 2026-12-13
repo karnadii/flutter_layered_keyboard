@@ -94,10 +94,10 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
       };
 
   static KeyboardKeymap _between(List<String> letters, double size) =>
-      UsEnKeymap.defaultKeymap.withFloatingRegion(
+      UsEnKeymap.standard.withFloatingRegion(
         FloatingRegion(
           _menuId,
-          between: [for (final letter in letters) KeyId(letter)],
+          between: [for (final letter in letters) letter],
           size: size,
         ),
         _sensor,
@@ -106,12 +106,11 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
 
   /// The letters with the menu as its own key beside the spacebar,
   /// where the emoji key sits in the full layout.
-  static KeyboardKeymap _asKey() => UsEnKeymap.defaultKeymap.copyWith(
+  static KeyboardKeymap _asKey() => UsEnKeymap.standard.copyWith(
     name: 'English (US), menu key',
     sensors: const {_menuId: _sensor},
-    layers: {
-      ...UsEnKeymap.defaultKeymap.layers,
-      'default': KeyboardLayer.rows(
+    layers: [
+      KeyboardLayer.rows(
         'default',
         [
           for (final row in UsEnKeymap.defaultRows)
@@ -130,7 +129,9 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
         ],
         sensorBindings: const {_menuId: _binding},
       ),
-    },
+      for (final layer in UsEnKeymap.standard.layers)
+        if (layer.name != 'default') layer,
+    ],
   );
 
   void _configure({RadialMenuPlace? place, double? menuSize}) {

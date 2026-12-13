@@ -77,16 +77,15 @@ class _MathExampleViewState extends State<MathExampleView> {
     final primaryText = _theme.primaryKeyTextColor ?? _theme.textColor;
     final keymap = withMathLabels(
       MathKeymap.withTonalStyles(
-        numpadTheme: _theme.copyWith(keyColor: const Color(0xFF383D44)),
-        accentTheme: primary == null
+        numpadStyle: const KeyStyle(color: Color(0xFF383D44)),
+        accentStyle: primary == null
             ? null
-            : _theme.copyWith(
-                actionKeyColor: primary,
-                actionKeyPressedColor: _theme.primaryKeyPressedColor ?? primary,
-                actionKeyTextColor: primaryText,
-                actionIconColor: primaryText,
+            : KeyStyle(
+                color: primary,
+                pressedColor: _theme.primaryKeyPressedColor ?? primary,
                 textColor: primaryText,
-                hintColor: primaryText,
+                iconColor: primaryText,
+                hintTextStyle: TextStyle(color: primaryText),
               ),
       ),
     );

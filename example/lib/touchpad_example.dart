@@ -624,15 +624,15 @@ const _layout = KeyboardLayout(
     LayoutChild.flex(
       RowNode([
         LayoutChild.flex(
-          KeySlot(KeyId('left'), shape: KeyShape.custom(_leftButtonShape)),
+          KeySlot('left', shape: KeyShape.custom(_leftButtonShape)),
           3.8,
         ),
         LayoutChild.flex(
-          KeySlot(KeyId('middle'), shape: KeyShape.custom(_middleButtonShape)),
+          KeySlot('middle', shape: KeyShape.custom(_middleButtonShape)),
           1.9,
         ),
         LayoutChild.flex(
-          KeySlot(KeyId('right'), shape: KeyShape.custom(_rightButtonShape)),
+          KeySlot('right', shape: KeyShape.custom(_rightButtonShape)),
           3.8,
         ),
       ]),
@@ -715,17 +715,17 @@ Widget _ledDotsLabel(BuildContext context, KeyLabelInfo info) {
 }
 
 const _bindings = {
-  KeyId('left'): KeyBinding(
+  'left': KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.left),
     semanticLabel: 'Left button',
     labelBuilder: _redStripeLabel,
   ),
-  KeyId('middle'): KeyBinding(
+  'middle': KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.middle),
     semanticLabel: 'Middle button',
     labelBuilder: _ledDotsLabel,
   ),
-  KeyId('right'): KeyBinding(
+  'right': KeyBinding(
     action: KeyboardAction.mouseButton(MouseButton.right),
     semanticLabel: 'Right button',
     labelBuilder: _redStripeLabel,
@@ -735,7 +735,7 @@ const _bindings = {
 KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
   name: 'touchpad',
   defaultLayerName: 'base',
-  layouts: const {'touchpad': _layout},
+  layouts: const [_layout],
   sensors: const {
     'pad': TouchpadSensor(
       scrolling: TouchpadScrolling(enableCoasting: true),
@@ -746,8 +746,8 @@ KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
       enableDragLock: true,
     ),
   },
-  layers: {
-    'base': KeyboardLayer(
+  layers: [
+    KeyboardLayer(
       name: 'base',
       layoutId: 'touchpad',
       bindings: _bindings,
@@ -760,5 +760,5 @@ KeyboardKeymap _buildKeymap(_TouchpadSystem system) => KeyboardKeymap(
         ).over(system.gestures),
       },
     ),
-  },
+  ],
 );

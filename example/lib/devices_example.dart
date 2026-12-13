@@ -122,7 +122,7 @@ class _DevicesExampleState extends State<DevicesExample> {
     return KeyboardKeymap(
       name: 'devices',
       defaultLayerName: 'default',
-      layers: {'default': KeyboardLayer.rows('default', rows)},
+      layers: [KeyboardLayer.rows('default', rows)],
     );
   }
 
