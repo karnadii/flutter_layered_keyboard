@@ -315,11 +315,11 @@ keymap. The package ships US English, Indonesian, Spanish, French
 replaces by id, so your own layout can override a built-in, and a
 language you register there is how other languages (and regional
 variants) are offered: the built-ins are the reviewed defaults, not
-the catalogue. Korean types Hangul jamo, which the input pipeline
+the catalogue. Korean types Hangul jamo, which its `HangulStage`
 composes into syllables in the composing range — no dictionary
-needed. That composition runs with the default word composer;
-plugging in your own `WordComposer` replaces it, as it replaces the
-word stage it sits in front of:
+needed. A language carries its typing stages in `createInputStages`;
+`LayeredKeyboardInput` and `attachTarget` append them after the
+composer's own stages:
 
 ```dart
 final languages = KeyboardLanguageRegistry();
@@ -424,7 +424,7 @@ LayeredKeyboardInput(
   resolveKeymap: LayeredKeyboardInput.standard,
   // Handle your own actions. True means nothing is typed.
   onKey: (event, details) {
-    if (event.effectiveAction case CustomAction(id: 'emoji')) {
+    if (event.effectiveAction case NamedCustomAction(id: 'emoji')) {
       if (event.type == LayeredKeyboardEventType.keyTap) openEmojiPicker();
       return true;
     }
@@ -516,7 +516,7 @@ period and asks for Shift when the next character starts a sentence.
 ```dart
 final composer = InputComposer(
   enableDoubleSpacePeriod: true,
-  wordComposer: MyWordComposer(),
+  stages: [MyStage()],
 );
 composer.handle(event, target);
 final shift = composer.shiftFor(
@@ -531,30 +531,38 @@ if (shift != null) keyboardController.setShift(shift);
 Call `composer.dispose()` when you are done with it: it stops listening to the
 target, and a new target ends the old listener on its own.
 
-`attachTarget` and `LayeredKeyboardInput` run the same composer: pass a
-`wordComposer:` to the `InputComposer` and it applies to both a plain
-controller and the focused field. Text edits from one key reach the field as one update, so its
+`attachTarget` and `LayeredKeyboardInput` run the same composer: pass
+`stages:` to the `InputComposer` and they apply to both a plain
+controller and the focused field, with the active language's stages
+appended after them. Text edits from one key reach the field as one update, so its
 formatters and callbacks run once. `TextTargetHints` tells the composer what
 the field accepts: obscured fields, fields with autocorrect off and non-prose
-input types such as email or number get no word work and no double-space
+input types such as email or number get no stage work and no double-space
 period.
 
-A `WordComposer` replaces the word stage:
+An `InputStage` rewrites what a key types, in order, first to consume
+the event winning:
 
 ```dart
-abstract interface class WordComposer {
+abstract interface class InputStage {
   bool handle(LayeredKeyboardEvent event, TextTarget target);
   void reset();
+  void dispose();
 }
 ```
 
-`handle` runs inside the pipeline's batch and returns true when it consumed the
-event. The pipeline calls `reset()` when the word ends: another field or an
-outside edit, a moved cursor, select all, undo, redo or another action that
-leaves the word. Shift, Caps Lock and layer changes keep it, so the user can
-still reach an apostrophe on the symbols layer. A dictionary word composer
-that corrects on space and reverts on an immediate backspace needs nothing
-beyond `TextTarget.setComposing`, `commitText` and `replaceRange`.
+`handle` runs inside the pipeline's batch, after multi-tap and before the
+double-space period, and returns true when it consumed the event. The
+pipeline calls `reset()` on every stage when the word ends: another field
+or an outside edit, a moved cursor, select all, undo, redo or another
+action that leaves the word. Shift, Caps Lock and layer changes keep it,
+so the user can still reach an apostrophe on the symbols layer. While a
+composer has no stages at all, a default stage extends the composing
+range by typing and shortens it by Backspace. A dictionary stage that
+corrects on space and reverts on an immediate backspace needs nothing
+beyond `TextTarget.setComposing`, `commitText` and `replaceRange`; the
+example's Telex stage (`example/lib/extensions/telex_stage.dart`) is a
+worked example carried by a custom `KeyboardLanguage`.
 
 ## Handling events
 
@@ -570,7 +578,7 @@ void onKeyEvent(LayeredKeyboardEvent event) {
     return;
   }
   switch (event.effectiveAction) {
-    case CustomAction(id: 'emoji'):
+    case NamedCustomAction(id: 'emoji'):
       openEmojiPicker();
     case DismissKeyboardAction():
       closeKeyboard();
@@ -2041,10 +2049,33 @@ leaves both null. While a field hides its text, `isObscured` is true.
 
 ## Extending the keyboard
 
-A sensor, a panel, a key behaviour or a theme token of your own is
-written in your own code against the package's public libraries — no
-fork, and nothing private. Each sealed family has one documented
-`Custom…` escape hatch, the way `KeyShape` has `CustomKeyShape`.
+A sensor, an action, a typing stage, a device sink or a theme token of
+your own is written in your own code against the package's public
+libraries — no fork, and nothing private. Each sealed family has one
+documented `Custom…` escape hatch, the way `KeyShape` has
+`CustomKeyShape`, and a custom extension can do through the public
+libraries everything the built-in ones of its kind do.
+
+| Extension | Type | Library |
+|---|---|---|
+| Panel | `KeyboardPanel` | main, plus `panel_kit.dart` |
+| Sensor | `CustomSensor` | main, plus `sensor_kit.dart` |
+| Sensor event | `CustomSensorEvent` | main |
+| Binding | `CustomSensorBinding` | main |
+| Action | `CustomAction` | main |
+| Typing stage | `InputStage` | main |
+| Device sink | `DeviceOutput` | main |
+| Key shape | `CustomKeyShape` | main |
+| Key content | `labelBuilder` | main |
+| Theme tokens | `KeyboardThemeExtension` | main |
+| Feedback | `KeyboardFeedback` | main |
+| Suggestions | `SuggestionProvider` | main |
+| Storage | `KeyboardDataStore` | main |
+| Keymap per field | keymap resolver | main |
+
+The worked examples in `example/lib/extensions/` (`xy_pad.dart`,
+`telex_stage.dart` and `log_device.dart`) import only public libraries,
+and each has a test that checks its imports.
 
 ### Your own sensors
 
@@ -2126,18 +2157,180 @@ in `example/lib/xy_pad_example.dart`) is the worked example: a
 `KeyboardTheme.extensions` and read them back with
 `theme.extension<MyTokens>()`. `copyWith`, `lerp` (also new on
 `KeyboardTheme`), equality and hashing include them, and a custom
-sensor's face reads its own tokens that way.
+sensor's face reads its own tokens that way:
+
+```dart
+final class MyTokens extends KeyboardThemeExtension<MyTokens> {
+  const MyTokens({this.accent = const Color(0xFF00897B)});
+
+  final Color accent;
+
+  @override
+  MyTokens copyWith({Color? accent}) => MyTokens(accent: accent ?? this.accent);
+
+  @override
+  MyTokens lerp(MyTokens other, double t) =>
+      MyTokens(accent: Color.lerp(accent, other.accent, t)!);
+}
+
+final theme = baseTheme.copyWith(
+  extensions: {...baseTheme.extensions, MyTokens: const MyTokens()},
+);
+final accent = theme.extension<MyTokens>()?.accent;
+```
+
+### Your own actions
+
+Subclass `CustomAction` to give an action its own type, its own
+presentation and, for a device, its own trip to the device output:
+
+```dart
+final class ToggleTorchAction extends CustomAction {
+  const ToggleTorchAction();
+
+  @override
+  String get semanticLabel => 'Torch';
+
+  @override
+  IconData? get icon => Icons.flashlight_on;
+}
+```
+
+It works in a `KeyBinding`, a `KeyAlternate`, a hold-tap, a macro, a
+toolbar item, a radial menu item and every sensor binding, and arrives
+intact through `LayeredKeyboardEvent` and the activation listeners.
+Override `label` and `icon` for what the key shows, `isRepeatable` for a
+key that repeats while held, and `isDeviceAction` to also send it to the
+device output (see below). A subclass with fields overrides `==` and
+`hashCode`. For a quick named action, `KeyboardAction.custom(id, data:)`
+builds a `NamedCustomAction`, matched by `id`.
+
+### Your own typing stages
+
+An `InputStage` rewrites what a key types; a language can carry its
+own, as Korean carries `HangulStage` and the example's Vietnamese
+carries its Telex stage:
+
+```dart
+final vietnamese = KeyboardLanguage(
+  id: 'vi',
+  name: 'Vietnamese',
+  textKeymap: UsEnKeymap.standard,
+  createInputStages: () => [TelexStage()],
+);
+```
+
+Stages run after multi-tap (always on, in front) and before the
+double-space period, the host's first and the language's after them; the
+first to consume an event wins. `LayeredKeyboardInput` appends the
+active field language's stages, and `attachTarget(target, language:)`
+does the same for a standalone controller.
+
+### Your own device sinks
+
+Extend `DeviceOutput` and override only what the sink drives — every
+method is a no-op and every capability getter reports nothing by
+default:
+
+```dart
+final class RcCarDevice extends DeviceOutput {
+  @override
+  bool get hasGamepad => true;
+
+  @override
+  void setLeftStick(double x, double y) => drive(x, y);
+}
+```
+
+A custom action with `isDeviceAction` true also arrives here, down on
+its press and up on its release, when the keyboard's output includes
+devices — from keys, hold-taps, macros and sensors alike:
+
+```dart
+@override
+void handleCustomAction(CustomAction action, {required bool isDown}) {
+  if (action is BeaconAction) beacon(isDown);
+}
+```
+
+The example's `LogDevice` (`example/lib/extensions/log_device.dart`)
+wraps another output, logs its gamepad input and its beacon action, and
+is what the gamepad page drives.
 
 ### Panels, devices and the rest
 
 Panels are registered `KeyboardPanel`s, built with the second public
 library, `panel_kit.dart` (see [Panels](#panels) and the
-`flutter_layered_keyboard_panels` package). A device sink of your own
-implements `DeviceOutput` from the main library; custom key content is
-a `labelBuilder`; touch responses are answered through a
-`KeyboardFeedback` of your own. All of it uses only the three public
-libraries — `flutter_layered_keyboard.dart`, `panel_kit.dart` and
-`sensor_kit.dart` — never a `src/` import.
+`flutter_layered_keyboard_panels` package):
+
+```dart
+LayeredKeyboard(
+  controller: controller,
+  panels: {
+    'mine': KeyboardPanel(
+      builder: (context, panel) => const MyPanelBody(),
+    ),
+  },
+);
+```
+
+A sensor reports what the built-in events don't describe with a
+`CustomSensorEvent`, and a layer binds what only its engine understands
+with a `CustomSensorBinding` (see [Your own sensors](#your-own-sensors)):
+
+```dart
+context.emit(CustomSensorEvent(sensorId, id: 'xy', data: point));
+sensorBindings: {padId: CustomSensorBinding(id: 'xy')},
+```
+
+A key takes a shape of its own with `CustomKeyShape`, and content of
+its own with a `labelBuilder`:
+
+```dart
+KeySlot('a', shape: KeyShape.custom((keycap) => keycapPath(keycap)));
+KeyBinding(
+  action: KeyboardAction.custom('integral'),
+  labelBuilder: (context, info) => const IntegralLabel(),
+)
+```
+
+Touch responses are answered through a `KeyboardFeedback` of your own:
+
+```dart
+LayeredKeyboardInput(
+  feedback: const KeyboardFeedbackSettings(enableSounds: true).toFeedback(),
+  child: child,
+);
+```
+
+Suggestions and the keymap a field gets are seams the host fills.
+Panels keep their small lists (recents, choices) through a
+`KeyboardDataStore` you implement — `read`, `write` and `delete` by key
+— or the in-memory default for tests:
+
+```dart
+final class MySuggestions implements SuggestionProvider {
+  @override
+  Future<List<Suggestion>> suggest(
+    SuggestionQuery query,
+    SuggestionCancellation cancel,
+  ) async => suggestionsFor(query);
+
+  @override
+  void learn(String committed) => learnFrom(committed);
+}
+
+LayeredKeyboardInput(
+  suggestionProvider: MySuggestions(),
+  clipboardHistory: myClipboardHistory,
+  resolveKeymap: (configuration) => keymapFor(configuration),
+  child: child,
+);
+```
+
+All of it uses only the three public libraries —
+`flutter_layered_keyboard.dart`, `panel_kit.dart` and `sensor_kit.dart`
+— never a `src/` import.
 
 ## Haptics and sound
 
@@ -2289,7 +2482,7 @@ ValueListenableBuilder<Set<KeyBinding>>(
 ## Limitations
 
 - No built-in suggestion engine or autocorrect, no glide typing and no
-  autofill. The suggestion strip and a `WordComposer` are seams for your
+  autofill. The suggestion strip and an `InputStage` are seams for your
   own engine.
 - `LayeredKeyboardInput` works with Flutter text fields and other
   `TextInputClient`s. Its keys cannot be focused with a remote or D-pad;
