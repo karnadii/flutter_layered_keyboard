@@ -67,8 +67,10 @@ and look at the new images before committing them.
   `ConditionalLayer`, `KeyboardLanguage` and its registry), the sensors (`KeyboardSensor`) with what layers make them
   do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`.
 - `packages/flutter_layered_keyboard/lib/src/controller/`: `LayeredKeyboardController` (layer stack, Shift,
-  modifiers, events) and `TextInputHandler` (events to text).
-- `packages/flutter_layered_keyboard/lib/src/composer/`: `InputComposer`, the pipeline from key events to a
+  modifiers, events, `panels`, `attachTarget`), `KeyboardPanelController` (the panel stack) and
+  `KeyboardRuntime` (not exported: the working state widgets, gestures and sensor engines use;
+  reached with `KeyboardRuntime.of(controller)` from inside the package).
+- `packages/flutter_layered_keyboard/lib/src/composer/`: `InputComposer`, the only pipeline from key events to a
   `TextTarget`: macro expansion, the multi-tap stage (`MultiTapStage`), the
   word stage (`WordComposer`), the double-space period and the
   auto-capitalization hint.
@@ -131,8 +133,8 @@ and look at the new images before committing them.
 
 - Keymap data and themes are `@immutable`. Mutable state belongs to
   `LayeredKeyboardController` or widget state.
-- The controller holds no text. It reports events; the host or
-  `TextInputHandler` edits text.
+- The controller holds no text. It reports events; the host, an attached
+  target or `LayeredKeyboardInput` (through `InputComposer`) edits text.
 - Every `keyDown` gets exactly one release, also when the key's widget is
   removed mid-press by a layer or keymap change.
 - Keys resolve on pointer events so that fast, overlapping touches are not lost.

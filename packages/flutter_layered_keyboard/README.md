@@ -97,7 +97,7 @@ catalog live in `flutter_layered_keyboard_panels`.
 
 |                        | Package provides                                                                                                                                                                        | Host wires                                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Text                   | Key events, `TextInputHandler`, the composer pipeline, and `LayeredKeyboardInput`, which edits only through the focused text client | The text itself: a `TextEditingController` or `TextTarget` (and its `FocusNode`). The controller holds no text |
+| Text                   | Key events, `attachTarget`, the composer pipeline, and `LayeredKeyboardInput`, which edits only through the focused text client | The text itself: a `TextEditingController` or `TextTarget` (and its `FocusNode`). The controller holds no text |
 | Layouts                | Built-in keymaps by field type, a resolver with one replaceable slot per kind, and keymaps, layouts and sensors you write yourself | Which keymap each field gets, and special-purpose layouts (PIN, kiosk, TV)                                      |
 | Suggestions            | The strip UI, its session, and the `SuggestionProvider` interface                                                       | The suggestions: the engine, dictionaries and any learning, or your service                                      |
 | Panels                 | Panel hosting (the stack, text redirect, back handling), panel ids in `KeyboardPanelIds`, and the `panel_kit.dart` building blocks | Which panels to register — the built-in emoji, clipboard, text-editing, menu, language and appearance panels come from `flutter_layered_keyboard_panels`; GIF/sticker services and what inserted media does |
@@ -249,15 +249,16 @@ See [Customizing the app keyboard](#customizing-the-app-keyboard).
 
 ### An editor that is not a text field
 
-Place a `LayeredKeyboard` yourself and handle its events — a calculator
-display, a code editor, a math surface. Pair it with `TextInputHandler` for
-a `TextEditingController`, or implement `TextTarget` for your own editor:
+Place a `LayeredKeyboard` yourself and attach a target — a calculator
+display, a code editor, a math surface. `attachTarget` routes the keys
+through an `InputComposer` into the target and keeps automatic Shift in
+sync with it, or implement `TextTarget` for your own editor:
 
 ```dart
-final keyboard = LayeredKeyboardController(
-  keymap: myKeymap,
-  onKeyEvent: (event) =>
-      handler.applyEventToController(textController, event),
+final keyboard = LayeredKeyboardController(keymap: myKeymap);
+keyboard.attachTarget(
+  TextEditingControllerTarget(textController, focusNode: focusNode),
+  capitalization: TextCapitalization.sentences,
 );
 
 LayeredKeyboard(controller: keyboard)
@@ -429,7 +430,7 @@ LayeredKeyboardInput(
     }
     return false;
   },
-  textInputHandler: TextInputHandler(enableDoubleSpacePeriod: true),
+  composer: InputComposer(enableDoubleSpacePeriod: true),
   child: child,
 );
 ```
@@ -443,22 +444,23 @@ For an editor that is not a text field, such as a calculator display or a math
 editor, place a `LayeredKeyboard` where you want it and handle its events.
 
 ```dart
-final keyboard = LayeredKeyboardController(
-  keymap: DigitPadKeymap.defaultKeymap,
-  onKeyEvent: (event) => handler.applyEventToController(display, event),
+final keyboard = LayeredKeyboardController(keymap: myKeymap);
+keyboard.attachTarget(
+  TextEditingControllerTarget(textController, focusNode: focusNode),
+  capitalization: TextCapitalization.sentences,
 );
 
-LayeredKeyboard(controller: keyboard);
+LayeredKeyboard(controller: keyboard)
 ```
 
-`TextInputHandler` writes to the `TextEditingController` directly, so a field's
-formatters and `onChanged` do not run. If the controller belongs to a
+Attaching writes to the `TextEditingController` through its target, so a
+field's formatters and `onChanged` do not run. If the controller belongs to a
 `TextField`, give the field `keyboardType: TextInputType.none` so that the
 device keyboard stays closed. Typing edits the controller whether or not the
-field is focused; pass the field's `FocusNode` as `focusNode:` to
-`applyEventToController` or `applyAndCapitalize` (or to a
-`TextEditingControllerTarget`) and typing requests focus first, so the cursor
-shows where the text lands.
+field is focused; the target's `focusNode:` is requested first, so the cursor
+shows where the text lands. Give the target the field's
+`UndoHistoryController` as `undoController:` and undo and redo keys go
+through it.
 
 ## Text targets
 
@@ -516,9 +518,9 @@ if (shift != null) keyboardController.setShift(shift);
 Call `composer.dispose()` when you are done with it: it stops listening to the
 target, and a new target ends the old listener on its own.
 
-`TextInputHandler` and `LayeredKeyboardInput` run the same composer: pass the
-handler a `wordComposer:` and it applies to both a plain controller and the
-focused field. Text edits from one key reach the field as one update, so its
+`attachTarget` and `LayeredKeyboardInput` run the same composer: pass a
+`wordComposer:` to the `InputComposer` and it applies to both a plain
+controller and the focused field. Text edits from one key reach the field as one update, so its
 formatters and callbacks run once. `TextTargetHints` tells the composer what
 the field accepts: obscured fields, fields with autocorrect off and non-prose
 input types such as email or number get no word work and no double-space
@@ -1216,7 +1218,7 @@ Picking a suggestion replaces the word through the `TextTarget`, so a field's
 formatters and callbacks run, adds a trailing space and calls `learn`. Under
 `LayeredKeyboardInput` the target is the focused field's `TextInputClient`
 target, which is what the app-wide keyboard uses. A host with its own
-`TextInputHandler` passes a target over its text controller, as above; there
+attached target passes a target over its text controller, as above; there
 the controller's listeners run, but formatters only run when the field applies
 them.
 
@@ -1375,21 +1377,20 @@ and the stored-list sync — never from internal members.
 ### Cut, copy and paste
 
 `KeyboardAction.cut()`, `copy()` and `paste()` work in the fields of
-`LayeredKeyboardInput` and through `TextInputHandler` for every
+`LayeredKeyboardInput` and through `attachTarget` for every
 `TextTarget`. Cut and copy need a selection and never work in an obscured
 field, also while its text is shown; paste goes through the field's
 formatters. In device output the three are Ctrl+X, Ctrl+C and Ctrl+V
 chords. Cut, copy and paste still use the system clipboard on their own.
 
-Give the input or the handler a `clipboardHistory` — the panels package's
+Give the input or the composer a `clipboardHistory` — the panels package's
 `ClipboardPanelController` is the built-in one — and what the keyboard cuts
 or copies is kept there too, unless typing is private; the core only ever
 adds to the `ClipboardHistory` it is given. Only that is kept: the system
 clipboard is read only when the user pastes, never on its own, because iOS
-asks the user and Android shows a message on every read. A
-`TextInputHandler` used on its own takes the same `clipboardHistory:`, and
-`applyEventToController` its `isPrivate:` for a switch of your own, which
-`applyAndCapitalize` fills in from the keyboard. While private, the
+asks the user and Android shows a message on every read. An attached target
+takes the same `clipboardHistory:` on its composer, and privacy comes from
+the keyboard's own `isPrivate`. While private, the
 clipboard panel says so in one line; entries from before stay usable.
 
 ### Typing into a panel

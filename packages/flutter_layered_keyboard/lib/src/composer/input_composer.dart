@@ -49,9 +49,10 @@ export 'keyboard_clock.dart';
 /// a keypad can type letters there too; its letter is composing text while
 /// pending, and plain replaced text where the field hides its text.
 ///
-/// [handle] only edits text. Moving the cursor, selecting all, undo and redo
-/// and performing the field's action stay with the caller, which calls
-/// [shiftFor] afterwards:
+/// [handle] only edits text on a target. [applyEventToTarget] runs a whole
+/// activation on a target — cursor movement, select all, cut, copy, paste
+/// and undo/redo callbacks included — and [applyToValue] does the same for
+/// a bare value; both return only the Shift hint, from [shiftFor]:
 ///
 /// ```dart
 /// final composer = InputComposer(enableDoubleSpacePeriod: true);

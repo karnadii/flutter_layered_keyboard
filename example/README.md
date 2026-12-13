@@ -7,7 +7,7 @@ flutter run
 | Tab            | Shows                                                               |
 | -------------- | ------------------------------------------------------------------- |
 | Fields         | Ordinary text fields using `LayeredKeyboardInput`                   |
-| Typing         | A text field driven by `TextInputHandler`, themes, options, toolbar |
+| Typing         | A text field driven by `attachTarget`, themes, options, toolbar |
 | Layers         | A teaching keymap: four stacked layers with the live stack on screen |
 | Phone keypad   | `KeypadTextKeymap`: a Nokia-style multi-tap keypad                  |
 | Math           | A custom keymap with typeset keys, drawn with `katex`               |

@@ -42,6 +42,39 @@ repository.
   `HatSwitchPosition`, `ConsumerKeys`, `SystemKeys`, `EmulatedKeyLabel`,
   `KeyboardLeds`, `HostKeyboardLayout`, `HostKeyStroke`, `KeyboardOutput`,
   and the sensors with their engines.
+- Breaking: `TextInputHandler` is removed; `InputComposer` is the only text
+  pipeline. It now takes `clipboardHistory:` and its `clock:` is a
+  `KeyboardClock` (the new exported `DateTime Function()` typedef every
+  `clock:` parameter in this package uses). `LayeredKeyboardInput(textInputHandler:)`
+  is replaced by `composer:` (plus its own `clipboardHistory:`).
+  `TextEditingControllerTarget` gains `undoController:` with `undo()`/`redo()`
+  (paste and focus-before-edit were already its pipeline's job through
+  `attachTarget`). To type into a plain controller, attach its target:
+  `controller.attachTarget(target, composer: …, capitalization: …)` returns
+  a `KeyboardTextAttachment` (`detach()`, `composer`); attaching again
+  detaches the previous target, and disposing the controller detaches.
+- Breaking: the controller's panel members moved to `controller.panels`, a
+  `KeyboardPanelController`: `openPanel`/`closePanel`/`closeAllPanels`/
+  `replaceTopPanel`/`setPanelBackHandler`/`panelStack`/`topPanelId`/
+  `hasOpenPanel` on the controller are now `open`/`close`/`closeAll`/
+  `replaceTop`/`setBackHandler`/`stack`/`topPanelId`/`hasOpenPanel` on
+  `controller.panels`. `KeyboardPanelContext` keeps its `close()` and gains
+  `tap(KeyBinding)` and `redirectedTextTarget` for panels that dispatch keys.
+- Breaking: the controller's binding entry points are internal now.
+  `pressKey`/`releaseKey`/`tapKey`/`longPressKey`/`repeatKey` taking a
+  `KeyBinding`, `activateHold`/`releaseHold`, and the `@internal` members
+  (`now`, `sensorEngines`, `layerSensorBinding`, `keyOfSensor`,
+  `storedSensorValue`, `storeSensorValue`, `emitSensorEvent`,
+  `markKeyPressIdle`, `activatePendingSensorHoldTaps`, `heldMomentaryKeys`,
+  `shouldDim` and its counters, `focusedKey`'s setter, `redirectedTextTarget`,
+  `redirectPanelText`, `handlePanelBack` and the panel-registration plumbing)
+  moved to the non-exported `KeyboardRuntime`. A host that taps a binding
+  from its own button uses the new `tapBinding(KeyBinding)`. The
+  `isFieldPrivate` getter stays public; its setter is internal.
+- `LayeredKeyboardEvent.isActivation` is true for taps and repeats, and the
+  controller takes an `onActivation:` constructor listener plus
+  `addActivationListener`/`removeActivationListener`, fired for activations
+  only, after the key event listeners.
 - Breaking: the cut/copy history parameters are renamed `clipboardHistory`
   (`TextInputHandler.clipboard`, `LayeredKeyboardInput.clipboard` and the
   `clipboard`/`clipboardOverride` parameters) and take the new

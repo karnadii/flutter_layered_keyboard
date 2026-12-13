@@ -400,7 +400,6 @@ class KeyboardTextAttachment {
   ///
   /// Only `LayeredKeyboardController.attachTarget` creates one; [_onDetach]
   /// stops the routing when it is detached.
-  @internal
   KeyboardTextAttachment({required this.composer, required this._onDetach});
 
   /// The composer activations are routed through.
