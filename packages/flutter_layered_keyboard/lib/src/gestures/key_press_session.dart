@@ -116,6 +116,8 @@ class KeyPressSession {
     this.slotId,
     this.onSpacebarLongPress,
     this.rotation = 0,
+    this.groupId,
+    this.isGroupTouchManaged = false,
   }) : _host = host,
        alternates = binding.resolveAlternates(
          isShifted: controller.isShifted,
@@ -157,6 +159,27 @@ class KeyPressSession {
   /// a key turned a quarter turn is a slide to the screen's left. Zero,
   /// for an upright key, measures everything as before.
   final double rotation;
+
+  /// The id of the key group this press belongs to, or null for a key in
+  /// no group.
+  final String? groupId;
+
+  /// Whether a key group's touch rules own this press.
+  ///
+  /// While they do, slides mean "move to the next member": the alternates
+  /// popup, the slide down to an alternate, the spacebar trackpad and the
+  /// Backspace word swipe are off, drag-off does not cancel, and the
+  /// group's coordinator ends the press (a normal release, or a cancel)
+  /// when its last touch leaves the member, instead of the recognizers.
+  bool isGroupTouchManaged;
+
+  /// Stops the group's touch rules from owning this press.
+  ///
+  /// The group went away or changed under it, so the press ends as an
+  /// ordinary one on its lift again.
+  void detachFromGroupManagement() {
+    isGroupTouchManaged = false;
+  }
 
   /// How long before this press another key went down, when the owner
   /// measured it. Null before any press, which counts as idle.
@@ -350,7 +373,13 @@ class KeyPressSession {
     if (_tapWhileDeferred) {
       _tapWhileDeferred = false;
       _pointerUpWhileDeferred = false;
-      handleTap();
+      // A managed press is ended by its group coordinator, which already
+      // asked for this release through releaseFromCode.
+      if (isGroupTouchManaged) {
+        _releaseOnce();
+      } else {
+        handleTap();
+      }
     } else if (_pointerUpWhileDeferred) {
       _pointerUpWhileDeferred = false;
       _deferKeyUpFromPointerUp();
@@ -485,6 +514,17 @@ class KeyPressSession {
     if (!_isPressed || _host == null) return;
     // A scroll owns this drag now: no swiping, trackpad or drag-off.
     if (_suppressedByScroll) return;
+    // A group touch rule owns this press: a slide means "move to the
+    // next member", so no swipe, trackpad, slide or drag-off runs here.
+    // Only the travel past the slop is still recorded.
+    if (isGroupTouchManaged) {
+      final start = _pressStartPosition;
+      if (start != null &&
+          (_toFrame(event.position) - start).distance > kTouchSlop) {
+        _movedBeyondSlop = true;
+      }
+      return;
+    }
     // Device keys press and release raw: no drag-off, repeat or sliding. A
     // character key keeps them, since it types text.
     if (_isDevicePress && !_isTextDevicePress) return;
@@ -1080,8 +1120,57 @@ class KeyPressSession {
     _releaseOnce();
   }
 
+  /// Ends a group-managed press whose last touch left its member.
+  ///
+  /// A normal end is the release its lift would give, through
+  /// [releaseFromCode]: a tap, a completed device press, a behaviour's
+  /// release or a hold-tap's tap or hold release. A press its key no
+  /// longer means (invalidated by a layer or keymap change) or one ended
+  /// by a pointer cancel gets no tap, exactly as its lift or cancel
+  /// would leave it, but still exactly one release.
+  void endGroupPress({required bool isNormalRelease, bool isCancel = false}) {
+    if (_keyUpEmitted) return;
+    if (isNormalRelease && !_pressInvalidated && !_suppressedByScroll) {
+      releaseFromCode();
+      return;
+    }
+    _suppressNextTap = true;
+    _cancelHoldTapTimer();
+    _stopRepeat();
+    _removeAlternatePopup();
+    _host?.removePressPopup();
+    _isLongPressing = false;
+    _defaultAlternateActive = false;
+    _slideAlternateEngaged = false;
+    _highlightedAlternateIndex = -1;
+    if (_isSpacebarTrackpad) {
+      _isSpacebarTrackpad = false;
+      _spacebarTracker.reset();
+      _lastMoveTimestamp = null;
+    }
+    if (_backspaceTracker.isActivated) _backspaceTracker.reset();
+    _isPressed = false;
+    _host?.updateVisuals();
+    if (_behaviorStarted && isCancel) {
+      runtime.cancelBehaviorPress(binding);
+    }
+    if (_holdTapActivated) {
+      _holdTapActivated = false;
+      final action = binding.action;
+      if (action is HoldTapAction) {
+        runtime.releaseHold(binding, action.hold);
+      }
+    } else if (_isDevicePress && !isCancel && _bypassesRecognizers) {
+      runtime.completeDevicePress(binding);
+    }
+    _releaseOnce(force: true);
+  }
+
   /// The tap recognizer resolved this press.
   void handleTap() {
+    // A group coordinator ends a managed press on the lift or the roll
+    // away, through releaseFromCode; the recognizer must not also tap.
+    if (isGroupTouchManaged) return;
     if (_isSpacebarTrackpad) return;
     if (_isLongPressing) return;
     if (_holdTapActivated) return;
@@ -1129,7 +1218,9 @@ class KeyPressSession {
       return;
     }
 
-    if (alternates.isEmpty) return;
+    // No alternates popup inside a roll or chord group: the finger
+    // staying still is a hold, and the repeat scheduler still runs.
+    if (isGroupTouchManaged || alternates.isEmpty) return;
 
     _stopRepeat();
     _host?.removePressPopup();
@@ -1179,6 +1270,8 @@ class KeyPressSession {
   /// The long-press recognizer ended.
   void handleLongPressEnd() {
     if (_isDevicePress && !_isTextDevicePress) return;
+    // The group coordinator ends a managed press on the lift.
+    if (isGroupTouchManaged) return;
     if (_behaviorStarted) {
       _releaseOnce();
       return;

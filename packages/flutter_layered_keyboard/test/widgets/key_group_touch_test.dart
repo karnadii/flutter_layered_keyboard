@@ -49,6 +49,8 @@ Future<_Harness> _pump(
   KeyShapeHitPolicy policy = KeyShapeHitPolicy.nearest,
   KeyboardInteraction interaction = KeyboardInteraction.typing,
   ValueChanged<KeySelection>? onKeySelected,
+  ValueChanged<KeyGroupSelection>? onGroupSelected,
+  KeyMarks? marks,
   double width = 400,
 }) async {
   final controller = LayeredKeyboardController(keymap: keymap);
@@ -72,6 +74,8 @@ Future<_Harness> _pump(
               ),
               interaction: interaction,
               onKeySelected: onKeySelected,
+              onGroupSelected: onGroupSelected,
+              marks: marks,
             ),
           ),
         ),
@@ -164,12 +168,14 @@ void main() {
     expect(harness.typed, ['u']);
 
     harness.events.clear();
-    // Either side of the boundary ray at 45 degrees.
+    // Either side of the boundary ray at 45 degrees is inside the
+    // chord band (30 degrees wide, centred on the boundary), so both
+    // neighbours press together.
     await _tap(tester, _polar(center, 43, radius));
-    expect(harness.typed, ['u']);
+    expect(harness.typed, ['u', 'r']);
     harness.events.clear();
     await _tap(tester, _polar(center, 47, radius));
-    expect(harness.typed, ['r']);
+    expect(harness.typed, ['u', 'r']);
     harness.events.clear();
     await _tap(tester, _polar(center, 90, radius));
     expect(harness.typed, ['r']);
@@ -271,6 +277,150 @@ void main() {
     await _tap(tester, Offset(up.center.dx, up.top + up.height * 0.3));
     expect(selections, hasLength(1));
     expect(selections.single.slotId, 'd.up');
+    expect(selections.single.groupId, 'd');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long press selects the group in select mode', (tester) async {
+    final group = KeyGroups.dPad(id: 'd');
+    final layout = KeyboardLayout(
+      'dpad',
+      RowNode([LayoutChild.flex(group, 1)]),
+    );
+    final selections = <KeySelection>[];
+    final groups = <KeyGroupSelection>[];
+    await _pump(
+      tester,
+      _keymap(layout, {
+        'd.up': 'U',
+        'd.right': 'R',
+        'd.down': 'D',
+        'd.left': 'L',
+      }),
+      interaction: KeyboardInteraction.select,
+      onKeySelected: selections.add,
+      onGroupSelected: groups.add,
+    );
+
+    final up = _cell(tester, 'U');
+    final gesture = await tester.startGesture(
+      Offset(up.center.dx, up.top + up.height * 0.3),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await gesture.up();
+    await tester.pump();
+
+    expect(selections, isEmpty, reason: 'the lift selects no member');
+    expect(groups, hasLength(1));
+    expect(groups.single.groupId, 'd');
+    expect(groups.single.layerName, 'default');
+    expect(groups.single.memberIds, ['d.up', 'd.right', 'd.down', 'd.left']);
+    expect(groups.single.bounds.width, greaterThan(0));
+    expect(groups.single.bounds.height, greaterThan(0));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a long press selects the member without onGroupSelected', (
+    tester,
+  ) async {
+    final group = KeyGroups.dPad(id: 'd');
+    final layout = KeyboardLayout(
+      'dpad',
+      RowNode([LayoutChild.flex(group, 1)]),
+    );
+    final selections = <KeySelection>[];
+    await _pump(
+      tester,
+      _keymap(layout, {
+        'd.up': 'U',
+        'd.right': 'R',
+        'd.down': 'D',
+        'd.left': 'L',
+      }),
+      interaction: KeyboardInteraction.select,
+      onKeySelected: selections.add,
+    );
+
+    final up = _cell(tester, 'U');
+    final gesture = await tester.startGesture(
+      Offset(up.center.dx, up.top + up.height * 0.3),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await gesture.up();
+    await tester.pump();
+
+    expect(selections, hasLength(1));
+    expect(selections.single.slotId, 'd.up');
+    expect(selections.single.groupId, 'd');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('an empty member slot selects with its group, and a long '
+      'press selects the group', (tester) async {
+    final group = KeyGroups.dPad(id: 'd');
+    final layout = KeyboardLayout(
+      'dpad',
+      RowNode([LayoutChild.flex(group, 1)]),
+    );
+    final selections = <KeySelection>[];
+    final groups = <KeyGroupSelection>[];
+    await _pump(
+      tester,
+      // d.down has no binding: an empty slot.
+      _keymap(layout, {'d.up': 'U', 'd.right': 'R', 'd.left': 'L'}),
+      interaction: KeyboardInteraction.select,
+      onKeySelected: selections.add,
+      onGroupSelected: groups.add,
+    );
+
+    // The down sector has no label to find; aim below the centre,
+    // which the left sector's centre row and the up sector's column fix.
+    final up = _cell(tester, 'U');
+    final left = _cell(tester, 'L');
+    final center = Offset(up.center.dx, left.center.dy);
+    final downPoint = _polar(center, 180, (center.dy - up.top) * 0.6);
+    await _tap(tester, downPoint);
+    expect(selections, hasLength(1));
+    expect(selections.single.slotId, 'd.down');
+    expect(selections.single.binding, isNull);
+    expect(selections.single.groupId, 'd');
+
+    final gesture = await tester.startGesture(downPoint);
+    await tester.pump(const Duration(milliseconds: 400));
+    await gesture.up();
+    await tester.pump();
+    expect(groups, hasLength(1));
+    expect(groups.single.groupId, 'd');
+    expect(selections, hasLength(1), reason: 'no second member selection');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a mark on a group paints on its plate and is spoken', (
+    tester,
+  ) async {
+    final group = KeyGroups.dPad(id: 'd');
+    final layout = KeyboardLayout(
+      'dpad',
+      RowNode([LayoutChild.flex(group, 1)]),
+    );
+    final marks = KeyMarks({'d': const KeyMark.success()});
+    addTearDown(marks.dispose);
+    await _pump(
+      tester,
+      _keymap(layout, {
+        'd.up': 'U',
+        'd.right': 'R',
+        'd.down': 'D',
+        'd.left': 'L',
+      }),
+      marks: marks,
+    );
+    final handle = tester.ensureSemantics();
+    // The plate carries the group label with the mark's, and no member
+    // repeats the mark.
+    expect(find.bySemanticsLabel('D-pad, tested'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('U, tested')), findsNothing);
+    handle.dispose();
     expect(tester.takeException(), isNull);
   });
 

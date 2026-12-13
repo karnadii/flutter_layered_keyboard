@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show Axis;
+import 'package:flutter/painting.dart' show Axis, Offset;
 
 import 'floating_sensor.dart';
 import 'key_shape.dart';
@@ -182,8 +182,9 @@ class KeyboardLayout {
   /// strips, and a key group whose id collides with a key, sensor or group
   /// id, whose member is not a key or lies outside its frame, that is nested
   /// in another group, whose partitioned sectors or centre radius are out
-  /// of range, whose outline padding is negative, or whose touch mode the
-  /// form does not allow.
+  /// of range, whose outline padding is negative, whose touch mode the
+  /// form does not allow, whose chord angle is out of range, or whose
+  /// roll or chord members claim more than one centre member.
   void validate() {
     final seenIds = <String>{};
     final seenSensors = <String>{};
@@ -509,6 +510,12 @@ class KeyboardLayout {
         'Key group "$groupId" width and height must be finite and positive',
       );
     }
+    if (!group.chordAngle.isFinite || group.chordAngle < 0) {
+      throw invalid(
+        group.chordAngle,
+        'Key group "$groupId" chord angle must be finite and not negative',
+      );
+    }
     final padding = group.outline.padding;
     if (padding != null && (!padding.isFinite || padding < 0)) {
       throw invalid(
@@ -544,6 +551,16 @@ class KeyboardLayout {
           'chord, not independent',
         );
       }
+      if (group.touch == KeyGroupTouch.chord) {
+        final limit = 180 / group.sectorIds.length;
+        if (group.chordAngle > limit) {
+          throw invalid(
+            group.chordAngle,
+            'Key group "$groupId" chord angle must be from 0 to half the '
+            'narrowest gap between neighbouring members ($limit degrees)',
+          );
+        }
+      }
       _validatePolygonShape(groupId, group.shape);
       return;
     }
@@ -551,11 +568,38 @@ class KeyboardLayout {
       throw invalid(group, 'Key group "$groupId" needs at least one member');
     }
     if (group.touch != KeyGroupTouch.independent) {
-      throw invalid(
-        group,
-        'Key group "$groupId": ${group.touch.name} touch is not supported '
-        'yet; use independent',
-      );
+      final frameCenter = Offset(group.width / 2, group.height / 2);
+      final centreCandidates = [
+        for (final member in group.members)
+          if (member.node is KeySlot &&
+              groupMemberIsCentreCandidate(member, frameCenter))
+            (member.node as KeySlot).id,
+      ];
+      if (centreCandidates.length > 1) {
+        throw invalid(
+          group,
+          'Key group "$groupId" has more than one centre member '
+          '($centreCandidates); a roll or chord group can have at most one',
+        );
+      }
+      if (group.touch == KeyGroupTouch.chord) {
+        final centreId = centreCandidates.isEmpty
+            ? null
+            : centreCandidates.single;
+        final angles = [
+          for (final member in group.members)
+            if (member.node case KeySlot(:final id) when id != centreId)
+              groupAngleDegrees(frameCenter, canvasChildRotatedCenter(member)),
+        ];
+        final gap = groupNarrowestGap(angles);
+        if (gap != null && group.chordAngle > gap / 2) {
+          throw invalid(
+            group.chordAngle,
+            'Key group "$groupId" chord angle must be from 0 to half the '
+            'narrowest gap between neighbouring members (${gap / 2} degrees)',
+          );
+        }
+      }
     }
     for (final member in group.members) {
       final memberNode = member.node;

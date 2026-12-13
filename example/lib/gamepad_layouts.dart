@@ -22,7 +22,7 @@ enum GamepadStyle {
   /// Two touchpads under small sticks, with a radial edit menu.
   twinTouchpads('Twin touchpads'),
 
-  /// Key groups: a D-pad formed from its arms, an inverted-T and ABXY
+  /// Key groups: a partitioned D-pad, an inverted-T and ABXY
   /// face buttons on a round plate, all ordinary keys.
   keyGroups('Key groups');
 
@@ -312,59 +312,17 @@ final _twinTouchpadLayout = KeyboardLayout(
   ),
 );
 
-/// Key groups: a cross D-pad from its arms on their union plate, an
-/// inverted-T of arrows, and ABXY face buttons on a round plate. Every
-/// member is an ordinary key: the arms press the gamepad's D-pad buttons
-/// and the arrows type arrow keys like any others.
+/// Key groups: a partitioned D-pad with chord touch, an inverted-T of
+/// arrows, and ABXY face buttons on a round plate. Every member is an
+/// ordinary key: the arms press the gamepad's D-pad buttons and the
+/// arrows type arrow keys like any others.
 final _groupsLayout = KeyboardLayout(
   'keyGroups',
   CanvasNode(
     width: 11,
     height: 3,
     children: [
-      CanvasChild(
-        KeyGroupNode(
-          id: 'dpad',
-          width: 3,
-          height: 3,
-          outline: const KeyGroupOutline.union(padding: 0.08),
-          semanticLabel: 'D-pad',
-          members: const [
-            CanvasChild(
-              KeySlot('dpad.up', shape: KeyShape.roundedRectangle()),
-              x: 1,
-              y: 0,
-              width: 1,
-              height: 1,
-            ),
-            CanvasChild(
-              KeySlot('dpad.right', shape: KeyShape.roundedRectangle()),
-              x: 2,
-              y: 1,
-              width: 1,
-              height: 1,
-            ),
-            CanvasChild(
-              KeySlot('dpad.down', shape: KeyShape.roundedRectangle()),
-              x: 1,
-              y: 2,
-              width: 1,
-              height: 1,
-            ),
-            CanvasChild(
-              KeySlot('dpad.left', shape: KeyShape.roundedRectangle()),
-              x: 0,
-              y: 1,
-              width: 1,
-              height: 1,
-            ),
-          ],
-        ),
-        x: 0,
-        y: 0,
-        width: 3,
-        height: 3,
-      ),
+      CanvasChild(KeyGroups.dPad(id: 'dpad'), x: 0, y: 0, width: 3, height: 3),
       CanvasChild(
         KeyGroups.invertedT(id: 'arrows'),
         x: 4,

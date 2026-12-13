@@ -1,7 +1,8 @@
 import 'dart:math' show max, min, sqrt2;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/gestures.dart'
+    show LongPressGestureRecognizer, kTouchSlop;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -14,6 +15,7 @@ import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
 import '../layout/key_geometry.dart';
+import '../layout/key_group.dart';
 import '../layout/key_cutout.dart';
 import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
@@ -72,6 +74,33 @@ class KeyGeometryScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(KeyGeometryScope oldWidget) =>
+      geometry != oldWidget.geometry;
+}
+
+/// Where the key below it sits in its key group, for the keyboard body
+/// that builds it.
+///
+/// It carries the group's touch rule and geometry, so a member knows its
+/// group for touch coordination and for group selection. Without one a
+/// key is in no group. Internal: not exported from
+/// `flutter_layered_keyboard.dart`.
+class KeyGroupScope extends InheritedWidget {
+  /// Creates a scope holding [geometry] for the key in [child].
+  const KeyGroupScope({
+    super.key,
+    required this.geometry,
+    required super.child,
+  });
+
+  /// The group this key belongs to.
+  final KeyGroupGeometry? geometry;
+
+  /// The group above [context], or null for a key in no group.
+  static KeyGroupGeometry? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<KeyGroupScope>()?.geometry;
+
+  @override
+  bool updateShouldNotify(KeyGroupScope oldWidget) =>
       geometry != oldWidget.geometry;
 }
 
@@ -143,6 +172,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// Where that pointer went down, for the tap slop.
   Offset? _selectDownPosition;
+
+  /// Whether a long press on this pointer already selected its group, so
+  /// the lift does not also select this member.
+  bool _groupLongPressHandled = false;
 
   /// The key a select key pressed on this focused key, until its release.
   KeyBinding? _focusPressedKey;
@@ -221,6 +254,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// Where this key sits in its keyboard, when a keyboard body builds it.
   KeyGeometry? get _geometry => KeyGeometryScope.maybeOf(context);
+
+  /// The group this key belongs to, when a keyboard body builds it.
+  KeyGroupGeometry? get _groupGeometry => KeyGroupScope.maybeOf(context);
+
+  /// The group id of this key, if any.
+  String? get _groupId => _groupGeometry?.id ?? _geometry?.groupId;
 
   LayeredKeyboardController get _controller => _scope.controller;
 
@@ -1416,8 +1455,29 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         layerName: _controller.currentLayerName,
         bounds: _selectionBounds,
         binding: widget.binding,
+        groupId: _groupId,
       ),
     );
+  }
+
+  /// Selects this key's group in select mode, when the host asked to
+  /// hear of group selections. True when the group was selected.
+  bool _selectGroup() {
+    if (!mounted || _scope.interaction != KeyboardInteraction.select) {
+      return false;
+    }
+    final group = _groupGeometry;
+    final onGroupSelected = _scope.onGroupSelected;
+    if (group == null || onGroupSelected == null) return false;
+    onGroupSelected(
+      KeyGroupSelection(
+        groupId: group.id,
+        layerName: _controller.currentLayerName,
+        memberIds: List.unmodifiable(group.memberIds),
+        bounds: group.bounds,
+      ),
+    );
+    return true;
   }
 
   void _handleSelectDown(PointerDownEvent event) {
@@ -1425,16 +1485,27 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     setState(() {
       _selectDownPointer = event.pointer;
       _selectDownPosition = event.position;
+      _groupLongPressHandled = false;
     });
+  }
+
+  /// A long press in select mode selects the group, when the host asked
+  /// to hear of group selections; without one it selects nothing here
+  /// and the lift selects this member, as before.
+  void _handleSelectLongPress() {
+    if (_selectGroup()) _groupLongPressHandled = true;
   }
 
   void _handleSelectUp(PointerUpEvent event) {
     if (_selectDownPointer != event.pointer) return;
     final down = _selectDownPosition;
+    final groupHandled = _groupLongPressHandled;
     setState(() {
       _selectDownPointer = null;
       _selectDownPosition = null;
+      _groupLongPressHandled = false;
     });
+    if (groupHandled) return;
     if (down != null && (event.position - down).distance <= kTouchSlop) {
       _selectThis();
     }
@@ -1445,6 +1516,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     setState(() {
       _selectDownPointer = null;
       _selectDownPosition = null;
+      _groupLongPressHandled = false;
     });
   }
 
@@ -1568,10 +1640,22 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               ? null
               : _activateFromSemantics,
           customSemanticsActions: isSelectMode
-              ? {const CustomSemanticsAction(label: 'Select'): _selectThis}
+              ? {
+                  const CustomSemanticsAction(label: 'Select'): _selectThis,
+                  if (_groupGeometry != null && scope.onGroupSelected != null)
+                    const CustomSemanticsAction(label: 'Select group'): () {
+                      _selectGroup();
+                    },
+                }
               : null,
-          onLongPress: isSelectMode || isDisplayMode
+          onLongPress: isDisplayMode
               ? null
+              : isSelectMode
+              ? (_groupGeometry != null && scope.onGroupSelected != null
+                    ? () {
+                        _selectGroup();
+                      }
+                    : null)
               : hasAlternates
               ? _openAlternatesFromSemantics
               : widget.binding.showLongPressSemantics ??
@@ -1656,6 +1740,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                     ? KeyGestureHandler(
                         canSlideToAlternate: widget.showHint,
                         slotId: _slotId,
+                        groupId: _groupId,
                         binding: widget.binding,
                         controller: _controller,
                         theme: _baseTheme,
@@ -1710,16 +1795,44 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                           onPointerCancel: isSelectMode
                               ? _handleSelectCancel
                               : null,
-                          child: _buildVisual(
-                            scope,
-                            isPressed:
-                                _isPressedGlobally ||
-                                _selectDownPointer != null,
-                            isHovered: _isHovered,
-                            isSpacebarTrackpad: false,
-                            alternatePreview: null,
-                            slideProgress: 0,
-                          ),
+                          child: isSelectMode
+                              ? RawGestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  gestures: {
+                                    LongPressGestureRecognizer:
+                                        GestureRecognizerFactoryWithHandlers<
+                                          LongPressGestureRecognizer
+                                        >(
+                                          () => LongPressGestureRecognizer(
+                                            duration: scope.longPressDuration,
+                                          ),
+                                          (instance) {
+                                            instance.onLongPress =
+                                                _handleSelectLongPress;
+                                          },
+                                        ),
+                                  },
+                                  child: _buildVisual(
+                                    scope,
+                                    isPressed:
+                                        _isPressedGlobally ||
+                                        _selectDownPointer != null,
+                                    isHovered: _isHovered,
+                                    isSpacebarTrackpad: false,
+                                    alternatePreview: null,
+                                    slideProgress: 0,
+                                  ),
+                                )
+                              : _buildVisual(
+                                  scope,
+                                  isPressed:
+                                      _isPressedGlobally ||
+                                      _selectDownPointer != null,
+                                  isHovered: _isHovered,
+                                  isSpacebarTrackpad: false,
+                                  alternatePreview: null,
+                                  slideProgress: 0,
+                                ),
                         ),
                       ),
               ),

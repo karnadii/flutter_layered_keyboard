@@ -955,10 +955,34 @@ class _LayoutResolver {
       for (final member in group.members)
         _geometry[(member.node as KeySlot).id]!,
     ];
+    var angularMembers = const <(String, double)>[];
+    String? centreMemberId;
+    Rect? centreMemberBounds;
+    if (group.touch != KeyGroupTouch.independent) {
+      final frameCenter = Offset(group.width / 2, group.height / 2);
+      for (final member in group.members) {
+        if (!groupMemberIsCentreCandidate(member, frameCenter)) continue;
+        centreMemberId = (member.node as KeySlot).id;
+        centreMemberBounds = canvasChildRotatedBounds(member);
+      }
+      angularMembers = [
+        for (final member in group.members)
+          if ((member.node as KeySlot).id != centreMemberId)
+            (
+              (member.node as KeySlot).id,
+              groupAngleDegrees(frameCenter, canvasChildRotatedCenter(member)),
+            ),
+      ]..sort((a, b) => a.$2.compareTo(b.$2));
+    }
     _groups[group.id] = KeyGroupGeometry(
       id: group.id,
       cell: fitted,
       memberIds: group.memberIds,
+      touch: group.touch,
+      chordAngle: group.chordAngle,
+      angularMembers: angularMembers,
+      centreMemberId: centreMemberId,
+      centreMemberBounds: centreMemberBounds,
       width: group.width,
       height: group.height,
       platePath: groupPlatePath(
@@ -1119,6 +1143,10 @@ class _LayoutResolver {
       _placeKey(KeySlot(centerId, shape: discShape), bbox);
       _geometry[centerId] = _geometry[centerId]!.withGroupId(group.id);
     }
+    final angularMembers = [
+      for (var i = 0; i < group.sectorIds.length; i++)
+        (group.sectorIds[i], (group.startAngle + sweep / 2 + i * sweep) % 360),
+    ]..sort((a, b) => a.$2.compareTo(b.$2));
     _groups[group.id] = KeyGroupGeometry(
       id: group.id,
       cell: fitted,
@@ -1128,6 +1156,9 @@ class _LayoutResolver {
       platePath: platePath,
       semanticLabel: group.semanticLabel,
       plateStyle: group.plateStyle,
+      touch: group.touch,
+      chordAngle: group.chordAngle,
+      angularMembers: angularMembers,
       isPartitioned: true,
       sectorIds: group.sectorIds,
       centerId: centerId,

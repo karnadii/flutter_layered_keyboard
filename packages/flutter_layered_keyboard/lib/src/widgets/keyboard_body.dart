@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/gestures.dart'
+    show LongPressGestureRecognizer, kTouchSlop;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 
+import '../gestures/key_press_owner.dart';
 import '../layout/key_geometry.dart';
 import '../layout/key_group.dart';
 import '../layout/key_shape.dart';
@@ -139,6 +141,62 @@ class _GroupPlateBoxId {
 
   @override
   String toString() => 'group:$id';
+}
+
+/// Registers one keyboard body's direct key groups with the shared
+/// press owner, so its roll and chord touches are coordinated in this
+/// body's coordinates.
+///
+/// Registration happens after the frame that lays the body out, and the
+/// groups this body registered before are replaced, so a group that went
+/// away detaches its held touches.
+class _GroupGeometryRegistrar extends StatefulWidget {
+  const _GroupGeometryRegistrar({required this.groups, required this.child});
+
+  /// The groups standing directly in this body.
+  final List<KeyGroupGeometry> groups;
+
+  /// The body to register.
+  final Widget child;
+
+  @override
+  State<_GroupGeometryRegistrar> createState() =>
+      _GroupGeometryRegistrarState();
+}
+
+class _GroupGeometryRegistrarState extends State<_GroupGeometryRegistrar> {
+  List<String> _registeredIds = const [];
+  KeyPressOwner? _owner;
+
+  @override
+  Widget build(BuildContext context) {
+    final owner = KeyboardPressOwnersScope.maybeOf(context)?.keyPressOwner;
+    _owner = owner;
+    if (owner != null) {
+      final groups = widget.groups;
+      final previousIds = _registeredIds;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final renderObject = context.findRenderObject();
+        if (renderObject is! RenderBox || !renderObject.hasSize) return;
+        owner.updateGroupGeometries(
+          previousIds,
+          groups,
+          renderObject.globalToLocal,
+        );
+        _registeredIds = [for (final group in groups) group.id];
+      });
+    }
+    return widget.child;
+  }
+
+  @override
+  void dispose() {
+    if (_owner != null && _registeredIds.isNotEmpty) {
+      _owner!.removeGroupGeometries(_registeredIds);
+    }
+    super.dispose();
+  }
 }
 
 /// The keys of a keyboard, placed at their resolved rectangles.
@@ -327,27 +385,49 @@ class KeyboardBody extends StatelessWidget {
     }
     entries.sort((a, b) => a.order.compareTo(b.order));
 
-    return SizedBox.fromSize(
-      size: size,
-      child: _ShapedCustomMultiChildLayout(
-        geometry: geometry,
-        sensorGeometry: sensorGeometry,
-        hitPolicy: hitPolicy,
-        stripPaintOrders: {
-          for (final strip in topLevel) _stripBoxId(strip.id): strip.paintOrder,
-        },
-        groups: groups,
-        delegate: KeyboardBodyLayout(
-          geometry,
+    // Groups whose members stand directly in this body are coordinated
+    // by the shared press owner, in this body's coordinates. Groups in
+    // a scroll strip are not: their keys touch as ordinary keys.
+    final directGroups = [
+      for (final group in groups)
+        if (!group.memberIds.any(stripOfKey.containsKey)) group,
+    ];
+
+    return _GroupGeometryRegistrar(
+      groups: directGroups,
+      child: SizedBox.fromSize(
+        size: size,
+        child: _ShapedCustomMultiChildLayout(
+          geometry: geometry,
           sensorGeometry: sensorGeometry,
-          stripViewports: {
-            for (final strip in topLevel) strip.id: strip.viewport,
+          hitPolicy: hitPolicy,
+          stripPaintOrders: {
+            for (final strip in topLevel)
+              _stripBoxId(strip.id): strip.paintOrder,
           },
           groups: groups,
+          delegate: KeyboardBodyLayout(
+            geometry,
+            sensorGeometry: sensorGeometry,
+            stripViewports: {
+              for (final strip in topLevel) strip.id: strip.viewport,
+            },
+            groups: groups,
+          ),
+          children: [for (final entry in entries) entry.child],
         ),
-        children: [for (final entry in entries) entry.child],
       ),
     );
+  }
+
+  /// The group of the key [id], if the layout put it in one.
+  KeyGroupGeometry? _groupOf(String id) {
+    final groupId = geometry[id]?.groupId;
+    if (groupId == null) return null;
+    for (final group in groups) {
+      if (group.id == groupId) return group;
+    }
+    return null;
   }
 
   Widget _buildKey(BuildContext context, String id) {
@@ -358,6 +438,7 @@ class KeyboardBody extends StatelessWidget {
         bounds: selectionBoundsOf(keyGeometry),
         frameSize: keyGeometry.hitBounds.size,
         rotation: keyGeometry.rotation,
+        group: _groupOf(id),
       );
     }
     final binding = bindings[id]!;
@@ -367,9 +448,13 @@ class KeyboardBody extends StatelessWidget {
       slotId: id,
     );
     final built = keyBuilder?.call(context, binding, key) ?? key;
+    final group = _groupOf(id);
+    final grouped = group == null
+        ? built
+        : KeyGroupScope(geometry: group, child: built);
     final keyGeometry = geometry[id];
-    if (keyGeometry == null) return built;
-    return KeyGeometryScope(geometry: keyGeometry, child: built);
+    if (keyGeometry == null) return grouped;
+    return KeyGeometryScope(geometry: keyGeometry, child: grouped);
   }
 }
 
@@ -601,12 +686,22 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
 
   Widget _buildKey(BuildContext context, String id) {
     final keyGeometry = widget.geometry[id]!;
+    KeyGroupGeometry? groupOf() {
+      final groupId = keyGeometry.groupId;
+      if (groupId == null) return null;
+      for (final group in widget.groups) {
+        if (group.id == groupId) return group;
+      }
+      return null;
+    }
+
     if (!widget.bindings.containsKey(id)) {
       return _EmptySlot(
         slotId: id,
         bounds: selectionBoundsOf(keyGeometry),
         frameSize: keyGeometry.hitBounds.size,
         rotation: keyGeometry.rotation,
+        group: groupOf(),
       );
     }
     final binding = widget.bindings[id]!;
@@ -616,10 +711,14 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
       slotId: id,
     );
     final built = widget.keyBuilder?.call(context, binding, key) ?? key;
+    final group = groupOf();
+    final grouped = group == null
+        ? built
+        : KeyGroupScope(geometry: group, child: built);
     // Strip keys otherwise paint without their geometry; a turned key
     // needs it to turn at all.
-    if (keyGeometry.rotation == 0) return built;
-    return KeyGeometryScope(geometry: keyGeometry, child: built);
+    if (keyGeometry.rotation == 0) return grouped;
+    return KeyGeometryScope(geometry: keyGeometry, child: grouped);
   }
 }
 
@@ -635,6 +734,7 @@ class _EmptySlot extends StatefulWidget {
     this.isSensor = false,
     this.frameSize,
     this.rotation = 0,
+    this.group,
   });
 
   /// The empty slot's id.
@@ -653,6 +753,9 @@ class _EmptySlot extends StatefulWidget {
   /// How far the slot turns, in radians clockwise.
   final double rotation;
 
+  /// The group this slot belongs to, if any.
+  final KeyGroupGeometry? group;
+
   @override
   State<_EmptySlot> createState() => _EmptySlotState();
 }
@@ -662,6 +765,7 @@ class _EmptySlotState extends State<_EmptySlot> {
   Offset? _downPosition;
   bool _isDown = false;
   bool _isFocused = false;
+  bool _groupLongPressHandled = false;
   KeyMarks? _marks;
 
   @override
@@ -693,8 +797,27 @@ class _EmptySlotState extends State<_EmptySlot> {
         layerName: scope.controller.currentLayerName,
         bounds: widget.bounds,
         isSensor: widget.isSensor,
+        groupId: widget.group?.id,
       ),
     );
+  }
+
+  /// Selects this slot's group on a long press, when the host asked to
+  /// hear of group selections.
+  void _selectGroup() {
+    final scope = LayeredKeyboardScope.of(context);
+    final group = widget.group;
+    final onGroupSelected = scope.onGroupSelected;
+    if (group == null || onGroupSelected == null) return;
+    onGroupSelected(
+      KeyGroupSelection(
+        groupId: group.id,
+        layerName: scope.controller.currentLayerName,
+        memberIds: List.unmodifiable(group.memberIds),
+        bounds: group.bounds,
+      ),
+    );
+    _groupLongPressHandled = true;
   }
 
   void _handleDown(PointerDownEvent event) {
@@ -709,11 +832,14 @@ class _EmptySlotState extends State<_EmptySlot> {
   void _handleUp(PointerUpEvent event) {
     if (_downPointer != event.pointer) return;
     final down = _downPosition;
+    final groupHandled = _groupLongPressHandled;
     setState(() {
       _downPointer = null;
       _downPosition = null;
       _isDown = false;
+      _groupLongPressHandled = false;
     });
+    if (groupHandled) return;
     if (down != null && (event.position - down).distance <= kTouchSlop) {
       _select();
     }
@@ -725,6 +851,7 @@ class _EmptySlotState extends State<_EmptySlot> {
       _downPointer = null;
       _downPosition = null;
       _isDown = false;
+      _groupLongPressHandled = false;
     });
   }
 
@@ -820,7 +947,23 @@ class _EmptySlotState extends State<_EmptySlot> {
           onPointerDown: _handleDown,
           onPointerUp: _handleUp,
           onPointerCancel: _handleCancel,
-          child: visual,
+          child: RawGestureDetector(
+            behavior: HitTestBehavior.opaque,
+            gestures: {
+              LongPressGestureRecognizer:
+                  GestureRecognizerFactoryWithHandlers<
+                    LongPressGestureRecognizer
+                  >(
+                    () => LongPressGestureRecognizer(
+                      duration: scope.longPressDuration,
+                    ),
+                    (instance) {
+                      instance.onLongPress = _selectGroup;
+                    },
+                  ),
+            },
+            child: visual,
+          ),
         ),
       ),
     );

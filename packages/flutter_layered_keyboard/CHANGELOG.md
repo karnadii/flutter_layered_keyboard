@@ -96,6 +96,25 @@ repository.
   the nearest member; a partitioned group resolves a touch by angle and
   radius. Groups compose with rotation, polygon members, units sizing and
   floating-sensor cutouts.
+- New: key group touch rules, focus and selection. `KeyGroupTouch.roll`
+  moves a held touch's press between members by angle without lifting
+  (the first member gets a normal release; leaving the plate keeps the
+  last member until the lift), and `.chord` adds bands of `chordAngle`
+  degrees (30 by default) between neighbours that press both, so a
+  four-key D-pad gives eight directions; `KeyboardLayout.validate`
+  checks the band against the narrowest neighbour gap. Inside roll and
+  chord groups the alternates popup, slide down, spacebar trackpad and
+  Backspace word swipe are off, while long press repeats and behaviours
+  hear every press and release — each press still gets exactly one
+  release, also across a layer or keymap change mid-touch. A group is
+  one focus traversal group (directional entry at the nearest member,
+  movement by direction, tab in declaration order). `KeySelection` gains
+  `groupId`; in select mode a long press calls the new
+  `LayeredKeyboard.onGroupSelected` with a `KeyGroupSelection` (also on
+  `LayeredKeyboardInput`, `LayeredKeyboardOverlay` and `KeymapView`),
+  falling back to selecting the member without it. `KeyMarks` accept a
+  group id and paint on the plate. A partitioned group's plate and a
+  `DPadSensor` face now share one internal sectored-plate painter.
 - New: keymap lookups and edit helpers for editors.
   `Keymap.keyIdsWhere` finds the keys of a layer whose binding
   passes a test, `Keymap.keyIdForPhysical` prefers a device key or

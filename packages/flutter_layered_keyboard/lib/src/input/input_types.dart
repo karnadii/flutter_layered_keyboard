@@ -64,6 +64,7 @@ class LayeredKeyboardInputDetails {
     this.fallbackLanguageId,
     this.interaction = KeyboardInteraction.typing,
     this.onKeySelected,
+    this.onGroupSelected,
     this.marks,
   });
 
@@ -139,6 +140,10 @@ class LayeredKeyboardInputDetails {
 
   /// Called with a selected slot in [KeyboardInteraction.select].
   final ValueChanged<KeySelection>? onKeySelected;
+
+  /// Called with a selected key group in [KeyboardInteraction.select]
+  /// when one of its members is long pressed.
+  final ValueChanged<KeyGroupSelection>? onGroupSelected;
 
   /// The marks drawn on the keyboard's keys and sensors.
   final KeyMarks? marks;

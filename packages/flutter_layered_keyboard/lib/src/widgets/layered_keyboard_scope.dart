@@ -57,6 +57,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     AlternatePopupOrientation alternatePopupOrientation,
     KeyboardInteraction interaction,
     ValueChanged<KeySelection>? onKeySelected,
+    ValueChanged<KeyGroupSelection>? onGroupSelected,
     KeyMarks? marks,
     ValueListenable<Set<String>>? pressedKeyIds,
     required Widget child,
@@ -88,6 +89,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
     this.interaction = KeyboardInteraction.typing,
     this.onKeySelected,
+    this.onGroupSelected,
     this.marks,
     this.pressedKeyIds,
     required super.child,
@@ -174,6 +176,12 @@ class LayeredKeyboardScope extends InheritedWidget {
   @internal
   final ValueChanged<KeySelection>? onKeySelected;
 
+  /// Called with a selected key group in [KeyboardInteraction.select]
+  /// when one of its members is long pressed, or null when a long press
+  /// selects the member instead.
+  @internal
+  final ValueChanged<KeyGroupSelection>? onGroupSelected;
+
   /// The marks drawn on the keys and sensors, or null for none.
   @internal
   final KeyMarks? marks;
@@ -227,6 +235,7 @@ class LayeredKeyboardScope extends InheritedWidget {
       alternatePopupOrientation != oldWidget.alternatePopupOrientation ||
       interaction != oldWidget.interaction ||
       onKeySelected != oldWidget.onKeySelected ||
+      onGroupSelected != oldWidget.onGroupSelected ||
       marks != oldWidget.marks ||
       pressedKeyIds != oldWidget.pressedKeyIds;
 }
