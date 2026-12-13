@@ -296,6 +296,8 @@ void main() {
       await second.up();
       await tester.pump();
       expect(harness.buttons, [(button: MouseButton.right, isPressed: true)]);
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('a finger landing after the grace window is not the tap', (
@@ -327,6 +329,8 @@ void main() {
 
       expect(harness.motions, isEmpty);
       expect(harness.buttons, [(button: MouseButton.left, isPressed: true)]);
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('movement past the slop is no tap', (tester) async {
@@ -659,6 +663,8 @@ void main() {
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('the bottom edge pans with a horizontal wheel', (tester) async {
@@ -682,6 +688,8 @@ void main() {
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('without a horizontal wheel the bottom edge is pointer '
@@ -825,6 +833,8 @@ void main() {
       ));
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('touchpadClick outside the zone is a left click', (
@@ -850,6 +860,8 @@ void main() {
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('the release is what the press was, after leaving the zone', (
@@ -1122,6 +1134,8 @@ void main() {
 
       await gesture.up();
       await tester.pump();
+      // Lets the short device press-release timers finish.
+      await tester.pump(const Duration(milliseconds: 50));
     });
 
     testWidgets('multi-touch contacts stay until the lift', (tester) async {
