@@ -215,7 +215,7 @@ void main() {
       const KeyboardAction.layerMomentary('symbols'),
       const KeyboardAction.noop(),
       const KeyboardAction.custom('copy'),
-      const KeyboardAction.dismiss(),
+      const KeyboardAction.dismissKeyboard(),
     ];
 
     for (final action in nonEditingActions) {

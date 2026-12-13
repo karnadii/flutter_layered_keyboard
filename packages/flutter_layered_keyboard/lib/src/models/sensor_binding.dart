@@ -24,14 +24,14 @@ part 'touchpad_binding.dart';
 ///   layers: [
 ///     KeyboardLayer.rows('base', rows, sensorBindings: const {
 ///       'volume': StepBinding(
-///         increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-///         decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+///         increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+///         decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
 ///       ),
 ///     }),
 ///     KeyboardLayer.rows('fn', fnRows, sensorBindings: const {
 ///       'volume': StepBinding(
-///         increase: KeyboardAction.key(ConsumerKeys.scanNext),
-///         decrease: KeyboardAction.key(ConsumerKeys.scanPrevious),
+///         increase: KeyboardAction.deviceKey(ConsumerKeys.scanNext),
+///         decrease: KeyboardAction.deviceKey(ConsumerKeys.scanPrevious),
 ///       ),
 ///     }),
 ///   ],
@@ -171,10 +171,10 @@ final class DirectionBinding extends SensorBinding {
   /// The W, A, S and D keys of the emulated keyboard, as games use them.
   const DirectionBinding.wasd({DirectionRepeat? repeat, String? label})
     : this(
-        up: const KeyboardAction.key(PhysicalKeyboardKey.keyW),
-        down: const KeyboardAction.key(PhysicalKeyboardKey.keyS),
-        left: const KeyboardAction.key(PhysicalKeyboardKey.keyA),
-        right: const KeyboardAction.key(PhysicalKeyboardKey.keyD),
+        up: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyW),
+        down: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyS),
+        left: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
+        right: const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyD),
         repeat: repeat,
         label: label,
       );

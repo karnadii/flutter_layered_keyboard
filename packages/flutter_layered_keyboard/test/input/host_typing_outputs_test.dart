@@ -244,14 +244,16 @@ void main() {
           keymap: keymapOf(
             const [KeyBinding(action: KeyboardAction.layerSticky('other'))],
             other: const [
-              KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.f1)),
+              KeyBinding(
+                action: KeyboardAction.deviceKey(PhysicalKeyboardKey.f1),
+              ),
             ],
           ),
         );
 
         await type(tester, [
           actionKey<LayerStickyAction>(),
-          actionKey<KeyAction>(),
+          actionKey<DeviceKeyAction>(),
         ]);
 
         expect(controller.currentLayerName, 'base');

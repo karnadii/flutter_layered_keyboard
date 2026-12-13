@@ -115,7 +115,7 @@ void main() {
   group('explicit device actions', () {
     test('drive the devices in text output', () {
       final binding = const KeyBinding(
-        action: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+        action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
       );
       final controller = controllerFor(
         binding,
@@ -384,13 +384,15 @@ void main() {
   group('press tokens', () {
     test('a release after a keymap change sends the original action', () {
       final binding = const KeyBinding(
-        action: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+        action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
       );
       final controller = controllerFor(binding);
       KeyboardRuntime.of(controller).pressBinding(binding);
 
       controller.keymap = keymapOf(
-        const KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyB)),
+        const KeyBinding(
+          action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyB),
+        ),
       );
       KeyboardRuntime.of(controller).releaseBinding(binding);
 
@@ -422,7 +424,7 @@ void main() {
 
     test('two presses of one binding keep the key held until both release', () {
       final binding = const KeyBinding(
-        action: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+        action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
       );
       final controller = controllerFor(binding);
 
@@ -441,7 +443,7 @@ void main() {
   group('controller dispose', () {
     test('releases its presses on dispose', () {
       final binding = const KeyBinding(
-        action: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+        action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
       );
       final controller = LayeredKeyboardController(
         keymap: keymapOf(binding),
@@ -568,7 +570,7 @@ void main() {
   group('hold-tap', () {
     const binding = KeyBinding(
       action: KeyboardAction.holdTap(
-        tap: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+        tap: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
         hold: KeyboardAction.mouseButton(MouseButton.left),
       ),
     );
@@ -593,7 +595,7 @@ void main() {
       const chordBinding = KeyBinding(
         action: KeyboardAction.holdTap(
           tap: KeyboardAction.enter(),
-          hold: KeyboardAction.keyChord([
+          hold: KeyboardAction.deviceKeyChord([
             PhysicalKeyboardKey.controlLeft,
             PhysicalKeyboardKey.keyC,
           ]),
@@ -614,9 +616,9 @@ void main() {
       fakeAsync((async) {
         final controller = controllerFor(binding);
 
-        KeyboardRuntime.of(
-          controller,
-        ).tapDeviceAction(const KeyboardAction.key(PhysicalKeyboardKey.keyA));
+        KeyboardRuntime.of(controller).tapDeviceAction(
+          const KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
+        );
 
         expect(keyEdges(), ['down 4']);
         async.elapse(const Duration(milliseconds: 10));
@@ -630,8 +632,8 @@ void main() {
       fakeAsync((async) {
         final binding = const KeyBinding(
           action: KeyboardAction.macroSequence([
-            KeyboardAction.key(PhysicalKeyboardKey.keyA),
-            KeyboardAction.key(PhysicalKeyboardKey.keyB),
+            KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
+            KeyboardAction.deviceKey(PhysicalKeyboardKey.keyB),
           ]),
         );
         final controller = controllerFor(binding);
@@ -649,8 +651,8 @@ void main() {
       fakeAsync((async) {
         final binding = const KeyBinding(
           action: KeyboardAction.macroSequence([
-            KeyboardAction.key(PhysicalKeyboardKey.keyA),
-            KeyboardAction.key(PhysicalKeyboardKey.keyA),
+            KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
+            KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
           ]),
         );
         final controller = controllerFor(binding);
@@ -668,9 +670,9 @@ void main() {
       fakeAsync((async) {
         final binding = const KeyBinding(
           action: KeyboardAction.macroSequence([
-            KeyboardAction.key(PhysicalKeyboardKey.keyA),
+            KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
             KeyboardAction.delay(Duration(milliseconds: 100)),
-            KeyboardAction.key(PhysicalKeyboardKey.keyB),
+            KeyboardAction.deviceKey(PhysicalKeyboardKey.keyB),
           ]),
         );
         final controller = controllerFor(binding);
@@ -690,7 +692,7 @@ void main() {
 
     test('a chord presses in order and releases in reverse', () {
       final binding = const KeyBinding(
-        action: KeyboardAction.keyChord([
+        action: KeyboardAction.deviceKeyChord([
           PhysicalKeyboardKey.controlLeft,
           PhysicalKeyboardKey.keyC,
         ]),
@@ -707,7 +709,7 @@ void main() {
       fakeAsync((async) {
         final binding = const KeyBinding(
           action: KeyboardAction.macroSequence([
-            KeyboardAction.key(PhysicalKeyboardKey.keyA),
+            KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
           ]),
         );
         final controller = controllerFor(
@@ -763,7 +765,7 @@ void main() {
         () => LayeredKeyboardController(
           keymap: keymapOf(
             const KeyBinding(
-              action: KeyboardAction.key(PhysicalKeyboardKey(0x00070001)),
+              action: KeyboardAction.deviceKey(PhysicalKeyboardKey(0x00070001)),
             ),
           ),
           deviceOutput: output,
@@ -773,7 +775,7 @@ void main() {
       expect(
         () => LayeredKeyboardController(
           keymap: keymapOf(
-            const KeyBinding(action: KeyboardAction.keyChord([])),
+            const KeyBinding(action: KeyboardAction.deviceKeyChord([])),
           ),
           deviceOutput: output,
         ),
@@ -810,7 +812,7 @@ void main() {
       expect(
         () => LayeredKeyboardController(
           keymap: wheelKeymap(
-            const KeyboardAction.key(PhysicalKeyboardKey(0x00070001)),
+            const KeyboardAction.deviceKey(PhysicalKeyboardKey(0x00070001)),
           ),
           deviceOutput: output,
         ),
@@ -827,7 +829,9 @@ void main() {
 
     test('held keys do not notify, host LEDs do', () {
       final controller = controllerFor(
-        const KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyA)),
+        const KeyBinding(
+          action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
+        ),
       );
       var notifications = 0;
       controller.addListener(() => notifications++);

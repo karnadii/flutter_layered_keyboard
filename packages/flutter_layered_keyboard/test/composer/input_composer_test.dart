@@ -405,7 +405,7 @@ void main() {
       for (final action in const [
         KeyboardAction.undo(),
         KeyboardAction.redo(),
-        KeyboardAction.dismiss(),
+        KeyboardAction.dismissKeyboard(),
       ]) {
         final before = words.resets;
         composer.handle(keyEvent(action), target);

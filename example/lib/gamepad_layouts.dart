@@ -595,8 +595,8 @@ final _handheldKeymap = _keymap(
     'volume': const (
       WheelSensor(semanticLabel: 'Volume'),
       StepBinding(
-        increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-        decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+        increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+        decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
       ),
     ),
   },

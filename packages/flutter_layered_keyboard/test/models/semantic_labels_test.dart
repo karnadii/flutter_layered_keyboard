@@ -26,7 +26,7 @@ void main() {
       );
       expect(const KeyboardAction.tab().defaultSemanticLabel, 'Tab');
       expect(
-        const KeyboardAction.dismiss().defaultSemanticLabel,
+        const KeyboardAction.dismissKeyboard().defaultSemanticLabel,
         'Dismiss keyboard',
       );
     });

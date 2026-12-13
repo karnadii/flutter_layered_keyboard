@@ -1181,7 +1181,7 @@ LayeredKeyboard(
 ```
 
 `LayeredKeyboardInput` shows it on its default keyboard. Elsewhere, hide your
-keyboard when `KeyboardAction.dismiss()` arrives in `onKeyEvent`. For other
+keyboard when `KeyboardAction.dismissKeyboard()` arrives in `onKeyEvent`. For other
 buttons, give `KeyboardFooter` your own `leading` and `trailing` items.
 
 The buttons sit beside the home indicator only where the app draws behind it.
@@ -1593,11 +1593,11 @@ Use the device actions for keys that are real inputs:
 
 ```dart
 // In a keymap:
-KeyBinding(action: KeyboardAction.key(PhysicalKeyboardKey.keyW), label: 'W'),
+KeyBinding(action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyW), label: 'W'),
 KeyBinding(action: KeyboardAction.mouseButton(MouseButton.left), label: 'L'),
 KeyBinding(action: KeyboardAction.gamepadButton(GamepadButton.south), label: 'A'),
 KeyBinding(
-  action: KeyboardAction.keyChord([
+  action: KeyboardAction.deviceKeyChord([
     PhysicalKeyboardKey.controlLeft,
     PhysicalKeyboardKey.keyC,
   ]),
@@ -1630,12 +1630,12 @@ layer says in `sensorBindings` what it does there:
 
 ```dart
 const volume = StepBinding(
-  increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-  decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+  increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+  decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
 );
 const tracks = StepBinding(
-  increase: KeyboardAction.key(ConsumerKeys.scanNext),
-  decrease: KeyboardAction.key(ConsumerKeys.scanPrevious),
+  increase: KeyboardAction.deviceKey(ConsumerKeys.scanNext),
+  decrease: KeyboardAction.deviceKey(ConsumerKeys.scanPrevious),
 );
 
 final keymap = Keymap(
@@ -1652,7 +1652,7 @@ final keymap = Keymap(
       bindings: {
         'dialPress': KeyBinding(
           action: KeyboardAction.holdTap(
-            tap: KeyboardAction.key(ConsumerKeys.mute),
+            tap: KeyboardAction.deviceKey(ConsumerKeys.mute),
             hold: KeyboardAction.layerMomentary('fn'),
           ),
         ),
@@ -1732,8 +1732,8 @@ sensorBindings: const {'pad': TouchpadBinding.macos},
 // On the Fn layer, where only these two swipes change:
 sensorBindings: const {
   'pad': TouchpadBinding(
-    threeFingerLeft: KeyboardAction.key(ConsumerKeys.scanPrevious),
-    threeFingerRight: KeyboardAction.key(ConsumerKeys.scanNext),
+    threeFingerLeft: KeyboardAction.deviceKey(ConsumerKeys.scanPrevious),
+    threeFingerRight: KeyboardAction.deviceKey(ConsumerKeys.scanNext),
   ),
 },
 ```
@@ -1904,8 +1904,8 @@ sensors: const {
 },
 sensorBindings: const {
   'volume': StepBinding(
-    increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-    decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+    increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+    decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
   ),
   'balance': MotionBinding.axis(AuxiliaryAxis.dial),
 },

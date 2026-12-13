@@ -3,8 +3,8 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  const a = KeyboardAction.key(PhysicalKeyboardKey.keyA);
-  const b = KeyboardAction.key(PhysicalKeyboardKey.keyB);
+  const a = KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA);
+  const b = KeyboardAction.deviceKey(PhysicalKeyboardKey.keyB);
 
   test('bindings compare by value', () {
     const binding = TouchpadBinding(

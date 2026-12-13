@@ -56,7 +56,7 @@ void main() {
   }
 
   const deviceKey = KeyBinding(
-    action: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+    action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
     label: 'A',
   );
 
@@ -168,7 +168,7 @@ void main() {
   group('hold-tap', () {
     const binding = KeyBinding(
       action: KeyboardAction.holdTap(
-        tap: KeyboardAction.key(PhysicalKeyboardKey.keyA),
+        tap: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyA),
         hold: KeyboardAction.mouseButton(MouseButton.left),
       ),
       label: 'LT',

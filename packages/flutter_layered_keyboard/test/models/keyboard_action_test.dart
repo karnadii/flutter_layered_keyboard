@@ -8,7 +8,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 void main() {
   group('KeyboardAction', () {
     test('dismiss factory produces a DismissKeyboardAction', () {
-      final action = const KeyboardAction.dismiss();
+      final action = const KeyboardAction.dismissKeyboard();
 
       expect(action, isA<DismissKeyboardAction>());
       expect(action.defaultLabel, 'Dismiss');
@@ -39,7 +39,7 @@ void main() {
       'CopyAction': () => KeyboardAction.copy(),
       'PasteAction': () => KeyboardAction.paste(),
       'ClearAction': () => KeyboardAction.clear(),
-      'DismissKeyboardAction': () => KeyboardAction.dismiss(),
+      'DismissKeyboardAction': () => KeyboardAction.dismissKeyboard(),
     };
 
     group('stateless singleton equality', () {

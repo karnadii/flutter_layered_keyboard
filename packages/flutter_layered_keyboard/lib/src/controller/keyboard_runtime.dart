@@ -1260,8 +1260,8 @@ class KeyboardRuntime {
       case DismissKeyboardAction():
       case OpenPanelAction():
       case ClosePanelAction():
-      case KeyAction():
-      case KeyChordAction():
+      case DeviceKeyAction():
+      case DeviceKeyChordAction():
       case MouseButtonAction():
       case GamepadButtonAction():
       case GamepadDPadAction():
@@ -1741,7 +1741,7 @@ class KeyboardRuntime {
   bool isDeviceKey(KeyBinding key) => _isDeviceCapable(key.action);
 
   /// Whether [action] is one of the actions that name a device input directly,
-  /// such as `KeyboardAction.key` or `KeyboardAction.mouseButton`.
+  /// such as `KeyboardAction.deviceKey` or `KeyboardAction.mouseButton`.
   bool isExplicitDeviceAction(KeyboardAction action) =>
       _isExplicitDeviceAction(action);
 
@@ -2038,8 +2038,10 @@ class KeyboardRuntime {
 
   static List<_DeviceInput>? _explicitDeviceInputs(KeyboardAction action) =>
       switch (action) {
-        KeyAction(:final key) => [_KeyInput(key)],
-        KeyChordAction(:final keys) when keys.isNotEmpty => [_ChordInput(keys)],
+        DeviceKeyAction(:final key) => [_KeyInput(key)],
+        DeviceKeyChordAction(:final keys) when keys.isNotEmpty => [
+          _ChordInput(keys),
+        ],
         MouseButtonAction(:final button) => [_MouseButtonInput(button)],
         GamepadButtonAction(:final button) => [_GamepadButtonInput(button)],
         GamepadDPadAction(:final direction) => [_DPadInput(direction)],
@@ -2140,8 +2142,8 @@ class KeyboardRuntime {
   }
 
   static bool _isExplicitDeviceAction(KeyboardAction action) =>
-      action is KeyAction ||
-      action is KeyChordAction ||
+      action is DeviceKeyAction ||
+      action is DeviceKeyChordAction ||
       action is MouseButtonAction ||
       action is GamepadButtonAction ||
       action is GamepadDPadAction ||
@@ -2208,13 +2210,13 @@ class KeyboardRuntime {
           validate(hold);
         case MacroSequenceAction(:final actions):
           actions.forEach(validate);
-        case KeyAction(:final key):
+        case DeviceKeyAction(:final key):
           _validateDeviceKey(key);
-        case KeyChordAction(:final keys):
+        case DeviceKeyChordAction(:final keys):
           if (keys.isEmpty) {
             throw ArgumentError.value(
               keys,
-              'KeyboardAction.keyChord',
+              'KeyboardAction.deviceKeyChord',
               'needs at least one key',
             );
           }
@@ -2449,8 +2451,9 @@ class KeyboardRuntime {
       if (candidate == null) continue;
       if (candidate.action is TransparentAction) {
         // A lower layer may redirect this slot to another id.
-        if (id == null && candidate.fallThroughId != null)
+        if (id == null && candidate.fallThroughId != null) {
           id = candidate.fallThroughId;
+        }
         continue;
       }
       return candidate;

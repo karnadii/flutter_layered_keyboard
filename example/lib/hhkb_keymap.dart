@@ -137,7 +137,7 @@ abstract final class HhkbKeymap {
       String label, {
       String? semanticLabel,
     }) => KeyBinding(
-      action: KeyboardAction.key(usage),
+      action: KeyboardAction.deviceKey(usage),
       label: label,
       role: KeyRole.action,
       semanticLabel: semanticLabel ?? label,
@@ -190,7 +190,7 @@ abstract final class HhkbKeymap {
     put(
       'delete',
       const KeyBinding(
-        action: KeyboardAction.key(PhysicalKeyboardKey.delete),
+        action: KeyboardAction.deviceKey(PhysicalKeyboardKey.delete),
         labelBuilder: _deleteLabel,
         label: '',
         role: KeyRole.action,
@@ -318,7 +318,7 @@ abstract final class HhkbKeymap {
       String label, {
       String? semanticLabel,
     }) => KeyBinding(
-      action: KeyboardAction.key(usage),
+      action: KeyboardAction.deviceKey(usage),
       label: label,
       role: KeyRole.action,
       semanticLabel: semanticLabel ?? label,

@@ -16,7 +16,7 @@ void main() {
       // ignore: prefer_const_constructors
       final clear = KeyboardAction.clear();
       // ignore: prefer_const_constructors
-      final dismiss = KeyboardAction.dismiss();
+      final dismiss = KeyboardAction.dismissKeyboard();
       expect(clear.defaultLabel, 'Clear');
       expect(dismiss.defaultLabel, 'Dismiss');
     });
@@ -60,7 +60,7 @@ void main() {
       expect(const KeyboardAction.tab().defaultLabel, '⇥');
       expect(const KeyboardAction.selectAll().defaultLabel, 'Sel All');
       expect(const KeyboardAction.clear().defaultLabel, 'Clear');
-      expect(const KeyboardAction.dismiss().defaultLabel, 'Dismiss');
+      expect(const KeyboardAction.dismissKeyboard().defaultLabel, 'Dismiss');
       expect(const KeyboardAction.macro('hi').defaultLabel, 'hi');
     });
 
@@ -165,7 +165,7 @@ void main() {
       final clear = KeyboardAction.clear();
       expect(selectAll, isNot(clear));
       // ignore: prefer_const_constructors
-      final dismiss = KeyboardAction.dismiss();
+      final dismiss = KeyboardAction.dismissKeyboard();
       // ignore: prefer_const_constructors
       final noop = KeyboardAction.noop();
       expect(dismiss, isNot(noop));
@@ -559,7 +559,7 @@ void main() {
         KeyboardAction.tab(),
         KeyboardAction.selectAll(),
         KeyboardAction.clear(),
-        KeyboardAction.dismiss(),
+        KeyboardAction.dismissKeyboard(),
         KeyboardAction.layerMomentary('symbols'),
         KeyboardAction.layerTo('nope'),
       ];
@@ -831,7 +831,7 @@ void main() {
         KeyboardAction.layerMomentary('symbols'),
         KeyboardAction.noop(),
         KeyboardAction.custom('x'),
-        KeyboardAction.dismiss(),
+        KeyboardAction.dismissKeyboard(),
       ];
       for (final action in actions) {
         final update = handler.applyEvent(

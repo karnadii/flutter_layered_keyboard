@@ -15,10 +15,10 @@ const _layout = KeyboardLayout(
   RowNode([LayoutChild.flex(RegionSlot(_id), 1)]),
 );
 
-const _volumeUp = KeyboardAction.key(ConsumerKeys.volumeUp);
-const _volumeDown = KeyboardAction.key(ConsumerKeys.volumeDown);
-const _next = KeyboardAction.key(ConsumerKeys.scanNext);
-const _previous = KeyboardAction.key(ConsumerKeys.scanPrevious);
+const _volumeUp = KeyboardAction.deviceKey(ConsumerKeys.volumeUp);
+const _volumeDown = KeyboardAction.deviceKey(ConsumerKeys.volumeDown);
+const _next = KeyboardAction.deviceKey(ConsumerKeys.scanNext);
+const _previous = KeyboardAction.deviceKey(ConsumerKeys.scanPrevious);
 
 const _volume = StepBinding(increase: _volumeUp, decrease: _volumeDown);
 const _tracks = StepBinding(increase: _next, decrease: _previous);
@@ -36,7 +36,7 @@ class _Harness {
   /// The keys that went down on the emulated keyboard.
   List<KeyboardAction> get pressed => [
     for (final event in devices.keyEvents)
-      if (event.isPressed) KeyboardAction.key(event.key),
+      if (event.isPressed) KeyboardAction.deviceKey(event.key),
   ];
 
   List<KeyboardAction> get typed => region.tappedActionsAfter(0);
@@ -179,7 +179,7 @@ void main() {
         keys: const {
           pressId: KeyBinding(
             action: KeyboardAction.holdTap(
-              tap: KeyboardAction.key(ConsumerKeys.mute),
+              tap: KeyboardAction.deviceKey(ConsumerKeys.mute),
               hold: KeyboardAction.layerMomentary('fn'),
             ),
           ),
@@ -202,7 +202,7 @@ void main() {
       await harness.advance(tester, 100);
       expect(harness.pressed, [
         _next,
-        const KeyboardAction.key(ConsumerKeys.mute),
+        const KeyboardAction.deviceKey(ConsumerKeys.mute),
       ]);
     });
 

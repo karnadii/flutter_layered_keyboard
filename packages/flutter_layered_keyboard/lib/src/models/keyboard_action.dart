@@ -92,6 +92,26 @@ sealed class KeyboardAction {
   /// pressed first. When [requirePriorIdle] is set and another key was
   /// pressed more recently than that, the key always taps: fast rolling
   /// typing past a dual-function key cannot strand a layer or modifier.
+  ///
+  /// This one action covers ZMK's layer-tap (`&lt`, written "layer-tap"):
+  /// tap types, hold shows a layer until the key is released.
+  ///
+  /// ```dart
+  /// KeyboardAction.holdTap(
+  ///   tap: KeyboardAction.space(),
+  ///   hold: KeyboardAction.layerMomentary('nav'),
+  /// )
+  /// ```
+  ///
+  /// It also covers ZMK's mod-tap (`&mt`, written "mod-tap"): tap types,
+  /// hold keeps a modifier down until the key is released.
+  ///
+  /// ```dart
+  /// KeyboardAction.holdTap(
+  ///   tap: KeyboardAction.tab(),
+  ///   hold: KeyboardAction.modifier(ModifierType.ctrl),
+  /// )
+  /// ```
   const factory KeyboardAction.holdTap({
     required KeyboardAction tap,
     required KeyboardAction hold,
@@ -99,36 +119,6 @@ sealed class KeyboardAction {
     HoldTapFlavor? flavor,
     Duration? requirePriorIdle,
   }) = HoldTapAction._;
-
-  /// Runs [tapAction] when tapped and shows [layerName] while held (`&lt`).
-  factory KeyboardAction.layerTap(
-    String layerName,
-    KeyboardAction tapAction, {
-    Duration? tappingTerm,
-    HoldTapFlavor? flavor,
-    Duration? requirePriorIdle,
-  }) => HoldTapAction._layerTap(
-    layerName,
-    tapAction,
-    tappingTerm: tappingTerm,
-    flavor: flavor,
-    requirePriorIdle: requirePriorIdle,
-  );
-
-  /// Runs [tapAction] when tapped and holds [modifier] while held (`&mt`).
-  factory KeyboardAction.modTap(
-    ModifierType modifier,
-    KeyboardAction tapAction, {
-    Duration? tappingTerm,
-    HoldTapFlavor? flavor,
-    Duration? requirePriorIdle,
-  }) => HoldTapAction._modTap(
-    modifier,
-    tapAction,
-    tappingTerm: tappingTerm,
-    flavor: flavor,
-    requirePriorIdle: requirePriorIdle,
-  );
 
   /// Does nothing (ZMK `&none`).
   const factory KeyboardAction.noop() = NoopAction._;
@@ -209,7 +199,7 @@ sealed class KeyboardAction {
   const factory KeyboardAction.clear() = ClearAction._;
 
   /// Asks to close the keyboard. Your code decides how.
-  const factory KeyboardAction.dismiss() = DismissKeyboardAction._;
+  const factory KeyboardAction.dismissKeyboard() = DismissKeyboardAction._;
 
   /// Opens the panel named [panelId] on the keyboard.
   ///
@@ -242,15 +232,16 @@ sealed class KeyboardAction {
   /// [key] is a HID usage, such as [PhysicalKeyboardKey.keyA] or one of the
   /// [ConsumerKeys] and [SystemKeys] aliases. The controller validates it
   /// like any key.
-  const factory KeyboardAction.key(PhysicalKeyboardKey key) = KeyAction._;
+  const factory KeyboardAction.deviceKey(PhysicalKeyboardKey key) =
+      DeviceKeyAction._;
 
   /// Presses [keys] together while the action is held.
   ///
   /// They go down in list order and up in reverse order, so `[Ctrl, C]` is
   /// held as Ctrl+C. A tap holds them for the controller's
   /// `minimumTapDuration`.
-  const factory KeyboardAction.keyChord(List<PhysicalKeyboardKey> keys) =
-      KeyChordAction._;
+  const factory KeyboardAction.deviceKeyChord(List<PhysicalKeyboardKey> keys) =
+      DeviceKeyChordAction._;
 
   /// Presses a mouse button while the action is held.
   ///
@@ -341,8 +332,8 @@ sealed class KeyboardAction {
       actions
           .map((a) => a is CharacterAction ? a.value : a.defaultLabel)
           .join(),
-    KeyAction(:final key) => emulatedKeyLabel(key)?.label ?? 'Key',
-    KeyChordAction(:final keys) =>
+    DeviceKeyAction(:final key) => emulatedKeyLabel(key)?.label ?? 'Key',
+    DeviceKeyChordAction(:final keys) =>
       keys.map((key) => emulatedKeyLabel(key)?.label ?? '?').join('+'),
     MouseButtonAction(:final button) => _mouseButtonLabel(button),
     GamepadButtonAction(:final button) => _gamepadButtonLabel(button),
@@ -408,8 +399,8 @@ sealed class KeyboardAction {
           .map((a) => a is CharacterAction ? a.value : a.defaultSemanticLabel)
           .where((s) => s.isNotEmpty)
           .join(' '),
-    KeyAction(:final key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key',
-    KeyChordAction(:final keys) =>
+    DeviceKeyAction(:final key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key',
+    DeviceKeyChordAction(:final keys) =>
       keys
           .map((key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key')
           .join(' plus '),
@@ -608,24 +599,6 @@ final class HoldTapAction extends KeyboardAction {
     HoldTapFlavor? flavor,
     this.requirePriorIdle,
   }) : flavor = flavor ?? HoldTapFlavor.tapPreferred;
-
-  HoldTapAction._layerTap(
-    String layerName,
-    this.tap, {
-    this.tappingTerm,
-    HoldTapFlavor? flavor,
-    this.requirePriorIdle,
-  }) : hold = LayerMomentaryAction._(layerName),
-       flavor = flavor ?? HoldTapFlavor.tapPreferred;
-
-  HoldTapAction._modTap(
-    ModifierType modifier,
-    this.tap, {
-    this.tappingTerm,
-    HoldTapFlavor? flavor,
-    this.requirePriorIdle,
-  }) : hold = ModifierAction._(modifier),
-       flavor = flavor ?? HoldTapFlavor.tapPreferred;
 
   /// Action dispatched when the key is released before [tappingTerm].
   final KeyboardAction tap;
@@ -923,15 +896,15 @@ final class MacroSequenceAction extends KeyboardAction {
 
 /// Presses a physical key while held.
 @immutable
-final class KeyAction extends KeyboardAction {
-  const KeyAction._(this.key);
+final class DeviceKeyAction extends KeyboardAction {
+  const DeviceKeyAction._(this.key);
 
   /// The HID usage to press.
   final PhysicalKeyboardKey key;
 
   @override
   bool operator ==(Object other) =>
-      identical(this, other) || other is KeyAction && other.key == key;
+      identical(this, other) || other is DeviceKeyAction && other.key == key;
 
   @override
   int get hashCode => key.hashCode;
@@ -939,8 +912,8 @@ final class KeyAction extends KeyboardAction {
 
 /// Presses several keys together while held.
 @immutable
-final class KeyChordAction extends KeyboardAction {
-  const KeyChordAction._(this.keys);
+final class DeviceKeyChordAction extends KeyboardAction {
+  const DeviceKeyChordAction._(this.keys);
 
   /// The keys, pressed in order and released in reverse.
   final List<PhysicalKeyboardKey> keys;
@@ -948,7 +921,7 @@ final class KeyChordAction extends KeyboardAction {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is KeyChordAction &&
+      other is DeviceKeyChordAction &&
           const ListEquality<PhysicalKeyboardKey>().equals(other.keys, keys);
 
   @override

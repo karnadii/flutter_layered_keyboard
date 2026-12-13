@@ -15,9 +15,9 @@ const _layout = KeyboardLayout(
   RowNode([LayoutChild.flex(RegionSlot(_id), 1)]),
 );
 
-const _up = KeyboardAction.key(ConsumerKeys.volumeUp);
-const _down = KeyboardAction.key(ConsumerKeys.volumeDown);
-const _mute = KeyboardAction.key(ConsumerKeys.mute);
+const _up = KeyboardAction.deviceKey(ConsumerKeys.volumeUp);
+const _down = KeyboardAction.deviceKey(ConsumerKeys.volumeDown);
+const _mute = KeyboardAction.deviceKey(ConsumerKeys.mute);
 
 class _RecordingFeedback implements KeyboardFeedback {
   final List<KeyboardFeedbackEvent> events = [];
@@ -44,7 +44,7 @@ class _Harness {
   /// The presses that reached the emulated keyboard.
   List<KeyboardAction> get taps => [
     for (final event in devices.keyEvents)
-      if (event.isPressed) KeyboardAction.key(event.key),
+      if (event.isPressed) KeyboardAction.deviceKey(event.key),
   ];
 
   double axis(AuxiliaryAxis axis) => devices.auxiliaryValues[axis]!;

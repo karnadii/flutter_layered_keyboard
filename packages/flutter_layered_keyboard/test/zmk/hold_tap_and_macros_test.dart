@@ -15,11 +15,11 @@ void main() {
           layers: [
             KeyboardLayer.rows('base', [
               [
-                RowSpan(
+                const RowSpan(
                   KeyBinding(
-                    action: KeyboardAction.layerTap(
-                      'nav',
-                      const KeyboardAction.space(),
+                    action: KeyboardAction.holdTap(
+                      tap: KeyboardAction.space(),
+                      hold: KeyboardAction.layerMomentary('nav'),
                     ),
                     label: 'SPC/NAV',
                     role: KeyRole.space,
@@ -103,11 +103,11 @@ void main() {
             layers: [
               KeyboardLayer.rows('base', [
                 [
-                  KeyBinding(
-                    action: KeyboardAction.modTap(
-                      ModifierType.ctrl,
-                      const KeyboardAction.tab(),
-                      tappingTerm: const Duration(milliseconds: 120),
+                  const KeyBinding(
+                    action: KeyboardAction.holdTap(
+                      tap: KeyboardAction.tab(),
+                      hold: KeyboardAction.modifier(ModifierType.ctrl),
+                      tappingTerm: Duration(milliseconds: 120),
                     ),
                     label: 'TAB',
                     hintLabel: 'Ctrl',
@@ -155,10 +155,10 @@ void main() {
           layers: [
             KeyboardLayer.rows('base', [
               [
-                KeyBinding(
-                  action: KeyboardAction.modTap(
-                    ModifierType.alt,
-                    const KeyboardAction.character('z'),
+                const KeyBinding(
+                  action: KeyboardAction.holdTap(
+                    tap: KeyboardAction.character('z'),
+                    hold: KeyboardAction.modifier(ModifierType.alt),
                   ),
                   label: 'z',
                 ),

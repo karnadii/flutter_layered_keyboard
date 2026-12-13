@@ -868,8 +868,8 @@ class InputComposer {
       case HoldTapAction():
       case NoopAction():
       case CustomAction():
-      case KeyAction():
-      case KeyChordAction():
+      case DeviceKeyAction():
+      case DeviceKeyChordAction():
       case MouseButtonAction():
       case GamepadButtonAction():
       case GamepadDPadAction():

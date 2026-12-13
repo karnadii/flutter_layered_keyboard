@@ -67,7 +67,7 @@ class _HhkbExampleState extends State<HhkbExample> {
     switch (event.effectiveAction) {
       // The board's Delete is a forward delete, which the text pipeline
       // has no action for; the devices still get the key itself.
-      case KeyAction(:final key) when key == PhysicalKeyboardKey.delete:
+      case DeviceKeyAction(:final key) when key == PhysicalKeyboardKey.delete:
         _target.deleteSurrounding(0, 1);
       case CustomAction(:final id):
         _log('Bluetooth profile ${id.substring(2)}');

@@ -416,8 +416,8 @@ Keymap _controlRegionKeymap() => const Keymap(
         'triggerRight': MotionBinding.rightTrigger(),
         'wheelVertical': MotionBinding.scroll(),
         'wheelHorizontal': StepBinding(
-          increase: KeyboardAction.key(ConsumerKeys.volumeUp),
-          decrease: KeyboardAction.key(ConsumerKeys.volumeDown),
+          increase: KeyboardAction.deviceKey(ConsumerKeys.volumeUp),
+          decrease: KeyboardAction.deviceKey(ConsumerKeys.volumeDown),
         ),
         'hatEight': DirectionBinding.hat(),
         'throttle': MotionBinding.axes(y: AuxiliaryAxis.throttle),
