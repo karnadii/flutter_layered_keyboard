@@ -56,7 +56,7 @@ final class HangulStage implements InputStage {
     final action = event.effectiveAction;
 
     if (action is CharacterAction) {
-      final char = event.character ?? action.value;
+      final char = event.character ?? action.character;
       if (_isJamo(char)) {
         return _typeJamo(
           target,
@@ -182,7 +182,7 @@ final class HangulStage implements InputStage {
         return false;
       }
       final typed = action is CharacterAction
-          ? (event.character ?? action.value)
+          ? (event.character ?? action.character)
           : (action as MacroAction).value;
       target.setComposing('$word$typed');
       reset();

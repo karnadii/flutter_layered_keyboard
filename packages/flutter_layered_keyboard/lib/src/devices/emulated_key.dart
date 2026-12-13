@@ -42,10 +42,14 @@ abstract final class ConsumerKeys {
   );
 
   /// Browser back (HID Consumer page, usage 0x224).
-  static const PhysicalKeyboardKey acBack = PhysicalKeyboardKey(0x000C0224);
+  static const PhysicalKeyboardKey browserBack = PhysicalKeyboardKey(
+    0x000C0224,
+  );
 
   /// Browser home (HID Consumer page, usage 0x223).
-  static const PhysicalKeyboardKey acHome = PhysicalKeyboardKey(0x000C0223);
+  static const PhysicalKeyboardKey browserHome = PhysicalKeyboardKey(
+    0x000C0223,
+  );
 }
 
 /// Real HID System Control keys.
@@ -208,8 +212,8 @@ EmulatedKeyLabel? emulatedKeyLabel(PhysicalKeyboardKey key) {
       'Bright −',
       'Brightness down',
     ),
-    ConsumerKeys.acBack => const EmulatedKeyLabel('Back', 'Browser back'),
-    ConsumerKeys.acHome => const EmulatedKeyLabel('Home', 'Browser home'),
+    ConsumerKeys.browserBack => const EmulatedKeyLabel('Back', 'Browser back'),
+    ConsumerKeys.browserHome => const EmulatedKeyLabel('Home', 'Browser home'),
     SystemKeys.power => const EmulatedKeyLabel('Power', 'Power'),
     SystemKeys.sleep => const EmulatedKeyLabel('Sleep', 'Sleep'),
     SystemKeys.wakeUp => const EmulatedKeyLabel('Wake', 'Wake up'),

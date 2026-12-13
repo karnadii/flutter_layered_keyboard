@@ -240,7 +240,7 @@ void main() {
         find.byType(LayeredKeyboardScope).first,
       );
       // Pressed state is a listenable.
-      expect(scope.pressedKeys!.value, isEmpty);
+      expect(scope.pressedBindings!.value, isEmpty);
 
       expect(controller.currentLayerName, 'default');
     });
@@ -305,7 +305,7 @@ void main() {
       );
       expect(keyUps, hasLength(1), reason: 'no duplicate keyUp');
       expect(keyTaps, hasLength(1), reason: 'the first finger completed a tap');
-      expect((keyTaps.single.binding.action as CharacterAction).value, 'a');
+      expect((keyTaps.single.binding.action as CharacterAction).character, 'a');
     });
   });
 

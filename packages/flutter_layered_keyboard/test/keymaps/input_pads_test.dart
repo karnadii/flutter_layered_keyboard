@@ -381,7 +381,7 @@ void main() {
     final bindings = keymap.layer('default')!.bindings.values.toList();
 
     Iterable<String> charactersOf(KeyboardAction action) => switch (action) {
-      CharacterAction(:final value) => [value],
+      CharacterAction(character: final value) => [value],
       HoldTapAction(:final tap, :final hold) => [
         ...charactersOf(tap),
         ...charactersOf(hold),

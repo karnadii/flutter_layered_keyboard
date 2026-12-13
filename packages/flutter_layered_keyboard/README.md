@@ -47,7 +47,7 @@ sensors, your own panels.
 - Press previews, long-press alternates, key repeat, swipe on Backspace to
   delete words, slide on the spacebar to move the cursor.
 - Typing into a `TextEditingController` or any `TextTarget`, with
-  auto-capitalization and a pluggable word stage.
+  auto-capitalization and a pluggable typing stage.
 - Themes in the Material (Gboard colors), iOS and Windows shapes,
   generatable from a seed or your app's colors, with themed motion
   and popup geometry.
@@ -135,7 +135,8 @@ built-in panels' and toolbar's chrome icons, so switching packs
 needs no keymap rebuild. (Swapping the keymap's font family with
 `Keymap.withIconFontFamily` still works for the Material
 Symbols styles.) The key font reaches the same places: merge a
-`KeyboardFontOption`'s style into the theme's key text style and
+`KeyboardFontOption`'s style (from `flutter_layered_keyboard_panels`)
+into the theme's key text style and
 the press popup, alternates popup, suggestion strip and bar labels
 inherit its family where their own styles set none, while panel
 body text stays in your app's font.
@@ -180,7 +181,7 @@ That is all. Ordinary `TextField`s now open this keyboard:
 letters layout and keep the rest. Pass your resolver as `resolveKeymap`, or set a
 keymap on a subtree with `LayeredKeyboardInputOptions`. For a number row above
 the letters of ordinary fields, as Gboard offers as a setting, pass
-`UsEnKeymap.build(numberRow: true)` as the `text:` slot.
+`UsEnKeymap.build(hasNumberRow: true)` as the `text:` slot.
 
 **Autofill:** the keyboard cannot read saved passwords, SMS codes or the device's
 suggestion bar. If a field needs platform autofill, wrap it in
@@ -205,7 +206,7 @@ keyboard instead — handy for the one field that needs platform autofill:
 
 ```dart
 LayeredKeyboardInputOptions(
-  keymap: UsEnKeymap.build(numberRow: true),
+  keymap: UsEnKeymap.build(hasNumberRow: true),
   child: const TextField(),
 )
 ```
@@ -373,7 +374,7 @@ The options nearest to a field apply to it.
 ```dart
 // Another layout.
 LayeredKeyboardInputOptions(
-  keymap: UsEnKeymap.build(numberRow: true),
+  keymap: UsEnKeymap.build(hasNumberRow: true),
   child: const TextField(),
 );
 
@@ -383,7 +384,7 @@ LayeredKeyboardInputOptions.system(child: const TextField());
 
 ## Letting users choose their keyboard
 
-Your app owns the setting. With `enabled: false` fields open the device
+Your app owns the setting. With `isEnabled: false` fields open the device
 keyboard.
 
 ```dart
@@ -392,7 +393,7 @@ MaterialApp(
     valueListenable: useAppKeyboard,
     child: child,
     builder: (context, enabled, child) => LayeredKeyboardInput(
-      enabled: enabled,
+      isEnabled: enabled,
       onEnabledChanged: (value) => useAppKeyboard.value = value,
       child: child!,
     ),
@@ -405,7 +406,8 @@ Setting `onEnabledChanged` adds a button for the device keyboard to the default
 keyboard, and a strip above the device keyboard that leads back. Hardware and
 floating keyboards show no strip, so offer the setting in your app too.
 
-Changing `enabled` while a field is focused unfocuses and refocuses it, so code
+Changing `isEnabled` while a field is focused unfocuses and refocuses it, so
+code
 that runs when a field loses focus will run.
 
 ## Customizing the app keyboard
@@ -518,15 +520,18 @@ final composer = InputComposer(
   enableDoubleSpacePeriod: true,
   stages: [MyStage()],
 );
-composer.handle(event, target);
-final shift = composer.shiftFor(
+final shift = composer.applyEventToTarget(
+  target,
   event,
-  before: before,
-  after: target.value,
   textCapitalization: TextCapitalization.sentences,
 );
-if (shift != null) keyboardController.setShift(shift);
+if (shift != null) keyboardController.setShift(shift, isAutomatic: true);
 ```
+
+`applyEventToTarget` is the whole pipeline: text edits, cursor
+movement, select all, cut, copy, paste and undo/redo. The lower-level
+`composer.handle(event, target)` underneath it only edits text, so use
+it only when driving the stages yourself.
 
 Call `composer.dispose()` when you are done with it: it stops listening to the
 target, and a new target ends the old listener on its own.
@@ -584,7 +589,7 @@ void onKeyEvent(LayeredKeyboardEvent event) {
     case DismissKeyboardAction():
       closeKeyboard();
     default:
-      handler.applyEventToController(textController, event);
+      composer.applyEventToTarget(target, event);
   }
 }
 ```
@@ -609,8 +614,9 @@ shows the top one.
 | tri-layer   | `ConditionalLayer`          | A layer on while other layers are on |
 
 A transparent key falls through to the same slot id in the layer below, or to
-the key named by its `KeyBinding.id` when it has one. `space`, `enter`,
-`backspace` and `shift` carry an id already, and `copyWith(id: ...)` gives any
+the key named by its `KeyBinding.fallThroughId` when it has one. `space`,
+`enter`, `backspace` and `shift` carry an id already, and
+`copyWith(fallThroughId: ...)` gives any
 key one. A rows-built layer names its slots by position, so a transparent key
 without an id falls through to the same position. A transparent key that finds
 nothing becomes a no-op.
@@ -631,7 +637,7 @@ text macros stay one atomic edit.
 counted action when the term runs out; a hold past the term presses its
 `hold` action until the key is released. `ModMorphBehavior` (`&mm`) emits
 its `morphed` action while Shift or one of its `modifiers` is on, releasing
-the triggering modifiers for it unless `keepModifiers` is set, and the key
+the triggering modifiers for it unless `shouldKeepModifiers` is set, and the key
 shows the morphed label while the morph applies. Both are behaviours, like
 a host's own `KeyBehavior` (see [Your own key
 behaviours](#your-own-key-behaviours)).
@@ -643,7 +649,7 @@ final keymap = Keymap(
   name: 'editor',
   defaultLayerName: 'base',
   conditionalLayers: const [
-    ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
+    ConditionalLayer(ifLayerNames: {'lower', 'raise'}, thenLayerName: 'adjust'),
   ],
   layers: [
     KeyboardLayer.rows('base', [
@@ -780,8 +786,9 @@ moves.
 ## Layouts
 
 A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`,
-`GridNode`, `ScrollNode` and `CanvasNode` containers with `KeySlot` and `Gap`
-leaves. `LayoutChild` sizes each child by `flex` or fixed `units`.
+`GridNode`, `ScrollNode` and `CanvasNode` containers with `KeySlot`,
+`SensorSlot` and `Gap` leaves. `LayoutChild` sizes each child by `flex` or
+fixed `units`.
 `Keymap` holds the layouts, and a
 layer shows one by `layoutId`; a layer without one uses the keymap's default
 layout. `KeyboardLayer.rows` builds a layout for you. For anything rows cannot
@@ -932,7 +939,7 @@ A `ScrollNode` is a strip of keys that scrolls inside its own slot, on either
 axis, anywhere in the tree. Two cases it is made for: the operator column of
 Gboard's number pad, which scrolls vertically in a one-key-wide column, and a
 row of symbols that pages sideways. Its keys are ordinary keys with `String`s,
-so layers, transparent keys, `pressedKeys` and alternates work as everywhere
+so layers, transparent keys, `pressedBindings` and alternates work as everywhere
 else.
 
 ```dart
@@ -1160,7 +1167,8 @@ LayeredKeyboard(
 
 A button has either an `action`, which reaches `onKeyEvent` like a key, or an
 `onPressed` callback. For undo and redo, give the same `UndoHistoryController`
-to the text field and to the handler. Speech recognition is up to your app.
+to the text field and to its `TextEditingControllerTarget(undoController: ...)`.
+Speech recognition is up to your app.
 
 The fill of a button says what it is:
 
@@ -1261,9 +1269,11 @@ attached target passes a target over its text controller, as above; there
 the controller's listeners run, but formatters only run when the field applies
 them.
 
-Suggestions are never queried, shown or learned for obscured fields, when the
-field forbids learning (`enableIMEPersonalizedLearning: false`), or for email,
-URL, number, phone, date and password input.
+Suggestions are gated by `allowsSuggestions`: never queried, shown or
+learned for obscured fields, when the field forbids learning
+(`enableIMEPersonalizedLearning: false`), or for non-prose input types
+such as email, URL, number, phone, date/time, twitter, visible password,
+name and street address — `allowsSuggestions` states the full rule.
 
 The strip follows `KeyboardTheme`: set `KeyboardSuggestionTheme` on the theme,
 or with `KeyboardTheme.effectiveSuggestion` for the resolved defaults. There is
@@ -1330,9 +1340,10 @@ LayeredKeyboard(
 );
 ```
 
-The controller keeps the stack. `openPanel` pushes, also from your own code,
-`closePanel` pops one and `closeAllPanels` clears it; `panelStack` and
-`topPanelId` read it. Opening the panel already on top does nothing. Assigning
+The controller keeps the stack (`controller.panels`). `panels.open(id)`
+pushes, also from your own code, `panels.close()` pops one and
+`panels.closeAll()` clears it; `panels.stack` and `panels.topPanelId`
+read it. Opening the panel already on top does nothing. Assigning
 another keymap closes every panel, since the new keymap may not have what the
 panel was built for. `KeyboardAction.closePanel()` closes the top one, and back
 closes it before the keyboard.
@@ -1402,7 +1413,8 @@ LayeredKeyboardInput(
 );
 ```
 
-The emoji key beside the spacebar is `UsEnKeymap.build(emojiKey: true)` (the default
+The emoji key beside the spacebar is `UsEnKeymap.build(hasEmojiKey: true)` (the
+default
 keymap has none); it opens `KeyboardPanelIds.emoji`. A long press of the
 spacebar opens the language panel the same way, when it is registered. The
 panels package's README covers each panel, its controller and its store.
@@ -1494,7 +1506,7 @@ theme uses: the iOS and Windows themes on their platforms and the Material
 ones elsewhere. The Material themes carry Gboard's colors and spacing.
 
 To match your app, build a Material theme from its colors with
-`KeyboardTheme.material(colors, brightness: ...)`, where `colors` is a
+`KeyboardTheme.fromMaterialColors(colors, brightness: ...)`, where `colors` is a
 `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles, or
 generate one from a single seed with `KeyboardTheme.fromSeed(seed)`
 (also available as `KeyboardTheme.fromSeed`): different seeds give different
@@ -1536,8 +1548,8 @@ a keyboard, a mouse, a gamepad and a touchpad modelled as real hardware.
 
 ### Device output
 
-Pass an output to the controller, and read what it has and which host layout
-it types into from its capability getters:
+Pass an output to the controller, and read what it has and which target
+layout it types into from its capability getters:
 
 ```dart
 import 'package:flutter_layered_keyboard_devices/flutter_layered_keyboard_devices.dart';
@@ -1575,10 +1587,10 @@ the output. A `LayeredKeyboardInput` in `emulatedDevices` output leaves its
 text field alone, because the keys belong to another computer; `both` types in
 the field too.
 
-### Typing on the host: characters and text
+### Typing on the target: characters and text
 
 A keyboard reports key positions, not characters, so the controllers turn a
-character into the keys that type it only when they know the host's layout:
+character into the keys that type it only when they know the target's layout:
 
 ```dart
 final devices = EmulatedDevices(
@@ -1592,7 +1604,7 @@ final keyboard = LayeredKeyboardController(
 );
 ```
 
-With a layout, `character` keys and `MacroAction` text type on the host, one
+With a layout, `character` keys and `MacroAction` text type on the target, one
 character at a time, with Shift around a character that needs it. A `.` is the
 period key, `!` is Shift and `1`, `A` is Shift and `A`, and `hi!` types three
 characters in turn. Implement `TargetKeyboardLayout` for another layout; anything
@@ -1600,16 +1612,17 @@ that needs more than Shift, such as AltGr for `€`, is a character the layout
 cannot type yet.
 
 - A character the layout cannot type drops that key, with a debug warning. A
-  macro with one such character sends nothing at all, so the host never sees
+  macro with one such character sends nothing at all, so the target never sees
   half of it.
-- Case is the host's: hold Shift for capitals. A Shift tap latches on the
-  on-screen keyboard too, since it holds no host key by the time the next
-  character goes out. Caps Lock never adds Shift, because the host already
-  flips the letter; with `both`, locking it by the Shift key locks the host too.
+- Case is the target's: hold Shift for capitals. A Shift tap latches on the
+  on-screen keyboard too, since it holds no target key by the time the next
+  character goes out. Caps Lock never adds Shift, because the target already
+  flips the letter; with `both`, locking it by the Shift key locks the target
+  too.
   A macro types exactly what it says.
 - A character key types when it is lifted, like the text key it is, so it keeps
-  its press preview, alternates and slide. Nothing goes to the host while the
-  finger is down, so a press cannot type twice or make the host repeat.
+  its press preview, alternates and slide. Nothing goes to the target while
+  the finger is down, so a press cannot type twice or make the target repeat.
 
 ### Device keys
 
@@ -1632,16 +1645,16 @@ KeyBinding(
 - Structural keys map to real keys in device output: enter, backspace, tab,
   space, the arrows, home, end, page up and down, Caps Lock, Shift and the
   modifiers. Select all, undo and redo become Ctrl chords, which assumes a
-  Windows or Linux host.
+  Windows or Linux target.
 - In device output, character keys have no meaning until the output's
-  `targetLayout` says what layout the host is set to; see
-  [Typing on the host](#typing-on-the-host-characters-and-text). Layers and
+  `targetLayout` says what layout the target is set to; see
+  [Typing on the target](#typing-on-the-target-characters-and-text). Layers and
   panels still work, since they act on the keyboard.
 - A device key stays pressed while the finger is down, even when it slides off
   the key, and releases once on lift. There is no repeat, long press or press
   preview. Each press records what it sent, so the release is exact across
   layer, Shift and output changes.
-- Host Caps Lock LEDs drive the indicators: read `controller.isCapsLockShown`
+- Target Caps Lock LEDs drive the indicators: read `controller.isCapsLockShown`
   instead of `isCapsLocked` for display. Pausing the app releases everything
   held.
 
@@ -1667,7 +1680,7 @@ final keymap = Keymap(
   defaultLayerName: 'base',
   layouts: const [mediaLayout],
   sensors: const {
-    'dial': RotaryEncoderSensor(pressKey: 'dialPress'),
+    'dial': RotaryEncoderSensor(pressKeyId: 'dialPress'),
   },
   layers: const [
     KeyboardLayer(
@@ -1789,7 +1802,7 @@ zooms with shortcuts instead of the wheel.
 
 `TouchpadMotion.scroll` makes one finger scroll too, and
 `TouchpadMotion.multiTouch` feeds the contacts to an emulated touchpad and leaves
-the gestures to the host. That one needs an output with a touchpad, the others
+the gestures to the target. That one needs an output with a touchpad, the others
 one with a mouse; the devices package models both.
 
 A mouse and a keyboard cannot send a pinch or a turn as such, so they arrive as
@@ -1819,7 +1832,7 @@ A joystick shapes a vector from its centre:
 sensors: const {
   'stick': JoystickSensor(
     response: StickResponse(deadZone: 0.2, outerDeadZone: 0.95),
-    pressKey: 'l3',
+    pressKeyId: 'l3',
   ),
 },
 sensorBindings: const {'stick': MotionBinding.leftStick()},
@@ -1847,7 +1860,7 @@ sensors: const {
   'stick': PointingStickSensor(
     curve: PointingStickCurve.standard,
     middleButton: MiddleButtonScrolling.onDevice,
-    pressKey: 'stickPress',
+    pressKeyId: 'stickPress',
   ),
 },
 sensorBindings: const {'stick': MotionBinding.mouse()},
@@ -1867,14 +1880,15 @@ button.
 With `MiddleButtonScrolling.onDevice` (the default) the middle button is
 intercepted: holding it turns stick motion into wheel and pan detents, and
 releasing it without motion sends a middle click. The click waits for the
-release, and a middle drag is not possible. `MiddleButtonScrolling.byHost`
-leaves the middle button to the host, which may scroll on it itself (libinput,
-TPMiddle).
+release, and a middle drag is not possible. `MiddleButtonScrolling.byTarget`
+leaves the middle button to the target, which may scroll on it itself
+(libinput, TPMiddle).
 
 With a `DirectionBinding` the keyboard dims, a round pad appears around the
 finger, and the direction repeats, faster the further the finger is.
-`DirectionRepeat.hold` holds the keys in device output and lets the host repeat
-them, while `DirectionRepeat.pulsed`, the default of this sensor, taps them
+`DirectionRepeat.hold` holds the keys in device output and lets the target
+repeat them, while `DirectionRepeat.pulsed`, the default of this sensor, taps
+them
 again and again. Distances are unscaled logical pixels, so the same finger
 travel behaves the same at any keyboard width.
 
@@ -1885,7 +1899,7 @@ button:
 
 ```dart
 sensors: const {
-  'pad': DPadSensor(directions: 8, pressKey: 'ok'),
+  'pad': DPadSensor(directions: 8, pressKeyId: 'ok'),
 },
 bindings: const {
   'ok': KeyBinding(action: KeyboardAction.enter()),
@@ -1897,7 +1911,7 @@ A sector runs its direction's action, such as an arrow or a direction of the
 gamepad's hat with `DirectionBinding.hat()`. A diagonal in 8-way mode holds two
 of them, or runs its own action, such as `upRight`. In text output the actions
 repeat with the keyboard's `repeatConfig` timing; in device output they stay held
-so the host repeats them. Sliding into another sector switches at once, and
+so the target repeats them. Sliding into another sector switches at once, and
 sliding into the centre stops. A touch that starts in the centre holds the press
 key, and one that slid there taps it on release.
 
@@ -1922,7 +1936,7 @@ Three controls for values and steps:
 
 ```dart
 sensors: const {
-  'volume': RotaryEncoderSensor(pressKey: 'mute'),
+  'volume': RotaryEncoderSensor(pressKeyId: 'mute'),
   'balance': KnobSensor(initialValue: 0.5, originValue: 0.5, label: 'PAN'),
   'light': SliderSensor(axis: Axis.horizontal, steps: 10),
 },
@@ -2063,10 +2077,15 @@ leaves both null. While a field hides its text, `isObscured` is true.
 
 A sensor, an action, a typing stage, a device sink or a theme token of
 your own is written in your own code against the package's public
-libraries — no fork, and nothing private. Each sealed family has one
-documented `Custom…` escape hatch, the way `KeyShape` has
-`CustomKeyShape`, and a custom extension can do through the public
-libraries everything the built-in ones of its kind do.
+libraries — no fork, and nothing private. Each sealed family a host
+plugs its own behaviour into has one documented `Custom…` escape
+hatch at the family's root — `CustomSensor`, `CustomSensorBinding`,
+`CustomSensorEvent`, `CustomAction`, `CustomKeyShape` — and a custom
+extension can do through the public libraries everything the built-in
+ones of its kind do. Sub-families of those roots (`ValueSensor`,
+`MotionBinding`), options of built-in sensors (`TouchpadZoom`), the
+layout tree (`LayoutNode`) and the devices package's events are closed
+on purpose: replace the whole sensor or binding instead.
 
 | Extension | Type | Library |
 |---|---|---|
@@ -2158,7 +2177,7 @@ equality (a record works) so equal events compare equal.
 
 The example app's XY pad (`example/lib/extensions/xy_pad.dart`, its page
 in `example/lib/xy_pad_example.dart`) is the worked example: a
-`CustomSensorBinding('xy')` makes it report its point as
+`CustomSensorBinding(id: 'xy')` makes it report its point as
 `CustomSensorEvent`s, a
 `DirectionBinding` on the FN layer turns it into arrow keys through a
 `DirectionOutput`, and its colour comes from a theme extension.
@@ -2529,13 +2548,14 @@ LayeredKeyboardOverlay(
 );
 ```
 
-Hosted keys share the controller's pressed state. `pressedKeys` is a read-only
-`ValueListenable<Set<KeyBinding>>` of the keys that are down, so a custom
+Hosted keys share the controller's pressed state. `pressedBindings` is a
+read-only `ValueListenable<Set<KeyBinding>>` of the keys that are down, so a
+custom
 header or a row of your own can mirror the grid:
 
 ```dart
 ValueListenableBuilder<Set<KeyBinding>>(
-  valueListenable: keyboard.pressedKeys,
+  valueListenable: keyboard.pressedBindings,
   builder: (context, pressed, _) => Text('${pressed.length} down'),
 );
 ```
@@ -2580,10 +2600,10 @@ ValueListenableBuilder<Set<KeyBinding>>(
   language the catalog was written in.
 - Device emulation has no HID transport yet, so the emulated devices cannot
   drive another computer. That needs the planned sibling packages.
-- The only host keyboard layout is US QWERTY. A character it cannot type, such
+- The only target keyboard layout is US QWERTY. A character it cannot type, such
   as an accented letter behind the alternates, is dropped from device output.
   Use `KeyboardOutput.both` when you still need text.
-- Pointer acceleration and wheel handling are the host's, so the feel differs
+- Pointer acceleration and wheel handling are the target's, so the feel differs
   between apps and systems. The touchpad's own acceleration is off by default.
 
 ## Roadmap

@@ -228,14 +228,14 @@ class _EmojiPanelState extends State<EmojiPanel> {
   /// emoji mode, though both come from the one recent list.
   Set<String> get _kaomojiChars => {
     for (final category in widget.kaomojiCategories)
-      for (final entry in category.emojis) entry.char,
+      for (final entry in category.emojis) entry.character,
   };
 
   List<_EmojiSection> _buildSections() {
     final kaomojiChars = _kaomojiChars;
     final recents = [
       for (final entry in _shownRecents)
-        if (!kaomojiChars.contains(entry.char)) entry,
+        if (!kaomojiChars.contains(entry.character)) entry,
     ];
     return [
       if (recents.isNotEmpty)
@@ -402,7 +402,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
     final kaomojiChars = _kaomojiChars;
     final recents = [
       for (final entry in _shownRecents)
-        if (kaomojiChars.contains(entry.char)) entry,
+        if (kaomojiChars.contains(entry.character)) entry,
     ];
     return [
       if (recents.isNotEmpty)
@@ -539,12 +539,12 @@ class _EmojiPanelState extends State<EmojiPanel> {
     }
     final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
     if (target != null) {
-      target.commitText(entry.char);
+      target.commitText(entry.character);
     } else {
       widget.panelContext.tap(
         KeyBinding(
-          action: KeyboardAction.character(entry.char),
-          label: entry.char,
+          action: KeyboardAction.character(entry.character),
+          label: entry.character,
         ),
       );
     }
@@ -787,7 +787,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                       scale: scale,
                       onPressed: () => _selectEmoji(entry),
                       child: Text(
-                        entry.char,
+                        entry.character,
                         style: TextStyle(
                           fontSize: emojiFontSize,
                           fontFamily: widget.emojiFontFamily,
@@ -866,7 +866,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                       child: Padding(
                         padding: EdgeInsets.symmetric(horizontal: 6.0 * scale),
                         child: Text(
-                          entry.char,
+                          entry.character,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(

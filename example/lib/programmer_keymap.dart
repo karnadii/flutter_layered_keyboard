@@ -30,8 +30,8 @@ abstract final class ProgrammerKeymap {
     layers: [_base, _lower, _raise, _adjust],
     conditionalLayers: [
       const ConditionalLayer(
-        ifLayers: {lowerLayerName, raiseLayerName},
-        thenLayer: adjustLayerName,
+        ifLayerNames: {lowerLayerName, raiseLayerName},
+        thenLayerName: adjustLayerName,
       ),
     ],
   );

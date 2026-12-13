@@ -175,7 +175,7 @@ class SensorFace extends StatelessWidget {
           ),
         ),
       ),
-      DPadSensor(:final directions, :final pressKey, :final centerRadius) =>
+      DPadSensor(:final directions, :final pressKeyId, :final centerRadius) =>
         _Settling<Offset>(
           value: isPressed ? pushOf(visuals.directions) : Offset.zero,
           isFollowing: false,
@@ -191,7 +191,7 @@ class SensorFace extends StatelessWidget {
                 palette: palette,
                 push: push,
                 isEightWay: directions == 8,
-                hasCenter: pressKey != null,
+                hasCenter: pressKeyId != null,
                 centerRadius: centerRadius,
                 centerPress: centerPress,
               ),
@@ -202,7 +202,7 @@ class SensorFace extends StatelessWidget {
         :final axis,
         :final isSelfCentering,
         :final pressThreshold,
-        :final pressKey,
+        :final pressKeyId,
       ) =>
         _Settling<double>(
           value: isPressed || !isSelfCentering ? visuals.value : 0,
@@ -219,7 +219,7 @@ class SensorFace extends StatelessWidget {
                 palette: palette,
                 value: value,
                 axis: axis,
-                threshold: pressKey == null ? null : pressThreshold,
+                threshold: pressKeyId == null ? null : pressThreshold,
                 thresholdPress: thresholdPress,
                 press: press,
                 label: label,

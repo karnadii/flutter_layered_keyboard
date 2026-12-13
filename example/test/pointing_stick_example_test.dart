@@ -110,7 +110,7 @@ void main() {
     expect(find.text('mouse middle up'), findsOneWidget);
   });
 
-  testWidgets('byHost presses the middle button at once', (tester) async {
+  testWidgets('byTarget presses the middle button at once', (tester) async {
     await _pump(tester);
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();

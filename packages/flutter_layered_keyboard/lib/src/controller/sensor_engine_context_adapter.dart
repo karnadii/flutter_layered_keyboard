@@ -49,7 +49,7 @@ class _SensorEngineContext implements SensorEngineInternals {
   KeyboardFeedback _activeFeedback = KeyboardFeedback.none;
   String? _pressedKeyId;
 
-  late final SensorKeyPress _keyPress = SensorKeyPress(this);
+  late final SensorKeyPress _keyPress = SensorKeyPress.internal(this);
 
   @override
   SensorKeyPress get keyPress => _keyPress;
@@ -195,7 +195,7 @@ class _SensorEngineContext implements SensorEngineInternals {
   bool isDeviceKey(KeyBinding key) => _runtime.isDeviceKey(key);
 
   @override
-  bool typesOnHost(KeyboardAction action) => _runtime.typesOnHost(action);
+  bool typesOnTarget(KeyboardAction action) => _runtime.typesOnTarget(action);
 
   @override
   bool isExplicitDeviceAction(KeyboardAction action) =>

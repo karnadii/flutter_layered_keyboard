@@ -10,6 +10,10 @@ import 'key_shape.dart';
 /// A layout is a tree of containers ([RowNode], [ColumnNode], [GridNode],
 /// [ScrollNode], [CanvasNode]) and leaves ([KeySlot], [SensorSlot], [Gap]).
 /// The resolver turns it into flat rectangles.
+///
+/// Closed on purpose: the resolver handles exactly these nodes, so a
+/// custom node could not be laid out. Build the tree from the built-in
+/// nodes instead.
 sealed class LayoutNode {
   /// Creates a layout node.
   const LayoutNode();

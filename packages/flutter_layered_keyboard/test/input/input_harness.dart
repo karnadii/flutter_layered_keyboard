@@ -33,7 +33,7 @@ List<String> recordPlatformTextInput(WidgetTester tester) {
 
 Widget inputApp({
   required Widget body,
-  bool enabled = true,
+  bool isEnabled = true,
   ValueChanged<bool>? onEnabledChanged,
   LayeredKeyboardKeyHandler? onKey,
   InputComposer? composer,
@@ -44,7 +44,7 @@ Widget inputApp({
   return MaterialApp(
     navigatorKey: navigatorKey,
     builder: (context, child) => LayeredKeyboardInput(
-      enabled: enabled,
+      isEnabled: isEnabled,
       onEnabledChanged: onEnabledChanged,
       onKey: onKey,
       composer: composer,
@@ -64,7 +64,7 @@ Finder keyWhere(bool Function(KeyBinding key) test) => find.byWidgetPredicate(
 
 Finder charKey(String value) => keyWhere(
   (key) => switch (key.action) {
-    CharacterAction(value: final v) => v == value,
+    CharacterAction(character: final v) => v == value,
     _ => false,
   },
 );

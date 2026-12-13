@@ -82,7 +82,9 @@ FloatingSensor bindFloatingSensor(
       if (key.fallThroughId == name) return slot;
     }
     for (final MapEntry(key: slot, value: key) in bindings.entries) {
-      if (key.action case CharacterAction(:final value) when value == name) {
+      if (key.action case CharacterAction(
+        character: final value,
+      ) when value == name) {
         return slot;
       }
     }

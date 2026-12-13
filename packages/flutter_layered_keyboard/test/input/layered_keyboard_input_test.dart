@@ -111,7 +111,9 @@ void main() {
       await focusField(tester);
       final node = FocusManager.instance.primaryFocus;
 
-      LayeredKeyboardInput.of(tester.element(find.byType(TextField))).hide();
+      LayeredKeyboardInput.of(
+        tester.element(find.byType(TextField)),
+      ).hideKeyboard();
       await tester.pumpAndSettle();
       expect(keyboard, findsNothing);
       expect(FocusManager.instance.primaryFocus, node);
@@ -239,7 +241,7 @@ void main() {
         inputApp(
           body: TextField(controller: text),
           onKey: (event, details) => switch (event.effectiveAction) {
-            CharacterAction(value: 'q') => true,
+            CharacterAction(character: 'q') => true,
             _ => false,
           },
         ),
@@ -418,7 +420,7 @@ void main() {
     testWidgets('disabled leaves fields to the device', (tester) async {
       final platform = recordPlatformTextInput(tester);
       await tester.pumpWidget(
-        inputApp(enabled: false, body: const TextField()),
+        inputApp(isEnabled: false, body: const TextField()),
       );
 
       await focusField(tester);
@@ -438,7 +440,7 @@ void main() {
       text.selection = const TextSelection.collapsed(offset: 2);
 
       platform.clear();
-      await tester.pumpWidget(inputApp(enabled: false, body: field));
+      await tester.pumpWidget(inputApp(isEnabled: false, body: field));
       await tester.pumpAndSettle();
       expect(platform, contains('client:text'));
       expect(keyboard, findsNothing);
@@ -474,7 +476,7 @@ void main() {
         ..devicePixelRatio = 1;
       await tester.pumpWidget(
         inputApp(
-          enabled: false,
+          isEnabled: false,
           onEnabledChanged: asked.add,
           body: ListView(
             children: const [

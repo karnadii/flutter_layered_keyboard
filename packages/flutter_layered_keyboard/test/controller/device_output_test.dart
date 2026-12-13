@@ -843,7 +843,7 @@ void main() {
       );
       expect(controller.isCapsLockShown, isFalse);
 
-      output.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      output.setTargetLeds(const KeyboardLeds(isCapsLock: true));
 
       expect(controller.isCapsLockShown, isTrue);
       expect(controller.isCapsLocked, isFalse);
@@ -863,7 +863,7 @@ void main() {
         const KeyBinding(action: KeyboardAction.enter()),
         initialOutput: KeyboardOutput.textInput,
       );
-      output.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      output.setTargetLeds(const KeyboardLeds(isCapsLock: true));
 
       expect(controller.isCapsLockShown, isFalse);
     });
@@ -949,7 +949,7 @@ void main() {
       output.releaseKey(PhysicalKeyboardKey.keyB);
       expect(notifications, 0);
 
-      output.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      output.setTargetLeds(const KeyboardLeds(isCapsLock: true));
       expect(notifications, 1);
       expect(controller.isCapsLockShown, isTrue);
     });

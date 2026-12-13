@@ -379,7 +379,7 @@ class KeyPressSession {
     _isDevicePress = runtime.isDeviceKey(binding);
     // A character key types text, so it keeps the gestures of one; only the
     // place the text goes differs.
-    _isTextDevicePress = _isDevicePress && runtime.typesOnHost(action);
+    _isTextDevicePress = _isDevicePress && runtime.typesOnTarget(action);
     _bypassesRecognizers =
         _isDevicePress &&
         !_isTextDevicePress &&
@@ -692,9 +692,10 @@ class KeyPressSession {
 
   /// A scroll took over the pointer: stop what this press would type.
   ///
-  /// The press is released now, so its key leaves `pressedKeys`, stops looking
-  /// pressed and gives back a held layer or modifier without waiting for the
-  /// finger. The session is finished, so the lift does not release it again:
+  /// The press is released now, so its key leaves `pressedBindings`, stops
+  /// looking pressed and gives back a held layer or modifier without waiting
+  /// for the finger. The session is finished, so the lift does not release it
+  /// again:
   /// one `keyDown` still gets exactly one `keyUp`.
   void cancelForScroll() {
     if (_isDevicePress && !_isTextDevicePress) return;

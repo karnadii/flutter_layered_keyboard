@@ -30,6 +30,7 @@ import '../suggestions/suggestion_session.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_announcement.dart';
 import 'keyboard_body.dart';
+import 'keyboard_press_owners_scope.dart';
 import 'keyboard_options.dart';
 import 'key_area_transition.dart';
 import 'keyboard_toolbar.dart';
@@ -88,8 +89,8 @@ class LayeredKeyboard extends StatefulWidget {
   final KeyboardTheme? theme;
 
   /// The keyboard's own words (panel titles, button labels, spoken
-  /// labels) in the language this keyboard shows. Null uses English.
-  /// Pass the selected language's `KeyboardLanguage.strings` here.
+  /// labels) in the language this keyboard shows.
+  ///
   /// Null takes the selected language's strings under
   /// `LayeredKeyboardInput`, else English.
   final KeyboardStrings? strings;
@@ -168,10 +169,10 @@ class LayeredKeyboard extends StatefulWidget {
   /// [SuggestionStrip] replaces [toolbar]. Picking one replaces the word in
   /// [suggestionTarget] and reports it to the provider.
   ///
-  /// Suggestions are never queried, shown or learned for obscured fields, when
-  /// the field forbids learning, or for email, URL, number, phone, date and
-  /// password input. While the controller is private they still appear, but
-  /// picking one teaches the provider nothing. See [SuggestionProvider].
+  /// Suggestions are gated by [allowsSuggestions]: never queried, shown
+  /// or learned where it says no. While the controller is private they
+  /// still appear, but picking one teaches the provider nothing. See
+  /// [SuggestionProvider].
   final SuggestionProvider? suggestionProvider;
 
   /// The field the suggestion strip reads and edits.
@@ -407,11 +408,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onControllerChanged);
       oldWidget.controller.removeKeyEventListener(_handleKeyEvent);
-      final oldFocus = oldWidget.controller.focusedKey;
+      final oldFocus = oldWidget.controller.focusedBinding;
       if (oldFocus != null) {
         KeyboardRuntime.of(
           oldWidget.controller,
-        ).replaceFocusedKey(oldFocus, null);
+        ).replaceFocusedBinding(oldFocus, null);
       }
       _popupManagerKey.currentState?.dismissAll(
         dimController: oldWidget.controller,
@@ -1058,81 +1059,84 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         ),
                       );
 
-                      return LayeredKeyboardScope(
-                        controller: widget.controller,
-                        theme: scaledTheme,
-                        strings: _resolvedStrings(inputScope),
-                        iconResolver: _resolvedIconResolver(inputScope),
-                        feedback: _resolvedFeedback(inputScope),
-                        showPressPopups: _resolvedShowPressPopups(inputScope),
-                        enableFocusNavigation: behavior.enableFocusNavigation,
-                        scaleFactor: scaleFactor,
-                        pressPopupBuilder: widget.pressPopupBuilder,
-                        pressedKeys: widget.controller.pressedKeys,
-                        semanticLabelBuilder: widget.semanticLabelBuilder,
-                        enableSpacebarTrackpad: behavior.enableSpacebarTrackpad,
-                        enableAlternateSlide: behavior.enableAlternateSlide,
-                        alternateSlideThreshold:
-                            behavior.alternateSlideThreshold,
-                        enableKeyPressAnimation:
-                            behavior.enableKeyPressAnimation,
-                        longPressDuration: behavior.longPressDuration,
+                      return KeyboardPressOwnersScope(
                         keyPressOwner: _keyPressOwner,
                         sensorPressOwner: _sensorPressOwner,
-                        textInputAction:
-                            widget.textInputAction ??
-                            inputScope?.textInputAction,
-                        textInputActionLabel:
-                            widget.textInputActionLabel ??
-                            inputScope?.textInputActionLabel,
-                        spacebarLabel: widget.spacebarLabel,
-                        showKeyHints: behavior.showKeyHints,
-                        showKeyCaptions: behavior.showKeyCaptions,
-                        alternatePopupOrientation:
-                            behavior.alternatePopupOrientation,
-                        child: PopupOverlayManager(
-                          key: _popupManagerKey,
+                        child: LayeredKeyboardScope.internal(
                           controller: widget.controller,
-                          pressPopupBuilder: widget.pressPopupBuilder,
+                          theme: scaledTheme,
+                          strings: _resolvedStrings(inputScope),
                           iconResolver: _resolvedIconResolver(inputScope),
-                          tapRegionGroupId: widget.tapRegionGroupId,
-                          child: Stack(
-                            children: [
-                              Container(
-                                key: const ValueKey('layered-keyboard-outer'),
-                                width: bodyWidth,
-                                color: effectiveOuterColor,
-                                child: Center(
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      minWidth: clampLow,
-                                      maxWidth: clampHigh,
+                          feedback: _resolvedFeedback(inputScope),
+                          showPressPopups: _resolvedShowPressPopups(inputScope),
+                          enableFocusNavigation: behavior.enableFocusNavigation,
+                          scaleFactor: scaleFactor,
+                          pressPopupBuilder: widget.pressPopupBuilder,
+                          pressedBindings: widget.controller.pressedBindings,
+                          semanticLabelBuilder: widget.semanticLabelBuilder,
+                          enableSpacebarTrackpad:
+                              behavior.enableSpacebarTrackpad,
+                          enableAlternateSlide: behavior.enableAlternateSlide,
+                          alternateSlideThreshold:
+                              behavior.alternateSlideThreshold,
+                          enableKeyPressAnimation:
+                              behavior.enableKeyPressAnimation,
+                          longPressDuration: behavior.longPressDuration,
+                          textInputAction:
+                              widget.textInputAction ??
+                              inputScope?.textInputAction,
+                          textInputActionLabel:
+                              widget.textInputActionLabel ??
+                              inputScope?.textInputActionLabel,
+                          spacebarLabel: widget.spacebarLabel,
+                          showKeyHints: behavior.showKeyHints,
+                          showKeyCaptions: behavior.showKeyCaptions,
+                          alternatePopupOrientation:
+                              behavior.alternatePopupOrientation,
+                          child: PopupOverlayManager(
+                            key: _popupManagerKey,
+                            controller: widget.controller,
+                            pressPopupBuilder: widget.pressPopupBuilder,
+                            iconResolver: _resolvedIconResolver(inputScope),
+                            tapRegionGroupId: widget.tapRegionGroupId,
+                            child: Stack(
+                              children: [
+                                Container(
+                                  key: const ValueKey('layered-keyboard-outer'),
+                                  width: bodyWidth,
+                                  color: effectiveOuterColor,
+                                  child: Center(
+                                    child: ConstrainedBox(
+                                      constraints: BoxConstraints(
+                                        minWidth: clampLow,
+                                        maxWidth: clampHigh,
+                                      ),
+                                      child: keyboardBody,
                                     ),
-                                    child: keyboardBody,
                                   ),
                                 ),
-                              ),
-                              if (behavior.isDimmedOnAlternatePopup)
-                                Positioned.fill(
-                                  child: IgnorePointer(
-                                    child: AnimatedContainer(
-                                      key: const ValueKey(
-                                        'layered-keyboard-dim',
-                                      ),
-                                      duration: disableAnimations
-                                          ? Duration.zero
-                                          : const Duration(milliseconds: 250),
-                                      curve: Curves.easeInOut,
-                                      color: Color.fromRGBO(
-                                        0,
-                                        0,
-                                        0,
-                                        _runtime.shouldDim ? 0.45 : 0.0,
+                                if (behavior.isDimmedOnAlternatePopup)
+                                  Positioned.fill(
+                                    child: IgnorePointer(
+                                      child: AnimatedContainer(
+                                        key: const ValueKey(
+                                          'layered-keyboard-dim',
+                                        ),
+                                        duration: disableAnimations
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 250),
+                                        curve: Curves.easeInOut,
+                                        color: Color.fromRGBO(
+                                          0,
+                                          0,
+                                          0,
+                                          _runtime.shouldDim ? 0.45 : 0.0,
+                                        ),
                                       ),
                                     ),
                                   ),
-                                ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       );

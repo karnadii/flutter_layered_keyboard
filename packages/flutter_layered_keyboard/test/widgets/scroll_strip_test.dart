@@ -226,7 +226,7 @@ void main() {
 
       expect(_stripPosition(tester).pixels, greaterThan(0));
       expect(
-        harness.controller.pressedKeys.value,
+        harness.controller.pressedBindings.value,
         isEmpty,
         reason: 'the scrolling finger gives up its press at once',
       );

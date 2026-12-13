@@ -50,7 +50,7 @@ final class TapDanceBehavior extends KeyBehavior {
     if (taps.isEmpty) return null;
     final index = pendingCount.clamp(0, taps.length - 1);
     final next = taps[index];
-    return next is CharacterAction ? next.value : null;
+    return next is CharacterAction ? next.character : null;
   }
 
   @override

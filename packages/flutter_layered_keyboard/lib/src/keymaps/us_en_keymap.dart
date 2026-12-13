@@ -48,10 +48,10 @@ abstract final class UsEnKeymap {
 
   /// Builds a US English keymap with the options a host needs.
   ///
-  /// [emojiKey] puts an emoji key beside the spacebar; it opens the emoji
+  /// [hasEmojiKey] puts an emoji key beside the spacebar; it opens the emoji
   /// panel ([KeyboardPanelIds.emoji]) from
   /// `flutter_layered_keyboard_panels`, so register that panel to use it.
-  /// [numberRow] puts a digit row above the letters, as Gboard offers as a
+  /// [hasNumberRow] puts a digit row above the letters, as Gboard offers as a
   /// setting; the letters layer grows from four rows to five, and the other
   /// layers are unchanged. Pass the result to the resolver's `text:` slot
   /// (see `DefaultKeymapResolver`) to have ordinary fields use it.
@@ -74,8 +74,8 @@ abstract final class UsEnKeymap {
   /// in a build method. Throws a [RangeError] when a floating stick's
   /// [pointingStickSize] is out of range.
   static Keymap build({
-    bool emojiKey = false,
-    bool numberRow = false,
+    bool hasEmojiKey = false,
+    bool hasNumberRow = false,
     PointingStickPlacement? pointingStick,
     double pointingStickSize = defaultPointingStickSize,
     PointingStickSensor pointingStickSensor = const PointingStickSensor(),
@@ -93,19 +93,19 @@ abstract final class UsEnKeymap {
       );
     }
     final parts = <String>[
-      if (numberRow) 'number row',
-      if (emojiKey) 'emoji key',
+      if (hasNumberRow) 'number row',
+      if (hasEmojiKey) 'emoji key',
       if (pointingStick == PointingStickPlacement.key) 'pointing stick key',
       if (isFloatingStick) 'pointing stick',
     ];
     final name = parts.isEmpty
         ? 'English (US)'
         : 'English (US), ${parts.join(', ')}';
-    final letterRows = emojiKey ? rowsWithEmojiKey : defaultRows;
+    final letterRows = hasEmojiKey ? rowsWithEmojiKey : defaultRows;
     return _keymap(
       name,
       [
-        if (numberRow) _numberRow,
+        if (hasNumberRow) _numberRow,
         if (pointingStick == PointingStickPlacement.key)
           for (final row in letterRows)
             if (identical(row, _letterRowHome))
@@ -114,7 +114,7 @@ abstract final class UsEnKeymap {
                   if (item is! RowGap) ...[
                     item,
                     if (item case KeyBinding(
-                      action: CharacterAction(value: 'g'),
+                      action: CharacterAction(character: 'g'),
                     ))
                       const RowSensor(pointingStickId),
                   ],
@@ -153,7 +153,7 @@ abstract final class UsEnKeymap {
   /// A larger one would cut into the letters and their hints.
   static const double maxPointingStickSize = 0.9;
 
-  /// The digit row [build] puts above the letters when `numberRow` is on.
+  /// The digit row [build] puts above the letters when `hasNumberRow` is on.
   ///
   /// These are the same keys as the top row of the symbols layer, so a
   /// digit does not change its alternates when the layer changes. Exposed
@@ -200,7 +200,7 @@ abstract final class UsEnKeymap {
     ],
   ];
 
-  /// The rows of the letters layer [build] makes with `emojiKey` on.
+  /// The rows of the letters layer [build] makes with `hasEmojiKey` on.
   static const List<List<RowItem>> rowsWithEmojiKey = [
     _letterRowTopDefault,
     _letterRowHome,

@@ -36,7 +36,7 @@ Keymap buildLetterKeymap({
   required String homeRow,
   required String bottomRow,
   required Map<String, String> accents,
-  bool emojiKey = false,
+  bool hasEmojiKey = false,
   bool topDigitHints = true,
   bool shiftKey = true,
   Map<String, String> shifted = const {},
@@ -47,7 +47,7 @@ Keymap buildLetterKeymap({
     homeRow: homeRow,
     bottomRow: bottomRow,
     accents: accents,
-    emojiKey: emojiKey,
+    hasEmojiKey: hasEmojiKey,
     topDigitHints: topDigitHints,
     shiftKey: shiftKey,
     shifted: shifted,
@@ -64,12 +64,12 @@ List<List<RowItem>> buildLetterRows({
   required String homeRow,
   required String bottomRow,
   required Map<String, String> accents,
-  bool emojiKey = false,
+  bool hasEmojiKey = false,
   bool topDigitHints = true,
   bool shiftKey = true,
   Map<String, String> shifted = const {},
 }) {
-  final templates = emojiKey
+  final templates = hasEmojiKey
       ? UsEnKeymap.rowsWithEmojiKey
       : UsEnKeymap.defaultRows;
   return [
@@ -186,7 +186,7 @@ String? _usLetterOf(RowItem item) {
   if (item is! KeyBinding) return null;
   final action = item.action;
   if (action is! CharacterAction) return null;
-  final value = action.value;
+  final value = action.character;
   if (value.length != 1) return null;
   final unit = value.codeUnitAt(0);
   return unit >= 0x61 && unit <= 0x7A ? value : null;
@@ -265,7 +265,7 @@ List<KeyAlternate> _alternatesFor(
 bool _isDigitAlternate(KeyAlternate alternate) {
   final action = alternate.action;
   if (action is! CharacterAction) return false;
-  final unit = action.value.codeUnitAt(0);
+  final unit = action.character.codeUnitAt(0);
   return unit >= 0x30 && unit <= 0x39;
 }
 

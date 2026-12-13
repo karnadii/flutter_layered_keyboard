@@ -358,7 +358,9 @@ class SimulatedHost extends ChangeNotifier {
       case PhysicalKeyboardKey.capsLock:
         _isCapsLocked = !_isCapsLocked;
         // A computer reports its light back to the keyboard.
-        _devices.keyboard.setHostLeds(KeyboardLeds(isCapsLock: _isCapsLocked));
+        _devices.keyboard.setTargetLeds(
+          KeyboardLeds(isCapsLock: _isCapsLocked),
+        );
       case PhysicalKeyboardKey.backspace:
         _text = _text.isEmpty ? '' : _text.substring(0, _text.length - 1);
       default:

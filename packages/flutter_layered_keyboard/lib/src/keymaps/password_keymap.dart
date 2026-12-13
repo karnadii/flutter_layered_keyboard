@@ -44,7 +44,7 @@ abstract final class PasswordKeymap {
 
   static KeyBinding _shiftedPunctuation(KeyBinding key, KeyboardAction action) {
     if (action is! CharacterAction) return key;
-    return switch (action.value) {
+    return switch (action.character) {
       ',' => key.copyWith(
         shiftedLabel: '<',
         shiftedAction: const KeyboardAction.character('<'),

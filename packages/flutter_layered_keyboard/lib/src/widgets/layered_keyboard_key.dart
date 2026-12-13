@@ -43,6 +43,32 @@ double _cornerClearance(BorderRadiusGeometry radius, double scaleFactor) =>
     // The corner arc's closest point to the corner, plus a hairline.
     (_topRightRadius(radius) * (1 - 1 / sqrt2) + 0.6) * scaleFactor;
 
+/// Where the key below it sits in its keyboard, for the keyboard body
+/// that builds it.
+///
+/// It carries the slot's outline and the anchor of its popups. Without
+/// one a key is standalone and paints a plain rectangle. Internal: not
+/// exported from `flutter_layered_keyboard.dart`.
+class KeyGeometryScope extends InheritedWidget {
+  /// Creates a scope holding [geometry] for the key in [child].
+  const KeyGeometryScope({
+    super.key,
+    required this.geometry,
+    required super.child,
+  });
+
+  /// Where the key below sits in its keyboard.
+  final KeyGeometry? geometry;
+
+  /// The geometry above [context], or null for a standalone key.
+  static KeyGeometry? maybeOf(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<KeyGeometryScope>()?.geometry;
+
+  @override
+  bool updateShouldNotify(KeyGeometryScope oldWidget) =>
+      geometry != oldWidget.geometry;
+}
+
 /// One key of a keyboard.
 ///
 /// It reads the controller, theme and settings from the surrounding
@@ -54,20 +80,12 @@ class LayeredKeyboardKey extends StatefulWidget {
   const LayeredKeyboardKey({
     super.key,
     required this.binding,
-    this.geometry,
     this.theme,
     this.showHint = true,
   });
 
   /// What the key does and shows.
   final KeyBinding binding;
-
-  /// Where the key sits in its keyboard, when a keyboard body builds it.
-  ///
-  /// It carries the slot's outline and the anchor of its popups. Null is a
-  /// standalone key, which paints a plain rectangle.
-  @internal
-  final KeyGeometry? geometry;
 
   /// Whether the key may show a hint and slide down to its first alternate.
   ///
@@ -100,7 +118,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   KeyboardTheme? _cachedScaledTheme;
   double _cachedThemeScale = -1;
 
-  ValueListenable<Set<KeyBinding>>? _pressedKeysListenable;
+  ValueListenable<Set<KeyBinding>>? _pressedBindingsListenable;
   bool _isPressedGlobally = false;
 
   /// The key a select key pressed on this focused key, until its release.
@@ -118,13 +136,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         !identical(_focusPressedController, _scope.controller)) {
       _releaseFocusPressSafely();
     }
-    final listenable = _scope.pressedKeys;
-    if (identical(listenable, _pressedKeysListenable)) return;
-    _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
-    _pressedKeysListenable = listenable;
-    listenable?.addListener(_onPressedKeysChanged);
+    final listenable = _scope.pressedBindings;
+    if (identical(listenable, _pressedBindingsListenable)) return;
+    _pressedBindingsListenable?.removeListener(_onPressedBindingsChanged);
+    _pressedBindingsListenable = listenable;
+    listenable?.addListener(_onPressedBindingsChanged);
     _isPressedGlobally = listenable?.value.contains(widget.binding) ?? false;
   }
+
+  /// Where this key sits in its keyboard, when a keyboard body builds it.
+  KeyGeometry? get _geometry => KeyGeometryScope.maybeOf(context);
 
   LayeredKeyboardController get _controller => _scope.controller;
 
@@ -150,8 +171,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       _activeOverlay?.hidePressPopup(owner: oldWidget.binding);
       _activeOverlay = null;
       _isPressedGlobally =
-          _pressedKeysListenable?.value.contains(widget.binding) ?? false;
-      _runtime.replaceFocusedKey(
+          _pressedBindingsListenable?.value.contains(widget.binding) ?? false;
+      _runtime.replaceFocusedBinding(
         oldWidget.binding,
         _isFocused ? widget.binding : null,
       );
@@ -178,9 +199,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// Releases the select press after the frame.
   ///
-  /// A host listening to [LayeredKeyboardController.pressedKeys] may rebuild
-  /// on the notification, and must not be asked to during a build or while
-  /// the tree is locked.
+  /// A host listening to [LayeredKeyboardController.pressedBindings] may
+  /// rebuild on the notification, and must not be asked to during a build
+  /// or while the tree is locked.
   void _releaseFocusPressAfterFrame() {
     final key = _focusPressedKey;
     final controller = _focusPressedController;
@@ -203,14 +224,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
   }
 
-  void _onPressedKeysChanged() {
-    final listenable = _pressedKeysListenable;
+  void _onPressedBindingsChanged() {
+    final listenable = _pressedBindingsListenable;
     if (listenable == null || !mounted) return;
     _syncPressedState(listenable.value);
   }
 
-  void _syncPressedState(Set<KeyBinding> pressedKeys) {
-    final isPressed = pressedKeys.contains(widget.binding);
+  void _syncPressedState(Set<KeyBinding> pressedBindings) {
+    final isPressed = pressedBindings.contains(widget.binding);
     if (isPressed == _isPressedGlobally) return;
     setState(() => _isPressedGlobally = isPressed);
   }
@@ -220,9 +241,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     // Always deferred: disposal happens inside a tree update, and the release
     // notifies hosts that may rebuild.
     _releaseFocusPressAfterFrame();
-    _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
+    _pressedBindingsListenable?.removeListener(_onPressedBindingsChanged);
     _removePressPopup();
-    _runtime.replaceFocusedKey(widget.binding, null);
+    _runtime.replaceFocusedBinding(widget.binding, null);
     super.dispose();
   }
 
@@ -454,9 +475,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   /// [action] as a key label, with the casing a character key shows.
   String _behaviorActionLabel(KeyboardAction action) {
     if (action is CharacterAction &&
-        action.value.length == 1 &&
+        action.character.length == 1 &&
         _controller.isUpperCase) {
-      return action.value.toUpperCase();
+      return action.character.toUpperCase();
     }
     return action.defaultLabel;
   }
@@ -481,9 +502,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       return null;
     }
     if (chosen is CharacterAction &&
-        chosen.value.length == 1 &&
+        chosen.character.length == 1 &&
         _controller.isUpperCase) {
-      return chosen.value.toUpperCase();
+      return chosen.character.toUpperCase();
     }
     return chosen.defaultSemanticLabel;
   }
@@ -532,7 +553,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The part of the cell popups anchor to, in this key's coordinates.
   Rect? get _anchorLocalRect {
-    final geometry = widget.geometry;
+    final geometry = _geometry;
     if (geometry == null) return null;
     return geometry.anchor.shift(-geometry.hitBounds.topLeft);
   }
@@ -626,7 +647,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The bites out of this keycap, relative to its top-left corner.
   List<KeyCutout> get _localCutouts {
-    final geometry = widget.geometry;
+    final geometry = _geometry;
     if (geometry == null || geometry.cutouts.isEmpty) return const [];
     return [
       for (final cutout in geometry.cutouts)
@@ -642,7 +663,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final wanted = _effectiveTheme.hintAlignment;
     final cutouts = _localCutouts;
     if (cutouts.isEmpty) return wanted;
-    final size = widget.geometry!.keycap.size;
+    final size = _geometry!.keycap.size;
     final corner = Size(size.width * 0.4, size.height * 0.3);
     bool isFree(KeyHintAlignment place) {
       final left = switch (place) {
@@ -1112,7 +1133,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ],
       );
     }
-    final KeyShape? shape = widget.geometry?.shape;
+    final KeyShape? shape = _geometry?.shape;
     final usesShape = shape != null && shape is! RectangleKeyShape;
     final List<KeyCutout> cutouts = _localCutouts;
     final BorderSide? border = _isFocused && focusBorder != null
@@ -1228,13 +1249,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               if (!mounted) return;
               setState(() => _isFocused = focused);
               if (focused) {
-                _runtime.focusedKey = widget.binding;
+                _runtime.focusedBinding = widget.binding;
               } else {
                 // The release belongs to the key that was pressed, not to
                 // whatever the focus moves to.
                 _releaseFocusPressSafely();
-                if (identical(_controller.focusedKey, widget.binding)) {
-                  _runtime.focusedKey = null;
+                if (identical(_controller.focusedBinding, widget.binding)) {
+                  _runtime.focusedBinding = null;
                 }
               }
             },
@@ -1293,7 +1314,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               curve: Curves.easeOutCubic,
               child: KeyGestureHandler(
                 canSlideToAlternate: widget.showHint,
-                slotId: widget.geometry?.slotId,
+                slotId: _geometry?.slotId,
                 binding: widget.binding,
                 controller: _controller,
                 theme: _baseTheme,

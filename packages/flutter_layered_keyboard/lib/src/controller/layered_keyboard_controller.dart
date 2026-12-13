@@ -46,15 +46,15 @@ class LayeredKeyboardController extends ChangeNotifier {
     DeviceOutput? deviceOutput,
     KeyboardOutput? output,
     Duration minimumTapDuration = const Duration(milliseconds: 10),
-    bool latchModifiers = false,
-    bool returnToDefaultLayerOnSpace = false,
+    bool shouldLatchModifiers = false,
+    bool shouldReturnToDefaultLayerOnSpace = false,
     Duration shiftLongPressDuration = const Duration(milliseconds: 600),
     Duration shiftDoubleTapTimeout = const Duration(milliseconds: 300),
     Duration tappingTerm = const Duration(milliseconds: 200),
     KeyboardRepeatConfig repeatConfig = const KeyboardRepeatConfig(),
     KeyboardClock? clock,
   }) {
-    _panels = KeyboardPanelController(onChanged: notifyListeners);
+    _panels = KeyboardPanelController.internal(onChanged: notifyListeners);
     _runtime = KeyboardRuntime(
       this,
       panels: _panels,
@@ -63,8 +63,8 @@ class LayeredKeyboardController extends ChangeNotifier {
       deviceOutput: deviceOutput,
       output: output,
       minimumTapDuration: minimumTapDuration,
-      latchModifiers: latchModifiers,
-      returnToDefaultLayerOnSpace: returnToDefaultLayerOnSpace,
+      shouldLatchModifiers: shouldLatchModifiers,
+      shouldReturnToDefaultLayerOnSpace: shouldReturnToDefaultLayerOnSpace,
       shiftLongPressDuration: shiftLongPressDuration,
       shiftDoubleTapTimeout: shiftDoubleTapTimeout,
       tappingTerm: tappingTerm,
@@ -98,16 +98,17 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// By default they release after the next character, as on phones. A Shift
   /// key is always released that way; only a `ModifierAction(shift)` key
   /// latches.
-  bool get latchModifiers => _runtime.latchModifiers;
+  bool get shouldLatchModifiers => _runtime.shouldLatchModifiers;
 
-  set latchModifiers(bool value) => _runtime.latchModifiers = value;
+  set shouldLatchModifiers(bool value) => _runtime.shouldLatchModifiers = value;
 
   /// Whether Space returns to [Keymap.defaultLayerName], as phone
   /// keyboards do after a symbol.
-  bool get returnToDefaultLayerOnSpace => _runtime.returnToDefaultLayerOnSpace;
+  bool get shouldReturnToDefaultLayerOnSpace =>
+      _runtime.shouldReturnToDefaultLayerOnSpace;
 
-  set returnToDefaultLayerOnSpace(bool value) =>
-      _runtime.returnToDefaultLayerOnSpace = value;
+  set shouldReturnToDefaultLayerOnSpace(bool value) =>
+      _runtime.shouldReturnToDefaultLayerOnSpace = value;
 
   /// How long Shift must be held to become Caps Lock.
   Duration get shiftLongPressDuration => _runtime.shiftLongPressDuration;
@@ -287,9 +288,9 @@ class LayeredKeyboardController extends ChangeNotifier {
 
   /// Whether Caps Lock shows as on.
   ///
-  /// With a device output and host LEDs known, this is the host's Caps Lock,
-  /// which may differ from the controller's own [isCapsLocked]. Otherwise it
-  /// is the local state.
+  /// With a device output and target LEDs known, this is the target's
+  /// Caps Lock, which may differ from the controller's own [isCapsLocked].
+  /// Otherwise it is the local state.
   bool get isCapsLockShown => _runtime.isCapsLockShown;
 
   /// Whether characters are typed in capitals, by Shift or Caps Lock.
@@ -319,7 +320,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// A key pressed twice, such as the same binding under two fingers, stays
   /// until both are released. The set is empty once the controller is
   /// disposed.
-  ValueListenable<Set<KeyBinding>> get pressedKeys => _runtime.pressedKeys;
+  ValueListenable<Set<KeyBinding>> get pressedBindings =>
+      _runtime.pressedBindings;
 
   /// Turns Shift on or off. Turning it on turns Caps Lock off.
   ///
@@ -360,6 +362,15 @@ class LayeredKeyboardController extends ChangeNotifier {
     actionOverride: actionOverride,
   );
 
+  /// Taps [action]: applies its effect on layers, Shift and modifiers, and
+  /// sends a [LayeredKeyboardEventType.keyTap] event, as a short tap of a
+  /// key carrying it does.
+  ///
+  /// This is [tapBinding] of a binding made from [action] alone, for a
+  /// host's own buttons that hold a bare action rather than a key.
+  void tapAction(KeyboardAction action) =>
+      tapBinding(KeyBinding(action: action, label: action.defaultLabel));
+
   /// The layers being shown. Assigning another keymap resets layers, panels,
   /// Shift, modifiers and focus.
   Keymap get keymap => _runtime.keymap;
@@ -384,7 +395,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Read it to show or press the highlighted key, as a remote's OK button
   /// does with [tapBinding]. The keyboard moves it; setting it is the
   /// keyboard's own.
-  KeyBinding? get focusedKey => _runtime.focusedKey;
+  KeyBinding? get focusedBinding => _runtime.focusedBinding;
 
   @override
   void dispose() {
@@ -405,6 +416,7 @@ class KeyboardTextAttachment {
   ///
   /// Only `LayeredKeyboardController.attachTarget` creates one; [_onDetach]
   /// stops the routing when it is detached.
+  @internal
   KeyboardTextAttachment({required this.composer, required this._onDetach});
 
   /// The composer activations are routed through.

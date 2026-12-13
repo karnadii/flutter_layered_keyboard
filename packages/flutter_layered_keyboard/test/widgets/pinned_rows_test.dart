@@ -137,7 +137,7 @@ void main() {
         ),
         isEmpty,
       );
-      expect(harness.controller.pressedKeys.value, isEmpty);
+      expect(harness.controller.pressedBindings.value, isEmpty);
     });
 
     testWidgets('a scrolling drag stops the key repeat', (tester) async {

@@ -57,12 +57,34 @@ import 'web_scroll.dart';
 /// Flutter allows one custom text input in an app, so mount only one of these.
 /// Fields can choose another keymap, or the device keyboard, with
 /// [LayeredKeyboardInputOptions].
+///
+/// What `null` means for the shared parameters differs between
+/// [LayeredKeyboard] and this widget:
+///
+/// - `theme`: here, null keeps the platform theme for the field's
+///   appearance in the default builder; on `LayeredKeyboard`, null
+///   picks [KeyboardTheme.forPlatform] for the platform brightness.
+/// - `strings`: this widget has no `strings` parameter — the language
+///   and the field's options choose the words, else English — while on
+///   `LayeredKeyboard` null takes the surrounding input's strings,
+///   else English.
+/// - `feedback`: here it is never null (the haptic default; pass
+///   [KeyboardFeedback.none] to silence it), while on
+///   `LayeredKeyboard` null takes the surrounding input's feedback,
+///   else the haptic default.
+/// - `toolbar` and `footer`: here null keeps the default builder's
+///   toolbar and the platform footer, while on `LayeredKeyboard` null
+///   means none.
+/// - `sizing` and `behavior`: here null uses the defaults (with the
+///   focused keymap's least height, and press popups off for an
+///   obscured field), while on `LayeredKeyboard` they are required
+///   values with the built-in defaults already filled in.
 class LayeredKeyboardInput extends StatefulWidget {
   /// Creates an app-wide keyboard around [child].
   const LayeredKeyboardInput({
     super.key,
     required this.child,
-    this.enabled = true,
+    this.isEnabled = true,
     this.onEnabledChanged,
     this.keyboardBuilder = defaultKeyboardBuilder,
     this.resolveKeymap = standard,
@@ -93,11 +115,11 @@ class LayeredKeyboardInput extends StatefulWidget {
   ///
   /// Changing it while a field is focused unfocuses and refocuses the field,
   /// so that the other keyboard can open.
-  final bool enabled;
+  final bool isEnabled;
 
-  /// Called when the user asks to change [enabled] from a keyboard.
+  /// Called when the user asks to change [isEnabled] from a keyboard.
   ///
-  /// Update [enabled] in response. Null offers no switching.
+  /// Update [isEnabled] in response. Null offers no switching.
   final ValueChanged<bool>? onEnabledChanged;
 
   /// Builds the keyboard for the focused field.
@@ -107,7 +129,7 @@ class LayeredKeyboardInput extends StatefulWidget {
   final LayeredKeyboardInputBuilder keyboardBuilder;
 
   /// Chooses the keymap of a field that has none in its options.
-  final LayeredKeyboardKeymapResolver resolveKeymap;
+  final KeymapResolver resolveKeymap;
 
   /// Sees each key event before it types.
   final LayeredKeyboardKeyHandler? onKey;
@@ -142,11 +164,9 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// together with the field's target as
   /// [LayeredKeyboardInputDetails.textTarget].
   ///
-  /// Suggestions are never queried, shown or learned for obscured fields, when
-  /// the field forbids learning, or for email, URL, web search, number,
-  /// phone, date, social, password, name and address input. While the
-  /// controller is private they still appear, but picking one teaches the
-  /// provider nothing.
+  /// Suggestions are gated by [allowsSuggestions]: never queried, shown
+  /// or learned where it says no. While the controller is private they
+  /// still appear, but picking one teaches the provider nothing.
   final SuggestionProvider? suggestionProvider;
 
   /// How the keyboard looks for every field. Null keeps the platform
@@ -217,7 +237,7 @@ class LayeredKeyboardInput extends StatefulWidget {
   final String? fallbackLanguageId;
 
   /// Whether a strip above the device keyboard offers to switch back, while
-  /// [enabled] is false and [onEnabledChanged] is set.
+  /// [isEnabled] is false and [onEnabledChanged] is set.
   ///
   /// Keyboards that take no screen space, such as hardware or floating ones,
   /// show no strip, so offer the setting elsewhere too.
@@ -483,7 +503,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     if (oldWidget.clipboardHistory != widget.clipboardHistory) {
       _editor.clipboardHistory = widget.clipboardHistory;
     }
-    if (oldWidget.enabled != widget.enabled) {
+    if (oldWidget.isEnabled != widget.isEnabled) {
       _afterFrame(_switchKeyboards);
     }
   }
@@ -546,7 +566,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       ?.findAncestorWidgetOfExactType<LayeredKeyboardInputOptions>();
 
   bool get _wantsSystemKeyboard =>
-      !widget.enabled || (_focusedOptions()?.useSystemKeyboard ?? false);
+      !widget.isEnabled || (_focusedOptions()?.useSystemKeyboard ?? false);
 
   bool get _usesNoKeyboard =>
       _configuration?.inputType.index == TextInputType.none.index &&
@@ -609,12 +629,12 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   void _onFocusChanged() {
     _syncControl();
     // The switch strip depends on which field is focused.
-    if (!widget.enabled) _whenIdle(() => setState(() {}));
+    if (!widget.isEnabled) _whenIdle(() => setState(() {}));
   }
 
   void _optionsChanged({required bool keyboardChanged}) {
     _afterFrame(() {
-      if (keyboardChanged && widget.enabled && _focusedField() != null) {
+      if (keyboardChanged && widget.isEnabled && _focusedField() != null) {
         _switchKeyboards();
         return;
       }
@@ -638,7 +658,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _configuration = configuration;
     _lastValue = null;
     _setClientTarget(
-      TextInputClientTarget(client: client, configuration: configuration),
+      TextInputClientTarget.internal(
+        client: client,
+        configuration: configuration,
+      ),
     );
     _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
       configuration,
@@ -799,7 +822,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       controller: controller,
       configuration: configuration,
       options: _options,
-      hide: hide,
+      hideKeyboard: hideKeyboard,
       feedback: _ObscuredFeedback(widget.feedback, configuration.obscureText),
       textTarget: _textTarget.value,
       suggestionProvider: widget.suggestionProvider,
@@ -826,7 +849,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     final configuration = _effectiveConfiguration(rawConfiguration);
     if (widget.onKey?.call(event, _details(configuration)) ?? false) return;
     if (event.effectiveAction is DismissKeyboardAction) {
-      if (event.type == LayeredKeyboardEventType.keyTap) hide();
+      if (event.type == LayeredKeyboardEventType.keyTap) hideKeyboard();
       return;
     }
     // A panel can take the keys for its own text, such as a search box, while
@@ -915,19 +938,19 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       }
       return;
     }
-    hide();
+    hideKeyboard();
   }
 
   // Showing and hiding.
 
   @override
-  void show() {
+  void showKeyboard() {
     if (_usesNoKeyboard) return;
     _setWanted(true);
   }
 
   @override
-  void hide() => _setWanted(false);
+  void hideKeyboard() => _setWanted(false);
 
   void _refreshVisibility() {
     final visible =
@@ -1020,7 +1043,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   // Layout.
 
   bool _showsSwitchBar(double systemInset) {
-    if (widget.enabled ||
+    if (widget.isEnabled ||
         !widget.showSwitchBar ||
         widget.onEnabledChanged == null ||
         systemInset <= 0) {

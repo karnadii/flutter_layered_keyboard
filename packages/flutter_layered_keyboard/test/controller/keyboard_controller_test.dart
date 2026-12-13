@@ -150,15 +150,15 @@ void main() {
     });
   });
 
-  group('mutable latchModifiers', () {
-    test('constructor still honours latchModifiers', () {
+  group('mutable shouldLatchModifiers', () {
+    test('constructor still honours shouldLatchModifiers', () {
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
       );
       addTearDown(controller.dispose);
 
-      expect(controller.latchModifiers, isTrue);
+      expect(controller.shouldLatchModifiers, isTrue);
     });
 
     test('setter toggles at runtime and notifies only on real changes', () {
@@ -167,21 +167,21 @@ void main() {
       var notifications = 0;
       controller.addListener(() => notifications++);
 
-      expect(controller.latchModifiers, isFalse);
+      expect(controller.shouldLatchModifiers, isFalse);
 
-      controller.latchModifiers = true;
-      expect(controller.latchModifiers, isTrue);
+      controller.shouldLatchModifiers = true;
+      expect(controller.shouldLatchModifiers, isTrue);
       expect(notifications, 1);
 
-      controller.latchModifiers = true;
+      controller.shouldLatchModifiers = true;
       expect(
         notifications,
         1,
         reason: 'no notification for an unchanged value',
       );
 
-      controller.latchModifiers = false;
-      expect(controller.latchModifiers, isFalse);
+      controller.shouldLatchModifiers = false;
+      expect(controller.shouldLatchModifiers, isFalse);
       expect(notifications, 2);
     });
 
@@ -196,13 +196,13 @@ void main() {
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
 
       // Flip to sticky at runtime: ctrl now survives the character.
-      controller.latchModifiers = true;
+      controller.shouldLatchModifiers = true;
       KeyboardRuntime.of(controller).tapBinding(ctrlKey);
       KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(controller.isModifierActive(ModifierType.ctrl), isTrue);
 
       // Flip back off: the next character clears ctrl again.
-      controller.latchModifiers = false;
+      controller.shouldLatchModifiers = false;
       KeyboardRuntime.of(controller).tapBinding(ctrlKey); // toggle ctrl off
       expect(controller.isModifierActive(ModifierType.ctrl), isFalse);
       KeyboardRuntime.of(controller).tapBinding(ctrlKey); // toggle ctrl back on
@@ -517,7 +517,7 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
@@ -565,7 +565,7 @@ void main() {
       final events = <LayeredKeyboardEvent>[];
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);
@@ -595,11 +595,11 @@ void main() {
     test('sticky Shift+Tab keeps shift active until toggled off', () {
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
       );
       addTearDown(controller.dispose);
 
-      // An explicit shift modifier is persistent under latchModifiers.
+      // An explicit shift modifier is persistent under shouldLatchModifiers.
       KeyboardRuntime.of(controller).tapBinding(shiftModifierKey);
       expect(controller.isShifted, isTrue);
 
@@ -660,7 +660,7 @@ void main() {
       );
       final controller = LayeredKeyboardController(
         keymap: keymap,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
         onKeyEvent: events.add,
       );
       addTearDown(controller.dispose);

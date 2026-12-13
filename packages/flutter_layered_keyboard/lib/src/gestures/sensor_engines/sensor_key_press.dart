@@ -14,12 +14,15 @@ import 'sensor_engine_context.dart';
 /// layer key and a device key all work. The key that went down is the one that
 /// comes up, also when the layer changed in between.
 class SensorKeyPress {
-  /// Creates a switch that presses keys through the given internals.
+  /// Creates a switch that presses keys through [internals].
   ///
   /// The keyboard makes one per sensor; an engine reaches it as
   /// `SensorEngine.press`.
   @internal
-  SensorKeyPress(this._internals);
+  factory SensorKeyPress.internal(SensorEngineInternals internals) =>
+      SensorKeyPress._(internals);
+
+  SensorKeyPress._(this._internals);
 
   /// The working state the presses go through.
   final SensorEngineInternals _internals;
@@ -49,7 +52,7 @@ class SensorKeyPress {
     cancel();
     _key = key;
     _behaviorPressStarted = key.action is BehaviorAction;
-    final effectiveSlotId = slotId ?? _internals.sensor.pressKey;
+    final effectiveSlotId = slotId ?? _internals.sensor.pressKeyId;
     _internals.notifyBehaviorsOfKeyPress(key, slotId: effectiveSlotId);
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
@@ -140,7 +143,7 @@ class SensorKeyPress {
     }
     final isDevice = _internals.isDeviceKey(key);
     // Text waits for the lift, so its tap has not happened yet.
-    final isText = _internals.typesOnHost(action);
+    final isText = _internals.typesOnTarget(action);
     final typesToo =
         _internals.output == KeyboardOutput.both &&
         !_internals.isExplicitDeviceAction(action);

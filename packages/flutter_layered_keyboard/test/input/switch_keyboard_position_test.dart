@@ -10,11 +10,11 @@ class SwitchHost extends StatefulWidget {
 }
 
 class _SwitchHostState extends State<SwitchHost> {
-  bool enabled = true;
+  bool isEnabled = true;
   double inset = 0;
 
-  void update({bool? enabled, double? inset}) => setState(() {
-    if (enabled != null) this.enabled = enabled;
+  void update({bool? isEnabled, double? inset}) => setState(() {
+    if (isEnabled != null) this.isEnabled = isEnabled;
     if (inset != null) this.inset = inset;
   });
 
@@ -26,7 +26,7 @@ class _SwitchHostState extends State<SwitchHost> {
           context,
         ).copyWith(viewInsets: EdgeInsets.only(bottom: inset)),
         child: LayeredKeyboardInput(
-          enabled: enabled,
+          isEnabled: isEnabled,
           onEnabledChanged: (_) {},
           child: child!,
         ),
@@ -46,12 +46,12 @@ void main() {
     expect(find.byType(LayeredKeyboard), findsOneWidget);
 
     final host = tester.state<_SwitchHostState>(find.byType(SwitchHost));
-    host.update(enabled: false, inset: 300);
+    host.update(isEnabled: false, inset: 300);
     await tester.pumpAndSettle();
     expect(find.byType(LayeredKeyboard), findsNothing);
 
     // The field is still focused while the device keyboard is open.
-    host.update(enabled: true);
+    host.update(isEnabled: true);
     await tester.pumpAndSettle();
     expect(find.byType(LayeredKeyboard), findsNothing);
 

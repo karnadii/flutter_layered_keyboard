@@ -61,8 +61,8 @@ class KeyboardRuntime {
     required DeviceOutput? deviceOutput,
     required KeyboardOutput? output,
     required this.minimumTapDuration,
-    required this._latchModifiers,
-    required this._returnToDefaultLayerOnSpace,
+    required this._shouldLatchModifiers,
+    required this._shouldReturnToDefaultLayerOnSpace,
     required this.shiftLongPressDuration,
     required this.shiftDoubleTapTimeout,
     required this.tappingTerm,
@@ -80,7 +80,7 @@ class KeyboardRuntime {
     keymap.validate();
     _validateDeviceActions(keymap, deviceOutput);
     _validateDeviceSensors(keymap, deviceOutput);
-    deviceOutput?.keyboardLeds.addListener(_onHostLedsChanged);
+    deviceOutput?.keyboardLeds.addListener(_onTargetLedsChanged);
     panels.onStackChanged = handlePanelStackChanged;
     _registry[_controller] = this;
   }
@@ -574,35 +574,36 @@ class KeyboardRuntime {
   bool _isFieldPrivate = false;
 
   /// Whether Shift was latched by a `ModifierAction(shift)` key. Only that kind
-  /// survives a keystroke when [latchModifiers] is set.
+  /// survives a keystroke when [shouldLatchModifiers] is set.
   bool _shiftFromModifierAction = false;
 
   DateTime? _lastShiftTapTime;
 
-  bool _latchModifiers;
+  bool _shouldLatchModifiers;
 
   /// Whether modifiers stay on until their key is tapped again.
   ///
   /// By default they release after the next character, as on phones. A Shift
   /// key is always released that way; only a `ModifierAction(shift)` key
   /// latches.
-  bool get latchModifiers => _latchModifiers;
+  bool get shouldLatchModifiers => _shouldLatchModifiers;
 
-  set latchModifiers(bool value) {
-    if (_latchModifiers == value) return;
-    _latchModifiers = value;
+  set shouldLatchModifiers(bool value) {
+    if (_shouldLatchModifiers == value) return;
+    _shouldLatchModifiers = value;
     _notify();
   }
 
-  bool _returnToDefaultLayerOnSpace;
+  bool _shouldReturnToDefaultLayerOnSpace;
 
   /// Whether Space returns to [Keymap.defaultLayerName], as phone
   /// keyboards do after a symbol.
-  bool get returnToDefaultLayerOnSpace => _returnToDefaultLayerOnSpace;
+  bool get shouldReturnToDefaultLayerOnSpace =>
+      _shouldReturnToDefaultLayerOnSpace;
 
-  set returnToDefaultLayerOnSpace(bool value) {
-    if (_returnToDefaultLayerOnSpace == value) return;
-    _returnToDefaultLayerOnSpace = value;
+  set shouldReturnToDefaultLayerOnSpace(bool value) {
+    if (_shouldReturnToDefaultLayerOnSpace == value) return;
+    _shouldReturnToDefaultLayerOnSpace = value;
     _notify();
   }
 
@@ -715,10 +716,11 @@ class KeyboardRuntime {
 
   /// The key that pressing [sensor] presses on the active layers, if any.
   ///
-  /// The highest layer that binds its `pressKey` wins. A transparent key falls
+  /// The highest layer that binds its `pressKeyId` wins. A transparent key
+  /// falls
   /// through.
   KeyBinding? keyOfSensor(KeyboardSensor sensor) {
-    final id = sensor.pressKey;
+    final id = sensor.pressKeyId;
     return id == null ? null : keyBindingById(id);
   }
 
@@ -856,12 +858,12 @@ class KeyboardRuntime {
         added = false;
         iterations++;
         for (final rule in _keymap.conditionalLayers) {
-          if (!activeSet.contains(rule.thenLayer) &&
-              _keymap.layer(rule.thenLayer) != null &&
-              rule.ifLayers.isNotEmpty &&
-              rule.ifLayers.every(activeSet.contains)) {
-            stack.add(rule.thenLayer);
-            activeSet.add(rule.thenLayer);
+          if (!activeSet.contains(rule.thenLayerName) &&
+              _keymap.layer(rule.thenLayerName) != null &&
+              rule.ifLayerNames.isNotEmpty &&
+              rule.ifLayerNames.every(activeSet.contains)) {
+            stack.add(rule.thenLayerName);
+            activeSet.add(rule.thenLayerName);
             added = true;
           }
         }
@@ -970,17 +972,17 @@ class KeyboardRuntime {
   /// is the local state.
   bool get isCapsLockShown {
     if (_output == KeyboardOutput.textInput) return _isCapsLocked;
-    final hostLeds = _deviceOutput?.keyboardLeds.value;
-    return hostLeds?.isCapsLock ?? _isCapsLocked;
+    final targetLeds = _deviceOutput?.keyboardLeds.value;
+    return targetLeds?.isCapsLock ?? _isCapsLocked;
   }
 
-  KeyboardLeds? _lastHostLeds;
+  KeyboardLeds? _lastTargetLeds;
 
-  void _onHostLedsChanged() {
+  void _onTargetLedsChanged() {
     if (_disposed) return;
-    final hostLeds = _deviceOutput?.keyboardLeds.value;
-    if (hostLeds == _lastHostLeds) return;
-    _lastHostLeds = hostLeds;
+    final targetLeds = _deviceOutput?.keyboardLeds.value;
+    if (targetLeds == _lastTargetLeds) return;
+    _lastTargetLeds = targetLeds;
     if (_output == KeyboardOutput.textInput) return;
     _notify();
   }
@@ -1122,7 +1124,7 @@ class KeyboardRuntime {
 
   bool _disposed = false;
 
-  final _PressedKeys _pressedKeys = _PressedKeys();
+  final _PressedBindings _pressedBindings = _PressedBindings();
 
   /// The keys that are down right now.
   ///
@@ -1136,7 +1138,7 @@ class KeyboardRuntime {
   /// A key pressed twice, such as the same binding under two fingers, stays
   /// until both are released. The set is empty once the controller is
   /// disposed.
-  ValueListenable<Set<KeyBinding>> get pressedKeys => _pressedKeys;
+  ValueListenable<Set<KeyBinding>> get pressedBindings => _pressedBindings;
 
   /// Tears the runtime down, as the controller's dispose calls it.
   ///
@@ -1150,7 +1152,7 @@ class KeyboardRuntime {
     _textAttachment?.detach();
     _textAttachment = null;
     _sensorEngines.dispose();
-    _deviceOutput?.keyboardLeds.removeListener(_onHostLedsChanged);
+    _deviceOutput?.keyboardLeds.removeListener(_onTargetLedsChanged);
     for (final timer in _deviceTimers) {
       timer.cancel();
     }
@@ -1160,7 +1162,7 @@ class KeyboardRuntime {
     // Releases everything this controller still holds on the output, before
     // the host goes away.
     _deviceOutput?.releaseAll();
-    _pressedKeys
+    _pressedBindings
       ..clearForDispose()
       ..dispose();
     _shiftLongPressTimer?.cancel();
@@ -1414,9 +1416,9 @@ class KeyboardRuntime {
 
     switch (effectiveAction) {
       case CharacterAction():
-        character = isUpperCase && effectiveAction.value.length == 1
-            ? effectiveAction.value.toUpperCase()
-            : effectiveAction.value;
+        character = isUpperCase && effectiveAction.character.length == 1
+            ? effectiveAction.character.toUpperCase()
+            : effectiveAction.character;
       case MultiTapAction(:final characters):
         // The first press decides the case and uses up a one-shot Shift, as
         // a character key does; later presses of the cycle keep it.
@@ -1543,7 +1545,7 @@ class KeyboardRuntime {
 
     // The Caps Lock key reaches the host by itself.
     if (effectiveAction is! CapsLockAction) {
-      _matchHostCapsLock(wasCapsLocked: initialIsCapsLocked);
+      _matchTargetCapsLock(wasCapsLocked: initialIsCapsLocked);
     }
     _handleDeviceTap(key, effectiveAction);
     _syncShiftModifier();
@@ -1583,7 +1585,7 @@ class KeyboardRuntime {
         effectiveAction is MacroAction ||
         effectiveAction is MacroSequenceAction;
     final keepStickyShift =
-        (_latchModifiers && preEmitShiftFromModifier) ||
+        (_shouldLatchModifiers && preEmitShiftFromModifier) ||
         _oneShotLatched.contains(ModifierType.shift);
     final consumeShift =
         preEmitIsShifted && !preEmitIsCapsLocked && !keepStickyShift;
@@ -1592,11 +1594,13 @@ class KeyboardRuntime {
       _isShifted = false;
       _shiftFromModifierAction = false;
     }
-    if (!_latchModifiers && effectiveAction is TabAction && consumeShift) {
+    if (!_shouldLatchModifiers &&
+        effectiveAction is TabAction &&
+        consumeShift) {
       _isShifted = false;
       _shiftFromModifierAction = false;
     }
-    if (!_latchModifiers &&
+    if (!_shouldLatchModifiers &&
         (isTextKey ||
             effectiveAction is SpaceAction ||
             effectiveAction is EnterAction ||
@@ -1636,9 +1640,9 @@ class KeyboardRuntime {
   }
 
   /// Goes back to the default layer when [action] is a space and
-  /// [returnToDefaultLayerOnSpace] asks for it.
+  /// [shouldReturnToDefaultLayerOnSpace] asks for it.
   void _returnToDefaultLayerAfter(KeyboardAction action) {
-    if (!_returnToDefaultLayerOnSpace ||
+    if (!_shouldReturnToDefaultLayerOnSpace ||
         action is! SpaceAction ||
         _momentaryStack.isNotEmpty) {
       return;
@@ -1797,7 +1801,7 @@ class KeyboardRuntime {
   /// Starts a `&mo` layer and, unless the output is only emulated devices, the
   /// timer that turns a held
   /// Shift into Caps Lock. A [HoldTapAction] key waits for [activateHold]. The
-  /// key is added to [pressedKeys] until its release.
+  /// key is added to [pressedBindings] until its release.
   void pressBinding(
     KeyBinding key, {
     String? behaviorSlotId,
@@ -1810,7 +1814,7 @@ class KeyboardRuntime {
     if (!behaviorsNotified) {
       interruptBehaviors(other: key, slotId: behaviorSlotId);
     }
-    _pressedKeys.press(key);
+    _pressedBindings.press(key);
     final action = key.action;
     if (action is LayerMomentaryAction) {
       _pushMomentary(key, action.layerName);
@@ -1823,7 +1827,7 @@ class KeyboardRuntime {
         _shiftLongPressFired = true;
         final wasCapsLocked = _isCapsLocked;
         _isCapsLocked = true;
-        _matchHostCapsLock(wasCapsLocked: wasCapsLocked);
+        _matchTargetCapsLock(wasCapsLocked: wasCapsLocked);
         _isShifted = false;
         _shiftFromModifierAction = false;
         _syncShiftModifier();
@@ -1861,10 +1865,10 @@ class KeyboardRuntime {
 
   /// Reports that [key] came up, ending a held layer.
   ///
-  /// Removes one press of [key] from [pressedKeys].
+  /// Removes one press of [key] from [pressedBindings].
   void releaseBinding(KeyBinding key) {
     if (_disposed) return;
-    _pressedKeys.release(key);
+    _pressedBindings.release(key);
     final action = key.action;
     if (action is LayerMomentaryAction ||
         (action is HoldTapAction && action.hold is LayerMomentaryAction)) {
@@ -1925,7 +1929,9 @@ class KeyboardRuntime {
       // another finger is: it types on its own lift and still needs the Shift.
       final isTap =
           _clock().difference(pressTime) < shiftLongPressDuration ||
-          _pressedKeys.value.any((pressed) => typesOnHost(pressed.action));
+          _pressedBindings.value.any(
+            (pressed) => typesOnTarget(pressed.action),
+          );
       if (!isTap) return;
     }
     _applyDeviceTap(action, stickyLayerName: _pressStickyLayers.remove(key));
@@ -1974,7 +1980,7 @@ class KeyboardRuntime {
   ///
   /// The host flips letters by its own Caps Lock, so text in the field and on
   /// the host agree only while both have the same one.
-  void _matchHostCapsLock({required bool wasCapsLocked}) {
+  void _matchTargetCapsLock({required bool wasCapsLocked}) {
     if (_output != KeyboardOutput.both || _isCapsLocked == wasCapsLocked) {
       return;
     }
@@ -2001,9 +2007,9 @@ class KeyboardRuntime {
     );
     String? character;
     if (resolvedAction is CharacterAction) {
-      character = isUpperCase && resolvedAction.value.length == 1
-          ? resolvedAction.value.toUpperCase()
-          : resolvedAction.value;
+      character = isUpperCase && resolvedAction.character.length == 1
+          ? resolvedAction.character.toUpperCase()
+          : resolvedAction.character;
     } else if (resolvedAction is MultiTapAction &&
         resolvedAction.characters.isNotEmpty) {
       final first = resolvedAction.characters.first;
@@ -2049,7 +2055,7 @@ class KeyboardRuntime {
       return;
     }
     // Text is a tap of the keys that type it, wherever the text goes.
-    if (typesOnHost(_resolvedTapAction(key))) {
+    if (typesOnTarget(_resolvedTapAction(key))) {
       tapBinding(key);
       return;
     }
@@ -2087,12 +2093,12 @@ class KeyboardRuntime {
     final isDevice = _isDeviceCapable(tap);
     final typesText =
         _output == KeyboardOutput.both && !_isExplicitDeviceAction(tap);
-    if (!isDevice || typesText || typesOnHost(tap)) {
+    if (!isDevice || typesText || typesOnTarget(tap)) {
       // The tap sends text and macros to the host itself, except a macro under
       // a key that is still down.
       final isSentByTap =
-          typesOnHost(tap) ||
-          (tap is MacroSequenceAction && !_pressedKeys.value.contains(key));
+          typesOnTarget(tap) ||
+          (tap is MacroSequenceAction && !_pressedBindings.value.contains(key));
       if (isDevice && !isSentByTap) tapDeviceAction(tap);
       tapBinding(key);
       return;
@@ -2176,7 +2182,7 @@ class KeyboardRuntime {
         continue;
       }
       // Text is one step per character, so each one is typed in turn.
-      final text = _hostTextInputs(action);
+      final text = _targetTextInputs(action);
       if (text != null) {
         steps.addAll([
           for (final input in text) [input],
@@ -2223,7 +2229,7 @@ class KeyboardRuntime {
     if (action is MacroSequenceAction) {
       // A held macro already played on its press, so a tap of the same held
       // key must not play it twice.
-      if (!_pressedKeys.value.contains(key)) {
+      if (!_pressedBindings.value.contains(key)) {
         _playMacroSequence(action.actions);
       }
       return;
@@ -2245,7 +2251,7 @@ class KeyboardRuntime {
       _playMacroSequence(action.actions);
       return;
     }
-    final text = _hostTextInputs(action);
+    final text = _targetTextInputs(action);
     if (text != null) {
       // Each character is a tap of its own in the queue, so it keeps its order
       // with the taps around it.
@@ -2276,16 +2282,16 @@ class KeyboardRuntime {
   /// Null when [action] holds no text, the output leaves out the devices, no
   /// host layout is set, or the layout cannot type one of the characters: text
   /// types whole or not at all, so a host never sees half of it.
-  List<_DeviceInput>? _hostTextInputs(KeyboardAction action) {
+  List<_DeviceInput>? _targetTextInputs(KeyboardAction action) {
     if (_output == KeyboardOutput.textInput) return null;
     final layout = _deviceOutput?.targetLayout;
     if (layout == null) return null;
     final text = switch (action) {
-      CharacterAction(:final value) => _hostCharacter(value),
+      CharacterAction(character: final value) => _targetCharacter(value),
       // A multi-tap key types its last character: a host cannot take a
       // shown letter back when the key is pressed again.
       MultiTapAction(:final characters) =>
-        characters.isEmpty ? null : _hostCharacter(characters.last),
+        characters.isEmpty ? null : _targetCharacter(characters.last),
       // A macro types what it says, as it does in a text field.
       MacroAction(:final value) => value,
       _ => null,
@@ -2305,7 +2311,7 @@ class KeyboardRuntime {
   ///
   /// Caps Lock is the host's: with it on the host flips letters itself, and a
   /// Shift would flip them back.
-  String _hostCharacter(String character) {
+  String _targetCharacter(String character) {
     if (character.length != 1 || !isUpperCase || isCapsLockShown) {
       return character;
     }
@@ -2316,7 +2322,8 @@ class KeyboardRuntime {
   /// Whether [action] types text on the emulated keyboard's host.
   ///
   /// That needs a host layout that can type every character of the action.
-  bool typesOnHost(KeyboardAction action) => _hostTextInputs(action) != null;
+  bool typesOnTarget(KeyboardAction action) =>
+      _targetTextInputs(action) != null;
 
   /// The device inputs of [action] that need this controller's sensors.
   List<_DeviceInput>? _explicitDeviceInputsFor(KeyboardAction action) {
@@ -2439,7 +2446,7 @@ class KeyboardRuntime {
       default:
         return _output != KeyboardOutput.textInput &&
             (_structuralInputsFor(action) != null ||
-                _hostTextInputs(action) != null);
+                _targetTextInputs(action) != null);
     }
   }
 
@@ -2455,7 +2462,7 @@ class KeyboardRuntime {
     if (_output != KeyboardOutput.emulatedDevices) return;
     final hasLayout = _deviceOutput?.targetLayout != null;
     final reason = switch (action) {
-      CharacterAction(:final value) || MacroAction(:final value) =>
+      CharacterAction(character: final value) || MacroAction(:final value) =>
         hasLayout
             ? 'the host layout cannot type "$value"'
             : 'characters need a host layout on the device output',
@@ -2685,7 +2692,7 @@ class KeyboardRuntime {
     _shiftLongPressFired = false;
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
-    _focusedKey = null;
+    _focusedBinding = null;
     _cancelAllBehaviorPresses();
     _invalidateLayerCache();
     _notify();
@@ -2798,21 +2805,21 @@ class KeyboardRuntime {
     _notify();
   }
 
-  KeyBinding? _focusedKey;
+  KeyBinding? _focusedBinding;
 
   /// The key that has focus under remote or D-pad navigation.
-  KeyBinding? get focusedKey => _focusedKey;
+  KeyBinding? get focusedBinding => _focusedBinding;
 
-  set focusedKey(KeyBinding? value) {
-    if (identical(_focusedKey, value)) return;
-    _focusedKey = value;
+  set focusedBinding(KeyBinding? value) {
+    if (identical(_focusedBinding, value)) return;
+    _focusedBinding = value;
     _notify();
   }
 
   /// Moves focus from [previous] to [next] during a build, without notifying.
-  void replaceFocusedKey(KeyBinding previous, KeyBinding? next) {
-    if (!identical(_focusedKey, previous)) return;
-    _focusedKey = next;
+  void replaceFocusedBinding(KeyBinding previous, KeyBinding? next) {
+    if (!identical(_focusedBinding, previous)) return;
+    _focusedBinding = next;
   }
 
   int _dimmedPopupCount = 0;
@@ -2839,7 +2846,7 @@ class KeyboardRuntime {
 ///
 /// It is not a `ValueNotifier` so callers cannot set the value. Each press
 /// counts, so a key held twice is removed once per release.
-class _PressedKeys extends ChangeNotifier
+class _PressedBindings extends ChangeNotifier
     implements ValueListenable<Set<KeyBinding>> {
   final Map<KeyBinding, int> _counts = Map<KeyBinding, int>.identity();
   Set<KeyBinding>? _value;

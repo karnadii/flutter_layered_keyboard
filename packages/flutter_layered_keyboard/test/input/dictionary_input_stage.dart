@@ -35,7 +35,7 @@ class DictionaryInputStage implements InputStage {
     handled++;
     if (event.type != LayeredKeyboardEventType.keyTap) return false;
     switch (event.effectiveAction) {
-      case CharacterAction(:final value):
+      case CharacterAction(character: final value):
         _correction = null;
         _word += event.character ?? value;
         target.setComposing(_word);

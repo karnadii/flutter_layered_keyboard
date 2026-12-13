@@ -26,7 +26,7 @@ void sendSteps(
       }
     case StepBinding(:final increase, :final decrease):
       for (var i = 0; i < crossed.abs(); i++) {
-        engine.runAction(crossed > 0 ? increase : decrease);
+        engine.context.tapAction(crossed > 0 ? increase : decrease);
       }
     default:
       break;

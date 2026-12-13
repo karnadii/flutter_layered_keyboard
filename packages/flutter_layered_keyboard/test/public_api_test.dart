@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -90,8 +92,11 @@ void main() {
     expect(soundFeedback.shouldPlayDetents, isTrue);
     expect(feedbackEvent.type, KeyboardFeedbackType.press);
     expect(feedbackEvent.sensorId, isNull);
-    expect(controller.pressedKeys.value, isEmpty);
-    expect(() => controller.pressedKeys.value.add(key), throwsUnsupportedError);
+    expect(controller.pressedBindings.value, isEmpty);
+    expect(
+      () => controller.pressedBindings.value.add(key),
+      throwsUnsupportedError,
+    );
     expect(layout.keyIds, ['a']);
     expect(layout.intrinsicUnits, 2);
     expect(strip.intrinsicUnits, 1);
@@ -115,6 +120,13 @@ void main() {
     expect(words.handled, 1);
     expect(TextTarget, isA<Type>());
     expect(TextInputClientTarget, isA<Type>());
+    final bareOverlay = LayeredKeyboardOverlay(
+      controller: controller,
+      child: const SizedBox(),
+    );
+    expect(bareOverlay.theme, isNull);
+    expect(bareOverlay.strings, isNull);
+    expect(bareOverlay.feedback, isNull);
     expect(InputComposer, isA<Type>());
     expect(InputStage, isA<Type>());
     expect(HangulStage, isA<Type>());
@@ -134,6 +146,84 @@ void main() {
     expect(KeyboardPanelIds.menu, 'menu');
     expect(KeyboardPanelIds.language, 'language');
     expect(KeyboardPanelIds.appearance, 'appearance');
+  });
+
+  test('a custom text target gets its editing from TextTargetEditing', () {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final target = _MixinTextTarget(controller);
+    addTearDown(target.dispose);
+
+    target.commitText('héllo');
+    expect(controller.text, 'héllo');
+    target.deleteSurrounding(1, 0);
+    expect(controller.text, 'héll');
+    target.batch(() {
+      target.deleteSurrounding(1, 0);
+      target.commitText('o');
+    });
+    expect(controller.text, 'hélo');
+    expect(TextTargetEditing, isA<Type>());
+  });
+
+  test('every key binding factory takes the presentation parameters', () {
+    const icon = IconData(0xE001);
+    const activeIcon = IconData(0xE002);
+    const alternates = [
+      KeyAlternate(action: KeyboardAction.character('é'), label: 'é'),
+    ];
+    final character = KeyBinding.character(
+      'e',
+      icon: icon,
+      activeIcon: activeIcon,
+      alternates: alternates,
+      caption: 'cap',
+      semanticLabel: 'letter e',
+      data: 1,
+    );
+    expect(character.icon, icon);
+    expect(character.activeIcon, activeIcon);
+    expect(character.alternates, alternates);
+    expect(character.caption, 'cap');
+    expect(character.semanticLabel, 'letter e');
+    expect(character.data, 1);
+
+    final holdTap = KeyBinding.holdTap(
+      tap: const KeyboardAction.character('a'),
+      hold: const KeyboardAction.layerMomentary('symbols'),
+      icon: icon,
+      activeIcon: activeIcon,
+      alternates: alternates,
+      caption: 'cap',
+      labelBuilder: _testLabelBuilder,
+      hintBuilder: _testLabelBuilder,
+    );
+    expect(holdTap.icon, icon);
+    expect(holdTap.activeIcon, activeIcon);
+    expect(holdTap.alternates, alternates);
+    expect(holdTap.caption, 'cap');
+    expect(holdTap.labelBuilder, _testLabelBuilder);
+    expect(holdTap.hintBuilder, _testLabelBuilder);
+
+    final layer = KeyBinding.layerTo(
+      'symbols',
+      icon: icon,
+      hintLabel: 'hint',
+      caption: 'cap',
+      alternates: alternates,
+    );
+    expect(layer.hintLabel, 'hint');
+    expect(layer.caption, 'cap');
+    expect(layer.alternates, alternates);
+
+    const shift = KeyBinding.shift(icon: icon, activeIcon: activeIcon);
+    expect(shift.icon, icon);
+    expect(shift.activeIcon, activeIcon);
+    const space = KeyBinding.space(caption: 'cap');
+    expect(space.caption, 'cap');
+    final macro = KeyBinding.macro('hi', icon: icon, alternates: alternates);
+    expect(macro.icon, icon);
+    expect(macro.alternates, alternates);
   });
 
   test('a clipboard history is implementable and both pipelines take it', () {
@@ -213,6 +303,38 @@ void main() {
     seen.clear();
     controller.tapBinding(KeyBinding.character('c'));
     expect(seen, ['key:keyTap', 'activation:keyTap']);
+
+    seen.clear();
+    controller.tapAction(const KeyboardAction.character('d'));
+    expect(seen, ['key:keyTap', 'activation:keyTap']);
+  });
+
+  test('a panel context taps a binding with an alternate or override', () {
+    final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+    addTearDown(controller.dispose);
+    final seen = <KeyboardAction>[];
+    controller.addKeyEventListener((event) => seen.add(event.effectiveAction));
+
+    final panel = KeyboardPanelContext(
+      panelId: 'test',
+      controller: controller,
+      theme: KeyboardTheme.materialLight,
+      scaleFactor: 1,
+      strings: KeyboardStrings.english,
+    );
+    panel.tap(
+      KeyBinding.character('x'),
+      alternate: const KeyAlternate(
+        action: KeyboardAction.character('y'),
+        label: 'y',
+      ),
+    );
+    expect(seen.last, const KeyboardAction.character('y'));
+    panel.tap(
+      KeyBinding.character('x'),
+      actionOverride: const KeyboardAction.character('z'),
+    );
+    expect(seen.last, const KeyboardAction.character('z'));
   });
 
   test('attachTarget types into its target until detached', () {
@@ -305,8 +427,8 @@ void main() {
     expect(const KeyStyle(), isNot(style));
 
     final built = UsEnKeymap.build(
-      emojiKey: true,
-      numberRow: true,
+      hasEmojiKey: true,
+      hasNumberRow: true,
       pointingStick: PointingStickPlacement.key,
     );
     expect(built.layer('default'), isNotNull);
@@ -337,6 +459,11 @@ void main() {
     expect(sizing.maxScale, 1.4);
     expect(sizing.copyWith(width: 500, bodyUnits: 4).width, 500);
     expect(sizing.copyWith(width: 500).bodyUnits, isNull);
+    const sized = KeyboardSizing(width: 500, height: 200, bodyUnits: 4);
+    expect(sized.copyWith(width: null).width, isNull);
+    expect(sized.copyWith(height: null).height, isNull);
+    expect(sized.copyWith(bodyUnits: null).bodyUnits, isNull);
+    expect(sized.copyWith().width, 500);
     expect(sizing.copyWith(maxWidth: 800), isNot(sizing));
     expect(
       const KeyboardSizing(width: 500, maxWidth: 800),
@@ -364,6 +491,16 @@ void main() {
     expect(behavior.shapeHitPolicy, KeyShapeHitPolicy.nearest);
     expect(behavior.longPressDuration, const Duration(milliseconds: 300));
     expect(behavior.copyWith(showPressPopups: false).showPressPopups, isFalse);
+    const popping = KeyboardBehavior(
+      showPressPopups: true,
+      alternateSlideThreshold: 24,
+    );
+    expect(popping.copyWith(showPressPopups: null).showPressPopups, isNull);
+    expect(
+      popping.copyWith(alternateSlideThreshold: null).alternateSlideThreshold,
+      isNull,
+    );
+    expect(popping.copyWith().showPressPopups, isTrue);
     expect(
       behavior
           .copyWith(isDimmedOnAlternatePopup: false)
@@ -554,6 +691,9 @@ void main() {
   });
 }
 
+Widget _testLabelBuilder(BuildContext context, KeyLabelInfo info) =>
+    const SizedBox.shrink();
+
 /// A host-side input stage, to show the interface is implementable.
 class _TestInputStage implements InputStage {
   int handled = 0;
@@ -581,6 +721,40 @@ class _TestClipboardHistory implements ClipboardHistory {
 
   @override
   void add(String text) => texts.add(text);
+}
+
+/// A host-side text target built on the editing mixin, to show what a
+/// custom [TextTarget] supplies and gets from [TextTargetEditing].
+class _MixinTextTarget with TextTargetEditing {
+  _MixinTextTarget(this._controller);
+
+  final TextEditingController _controller;
+  final StreamController<TextEditingValue> _changes =
+      StreamController<TextEditingValue>.broadcast();
+  bool _disposed = false;
+
+  @override
+  bool get isDisposed => _disposed;
+
+  @override
+  TextTargetHints get hints => const TextTargetHints();
+
+  @override
+  Stream<TextEditingValue> get externalChanges => _changes.stream;
+
+  @override
+  TextEditingValue readValue() => _controller.value;
+
+  @override
+  void writeValue(TextEditingValue value) => _controller.value = value;
+
+  @override
+  void performAction(TextInputAction action) {}
+
+  void dispose() {
+    _disposed = true;
+    _changes.close();
+  }
 }
 
 /// A host-side device output, to show a host extends it and overrides

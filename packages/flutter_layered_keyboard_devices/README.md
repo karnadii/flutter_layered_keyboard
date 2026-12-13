@@ -49,11 +49,12 @@ multi-touch touchpad, as real hardware: each keeps a state, emits an edge only
 on a real change, and maps onto a HID report later. A null config leaves that
 device out; the keyboard is always present.
 
-- `EmulatedKeyboard` — the held keys in press order, and the host LEDs the
-  host last reported (`setHostLeds`, or null while they are unknown). With a
+- `EmulatedKeyboard` — the held keys in press order, and the target LEDs
+  the target last reported (`setTargetLeds`, or null while they are
+  unknown). With a
   `targetLayout` in its config, character keys and text macros reach the devices
   as the key presses that type them; without one they are dropped from device
-  output (see "Typing on the host" in the core README).
+  output (see "Typing on the target" in the core README).
 - `EmulatedMouse` — a mouse of 3 to 5 buttons, optionally with a horizontal
   wheel, reporting motion in counts (`countsPerPixel` scales logical pixels).
 - `EmulatedGamepad` — buttons, two sticks, two triggers, a composed hat

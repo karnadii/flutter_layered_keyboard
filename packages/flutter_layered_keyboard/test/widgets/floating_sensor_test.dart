@@ -12,7 +12,8 @@ final _stick = find.byKey(
 List<String> _typed(KeyboardHarness harness) => [
   for (final event in harness.events)
     if (event.type == LayeredKeyboardEventType.keyTap)
-      if (event.effectiveAction case CharacterAction(:final value)) value,
+      if (event.effectiveAction case CharacterAction(character: final value))
+        value,
 ];
 
 RenderKeyFace _face(WidgetTester tester, String label) =>

@@ -134,20 +134,20 @@ Widget _wrapWithParentDrag({
 Widget _wrapWithSound({
   required LayeredKeyboardController controller,
   required KeyBinding binding,
-  required ValueNotifier<Set<KeyBinding>> pressedKeys,
+  required ValueNotifier<Set<KeyBinding>> pressedBindings,
   required ValueChanged<KeyboardFeedbackType> onFeedback,
 }) {
   return MaterialApp(
     home: Scaffold(
       body: Center(
-        child: LayeredKeyboardScope(
+        child: LayeredKeyboardScope.internal(
           controller: controller,
           theme: KeyboardTheme.materialLight,
           feedback: RecordingFeedback((event) => onFeedback(event.type)),
           showPressPopups: false,
           enableFocusNavigation: false,
           scaleFactor: 1.0,
-          pressedKeys: pressedKeys,
+          pressedBindings: pressedBindings,
           child: PopupOverlayManager(
             controller: controller,
             child: KeyGestureHandler(
@@ -177,20 +177,20 @@ Widget _wrapWithOwners({
   required LayeredKeyboardController scopeController,
   required LayeredKeyboardController controller,
   required KeyBinding binding,
-  required ValueNotifier<Set<KeyBinding>> pressedKeys,
+  required ValueNotifier<Set<KeyBinding>> pressedBindings,
   required KeyboardFeedback feedback,
 }) {
   return MaterialApp(
     home: Scaffold(
       body: Center(
-        child: LayeredKeyboardScope(
+        child: LayeredKeyboardScope.internal(
           controller: scopeController,
           theme: KeyboardTheme.materialLight,
           feedback: feedback,
           showPressPopups: false,
           enableFocusNavigation: false,
           scaleFactor: 1.0,
-          pressedKeys: pressedKeys,
+          pressedBindings: pressedBindings,
           child: PopupOverlayManager(
             controller: controller,
             child: KeyGestureHandler(
@@ -928,8 +928,10 @@ void main() {
       );
       addTearDown(oldController.dispose);
       addTearDown(newController.dispose);
-      final pressedKeys = ValueNotifier<Set<KeyBinding>>(const <KeyBinding>{});
-      addTearDown(pressedKeys.dispose);
+      final pressedBindings = ValueNotifier<Set<KeyBinding>>(
+        const <KeyBinding>{},
+      );
+      addTearDown(pressedBindings.dispose);
       final feedback = RecordingFeedback();
 
       await tester.pumpWidget(
@@ -937,7 +939,7 @@ void main() {
           scopeController: oldController,
           controller: oldController,
           binding: oldDefinition,
-          pressedKeys: pressedKeys,
+          pressedBindings: pressedBindings,
           feedback: feedback,
         ),
       );
@@ -965,7 +967,7 @@ void main() {
           scopeController: newController,
           controller: newController,
           binding: newDefinition,
-          pressedKeys: pressedKeys,
+          pressedBindings: pressedBindings,
           feedback: feedback,
         ),
       );
@@ -1003,17 +1005,17 @@ void main() {
 
   group('feedback fires once per press', () {
     late LayeredKeyboardController c;
-    late ValueNotifier<Set<KeyBinding>> pressedKeys;
+    late ValueNotifier<Set<KeyBinding>> pressedBindings;
     late List<KeyboardFeedbackType> sounds;
 
     setUp(() {
       sounds = <KeyboardFeedbackType>[];
       c = LayeredKeyboardController(keymap: UsEnKeymap.standard);
-      pressedKeys = ValueNotifier<Set<KeyBinding>>(<KeyBinding>{});
+      pressedBindings = ValueNotifier<Set<KeyBinding>>(<KeyBinding>{});
     });
 
     tearDown(() {
-      pressedKeys.dispose();
+      pressedBindings.dispose();
       c.dispose();
     });
 
@@ -1022,7 +1024,7 @@ void main() {
         _wrapWithSound(
           controller: c,
           binding: binding,
-          pressedKeys: pressedKeys,
+          pressedBindings: pressedBindings,
           onFeedback: sounds.add,
         ),
       );

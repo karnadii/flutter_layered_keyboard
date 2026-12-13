@@ -13,7 +13,7 @@ const _recordedPath = 'test/goldens/key_rectangles.json';
 
 final _keymaps = <String, Keymap>{
   'us_en': UsEnKeymap.standard,
-  'us_en_number_row': UsEnKeymap.build(numberRow: true),
+  'us_en_number_row': UsEnKeymap.build(hasNumberRow: true),
   'indonesian': IndonesianKeymap.standard,
   'spanish': SpanishKeymap.standard,
   'french': FrenchKeymap.standard,

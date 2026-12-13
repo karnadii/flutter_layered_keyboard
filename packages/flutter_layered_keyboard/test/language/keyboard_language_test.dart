@@ -29,7 +29,7 @@ bool typesChar(Keymap keymap, String char) => keymap
     .any(
       (binding) =>
           binding.action is CharacterAction &&
-          (binding.action as CharacterAction).value == char,
+          (binding.action as CharacterAction).character == char,
     );
 
 /// The alternates of the key typing [char] in [keymap]'s default layer.
@@ -41,7 +41,7 @@ List<String?> alternatesOf(Keymap keymap, String char) {
       .firstWhere(
         (binding) =>
             binding.action is CharacterAction &&
-            (binding.action as CharacterAction).value == char,
+            (binding.action as CharacterAction).character == char,
       );
   return [for (final alternate in binding.alternates) alternate.label];
 }
@@ -260,10 +260,10 @@ void main() {
 
     test('an explicit text slot wins over the language', () {
       final resolver = DefaultKeymapResolver(
-        text: UsEnKeymap.build(emojiKey: true),
+        text: UsEnKeymap.build(hasEmojiKey: true),
         language: french,
       );
-      expect(resolver(configuration()), UsEnKeymap.build(emojiKey: true));
+      expect(resolver(configuration()), UsEnKeymap.build(hasEmojiKey: true));
     });
 
     test('email, URL and password layouts are unchanged by language', () {

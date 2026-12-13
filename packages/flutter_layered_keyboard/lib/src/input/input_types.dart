@@ -19,8 +19,7 @@ typedef LayeredKeyboardInputBuilder =
     Widget Function(BuildContext context, LayeredKeyboardInputDetails details);
 
 /// Chooses the keymap for a field with [configuration].
-typedef LayeredKeyboardKeymapResolver =
-    Keymap Function(TextInputConfiguration configuration);
+typedef KeymapResolver = Keymap Function(TextInputConfiguration configuration);
 
 /// Sees each key event of `LayeredKeyboardInput` before it types.
 ///
@@ -44,7 +43,7 @@ class LayeredKeyboardInputDetails {
   const LayeredKeyboardInputDetails({
     required this.controller,
     required this.configuration,
-    required this.hide,
+    required this.hideKeyboard,
     this.options,
     this.switchToSystemKeyboard,
     this.feedback = const KeyboardHapticFeedback(),
@@ -72,7 +71,7 @@ class LayeredKeyboardInputDetails {
   final LayeredKeyboardInputOptions? options;
 
   /// Hides the keyboard, as the dismiss key does.
-  final VoidCallback hide;
+  final VoidCallback hideKeyboard;
 
   /// Asks the app to use the device keyboard instead.
   ///
@@ -131,6 +130,10 @@ class LayeredKeyboardInputDetails {
 }
 
 /// Controls the nearest [LayeredKeyboardInput].
+///
+/// The verbs are fixed per surface: panels open and close
+/// (`LayeredKeyboardController.panels`), the keyboard shows and hides
+/// here, and suggestions are dismissed.
 abstract interface class LayeredKeyboardInputHandle {
   /// The controller that drives the keyboard.
   LayeredKeyboardController get controller;
@@ -150,9 +153,9 @@ abstract interface class LayeredKeyboardInputHandle {
   ValueListenable<TextTarget?> get textTarget;
 
   /// Shows the keyboard for the focused field, if there is one.
-  void show();
+  void showKeyboard();
 
   /// Hides the keyboard and leaves the field focused. Tapping the field shows
   /// the keyboard again.
-  void hide();
+  void hideKeyboard();
 }

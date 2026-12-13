@@ -154,7 +154,7 @@ class _RadialMenuExampleState extends State<RadialMenuExample> {
 
   /// A short name for [action], as the log shows it.
   static String _actionName(KeyboardAction action) => switch (action) {
-    CharacterAction(:final value) => 'type "$value"',
+    CharacterAction(character: final value) => 'type "$value"',
     SpaceAction() => 'space',
     BackspaceAction() => 'backspace',
     EnterAction() => 'enter',

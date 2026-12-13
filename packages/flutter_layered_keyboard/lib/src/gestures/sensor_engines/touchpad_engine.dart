@@ -575,7 +575,7 @@ final class TouchpadEngine extends SensorEngine {
     KeyboardFeedbackType type = KeyboardFeedbackType.gesture,
   }) {
     if (action == null) return;
-    runAction(action);
+    context.tapAction(action);
     if (_isSet(action)) {
       feedback.perform(KeyboardFeedbackEvent(type));
     }
@@ -585,7 +585,7 @@ final class TouchpadEngine extends SensorEngine {
   void _runSteps(KeyboardAction? action, int steps, KeyboardFeedbackType type) {
     if (action == null || steps == 0) return;
     for (var i = 0; i < steps; i++) {
-      runAction(action);
+      context.tapAction(action);
     }
     if (_isSet(action)) {
       feedback.perform(KeyboardFeedbackEvent(type, count: steps));

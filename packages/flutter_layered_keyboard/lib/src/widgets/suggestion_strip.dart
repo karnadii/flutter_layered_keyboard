@@ -18,6 +18,9 @@ import 'layered_keyboard_scope.dart';
 /// The middle suggestion is emphasized, as on Gboard. Up to three suggestions
 /// share the width evenly; more scroll sideways.
 ///
+/// Suggestions are dismissed, never closed: the strip goes away on its
+/// own when there is nothing to suggest, unlike a panel, which closes.
+///
 /// ```dart
 /// SuggestionStrip(
 ///   suggestions: const [Suggestion('hello'), Suggestion('help')],

@@ -117,18 +117,18 @@ void main() {
 
   group('host LEDs', () {
     test('are part of the snapshot, including unknown', () {
-      expect(devices.keyboard.state.value.hostLeds, isNull);
+      expect(devices.keyboard.state.value.targetLeds, isNull);
 
-      devices.keyboard.setHostLeds(
+      devices.keyboard.setTargetLeds(
         const KeyboardLeds(isCapsLock: true, isNumLock: true),
       );
       expect(
-        devices.keyboard.state.value.hostLeds,
+        devices.keyboard.state.value.targetLeds,
         const KeyboardLeds(isCapsLock: true, isNumLock: true),
       );
 
-      devices.keyboard.setHostLeds(null);
-      expect(devices.keyboard.state.value.hostLeds, isNull);
+      devices.keyboard.setTargetLeds(null);
+      expect(devices.keyboard.state.value.targetLeds, isNull);
     });
 
     test('notify snapshot listeners only on a change', () {
@@ -136,8 +136,8 @@ void main() {
       devices.keyboard.state.addListener(() => notifications++);
 
       const leds = KeyboardLeds(isScrollLock: true);
-      devices.keyboard.setHostLeds(leds);
-      devices.keyboard.setHostLeds(leds);
+      devices.keyboard.setTargetLeds(leds);
+      devices.keyboard.setTargetLeds(leds);
 
       expect(notifications, 1);
     });

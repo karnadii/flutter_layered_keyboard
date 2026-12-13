@@ -33,14 +33,14 @@ void main() {
         home: Scaffold(
           body: MediaQuery(
             data: MediaQueryData(disableAnimations: disableAnimations),
-            child: LayeredKeyboardScope(
+            child: LayeredKeyboardScope.internal(
               controller: controller,
               theme: theme,
               feedback: KeyboardFeedback.none,
               showPressPopups: false,
               enableFocusNavigation: false,
               scaleFactor: scaleFactor,
-              pressedKeys: pressed,
+              pressedBindings: pressed,
               child: Center(
                 child: SizedBox(
                   width: 300,

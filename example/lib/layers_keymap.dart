@@ -109,8 +109,8 @@ class LayersKeymap {
     layers: [_letters, _numbers, _navigate, _code],
     conditionalLayers: const [
       ConditionalLayer(
-        ifLayers: {LayersLayerIds.numbers, LayersLayerIds.navigate},
-        thenLayer: LayersLayerIds.code,
+        ifLayerNames: {LayersLayerIds.numbers, LayersLayerIds.navigate},
+        thenLayerName: LayersLayerIds.code,
       ),
     ],
   );

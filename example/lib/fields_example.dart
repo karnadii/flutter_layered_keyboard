@@ -45,7 +45,7 @@ class AppKeyboard extends StatelessWidget {
       listenable: settings,
       child: child,
       builder: (context, child) => LayeredKeyboardInput(
-        enabled: settings.isFieldsTabOpen && settings.useAppKeyboard,
+        isEnabled: settings.isFieldsTabOpen && settings.useAppKeyboard,
         onEnabledChanged: settings.isFieldsTabOpen
             ? (value) => settings.useAppKeyboard = value
             : null,

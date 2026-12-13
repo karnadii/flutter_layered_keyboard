@@ -26,7 +26,7 @@ Iterable<LayeredKeyboardEvent> expandMacroSequence(
         type: LayeredKeyboardEventType.keyTap,
         binding: KeyBinding(action: step),
         layerName: event.layerName,
-        character: step is CharacterAction ? step.value : null,
+        character: step is CharacterAction ? step.character : null,
       ),
       depth + 1,
     );

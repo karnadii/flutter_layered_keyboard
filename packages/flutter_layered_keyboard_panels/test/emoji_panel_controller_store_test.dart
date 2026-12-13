@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// The characters of [controller]'s recents, most recent first.
 List<String> charsOf(EmojiPanelController controller) => [
-  for (final entry in controller.recentEmojis) entry.char,
+  for (final entry in controller.recentEmojis) entry.character,
 ];
 
 const grin = EmojiEntry('😀', 'Grinning face');
@@ -61,7 +61,7 @@ void main() {
       final controller = EmojiPanelController(
         initialRecents: const [grin],
         onRecentsChanged: (entries) =>
-            changes.add([for (final entry in entries) entry.char]),
+            changes.add([for (final entry in entries) entry.character]),
         store: store,
       );
       addTearDown(controller.dispose);

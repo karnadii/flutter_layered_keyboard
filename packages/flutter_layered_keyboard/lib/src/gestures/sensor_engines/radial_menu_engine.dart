@@ -98,8 +98,8 @@ final class RadialMenuEngine extends SensorEngine {
     final scale = environment.scaleFactor;
     final geometry = RadialMenuGeometry(
       downPosition: down,
-      hostRect: environment.hostRect,
-      topInset: environment.hostTopInset,
+      popupRect: environment.popupRect,
+      topInset: environment.popupTopInset,
       itemCount: items.length,
       sweepAngle: sensor.sweepAngle,
       radius: sensor.radius * scale,

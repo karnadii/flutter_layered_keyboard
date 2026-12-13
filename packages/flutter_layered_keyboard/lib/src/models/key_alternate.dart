@@ -11,7 +11,7 @@ import 'keyboard_action.dart';
 /// labels in every mode.
 @internal
 bool isUppercaseableAlternate(KeyboardAction action) =>
-    action is CharacterAction && action.value.length == 1;
+    action is CharacterAction && action.character.length == 1;
 
 /// Resolves the visible label of [alternate].
 ///

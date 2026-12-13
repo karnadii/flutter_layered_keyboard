@@ -66,7 +66,8 @@ repository.
   (`now`, `sensorEngines`, `layerSensorBinding`, `keyOfSensor`,
   `storedSensorValue`, `storeSensorValue`, `emitSensorEvent`,
   `markKeyPressIdle`, `activatePendingSensorHoldTaps`, `heldMomentaryKeys`,
-  `shouldDim` and its counters, `focusedKey`'s setter, `redirectedTextTarget`,
+  `shouldDim` and its counters, `focusedBinding`'s setter,
+  `redirectedTextTarget`,
   `redirectPanelText`, `handlePanelBack` and the panel-registration plumbing)
   moved to the non-exported `KeyboardRuntime`. A host that taps a binding
   from its own button uses the new `tapBinding(KeyBinding)`. The
@@ -91,6 +92,32 @@ repository.
   value equality; subclasses work in key bindings, alternates, hold-taps,
   macros, toolbar and radial items and sensor bindings, and are reported
   through events and activation listeners like any action.
+- Breaking: the public-API audit renames and removals. `EmojiEntry.char`
+  is `character`, `CharacterAction.value` is `character`, the sensor
+  press id is `pressKeyId` and the engine's resolved binding is
+  `pressKeyBinding`, `pressedKeys`/`focusedKey` are
+  `pressedBindings`/`focusedBinding`, the devices package speaks of
+  `targetLeds`/`setTargetLeds`, a sensor environment names its
+  `popupRect`/`popupTopInset`, conditional layers name
+  `ifLayerNames`/`thenLayerName`, `LayeredKeyboardInput.enabled` is
+  `isEnabled`, the controller's `latchModifiers` and
+  `returnToDefaultLayerOnSpace` are `shouldLatchModifiers` and
+  `shouldReturnToDefaultLayerOnSpace`, `ModMorphBehavior`'s flags are
+  `shouldMorphWhenShifted`/`shouldKeepModifiers`,
+  `UsEnKeymap.build` takes `hasEmojiKey:`/`hasNumberRow:`,
+  `LayeredKeyboardKeymapResolver` is `KeymapResolver`,
+  `ConsumerKeys.acBack`/`acHome` are `browserBack`/`browserHome`, the
+  input handle shows and hides the keyboard by name, `SensorEngine`
+  loses `internals`, `layerBinding` and `runAction` from its public
+  surface (built-ins tap through `context.tapAction`, and the
+  controller gains `tapAction`), the duplicate
+  `KeyboardTheme.material` builder is removed in favour of
+  `fromMaterialColors`, and the receive-only classes take no public
+  constructors. `TextTargetEditing` is exported as public API for
+  custom text targets, every `KeyBinding` factory takes the full
+  presentation parameters, and `KeyboardSizing`/`KeyboardBehavior`
+  `copyWith` can clear their nullable fields. The migration table
+  below lists each rename.
 - Breaking: `DeviceOutput` is now a plain `abstract class` to extend
   rather than an interface to implement in full: every method defaults
   to doing nothing and every capability getter to false or 0, so a sink
@@ -128,7 +155,7 @@ repository.
   library for panel packages: `KeyboardBar`, `KeyboardBarMetrics`,
   `KeyboardBarPlacement`, `keyboardBarHeight`, `KeyMotion`,
   `KeyMotionBuilder` and `StoredListSync`.
-- `KeyboardTheme.material` builds a Material theme from a
+- `KeyboardTheme.fromMaterialColors` builds a Material theme from a
   `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles,
   and `KeyboardTheme.fromSeed` generates one from a seed color, so
   different seeds give different themes in the Material presets' shape.
@@ -240,7 +267,8 @@ repository.
   no longer overlaps the two contents or blurs its snapshot.
 - Breaking: `KeyId` is removed; every id is a `String`.
   `KeyboardLayer.bindings` is `Map<String, KeyBinding>`, `KeySlot` takes a
-  `String` id, `KeyBinding.fallThroughId` and `KeyboardSensor.pressKey` are `String?`.
+  `String` id, `KeyBinding.fallThroughId` and `KeyboardSensor.pressKeyId`
+  are `String?`.
   `Keymap.validate()` still rejects bindings with no slot, naming
   the binding id and its layer.
 - Breaking: `Keymap.layers` is now a `List<KeyboardLayer>` keyed by
@@ -248,11 +276,11 @@ repository.
   `KeyboardLayout.id`. Duplicate layer names or layout ids throw an
   `ArgumentError` from `validate()`. `defaultLayerName` is optional and
   defaults to the first layer's name. Look layers and layouts up with
-  `layer(name)` and `layout(id)`; `layerNames` lists the names.
+  `layer(layerName)` and `layout(id)`; `layerNames` lists the names.
   `copyWith`, `withLayer`, `withoutLayer`, `withIconFontFamily`,
   `withFloatingSensor` and `mapBindings` follow.
 - Breaking: the built-in keymaps are built, not selected.
-  `UsEnKeymap.build({emojiKey, numberRow, pointingStick,
+  `UsEnKeymap.build({hasEmojiKey, hasNumberRow, pointingStick,
   pointingStickSize})` replaces `defaultKeymap`, `withEmojiKey`,
   `withNumberRow()`, `withPointingStick()` and `withPointingStickKey()`;
   `UsEnKeymap.standard` is `build()` with no options.
@@ -343,7 +371,7 @@ repository.
   children, `LayeredKeyboardHost` is `LayeredKeyboardOverlay`, the host
   layout is the target layout, and the boolean fields that did not read
   as questions now do. The table below lists every rename and removal
-  from all six phases.
+  from all eight phases and the public-API audit that followed.
 
 ### Migrating from 0.5.0-dev.1
 
@@ -380,8 +408,8 @@ column.
 | 4 | `KeyId` | Removed; every id is a `String` |
 | 4 | `KeyboardKeymap.layers` and `layouts` as maps | `Keymap.layers` and `layouts` as lists keyed by `KeyboardLayer.name` and `KeyboardLayout.id`, looked up with `layer(name)` and `layout(id)` |
 | 4 | `UsEnKeymap.defaultKeymap` | `UsEnKeymap.standard` |
-| 4 | `UsEnKeymap.withEmojiKey` | `UsEnKeymap.build(emojiKey: true)` |
-| 4 | `UsEnKeymap.withNumberRow()` | `UsEnKeymap.build(numberRow: true)` |
+| 4 | `UsEnKeymap.withEmojiKey` | `UsEnKeymap.build(hasEmojiKey: true)` |
+| 4 | `UsEnKeymap.withNumberRow()` | `UsEnKeymap.build(hasNumberRow: true)` |
 | 4 | `UsEnKeymap.withPointingStick()` | `UsEnKeymap.build(pointingStick: ...)` |
 | 4 | `UsEnKeymap.withPointingStickKey()` | `UsEnKeymap.build(pointingStick: PointingStickPlacement.key)` |
 | 4 | `UsEnKeymap.withoutEmojiKey`, `UsEnKeymap.rowsWithoutEmojiKey` | Removed; the standard keymap has no emoji key |
@@ -399,9 +427,8 @@ column.
 | 4 | `DefaultKeymapResolver.automaticLanguage` | `useSystemLanguage` |
 | 4 | `CalculatorKeymap`, `NavigationKeymap` | Removed |
 | 4 | `ProgrammerKeymap`, `KeypadTextKeymap` in the core | Removed from the core (they live in the example app) |
-| 4 | `KeyboardThemes.gboardLight` | `KeyboardTheme.materialLight` |
-| 4 | `KeyboardThemes.gboardDark` | `KeyboardTheme.materialDark` |
-| 4 | `KeyboardThemes.materialLight`, `KeyboardThemes.materialDark` (the 0.5 themes) | Removed; those names now carry the Gboard colors above |
+| 4 | `KeyboardThemes.gboardLight`, `KeyboardThemes.gboardDark` | `KeyboardTheme.materialLight`, `KeyboardTheme.materialDark` |
+| 4 | `KeyboardThemes.materialLight`, `KeyboardThemes.materialDark` (the 0.5 themes) | `KeyboardTheme.materialLight`, `KeyboardTheme.materialDark` — colors changed to Gboard's; treat as breaking |
 | 5 | `KeyboardKeymap` | `Keymap` |
 | 5 | `LayeredKeyboardEvent.key` | `binding` |
 | 5 | `LayeredKeyboardKey(definition:)` | `binding:` |
@@ -416,13 +443,11 @@ column.
 | 5 | `KeyboardAction.layerTap` | Removed; `holdTap(tap:, hold: KeyboardAction.layerMomentary(...))` (ZMK layer-tap) |
 | 5 | `KeyboardAction.modTap` | Removed; `holdTap(tap:, hold: KeyboardAction.modifier(...))` (ZMK mod-tap) |
 | 5 | `KeyboardThemes` | Removed; its presets are static members of `KeyboardTheme` |
-| 5 | `KeyboardThemes.materialLight` | `KeyboardTheme.materialLight` |
-| 5 | `KeyboardThemes.materialDark` | `KeyboardTheme.materialDark` |
 | 5 | `KeyboardThemes.iosLight` | `KeyboardTheme.iosLight` |
 | 5 | `KeyboardThemes.iosDark` | `KeyboardTheme.iosDark` |
 | 5 | `KeyboardThemes.windowsLight` | `KeyboardTheme.windowsLight` |
 | 5 | `KeyboardThemes.windowsDark` | `KeyboardTheme.windowsDark` |
-| 5 | `KeyboardThemes.material(...)` | `KeyboardTheme.material(...)` |
+| 5 | `KeyboardThemes.material(...)` | `KeyboardTheme.fromMaterialColors(...)` |
 | 5 | `KeyboardThemes.forPlatform(...)` | `KeyboardTheme.forPlatform(...)` |
 | 5 | `KeyboardThemes.materialFromSeed(seed)` | `KeyboardTheme.fromSeed(seedColor: seed)` |
 | 5 | `KeyboardLanguages.builtIns` | `KeyboardLanguage.builtIns` |
@@ -448,7 +473,6 @@ column.
 | 5 | `emphasized` | `isEmphasized` |
 | 5 | `repeat` (text-editing panel key) | `shouldRepeat` |
 | 5 | `repeats` (direction output) | `shouldRepeat` |
-| 5 | `reducedMotion` | `hasReducedMotion` |
 | 5 | `snapToPages` | `shouldSnapToPages` |
 | 5 | `jumpsToTouch` | `shouldJumpToTouch` |
 | 5 | `playsDetents` | `shouldPlayDetents` |
@@ -469,6 +493,32 @@ column.
 | 7 | Hangul composition whenever no word composer was set, on the default pipeline | The Korean language's `HangulStage`, carried by `KeyboardLanguage.createInputStages` and appended by `LayeredKeyboardInput` and `attachTarget(..., language:)`; the default composing stage runs while the host gave no stages, after the language's |
 | 7 | `CustomAction` with `id` and `data` | Subclass `CustomAction` for your own actions; `KeyboardAction.custom(id, data:)` builds the exported `NamedCustomAction` carrying `id` and `data` |
 | 7 | `DeviceOutput` as an interface to implement in full | Extend `DeviceOutput`, overriding only what the sink drives; custom device actions arrive through `handleCustomAction` |
+| — | `LayeredKeyboardKeymapResolver` | `KeymapResolver` |
+| — | `EmojiEntry.char` (panels package) | `character` |
+| — | `EmulatedKeyboardState.hostLeds`, `setHostLeds` (devices package) | `targetLeds`, `setTargetLeds` |
+| — | `MiddleButtonScrolling.byHost` | `MiddleButtonScrolling.byTarget` |
+| — | `SensorEnvironment.hostRect`, `hostTopInset` | `popupRect`, `popupTopInset` |
+| — | `ConditionalLayer.ifLayers`, `thenLayer` | `ifLayerNames`, `thenLayerName` |
+| — | `Keymap.layer(String name)` | `layer(String layerName)` |
+| — | `LayeredKeyboardInput.enabled` | `isEnabled` (with `onEnabledChanged`) |
+| — | `latchModifiers`, `returnToDefaultLayerOnSpace` on the controller | `shouldLatchModifiers`, `shouldReturnToDefaultLayerOnSpace` |
+| — | `ModMorphBehavior.whenShifted`, `keepModifiers` | `shouldMorphWhenShifted`, `shouldKeepModifiers` |
+| — | `UsEnKeymap.build(emojiKey:, numberRow:)` | `build(hasEmojiKey:, hasNumberRow:)` |
+| — | `KeyboardTheme.material(...)` | Removed; `KeyboardTheme.fromMaterialColors(...)` |
+| — | `KeyboardSensor.pressKey` (the id a sensor presses) | `pressKeyId` |
+| — | `SensorEngine.pressKey` (the resolved binding) | `pressKeyBinding` |
+| — | `SensorEngine.internals`, `SensorEngine.layerBinding`, `SensorEngine.runAction` | Removed from the public surface; `binding` and `bindingLayerName` are public, and actions run through `context.tapAction` |
+| — | `LayeredKeyboardScope.keyPressOwner`, `sensorPressOwner` (`@internal`) | Removed; the keyboard provides them through an internal scope |
+| — | `LayeredKeyboardKey.geometry`, `KeyboardBarButton.feedbackKey` (`@internal` constructor parameters) | Removed from the public constructors; read from internal scopes |
+| — | `LayeredKeyboardController.pressedKeys` | `pressedBindings` |
+| — | `LayeredKeyboardController.focusedKey` | `focusedBinding` |
+| — | `LayeredKeyboardInputDetails.hide` | `hideKeyboard` |
+| — | `LayeredKeyboardInputHandle.show()`, `hide()` | `showKeyboard()`, `hideKeyboard()` |
+| — | `ConsumerKeys.acBack`, `acHome` | `browserBack`, `browserHome` |
+| — | `CharacterAction.value` | `character` |
+| — | Public constructors of `SensorKeyPress`, `KeyboardPanelController`, `LayeredKeyboardScope`, `TextInputClientTarget` | Private, with `@internal` factories; hosts receive instances from the keyboard |
+| — | `KeyboardTextAttachment(...)` public constructor | `@internal`; obtain one from `attachTarget` |
+| — | `walkLayout`, `classifyTwoFingers` exported from the public libraries | No longer exported; import from `src/` inside the package only |
 
 ## 0.5.0-dev.1
 

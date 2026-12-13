@@ -16,7 +16,7 @@ void main() {
       final handle = LayeredKeyboardInput.of(
         tester.element(find.byType(TextField)),
       );
-      handle.show();
+      handle.showKeyboard();
       await tester.pumpAndSettle();
       expect(keyboard, findsNothing);
     });

@@ -50,7 +50,7 @@ class _TVExampleViewState extends State<TVExampleView> {
 
   void _onControllerTick() {
     if (!mounted) return;
-    final label = _keyboardController.focusedKey?.label;
+    final label = _keyboardController.focusedBinding?.label;
     if (label == _lastFocusLabel) return;
     _lastFocusLabel = label;
     if (label != null && label.isNotEmpty) {
@@ -90,9 +90,9 @@ class _TVExampleViewState extends State<TVExampleView> {
   }
 
   void _simulateSelect() {
-    final focusedKey = _keyboardController.focusedKey;
-    if (focusedKey != null) {
-      _keyboardController.tapBinding(focusedKey);
+    final focusedBinding = _keyboardController.focusedBinding;
+    if (focusedBinding != null) {
+      _keyboardController.tapBinding(focusedBinding);
     }
   }
 
@@ -181,7 +181,7 @@ class _TVExampleViewState extends State<TVExampleView> {
         ListenableBuilder(
           listenable: _keyboardController,
           builder: (context, _) {
-            final label = _keyboardController.focusedKey?.label;
+            final label = _keyboardController.focusedBinding?.label;
             return _chip(
               'Key: ${label == null || label.isEmpty ? '—' : label}',
             );

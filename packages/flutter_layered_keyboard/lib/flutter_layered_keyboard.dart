@@ -44,6 +44,7 @@ export 'src/input/layered_keyboard_input.dart';
 export 'src/input/text_editing_controller_target.dart';
 export 'src/input/text_input_client_target.dart';
 export 'src/input/text_target.dart';
+export 'src/input/text_target_editing.dart';
 export 'src/keymaps/arabic_keymap.dart';
 export 'src/keymaps/date_time_keymap.dart';
 export 'src/keymaps/default_keymap_resolver.dart';
@@ -65,7 +66,7 @@ export 'src/layout/key_cutout.dart' show KeyCutout;
 export 'src/layout/key_geometry.dart';
 export 'src/layout/key_shape.dart';
 export 'src/layout/keyboard_layout.dart';
-export 'src/layout/layout_node.dart' hide fixedKeyIds;
+export 'src/layout/layout_node.dart' hide fixedKeyIds, walkLayout;
 export 'src/layout/sensor_geometry.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'

@@ -31,7 +31,7 @@ final class DPadEngine extends SensorEngine {
   void onSequenceStart(SensorContact contact) {
     _primaryPointer = contact.pointer;
     _update(contact);
-    final key = pressKey;
+    final key = pressKeyBinding;
     if (_isInCenter && key != null) press.down(key, feedback);
   }
 
@@ -47,7 +47,7 @@ final class DPadEngine extends SensorEngine {
     final radius = math.min(bounds.width, bounds.height) / 2;
     final offset = contact.globalPosition - bounds.center;
     _isInCenter =
-        sensor.pressKey != null &&
+        sensor.pressKeyId != null &&
         radius > 0 &&
         offset.distance <= sensor.centerRadius * radius;
     if (!_isInCenter) press.cancel();

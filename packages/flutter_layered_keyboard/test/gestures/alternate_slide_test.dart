@@ -157,7 +157,7 @@ void main() {
     expect(taps, hasLength(1));
     expect(taps.single.alternate, key.alternates.first);
     expect(taps.single.character, 'é');
-    expect(harness.controller.pressedKeys.value, isEmpty);
+    expect(harness.controller.pressedBindings.value, isEmpty);
     expect(
       harness.events
           .where((e) => e.type == LayeredKeyboardEventType.keyDown)

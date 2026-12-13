@@ -208,9 +208,15 @@ and look at the new images before committing them.
   suggestions, fonts, persistence, services and OS integration belong to the
   host or a companion package — no plugins, large data or account-backed
   features in the core (see the README's "What you wire yourself").
-- Every sealed family exported from the core has one documented `Custom…`
-  escape hatch, and a custom extension can do through the public libraries
-  everything the built-in ones of its kind do.
+- Every sealed family a host plugs its own behaviour into has one
+  documented `Custom…` escape hatch at the family's root (`CustomSensor`,
+  `CustomSensorBinding`, `CustomSensorEvent`, `CustomAction`,
+  `CustomKeyShape`), and a custom extension can do through the public
+  libraries everything the built-in ones of its kind do. Sub-families of
+  those roots (`ValueSensor`, `MotionBinding`), options of built-in
+  sensors (`TouchpadZoom`), the layout tree (`LayoutNode`) and the devices
+  package's events are closed on purpose: replace the whole sensor or
+  binding instead.
 - The worked extension examples in `example/lib/extensions/` import only
   public libraries.
 
@@ -220,7 +226,8 @@ and look at the new images before committing them.
   (`public_member_api_docs`, `comment_references`).
 - Mark members that exist only for the package's own widgets `@internal`.
 - Booleans start with `is`, `show`, `enable` or a verb that reads as a question.
-  Members holding a layer name end in `LayerName`.
+  Members holding the name of another layer end in `LayerName`; a layer's
+  own name is `name`.
 - Comments explain why, not history. Do not reference reviews, tickets or
   earlier behavior.
 

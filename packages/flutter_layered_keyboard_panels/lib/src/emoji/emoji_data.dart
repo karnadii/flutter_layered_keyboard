@@ -5,10 +5,10 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 @immutable
 class EmojiEntry {
   /// Creates an emoji entry.
-  const EmojiEntry(this.char, this.name, [this.keywords = const []]);
+  const EmojiEntry(this.character, this.name, [this.keywords = const []]);
 
   /// The emoji grapheme inserted when tapped.
-  final String char;
+  final String character;
 
   /// The human-readable name spoken by screen readers and matched by search.
   final String name;
@@ -19,7 +19,7 @@ class EmojiEntry {
   /// Whether this entry matches the normalized lowercase [query].
   bool matches(String query) {
     if (query.isEmpty) return true;
-    if (char == query) return true;
+    if (character == query) return true;
     if (name.toLowerCase().contains(query)) return true;
     for (final keyword in keywords) {
       if (keyword.toLowerCase().contains(query)) return true;
@@ -30,13 +30,13 @@ class EmojiEntry {
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is EmojiEntry && other.char == char && other.name == name;
+      other is EmojiEntry && other.character == character && other.name == name;
 
   @override
-  int get hashCode => Object.hash(char, name);
+  int get hashCode => Object.hash(character, name);
 
   @override
-  String toString() => 'EmojiEntry($char, $name)';
+  String toString() => 'EmojiEntry($character, $name)';
 }
 
 /// A named category of emojis shown as a section and a top-bar tab.

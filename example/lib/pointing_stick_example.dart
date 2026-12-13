@@ -385,7 +385,7 @@ class _PointingStickExampleState extends State<PointingStickExample> {
                   onChanged: (value) => _configure(
                     middleButton: value
                         ? MiddleButtonScrolling.onDevice
-                        : MiddleButtonScrolling.byHost,
+                        : MiddleButtonScrolling.byTarget,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -559,7 +559,7 @@ Map<String, KeyBinding> _buildBindings() {
   for (final row in UsEnKeymap.defaultRows.take(3)) {
     for (final item in row) {
       final binding = _bindingOf(item);
-      if (binding?.action case CharacterAction(value: final value)
+      if (binding?.action case CharacterAction(character: final value)
           when value.length == 1 &&
               'abcdefghijklmnopqrstuvwxyz'.contains(value)) {
         bindings[value] = binding!;
@@ -568,9 +568,9 @@ Map<String, KeyBinding> _buildBindings() {
   }
   for (final item in UsEnKeymap.defaultRows[3]) {
     final binding = _bindingOf(item);
-    if (binding?.action case CharacterAction(value: ',')) {
+    if (binding?.action case CharacterAction(character: ',')) {
       bindings['comma'] = binding!;
-    } else if (binding?.action case CharacterAction(value: '.')) {
+    } else if (binding?.action case CharacterAction(character: '.')) {
       bindings['period'] = binding!;
     }
   }

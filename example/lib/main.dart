@@ -487,7 +487,7 @@ class _TypingTabState extends State<_TypingTab> {
         stickSize: size,
         menu: _menuPlacement,
         menuOwnKey: _menuOwnKey,
-        numberRow: _numberRow,
+        hasNumberRow: _numberRow,
         baseKeymap: _languageKeymap,
         letterRows: _languageRows,
       );
@@ -545,7 +545,7 @@ class _TypingTabState extends State<_TypingTab> {
     );
     _keyboardController = LayeredKeyboardController(
       keymap: _lettersKeymap,
-      returnToDefaultLayerOnSpace: _autoReturnOnSpace,
+      shouldReturnToDefaultLayerOnSpace: _autoReturnOnSpace,
       onKeyEvent: _handleKeyEvent,
     );
     _attachTextTarget();
@@ -638,7 +638,7 @@ class _TypingTabState extends State<_TypingTab> {
             seedColor: _seedColor,
             brightness: brightness,
           ),
-          'App Colors' => KeyboardTheme.material(
+          'App Colors' => KeyboardTheme.fromMaterialColors(
             KeyboardMaterialColors(
               primary: scheme.primary,
               onPrimary: scheme.onPrimary,
@@ -904,7 +904,7 @@ class _TypingTabState extends State<_TypingTab> {
                 ) {
                   setState(() {
                     _autoReturnOnSpace = v;
-                    _keyboardController.returnToDefaultLayerOnSpace = v;
+                    _keyboardController.shouldReturnToDefaultLayerOnSpace = v;
                   });
                 }),
                 _sectionTitle('Gestures'),

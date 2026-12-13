@@ -1307,7 +1307,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(harness.sensor.keyEvents, isEmpty);
-      expect(harness.sensor.controller.pressedKeys.value, isEmpty);
+      expect(harness.sensor.controller.pressedBindings.value, isEmpty);
       expect(harness.motions, hasLength(1));
     });
 

@@ -7,8 +7,9 @@ import 'key_behavior.dart';
 /// A mod-morph behaviour (ZMK `&mm`): one action normally, another while
 /// Shift or a chosen modifier is on.
 ///
-/// The key emits [morphed] when Shift is on (with [whenShifted]) or any of
-/// [modifiers] is active, and [normal] otherwise. With [keepModifiers] off —
+/// The key emits [morphed] when Shift is on (with
+/// [shouldMorphWhenShifted]) or any of [modifiers] is active, and [normal]
+/// otherwise. With [shouldKeepModifiers] off —
 /// the default, as in ZMK — the modifiers that triggered the morph are taken
 /// off for the morphed action and put back when the key is released.
 ///
@@ -23,8 +24,8 @@ final class ModMorphBehavior extends KeyBehavior {
     required this.normal,
     required this.morphed,
     this.modifiers = const {},
-    this.whenShifted = true,
-    this.keepModifiers = false,
+    this.shouldMorphWhenShifted = true,
+    this.shouldKeepModifiers = false,
   });
 
   /// The action emitted when no morph condition holds.
@@ -37,18 +38,20 @@ final class ModMorphBehavior extends KeyBehavior {
   final Set<ModifierType> modifiers;
 
   /// Whether Shift alone morphs the key.
-  final bool whenShifted;
+  final bool shouldMorphWhenShifted;
 
   /// Whether the triggering modifiers stay on for the morphed action.
   ///
   /// Off, they are released for it and restored on release, as ZMK does.
-  final bool keepModifiers;
+  final bool shouldKeepModifiers;
 
   /// Whether the morph applies in the given Shift and modifier state.
   bool applies({
     required bool isShifted,
     required Set<ModifierType> activeModifiers,
-  }) => (whenShifted && isShifted) || modifiers.any(activeModifiers.contains);
+  }) =>
+      (shouldMorphWhenShifted && isShifted) ||
+      modifiers.any(activeModifiers.contains);
 
   /// The action emitted in the given Shift and modifier state.
   KeyboardAction resolve({
@@ -71,16 +74,16 @@ final class ModMorphBehavior extends KeyBehavior {
           other.normal == normal &&
           other.morphed == morphed &&
           setEquals(other.modifiers, modifiers) &&
-          other.whenShifted == whenShifted &&
-          other.keepModifiers == keepModifiers;
+          other.shouldMorphWhenShifted == shouldMorphWhenShifted &&
+          other.shouldKeepModifiers == shouldKeepModifiers;
 
   @override
   int get hashCode => Object.hash(
     normal,
     morphed,
     Object.hashAllUnordered(modifiers),
-    whenShifted,
-    keepModifiers,
+    shouldMorphWhenShifted,
+    shouldKeepModifiers,
   );
 }
 
@@ -92,7 +95,8 @@ final class _ModMorphState extends KeyBehaviorState {
   List<ModifierType> _stripped = [];
 
   Set<ModifierType> _triggering(KeyBehaviorContext context) => {
-    if (_behavior.whenShifted && context.isShifted) ModifierType.shift,
+    if (_behavior.shouldMorphWhenShifted && context.isShifted)
+      ModifierType.shift,
     for (final type in _behavior.modifiers)
       if (context.activeModifiers.contains(type)) type,
   };
@@ -105,7 +109,7 @@ final class _ModMorphState extends KeyBehaviorState {
     );
     final chosen = morphed ? _behavior.morphed : _behavior.normal;
     _chosen = chosen;
-    _stripped = morphed && !_behavior.keepModifiers
+    _stripped = morphed && !_behavior.shouldKeepModifiers
         ? _triggering(context).toList()
         : [];
     // A modifier tap toggles it: off for the morphed action, whatever key

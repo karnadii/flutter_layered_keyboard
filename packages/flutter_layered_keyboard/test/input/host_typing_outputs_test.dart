@@ -121,9 +121,9 @@ void main() {
     String expected,
   ) {
     final typesInField = output != KeyboardOutput.emulatedDevices;
-    final typesOnHost = output != KeyboardOutput.textInput;
+    final typesOnTarget = output != KeyboardOutput.textInput;
     expect(text.text, typesInField ? expected : '', reason: 'in the field');
-    expect(host.text, typesOnHost ? expected : '', reason: 'on the host');
+    expect(host.text, typesOnTarget ? expected : '', reason: 'on the host');
   }
 
   for (final output in KeyboardOutput.values) {
@@ -268,7 +268,7 @@ void main() {
             other: const [KeyBinding(action: KeyboardAction.space())],
           ),
         );
-        controller.returnToDefaultLayerOnSpace = true;
+        controller.shouldReturnToDefaultLayerOnSpace = true;
 
         await type(tester, [
           actionKey<LayerToAction>(),
@@ -372,7 +372,7 @@ void main() {
 
     testWidgets('a host that already has it is left alone', (tester) async {
       final (_, text) = await pumpKeyboard(tester, output);
-      fakeOutput.setHostLeds(const KeyboardLeds(isCapsLock: true));
+      fakeOutput.setTargetLeds(const KeyboardLeds(isCapsLock: true));
       host._isCapsLocked = true;
 
       await type(tester, [shift(), shift(), charKey('q')]);

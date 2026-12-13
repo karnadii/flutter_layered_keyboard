@@ -37,7 +37,7 @@ sealed class KeyboardAction {
   const KeyboardAction();
 
   /// Inserts a character string into the text output.
-  const factory KeyboardAction.character(String value) = CharacterAction._;
+  const factory KeyboardAction.character(String character) = CharacterAction._;
 
   /// Types the next of [characters] each time the key is pressed again, as on
   /// a phone keypad: the first press inserts `characters[0]`, the next
@@ -296,7 +296,7 @@ sealed class KeyboardAction {
 
   /// The text a key with this action shows when it has no label.
   String get defaultLabel => switch (this) {
-    CharacterAction(:final value) => value,
+    CharacterAction(character: final value) => value,
     MultiTapAction(:final characters) =>
       characters.isEmpty ? '' : characters.last,
     BackspaceAction() => '⌫',
@@ -350,7 +350,7 @@ sealed class KeyboardAction {
     MacroAction(:final value) => value,
     MacroSequenceAction(:final actions) =>
       actions
-          .map((a) => a is CharacterAction ? a.value : a.defaultLabel)
+          .map((a) => a is CharacterAction ? a.character : a.defaultLabel)
           .join(),
     DeviceKeyAction(:final key) => emulatedKeyLabel(key)?.label ?? 'Key',
     DeviceKeyChordAction(:final keys) =>
@@ -364,7 +364,7 @@ sealed class KeyboardAction {
   /// The English name screen readers say, such as `Backspace` where
   /// [defaultLabel] is `⌫`.
   String get defaultSemanticLabel => switch (this) {
-    CharacterAction(:final value) => value,
+    CharacterAction(character: final value) => value,
     MultiTapAction(:final characters) =>
       characters.isEmpty ? '' : characters.last,
     BackspaceAction() => 'Backspace',
@@ -418,7 +418,9 @@ sealed class KeyboardAction {
     MacroAction(:final value) => value,
     MacroSequenceAction(:final actions) =>
       actions
-          .map((a) => a is CharacterAction ? a.value : a.defaultSemanticLabel)
+          .map(
+            (a) => a is CharacterAction ? a.character : a.defaultSemanticLabel,
+          )
           .where((s) => s.isNotEmpty)
           .join(' '),
     DeviceKeyAction(:final key) => emulatedKeyLabel(key)?.spokenLabel ?? 'Key',
@@ -476,18 +478,18 @@ String _dPadLabel(DPadDirection direction) => switch (direction) {
 /// Inserts a character string.
 @immutable
 final class CharacterAction extends KeyboardAction {
-  const CharacterAction._(this.value);
+  const CharacterAction._(this.character);
 
   /// The character to insert.
-  final String value;
+  final String character;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is CharacterAction && other.value == value;
+      other is CharacterAction && other.character == character;
 
   @override
-  int get hashCode => value.hashCode;
+  int get hashCode => character.hashCode;
 }
 
 /// Types the next of [characters] on each repeated press of the same key.

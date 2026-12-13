@@ -393,24 +393,26 @@ class KeyboardToolbarButton extends StatelessWidget {
       semanticLabel: item.semanticLabel,
     );
     final customAction = item.action;
-    return KeyboardBarButton(
-      semanticLabel: item.semanticLabel,
-      icon:
-          item.icon ??
-          (customAction is CustomAction ? customAction.icon : null),
-      label:
-          item.label ??
-          (customAction is CustomAction
-              ? (customAction.label ?? customAction.semanticLabel)
-              : null),
-      isSelected: item.isSelected,
-      isProminent: item.isProminent,
-      fill: item.fill,
-      isEnabled: item.isEnabled,
+    return KeyboardBarFeedbackScope(
       feedbackKey: key,
-      onPressed:
-          item.onPressed ??
-          () => KeyboardRuntime.of(controller).tapBinding(key),
+      child: KeyboardBarButton(
+        semanticLabel: item.semanticLabel,
+        icon:
+            item.icon ??
+            (customAction is CustomAction ? customAction.icon : null),
+        label:
+            item.label ??
+            (customAction is CustomAction
+                ? (customAction.label ?? customAction.semanticLabel)
+                : null),
+        isSelected: item.isSelected,
+        isProminent: item.isProminent,
+        fill: item.fill,
+        isEnabled: item.isEnabled,
+        onPressed:
+            item.onPressed ??
+            () => KeyboardRuntime.of(controller).tapBinding(key),
+      ),
     );
   }
 }

@@ -1,6 +1,5 @@
 import 'dart:math' show max, min;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../feedback/keyboard_feedback.dart';
@@ -245,6 +244,32 @@ class KeyboardPanelHeader extends StatelessWidget {
   }
 }
 
+/// The key a [KeyboardBarButton] below it reports to `KeyboardFeedback`.
+///
+/// The toolbar places one around the buttons it builds from its items,
+/// so each button's press is told about as a press of the item's key.
+/// Internal: not exported from `flutter_layered_keyboard.dart`.
+class KeyboardBarFeedbackScope extends InheritedWidget {
+  /// Creates a scope holding [feedbackKey] for the button in [child].
+  const KeyboardBarFeedbackScope({
+    super.key,
+    required this.feedbackKey,
+    required super.child,
+  });
+
+  /// The key `KeyboardFeedback` is told about.
+  final KeyBinding feedbackKey;
+
+  /// The feedback key above [context], or null for the plain noop key.
+  static KeyBinding? maybeOf(BuildContext context) => context
+      .getInheritedWidgetOfExactType<KeyboardBarFeedbackScope>()
+      ?.feedbackKey;
+
+  @override
+  bool updateShouldNotify(KeyboardBarFeedbackScope oldWidget) =>
+      feedbackKey != oldWidget.feedbackKey;
+}
+
 /// A button for the toolbar and the header of a panel.
 ///
 /// An icon is round and a text label is a pill. The fill says what the button
@@ -270,8 +295,6 @@ class KeyboardBarButton extends StatefulWidget {
     this.isSelected = false,
     this.isProminent = false,
     this.fill = 0,
-    @internal
-    this.feedbackKey = const KeyBinding(action: KeyboardAction.noop()),
     this.onHoldChanged,
   }) : assert(icon != null || label != null, 'A button needs an icon or label');
 
@@ -301,10 +324,6 @@ class KeyboardBarButton extends StatefulWidget {
   /// are affected.
   final double fill;
 
-  /// The key that `KeyboardFeedback` is told about.
-  @internal
-  final KeyBinding feedbackKey;
-
   /// Called as a pointer goes down on the button and leaves it, for a button
   /// that repeats.
   ///
@@ -327,7 +346,9 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
       LayeredKeyboardScope.of(context).feedback.perform(
         KeyboardFeedbackEvent(
           KeyboardFeedbackType.press,
-          key: widget.feedbackKey,
+          key:
+              KeyboardBarFeedbackScope.maybeOf(context) ??
+              const KeyBinding(action: KeyboardAction.noop()),
         ),
       );
     }

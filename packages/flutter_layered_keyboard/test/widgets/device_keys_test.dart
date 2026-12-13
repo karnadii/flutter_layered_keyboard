@@ -293,7 +293,7 @@ void main() {
     final controller = await pumpDeviceKeyboard(tester, [deviceKey]);
     expect(controller.isCapsLockShown, isFalse);
 
-    fakeOutput.setHostLeds(const KeyboardLeds(isCapsLock: true));
+    fakeOutput.setTargetLeds(const KeyboardLeds(isCapsLock: true));
     await tester.pump();
 
     expect(controller.isCapsLockShown, isTrue);

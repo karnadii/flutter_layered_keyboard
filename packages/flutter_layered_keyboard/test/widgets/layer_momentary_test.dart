@@ -40,7 +40,7 @@ void main() {
 
   bool isChar(KeyBinding key, String value) =>
       key.action is CharacterAction &&
-      (key.action as CharacterAction).value == value;
+      (key.action as CharacterAction).character == value;
 
   int count(List<LayeredKeyboardEvent> events, LayeredKeyboardEventType type) =>
       events.where((e) => e.type == type).length;

@@ -364,7 +364,7 @@ void main() {
       const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
       final copy = key.copyWith(label: 'A');
       expect(copy.label, 'A');
-      expect((copy.action as CharacterAction).value, 'a');
+      expect((copy.action as CharacterAction).character, 'a');
     });
 
     test('preserves original when no changes', () {
@@ -414,12 +414,12 @@ void main() {
       );
       await tester.pump();
       KeyboardRuntime.of(first).pressBinding(qKey);
-      KeyboardRuntime.of(first).focusedKey = qKey;
+      KeyboardRuntime.of(first).focusedBinding = qKey;
       await tester.pump();
       expect(
         tester
             .widget<LayeredKeyboardScope>(find.byType(LayeredKeyboardScope))
-            .pressedKeys!
+            .pressedBindings!
             .value,
         contains(qKey),
       );
@@ -428,11 +428,11 @@ void main() {
         MaterialApp(home: LayeredKeyboard(controller: second)),
       );
       await tester.pump();
-      expect(first.focusedKey, isNull);
+      expect(first.focusedBinding, isNull);
       expect(
         tester
             .widget<LayeredKeyboardScope>(find.byType(LayeredKeyboardScope))
-            .pressedKeys!
+            .pressedBindings!
             .value,
         isEmpty,
       );

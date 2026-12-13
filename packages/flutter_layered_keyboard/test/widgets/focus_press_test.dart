@@ -41,7 +41,7 @@ void main() {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   ValueListenableBuilder<Set<KeyBinding>>(
-                    valueListenable: controller.pressedKeys,
+                    valueListenable: controller.pressedBindings,
                     builder: (context, pressed, _) => Text(
                       'down:${pressed.map((key) => key.label).join(',')}',
                     ),
@@ -93,11 +93,11 @@ void main() {
 
         await tester.sendKeyDownEvent(select);
         await tester.pump();
-        expect(controller.pressedKeys.value, {_q});
+        expect(controller.pressedBindings.value, {_q});
 
         await tester.sendKeyUpEvent(select);
         await tester.pumpAndSettle();
-        expect(controller.pressedKeys.value, isEmpty);
+        expect(controller.pressedBindings.value, isEmpty);
         expect(_log(events), ['keyDown:q', 'keyTap:q', 'keyUp:q']);
       });
     }
@@ -113,14 +113,14 @@ void main() {
 
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(controller.pressedKeys.value, {_q});
+      expect(controller.pressedBindings.value, {_q});
 
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
       await tester.pump();
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
 
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(_log(events), [
         'keyDown:q',
         'keyUp:q',
@@ -187,7 +187,7 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
 
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(_log(events), ['keyDown:q', 'keyUp:q']);
     });
 
@@ -207,7 +207,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('down:'), findsOneWidget);
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(
         events.where((event) => event.type == LayeredKeyboardEventType.keyUp),
         hasLength(1),
@@ -230,7 +230,7 @@ void main() {
       ]);
       await tester.pumpAndSettle();
 
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
       expect(
         events.where(
           (event) =>
@@ -255,12 +255,12 @@ void main() {
       await focus(tester, find.text('q'));
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(first.pressedKeys.value, {_q});
+      expect(first.pressedBindings.value, {_q});
 
       await pumpHost(tester, second, keyboard(second));
 
-      expect(first.pressedKeys.value, isEmpty);
-      expect(second.pressedKeys.value, isEmpty);
+      expect(first.pressedBindings.value, isEmpty);
+      expect(second.pressedBindings.value, isEmpty);
       expect(
         firstEvents.where(
           (event) => event.type == LayeredKeyboardEventType.keyUp,
@@ -301,7 +301,7 @@ void main() {
         'default',
         reason: 'the held layer is let go when its key is replaced',
       );
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
 
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
@@ -328,11 +328,11 @@ void main() {
       await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
       await tester.pump(const Duration(milliseconds: 80));
       expect(controller.isCapsLocked, isTrue);
-      expect(controller.pressedKeys.value, {shift});
+      expect(controller.pressedBindings.value, {shift});
 
       await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
-      expect(controller.pressedKeys.value, isEmpty);
+      expect(controller.pressedBindings.value, isEmpty);
     });
   });
 }

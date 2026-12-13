@@ -10,7 +10,7 @@ void main() {
     test('character action holds value', () {
       const action = KeyboardAction.character('a');
       expect(action, isA<CharacterAction>());
-      expect((action as CharacterAction).value, 'a');
+      expect((action as CharacterAction).character, 'a');
     });
 
     test('actions are equal when identical', () {
@@ -746,13 +746,13 @@ void main() {
 
       const key = KeyBinding(action: KeyboardAction.character('a'), label: 'a');
 
-      expect(controller.focusedKey, isNull);
+      expect(controller.focusedBinding, isNull);
 
-      KeyboardRuntime.of(controller).focusedKey = key;
-      expect(controller.focusedKey, key);
+      KeyboardRuntime.of(controller).focusedBinding = key;
+      expect(controller.focusedBinding, key);
 
-      KeyboardRuntime.of(controller).focusedKey = null;
-      expect(controller.focusedKey, isNull);
+      KeyboardRuntime.of(controller).focusedBinding = null;
+      expect(controller.focusedBinding, isNull);
 
       controller.dispose();
     });
@@ -764,11 +764,11 @@ void main() {
       var notifyCount = 0;
       controller.addListener(() => notifyCount++);
 
-      KeyboardRuntime.of(controller).focusedKey = key;
+      KeyboardRuntime.of(controller).focusedBinding = key;
       expect(notifyCount, 1);
 
       // Setting same key again should not notify
-      KeyboardRuntime.of(controller).focusedKey = key;
+      KeyboardRuntime.of(controller).focusedBinding = key;
       expect(notifyCount, 1);
 
       controller.dispose();
@@ -1094,7 +1094,7 @@ void main() {
     test('sticky modifiers are not auto-released after character', () {
       final controller = LayeredKeyboardController(
         keymap: UsEnKeymap.standard,
-        latchModifiers: true,
+        shouldLatchModifiers: true,
       );
 
       const ctrlKey = KeyBinding(
@@ -1119,7 +1119,7 @@ void main() {
     test('non-sticky modifiers are auto-released after character', () {
       final controller = LayeredKeyboardController(
         keymap: UsEnKeymap.standard,
-        latchModifiers: false,
+        shouldLatchModifiers: false,
       );
 
       const ctrlKey = KeyBinding(

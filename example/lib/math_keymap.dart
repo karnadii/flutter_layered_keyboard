@@ -151,7 +151,7 @@ class MathKeymap {
       }
       if (numpadStyle != null) {
         final action = key.action;
-        if (action case CharacterAction(:final value)
+        if (action case CharacterAction(character: final value)
             when numpadChars.contains(value)) {
           return key.copyWith(style: numpadStyle);
         }

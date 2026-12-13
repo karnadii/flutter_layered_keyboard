@@ -42,7 +42,7 @@ abstract interface class SensorEngineContext {
   String get sensorId;
 
   /// Presses the key [keyId] on the active layers, as a sensor's switch
-  /// pressing its [KeyboardSensor.pressKey] does.
+  /// pressing its [KeyboardSensor.pressKeyId] does.
   ///
   /// The press goes through the sensor's switch and the controller like
   /// a key press, so hold-taps, layer keys and device keys all work.
@@ -188,7 +188,7 @@ abstract interface class SensorEngineInternals implements SensorEngineContext {
   bool isDeviceKey(KeyBinding key);
 
   /// Whether [action] types on the host.
-  bool typesOnHost(KeyboardAction action);
+  bool typesOnTarget(KeyboardAction action);
 
   /// Whether [action] is a device action on its own, not text that
   /// also types.

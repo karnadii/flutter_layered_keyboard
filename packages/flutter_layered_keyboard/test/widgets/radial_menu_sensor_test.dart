@@ -414,7 +414,7 @@ void main() {
       double sweepAngle = 3.141592653589793,
     }) => RadialMenuGeometry(
       downPosition: down,
-      hostRect: host,
+      popupRect: host,
       topInset: 0,
       itemCount: itemCount,
       sweepAngle: sweepAngle,

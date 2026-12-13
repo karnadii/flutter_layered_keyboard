@@ -388,7 +388,7 @@ KeyBinding get _rtClick => _buttonKey(GamepadButton.misc3, 'R2');
 
 /// A four-way hat D-pad, drawn as a cross.
 const _Control _hatCross = (
-  DPadSensor(pressKey: 'dpadCentre', semanticLabel: 'Direction pad'),
+  DPadSensor(pressKeyId: 'dpadCentre', semanticLabel: 'Direction pad'),
   DirectionBinding.hat(),
 );
 
@@ -396,7 +396,7 @@ const _Control _hatCross = (
 const _Control _hatDisc = (
   DPadSensor(
     directions: 8,
-    pressKey: 'dpadCentre',
+    pressKeyId: 'dpadCentre',
     semanticLabel: 'Direction pad',
   ),
   DirectionBinding.hat(),
@@ -409,7 +409,7 @@ const _triggers = <String, _Control>{
     TriggerSensor(
       axis: Axis.horizontal,
       pressThreshold: 0.8,
-      pressKey: 'ltClick',
+      pressKeyId: 'ltClick',
       label: 'LT',
       semanticLabel: 'Left trigger',
     ),
@@ -419,7 +419,7 @@ const _triggers = <String, _Control>{
     TriggerSensor(
       axis: Axis.horizontal,
       pressThreshold: 0.8,
-      pressKey: 'rtClick',
+      pressKeyId: 'rtClick',
       label: 'RT',
       semanticLabel: 'Right trigger',
     ),
@@ -432,13 +432,13 @@ typedef _Control = (KeyboardSensor, SensorBinding);
 
 /// The left stick, which clicks on a tap.
 const _Control _leftStick = (
-  JoystickSensor(pressKey: 'l3', label: 'L', semanticLabel: 'Left stick'),
+  JoystickSensor(pressKeyId: 'l3', label: 'L', semanticLabel: 'Left stick'),
   MotionBinding.leftStick(),
 );
 
 /// The right stick, which clicks on a tap.
 const _Control _rightStick = (
-  JoystickSensor(pressKey: 'r3', label: 'R', semanticLabel: 'Right stick'),
+  JoystickSensor(pressKeyId: 'r3', label: 'R', semanticLabel: 'Right stick'),
   MotionBinding.rightStick(),
 );
 
@@ -446,7 +446,7 @@ const _Control _rightStick = (
 const _Control _leftStickShaped = (
   JoystickSensor(
     response: StickResponse(deadZone: 0.18, exponent: 1.4),
-    pressKey: 'l3',
+    pressKeyId: 'l3',
     label: 'L',
     semanticLabel: 'Left stick',
   ),
@@ -457,7 +457,7 @@ const _Control _leftStickShaped = (
 const _Control _rightStickShaped = (
   JoystickSensor(
     response: StickResponse(deadZone: 0.18, exponent: 1.4),
-    pressKey: 'r3',
+    pressKeyId: 'r3',
     label: 'R',
     semanticLabel: 'Right stick',
   ),
@@ -468,7 +468,7 @@ const _Control _rightStickShaped = (
 const _Control _leftStickFloating = (
   JoystickSensor(
     origin: StickOrigin.floating,
-    pressKey: 'l3',
+    pressKeyId: 'l3',
     label: 'L',
     semanticLabel: 'Left stick',
   ),

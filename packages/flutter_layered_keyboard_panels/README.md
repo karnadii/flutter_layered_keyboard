@@ -51,15 +51,19 @@ LayeredKeyboardInput(
 
 Open a panel from a key or a toolbar item with its id:
 
-| Panel | Id (`KeyboardPanelIds`) |
-| --- | --- |
-| Emoji picker | `emoji` |
-| Emoji search | `emoji_search` |
-| Clipboard | `clipboard` |
-| Text editing | `textEditing` |
-| Menu | `menu` |
-| Language | `language` |
-| Appearance | `appearance` |
+| Panel | `KeyboardPanelIds` member | Id value |
+| --- | --- | --- |
+| Emoji picker | `emoji` | `'emoji'` |
+| Emoji search | `emojiSearch` | `'emoji_search'` |
+| Clipboard | `clipboard` | `'clipboard'` |
+| Text editing | `textEditing` | `'text-editing'` |
+| Menu | `menu` | `'menu'` |
+| Language | `language` | `'language'` |
+| Appearance | `appearance` | `'appearance'` |
+
+Open a panel with the member's value —
+`KeyboardAction.openPanel(KeyboardPanelIds.emojiSearch)` or the string
+`'emoji_search'` — not with the member's name.
 
 ```dart
 KeyboardToolbarItem(
@@ -82,7 +86,8 @@ above the letters layer and redirects the keys to its search box while the
 focused field keeps focus.
 
 The US English keymap with an emoji key beside the spacebar is
-`UsEnKeymap.build(emojiKey: true)` in the core (the default keymap has none). The key
+`UsEnKeymap.build(hasEmojiKey: true)` in the core (the default keymap has
+none). The key
 opens `KeyboardPanelIds.emoji`, so register these panels for it to work.
 
 ### Keeping recent emoji between runs
@@ -114,7 +119,7 @@ LayeredKeyboard(controller: controller, panels: emojiPanels);
 
 ## Clipboard panel
 
-Give the input or the handler a `ClipboardPanelController` as its
+Give the input a `ClipboardPanelController` as its
 `clipboardHistory`, and what the keyboard cuts or copies is kept there too,
 unless typing is private. Only that is kept: the system clipboard is read
 only when the user pastes, never on its own, because iOS asks the user and
@@ -171,11 +176,13 @@ move the cursor.
 
 `MenuPanel` (id `KeyboardPanelIds.menu`) lists what the keyboard can open,
 in two columns of pill rows like Gboard's features menu: Emoji, Text
-editing and Clipboard open their panels (register those the same way;
+editing, Appearance and Clipboard open their panels (register those the same
+way;
 opening one that is not registered does nothing), Undo and Redo dispatch
 their actions, and Private mode toggles the controller's switch.
-One-handed, Resize, Floating, Theme and Font have no behaviour yet, so
-they are shown dimmed and disabled, after everything that works. The items
+One-handed, Resize and Floating have no behaviour yet, so they are
+shown dimmed and disabled, after everything that works; the Appearance
+item opens the appearance panel. The items
 are split over pages that swipe sideways, with dots under them.
 
 Register it with `panels: MenuPanel.panels()` alongside the panels it

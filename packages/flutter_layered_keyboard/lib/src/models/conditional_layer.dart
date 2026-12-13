@@ -4,27 +4,32 @@ import 'package:flutter/foundation.dart';
 /// A rule that adds a layer while others are active, often called a
 /// tri-layer.
 ///
-/// While every layer of [ifLayers] is active, such as `lower` and `raise`,
-/// [thenLayer] is on top of the stack.
+/// While every layer of [ifLayerNames] is active, such as `lower` and `raise`,
+/// [thenLayerName] is on top of the stack.
 @immutable
 class ConditionalLayer {
   /// Creates a rule.
-  const ConditionalLayer({required this.ifLayers, required this.thenLayer});
+  const ConditionalLayer({
+    required this.ifLayerNames,
+    required this.thenLayerName,
+  });
 
   /// The layers that must all be active.
-  final Set<String> ifLayers;
+  final Set<String> ifLayerNames;
 
   /// The layer then added on top.
-  final String thenLayer;
+  final String thenLayerName;
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ConditionalLayer &&
-          other.thenLayer == thenLayer &&
-          const SetEquality<String>().equals(other.ifLayers, ifLayers);
+          other.thenLayerName == thenLayerName &&
+          const SetEquality<String>().equals(other.ifLayerNames, ifLayerNames);
 
   @override
-  int get hashCode =>
-      Object.hash(thenLayer, const SetEquality<String>().hash(ifLayers));
+  int get hashCode => Object.hash(
+    thenLayerName,
+    const SetEquality<String>().hash(ifLayerNames),
+  );
 }

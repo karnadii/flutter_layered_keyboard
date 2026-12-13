@@ -1,11 +1,13 @@
 import 'dart:collection';
 
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/widgets.dart';
 
 import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../icons/keyboard_icons.dart';
+import '../input/layered_keyboard_input_scope.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
@@ -749,12 +751,12 @@ class LayeredKeyboardOverlay extends StatelessWidget {
   const LayeredKeyboardOverlay({
     super.key,
     required this.controller,
-    required this.theme,
-    this.strings = KeyboardStrings.english,
+    this.theme,
+    this.strings,
     this.iconResolver,
     required this.child,
     this.scaleFactor = 1,
-    this.feedback = const KeyboardHapticFeedback(),
+    this.feedback,
     this.behavior = const KeyboardBehavior(),
     this.pressPopupBuilder,
     this.semanticLabelBuilder,
@@ -764,11 +766,14 @@ class LayeredKeyboardOverlay extends StatelessWidget {
   /// The controller of the hosted keys.
   final LayeredKeyboardController controller;
 
-  /// How the keys look.
-  final KeyboardTheme theme;
+  /// How the keys look. Null picks [KeyboardTheme.forPlatform], as on
+  /// `LayeredKeyboard`.
+  final KeyboardTheme? theme;
 
-  /// The keyboard's own words in the language the keys show.
-  final KeyboardStrings strings;
+  /// The keyboard's own words in the language the keys show. Null takes
+  /// the surrounding input's strings, else English, as on
+  /// `LayeredKeyboard`.
+  final KeyboardStrings? strings;
 
   /// Maps each key icon to the selected icon pack's glyph, or null
   /// to draw the icon its keymap chose.
@@ -780,8 +785,9 @@ class LayeredKeyboardOverlay extends StatelessWidget {
   /// How much to scale the keys' text, icons and spacing.
   final double scaleFactor;
 
-  /// What responds to touches.
-  final KeyboardFeedback feedback;
+  /// What responds to touches. Null takes the surrounding input's
+  /// feedback, else the haptic default, as on `LayeredKeyboard`.
+  final KeyboardFeedback? feedback;
 
   /// What the hosted keys do: press previews, hints, captions,
   /// alternates, focus and long-press timing.
@@ -803,31 +809,41 @@ class LayeredKeyboardOverlay extends StatelessWidget {
   final Object? tapRegionGroupId;
 
   @override
-  Widget build(BuildContext context) => LayeredKeyboardScope(
-    controller: controller,
-    theme: theme.scaled(scaleFactor),
-    strings: strings,
-    iconResolver: iconResolver,
-    scaleFactor: scaleFactor,
-    feedback: feedback,
-    pressedKeys: controller.pressedKeys,
-    showPressPopups: behavior.showPressPopups ?? true,
-    showKeyHints: behavior.showKeyHints,
-    showKeyCaptions: behavior.showKeyCaptions,
-    alternatePopupOrientation: behavior.alternatePopupOrientation,
-    enableAlternateSlide: behavior.enableAlternateSlide,
-    alternateSlideThreshold: behavior.alternateSlideThreshold,
-    enableKeyPressAnimation: behavior.enableKeyPressAnimation,
-    enableFocusNavigation: behavior.enableFocusNavigation,
-    longPressDuration: behavior.longPressDuration,
-    pressPopupBuilder: pressPopupBuilder,
-    semanticLabelBuilder: semanticLabelBuilder,
-    child: PopupOverlayManager(
+  Widget build(BuildContext context) {
+    final inputScope = LayeredKeyboardInputScope.maybeOf(context);
+    final resolvedTheme =
+        theme ??
+        KeyboardTheme.forPlatform(
+          defaultTargetPlatform,
+          MediaQuery.platformBrightnessOf(context),
+        );
+    return LayeredKeyboardScope.internal(
       controller: controller,
-      pressPopupBuilder: pressPopupBuilder,
+      theme: resolvedTheme.scaled(scaleFactor),
+      strings: strings ?? inputScope?.strings ?? KeyboardStrings.english,
       iconResolver: iconResolver,
-      tapRegionGroupId: tapRegionGroupId,
-      child: child,
-    ),
-  );
+      scaleFactor: scaleFactor,
+      feedback:
+          feedback ?? inputScope?.feedback ?? const KeyboardHapticFeedback(),
+      pressedBindings: controller.pressedBindings,
+      showPressPopups: behavior.showPressPopups ?? true,
+      showKeyHints: behavior.showKeyHints,
+      showKeyCaptions: behavior.showKeyCaptions,
+      alternatePopupOrientation: behavior.alternatePopupOrientation,
+      enableAlternateSlide: behavior.enableAlternateSlide,
+      alternateSlideThreshold: behavior.alternateSlideThreshold,
+      enableKeyPressAnimation: behavior.enableKeyPressAnimation,
+      enableFocusNavigation: behavior.enableFocusNavigation,
+      longPressDuration: behavior.longPressDuration,
+      pressPopupBuilder: pressPopupBuilder,
+      semanticLabelBuilder: semanticLabelBuilder,
+      child: PopupOverlayManager(
+        controller: controller,
+        pressPopupBuilder: pressPopupBuilder,
+        iconResolver: iconResolver,
+        tapRegionGroupId: tapRegionGroupId,
+        child: child,
+      ),
+    );
+  }
 }
