@@ -66,7 +66,14 @@ export 'src/layout/key_cutout.dart' show KeyCutout;
 export 'src/layout/key_geometry.dart';
 export 'src/layout/key_shape.dart';
 export 'src/layout/keyboard_layout.dart';
-export 'src/layout/layout_node.dart' hide fixedKeyIds, walkLayout;
+export 'src/layout/layout_node.dart'
+    hide
+        fixedKeyIds,
+        walkLayout,
+        rotateClockwise,
+        canvasChildCenter,
+        canvasChildRotatedCenter,
+        canvasChildRotatedBounds;
 export 'src/layout/sensor_geometry.dart';
 export 'src/models/conditional_layer.dart';
 export 'src/models/key_alternate.dart'

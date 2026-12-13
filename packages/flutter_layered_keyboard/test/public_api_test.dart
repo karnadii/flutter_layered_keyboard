@@ -143,6 +143,52 @@ void main() {
     expect(strip.intrinsicUnits, 1);
     expect(strip.axis, Axis.vertical);
     expect(geometry.focusOrder, 0);
+    expect(geometry.rotation, 0);
+    expect(geometry.bounds, geometry.hitBounds);
+    expect(geometry.center, geometry.hitBounds.center);
+
+    const turnedChild = CanvasChild(
+      KeySlot('a'),
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      rotation: 25,
+      pivot: Offset(0, 0),
+      isLabelUpright: true,
+    );
+    expect(turnedChild.rotation, 25);
+    expect(turnedChild.pivot, const Offset(0, 0));
+    expect(turnedChild.isLabelUpright, isTrue);
+    const plainChild = CanvasChild(
+      KeySlot('a'),
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+    );
+    expect(plainChild.rotation, 0);
+    expect(plainChild.pivot, isNull);
+    expect(plainChild.isLabelUpright, isFalse);
+    final fitted = CanvasNode.fitted([turnedChild], padding: 0.5);
+    expect(fitted.width, greaterThan(1));
+    expect(fitted.height, greaterThan(1));
+    expect(fitted.children.single.rotation, 25);
+
+    const turnedGeometry = KeyGeometry(
+      hitBounds: Rect.fromLTWH(0, 0, 10, 10),
+      keycap: Rect.fromLTWH(1, 1, 8, 8),
+      focusOrder: 0,
+      rotation: 0.5,
+    );
+    expect(turnedGeometry.center, const Offset(5, 5));
+    expect(turnedGeometry.bounds.width, greaterThan(10));
+    final roundTrip = turnedGeometry.toLocal(
+      turnedGeometry.toBody(const Offset(1, 2)),
+    );
+    expect(roundTrip.dx, closeTo(1, 0.1));
+    expect(roundTrip.dy, closeTo(2, 0.1));
+    expect(turnedGeometry.outlinePath.contains(const Offset(5, 5)), isTrue);
     expect(span.flex, 2);
     expect(rowGap.flex, 1);
     expect(rowSensor.flex, 1);

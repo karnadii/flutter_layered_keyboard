@@ -119,8 +119,8 @@ and look at the new images before committing them.
   layout, scope, toolbar and footer. `keyboard_bar.dart` has the sizes and
   the button that the toolbar, suggestion strip and panel headers share.
 - `packages/flutter_layered_keyboard/lib/src/layout/`: the layout tree (`LayoutNode`, `KeyboardLayout`,
-  `FloatingSensor`, `KeyGeometry`, `SensorGeometry`, `SliderGeometry`), its resolver,
-  rows-to-layout conversion and the geometry cache.
+  `FloatingSensor`, `KeyGeometry`, `SensorGeometry`, `SliderGeometry`), its resolver
+  (including rotated canvas children), rows-to-layout conversion and the geometry cache.
 - `packages/flutter_layered_keyboard_panels/`: the built-in panels (emoji and
   its search, clipboard, text editing, menu, language and appearance),
   built only on the core's public libraries. The language picker a long

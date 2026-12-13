@@ -47,6 +47,20 @@ repository.
   key belongs to is a custom `keyIdFor`, else
   `Keymap.keyIdForPhysical` on the current layer, and the handler
   returns `consumeEvents`.
+- New: rotated keys and sensors on a canvas. `CanvasChild` gains
+  `rotation` (degrees clockwise), `pivot` (the canvas point the child
+  turns about, so a cluster can share one) and `isLabelUpright` (the
+  label and hints stay readable while the cap turns), and
+  `CanvasNode.fitted` sizes a canvas from its children's rotated
+  bounds with a padding. `KeyGeometry` gains `rotation` (radians),
+  `center`, `bounds`, `toLocal`/`toBody` and `outlinePath`;
+  `SensorGeometry` gains the same turn. Painting, hit tests, floating
+  sensor cutouts, gestures (a turned key's slide, word swipe and
+  spacebar trackpad run along the key, and a turned sensor's contacts
+  are in its own frame), popups (upright, anchored to the turned
+  bounds), semantics rectangles and focus order follow the turn.
+  `KeyboardLayout.validate` checks a turned child's rotated bounds
+  inside its canvas.
 - New: keymap lookups and edit helpers for editors.
   `Keymap.keyIdsWhere` finds the keys of a layer whose binding
   passes a test, `Keymap.keyIdForPhysical` prefers a device key or

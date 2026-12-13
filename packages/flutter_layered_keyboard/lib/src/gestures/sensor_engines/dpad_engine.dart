@@ -45,7 +45,8 @@ final class DPadEngine extends SensorEngine {
     final sensor = _sensor;
     final bounds = contact.sensorRect;
     final radius = math.min(bounds.width, bounds.height) / 2;
-    final offset = contact.globalPosition - bounds.center;
+    // In the sensor's own frame, so a turned pad's up is its own up.
+    final offset = contact.localPosition - (bounds.center - bounds.topLeft);
     _isInCenter =
         sensor.pressKeyId != null &&
         radius > 0 &&

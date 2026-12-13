@@ -40,6 +40,11 @@ final class PointingStickEngine extends SensorEngine {
 
   Offset? _downPosition;
   Offset? _pointerPosition;
+
+  /// The same points in the sensor's own frame, for directions and
+  /// motion: a turned stick's up is its own up.
+  Offset? _downLocalPosition;
+  Offset? _pointerLocalPosition;
   int? _primaryPointer;
   Duration _downTime = Duration.zero;
   Duration _lastTimeStamp = Duration.zero;
@@ -86,6 +91,8 @@ final class PointingStickEngine extends SensorEngine {
     _primaryPointer = contact.pointer;
     _downPosition = contact.globalPosition;
     _pointerPosition = contact.globalPosition;
+    _downLocalPosition = contact.localPosition;
+    _pointerLocalPosition = contact.localPosition;
     _lastTimeStamp = contact.timeStamp;
     _downTime = _lastTimeStamp;
     _hasLeftRest = false;
@@ -97,11 +104,14 @@ final class PointingStickEngine extends SensorEngine {
   @override
   void onPointerMove(SensorContact contact, SensorContact previous) {
     if (contact.pointer != _primaryPointer) return;
-    final down = _downPosition;
+    final down = _downLocalPosition;
     if (down == null) return;
     _pointerPosition = contact.globalPosition;
+    _pointerLocalPosition = contact.localPosition;
     _lastTimeStamp = contact.timeStamp;
-    final offset = contact.globalPosition - down;
+    // The lean direction is the sensor's own: a turned stick reads its
+    // up as its own up, while its distance is the same either way.
+    final offset = contact.localPosition - down;
     final binding = this.binding;
     if (_isMoving) {
       if (offset.distance > _sensor.curve.deadZone) {
@@ -151,6 +161,8 @@ final class PointingStickEngine extends SensorEngine {
     _primaryPointer = null;
     _downPosition = null;
     _pointerPosition = null;
+    _downLocalPosition = null;
+    _pointerLocalPosition = null;
     _hasLeftRest = false;
     _releaseDim();
     // Contacts are still held when the keyboard goes away: nothing may stay
@@ -220,8 +232,8 @@ final class PointingStickEngine extends SensorEngine {
   }
 
   void _move(Duration elapsed) {
-    final down = _downPosition;
-    final position = _pointerPosition;
+    final down = _downLocalPosition;
+    final position = _pointerLocalPosition;
     if (down == null || position == null) return;
     final seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
     final force = position - down;
@@ -342,9 +354,12 @@ final class PointingStickEngine extends SensorEngine {
   );
 
   /// How far the nub leans towards the finger, up to a length of 1.
+  ///
+  /// In the sensor's own frame: the face that draws it turns with the
+  /// sensor, so the lean lands where the finger leans.
   Offset get _lean {
-    final down = _downPosition;
-    final position = _pointerPosition;
+    final down = _downLocalPosition;
+    final position = _pointerLocalPosition;
     if (down == null || position == null) return Offset.zero;
     final lean =
         (position - down) / (_fullLeanPixels * environment.scaleFactor);

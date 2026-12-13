@@ -34,6 +34,7 @@ import 'keycap_shadows.dart';
 import 'key_gesture_handler.dart';
 import 'key_motion.dart';
 import 'layered_keyboard_scope.dart';
+import 'rotated_paint.dart';
 
 /// The top-right corner radius of [radius], defaulting to 8.
 double _topRightRadius(BorderRadiusGeometry radius) => switch (radius) {
@@ -647,15 +648,32 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   );
 
   /// The part of the cell popups anchor to, in this key's coordinates.
+  ///
+  /// A turned key's popups stay upright and anchor to the top centre of
+  /// its [KeyGeometry.bounds], so the rectangle handed to the gesture
+  /// handler is those bounds in the key's unrotated frame. An upright
+  /// key anchors to its [KeyGeometry.anchor] as before.
   Rect? get _anchorLocalRect {
     final geometry = _geometry;
     if (geometry == null) return null;
+    if (geometry.rotation != 0) {
+      return geometry.bounds.shift(-geometry.hitBounds.topLeft);
+    }
     return geometry.anchor.shift(-geometry.hitBounds.topLeft);
   }
 
   ({Offset offset, Size size})? _resolveAnchorRect() {
     final renderObject = context.findRenderObject();
     if (renderObject is! RenderBox || !renderObject.hasSize) return null;
+    final geometry = _geometry;
+    if (geometry != null && geometry.rotation != 0) {
+      // This key's box is its bounds, so the bounds start at its origin
+      // and popups anchor to their top centre from there.
+      return (
+        offset: renderObject.localToGlobal(Offset.zero),
+        size: geometry.bounds.size,
+      );
+    }
     final anchor = _anchorLocalRect;
     if (anchor != null) {
       return (
@@ -741,12 +759,20 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   /// The bites out of this keycap, relative to its top-left corner.
+  ///
+  /// The cutouts are resolved in body coordinates between the key's
+  /// turned outline and the floating sensor; mapping each centre back
+  /// into this key's frame puts the same bite where the unrotated
+  /// keycap is painted, and the key's own turn carries it back out.
   List<KeyCutout> get _localCutouts {
     final geometry = _geometry;
     if (geometry == null || geometry.cutouts.isEmpty) return const [];
     return [
       for (final cutout in geometry.cutouts)
-        cutout.shift(-geometry.keycap.topLeft),
+        KeyCutout(
+          center: geometry.toLocal(cutout.center) - geometry.keycap.topLeft,
+          radius: cutout.radius,
+        ),
     ];
   }
 
@@ -1261,6 +1287,17 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         },
       );
     }
+    // A turned key whose label stays upright counter-rotates its
+    // content about the keycap's centre: the cap turns with the key,
+    // the label and hints inside it do not.
+    final turn = _geometry;
+    if (turn != null && turn.rotation != 0 && turn.isLabelUpright) {
+      keyContent = Transform.rotate(
+        angle: -turn.rotation,
+        alignment: Alignment.center,
+        child: keyContent,
+      );
+    }
     final KeyShape? shape = _geometry?.shape;
     final usesShape = shape != null && shape is! RectangleKeyShape;
     final List<KeyCutout> cutouts = _localCutouts;
@@ -1316,10 +1353,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   /// This key's bounds for a selection: its keycap in the keyboard's
-  /// coordinates, or its own rect when it was laid out by hand.
+  /// coordinates, its turned bounds when it turns, or its own rect when
+  /// it was laid out by hand.
   Rect get _selectionBounds {
     final geometry = _geometry;
-    if (geometry != null) return geometry.keycap;
+    if (geometry != null) {
+      return geometry.rotation == 0 ? geometry.keycap : geometry.bounds;
+    }
     final renderObject = context.findRenderObject();
     if (renderObject is RenderBox && renderObject.hasSize) {
       final margin = _keycapMargin;
@@ -1404,24 +1444,29 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final isMoving =
         scope.enableKeyPressAnimation &&
         !MediaQuery.disableAnimationsOf(context);
+    final motion = KeyMotion(
+      binding: widget.binding,
+      isEnabled: isMoving,
+      isPressed: isPressed,
+      slide: slideProgress,
+      depth: (scope.theme.effectiveMotion.keyPressDepth ?? 1.5) * _scaleFactor,
+      builder: (context, slide) => _buildKeycap(
+        scope,
+        isPressed: isPressed,
+        isHovered: isHovered,
+        isSpacebarTrackpad: isSpacebarTrackpad,
+        alternatePreview: isMoving ? null : alternatePreview,
+        slide: slide,
+      ),
+    );
+    // The turn is paint only: the keycap and its press motion turn
+    // about the key's centre, and nothing's layout moves.
+    final geometry = _geometry;
     return Padding(
       padding: _keycapMargin,
-      child: KeyMotion(
-        binding: widget.binding,
-        isEnabled: isMoving,
-        isPressed: isPressed,
-        slide: slideProgress,
-        depth:
-            (scope.theme.effectiveMotion.keyPressDepth ?? 1.5) * _scaleFactor,
-        builder: (context, slide) => _buildKeycap(
-          scope,
-          isPressed: isPressed,
-          isHovered: isHovered,
-          isSpacebarTrackpad: isSpacebarTrackpad,
-          alternatePreview: isMoving ? null : alternatePreview,
-          slide: slide,
-        ),
-      ),
+      child: geometry != null && geometry.rotation != 0
+          ? RotatedPaint(rotation: geometry.rotation, child: motion)
+          : motion,
     );
   }
 
@@ -1577,76 +1622,96 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                   : 1.0,
               duration: focusAnimationDuration,
               curve: Curves.easeOutCubic,
-              child: interaction == KeyboardInteraction.typing
-                  ? KeyGestureHandler(
-                      canSlideToAlternate: widget.showHint,
-                      slotId: _slotId,
-                      binding: widget.binding,
-                      controller: _controller,
-                      theme: _baseTheme,
-                      scaleFactor: _scaleFactor,
-                      onPressPopupShow: _showPressPopup,
-                      onPressPopupRemove: _removePressPopup,
-                      isPressedOverride: _isPressedGlobally,
-                      keycapMargin: keycapMargin,
-                      anchorRect: _anchorLocalRect,
-                      builder:
-                          (
-                            context,
-                            isPressed,
-                            isLongPressing,
-                            highlightedIndex,
-                            isHovered,
-                            isSpacebarTrackpad,
-                            slideProgress,
-                          ) {
-                            final previewAlternate =
-                                !isLongPressing &&
-                                    highlightedIndex >= 0 &&
-                                    highlightedIndex < _alternates.length
-                                ? _alternates[highlightedIndex]
-                                : null;
-                            final behaviorPreview = _runtime
-                                .behaviorPreviewForBinding(widget.binding);
-                            // Visual margin lives INSIDE the gesture handler so the
-                            // entire flex cell stays tappable edge-to-edge.
-                            return _buildVisual(
-                              scope,
-                              isPressed: isPressed,
-                              isHovered: isHovered,
-                              isSpacebarTrackpad: isSpacebarTrackpad,
-                              alternatePreview:
-                                  behaviorPreview ?? previewAlternate,
-                              slideProgress: slideProgress,
-                            );
-                          },
-                    )
-                  : MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      onEnter: (_) => setState(() => _isHovered = true),
-                      onExit: (_) => setState(() => _isHovered = false),
-                      child: Listener(
-                        behavior: HitTestBehavior.opaque,
-                        onPointerDown: isSelectMode ? _handleSelectDown : null,
-                        onPointerUp: isSelectMode ? _handleSelectUp : null,
-                        onPointerCancel: isSelectMode
-                            ? _handleSelectCancel
-                            : null,
-                        child: _buildVisual(
-                          scope,
-                          isPressed:
-                              _isPressedGlobally || _selectDownPointer != null,
-                          isHovered: _isHovered,
-                          isSpacebarTrackpad: false,
-                          alternatePreview: null,
-                          slideProgress: 0,
+              child: _centeredInBounds(
+                interaction == KeyboardInteraction.typing
+                    ? KeyGestureHandler(
+                        canSlideToAlternate: widget.showHint,
+                        slotId: _slotId,
+                        binding: widget.binding,
+                        controller: _controller,
+                        theme: _baseTheme,
+                        scaleFactor: _scaleFactor,
+                        onPressPopupShow: _showPressPopup,
+                        onPressPopupRemove: _removePressPopup,
+                        isPressedOverride: _isPressedGlobally,
+                        keycapMargin: keycapMargin,
+                        anchorRect: _anchorLocalRect,
+                        rotation: _geometry?.rotation ?? 0,
+                        builder:
+                            (
+                              context,
+                              isPressed,
+                              isLongPressing,
+                              highlightedIndex,
+                              isHovered,
+                              isSpacebarTrackpad,
+                              slideProgress,
+                            ) {
+                              final previewAlternate =
+                                  !isLongPressing &&
+                                      highlightedIndex >= 0 &&
+                                      highlightedIndex < _alternates.length
+                                  ? _alternates[highlightedIndex]
+                                  : null;
+                              final behaviorPreview = _runtime
+                                  .behaviorPreviewForBinding(widget.binding);
+                              // Visual margin lives INSIDE the gesture handler so the
+                              // entire flex cell stays tappable edge-to-edge.
+                              return _buildVisual(
+                                scope,
+                                isPressed: isPressed,
+                                isHovered: isHovered,
+                                isSpacebarTrackpad: isSpacebarTrackpad,
+                                alternatePreview:
+                                    behaviorPreview ?? previewAlternate,
+                                slideProgress: slideProgress,
+                              );
+                            },
+                      )
+                    : MouseRegion(
+                        cursor: SystemMouseCursors.click,
+                        onEnter: (_) => setState(() => _isHovered = true),
+                        onExit: (_) => setState(() => _isHovered = false),
+                        child: Listener(
+                          behavior: HitTestBehavior.opaque,
+                          onPointerDown: isSelectMode
+                              ? _handleSelectDown
+                              : null,
+                          onPointerUp: isSelectMode ? _handleSelectUp : null,
+                          onPointerCancel: isSelectMode
+                              ? _handleSelectCancel
+                              : null,
+                          child: _buildVisual(
+                            scope,
+                            isPressed:
+                                _isPressedGlobally ||
+                                _selectDownPointer != null,
+                            isHovered: _isHovered,
+                            isSpacebarTrackpad: false,
+                            alternatePreview: null,
+                            slideProgress: 0,
+                          ),
                         ),
                       ),
-                    ),
+              ),
             ),
           ),
         );
       },
+    );
+  }
+
+  /// [child] centred in this key's bounds, for a turned key.
+  ///
+  /// A turned key's box is the axis-aligned bounds of its turned cell,
+  /// so its semantics rectangle and its focus rectangle are those
+  /// bounds; the key itself keeps its unrotated size, centred inside.
+  /// An upright key is its own box, unchanged.
+  Widget _centeredInBounds(Widget child) {
+    final geometry = _geometry;
+    if (geometry == null || geometry.rotation == 0) return child;
+    return Center(
+      child: SizedBox.fromSize(size: geometry.hitBounds.size, child: child),
     );
   }
 }
