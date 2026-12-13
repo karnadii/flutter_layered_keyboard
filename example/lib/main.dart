@@ -22,8 +22,8 @@ import 'radial_menu_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
 import 'caps_behavior_example.dart';
-import 'editor_example.dart';
-import 'tester_example.dart';
+import 'editor/keymap_editor_page.dart';
+import 'tester/keyboard_tester_page.dart';
 import 'xy_pad_example.dart';
 import 'devices_example.dart';
 
@@ -197,12 +197,12 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
     _ShowcasePage(
       label: 'Tester',
       icon: Icons.check_circle_outline,
-      builder: (_) => const TesterExample(),
+      builder: (_) => const KeyboardTesterPage(),
     ),
     _ShowcasePage(
       label: 'Editor',
       icon: Icons.edit_outlined,
-      builder: (_) => const EditorExample(),
+      builder: (_) => const KeymapEditorPage(),
     ),
   ];
 

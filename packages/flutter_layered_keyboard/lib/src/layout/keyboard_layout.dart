@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Axis;
 
 import 'floating_sensor.dart';
 import 'layout_node.dart';
@@ -85,6 +88,62 @@ class KeyboardLayout {
 
   /// How many row units [pinnedRoot] needs, or zero without one.
   double get pinnedUnits => pinnedRoot?.intrinsicUnits ?? 0;
+
+  /// How many units wide this layout is, for true-unit sizing.
+  ///
+  /// It comes from the same intrinsic sizes [intrinsicUnits] uses
+  /// for height: a rows layout is its widest row (its flex factors
+  /// read as units, so a 1.5u key counts one and a half), a grid
+  /// its column count, a canvas its own width, and a nested flex
+  /// container the sum or widest of its children. A pinned part
+  /// wider than the scrolling part counts too. The value is
+  /// computed once per layout and cached.
+  double get widthUnits => _unitsOf(this).width;
+
+  /// How many units tall this layout is, for true-unit sizing.
+  ///
+  /// It is [intrinsicUnits] plus [pinnedUnits]: the rows layout's
+  /// row count, a grid's row count, a canvas's own height. The
+  /// value is computed once per layout and cached.
+  double get heightUnits => _unitsOf(this).height;
+
+  // The class is const, so what is derived from it is cached beside it.
+  static final Expando<_LayoutUnits> _unitsCache = Expando();
+
+  static _LayoutUnits _unitsOf(KeyboardLayout layout) =>
+      _unitsCache[layout] ??= _LayoutUnits(
+        math.max(
+          _widthOf(layout.root),
+          layout.pinnedRoot == null ? 0 : _widthOf(layout.pinnedRoot!),
+        ),
+        layout.intrinsicUnits + layout.pinnedUnits,
+      );
+
+  /// How many units wide [node] is at its natural size.
+  ///
+  /// A row sums its children, reading a flex factor or a fixed size
+  /// as units; a column is as wide as its widest child, whose own
+  /// flex or fixed size is its height there, not its width.
+  static double _widthOf(LayoutNode node) => switch (node) {
+    KeySlot() || SensorSlot() || Gap() => 1,
+    RowNode(:final children) => children.fold(
+      0.0,
+      (sum, child) => sum + (child.units ?? child.flex ?? _widthOf(child.node)),
+    ),
+    ColumnNode(:final children) => children.fold(
+      0.0,
+      (widest, child) => math.max(widest, _widthOf(child.node)),
+    ),
+    GridNode(:final columns) => columns.toDouble(),
+    CanvasNode(:final width) => width,
+    ScrollNode(:final axis, :final children, :final visibleUnits) =>
+      axis == Axis.horizontal
+          ? visibleUnits
+          : children.fold(
+              1.0,
+              (widest, child) => math.max(widest, _widthOf(child)),
+            ),
+  };
 
   /// Every key id in [root] and [pinnedRoot], in tree order.
   Iterable<String> get keyIds sync* {
@@ -349,4 +408,12 @@ class KeyboardLayout {
       'KeyboardLayout($id, $root'
       '${pinnedRoot == null ? '' : ', pinned: $pinnedRoot'}'
       '${floatingSensors.isEmpty ? '' : ', floating: $floatingSensors'})';
+}
+
+/// The cached true-unit size of one layout.
+class _LayoutUnits {
+  const _LayoutUnits(this.width, this.height);
+
+  final double width;
+  final double height;
 }

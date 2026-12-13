@@ -1,6 +1,6 @@
 import 'package:flutter/services.dart';
-import 'package:flutter_layered_keyboard_example/editor_example.dart';
-import 'package:flutter_layered_keyboard_example/tester_example.dart';
+import 'package:flutter_layered_keyboard_example/editor/keymap_editor_page.dart';
+import 'package:flutter_layered_keyboard_example/tester/keyboard_tester_page.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -15,10 +15,11 @@ void main() {
   testWidgets('the tester marks physical keys that went down', (tester) async {
     _tallView(tester);
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: TesterExample())),
+      const MaterialApp(home: Scaffold(body: KeyboardTesterPage())),
     );
     await tester.pumpAndSettle();
     expect(find.text('Tested 0 keys'), findsOneWidget);
+    expect(find.text('Esc'), findsOneWidget);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
     await tester.pump();
@@ -32,20 +33,29 @@ void main() {
     expect(find.text('Tested 0 keys'), findsOneWidget);
   });
 
-  testWidgets('the editor selects keys without typing', (tester) async {
+  testWidgets('the editor assigns a binding and exports it', (tester) async {
     _tallView(tester);
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: EditorExample())),
+      const MaterialApp(home: Scaffold(body: KeymapEditorPage())),
     );
     await tester.pumpAndSettle();
 
+    // Both layers of the keymap are shown at once.
+    expect(find.text('base'), findsOneWidget);
+    expect(find.text('lower'), findsOneWidget);
+    expect(find.textContaining('keymap editor'), findsOneWidget);
+    expect(find.textContaining('shift z x c v b n m'), findsOneWidget);
+
     await tester.tap(find.text('b'));
     await tester.pumpAndSettle();
+    expect(find.textContaining('Selected s25'), findsOneWidget);
+    expect(find.text('Assign s25 on the base layer'), findsOneWidget);
 
-    expect(find.textContaining('Selected auto:0:1'), findsOneWidget);
+    await tester.tap(find.widgetWithText(TextButton, 'Z'));
+    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Mark selected as changed'));
-    await tester.pump();
-    expect(find.textContaining('Selected auto:0:1'), findsOneWidget);
+    // The dialog closed, the key was edited, and the export shows it.
+    expect(find.text('Assign s25 on the base layer'), findsNothing);
+    expect(find.textContaining('shift z x c v z n m'), findsOneWidget);
   });
 }

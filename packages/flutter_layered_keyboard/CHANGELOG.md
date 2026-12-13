@@ -25,6 +25,37 @@ repository.
   `KeyboardMarkTheme` on `KeyboardTheme.mark`, carried by every
   preset and by `fromSeed`, `fromPalette` and `fromMaterialColors`.
   Marks are paint only, under the pressed look and the focus ring.
+- New: true-unit sizing. `KeyboardSizing.units(unitSize:, minUnitSize:,
+  maxUnitSize:, unitAspectRatio:, spacing:, overflow:)` draws 1u at
+  its real size — square by default, wider keys exact multiples —
+  centred in the space it gets, with the gap between keys a fraction
+  of 1u and labels scaling with the unit. `KeyboardUnitOverflow.scale`
+  shrinks below the minimum unit to fit; `.scroll` keeps the minimum
+  and scrolls sideways. `KeyboardLayout.widthUnits`/`heightUnits`
+  and `Keymap.widthUnits`/`heightUnits` (the largest over its
+  layouts) give the units. `LayeredKeyboardInput` keeps its ordinary
+  sizing unless a units sizing is passed.
+- New: `KeymapView`, one layer of a `Keymap` with no toolbar,
+  footer, suggestions, panels or feedback. It owns its controller
+  unless given one, its `interaction` is limited to select and
+  display, and it switches on a `layerName` or `keymap` change, so
+  several views show every layer at once.
+- New: `HardwareKeyMirror`, built only on `HardwareKeyboard`:
+  physical key events light the matching key with `showPressed`,
+  or press it with `runActions`, and everything it pressed is
+  released on unmount and on losing focus. Which key a physical
+  key belongs to is a custom `keyIdFor`, else
+  `Keymap.keyIdForPhysical` on the current layer, and the handler
+  returns `consumeEvents`.
+- New: keymap lookups and edit helpers for editors.
+  `Keymap.keyIdsWhere` finds the keys of a layer whose binding
+  passes a test, `Keymap.keyIdForPhysical` prefers a device key or
+  chord, then a character or label match, then the built-in roles,
+  reading order breaking ties. `KeyboardLayer.withBinding` and
+  `withSensorBinding` set or remove one binding,
+  `Keymap.replaceLayer` puts an edited layer back (throwing when
+  it is not there) and `addLayer` adds one (throwing on a
+  duplicate); both validate.
 - Breaking: `KeyboardTheme.materialLight` and `materialDark` now carry
   Gboard's colors and spacing; the `gboardLight`/`gboardDark` names and
   the earlier themes of the same names are gone.

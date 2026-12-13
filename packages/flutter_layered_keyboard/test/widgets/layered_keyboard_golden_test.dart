@@ -580,6 +580,73 @@ Keymap _radialSensorKeymap() => const Keymap(
   sensors: {'radial': RadialMenuSensor(semanticLabel: 'Edit actions')},
 );
 
+/// A 60% ANSI layout: every row is fifteen units wide.
+Keymap _ansiUnitsKeymap() => Keymap(
+  name: 'ansi-units',
+  defaultLayerName: 'base',
+  layers: [
+    KeyboardLayer.rows('base', [
+      [
+        const KeyBinding(
+          action: KeyboardAction.dismissKeyboard(),
+          label: 'Esc',
+        ),
+        for (var i = 0; i < 10; i++)
+          KeyBinding.character(
+            '1234567890'.split('')[i],
+            shifted: r'!@#$%^&*()'.split('')[i],
+          ),
+        KeyBinding.character('-', shifted: '_'),
+        KeyBinding.character('=', shifted: '+'),
+        const RowSpan(KeyBinding.backspace(), 2),
+      ],
+      [
+        const RowSpan(
+          KeyBinding(action: KeyboardAction.tab(), label: 'Tab'),
+          1.5,
+        ),
+        for (final letter in 'qwertyuiop'.split(''))
+          KeyBinding.character(letter),
+        KeyBinding.character('[', shifted: '{'),
+        KeyBinding.character(']', shifted: '}'),
+        RowSpan(KeyBinding.character(r'\', shifted: '|'), 1.5),
+      ],
+      [
+        const RowSpan(
+          KeyBinding(action: KeyboardAction.capsLock(), label: 'Caps'),
+          1.75,
+        ),
+        for (final letter in 'asdfghjkl'.split(''))
+          KeyBinding.character(letter),
+        KeyBinding.character(';', shifted: ':'),
+        KeyBinding.character("'", shifted: '"'),
+        const RowSpan(KeyBinding.enter(), 2.25),
+      ],
+      [
+        const RowSpan(KeyBinding.shift(), 2.25),
+        for (final letter in 'zxcvbnm'.split('')) KeyBinding.character(letter),
+        KeyBinding.character(',', shifted: '<'),
+        KeyBinding.character('.', shifted: '>'),
+        KeyBinding.character('/', shifted: '?'),
+        const RowSpan(KeyBinding.shift(), 2.75),
+      ],
+      [
+        RowSpan(KeyBinding.modifier(ModifierType.ctrl, label: 'Ctrl'), 1.25),
+        RowSpan(KeyBinding.modifier(ModifierType.meta, label: 'Win'), 1.25),
+        RowSpan(KeyBinding.modifier(ModifierType.alt, label: 'Alt'), 1.25),
+        const RowSpan(KeyBinding.space(), 6.25),
+        RowSpan(KeyBinding.modifier(ModifierType.alt, label: 'Alt'), 1.25),
+        RowSpan(KeyBinding.modifier(ModifierType.meta, label: 'Win'), 1.25),
+        const RowSpan(
+          KeyBinding(action: KeyboardAction.custom('menu'), label: 'Menu'),
+          1.25,
+        ),
+        RowSpan(KeyBinding.modifier(ModifierType.ctrl, label: 'Ctrl'), 1.25),
+      ],
+    ]),
+  ],
+);
+
 Keymap _arrowClusterKeymap() => Keymap(
   name: 'arrows',
   defaultLayerName: 'default',
@@ -728,6 +795,42 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_select_mode.png'),
+    );
+  });
+
+  testWidgets('ANSI at true units golden', (tester) async {
+    // Nearly every pixel row here crosses a glyph, so the macOS and Linux
+    // antialiasing of glyph edges alone differs by about 4%. Key geometry
+    // differences still exceed this.
+    final sharedComparator = goldenFileComparator;
+    goldenFileComparator = _TolerantGoldenComparator(
+      Uri.file('test/widgets/layered_keyboard_golden_test.dart'),
+      threshold: 0.06,
+    );
+    addTearDown(() => goldenFileComparator = sharedComparator);
+    tester.view.physicalSize = const Size(600, 200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final keymap = _ansiUnitsKeymap();
+    final controller = LayeredKeyboardController(keymap: keymap);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: KeymapView(
+            keymap: keymap,
+            controller: controller,
+            theme: KeyboardTheme.materialLight,
+            sizing: const KeyboardSizing.units(unitSize: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('../goldens/layered_keyboard_ansi_units.png'),
     );
   });
 

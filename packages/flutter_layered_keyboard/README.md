@@ -65,6 +65,8 @@ sensors, your own panels.
 - Screen reader labels and D-pad focus navigation.
 - Built-in layouts chosen from the field type: US English letters, email, URL,
   password, phone, numeric, date/time and a compact digit pad.
+- Keyboard testers and keymap editors: interaction modes, key
+  marks, true-unit sizing, `KeymapView` and `HardwareKeyMirror`.
 - Languages: eight built-in letters layouts — Arabic right-to-left,
   Korean composed from jamo into syllables — with automatic selection
   from the system locale and translated keyboard text.
@@ -542,6 +544,69 @@ quarter of the keycap's shorter side and is never resized; the
 semantic label is appended to the key's spoken label, such as
 "A, tested". Which keys count as tested and what a selection
 means belong to the host: the package only draws them.
+
+A tester or editor draws the keyboard at its real proportions
+with a sizing in true units. `KeyboardSizing.units()` makes 1u a
+square — wider keys are exact multiples of it — centred in the
+space it gets and never stretched to fill it, with the gap
+between keys a fraction of 1u (`spacing:`) and labels scaling
+with the unit:
+
+```dart
+final sizing = KeyboardSizing.units(
+  unitSize: 48, // null fits the width, clamped to 24..64
+  unitAspectRatio: 0.95,
+  overflow: KeyboardUnitOverflow.scale, // or .scroll
+);
+```
+
+`KeyboardLayout.widthUnits`/`heightUnits` give a layout's size in
+units, and `Keymap.widthUnits`/`heightUnits` are the largest over
+its layouts, so switching layers does not resize the keyboard.
+`LayeredKeyboardInput` keeps its ordinary sizing unless a units
+sizing is passed to it.
+
+For one layer without managing a controller, use `KeymapView`: it
+owns a controller unless you pass one, shows `layerName` (the
+default layer when null), switches when the layer or keymap
+changes, and has no toolbar, footer, suggestion strip, panel or
+feedback. Its `interaction` is limited to `select` and `display`.
+Several views of one keymap, one per layer, show every layer side
+by side, as firmware editors do.
+
+A tester mirrors a physical keyboard with `HardwareKeyMirror`,
+built only on Flutter's `HardwareKeyboard` (no plugin, no focus
+needed). It lights the matching key with `showPressed`, or
+presses it for real with `runActions: true`, reports every press
+through `onKey`, releases everything it pressed on unmount and on
+losing focus, and returns `consumeEvents` from its handler:
+
+```dart
+HardwareKeyMirror(
+  controller: controller,
+  onKey: (keyId, isDown: down) {
+    if (down) marks[keyId] = const KeyMark.success();
+  },
+  child: KeymapView(keymap: ansiKeymap, controller: controller, marks: marks),
+)
+```
+
+Which physical key belongs to which slot is `keyIdFor` when you
+give one, else `Keymap.keyIdForPhysical` on the current layer: a
+device key or a chord whose only non-modifier key it is, then a
+character or label match, then the built-in roles (Enter,
+Backspace, Space, Shift, Tab, Caps Lock, Escape), reading order
+breaking ties.
+
+An editor edits a keymap with `KeyboardLayer.withBinding` and
+`withSensorBinding` (null removes) and puts the layer back with
+`Keymap.replaceLayer`, which throws when the layer is not there
+and validates the result; `Keymap.addLayer` throws on a duplicate
+name. `Keymap.keyIdsWhere` finds the keys of a layer whose
+binding passes a test. What a selection means, firmware formats
+and flashing belong to the host. Worked pages are in the example
+app (`example/lib/tester/keyboard_tester_page.dart` and
+`example/lib/editor/keymap_editor_page.dart`).
 
 ## Text targets
 
