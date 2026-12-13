@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show TextCapitalization;
 
@@ -323,6 +325,15 @@ class LayeredKeyboardController extends ChangeNotifier {
   ValueListenable<Set<KeyBinding>> get pressedBindings =>
       _runtime.pressedBindings;
 
+  /// The ids of the slots that look pressed right now.
+  ///
+  /// It sits next to [pressedBindings] and covers the same presses by
+  /// their slot ids: from a touch, from [pressKey], and from
+  /// [showPressed], which only changes how a key looks. Listen to it
+  /// to rebuild when it changes. It is read-only, and empty once the
+  /// controller is disposed.
+  ValueListenable<Set<String>> get pressedKeyIds => _runtime.pressedKeyIds;
+
   /// Turns Shift on or off. Turning it on turns Caps Lock off.
   ///
   /// Pass [isAutomatic] when auto-capitalization does it, so only letters
@@ -352,6 +363,12 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// This is for a host's own buttons — a toolbar undo button, a panel's
   /// choice, a remote's OK on the focused key — that dispatch a binding the
   /// way a key tap would. The keyboard's keys go through its runtime.
+  ///
+  /// Code has three ways to dispatch a press, by what it holds: this
+  /// method taps a [KeyBinding], [tapAction] taps a bare
+  /// [KeyboardAction], and [pressKey] with [releaseKey] (or [tapKey])
+  /// presses and releases a key of the current layer by its slot id,
+  /// through the full press path a touch takes.
   void tapBinding(
     KeyBinding key, {
     KeyAlternate? alternate,
@@ -370,6 +387,68 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// host's own buttons that hold a bare action rather than a key.
   void tapAction(KeyboardAction action) =>
       tapBinding(KeyBinding(action: action, label: action.defaultLabel));
+
+  /// Presses the key [keyId] of the current layer from code.
+  ///
+  /// The binding is resolved on the current layer at press time, as a
+  /// touch is, and the press goes through the normal path: layers,
+  /// hold-tap, behaviours, one-shot modifiers and device output all
+  /// apply, and events are sent. [releaseKey] releases with the
+  /// binding pressed here, even if the layer changed in between.
+  /// Pressing a key already held from code does nothing. An unknown
+  /// [keyId] throws an [ArgumentError] naming the id and the current
+  /// layer.
+  ///
+  /// With [tapBinding] and [tapAction] this completes how code
+  /// dispatches presses: by slot id here, by binding and by bare
+  /// action there. Unlike them it holds the key down until
+  /// [releaseKey], so a hold-tap held past its tapping term presses
+  /// its hold side, as a finger would.
+  void pressKey(String keyId) => _runtime.pressKey(keyId);
+
+  /// Releases the key [keyId] that [pressKey] pressed, tapping it as
+  /// a lift does.
+  ///
+  /// The release uses the binding that was pressed, even if the
+  /// layer changed in between. Without a matching [pressKey] it does
+  /// nothing, and never throws for an unknown id.
+  void releaseKey(String keyId) => _runtime.releaseKey(keyId);
+
+  /// Taps the key [keyId]: [pressKey], wait [hold], then [releaseKey].
+  ///
+  /// The wait is a plain timer, so a test's fake async clock drives
+  /// it. The default 40 ms is under the usual tapping term, so a
+  /// hold-tap key taps; hold it longer than the term to press its
+  /// hold side. An unknown [keyId] completes the future with the
+  /// [ArgumentError] [pressKey] throws, before anything is pressed.
+  Future<void> tapKey(
+    String keyId, {
+    Duration hold = const Duration(milliseconds: 40),
+  }) async {
+    pressKey(keyId);
+    await Future<void>.delayed(hold);
+    releaseKey(keyId);
+  }
+
+  /// Releases every key pressed from code with [pressKey], the
+  /// normal way.
+  ///
+  /// [dispose] calls this, so every press from code gets its one
+  /// release. Keys a finger holds are not code presses and are left
+  /// to their sessions.
+  void releaseAllKeys() => _runtime.releaseAllKeys();
+
+  /// Shows the key [keyId] pressed, or not, without pressing it.
+  ///
+  /// Nothing resolves, no event is sent and no action runs, in any
+  /// interaction mode: it is for testers and overlays that mirror a
+  /// physical keyboard. [clearShownPressed] clears every id this
+  /// set. An unknown id simply shows nothing.
+  void showPressed(String keyId, {required bool isPressed}) =>
+      _runtime.showPressed(keyId, isPressed: isPressed);
+
+  /// Clears every id [showPressed] set.
+  void clearShownPressed() => _runtime.clearShownPressed();
 
   /// The layers being shown. Assigning another keymap resets layers, panels,
   /// Shift, modifiers and focus.

@@ -977,6 +977,66 @@ class KeyPressSession {
     if (active) _perform(KeyboardFeedbackType.alternateHover);
   }
 
+  /// Releases a press that code started, as its lift would.
+  ///
+  /// The press taps on release, through the same paths a pointer lift
+  /// takes: a behaviour hears its release, a typed hold-tap taps, a
+  /// hold whose term passed releases its hold, and a device key
+  /// completes its press. A press still deferred by a behaviour taps
+  /// when the deferring behaviour finishes. There is no pointer, so
+  /// no slide, swipe or trackpad is in play, and the repeat timer
+  /// stops here rather than at its next tick.
+  void releaseFromCode() {
+    if (_keyUpEmitted) return;
+    _stopRepeat();
+    if (_isDeferralPending) {
+      _tapWhileDeferred = true;
+      _pointerUpWhileDeferred = false;
+      removePointer(pointer);
+      return;
+    }
+    removePointer(pointer);
+    if (_isDevicePress) {
+      if (_holdTapActivated) {
+        _finishHoldTapRelease();
+        return;
+      }
+      final action = binding.action;
+      if (action is HoldTapAction) {
+        _cancelHoldTapTimer();
+        _cleanup();
+        _isPressed = false;
+        runtime.tapBindingForOutput(binding);
+        _releaseOnce();
+        return;
+      }
+      _cleanup();
+      _isPressed = false;
+      _host?.updateVisuals();
+      if (!_bypassesRecognizers) {
+        runtime.tapBinding(binding);
+      } else {
+        runtime.completeDevicePress(binding);
+      }
+      _releaseOnce();
+      return;
+    }
+    if (_behaviorStarted) {
+      _finishBehaviorRelease();
+      return;
+    }
+    if (_holdTapActivated) {
+      _finishHoldTapRelease();
+      return;
+    }
+    _cancelHoldTapTimer();
+    _host?.removePressPopup();
+    _isPressed = false;
+    _host?.updateVisuals();
+    runtime.tapBinding(binding);
+    _releaseOnce();
+  }
+
   /// The tap recognizer resolved this press.
   void handleTap() {
     if (_isSpacebarTrackpad) return;
