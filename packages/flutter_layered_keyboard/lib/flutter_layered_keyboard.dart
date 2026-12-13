@@ -44,6 +44,7 @@ export 'src/input/layered_keyboard_input.dart';
 export 'src/input/text_editing_controller_target.dart';
 export 'src/input/text_input_client_target.dart';
 export 'src/input/text_target.dart';
+export 'src/input/text_target_editing.dart';
 export 'src/keymaps/arabic_keymap.dart';
 export 'src/keymaps/date_time_keymap.dart';
 export 'src/keymaps/default_keymap_resolver.dart';

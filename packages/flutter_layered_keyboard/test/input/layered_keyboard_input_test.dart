@@ -111,7 +111,9 @@ void main() {
       await focusField(tester);
       final node = FocusManager.instance.primaryFocus;
 
-      LayeredKeyboardInput.of(tester.element(find.byType(TextField))).hide();
+      LayeredKeyboardInput.of(
+        tester.element(find.byType(TextField)),
+      ).hideKeyboard();
       await tester.pumpAndSettle();
       expect(keyboard, findsNothing);
       expect(FocusManager.instance.primaryFocus, node);

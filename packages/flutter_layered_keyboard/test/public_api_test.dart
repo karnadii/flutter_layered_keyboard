@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show ValueListenable, ValueNotifier;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -118,6 +120,13 @@ void main() {
     expect(words.handled, 1);
     expect(TextTarget, isA<Type>());
     expect(TextInputClientTarget, isA<Type>());
+    final bareOverlay = LayeredKeyboardOverlay(
+      controller: controller,
+      child: const SizedBox(),
+    );
+    expect(bareOverlay.theme, isNull);
+    expect(bareOverlay.strings, isNull);
+    expect(bareOverlay.feedback, isNull);
     expect(InputComposer, isA<Type>());
     expect(InputStage, isA<Type>());
     expect(HangulStage, isA<Type>());
@@ -137,6 +146,24 @@ void main() {
     expect(KeyboardPanelIds.menu, 'menu');
     expect(KeyboardPanelIds.language, 'language');
     expect(KeyboardPanelIds.appearance, 'appearance');
+  });
+
+  test('a custom text target gets its editing from TextTargetEditing', () {
+    final controller = TextEditingController();
+    addTearDown(controller.dispose);
+    final target = _MixinTextTarget(controller);
+    addTearDown(target.dispose);
+
+    target.commitText('héllo');
+    expect(controller.text, 'héllo');
+    target.deleteSurrounding(1, 0);
+    expect(controller.text, 'héll');
+    target.batch(() {
+      target.deleteSurrounding(1, 0);
+      target.commitText('o');
+    });
+    expect(controller.text, 'hélo');
+    expect(TextTargetEditing, isA<Type>());
   });
 
   test('a clipboard history is implementable and both pipelines take it', () {
@@ -616,6 +643,40 @@ class _TestClipboardHistory implements ClipboardHistory {
 
   @override
   void add(String text) => texts.add(text);
+}
+
+/// A host-side text target built on the editing mixin, to show what a
+/// custom [TextTarget] supplies and gets from [TextTargetEditing].
+class _MixinTextTarget with TextTargetEditing {
+  _MixinTextTarget(this._controller);
+
+  final TextEditingController _controller;
+  final StreamController<TextEditingValue> _changes =
+      StreamController<TextEditingValue>.broadcast();
+  bool _disposed = false;
+
+  @override
+  bool get isDisposed => _disposed;
+
+  @override
+  TextTargetHints get hints => const TextTargetHints();
+
+  @override
+  Stream<TextEditingValue> get externalChanges => _changes.stream;
+
+  @override
+  TextEditingValue readValue() => _controller.value;
+
+  @override
+  void writeValue(TextEditingValue value) => _controller.value = value;
+
+  @override
+  void performAction(TextInputAction action) {}
+
+  void dispose() {
+    _disposed = true;
+    _changes.close();
+  }
 }
 
 /// A host-side device output, to show a host extends it and overrides

@@ -89,8 +89,8 @@ class LayeredKeyboard extends StatefulWidget {
   final KeyboardTheme? theme;
 
   /// The keyboard's own words (panel titles, button labels, spoken
-  /// labels) in the language this keyboard shows. Null uses English.
-  /// Pass the selected language's `KeyboardLanguage.strings` here.
+  /// labels) in the language this keyboard shows.
+  ///
   /// Null takes the selected language's strings under
   /// `LayeredKeyboardInput`, else English.
   final KeyboardStrings? strings;
@@ -169,10 +169,10 @@ class LayeredKeyboard extends StatefulWidget {
   /// [SuggestionStrip] replaces [toolbar]. Picking one replaces the word in
   /// [suggestionTarget] and reports it to the provider.
   ///
-  /// Suggestions are never queried, shown or learned for obscured fields, when
-  /// the field forbids learning, or for email, URL, number, phone, date and
-  /// password input. While the controller is private they still appear, but
-  /// picking one teaches the provider nothing. See [SuggestionProvider].
+  /// Suggestions are gated by [allowsSuggestions]: never queried, shown
+  /// or learned where it says no. While the controller is private they
+  /// still appear, but picking one teaches the provider nothing. See
+  /// [SuggestionProvider].
   final SuggestionProvider? suggestionProvider;
 
   /// The field the suggestion strip reads and edits.

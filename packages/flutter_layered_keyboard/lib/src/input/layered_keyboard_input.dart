@@ -57,6 +57,28 @@ import 'web_scroll.dart';
 /// Flutter allows one custom text input in an app, so mount only one of these.
 /// Fields can choose another keymap, or the device keyboard, with
 /// [LayeredKeyboardInputOptions].
+///
+/// What `null` means for the shared parameters differs between
+/// [LayeredKeyboard] and this widget:
+///
+/// - `theme`: here, null keeps the platform theme for the field's
+///   appearance in the default builder; on `LayeredKeyboard`, null
+///   picks [KeyboardTheme.forPlatform] for the platform brightness.
+/// - `strings`: this widget has no `strings` parameter — the language
+///   and the field's options choose the words, else English — while on
+///   `LayeredKeyboard` null takes the surrounding input's strings,
+///   else English.
+/// - `feedback`: here it is never null (the haptic default; pass
+///   [KeyboardFeedback.none] to silence it), while on
+///   `LayeredKeyboard` null takes the surrounding input's feedback,
+///   else the haptic default.
+/// - `toolbar` and `footer`: here null keeps the default builder's
+///   toolbar and the platform footer, while on `LayeredKeyboard` null
+///   means none.
+/// - `sizing` and `behavior`: here null uses the defaults (with the
+///   focused keymap's least height, and press popups off for an
+///   obscured field), while on `LayeredKeyboard` they are required
+///   values with the built-in defaults already filled in.
 class LayeredKeyboardInput extends StatefulWidget {
   /// Creates an app-wide keyboard around [child].
   const LayeredKeyboardInput({
@@ -142,11 +164,9 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// together with the field's target as
   /// [LayeredKeyboardInputDetails.textTarget].
   ///
-  /// Suggestions are never queried, shown or learned for obscured fields, when
-  /// the field forbids learning, or for email, URL, web search, number,
-  /// phone, date, social, password, name and address input. While the
-  /// controller is private they still appear, but picking one teaches the
-  /// provider nothing.
+  /// Suggestions are gated by [allowsSuggestions]: never queried, shown
+  /// or learned where it says no. While the controller is private they
+  /// still appear, but picking one teaches the provider nothing.
   final SuggestionProvider? suggestionProvider;
 
   /// How the keyboard looks for every field. Null keeps the platform
@@ -802,7 +822,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       controller: controller,
       configuration: configuration,
       options: _options,
-      hide: hide,
+      hideKeyboard: hideKeyboard,
       feedback: _ObscuredFeedback(widget.feedback, configuration.obscureText),
       textTarget: _textTarget.value,
       suggestionProvider: widget.suggestionProvider,
@@ -829,7 +849,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     final configuration = _effectiveConfiguration(rawConfiguration);
     if (widget.onKey?.call(event, _details(configuration)) ?? false) return;
     if (event.effectiveAction is DismissKeyboardAction) {
-      if (event.type == LayeredKeyboardEventType.keyTap) hide();
+      if (event.type == LayeredKeyboardEventType.keyTap) hideKeyboard();
       return;
     }
     // A panel can take the keys for its own text, such as a search box, while
@@ -918,19 +938,19 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       }
       return;
     }
-    hide();
+    hideKeyboard();
   }
 
   // Showing and hiding.
 
   @override
-  void show() {
+  void showKeyboard() {
     if (_usesNoKeyboard) return;
     _setWanted(true);
   }
 
   @override
-  void hide() => _setWanted(false);
+  void hideKeyboard() => _setWanted(false);
 
   void _refreshVisibility() {
     final visible =
