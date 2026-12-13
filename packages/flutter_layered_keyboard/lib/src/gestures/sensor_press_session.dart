@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
+import '../widgets/keyboard_options.dart' show KeyboardBehavior;
 import 'sensor_engines/sensor_contact.dart';
 import 'sensor_engines/sensor_engine.dart';
 import 'sensor_engines/sensor_engine_host.dart';
@@ -35,7 +36,7 @@ class SensorPressSession {
     this.popupRect = Rect.zero,
     this.popupTopInset = 0,
     this.scaleFactor = 1,
-    this.longPressDuration = const Duration(milliseconds: 300),
+    this.longPressDuration = KeyboardBehavior.defaultLongPressDuration,
     this.feedback = KeyboardFeedback.none,
   }) {
     _pointers.add(pointer);

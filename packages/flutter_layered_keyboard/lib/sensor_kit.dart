@@ -14,7 +14,7 @@
 /// ```
 library;
 
-export 'src/devices/engines/finger_transform.dart';
+export 'src/devices/engines/finger_transform.dart' hide classifyTwoFingers;
 export 'src/devices/engines/hat_switch_composer.dart';
 export 'src/devices/engines/knob_turn.dart';
 export 'src/devices/engines/pointer_acceleration.dart';

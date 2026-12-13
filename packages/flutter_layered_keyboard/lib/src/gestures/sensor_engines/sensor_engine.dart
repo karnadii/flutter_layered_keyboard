@@ -10,6 +10,7 @@ import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
 import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
+import '../../widgets/keyboard_options.dart' show KeyboardBehavior;
 import '../sensor_direction.dart';
 import 'sensor_contact.dart';
 import 'sensor_engine_context.dart';
@@ -133,7 +134,7 @@ class SensorEnvironment {
   const SensorEnvironment({
     this.feedback = KeyboardFeedback.none,
     this.scaleFactor = 1,
-    this.longPressDuration = const Duration(milliseconds: 300),
+    this.longPressDuration = KeyboardBehavior.defaultLongPressDuration,
     this.popupRect = Rect.zero,
     this.popupTopInset = 0,
   });

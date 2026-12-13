@@ -10,6 +10,7 @@ import '../popup/popup_types.dart';
 import '../icons/keyboard_icons.dart';
 import '../models/keyboard_strings.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_options.dart';
 
 /// Builds the spoken label of a key, for example in another language.
 typedef KeySemanticLabelBuilder =
@@ -71,7 +72,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.enableAlternateSlide = true,
     this.alternateSlideThreshold,
     this.enableKeyPressAnimation = true,
-    this.longPressDuration = const Duration(milliseconds: 300),
+    this.longPressDuration = KeyboardBehavior.defaultLongPressDuration,
     this.textInputAction,
     this.textInputActionLabel,
     this.spacebarLabel,

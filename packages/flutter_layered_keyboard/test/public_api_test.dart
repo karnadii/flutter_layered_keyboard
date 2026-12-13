@@ -166,6 +166,66 @@ void main() {
     expect(TextTargetEditing, isA<Type>());
   });
 
+  test('every key binding factory takes the presentation parameters', () {
+    const icon = IconData(0xE001);
+    const activeIcon = IconData(0xE002);
+    const alternates = [
+      KeyAlternate(action: KeyboardAction.character('é'), label: 'é'),
+    ];
+    final character = KeyBinding.character(
+      'e',
+      icon: icon,
+      activeIcon: activeIcon,
+      alternates: alternates,
+      caption: 'cap',
+      semanticLabel: 'letter e',
+      data: 1,
+    );
+    expect(character.icon, icon);
+    expect(character.activeIcon, activeIcon);
+    expect(character.alternates, alternates);
+    expect(character.caption, 'cap');
+    expect(character.semanticLabel, 'letter e');
+    expect(character.data, 1);
+
+    final holdTap = KeyBinding.holdTap(
+      tap: const KeyboardAction.character('a'),
+      hold: const KeyboardAction.layerMomentary('symbols'),
+      icon: icon,
+      activeIcon: activeIcon,
+      alternates: alternates,
+      caption: 'cap',
+      labelBuilder: _testLabelBuilder,
+      hintBuilder: _testLabelBuilder,
+    );
+    expect(holdTap.icon, icon);
+    expect(holdTap.activeIcon, activeIcon);
+    expect(holdTap.alternates, alternates);
+    expect(holdTap.caption, 'cap');
+    expect(holdTap.labelBuilder, _testLabelBuilder);
+    expect(holdTap.hintBuilder, _testLabelBuilder);
+
+    final layer = KeyBinding.layerTo(
+      'symbols',
+      icon: icon,
+      hintLabel: 'hint',
+      caption: 'cap',
+      alternates: alternates,
+    );
+    expect(layer.hintLabel, 'hint');
+    expect(layer.caption, 'cap');
+    expect(layer.alternates, alternates);
+
+    const shift = KeyBinding.shift(icon: icon, activeIcon: activeIcon);
+    expect(shift.icon, icon);
+    expect(shift.activeIcon, activeIcon);
+    const space = KeyBinding.space(caption: 'cap');
+    expect(space.caption, 'cap');
+    final macro = KeyBinding.macro('hi', icon: icon, alternates: alternates);
+    expect(macro.icon, icon);
+    expect(macro.alternates, alternates);
+  });
+
   test('a clipboard history is implementable and both pipelines take it', () {
     final history = _TestClipboardHistory();
     final composer = InputComposer(clipboardHistory: history);
@@ -399,6 +459,11 @@ void main() {
     expect(sizing.maxScale, 1.4);
     expect(sizing.copyWith(width: 500, bodyUnits: 4).width, 500);
     expect(sizing.copyWith(width: 500).bodyUnits, isNull);
+    const sized = KeyboardSizing(width: 500, height: 200, bodyUnits: 4);
+    expect(sized.copyWith(width: null).width, isNull);
+    expect(sized.copyWith(height: null).height, isNull);
+    expect(sized.copyWith(bodyUnits: null).bodyUnits, isNull);
+    expect(sized.copyWith().width, 500);
     expect(sizing.copyWith(maxWidth: 800), isNot(sizing));
     expect(
       const KeyboardSizing(width: 500, maxWidth: 800),
@@ -426,6 +491,16 @@ void main() {
     expect(behavior.shapeHitPolicy, KeyShapeHitPolicy.nearest);
     expect(behavior.longPressDuration, const Duration(milliseconds: 300));
     expect(behavior.copyWith(showPressPopups: false).showPressPopups, isFalse);
+    const popping = KeyboardBehavior(
+      showPressPopups: true,
+      alternateSlideThreshold: 24,
+    );
+    expect(popping.copyWith(showPressPopups: null).showPressPopups, isNull);
+    expect(
+      popping.copyWith(alternateSlideThreshold: null).alternateSlideThreshold,
+      isNull,
+    );
+    expect(popping.copyWith().showPressPopups, isTrue);
     expect(
       behavior
           .copyWith(isDimmedOnAlternatePopup: false)
@@ -615,6 +690,9 @@ void main() {
     );
   });
 }
+
+Widget _testLabelBuilder(BuildContext context, KeyLabelInfo info) =>
+    const SizedBox.shrink();
 
 /// A host-side input stage, to show the interface is implementable.
 class _TestInputStage implements InputStage {

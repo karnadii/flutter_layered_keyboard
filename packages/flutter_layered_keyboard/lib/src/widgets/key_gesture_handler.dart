@@ -16,6 +16,7 @@ import '../popup/popup_host_space.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../models/keyboard_panel.dart';
 import '../theme/keyboard_theme.dart';
+import 'keyboard_options.dart';
 import 'keyboard_press_owners_scope.dart';
 import 'layered_keyboard_scope.dart';
 
@@ -349,7 +350,7 @@ class _KeyGestureHandlerState extends State<KeyGestureHandler>
     final session = _session;
     final isPressed = widget.isPressedOverride ?? session?.isPressed ?? false;
     final longPressDuration =
-        scope?.longPressDuration ?? const Duration(milliseconds: 300);
+        scope?.longPressDuration ?? KeyboardBehavior.defaultLongPressDuration;
 
     return MouseRegion(
       cursor: SystemMouseCursors.click,

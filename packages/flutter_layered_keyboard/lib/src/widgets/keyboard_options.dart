@@ -3,6 +3,10 @@ import 'package:flutter/foundation.dart';
 import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 
+/// Marks a `copyWith` argument as not given, so a nullable field whose
+/// null means something can be cleared by passing null explicitly.
+const Object _unset = Object();
+
 /// How big a keyboard is, and how its keys scale with width.
 ///
 /// Pass one as `LayeredKeyboard(sizing: …)`, or to
@@ -56,13 +60,14 @@ class KeyboardSizing {
   /// The largest scale used on wide keyboards.
   final double maxScale;
 
-  /// A copy with the given fields replaced. Null arguments change
-  /// nothing, so a null [width], [height] or [bodyUnits] keeps the
-  /// current value rather than clearing it.
+  /// A copy with the given fields replaced.
+  ///
+  /// [width], [height] and [bodyUnits] may be cleared by passing null:
+  /// omitted arguments keep the current value, an explicit null clears.
   KeyboardSizing copyWith({
-    double? width,
-    double? height,
-    double? bodyUnits,
+    Object? width = _unset,
+    Object? height = _unset,
+    Object? bodyUnits = _unset,
     double? minWidth,
     double? maxWidth,
     double? baseWidth,
@@ -70,9 +75,15 @@ class KeyboardSizing {
     double? maxScale,
   }) {
     return KeyboardSizing(
-      width: width ?? this.width,
-      height: height ?? this.height,
-      bodyUnits: bodyUnits ?? this.bodyUnits,
+      width: identical(width, _unset)
+          ? this.width
+          : (width as num?)?.toDouble(),
+      height: identical(height, _unset)
+          ? this.height
+          : (height as num?)?.toDouble(),
+      bodyUnits: identical(bodyUnits, _unset)
+          ? this.bodyUnits
+          : (bodyUnits as num?)?.toDouble(),
       minWidth: minWidth ?? this.minWidth,
       maxWidth: maxWidth ?? this.maxWidth,
       baseWidth: baseWidth ?? this.baseWidth,
@@ -129,8 +140,11 @@ class KeyboardBehavior {
     this.enableKeyPressAnimation = true,
     this.enableFocusNavigation = false,
     this.shapeHitPolicy = KeyShapeHitPolicy.nearest,
-    this.longPressDuration = const Duration(milliseconds: 300),
+    this.longPressDuration = defaultLongPressDuration,
   });
+
+  /// How long a key must be held to count as a long press, by default.
+  static const Duration defaultLongPressDuration = Duration(milliseconds: 300);
 
   /// Whether a preview appears above a pressed character key.
   ///
@@ -200,17 +214,19 @@ class KeyboardBehavior {
   /// How long a key must be held to count as a long press.
   final Duration longPressDuration;
 
-  /// A copy with the given fields replaced. Null arguments change
-  /// nothing, so a null [showPressPopups] or [alternateSlideThreshold]
-  /// keeps the current value rather than clearing it.
+  /// A copy with the given fields replaced.
+  ///
+  /// [showPressPopups] and [alternateSlideThreshold] may be cleared by
+  /// passing null: omitted arguments keep the current value, an
+  /// explicit null clears it back to the default decision.
   KeyboardBehavior copyWith({
-    bool? showPressPopups,
+    Object? showPressPopups = _unset,
     bool? showKeyHints,
     bool? showKeyCaptions,
     AlternatePopupOrientation? alternatePopupOrientation,
     bool? isDimmedOnAlternatePopup,
     bool? enableAlternateSlide,
-    double? alternateSlideThreshold,
+    Object? alternateSlideThreshold = _unset,
     bool? enableSpacebarTrackpad,
     bool? enableKeyPressAnimation,
     bool? enableFocusNavigation,
@@ -218,7 +234,9 @@ class KeyboardBehavior {
     Duration? longPressDuration,
   }) {
     return KeyboardBehavior(
-      showPressPopups: showPressPopups ?? this.showPressPopups,
+      showPressPopups: identical(showPressPopups, _unset)
+          ? this.showPressPopups
+          : showPressPopups as bool?,
       showKeyHints: showKeyHints ?? this.showKeyHints,
       showKeyCaptions: showKeyCaptions ?? this.showKeyCaptions,
       alternatePopupOrientation:
@@ -226,8 +244,9 @@ class KeyboardBehavior {
       isDimmedOnAlternatePopup:
           isDimmedOnAlternatePopup ?? this.isDimmedOnAlternatePopup,
       enableAlternateSlide: enableAlternateSlide ?? this.enableAlternateSlide,
-      alternateSlideThreshold:
-          alternateSlideThreshold ?? this.alternateSlideThreshold,
+      alternateSlideThreshold: identical(alternateSlideThreshold, _unset)
+          ? this.alternateSlideThreshold
+          : (alternateSlideThreshold as num?)?.toDouble(),
       enableSpacebarTrackpad:
           enableSpacebarTrackpad ?? this.enableSpacebarTrackpad,
       enableKeyPressAnimation:
