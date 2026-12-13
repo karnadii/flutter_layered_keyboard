@@ -37,7 +37,7 @@ void main() {
   void start({
     TextTargetHints hints = const TextTargetHints(),
     bool enableDoubleSpacePeriod = false,
-    WordComposer? wordComposer,
+    List<InputStage>? stages,
     DateTime Function()? clock,
   }) {
     final text = TextEditingController();
@@ -46,7 +46,7 @@ void main() {
     target = textTarget;
     composer = InputComposer(
       enableDoubleSpacePeriod: enableDoubleSpacePeriod,
-      wordComposer: wordComposer,
+      stages: stages ?? const [],
       clock: clock,
     );
     addTearDown(() {
@@ -324,7 +324,7 @@ void main() {
     });
   });
 
-  group('word stage', () {
+  group('default stage', () {
     test('typing extends the composing word', () {
       start();
       target.setComposing('te');
@@ -359,13 +359,13 @@ void main() {
     });
   });
 
-  group('word composer plug-in', () {
-    late _RecordingWordComposer words;
+  group('input stage plug-in', () {
+    late _RecordingInputStage words;
 
-    setUp(() => words = _RecordingWordComposer());
+    setUp(() => words = _RecordingInputStage());
 
-    test('replaces the word stage', () {
-      start(wordComposer: words);
+    test('runs the given stage', () {
+      start(stages: [words]);
       composer.handle(char('a'), target);
       expect(words.handled, 1);
     });
@@ -377,7 +377,7 @@ void main() {
         TextTargetHints(inputType: TextInputType.emailAddress),
         TextTargetHints(inputType: TextInputType.number),
       ]) {
-        start(hints: hints, wordComposer: words);
+        start(hints: hints, stages: [words]);
         composer.handle(char('a'), target);
         expect(words.handled, 0, reason: '$hints');
         expect(controller.text, 'a');
@@ -386,7 +386,7 @@ void main() {
     });
 
     test('Shift, Caps Lock and layers keep the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       final resets = words.resets;
       for (final action in const [
@@ -400,7 +400,7 @@ void main() {
     });
 
     test('undo, redo and dismissal end the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       for (final action in const [
         KeyboardAction.undo(),
@@ -414,7 +414,7 @@ void main() {
     });
 
     test('cursor moves and select all end the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       for (final action in const [
         KeyboardAction.arrowLeft(),
@@ -427,7 +427,7 @@ void main() {
     });
 
     test('an outside edit ends the word', () async {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       final resets = words.resets;
       controller.value = const TextEditingValue(
@@ -439,7 +439,7 @@ void main() {
     });
 
     test('a new target ends the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       final resets = words.resets;
       final other = TextEditingControllerTarget(TextEditingController());
@@ -449,7 +449,7 @@ void main() {
     });
 
     test('reset() ends the word', () {
-      start(wordComposer: words);
+      start(stages: [words]);
       composer.handle(char('a'), target);
       final resets = words.resets;
       composer.reset();
@@ -457,7 +457,7 @@ void main() {
     });
 
     test('runs inside the pipeline batch', () {
-      start(wordComposer: words..consume = true);
+      start(stages: [words..consume = true]);
       var notifications = 0;
       controller.addListener(() => notifications++);
       composer.handle(char('a'), target);
@@ -466,7 +466,7 @@ void main() {
     });
 
     test('a consumed event does not type', () {
-      start(wordComposer: words..consume = true);
+      start(stages: [words..consume = true]);
       composer.handle(char('a'), target);
       expect(controller.text, 'ab');
     });
@@ -498,7 +498,7 @@ void main() {
 }
 
 /// Records calls and edits two characters when it consumes an event.
-class _RecordingWordComposer implements WordComposer {
+class _RecordingInputStage implements InputStage {
   int handled = 0;
   int resets = 0;
   bool consume = false;
@@ -514,4 +514,7 @@ class _RecordingWordComposer implements WordComposer {
 
   @override
   void reset() => resets++;
+
+  @override
+  void dispose() {}
 }

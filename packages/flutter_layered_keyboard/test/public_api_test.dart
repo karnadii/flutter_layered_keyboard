@@ -70,8 +70,8 @@ void main() {
     addTearDown(textController.dispose);
     final target = TextEditingControllerTarget(textController);
     addTearDown(target.dispose);
-    final words = _TestWordComposer();
-    final composer = InputComposer(wordComposer: words);
+    final words = _TestInputStage();
+    final composer = InputComposer(stages: [words]);
     composer.handle(
       const LayeredKeyboardEvent(
         type: LayeredKeyboardEventType.keyTap,
@@ -116,7 +116,9 @@ void main() {
     expect(TextTarget, isA<Type>());
     expect(TextInputClientTarget, isA<Type>());
     expect(InputComposer, isA<Type>());
-    expect(WordComposer, isA<Type>());
+    expect(InputStage, isA<Type>());
+    expect(HangulStage, isA<Type>());
+    expect(MultiTapStage, isA<Type>());
     expect(SuggestionProvider, isA<Type>());
     expect(SuggestionQuery, isA<Type>());
     expect(SuggestionCancellation, isA<Type>());
@@ -498,8 +500,8 @@ void main() {
   });
 }
 
-/// A host-side word composer, to show the interface is implementable.
-class _TestWordComposer implements WordComposer {
+/// A host-side input stage, to show the interface is implementable.
+class _TestInputStage implements InputStage {
   int handled = 0;
 
   @override
@@ -510,6 +512,9 @@ class _TestWordComposer implements WordComposer {
 
   @override
   void reset() {}
+
+  @override
+  void dispose() {}
 }
 
 /// A host-side panel, to show the type is constructible.

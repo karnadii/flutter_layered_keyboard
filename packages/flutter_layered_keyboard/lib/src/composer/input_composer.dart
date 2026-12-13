@@ -13,39 +13,38 @@ import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
 import 'composer_rules.dart';
-import 'hangul_stage.dart';
+import 'input_stage.dart';
 import 'keyboard_clock.dart';
 import 'macro_expansion.dart';
 import 'multi_tap_stage.dart';
-import 'word_composer.dart';
 
 export 'keyboard_clock.dart';
 
 /// The input composer pipeline between a keyboard and a [TextTarget].
 ///
-/// One key event runs through six stages:
+/// One key event runs through these stages:
 ///
 /// 1. **Macro expansion**: a [MacroSequenceAction] becomes its steps, so the
 ///    rest of the pipeline sees one action at a time.
 /// 2. **Multi-tap**: a [MultiTapAction] key types its next character, cycling
 ///    through its list while the same key is pressed again within
 ///    [multiTapTimeout]. A letter held there settles first when any other
-///    key comes, and the settled letter continues at the word stage, once.
-/// 3. **Hangul**: Hangul jamo compose into syllables in the composing
-///    range, by the Unicode syllable rules, with no dictionary to
-///    load. This stage runs only while the default word composer is
-///    in charge; plugging in a [WordComposer] replaces it too.
-/// 4. **Word**: a [WordComposer] owns the word being typed. The default one
-///    extends an active composing range by typing and shortens it by
-///    Backspace; a host can plug in a dictionary, an input method or an
-///    autocorrect policy instead.
-/// 5. **Punctuation**: two spaces after a word become a period and a space.
-/// 6. **Auto-capitalization**: [shiftFor] says whether Shift should be on.
+///    key comes, and the settled letter continues at the stages below, once.
+///    This stage is always on, in front of the given stages, because
+///    multi-tap keys need it.
+/// 3. **Stages**: the [stages] this composer was given, then any stages a
+///    language brought (`KeyboardLanguage.createInputStages`, appended by
+///    `LayeredKeyboardInput` and by `attachTarget`). The first stage that
+///    consumes the event wins. When there are no stages at all, a default
+///    stage extends an active composing range by typing and shortens it by
+///    Backspace instead.
+/// 4. **Punctuation**: two spaces after a word become a period and a space.
+/// 5. **Auto-capitalization**: [shiftFor] says whether Shift should be on.
 ///
 /// The composer edits through [TextTarget], so a field's formatters and
 /// callbacks run, and it batches its edits so the field hears once per key.
 /// Obscured and non-prose fields, as described by [TextTargetHints], get no
-/// word work and no double-space period. Multi-tap runs before that rule, so
+/// stage work and no double-space period. Multi-tap runs before that rule, so
 /// a keypad can type letters there too; its letter is composing text while
 /// pending, and plain replaced text where the field hides its text.
 ///
@@ -67,30 +66,31 @@ export 'keyboard_clock.dart';
 /// ```
 ///
 /// Dead keys, transliteration and dictionary-based CJK input
-/// (pinyin-to-hanzi, kana-to-kanji) are not implemented; they fit in a
-/// [WordComposer] when they come. Hangul composition needs no
-/// dictionary and is built in, as stage 3 above.
+/// (pinyin-to-hanzi, kana-to-kanji) are not implemented; they fit in an
+/// [InputStage] when they come. Hangul composition needs no dictionary
+/// and is built in as the Korean language's stage.
 class InputComposer {
   /// Creates a composer.
   ///
   /// [enableDoubleSpacePeriod] turns two spaces after a word into a period
   /// and a space. [useSpacesForTab] and [tabSize] decide what Tab inserts.
-  /// [wordComposer] replaces the default word stage. [multiTapTimeout] is how
-  /// long a multi-tap key may be pressed again to cycle its letter. [clock]
-  /// replaces [DateTime.now] for the double-space timing, for tests.
+  /// [stages] run in order after multi-tap and before the double-space
+  /// period; the first that consumes an event wins, and while there are any
+  /// stages the default composing stage does not run. [multiTapTimeout] is
+  /// how long a multi-tap key may be pressed again to cycle its letter.
+  /// [clock] replaces [DateTime.now] for the double-space timing, for tests.
   /// [clipboardHistory] also keeps what is cut or copied into a target,
   /// unless the typing is private.
   InputComposer({
     this.enableDoubleSpacePeriod = false,
     this.useSpacesForTab = false,
     int tabSize = 4,
-    WordComposer? wordComposer,
+    List<InputStage> stages = const [],
     this.multiTapTimeout = defaultMultiTapTimeout,
     this.clipboardHistory,
     KeyboardClock? clock,
   }) : tabSize = tabSize.clamp(1, 8),
-       _wordComposer = wordComposer ?? const _ComposingWordComposer(),
-       _useHangulStage = wordComposer == null,
+       _stages = [...stages],
        _clock = clock ?? DateTime.now;
 
   /// How long a letter of a multi-tap key stays open for the same key again.
@@ -115,9 +115,55 @@ class InputComposer {
   /// clipboard panel. Null keeps them only on the system clipboard.
   final ClipboardHistory? clipboardHistory;
 
-  final WordComposer _wordComposer;
-  final bool _useHangulStage;
+  final List<InputStage> _stages;
+  final List<InputStage> _languageStages = [];
   final KeyboardClock _clock;
+
+  /// The stages this composer runs: the host's own first, then the stages
+  /// the active language brought, if any.
+  ///
+  /// While the list is empty the default composing stage runs instead.
+  List<InputStage> get stages =>
+      List.unmodifiable([..._stages, ..._languageStages]);
+
+  /// Replaces the stages the active language brought with [stages],
+  /// disposing the ones they replace.
+  ///
+  /// `LayeredKeyboardInput` and `attachTarget` call this when the language
+  /// a field is typed in changes.
+  @internal
+  void replaceLanguageStages(List<InputStage> stages) {
+    for (final stage in _languageStages) {
+      stage.dispose();
+    }
+    _languageStages
+      ..clear()
+      ..addAll(stages);
+  }
+
+  void _resetStages() {
+    for (final stage in _stages) {
+      stage.reset();
+    }
+    for (final stage in _languageStages) {
+      stage.reset();
+    }
+  }
+
+  bool _runStages(LayeredKeyboardEvent event, TextTarget target) {
+    for (final stage in _stages) {
+      if (stage.handle(event, target)) return true;
+    }
+    for (final stage in _languageStages) {
+      if (stage.handle(event, target)) return true;
+    }
+    if (_stages.isEmpty && _languageStages.isEmpty) {
+      return _defaultStage.handle(event, target);
+    }
+    return false;
+  }
+
+  static const InputStage _defaultStage = _ComposingStage();
 
   // One target for every value-only call, so the composer keeps its pending
   // state between them.
@@ -134,8 +180,6 @@ class InputComposer {
   // What the last [applyEventToTarget] left in [_lastTarget], to spot edits
   // from outside between calls, before the watched stream reports them.
   TextEditingValue? _lastTargetProcessed;
-
-  final HangulStage _hangulStage = HangulStage();
 
   late final MultiTapStage _multiTapStage = MultiTapStage(
     timeout: multiTapTimeout,
@@ -505,8 +549,7 @@ class InputComposer {
   void reset() {
     _resetPunctuation();
     _multiTapStage.reset();
-    _wordComposer.reset();
-    _hangulStage.reset();
+    _resetStages();
   }
 
   /// Hears what a letter that settled by [multiTapTimeout] changed.
@@ -568,21 +611,15 @@ class InputComposer {
     if (isNonEditingAction(action)) {
       _resetPunctuation();
       // Shift, Caps Lock and layers keep a word in progress.
-      if (!keepsWord(action)) _wordComposer.reset();
+      if (!keepsWord(action)) _resetStages();
       return;
     }
     if (isCursorMovementAction(action) || action is SelectAllAction) {
       _resetPunctuation();
-      _wordComposer.reset();
-      _hangulStage.reset();
+      _resetStages();
       return;
     }
-    if (_useHangulStage &&
-        allowsWordWork(target.hints) &&
-        _hangulStage.handle(event, target)) {
-      return;
-    }
-    if (allowsWordWork(target.hints) && _wordComposer.handle(event, target)) {
+    if (allowsWordWork(target.hints) && _runStages(event, target)) {
       return;
     }
     if (_punctuate(
@@ -633,7 +670,7 @@ class InputComposer {
         return true;
       }
       stage.dropPending();
-      _wordComposer.reset();
+      _resetStages();
       _resetPunctuation();
       return false;
     }
@@ -644,18 +681,18 @@ class InputComposer {
         return true;
       }
       stage.dropPending();
-      _wordComposer.reset();
+      _resetStages();
       return false;
     }
     _settlePendingMultiTap(target);
     return false;
   }
 
-  /// Settles the pending letter in [target] and hands it to the word stage.
+  /// Settles the pending letter in [target] and hands it to the stages.
   ///
   /// A letter the target no longer holds as the stage left it was changed
-  /// from outside, so it is forgotten without touching the text or the word
-  /// stage. In an obscured field the letter is already plain text and only
+  /// from outside, so it is forgotten without touching the text or the
+  /// stages. In an obscured field the letter is already plain text and only
   /// the pending state ends.
   void _settlePendingMultiTap(TextTarget target) {
     final pending = _multiTapStage.takePending();
@@ -663,7 +700,7 @@ class InputComposer {
     if (!identical(pending.target, target)) return;
     final value = target.value;
     if (value != pending.expectedValue) {
-      _wordComposer.reset();
+      _resetStages();
       _resetPunctuation();
       return;
     }
@@ -681,7 +718,7 @@ class InputComposer {
       target.replaceRange(pending.range, '');
     }
     final settled = _settledLetterEvent(pending);
-    if (allowsWordWork(target.hints) && _wordComposer.handle(settled, target)) {
+    if (allowsWordWork(target.hints) && _runStages(settled, target)) {
       return;
     }
     if (_punctuate(
@@ -924,31 +961,28 @@ class InputComposer {
   void _watchTarget(TextTarget target) {
     if (identical(_watchedTarget, target)) return;
     // The old target's word and punctuation state belongs to it.
-    dispose();
+    _stopWatching();
     _watchedTarget = target;
     _watch = target.externalChanges.listen(
       (_) {
         _resetPunctuation();
         _multiTapStage.reset();
-        _wordComposer.reset();
-        _hangulStage.reset();
+        _resetStages();
       },
       onDone: () {
         if (!identical(_watchedTarget, target)) return;
         _resetPunctuation();
         _multiTapStage.reset();
-        _wordComposer.reset();
-        _hangulStage.reset();
+        _resetStages();
         _watchedTarget = null;
         _watch = null;
       },
     );
   }
 
-  /// Stops listening to the current target and forgets its pending state.
-  ///
-  /// A host that owns the composer calls this when the target goes away.
-  void dispose() {
+  /// Stops listening to the current target and forgets its pending state,
+  /// keeping the stages themselves alive for the next target.
+  void _stopWatching() {
     _watch?.cancel();
     _watch = null;
     _watchedTarget = null;
@@ -957,8 +991,24 @@ class InputComposer {
     _lastTargetProcessed = null;
     _resetPunctuation();
     _multiTapStage.reset();
-    _wordComposer.reset();
-    _hangulStage.reset();
+    _resetStages();
+  }
+
+  /// Stops listening to the current target, forgets its pending state and
+  /// disposes the composer's stages.
+  ///
+  /// A host that owns the composer calls this when the target goes away for
+  /// good; the composer is not used again afterwards.
+  void dispose() {
+    _stopWatching();
+    for (final stage in _stages) {
+      stage.dispose();
+    }
+    for (final stage in _languageStages) {
+      stage.dispose();
+    }
+    _stages.clear();
+    _languageStages.clear();
   }
 
   /// The value after a cursor movement, which keeps the composing range.
@@ -1084,9 +1134,9 @@ class _ValueTextTarget with TextTargetEditing {
   void performAction(TextInputAction action) {}
 }
 
-/// The default word stage: it extends the composing range while typing.
-class _ComposingWordComposer implements WordComposer {
-  const _ComposingWordComposer();
+/// The default stage: it extends the composing range while typing.
+class _ComposingStage implements InputStage {
+  const _ComposingStage();
 
   @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) {
@@ -1127,4 +1177,7 @@ class _ComposingWordComposer implements WordComposer {
 
   @override
   void reset() {}
+
+  @override
+  void dispose() {}
 }

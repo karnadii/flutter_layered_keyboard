@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
 
+import '../composer/hangul_stage.dart';
+import '../composer/input_stage.dart';
 import '../keymaps/arabic_keymap.dart';
 import '../keymaps/french_keymap.dart';
 import '../keymaps/german_keymap.dart';
@@ -37,6 +39,7 @@ class KeyboardLanguage {
     this.signed,
     this.phoneKeymap,
     this.strings,
+    this.createInputStages = _noInputStages,
   });
 
   /// Short code naming the language (`'en'`, `'fr'`, `'ar'`, …): the
@@ -102,6 +105,14 @@ class KeyboardLanguage {
   /// labels, spoken labels), or null for the English set. Hosts pass
   /// it to the keyboard as its `strings`.
   final KeyboardStrings? strings;
+
+  /// Creates the typing stages this language needs, fresh for each input
+  /// that attaches with the language.
+  ///
+  /// `LayeredKeyboardInput` and `attachTarget` append them after the
+  /// composer's own stages. The default is none; Korean returns a
+  /// `HangulStage`.
+  final List<InputStage> Function() createInputStages;
 
   /// Every built-in language.
   static final List<KeyboardLanguage> builtIns = [
@@ -182,11 +193,12 @@ class KeyboardLanguage {
       name: 'Korean',
       nativeName: '한국어',
       // The compatibility jamo the Korean keymap types; syllables
-      // are composed by the input composer's Hangul stage.
+      // are composed by the language's Hangul stage.
       alphabet: 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎㅏㅐㅑㅒㅓㅔㅕㅖㅗㅛㅜㅠㅡㅢㅣ',
       accents: KoreanKeymap.accents,
       textKeymap: KoreanKeymap.standard,
       strings: _koreanStrings,
+      createInputStages: _hangulInputStages,
     ),
   ];
 
@@ -208,7 +220,8 @@ class KeyboardLanguage {
           other.numericKeymap == numericKeymap &&
           other.signed == signed &&
           other.phoneKeymap == phoneKeymap &&
-          other.strings == strings;
+          other.strings == strings &&
+          other.createInputStages == createInputStages;
 
   @override
   int get hashCode => Object.hash(
@@ -229,6 +242,7 @@ class KeyboardLanguage {
     signed,
     phoneKeymap,
     strings,
+    createInputStages,
   );
 
   static bool _mapEquals(Map<String, String> a, Map<String, String> b) {
@@ -240,6 +254,10 @@ class KeyboardLanguage {
     return true;
   }
 }
+
+List<InputStage> _noInputStages() => const [];
+
+List<InputStage> _hangulInputStages() => [HangulStage()];
 
 const KeyboardStrings _indonesianStrings = KeyboardStrings(
   search: 'Cari',

@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'math_keyboard.dart';
 import 'math_labels.dart';
 import 'math_keymap.dart';
-import 'math_word_composer.dart';
+import 'math_input_stage.dart';
 
 /// Typing a math expression: the toolbar tabs switch between the
 /// pinned home layer and the letters, the trackpoint and arrows move
@@ -21,7 +21,7 @@ class MathExampleView extends StatefulWidget {
 class _MathExampleViewState extends State<MathExampleView> {
   final _textController = TextEditingController(text: 'sin(x)^2 + ∫(x) dx');
   final _focusNode = FocusNode(debugLabel: 'Math expression field');
-  final _composer = InputComposer(wordComposer: const MathWordComposer());
+  final _composer = InputComposer(stages: const [MathInputStage()]);
   late final TextEditingControllerTarget _target;
   final _undoController = UndoHistoryController();
   final List<String> _history = [];

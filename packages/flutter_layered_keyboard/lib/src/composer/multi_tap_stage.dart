@@ -13,8 +13,8 @@ import '../models/layered_keyboard_event.dart';
 ///
 /// The stage updates it on each press of the same key; the composer reads it
 /// once, when the letter settles.
-@internal
 class MultiTapPending {
+  /// Creates the pending letter the stage is holding.
   MultiTapPending({
     required this.key,
     required this.characters,
@@ -87,12 +87,11 @@ class MultiTapPending {
 
 /// Holds the pending letter of a [MultiTapAction] key between its presses.
 ///
-/// The stage belongs to the input composer and runs before its word stage,
+/// The stage belongs to the input composer and runs before its stages,
 /// also in obscured and non-prose fields. It owns the key, the position in
 /// its characters, the case of the first press, the range of the pending
 /// letter and the timer that settles it. Settling itself, which hands the
-/// letter to the word stage, stays with the composer.
-@internal
+/// letter to the stages, stays with the composer.
 class MultiTapStage {
   /// Creates a stage that settles a letter after [timeout] of no press.
   ///
@@ -266,6 +265,9 @@ class MultiTapStage {
 
   /// Forgets the pending letter and stops its timer, as on [reset].
   void reset() => _clear();
+
+  /// Forgets the pending letter and stops its timer, for good.
+  void dispose() => _clear();
 
   void _clear() {
     _timer?.cancel();

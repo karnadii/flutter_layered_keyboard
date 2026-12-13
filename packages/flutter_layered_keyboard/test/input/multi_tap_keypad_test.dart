@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../devices/fake_device_output.dart';
 import '../keymaps/keypad_text_fixture.dart';
 import 'input_harness.dart';
-import 'word_composer.dart';
+import 'dictionary_input_stage.dart';
 
 /// The multi-tap key labelled [label] on the keypad's letters layer.
 Finder multiTapKey(String label) =>
@@ -371,8 +371,8 @@ void main() {
     });
 
     testWidgets('the word stage sees each settled letter once', (tester) async {
-      final words = DictionaryWordComposer();
-      final composer = InputComposer(wordComposer: words);
+      final words = DictionaryInputStage();
+      final composer = InputComposer(stages: [words]);
       addTearDown(composer.dispose);
       final text = await pumpKeypadField(tester, composer: composer);
 
