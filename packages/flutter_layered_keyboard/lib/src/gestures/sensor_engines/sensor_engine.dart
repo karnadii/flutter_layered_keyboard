@@ -6,8 +6,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/painting.dart' show Axis;
 
-import '../../controller/keyboard_runtime.dart';
-import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
 import '../../models/keyboard_action.dart';
@@ -15,6 +13,7 @@ import '../../models/keyboard_sensor.dart';
 import '../../models/sensor_binding.dart';
 import '../sensor_direction.dart';
 import 'sensor_contact.dart';
+import 'sensor_engine_context.dart';
 import 'sensor_key_press.dart';
 
 /// What a held sensor shows, for the widget that draws it.
@@ -163,29 +162,30 @@ class SensorEnvironment {
 /// pointer event of the touches on the sensor's sensor. What it drives is in
 /// [binding], which depends on the active layers.
 abstract class SensorEngine extends ChangeNotifier {
-  /// Creates an engine for [sensor], which the keymap names [sensorId].
-  SensorEngine({
-    required this.sensorId,
-    required this.controller,
-    required this.runtime,
-    required this.sensor,
-  });
+  /// Creates an engine working through [context], of the sensor the
+  /// keymap names `context.sensorId`.
+  SensorEngine({required this.context}) {
+    if (context is SensorEngineInternals) {
+      (context as SensorEngineInternals).attachEngine(this);
+    }
+  }
+
+  /// What this engine may use from the keyboard, and nothing more.
+  final SensorEngineContext context;
 
   /// The id of the sensor.
-  final String sensorId;
-
-  /// The controller key taps and device outputs go through.
-  final LayeredKeyboardController controller;
-
-  /// The controller's runtime: presses, taps and device output go through it.
-  final KeyboardRuntime runtime;
+  String get sensorId => context.sensorId;
 
   /// The control this engine runs.
-  final KeyboardSensor sensor;
+  KeyboardSensor get sensor => context.sensor;
+
+  /// The working state behind [context], for the keyboard's own engines.
+  @protected
+  SensorEngineInternals get internals => context as SensorEngineInternals;
 
   /// The switch under the sensor.
   @protected
-  late final SensorKeyPress press = SensorKeyPress(controller, runtime);
+  SensorKeyPress get press => internals.keyPress;
 
   /// Wires [press] so its going down interrupts other hold-taps.
   @internal
@@ -205,7 +205,7 @@ abstract class SensorEngine extends ChangeNotifier {
   /// does when [canSwitch] allows it, and otherwise stays with what the touch
   /// began with.
   LayerSensorBinding get layerBinding {
-    final current = runtime.layerSensorBinding(sensorId);
+    final current = internals.layerBindingOf(sensorId);
     if (!_isSequenceActive) return current;
     if (canSwitch(_heldBinding.binding, current.binding)) {
       _heldBinding = current;
@@ -220,7 +220,7 @@ abstract class SensorEngine extends ChangeNotifier {
   String? get label => binding?.label ?? sensor.label;
 
   /// The key that pressing the sensor presses on the active layers, if any.
-  KeyBinding? get pressKey => runtime.keyOfSensor(sensor);
+  KeyBinding? get pressKey => internals.keyOfSensor(sensor);
 
   (SensorBinding?, KeyBinding?)? _shown;
 
@@ -259,7 +259,7 @@ abstract class SensorEngine extends ChangeNotifier {
   /// Runs [action] once, as a short press of a key does.
   void runAction(KeyboardAction action) {
     if (action is NoopAction) return;
-    runtime.tapBindingForOutput(
+    internals.tapBindingForOutput(
       KeyBinding(action: action, label: action.defaultLabel),
     );
   }
@@ -321,7 +321,8 @@ abstract class SensorEngine extends ChangeNotifier {
       _hasMoved = false;
       _maxPointers = 1;
       _downPositions.clear();
-      _heldBinding = runtime.layerSensorBinding(sensorId);
+      internals.setActiveFeedback(feedback);
+      _heldBinding = internals.layerBindingOf(sensorId);
       _isSequenceActive = true;
       _contacts[contact.pointer] = contact;
       _downPositions[contact.pointer] = contact.globalPosition;
@@ -387,6 +388,7 @@ abstract class SensorEngine extends ChangeNotifier {
   void finish() {
     if (_isDisposed || !_isSequenceActive) return;
     onSequenceEnd();
+    internals.setActiveFeedback(KeyboardFeedback.none);
     _contacts.clear();
     _downPositions.clear();
     _isSequenceActive = false;
@@ -396,6 +398,7 @@ abstract class SensorEngine extends ChangeNotifier {
 
   void _endSequence() {
     onSequenceEnd();
+    internals.setActiveFeedback(KeyboardFeedback.none);
     _isSequenceActive = false;
     notifyListeners();
     onSequenceEnded?.call();

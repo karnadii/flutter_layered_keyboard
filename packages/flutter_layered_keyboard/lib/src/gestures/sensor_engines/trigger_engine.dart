@@ -11,13 +11,8 @@ import 'sensor_engine.dart';
 
 /// One trigger's travel, driving a gamepad trigger or an auxiliary axis.
 final class TriggerEngine extends SensorEngine {
-  /// Creates a trigger engine for [sensor].
-  TriggerEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required TriggerSensor super.sensor,
-  });
+  /// Creates a trigger engine for the sensor of [context].
+  TriggerEngine({required super.context});
 
   double _value = 0;
 
@@ -93,7 +88,7 @@ final class TriggerEngine extends SensorEngine {
   }
 
   void _send(SensorBinding binding, double value) {
-    final output = controller.deviceOutput;
+    final output = context.deviceOutput;
     if (output == null) return;
     switch (binding) {
       case LeftTriggerMotionBinding():
@@ -191,7 +186,7 @@ final class TriggerEngine extends SensorEngine {
     _updatePress();
     if (_sensor.isSelfCentering) {
       _resetTimer?.cancel();
-      _resetTimer = Timer(controller.minimumTapDuration, () {
+      _resetTimer = Timer(internals.minimumTapDuration, () {
         _resetTimer = null;
         if (isSequenceActive) return;
         press.up(feedback);

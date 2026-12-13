@@ -371,8 +371,10 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
   Map<CustomSemanticsAction, VoidCallback> _bindingActions(
     SensorEngine engine,
   ) {
-    VoidCallback tap(KeyBinding key) =>
-        () => engine.runtime.tapBindingForOutput(key);
+    final runtime = KeyboardRuntime.of(
+      LayeredKeyboardScope.of(context).controller,
+    );
+    VoidCallback tap(KeyBinding key) => () => runtime.tapBindingForOutput(key);
     return switch (engine.binding) {
       DirectionBinding(:final up, :final down, :final left, :final right) => {
         for (final (direction, action) in [

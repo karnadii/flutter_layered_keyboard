@@ -17,13 +17,8 @@ import 'step_output.dart';
 /// A finger that rests on it presses its key and holds it, and can then turn
 /// the knob with the key down.
 final class RotaryEncoderEngine extends SensorEngine {
-  /// Creates an encoder engine for [sensor].
-  RotaryEncoderEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required RotaryEncoderSensor super.sensor,
-  });
+  /// Creates an encoder engine for the sensor of [context].
+  RotaryEncoderEngine({required super.context});
 
   /// How far a finger may tremble and still rest, in logical pixels.
   static const double _restSlop = 6;

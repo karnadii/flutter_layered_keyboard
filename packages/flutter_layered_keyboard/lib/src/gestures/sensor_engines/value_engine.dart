@@ -13,13 +13,8 @@ import 'sensor_engine.dart';
 /// The controller keeps the value, one for each thing the control does on some
 /// layer. A touch stays with the value it began to move.
 final class ValueEngine extends SensorEngine {
-  /// Creates a value engine for [sensor].
-  ValueEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required ValueSensor super.sensor,
-  });
+  /// Creates a value engine for the sensor of [context].
+  ValueEngine({required super.context});
 
   int? _primaryPointer;
   KnobTurn? _turn;
@@ -34,8 +29,7 @@ final class ValueEngine extends SensorEngine {
 
   ValueSensor get _sensor => sensor as ValueSensor;
 
-  double get _value =>
-      runtime.storedSensorValue(sensorId, binding) ?? _sensor.initialValue;
+  double get _value => internals.storedValueOf(binding) ?? _sensor.initialValue;
 
   @override
   void onSequenceStart(SensorContact contact) {
@@ -90,7 +84,7 @@ final class ValueEngine extends SensorEngine {
     final to = steps == null ? _rawValue : (_rawValue * steps).round() / steps;
     if (to == from) return;
     _hasChanged = true;
-    runtime.storeSensorValue(sensorId, binding, to);
+    internals.storeValueOf(binding, to);
     _applyAxis();
     if (steps == null) {
       _updateEnd(to);
@@ -127,16 +121,16 @@ final class ValueEngine extends SensorEngine {
 
   void _applyAxisOf(SensorBinding? binding, double value) {
     if (binding case AxisMotionBinding(:final axis)) {
-      final config = controller.deviceOutput?.auxiliaryAxis(axis);
+      final config = context.deviceOutput?.auxiliaryAxis(axis);
       if (config == null) return;
-      controller.deviceOutput?.setAuxiliaryAxis(
+      context.deviceOutput?.setAuxiliaryAxis(
         axis,
         config.min + value * (config.max - config.min),
       );
     }
   }
 
-  void _report({required bool isChanging}) => runtime.emitSensorEvent(
+  void _report({required bool isChanging}) => context.emit(
     SensorValueEvent(
       sensorId,
       value: _value,

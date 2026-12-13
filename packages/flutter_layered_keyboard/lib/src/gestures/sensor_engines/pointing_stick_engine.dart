@@ -27,13 +27,8 @@ import 'sensor_engine.dart';
 /// It releases everything it holds on lift, cancel, a forced end, disposal and
 /// an app pause.
 final class PointingStickEngine extends SensorEngine {
-  /// Creates a pointing stick engine for [sensor].
-  PointingStickEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required PointingStickSensor super.sensor,
-  });
+  /// Creates a pointing stick engine for the sensor of [context].
+  PointingStickEngine({required super.context});
 
   /// The longest touch that still presses the stick.
   static const Duration _pressWindow = Duration(milliseconds: 200);
@@ -51,15 +46,14 @@ final class PointingStickEngine extends SensorEngine {
 
   // Directions.
   late final DirectionOutput _output = DirectionOutput(
-    controller: controller,
-    runtime: runtime,
+    context: context,
     defaultRepeat: DirectionRepeat.pulsed,
     pulseInterval: _pulseInterval,
   );
   bool _isDimmed = false;
 
   // Pointer and wheel.
-  late final MotionTicker _ticker = MotionTicker(runtime, _move);
+  late final MotionTicker _ticker = MotionTicker(context, _move);
   bool _hasLeftRest = false;
   int _middlePresses = 0;
   bool _isMiddleHeld = false;
@@ -179,7 +173,7 @@ final class PointingStickEngine extends SensorEngine {
   void _syncDim() {
     if (_isDimmed || !isSequenceActive || binding is! DirectionBinding) return;
     _isDimmed = true;
-    runtime.incrementDimmedPopupCount();
+    internals.incrementDimmedPopupCount();
   }
 
   double get _distance {
@@ -236,7 +230,7 @@ final class PointingStickEngine extends SensorEngine {
     final magnitude = processed.distance;
     if (magnitude <= _sensor.curve.deadZone) return;
     final velocity = processed / magnitude * _sensor.curve.speedFor(magnitude);
-    final output = controller.deviceOutput;
+    final output = context.deviceOutput;
     switch (binding) {
       case ScrollMotionBinding(:final speed):
         if (_isMiddleHeld) _hasScrolled = true;
@@ -272,7 +266,7 @@ final class PointingStickEngine extends SensorEngine {
   @internal
   bool pressMiddle() {
     if (isDisposed || !handlesMiddleButton) return false;
-    if ((controller.deviceOutput?.mouseButtonCount ?? 0) == 0) return false;
+    if ((context.deviceOutput?.mouseButtonCount ?? 0) == 0) return false;
     _middlePresses++;
     if (_middlePresses == 1) {
       _isMiddleHeld = true;
@@ -295,7 +289,7 @@ final class PointingStickEngine extends SensorEngine {
       _hasScrolled = false;
       return;
     }
-    final output = controller.deviceOutput;
+    final output = context.deviceOutput;
     if (output == null) return;
     output.pressMouseButton(MouseButton.middle);
     _isMiddleClickDown = true;
@@ -305,7 +299,7 @@ final class PointingStickEngine extends SensorEngine {
   void _scheduleMiddleRelease() {
     _middleReleaseTimer?.cancel();
     _middleReleaseTimer = Timer(
-      controller.minimumTapDuration,
+      internals.minimumTapDuration,
       _releaseMiddleClick,
     );
   }
@@ -315,7 +309,7 @@ final class PointingStickEngine extends SensorEngine {
     _middleReleaseTimer = null;
     if (!_isMiddleClickDown) return;
     _isMiddleClickDown = false;
-    controller.deviceOutput?.releaseMouseButton(MouseButton.middle);
+    context.deviceOutput?.releaseMouseButton(MouseButton.middle);
   }
 
   void _releaseMouse() {
@@ -333,7 +327,7 @@ final class PointingStickEngine extends SensorEngine {
     // A sensor can be removed while the tree is locked, so the count is
     // released after the frame, as an alternates popup does.
     SchedulerBinding.instance.addPostFrameCallback(
-      (_) => runtime.decrementDimmedPopupCount(),
+      (_) => internals.decrementDimmedPopupCount(),
     );
   }
 

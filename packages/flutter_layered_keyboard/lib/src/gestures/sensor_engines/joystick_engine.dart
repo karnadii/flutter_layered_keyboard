@@ -14,13 +14,8 @@ import 'sensor_engine.dart';
 
 /// A stick whose shaped lean drives the gamepad, the mouse or directions.
 final class JoystickEngine extends SensorEngine {
-  /// Creates a joystick engine for [sensor].
-  JoystickEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required JoystickSensor super.sensor,
-  });
+  /// Creates a joystick engine for the sensor of [context].
+  JoystickEngine({required super.context});
 
   /// How far the stick must come back before the rim answers again.
   static const double _rimReturn = 0.9;
@@ -35,11 +30,10 @@ final class JoystickEngine extends SensorEngine {
   static const Duration _pressWindow = Duration(milliseconds: 200);
 
   late final DirectionOutput _output = DirectionOutput(
-    controller: controller,
-    runtime: runtime,
+    context: context,
     defaultRepeat: DirectionRepeat.hold,
   );
-  late final MotionTicker _ticker = MotionTicker(runtime, _moveMouse);
+  late final MotionTicker _ticker = MotionTicker(context, _moveMouse);
 
   Offset _vector = Offset.zero;
 
@@ -141,7 +135,7 @@ final class JoystickEngine extends SensorEngine {
   }
 
   void _send(SensorBinding binding, Offset vector) {
-    final source = controller.deviceOutput;
+    final source = context.deviceOutput;
     switch (binding) {
       case LeftStickMotionBinding():
         source?.setLeftStick(vector.dx, vector.dy);
@@ -158,15 +152,14 @@ final class JoystickEngine extends SensorEngine {
   void _moveMouse(Duration elapsed) {
     if (_vector == Offset.zero) return;
     final seconds = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
-    final source = controller.deviceOutput;
+    final source = context.deviceOutput;
     switch (binding) {
       case MouseMotionBinding(:final speed):
         final delta = _vector * _pointerSpeed * speed * seconds;
         source?.moveMouse(delta.dx, delta.dy);
       case ScrollMotionBinding(:final speed):
         final detents = _vector * _scrollSpeed * speed * seconds;
-        final hasHorizontal =
-            controller.deviceOutput?.hasHorizontalWheel ?? false;
+        final hasHorizontal = context.deviceOutput?.hasHorizontalWheel ?? false;
         // HID wheel signs: up and right are positive, screen Y is down.
         source?.scrollMouse(
           vertical: -detents.dy,
@@ -182,7 +175,7 @@ final class JoystickEngine extends SensorEngine {
   /// The negative half of a unipolar axis reaches its minimum, and the resting
   /// value is what a centred stick gives.
   double _axisValue(AuxiliaryAxis axis, double value) {
-    final config = controller.deviceOutput?.auxiliaryAxis(axis);
+    final config = context.deviceOutput?.auxiliaryAxis(axis);
     if (config == null) return value;
     final rest = config.restingValue;
     final mapped = value >= 0

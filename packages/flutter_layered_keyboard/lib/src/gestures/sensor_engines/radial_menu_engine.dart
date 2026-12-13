@@ -15,13 +15,8 @@ import 'sensor_engine.dart';
 
 /// An arc of actions that a flick, drag or hold opens.
 final class RadialMenuEngine extends SensorEngine {
-  /// Creates a radial menu engine for [sensor].
-  RadialMenuEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required RadialMenuSensor super.sensor,
-  });
+  /// Creates a radial menu engine for the sensor of [context].
+  RadialMenuEngine({required super.context});
 
   RadialMenuSensor get _sensor => sensor as RadialMenuSensor;
 
@@ -78,7 +73,7 @@ final class RadialMenuEngine extends SensorEngine {
     _isOpen = true;
     if (!_isDimmed) {
       _isDimmed = true;
-      runtime.incrementDimmedPopupCount();
+      internals.incrementDimmedPopupCount();
     }
     _performFeedback(KeyboardFeedbackType.longPress, _menuBinding());
   }
@@ -133,7 +128,7 @@ final class RadialMenuEngine extends SensorEngine {
     if (!isLast) return;
     if (_isOpen && _highlightedIndex >= 0 && _highlightedIndex < items.length) {
       final binding = _bindingFor(items[_highlightedIndex]);
-      runtime.tapBindingForOutput(binding);
+      internals.tapBindingForOutput(binding);
       _performFeedback(KeyboardFeedbackType.press, binding);
     }
     _close();
@@ -179,7 +174,7 @@ final class RadialMenuEngine extends SensorEngine {
     // A sensor can be removed while the tree is locked, so the count is
     // released after the frame, as an alternates popup does.
     SchedulerBinding.instance.addPostFrameCallback(
-      (_) => runtime.decrementDimmedPopupCount(),
+      (_) => internals.decrementDimmedPopupCount(),
     );
   }
 

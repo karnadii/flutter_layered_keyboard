@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../controller/keyboard_runtime.dart';
-import '../../controller/layered_keyboard_controller.dart';
 import '../../feedback/keyboard_feedback.dart';
 import '../../models/key_binding.dart';
 import '../../models/keyboard_action.dart';
@@ -11,6 +9,7 @@ import '../../models/keyboard_output.dart';
 import '../../models/sensor_binding.dart';
 import '../key_repeat_scheduler.dart';
 import '../sensor_direction.dart';
+import 'sensor_engine_context.dart';
 
 /// One key that a held direction pressed.
 class _DirectionKey {
@@ -45,17 +44,16 @@ class DirectionOutput {
   /// [pulseInterval] is the wait before the next pulse. Without it pulses use
   /// the keyboard's key repeat timing.
   DirectionOutput({
-    required this.controller,
-    required this.runtime,
+    required this.context,
     required this.defaultRepeat,
     this.pulseInterval,
-  });
+  }) : _internals = context as SensorEngineInternals;
 
-  /// The controller the keys go through, for its public state.
-  final LayeredKeyboardController controller;
+  /// What the keys go through.
+  final SensorEngineContext context;
 
-  /// The runtime the keys go through.
-  final KeyboardRuntime runtime;
+  /// The working state behind [context].
+  final SensorEngineInternals _internals;
 
   /// How directions repeat when the binding does not say.
   final DirectionRepeat defaultRepeat;
@@ -156,35 +154,35 @@ class DirectionOutput {
     return isLeft ? binding.downLeft : binding.downRight;
   }
 
-  bool get _typesText => controller.output != KeyboardOutput.emulatedDevices;
+  bool get _typesText => context.output != KeyboardOutput.emulatedDevices;
 
   _DirectionKey _press(KeyBinding key, DirectionRepeat repeat) {
-    final isDevice = runtime.isDeviceKey(key);
+    final isDevice = _internals.isDeviceKey(key);
     final isLayerKey = key.action is LayerMomentaryAction;
     // Text waits for the lift, so it is tapped like a text key.
-    final isText = runtime.typesOnHost(key.action);
+    final isText = _internals.typesOnHost(key.action);
     if (repeat == DirectionRepeat.hold &&
         ((isDevice && !isText) || isLayerKey)) {
-      runtime.pressBinding(key);
+      _internals.pressBinding(key);
       final types =
           !isLayerKey &&
           _typesText &&
-          !runtime.isExplicitDeviceAction(key.action);
+          !_internals.isExplicitDeviceAction(key.action);
       // The device holds the key and the host repeats it; the text side still
       // needs its own tap and repeat.
-      if (types) runtime.tapBinding(key);
+      if (types) _internals.tapBinding(key);
       return _DirectionKey(key, isHeld: true, shouldRepeat: types);
     }
-    runtime.tapBindingForOutput(key);
+    _internals.tapBindingForOutput(key);
     return _DirectionKey(key, isHeld: false, shouldRepeat: true);
   }
 
   void _release(_DirectionKey? pressed) {
     if (pressed == null || !pressed.isHeld) return;
-    if (runtime.isDeviceKey(pressed.key)) {
-      runtime.completeDevicePress(pressed.key);
+    if (_internals.isDeviceKey(pressed.key)) {
+      _internals.completeDevicePress(pressed.key);
     }
-    runtime.releaseBinding(pressed.key);
+    _internals.releaseBinding(pressed.key);
   }
 
   /// Stops repeating while the surface is away, keeping what is held.
@@ -217,7 +215,7 @@ class DirectionOutput {
     }
     late final KeyRepeatScheduler scheduler;
     scheduler = KeyRepeatScheduler(
-      controller.repeatConfig,
+      _internals.repeatConfig,
       () => _repeatAll(scheduler.tickCount, feedback),
     );
     _scheduler = scheduler;
@@ -268,9 +266,9 @@ class DirectionOutput {
 
   void _repeatAll(int tickCount, KeyboardFeedback feedback) {
     for (final pressed in _repeating.toList()) {
-      runtime.repeatBinding(pressed.key);
-      if (!pressed.isHeld && runtime.isDeviceKey(pressed.key)) {
-        runtime.tapDeviceAction(pressed.key.action);
+      _internals.repeatBinding(pressed.key);
+      if (!pressed.isHeld && _internals.isDeviceKey(pressed.key)) {
+        _internals.tapDeviceAction(pressed.key.action);
       }
       if (tickCount % 3 == 0) {
         feedback.perform(

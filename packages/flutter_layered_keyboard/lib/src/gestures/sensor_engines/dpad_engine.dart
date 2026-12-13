@@ -10,17 +10,11 @@ import 'sensor_engine.dart';
 
 /// Sectors with an optional centre button.
 final class DPadEngine extends SensorEngine {
-  /// Creates a D-pad engine for [sensor].
-  DPadEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required DPadSensor super.sensor,
-  });
+  /// Creates a D-pad engine for the sensor of [context].
+  DPadEngine({required super.context});
 
   late final DirectionOutput _output = DirectionOutput(
-    controller: controller,
-    runtime: runtime,
+    context: context,
     defaultRepeat: DirectionRepeat.hold,
   );
   Set<SensorDirection> _directions = const {};

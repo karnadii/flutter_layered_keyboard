@@ -10,13 +10,8 @@ import 'step_output.dart';
 
 /// Finger travel that turns into wheel detents, scrolling or tapping actions.
 final class WheelEngine extends SensorEngine {
-  /// Creates a wheel engine for [sensor].
-  WheelEngine({
-    required super.sensorId,
-    required super.controller,
-    required super.runtime,
-    required WheelSensor super.sensor,
-  });
+  /// Creates a wheel engine for the sensor of [context].
+  WheelEngine({required super.context});
 
   WheelDetents? _detents;
   int? _primaryPointer;
