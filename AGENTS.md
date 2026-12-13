@@ -128,6 +128,11 @@ and look at the new images before committing them.
   with their configs and states, their events, and the emulation clock and
   scheduler with `FakeEmulationScheduler` in its `testing.dart`), built only
   on the core's public libraries.
+- `packages/flutter_layered_keyboard/lib/src/behaviors/`: `KeyBehavior` and
+  its context facade, the behaviour presses the runtime hosts, and the
+  built-in `TapDanceBehavior` and `ModMorphBehavior`, which import only
+  public types (`dart:`, `package:flutter/...` and the main library; a test
+  in `test/behaviors/` checks it).
 - `packages/flutter_layered_keyboard/lib/src/input/`: `TextTarget` and its adapters, and `LayeredKeyboardInput`,
   which installs a `TextInputControl`, publishes the focused target and the
   field's values for the keyboard it builds, turns key events into edits on

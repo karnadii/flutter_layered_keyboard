@@ -603,6 +603,8 @@ shows the top one.
 | `&trans`    | `KeyBinding.transparent`    | Show the key of the layer below      |
 | `&none`     | `KeyBinding.noop`           | Blank key                            |
 | `&lt` `&mt` | `KeyBinding.holdTap`        | One action on tap, another on hold   |
+| `&td`       | `TapDanceBehavior`          | Repeated taps pick the action        |
+| `&mm`       | `ModMorphBehavior`          | One action, another under Shift/modifiers |
 | macro       | `KeyBinding.macroSequence`  | Several actions from one tap         |
 | tri-layer   | `ConditionalLayer`          | A layer on while other layers are on |
 
@@ -624,6 +626,15 @@ right after another key always taps, so rolling typing cannot strand a layer.
 key (held, it is a plain modifier; tapped repeatedly it latches), and
 `KeyboardAction.delay` paces macro steps on the emulated-device path, where
 text macros stay one atomic edit.
+
+`TapDanceBehavior` (`&td`) counts taps inside the tapping term and taps the
+counted action when the term runs out; a hold past the term presses its
+`hold` action until the key is released. `ModMorphBehavior` (`&mm`) emits
+its `morphed` action while Shift or one of its `modifiers` is on, releasing
+the triggering modifiers for it unless `keepModifiers` is set, and the key
+shows the morphed label while the morph applies. Both are behaviours, like
+a host's own `KeyBehavior` (see [Your own key
+behaviours](#your-own-key-behaviours)).
 
 ## Writing a keymap
 
@@ -2064,6 +2075,7 @@ libraries everything the built-in ones of its kind do.
 | Sensor event | `CustomSensorEvent` | main |
 | Binding | `CustomSensorBinding` | main |
 | Action | `CustomAction` | main |
+| Key behaviour | `KeyBehavior` | main |
 | Typing stage | `InputStage` | main |
 | Device sink | `DeviceOutput` | main |
 | Key shape | `CustomKeyShape` | main |
@@ -2075,7 +2087,7 @@ libraries everything the built-in ones of its kind do.
 | Keymap per field | keymap resolver | main |
 
 The worked examples in `example/lib/extensions/` (`xy_pad.dart`,
-`telex_stage.dart` and `log_device.dart`) import only public libraries,
+`telex_stage.dart`, `log_device.dart` and `caps_behavior.dart`) import only public libraries,
 and each has a test that checks its imports.
 
 ### Your own sensors
@@ -2205,6 +2217,71 @@ key that repeats while held, and `isDeviceAction` to also send it to the
 device output (see below). A subclass with fields overrides `==` and
 `hashCode`. For a quick named action, `KeyboardAction.custom(id, data:)`
 builds a `NamedCustomAction`, matched by `id`.
+
+### Your own key behaviours
+
+A `KeyBehavior` decides over time what a press means: taps counted, holds
+timed, another key's press awaited. Its instance is immutable configuration;
+each press makes a `KeyBehaviorState` that drives the keyboard through a
+`KeyBehaviorContext` — `tap`, `press` and `release` for actions, `startTimer`
+for time, the layer, Shift and modifiers to read, `showAlternate` to preview
+what a release would type, and `finish` to end the press. State that spans
+presses of one key lives in `context.sharedState`, keyed by slot and
+behaviour:
+
+```dart
+final class HoldForAlternate extends KeyBehavior {
+  const HoldForAlternate({required this.letter, required this.alternate});
+
+  final String letter;
+  final String alternate;
+
+  @override
+  KeyBehaviorState createState() => _HoldForAlternateState(this);
+}
+
+final class _HoldForAlternateState extends KeyBehaviorState {
+  _HoldForAlternateState(this._behavior);
+
+  final HoldForAlternate _behavior;
+  bool _isDown = false;
+  bool _held = false;
+
+  @override
+  void onPress(KeyBehaviorContext context) {
+    _isDown = true;
+    context.startTimer('hold', context.tappingTerm);
+  }
+
+  @override
+  void onRelease(KeyBehaviorContext context) {
+    _isDown = false;
+    context.cancelTimer('hold');
+    if (!_held) {
+      context.tap(KeyboardAction.character(_behavior.letter));
+    }
+    context.finish();
+  }
+
+  @override
+  void onTimer(KeyBehaviorContext context, Object timerId) {
+    if (_isDown) {
+      _held = true;
+      context.tap(KeyboardAction.character(_behavior.alternate));
+    }
+  }
+}
+```
+
+Put it on a key with `KeyBinding.behavior(...)` or
+`KeyboardAction.behavior(...)`: it works in alternates, toolbar and radial
+items and a sensor's press key, but not nested in a macro, a hold-tap or
+another behaviour's actions. The built-in `TapDanceBehavior` and
+`ModMorphBehavior` are behaviours written the same way, on the public API
+only. The example's `CapsLetterBehavior`
+(`example/lib/extensions/caps_behavior.dart`) taps a letter, holds for its
+alternate and double-taps for Caps Lock, counting the taps in
+`sharedState`.
 
 ### Your own typing stages
 
