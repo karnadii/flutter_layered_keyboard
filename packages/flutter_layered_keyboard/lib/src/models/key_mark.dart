@@ -127,7 +127,7 @@ class KeyMarks extends ChangeNotifier {
   /// Sets or removes the mark on [slotId]; null removes it.
   ///
   /// Notifies listeners once.
-  operator []=(String slotId, KeyMark? mark) {
+  void operator []=(String slotId, KeyMark? mark) {
     if (mark == null) {
       _marks.remove(slotId);
     } else {
