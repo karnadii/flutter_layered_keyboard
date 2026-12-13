@@ -7,8 +7,9 @@ import 'key_behavior.dart';
 /// A mod-morph behaviour (ZMK `&mm`): one action normally, another while
 /// Shift or a chosen modifier is on.
 ///
-/// The key emits [morphed] when Shift is on (with [shouldMorphWhenShifted]) or any of
-/// [modifiers] is active, and [normal] otherwise. With [shouldKeepModifiers] off —
+/// The key emits [morphed] when Shift is on (with
+/// [shouldMorphWhenShifted]) or any of [modifiers] is active, and [normal]
+/// otherwise. With [shouldKeepModifiers] off —
 /// the default, as in ZMK — the modifiers that triggered the morph are taken
 /// off for the morphed action and put back when the key is released.
 ///

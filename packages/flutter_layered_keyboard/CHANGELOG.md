@@ -66,7 +66,8 @@ repository.
   (`now`, `sensorEngines`, `layerSensorBinding`, `keyOfSensor`,
   `storedSensorValue`, `storeSensorValue`, `emitSensorEvent`,
   `markKeyPressIdle`, `activatePendingSensorHoldTaps`, `heldMomentaryKeys`,
-  `shouldDim` and its counters, `focusedBinding`'s setter, `redirectedTextTarget`,
+  `shouldDim` and its counters, `focusedBinding`'s setter,
+  `redirectedTextTarget`,
   `redirectPanelText`, `handlePanelBack` and the panel-registration plumbing)
   moved to the non-exported `KeyboardRuntime`. A host that taps a binding
   from its own button uses the new `tapBinding(KeyBinding)`. The
@@ -266,7 +267,8 @@ repository.
   no longer overlaps the two contents or blurs its snapshot.
 - Breaking: `KeyId` is removed; every id is a `String`.
   `KeyboardLayer.bindings` is `Map<String, KeyBinding>`, `KeySlot` takes a
-  `String` id, `KeyBinding.fallThroughId` and `KeyboardSensor.pressKeyId` are `String?`.
+  `String` id, `KeyBinding.fallThroughId` and `KeyboardSensor.pressKeyId`
+  are `String?`.
   `Keymap.validate()` still rejects bindings with no slot, naming
   the binding id and its layer.
 - Breaking: `Keymap.layers` is now a `List<KeyboardLayer>` keyed by

@@ -199,9 +199,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// Releases the select press after the frame.
   ///
-  /// A host listening to [LayeredKeyboardController.pressedBindings] may rebuild
-  /// on the notification, and must not be asked to during a build or while
-  /// the tree is locked.
+  /// A host listening to [LayeredKeyboardController.pressedBindings] may
+  /// rebuild on the notification, and must not be asked to during a build
+  /// or while the tree is locked.
   void _releaseFocusPressAfterFrame() {
     final key = _focusPressedKey;
     final controller = _focusPressedController;

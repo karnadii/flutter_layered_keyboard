@@ -406,7 +406,8 @@ Setting `onEnabledChanged` adds a button for the device keyboard to the default
 keyboard, and a strip above the device keyboard that leads back. Hardware and
 floating keyboards show no strip, so offer the setting in your app too.
 
-Changing `isEnabled` while a field is focused unfocuses and refocuses it, so code
+Changing `isEnabled` while a field is focused unfocuses and refocuses it, so
+code
 that runs when a field loses focus will run.
 
 ## Customizing the app keyboard
@@ -786,7 +787,8 @@ moves.
 
 A layer's geometry is a `KeyboardLayout`: a tree of `RowNode`, `ColumnNode`,
 `GridNode`, `ScrollNode` and `CanvasNode` containers with `KeySlot`,
-`SensorSlot` and `Gap` leaves. `LayoutChild` sizes each child by `flex` or fixed `units`.
+`SensorSlot` and `Gap` leaves. `LayoutChild` sizes each child by `flex` or
+fixed `units`.
 `Keymap` holds the layouts, and a
 layer shows one by `layoutId`; a layer without one uses the keymap's default
 layout. `KeyboardLayer.rows` builds a layout for you. For anything rows cannot
@@ -1411,7 +1413,8 @@ LayeredKeyboardInput(
 );
 ```
 
-The emoji key beside the spacebar is `UsEnKeymap.build(hasEmojiKey: true)` (the default
+The emoji key beside the spacebar is `UsEnKeymap.build(hasEmojiKey: true)` (the
+default
 keymap has none); it opens `KeyboardPanelIds.emoji`. A long press of the
 spacebar opens the language panel the same way, when it is registered. The
 panels package's README covers each panel, its controller and its store.
@@ -1614,7 +1617,8 @@ cannot type yet.
 - Case is the target's: hold Shift for capitals. A Shift tap latches on the
   on-screen keyboard too, since it holds no target key by the time the next
   character goes out. Caps Lock never adds Shift, because the target already
-  flips the letter; with `both`, locking it by the Shift key locks the target too.
+  flips the letter; with `both`, locking it by the Shift key locks the target
+  too.
   A macro types exactly what it says.
 - A character key types when it is lifted, like the text key it is, so it keeps
   its press preview, alternates and slide. Nothing goes to the target while
@@ -1883,7 +1887,8 @@ leaves the middle button to the target, which may scroll on it itself
 With a `DirectionBinding` the keyboard dims, a round pad appears around the
 finger, and the direction repeats, faster the further the finger is.
 `DirectionRepeat.hold` holds the keys in device output and lets the target
-repeat them, while `DirectionRepeat.pulsed`, the default of this sensor, taps them
+repeat them, while `DirectionRepeat.pulsed`, the default of this sensor, taps
+them
 again and again. Distances are unscaled logical pixels, so the same finger
 travel behaves the same at any keyboard width.
 
@@ -2543,8 +2548,9 @@ LayeredKeyboardOverlay(
 );
 ```
 
-Hosted keys share the controller's pressed state. `pressedBindings` is a read-only
-`ValueListenable<Set<KeyBinding>>` of the keys that are down, so a custom
+Hosted keys share the controller's pressed state. `pressedBindings` is a
+read-only `ValueListenable<Set<KeyBinding>>` of the keys that are down, so a
+custom
 header or a row of your own can mirror the grid:
 
 ```dart

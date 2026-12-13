@@ -692,9 +692,10 @@ class KeyPressSession {
 
   /// A scroll took over the pointer: stop what this press would type.
   ///
-  /// The press is released now, so its key leaves `pressedBindings`, stops looking
-  /// pressed and gives back a held layer or modifier without waiting for the
-  /// finger. The session is finished, so the lift does not release it again:
+  /// The press is released now, so its key leaves `pressedBindings`, stops
+  /// looking pressed and gives back a held layer or modifier without waiting
+  /// for the finger. The session is finished, so the lift does not release it
+  /// again:
   /// one `keyDown` still gets exactly one `keyUp`.
   void cancelForScroll() {
     if (_isDevicePress && !_isTextDevicePress) return;

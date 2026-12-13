@@ -680,9 +680,9 @@ enum KnobMotion {
 /// [MotionBinding.scroll], which scrolls down when turned clockwise. Each
 /// detent also reports a `SensorStepEvent`.
 ///
-/// A tap on the knob taps [pressKeyId]. A finger that rests on it holds the key,
-/// and can turn the knob meanwhile: with a key that holds a layer, pressing and
-/// turning does something else than turning.
+/// A tap on the knob taps [pressKeyId]. A finger that rests on it holds the
+/// key, and can turn the knob meanwhile: with a key that holds a layer,
+/// pressing and turning does something else than turning.
 final class RotaryEncoderSensor extends KeyboardSensor {
   /// Creates a rotary encoder.
   const RotaryEncoderSensor({

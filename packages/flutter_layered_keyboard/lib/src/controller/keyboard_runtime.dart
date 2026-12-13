@@ -716,7 +716,8 @@ class KeyboardRuntime {
 
   /// The key that pressing [sensor] presses on the active layers, if any.
   ///
-  /// The highest layer that binds its `pressKeyId` wins. A transparent key falls
+  /// The highest layer that binds its `pressKeyId` wins. A transparent key
+  /// falls
   /// through.
   KeyBinding? keyOfSensor(KeyboardSensor sensor) {
     final id = sensor.pressKeyId;
