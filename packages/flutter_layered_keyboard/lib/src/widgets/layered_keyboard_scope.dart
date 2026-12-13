@@ -39,7 +39,7 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.enableFocusNavigation = false,
     this.scaleFactor = 1,
     this.pressPopupBuilder,
-    this.pressedKeys,
+    this.pressedBindings,
     this.semanticLabelBuilder,
     this.enableSpacebarTrackpad = true,
     this.enableAlternateSlide = true,
@@ -89,7 +89,7 @@ class LayeredKeyboardScope extends InheritedWidget {
   ///
   /// Null leaves every key to track its own presses.
   @internal
-  final ValueListenable<Set<KeyBinding>>? pressedKeys;
+  final ValueListenable<Set<KeyBinding>>? pressedBindings;
 
   /// Replaces the spoken label of each key.
   final KeySemanticLabelBuilder? semanticLabelBuilder;
@@ -172,7 +172,7 @@ class LayeredKeyboardScope extends InheritedWidget {
       enableFocusNavigation != oldWidget.enableFocusNavigation ||
       scaleFactor != oldWidget.scaleFactor ||
       pressPopupBuilder != oldWidget.pressPopupBuilder ||
-      pressedKeys != oldWidget.pressedKeys ||
+      pressedBindings != oldWidget.pressedBindings ||
       semanticLabelBuilder != oldWidget.semanticLabelBuilder ||
       enableSpacebarTrackpad != oldWidget.enableSpacebarTrackpad ||
       enableAlternateSlide != oldWidget.enableAlternateSlide ||

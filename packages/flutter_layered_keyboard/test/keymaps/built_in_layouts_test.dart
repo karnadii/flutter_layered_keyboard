@@ -33,7 +33,7 @@ void main() {
     });
 
     test('a resolver slot can give ordinary fields a number row', () {
-      final withNumberRow = UsEnKeymap.build(numberRow: true);
+      final withNumberRow = UsEnKeymap.build(hasNumberRow: true);
       final resolver = DefaultKeymapResolver(text: withNumberRow);
 
       expect(resolver(configuration()), same(withNumberRow));
@@ -287,7 +287,7 @@ void main() {
             .singleWhere((key) => key.label == '.');
         return [
           for (final alternate in period.alternates)
-            (alternate.action as CharacterAction).value,
+            (alternate.action as CharacterAction).character,
         ];
       }
 
@@ -315,7 +315,8 @@ void main() {
           .values
           .singleWhere((key) => key.label == '@');
       expect([
-        for (final a in emailAt.alternates) (a.action as CharacterAction).value,
+        for (final a in emailAt.alternates)
+          (a.action as CharacterAction).character,
       ], contains('#'));
 
       final urlSlash = UrlKeymap.standard
@@ -325,7 +326,7 @@ void main() {
           .singleWhere((key) => key.label == '/');
       expect([
         for (final a in urlSlash.alternates)
-          (a.action as CharacterAction).value,
+          (a.action as CharacterAction).character,
       ], contains(','));
     });
 

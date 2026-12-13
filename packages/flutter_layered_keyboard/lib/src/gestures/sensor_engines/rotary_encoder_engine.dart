@@ -46,14 +46,14 @@ final class RotaryEncoderEngine extends SensorEngine {
     _hasTurned = false;
     _turn = startKnobTurn(contact, _sensor.motion);
     _detents = WheelDetents(detentPixels: 360 / _sensor.detentsPerTurn);
-    if (pressKey != null) {
+    if (pressKeyBinding != null) {
       _restTimer = Timer(environment.longPressDuration, _pressResting);
     }
   }
 
   void _pressResting() {
     _restTimer = null;
-    final key = pressKey;
+    final key = pressKeyBinding;
     if (key == null) return;
     press.down(key, feedback, isHeldAlready: true);
     notifyListeners();

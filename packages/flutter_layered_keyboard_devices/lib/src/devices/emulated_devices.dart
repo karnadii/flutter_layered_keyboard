@@ -85,7 +85,7 @@ class EmulatedDevices {
   final ValueNotifier<KeyboardLeds?> _hostLeds = ValueNotifier(null);
 
   void _syncHostLeds() {
-    final leds = _keyboard.state.value.hostLeds;
+    final leds = _keyboard.state.value.targetLeds;
     if (_hostLeds.value != leds) _hostLeds.value = leds;
   }
 

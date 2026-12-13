@@ -608,49 +608,52 @@ void main() {
       expect(c.isShifted, isFalse);
       expect(c.isCapsLocked, isFalse);
       expect(c.activeModifiers, isEmpty);
-      expect(c.focusedKey, isNull);
+      expect(c.focusedBinding, isNull);
       expect(c.currentLayerName, 'default');
     });
 
-    test('focusedKey same value does not notify twice', () {
+    test('focusedBinding same value does not notify twice', () {
       final c = createController();
       addTearDown(c.dispose);
       var count = 0;
       c.addListener(() => count++);
       const key = KeyBinding(action: KeyboardAction.character('a'));
-      KeyboardRuntime.of(c).focusedKey = key;
+      KeyboardRuntime.of(c).focusedBinding = key;
       expect(count, 1);
-      KeyboardRuntime.of(c).focusedKey = key;
+      KeyboardRuntime.of(c).focusedBinding = key;
       expect(count, 1);
     });
 
-    test('replaceFocusedKey is identity-scoped, silent, and dispose-safe', () {
-      final c = createController();
-      var count = 0;
-      c.addListener(() => count++);
-      const a = KeyBinding(action: KeyboardAction.character('a'));
-      const b = KeyBinding(action: KeyboardAction.character('b'));
-      KeyboardRuntime.of(c).focusedKey = a;
-      count = 0;
+    test(
+      'replaceFocusedBinding is identity-scoped, silent, and dispose-safe',
+      () {
+        final c = createController();
+        var count = 0;
+        c.addListener(() => count++);
+        const a = KeyBinding(action: KeyboardAction.character('a'));
+        const b = KeyBinding(action: KeyboardAction.character('b'));
+        KeyboardRuntime.of(c).focusedBinding = a;
+        count = 0;
 
-      // A mismatched previous key is ignored.
-      KeyboardRuntime.of(c).replaceFocusedKey(b, a);
-      expect(c.focusedKey, a);
-      expect(count, 0);
+        // A mismatched previous key is ignored.
+        KeyboardRuntime.of(c).replaceFocusedBinding(b, a);
+        expect(c.focusedBinding, a);
+        expect(count, 0);
 
-      KeyboardRuntime.of(c).replaceFocusedKey(a, b);
-      expect(c.focusedKey, b);
-      expect(count, 0);
+        KeyboardRuntime.of(c).replaceFocusedBinding(a, b);
+        expect(c.focusedBinding, b);
+        expect(count, 0);
 
-      // Safe after dispose: no notifier access and no throw.
-      c.dispose();
-      expect(c.focusedKey, b);
-      expect(
-        () => KeyboardRuntime.of(c).replaceFocusedKey(b, null),
-        returnsNormally,
-      );
-      expect(c.focusedKey, isNull);
-    });
+        // Safe after dispose: no notifier access and no throw.
+        c.dispose();
+        expect(c.focusedBinding, b);
+        expect(
+          () => KeyboardRuntime.of(c).replaceFocusedBinding(b, null),
+          returnsNormally,
+        );
+        expect(c.focusedBinding, isNull);
+      },
+    );
   });
 
   group('InputComposer', () {

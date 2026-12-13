@@ -113,7 +113,7 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
     }
     final target = LayeredKeyboardInput.maybeOf(context)?.textTarget.value;
     if (target != null) {
-      target.commitText(entry.char);
+      target.commitText(entry.character);
       return;
     }
     // No input above us to commit to: send the emoji as a key tap, but
@@ -123,8 +123,8 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
     try {
       widget.panelContext.tap(
         KeyBinding(
-          action: KeyboardAction.character(entry.char),
-          label: entry.char,
+          action: KeyboardAction.character(entry.character),
+          label: entry.character,
         ),
       );
     } finally {
@@ -243,7 +243,7 @@ class _EmojiSearchPanelState extends State<EmojiSearchPanel> {
                                     scale: scale,
                                     onPressed: () => _selectEmoji(entry),
                                     child: Text(
-                                      entry.char,
+                                      entry.character,
                                       style: TextStyle(
                                         fontSize: 22.0 * scale,
                                         fontFamily: widget.emojiFontFamily,

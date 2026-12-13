@@ -810,7 +810,7 @@ class LayeredKeyboardOverlay extends StatelessWidget {
     iconResolver: iconResolver,
     scaleFactor: scaleFactor,
     feedback: feedback,
-    pressedKeys: controller.pressedKeys,
+    pressedBindings: controller.pressedBindings,
     showPressPopups: behavior.showPressPopups ?? true,
     showKeyHints: behavior.showKeyHints,
     showKeyCaptions: behavior.showKeyCaptions,

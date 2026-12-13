@@ -333,7 +333,7 @@ Keymap _stickSensorKeymap() => const Keymap(
   ],
   sensors: {
     'joystick': JoystickSensor(),
-    'dpad': DPadSensor(pressKey: 'press'),
+    'dpad': DPadSensor(pressKeyId: 'press'),
     'stick': PointingStickSensor(),
   },
 );

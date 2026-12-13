@@ -67,7 +67,7 @@ void main() {
         .toList();
     expect(taps, hasLength(1));
     expect(
-      (taps.single.alternate!.action as CharacterAction).value,
+      (taps.single.alternate!.action as CharacterAction).character,
       'è',
       reason: 'the visible alternate_1 must be the one selected',
     );

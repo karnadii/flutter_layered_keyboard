@@ -23,7 +23,7 @@ final class TelexStage implements InputStage {
     if (event.type != LayeredKeyboardEventType.keyTap) return false;
     final action = event.effectiveAction;
     if (action is! CharacterAction) return false;
-    final typed = event.character ?? action.value;
+    final typed = event.character ?? action.character;
     if (typed.runes.length != 1) return false;
     final replacement = _replacementFor(typed, target);
     if (replacement == null) return false;

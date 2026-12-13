@@ -71,7 +71,7 @@ void main() {
         1,
         reason: 'exactly one key (the pressed one) changes visual state',
       );
-      expect(scope.pressedKeys!.value, contains(qKey));
+      expect(scope.pressedBindings!.value, contains(qKey));
 
       before = after;
       KeyboardRuntime.of(controller).releaseBinding(qKey);
@@ -82,7 +82,7 @@ void main() {
         1,
         reason: 'exactly one key (the released one) changes visual state',
       );
-      expect(scope.pressedKeys!.value, isEmpty);
+      expect(scope.pressedBindings!.value, isEmpty);
 
       before = after;
       KeyboardRuntime.of(controller).tapBinding(aKey);

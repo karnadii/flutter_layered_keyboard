@@ -152,7 +152,7 @@ void main() {
       await pump(
         tester,
         const Control(
-          DPadSensor(pressKey: pressId),
+          DPadSensor(pressKeyId: pressId),
           DirectionBinding.arrows(),
           KeyboardAction.enter(),
         ),
@@ -187,7 +187,7 @@ void main() {
       await pump(
         tester,
         const Control(
-          TriggerSensor(pressThreshold: 0.5, pressKey: pressId),
+          TriggerSensor(pressThreshold: 0.5, pressKeyId: pressId),
           MotionBinding.leftTrigger(),
           KeyboardAction.gamepadButton(GamepadButton.leftShoulder),
         ),

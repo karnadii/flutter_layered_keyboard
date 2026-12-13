@@ -49,7 +49,7 @@ class SensorKeyPress {
     cancel();
     _key = key;
     _behaviorPressStarted = key.action is BehaviorAction;
-    final effectiveSlotId = slotId ?? _internals.sensor.pressKey;
+    final effectiveSlotId = slotId ?? _internals.sensor.pressKeyId;
     _internals.notifyBehaviorsOfKeyPress(key, slotId: effectiveSlotId);
     feedback.perform(
       KeyboardFeedbackEvent(KeyboardFeedbackType.press, key: key),
@@ -140,7 +140,7 @@ class SensorKeyPress {
     }
     final isDevice = _internals.isDeviceKey(key);
     // Text waits for the lift, so its tap has not happened yet.
-    final isText = _internals.typesOnHost(action);
+    final isText = _internals.typesOnTarget(action);
     final typesToo =
         _internals.output == KeyboardOutput.both &&
         !_internals.isExplicitDeviceAction(action);

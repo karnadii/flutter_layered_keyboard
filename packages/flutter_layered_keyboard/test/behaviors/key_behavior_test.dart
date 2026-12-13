@@ -389,7 +389,7 @@ void main() {
         layout: layout,
         controls: const {
           'pad': Control(
-            DPadSensor(pressKey: 'press'),
+            DPadSensor(pressKeyId: 'press'),
             DirectionBinding.arrows(),
             KeyboardAction.behavior(
               _TapOnceBehavior(KeyboardAction.character('s')),

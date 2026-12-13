@@ -181,8 +181,8 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
       sensorId: widget.sensorId,
       controller: controller,
       sensorRect: rect,
-      hostRect: host.origin & host.size,
-      hostTopInset: host.origin.dy + host.topInset,
+      popupRect: host.origin & host.size,
+      popupTopInset: host.origin.dy + host.topInset,
       scaleFactor: scope.scaleFactor,
       longPressDuration: scope.longPressDuration,
       feedback: scope.feedback,
@@ -297,11 +297,11 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     final items = engine.items;
     final environment = engine.environment;
     final scale = environment.scaleFactor;
-    final hostRect = environment.hostRect;
+    final popupRect = environment.popupRect;
     final geometry = RadialMenuGeometry(
       downPosition: down,
-      hostRect: hostRect,
-      topInset: environment.hostTopInset,
+      popupRect: popupRect,
+      topInset: environment.popupTopInset,
       itemCount: items.length,
       sweepAngle: sensor.sweepAngle,
       radius: sensor.radius * scale,
@@ -319,7 +319,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
           textColor: _overlayTextColor,
           labelStyle: _overlayLabelStyle,
           scaleFactor: scale,
-          origin: hostRect.topLeft,
+          origin: popupRect.topLeft,
         ),
       ),
     );
@@ -367,7 +367,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
       const CustomSemanticsAction(label: 'Increase'): engine.increase,
       const CustomSemanticsAction(label: 'Decrease'): engine.decrease,
     };
-    final key = engine.pressKey;
+    final key = engine.pressKeyBinding;
     // A press key without a spoken name gets no custom action: an empty
     // label is an assertion in CustomSemanticsAction.
     final pressLabel = key?.semanticLabel ?? key?.action.defaultSemanticLabel;

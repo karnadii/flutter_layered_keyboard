@@ -81,19 +81,22 @@ void main() {
       );
     });
 
-    test('returnToDefaultLayerOnSpace returns from symbols layer on Space', () {
-      final kc = LayeredKeyboardController(
-        keymap: UsEnKeymap.standard,
-        returnToDefaultLayerOnSpace: true,
-      );
-      addTearDown(kc.dispose);
+    test(
+      'shouldReturnToDefaultLayerOnSpace returns from symbols layer on Space',
+      () {
+        final kc = LayeredKeyboardController(
+          keymap: UsEnKeymap.standard,
+          shouldReturnToDefaultLayerOnSpace: true,
+        );
+        addTearDown(kc.dispose);
 
-      KeyboardRuntime.of(kc).tapBinding(KeyBinding.layerTo('symbols'));
-      expect(kc.currentLayerName, 'symbols');
+        KeyboardRuntime.of(kc).tapBinding(KeyBinding.layerTo('symbols'));
+        expect(kc.currentLayerName, 'symbols');
 
-      KeyboardRuntime.of(kc).tapBinding(const KeyBinding.space());
-      expect(kc.currentLayerName, 'default');
-    });
+        KeyboardRuntime.of(kc).tapBinding(const KeyBinding.space());
+        expect(kc.currentLayerName, 'default');
+      },
+    );
   });
 
   group('DSL helpers, Keymap builders, and dynamic themes', () {

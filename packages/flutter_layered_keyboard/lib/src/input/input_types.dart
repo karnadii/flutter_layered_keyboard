@@ -19,8 +19,7 @@ typedef LayeredKeyboardInputBuilder =
     Widget Function(BuildContext context, LayeredKeyboardInputDetails details);
 
 /// Chooses the keymap for a field with [configuration].
-typedef LayeredKeyboardKeymapResolver =
-    Keymap Function(TextInputConfiguration configuration);
+typedef KeymapResolver = Keymap Function(TextInputConfiguration configuration);
 
 /// Sees each key event of `LayeredKeyboardInput` before it types.
 ///

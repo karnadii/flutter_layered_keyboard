@@ -62,5 +62,5 @@ abstract final class EmailKeymap {
 
   static bool _isCharacter(KeyBinding key, String value) =>
       key.action is CharacterAction &&
-      (key.action as CharacterAction).value == value;
+      (key.action as CharacterAction).character == value;
 }

@@ -42,12 +42,12 @@ class EmojiPanelController extends ChangeNotifier {
     final byChar = <String, EmojiEntry>{};
     for (final category in EmojiCatalog.defaultCategories) {
       for (final entry in category.emojis) {
-        byChar.putIfAbsent(entry.char, () => entry);
+        byChar.putIfAbsent(entry.character, () => entry);
       }
     }
     for (final category in EmojiCatalog.defaultKaomojiCategories) {
       for (final entry in category.emojis) {
-        byChar.putIfAbsent(entry.char, () => entry);
+        byChar.putIfAbsent(entry.character, () => entry);
       }
     }
     return Map<String, EmojiEntry>.unmodifiable(byChar);
@@ -78,7 +78,7 @@ class EmojiPanelController extends ChangeNotifier {
   /// Records [entry] as the most recently used emoji.
   void record(EmojiEntry entry) {
     if (_isDisposed || maxRecents == 0) return;
-    _recents.removeWhere((existing) => existing.char == entry.char);
+    _recents.removeWhere((existing) => existing.character == entry.character);
     _recents.insert(0, entry);
     if (_recents.length > maxRecents) {
       _recents.removeRange(maxRecents, _recents.length);
@@ -138,14 +138,14 @@ class EmojiPanelController extends ChangeNotifier {
     final merged = <EmojiEntry>[];
     final seenChars = <String>{};
     for (final entry in _recents) {
-      if (seenChars.add(entry.char)) {
+      if (seenChars.add(entry.character)) {
         merged.add(entry);
       }
     }
     for (final char in loaded) {
       if (merged.length >= maxRecents) break;
       final entry = _catalogByChar[char];
-      if (entry != null && seenChars.add(entry.char)) {
+      if (entry != null && seenChars.add(entry.character)) {
         merged.add(entry);
       }
     }
@@ -155,7 +155,7 @@ class EmojiPanelController extends ChangeNotifier {
   List<String> get _chars => _charsOf(_recents);
 
   static List<String> _charsOf(List<EmojiEntry> entries) => [
-    for (final entry in entries) entry.char,
+    for (final entry in entries) entry.character,
   ];
 
   @override

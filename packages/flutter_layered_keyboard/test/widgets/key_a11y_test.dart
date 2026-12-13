@@ -76,7 +76,7 @@ void main() {
           showPressPopups: false,
           enableFocusNavigation: false,
           scaleFactor: 1.0,
-          pressedKeys: pressed,
+          pressedBindings: pressed,
           semanticLabelBuilder: semanticLabelBuilder,
           enableSpacebarTrackpad: enableSpacebarTrackpad,
           child: Center(
@@ -402,7 +402,7 @@ void main() {
 
       Focus.of(tester.element(find.text('a').first)).requestFocus();
       await tester.pump();
-      expect(controller.focusedKey, same(oldDefinition));
+      expect(controller.focusedBinding, same(oldDefinition));
 
       controller.switchLayer('symbols');
       await tester.pumpAndSettle();
@@ -413,40 +413,42 @@ void main() {
           .first;
 
       expect(
-        identical(controller.focusedKey, oldDefinition),
+        identical(controller.focusedBinding, oldDefinition),
         isFalse,
         reason: 'focus must not stay on the previous layer binding',
       );
       expect(
-        controller.focusedKey,
+        controller.focusedBinding,
         anyOf(isNull, same(newDefinition)),
-        reason: 'focusedKey=${controller.focusedKey}',
+        reason: 'focusedBinding=${controller.focusedBinding}',
       );
     });
 
-    testWidgets('disposing a focused key clears focusedKey', (tester) async {
+    testWidgets('disposing a focused key clears focusedBinding', (
+      tester,
+    ) async {
       final controller = await pumpFocusable(tester);
       await tester.pumpAndSettle();
       Focus.of(tester.element(find.text('a').first)).requestFocus();
       await tester.pump();
-      expect(controller.focusedKey, isNotNull);
+      expect(controller.focusedBinding, isNotNull);
 
       await tester.pumpWidget(const MaterialApp(home: SizedBox.shrink()));
       await tester.pumpAndSettle();
-      expect(controller.focusedKey, isNull);
+      expect(controller.focusedBinding, isNull);
     });
 
-    testWidgets('ordinary unfocus clears focusedKey', (tester) async {
+    testWidgets('ordinary unfocus clears focusedBinding', (tester) async {
       final controller = await pumpFocusable(tester);
       await tester.pumpAndSettle();
       final focusNode = Focus.of(tester.element(find.text('a').first));
       focusNode.requestFocus();
       await tester.pump();
-      expect(controller.focusedKey, isNotNull);
+      expect(controller.focusedBinding, isNotNull);
 
       focusNode.unfocus();
       await tester.pumpAndSettle();
-      expect(controller.focusedKey, isNull);
+      expect(controller.focusedBinding, isNull);
     });
   });
 

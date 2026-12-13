@@ -244,7 +244,6 @@ void main() {
         expect(theme.keyHeight, preset.keyHeight);
         expect(theme.keyElevation, preset.keyElevation);
         expect(theme.keyShadowStyle, preset.keyShadowStyle);
-        expect(KeyboardTheme.material(colors, brightness: brightness), theme);
       }
     });
 

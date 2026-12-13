@@ -11,25 +11,28 @@ void main() {
       expect(UsEnKeymap.standard.validate, returnsNormally);
     });
 
-    test('standard has no emoji key, and build(emojiKey: true) adds one', () {
-      expect(UsEnKeymap.build(emojiKey: true).validate, returnsNormally);
-      bool hasEmojiKey(Keymap keymap) => keymap
-          .layer('default')!
-          .bindings
-          .values
-          .any((binding) => binding.fallThroughId == 'emoji');
-      expect(hasEmojiKey(UsEnKeymap.standard), isFalse);
-      expect(hasEmojiKey(UsEnKeymap.build(emojiKey: true)), isTrue);
-      final emoji = UsEnKeymap.build(emojiKey: true)
-          .layer('default')!
-          .bindings
-          .values
-          .firstWhere((binding) => binding.fallThroughId == 'emoji');
-      expect(
-        emoji.action,
-        const KeyboardAction.openPanel(KeyboardPanelIds.emoji),
-      );
-    });
+    test(
+      'standard has no emoji key, and build(hasEmojiKey: true) adds one',
+      () {
+        expect(UsEnKeymap.build(hasEmojiKey: true).validate, returnsNormally);
+        bool hasEmojiKey(Keymap keymap) => keymap
+            .layer('default')!
+            .bindings
+            .values
+            .any((binding) => binding.fallThroughId == 'emoji');
+        expect(hasEmojiKey(UsEnKeymap.standard), isFalse);
+        expect(hasEmojiKey(UsEnKeymap.build(hasEmojiKey: true)), isTrue);
+        final emoji = UsEnKeymap.build(hasEmojiKey: true)
+            .layer('default')!
+            .bindings
+            .values
+            .firstWhere((binding) => binding.fallThroughId == 'emoji');
+        expect(
+          emoji.action,
+          const KeyboardAction.openPanel(KeyboardPanelIds.emoji),
+        );
+      },
+    );
 
     test('build takes the pointing stick\'s sensor and binding', () {
       const sensor = PointingStickSensor(semanticLabel: 'Stick');
@@ -47,8 +50,8 @@ void main() {
       );
     });
 
-    test('build(numberRow: true) puts the digit row above the letters', () {
-      final keymap = UsEnKeymap.build(numberRow: true, emojiKey: true);
+    test('build(hasNumberRow: true) puts the digit row above the letters', () {
+      final keymap = UsEnKeymap.build(hasNumberRow: true, hasEmojiKey: true);
       expect(keymap.validate, returnsNormally);
 
       final layer = keymap.layer('default')!;
@@ -62,7 +65,8 @@ void main() {
       expect(layer.bindings['auto:1:0']?.label, 'q');
       expect(
         layer.bindings.length,
-        UsEnKeymap.build(emojiKey: true).layer('default')!.bindings.length + 10,
+        UsEnKeymap.build(hasEmojiKey: true).layer('default')!.bindings.length +
+            10,
       );
 
       // The digit keys are the symbols layer's own top row, so a digit
@@ -75,7 +79,7 @@ void main() {
       for (final name in ['symbols', 'symbolsAlt', 'numbers']) {
         expect(
           keymap.layer(name),
-          UsEnKeymap.build(emojiKey: true).layer(name),
+          UsEnKeymap.build(hasEmojiKey: true).layer(name),
           reason: '$name changed',
         );
       }
@@ -86,9 +90,9 @@ void main() {
     });
 
     test(
-      'build(numberRow: true) without the emoji key keeps the wide spacebar',
+      'build(hasNumberRow: true) without the emoji key keeps the wide spacebar',
       () {
-        final keymap = UsEnKeymap.build(numberRow: true, emojiKey: false);
+        final keymap = UsEnKeymap.build(hasNumberRow: true, hasEmojiKey: false);
         expect(keymap.validate, returnsNormally);
 
         final layer = keymap.layer('default')!;
@@ -106,7 +110,7 @@ void main() {
     );
 
     testWidgets('the number row paints above the letters', (tester) async {
-      await pumpKeymap(tester, UsEnKeymap.build(numberRow: true));
+      await pumpKeymap(tester, UsEnKeymap.build(hasNumberRow: true));
 
       final one = tester.getRect(find.text('1').first);
       final zero = tester.getRect(find.text('0').first);

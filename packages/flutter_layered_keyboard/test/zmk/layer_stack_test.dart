@@ -8,7 +8,10 @@ void main() {
       name: 'zmk-stack',
       defaultLayerName: 'base',
       conditionalLayers: const [
-        ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
+        ConditionalLayer(
+          ifLayerNames: {'lower', 'raise'},
+          thenLayerName: 'adjust',
+        ),
       ],
       layers: [
         KeyboardLayer.rows('base', [

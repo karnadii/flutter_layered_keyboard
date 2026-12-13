@@ -110,7 +110,7 @@ class MathInputStage implements InputStage {
   static String? _triggerOf(LayeredKeyboardEvent event) {
     final action = event.effectiveAction;
     final String? typed = switch (action) {
-      CharacterAction(:final value) => event.character ?? value,
+      CharacterAction(character: final value) => event.character ?? value,
       SpaceAction() => ' ',
       MacroAction(:final value) => value.length == 1 ? value : null,
       _ => null,

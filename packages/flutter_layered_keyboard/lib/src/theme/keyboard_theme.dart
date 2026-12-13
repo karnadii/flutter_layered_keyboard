@@ -1397,18 +1397,6 @@ class KeyboardTheme {
     ),
   );
 
-  /// A Material theme in your app's colors.
-  ///
-  /// [colors] carries the Material 3 roles of the host app's color scheme,
-  /// so the keyboard matches the app around it. The shape, spacing and
-  /// elevation are [materialLight]'s or [materialDark]'s, by [brightness];
-  /// only the colors come from [colors]. See `KeyboardMaterialColors` for
-  /// the roles and `KeyboardTheme.fromMaterialColors`.
-  static KeyboardTheme material(
-    KeyboardMaterialColors colors, {
-    required Brightness brightness,
-  }) => KeyboardTheme.fromMaterialColors(colors, brightness: brightness);
-
   /// The built-in theme that suits [platform] and [brightness].
   ///
   /// iOS and Windows get a theme like their own keyboards, and every other

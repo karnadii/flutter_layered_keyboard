@@ -49,14 +49,14 @@ Keymap _keymap(KeyBinding morph) => Keymap(
 
 ModMorphBehavior _morph({
   Set<ModifierType> modifiers = const {},
-  bool whenShifted = true,
-  bool keepModifiers = false,
+  bool shouldMorphWhenShifted = true,
+  bool shouldKeepModifiers = false,
 }) => ModMorphBehavior(
   normal: const KeyboardAction.character('/'),
   morphed: const KeyboardAction.character('?'),
   modifiers: modifiers,
-  whenShifted: whenShifted,
-  keepModifiers: keepModifiers,
+  shouldMorphWhenShifted: shouldMorphWhenShifted,
+  shouldKeepModifiers: shouldKeepModifiers,
 );
 
 void main() {
@@ -136,10 +136,10 @@ void main() {
       });
     });
 
-    test('keepModifiers leaves the triggering modifiers on', () {
+    test('shouldKeepModifiers leaves the triggering modifiers on', () {
       fakeAsync((async) {
         final morph = KeyBinding.behavior(
-          _morph(keepModifiers: true),
+          _morph(shouldKeepModifiers: true),
           label: '/',
         );
         final rig = _Rig(
@@ -158,10 +158,10 @@ void main() {
       });
     });
 
-    test('whenShifted off leaves Shift alone', () {
+    test('shouldMorphWhenShifted off leaves Shift alone', () {
       fakeAsync((async) {
         final morph = KeyBinding.behavior(
-          _morph(whenShifted: false),
+          _morph(shouldMorphWhenShifted: false),
           label: '/',
         );
         final rig = _Rig(

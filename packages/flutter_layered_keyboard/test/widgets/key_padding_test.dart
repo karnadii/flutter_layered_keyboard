@@ -40,7 +40,7 @@ void main() {
               showPressPopups: false,
               enableFocusNavigation: false,
               scaleFactor: scaleFactor,
-              pressedKeys: pressed,
+              pressedBindings: pressed,
               child: Center(
                 child: SizedBox(
                   width: 300,

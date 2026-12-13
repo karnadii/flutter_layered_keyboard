@@ -135,8 +135,8 @@ class SensorEnvironment {
     this.feedback = KeyboardFeedback.none,
     this.scaleFactor = 1,
     this.longPressDuration = const Duration(milliseconds: 300),
-    this.hostRect = Rect.zero,
-    this.hostTopInset = 0,
+    this.popupRect = Rect.zero,
+    this.popupTopInset = 0,
   });
 
   /// What responds to the sensor's touches.
@@ -149,10 +149,10 @@ class SensorEnvironment {
   final Duration longPressDuration;
 
   /// The popup host's bounds in global coordinates.
-  final Rect hostRect;
+  final Rect popupRect;
 
-  /// The top safe-area boundary of [hostRect], in global coordinates.
-  final double hostTopInset;
+  /// The top safe-area boundary of [popupRect], in global coordinates.
+  final double popupTopInset;
 }
 
 /// The long-lived behaviour of one sensor.
@@ -228,7 +228,7 @@ abstract class SensorEngine extends ChangeNotifier {
   String? get label => binding?.label ?? sensor.label;
 
   /// The key that pressing the sensor presses on the active layers, if any.
-  KeyBinding? get pressKey => internals.keyOfSensor(sensor);
+  KeyBinding? get pressKeyBinding => internals.keyOfSensor(sensor);
 
   (SensorBinding?, KeyBinding?)? _shown;
 
@@ -236,7 +236,7 @@ abstract class SensorEngine extends ChangeNotifier {
   ///
   /// The host calls it after every controller change.
   void syncLayers() {
-    final shown = (binding, pressKey);
+    final shown = (binding, pressKeyBinding);
     if (shown == _shown) return;
     final isFirst = _shown == null;
     _shown = shown;
@@ -260,7 +260,7 @@ abstract class SensorEngine extends ChangeNotifier {
 
   /// Taps the sensor's key, if an active layer binds one.
   void tapPressKey() {
-    final key = pressKey;
+    final key = pressKeyBinding;
     if (key != null) press.tap(key, feedback);
   }
 

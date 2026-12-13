@@ -609,7 +609,7 @@ void main() {
       final reachable = <String>{};
       void collect(KeyboardAction action) {
         switch (action) {
-          case CharacterAction(:final value):
+          case CharacterAction(character: final value):
             reachable.add(value);
           case MultiTapAction(:final characters):
             reachable.addAll(characters);

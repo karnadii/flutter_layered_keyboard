@@ -32,8 +32,8 @@ class SensorPressSession {
     required this.sensorId,
     required this.controller,
     this.sensorRect = Rect.zero,
-    this.hostRect = Rect.zero,
-    this.hostTopInset = 0,
+    this.popupRect = Rect.zero,
+    this.popupTopInset = 0,
     this.scaleFactor = 1,
     this.longPressDuration = const Duration(milliseconds: 300),
     this.feedback = KeyboardFeedback.none,
@@ -57,10 +57,10 @@ class SensorPressSession {
   /// The popup host's bounds in global coordinates at pointer-down.
   ///
   /// Radial menus keep their items inside it.
-  final Rect hostRect;
+  final Rect popupRect;
 
-  /// The top safe-area boundary of [hostRect], in global coordinates.
-  final double hostTopInset;
+  /// The top safe-area boundary of [popupRect], in global coordinates.
+  final double popupTopInset;
 
   /// The keyboard's scale factor at pointer-down.
   final double scaleFactor;
@@ -87,8 +87,8 @@ class SensorPressSession {
     feedback: feedback,
     scaleFactor: scaleFactor,
     longPressDuration: longPressDuration,
-    hostRect: hostRect,
-    hostTopInset: hostTopInset,
+    popupRect: popupRect,
+    popupTopInset: popupTopInset,
   );
 
   /// Whether the sequence still holds a pointer.

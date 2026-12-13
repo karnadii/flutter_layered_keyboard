@@ -64,7 +64,7 @@ class FakeDeviceOutput extends DeviceOutput {
   final ValueNotifier<KeyboardLeds?> _leds = ValueNotifier(null);
 
   /// Sets the host LEDs the controller reads, as a host would report them.
-  void setHostLeds(KeyboardLeds? leds) => _leds.value = leds;
+  void setTargetLeds(KeyboardLeds? leds) => _leds.value = leds;
 
   /// Releases the LED notifier.
   void dispose() => _leds.dispose();

@@ -100,7 +100,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   KeyboardTheme? _cachedScaledTheme;
   double _cachedThemeScale = -1;
 
-  ValueListenable<Set<KeyBinding>>? _pressedKeysListenable;
+  ValueListenable<Set<KeyBinding>>? _pressedBindingsListenable;
   bool _isPressedGlobally = false;
 
   /// The key a select key pressed on this focused key, until its release.
@@ -118,11 +118,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         !identical(_focusPressedController, _scope.controller)) {
       _releaseFocusPressSafely();
     }
-    final listenable = _scope.pressedKeys;
-    if (identical(listenable, _pressedKeysListenable)) return;
-    _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
-    _pressedKeysListenable = listenable;
-    listenable?.addListener(_onPressedKeysChanged);
+    final listenable = _scope.pressedBindings;
+    if (identical(listenable, _pressedBindingsListenable)) return;
+    _pressedBindingsListenable?.removeListener(_onPressedBindingsChanged);
+    _pressedBindingsListenable = listenable;
+    listenable?.addListener(_onPressedBindingsChanged);
     _isPressedGlobally = listenable?.value.contains(widget.binding) ?? false;
   }
 
@@ -150,8 +150,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       _activeOverlay?.hidePressPopup(owner: oldWidget.binding);
       _activeOverlay = null;
       _isPressedGlobally =
-          _pressedKeysListenable?.value.contains(widget.binding) ?? false;
-      _runtime.replaceFocusedKey(
+          _pressedBindingsListenable?.value.contains(widget.binding) ?? false;
+      _runtime.replaceFocusedBinding(
         oldWidget.binding,
         _isFocused ? widget.binding : null,
       );
@@ -178,7 +178,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// Releases the select press after the frame.
   ///
-  /// A host listening to [LayeredKeyboardController.pressedKeys] may rebuild
+  /// A host listening to [LayeredKeyboardController.pressedBindings] may rebuild
   /// on the notification, and must not be asked to during a build or while
   /// the tree is locked.
   void _releaseFocusPressAfterFrame() {
@@ -203,14 +203,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
   }
 
-  void _onPressedKeysChanged() {
-    final listenable = _pressedKeysListenable;
+  void _onPressedBindingsChanged() {
+    final listenable = _pressedBindingsListenable;
     if (listenable == null || !mounted) return;
     _syncPressedState(listenable.value);
   }
 
-  void _syncPressedState(Set<KeyBinding> pressedKeys) {
-    final isPressed = pressedKeys.contains(widget.binding);
+  void _syncPressedState(Set<KeyBinding> pressedBindings) {
+    final isPressed = pressedBindings.contains(widget.binding);
     if (isPressed == _isPressedGlobally) return;
     setState(() => _isPressedGlobally = isPressed);
   }
@@ -220,9 +220,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     // Always deferred: disposal happens inside a tree update, and the release
     // notifies hosts that may rebuild.
     _releaseFocusPressAfterFrame();
-    _pressedKeysListenable?.removeListener(_onPressedKeysChanged);
+    _pressedBindingsListenable?.removeListener(_onPressedBindingsChanged);
     _removePressPopup();
-    _runtime.replaceFocusedKey(widget.binding, null);
+    _runtime.replaceFocusedBinding(widget.binding, null);
     super.dispose();
   }
 
@@ -454,9 +454,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   /// [action] as a key label, with the casing a character key shows.
   String _behaviorActionLabel(KeyboardAction action) {
     if (action is CharacterAction &&
-        action.value.length == 1 &&
+        action.character.length == 1 &&
         _controller.isUpperCase) {
-      return action.value.toUpperCase();
+      return action.character.toUpperCase();
     }
     return action.defaultLabel;
   }
@@ -481,9 +481,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       return null;
     }
     if (chosen is CharacterAction &&
-        chosen.value.length == 1 &&
+        chosen.character.length == 1 &&
         _controller.isUpperCase) {
-      return chosen.value.toUpperCase();
+      return chosen.character.toUpperCase();
     }
     return chosen.defaultSemanticLabel;
   }
@@ -1228,13 +1228,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               if (!mounted) return;
               setState(() => _isFocused = focused);
               if (focused) {
-                _runtime.focusedKey = widget.binding;
+                _runtime.focusedBinding = widget.binding;
               } else {
                 // The release belongs to the key that was pressed, not to
                 // whatever the focus moves to.
                 _releaseFocusPressSafely();
-                if (identical(_controller.focusedKey, widget.binding)) {
-                  _runtime.focusedKey = null;
+                if (identical(_controller.focusedBinding, widget.binding)) {
+                  _runtime.focusedBinding = null;
                 }
               }
             },

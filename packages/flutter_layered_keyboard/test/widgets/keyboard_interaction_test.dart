@@ -211,7 +211,7 @@ void main() {
       await tester.pumpAndSettle();
       Focus.of(tester.element(find.text('a').first)).requestFocus();
       await tester.pump();
-      expect(c.focusedKey, isNotNull);
+      expect(c.focusedBinding, isNotNull);
       // One more frame so the focused key rebuilds with focus visuals.
       await tester.pump();
 
@@ -251,7 +251,7 @@ void main() {
       // Unfocus clears the controller's focused key.
       FocusManager.instance.primaryFocus?.unfocus();
       await tester.pump();
-      expect(c.focusedKey, isNull);
+      expect(c.focusedBinding, isNull);
     });
 
     testWidgets('focused key shows focus visuals', (tester) async {
@@ -277,7 +277,7 @@ void main() {
       await tester.pumpAndSettle();
       Focus.of(tester.element(find.text('a').first)).requestFocus();
       await tester.pump();
-      expect(c.focusedKey, isNotNull);
+      expect(c.focusedBinding, isNotNull);
       // One more frame so the focused key rebuilds with focus visuals.
       await tester.pump();
     });
@@ -1340,7 +1340,7 @@ void main() {
                 showPressPopups: false,
                 enableFocusNavigation: false,
                 scaleFactor: 1.0,
-                pressedKeys: ValueNotifier<Set<KeyBinding>>(
+                pressedBindings: ValueNotifier<Set<KeyBinding>>(
                   const <KeyBinding>{},
                 ),
                 enableSpacebarTrackpad: false,

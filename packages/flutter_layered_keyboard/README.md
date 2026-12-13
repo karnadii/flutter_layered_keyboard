@@ -180,7 +180,7 @@ That is all. Ordinary `TextField`s now open this keyboard:
 letters layout and keep the rest. Pass your resolver as `resolveKeymap`, or set a
 keymap on a subtree with `LayeredKeyboardInputOptions`. For a number row above
 the letters of ordinary fields, as Gboard offers as a setting, pass
-`UsEnKeymap.build(numberRow: true)` as the `text:` slot.
+`UsEnKeymap.build(hasNumberRow: true)` as the `text:` slot.
 
 **Autofill:** the keyboard cannot read saved passwords, SMS codes or the device's
 suggestion bar. If a field needs platform autofill, wrap it in
@@ -205,7 +205,7 @@ keyboard instead — handy for the one field that needs platform autofill:
 
 ```dart
 LayeredKeyboardInputOptions(
-  keymap: UsEnKeymap.build(numberRow: true),
+  keymap: UsEnKeymap.build(hasNumberRow: true),
   child: const TextField(),
 )
 ```
@@ -373,7 +373,7 @@ The options nearest to a field apply to it.
 ```dart
 // Another layout.
 LayeredKeyboardInputOptions(
-  keymap: UsEnKeymap.build(numberRow: true),
+  keymap: UsEnKeymap.build(hasNumberRow: true),
   child: const TextField(),
 );
 
@@ -631,7 +631,7 @@ text macros stay one atomic edit.
 counted action when the term runs out; a hold past the term presses its
 `hold` action until the key is released. `ModMorphBehavior` (`&mm`) emits
 its `morphed` action while Shift or one of its `modifiers` is on, releasing
-the triggering modifiers for it unless `keepModifiers` is set, and the key
+the triggering modifiers for it unless `shouldKeepModifiers` is set, and the key
 shows the morphed label while the morph applies. Both are behaviours, like
 a host's own `KeyBehavior` (see [Your own key
 behaviours](#your-own-key-behaviours)).
@@ -643,7 +643,7 @@ final keymap = Keymap(
   name: 'editor',
   defaultLayerName: 'base',
   conditionalLayers: const [
-    ConditionalLayer(ifLayers: {'lower', 'raise'}, thenLayer: 'adjust'),
+    ConditionalLayer(ifLayerNames: {'lower', 'raise'}, thenLayerName: 'adjust'),
   ],
   layers: [
     KeyboardLayer.rows('base', [
@@ -932,7 +932,7 @@ A `ScrollNode` is a strip of keys that scrolls inside its own slot, on either
 axis, anywhere in the tree. Two cases it is made for: the operator column of
 Gboard's number pad, which scrolls vertically in a one-key-wide column, and a
 row of symbols that pages sideways. Its keys are ordinary keys with `String`s,
-so layers, transparent keys, `pressedKeys` and alternates work as everywhere
+so layers, transparent keys, `pressedBindings` and alternates work as everywhere
 else.
 
 ```dart
@@ -1402,7 +1402,7 @@ LayeredKeyboardInput(
 );
 ```
 
-The emoji key beside the spacebar is `UsEnKeymap.build(emojiKey: true)` (the default
+The emoji key beside the spacebar is `UsEnKeymap.build(hasEmojiKey: true)` (the default
 keymap has none); it opens `KeyboardPanelIds.emoji`. A long press of the
 spacebar opens the language panel the same way, when it is registered. The
 panels package's README covers each panel, its controller and its store.
@@ -1494,7 +1494,7 @@ theme uses: the iOS and Windows themes on their platforms and the Material
 ones elsewhere. The Material themes carry Gboard's colors and spacing.
 
 To match your app, build a Material theme from its colors with
-`KeyboardTheme.material(colors, brightness: ...)`, where `colors` is a
+`KeyboardTheme.fromMaterialColors(colors, brightness: ...)`, where `colors` is a
 `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles, or
 generate one from a single seed with `KeyboardTheme.fromSeed(seed)`
 (also available as `KeyboardTheme.fromSeed`): different seeds give different
@@ -1667,7 +1667,7 @@ final keymap = Keymap(
   defaultLayerName: 'base',
   layouts: const [mediaLayout],
   sensors: const {
-    'dial': RotaryEncoderSensor(pressKey: 'dialPress'),
+    'dial': RotaryEncoderSensor(pressKeyId: 'dialPress'),
   },
   layers: const [
     KeyboardLayer(
@@ -1819,7 +1819,7 @@ A joystick shapes a vector from its centre:
 sensors: const {
   'stick': JoystickSensor(
     response: StickResponse(deadZone: 0.2, outerDeadZone: 0.95),
-    pressKey: 'l3',
+    pressKeyId: 'l3',
   ),
 },
 sensorBindings: const {'stick': MotionBinding.leftStick()},
@@ -1847,7 +1847,7 @@ sensors: const {
   'stick': PointingStickSensor(
     curve: PointingStickCurve.standard,
     middleButton: MiddleButtonScrolling.onDevice,
-    pressKey: 'stickPress',
+    pressKeyId: 'stickPress',
   ),
 },
 sensorBindings: const {'stick': MotionBinding.mouse()},
@@ -1885,7 +1885,7 @@ button:
 
 ```dart
 sensors: const {
-  'pad': DPadSensor(directions: 8, pressKey: 'ok'),
+  'pad': DPadSensor(directions: 8, pressKeyId: 'ok'),
 },
 bindings: const {
   'ok': KeyBinding(action: KeyboardAction.enter()),
@@ -1922,7 +1922,7 @@ Three controls for values and steps:
 
 ```dart
 sensors: const {
-  'volume': RotaryEncoderSensor(pressKey: 'mute'),
+  'volume': RotaryEncoderSensor(pressKeyId: 'mute'),
   'balance': KnobSensor(initialValue: 0.5, originValue: 0.5, label: 'PAN'),
   'light': SliderSensor(axis: Axis.horizontal, steps: 10),
 },
@@ -2529,13 +2529,13 @@ LayeredKeyboardOverlay(
 );
 ```
 
-Hosted keys share the controller's pressed state. `pressedKeys` is a read-only
+Hosted keys share the controller's pressed state. `pressedBindings` is a read-only
 `ValueListenable<Set<KeyBinding>>` of the keys that are down, so a custom
 header or a row of your own can mirror the grid:
 
 ```dart
 ValueListenableBuilder<Set<KeyBinding>>(
-  valueListenable: keyboard.pressedKeys,
+  valueListenable: keyboard.pressedBindings,
   builder: (context, pressed, _) => Text('${pressed.length} down'),
 );
 ```

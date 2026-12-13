@@ -50,7 +50,7 @@ on a real change, and maps onto a HID report later. A null config leaves that
 device out; the keyboard is always present.
 
 - `EmulatedKeyboard` — the held keys in press order, and the host LEDs the
-  host last reported (`setHostLeds`, or null while they are unknown). With a
+  host last reported (`setTargetLeds`, or null while they are unknown). With a
   `targetLayout` in its config, character keys and text macros reach the devices
   as the key presses that type them; without one they are dropped from device
   output (see "Typing on the host" in the core README).

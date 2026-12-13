@@ -271,12 +271,12 @@ void main() {
     owner.bind(held);
     held.start(const Offset(10, 10));
     expect(controller.currentLayerName, 'symbols');
-    expect(controller.pressedKeys.value, contains(momentary));
+    expect(controller.pressedBindings.value, contains(momentary));
 
     owner.cancelForScroll(1);
 
     expect(held.isPressed, isFalse, reason: 'the key stops looking pressed');
-    expect(controller.pressedKeys.value, isEmpty);
+    expect(controller.pressedBindings.value, isEmpty);
     expect(controller.currentLayerName, 'default');
 
     owner.handlePointerUp(const PointerUpEvent(pointer: 1));

@@ -715,7 +715,7 @@ void main() {
         tester,
         withDevices: true,
         sensor: const Control(
-          PointingStickSensor(pressKey: pressId),
+          PointingStickSensor(pressKeyId: pressId),
           MotionBinding.mouse(),
           KeyboardAction.mouseButton(MouseButton.left),
         ),
@@ -741,7 +741,7 @@ void main() {
         tester,
         withDevices: true,
         sensor: const Control(
-          PointingStickSensor(pressKey: pressId),
+          PointingStickSensor(pressKeyId: pressId),
           MotionBinding.mouse(),
           KeyboardAction.mouseButton(MouseButton.left),
         ),

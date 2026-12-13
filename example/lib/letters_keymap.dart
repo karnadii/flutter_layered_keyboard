@@ -44,11 +44,11 @@ const _editMenuBinding = RadialMenuBinding([
 /// same way: [stick] and [menu] name the corner or edge of the letters
 /// they sit on, or null leaves them out. [menuOwnKey] gives the menu a
 /// key of its own in the home row instead. A menu on the stick's own
-/// corner is left out, so the two never cover the same keys. [numberRow]
+/// corner is left out, so the two never cover the same keys. [hasNumberRow]
 /// puts the digit row above the letters, as in
-/// `UsEnKeymap.build(numberRow: true)`. [baseKeymap] (a language's letters
+/// `UsEnKeymap.build(hasNumberRow: true)`. [baseKeymap] (a language's letters
 /// keymap, say) replaces the US base instead, and takes precedence
-/// over [numberRow]; with [menuOwnKey] the rebuilt home row then
+/// over [hasNumberRow]; with [menuOwnKey] the rebuilt home row then
 /// comes from [letterRows], the base keymap's own rows. [stickKey]
 /// gives the pointing stick a key of its own in the home row, between
 /// G and H, as `UsEnKeymap.build(pointingStick: PointingStickPlacement.key)`
@@ -59,7 +59,7 @@ Keymap lettersKeymap({
   double stickSize = UsEnKeymap.defaultPointingStickSize,
   PointingStickPlacement? menu,
   bool menuOwnKey = false,
-  bool numberRow = false,
+  bool hasNumberRow = false,
   bool stickKey = false,
   Keymap? baseKeymap,
   List<List<RowItem>>? letterRows,
@@ -78,7 +78,7 @@ Keymap lettersKeymap({
         else
           row,
     ];
-    final base = UsEnKeymap.build(emojiKey: true);
+    final base = UsEnKeymap.build(hasEmojiKey: true);
     return base.copyWith(
       sensors: {
         ...base.sensors,
@@ -102,9 +102,9 @@ Keymap lettersKeymap({
 
   var letters =
       baseKeymap ??
-      (numberRow
-          ? UsEnKeymap.build(numberRow: true, emojiKey: true)
-          : UsEnKeymap.build(emojiKey: true));
+      (hasNumberRow
+          ? UsEnKeymap.build(hasNumberRow: true, hasEmojiKey: true)
+          : UsEnKeymap.build(hasEmojiKey: true));
 
   FloatingSensor stickSensor() => FloatingSensor(
     UsEnKeymap.pointingStickId,
@@ -115,7 +115,7 @@ Keymap lettersKeymap({
   if (menuOwnKey) {
     final layer = letters.layer('default')!;
     final rows = [
-      if (numberRow && baseKeymap == null) UsEnKeymap.numberRow,
+      if (hasNumberRow && baseKeymap == null) UsEnKeymap.numberRow,
       for (final row in letterRows ?? UsEnKeymap.rowsWithEmojiKey)
         if (row.any(_isGKey))
           [
@@ -181,4 +181,4 @@ Keymap lettersKeymap({
 bool _isGKey(RowItem item) =>
     item is KeyBinding &&
     item.action is CharacterAction &&
-    (item.action as CharacterAction).value == 'g';
+    (item.action as CharacterAction).character == 'g';

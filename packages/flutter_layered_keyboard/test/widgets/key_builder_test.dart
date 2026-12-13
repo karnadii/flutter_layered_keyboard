@@ -194,7 +194,7 @@ void main() {
               showPressPopups: false,
               enableFocusNavigation: false,
               scaleFactor: 1,
-              pressedKeys: pressed,
+              pressedBindings: pressed,
               child: const SizedBox(
                 width: 120,
                 height: 48,

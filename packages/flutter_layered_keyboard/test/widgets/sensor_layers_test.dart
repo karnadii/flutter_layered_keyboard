@@ -142,7 +142,10 @@ Future<void> _swipe(WidgetTester tester, Offset offset) async {
 
 void main() {
   group('a rotary encoder', () {
-    const encoder = RotaryEncoderSensor(detentsPerTurn: 12, pressKey: pressId);
+    const encoder = RotaryEncoderSensor(
+      detentsPerTurn: 12,
+      pressKeyId: pressId,
+    );
 
     testWidgets('steps what the layer binds, also within one turn', (
       tester,
@@ -508,7 +511,7 @@ void main() {
       tester,
       layeredSensorKeymap(
         _layout,
-        const {_id: PointingStickSensor(pressKey: pressId)},
+        const {_id: PointingStickSensor(pressKeyId: pressId)},
         [
           sensorLayer(
             'base',

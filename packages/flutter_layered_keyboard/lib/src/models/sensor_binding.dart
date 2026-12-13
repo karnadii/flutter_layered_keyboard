@@ -40,7 +40,7 @@ part 'touchpad_binding.dart';
 /// ```
 ///
 /// Pressing a sensor is not part of its binding: the sensor names a key with
-/// its `pressKey`, and layers bind that key like any other.
+/// its `pressKeyId`, and layers bind that key like any other.
 @immutable
 sealed class SensorBinding {
   /// Creates a binding.

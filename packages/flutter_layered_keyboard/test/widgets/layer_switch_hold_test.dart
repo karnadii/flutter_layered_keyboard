@@ -19,7 +19,7 @@ void main() {
 
   bool isChar(KeyBinding key, String value) =>
       key.action is CharacterAction &&
-      (key.action as CharacterAction).value == value;
+      (key.action as CharacterAction).character == value;
 
   int count(List<LayeredKeyboardEvent> events, LayeredKeyboardEventType type) =>
       events.where((e) => e.type == type).length;
@@ -126,7 +126,7 @@ void main() {
       find.byType(LayeredKeyboardScope).first,
     );
     expect(
-      scope.pressedKeys!.value.any((k) => isChar(k, 'a')),
+      scope.pressedBindings!.value.any((k) => isChar(k, 'a')),
       isFalse,
       reason: 'a must be unpressed when switching back',
     );

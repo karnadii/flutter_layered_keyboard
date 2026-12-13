@@ -163,7 +163,7 @@ class DirectionOutput {
     final isDevice = _internals.isDeviceKey(key);
     final isLayerKey = key.action is LayerMomentaryAction;
     // Text waits for the lift, so it is tapped like a text key.
-    final isText = _internals.typesOnHost(key.action);
+    final isText = _internals.typesOnTarget(key.action);
     if (repeat == DirectionRepeat.hold &&
         ((isDevice && !isText) || isLayerKey)) {
       _internals.pressBinding(key);

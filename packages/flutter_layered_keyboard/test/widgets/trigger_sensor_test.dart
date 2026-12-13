@@ -218,7 +218,7 @@ void main() {
       final harness = await _pump(
         tester,
         sensor: const Control(
-          TriggerSensor(pressThreshold: 0.5, pressKey: pressId),
+          TriggerSensor(pressThreshold: 0.5, pressKeyId: pressId),
           MotionBinding.leftTrigger(),
           KeyboardAction.gamepadButton(GamepadButton.south),
         ),

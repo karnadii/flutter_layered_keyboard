@@ -96,10 +96,10 @@ class Keymap {
   /// The names of the layers, in order.
   Iterable<String> get layerNames => layers.map((layer) => layer.name);
 
-  /// The layer named [name], or null when there is none.
-  KeyboardLayer? layer(String name) {
+  /// The layer named [layerName], or null when there is none.
+  KeyboardLayer? layer(String layerName) {
     for (final candidate in layers) {
-      if (candidate.name == name) return candidate;
+      if (candidate.name == layerName) return candidate;
     }
     return null;
   }
@@ -206,7 +206,9 @@ class Keymap {
     }
 
     _validateSensors();
-    final pressKeys = {for (final sensor in sensors.values) ?sensor.pressKey};
+    final pressKeyIds = {
+      for (final sensor in sensors.values) ?sensor.pressKeyId,
+    };
     for (final layer in layers) {
       final layout = layoutFor(layer.layoutId);
       if (layout == null) {
@@ -218,7 +220,7 @@ class Keymap {
       }
       final slots = layout.keyIds.toSet();
       for (final id in layer.bindings.keys) {
-        if (!slots.contains(id) && !pressKeys.contains(id)) {
+        if (!slots.contains(id) && !pressKeyIds.contains(id)) {
           throw ArgumentError.value(
             id,
             'layer "${layer.name}"',

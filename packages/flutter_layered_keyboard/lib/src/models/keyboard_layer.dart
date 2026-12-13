@@ -63,7 +63,7 @@ class KeyboardLayer {
   /// [RowSensor] are shown there, and [sensorBindings] says what they do.
   ///
   /// [pressBindings] binds the keys that have no place in the rows, by the id a
-  /// sensor gives its `pressKey`.
+  /// sensor gives its `pressKeyId`.
   factory KeyboardLayer.rows(
     String name,
     List<List<RowItem>> rows, {

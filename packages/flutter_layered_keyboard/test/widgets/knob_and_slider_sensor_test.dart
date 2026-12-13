@@ -119,7 +119,7 @@ void _perform(WidgetTester tester, String label) {
 void main() {
   group('rotary encoder', () {
     const encoder = Control(
-      RotaryEncoderSensor(pressKey: pressId),
+      RotaryEncoderSensor(pressKeyId: pressId),
       StepBinding(increase: _up, decrease: _down),
       _mute,
     );

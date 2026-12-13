@@ -37,13 +37,13 @@ void main() {
   group('EmojiCatalog.search', () {
     test('matches by name, keyword and glyph', () {
       final rocket = EmojiCatalog.search('rocket');
-      expect(rocket.any((e) => e.char == '🚀'), isTrue);
+      expect(rocket.any((e) => e.character == '🚀'), isTrue);
 
       final ramen = EmojiCatalog.search('ramen');
-      expect(ramen.any((e) => e.char == '🍜'), isTrue);
+      expect(ramen.any((e) => e.character == '🍜'), isTrue);
 
       final direct = EmojiCatalog.search('🔥');
-      expect(direct.any((e) => e.char == '🔥'), isTrue);
+      expect(direct.any((e) => e.character == '🔥'), isTrue);
     });
   });
 
@@ -66,7 +66,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       final keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.build(emojiKey: true),
+        keymap: UsEnKeymap.build(hasEmojiKey: true),
       );
       final emoji = EmojiPanelController(
         initialRecents: initialRecents,
@@ -81,7 +81,7 @@ void main() {
         MaterialApp(
           home: LayeredKeyboardInput(
             controller: keyboard,
-            resolveKeymap: (_) => UsEnKeymap.build(emojiKey: true),
+            resolveKeymap: (_) => UsEnKeymap.build(hasEmojiKey: true),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
               theme: KeyboardTheme.materialDark,
@@ -133,7 +133,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(env.field.text, '😀');
-      expect(env.emoji.recentEmojis.first.char, '😀');
+      expect(env.emoji.recentEmojis.first.character, '😀');
 
       env.keyboard.panels.close();
       await tester.pumpAndSettle();
@@ -185,7 +185,7 @@ void main() {
 
         expect(env.field.text, '😀');
         expect(
-          [for (final entry in env.emoji.recentEmojis) entry.char],
+          [for (final entry in env.emoji.recentEmojis) entry.character],
           ['🔥'],
         );
         expect(await store.read(EmojiPanelController.storeKey), ['🔥']);
@@ -197,7 +197,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(env.field.text, '😀😀');
-        expect(env.emoji.recentEmojis.first.char, '😀');
+        expect(env.emoji.recentEmojis.first.character, '😀');
         expect(await store.read(EmojiPanelController.storeKey), ['😀', '🔥']);
       },
     );
@@ -228,7 +228,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(env.field.text, '😀😀');
-      expect(env.emoji.recentEmojis.first.char, '😀');
+      expect(env.emoji.recentEmojis.first.character, '😀');
     });
 
     testWidgets('the panel opens with recents loaded from the store', (
@@ -242,7 +242,7 @@ void main() {
       env.keyboard.panels.open(KeyboardPanelIds.emoji);
       await tester.pumpAndSettle();
 
-      expect(env.emoji.recentEmojis.first.char, '🔥');
+      expect(env.emoji.recentEmojis.first.character, '🔥');
       expect(find.text('Recent Emoji'), findsOneWidget);
       expect(
         find.descendant(
@@ -271,7 +271,7 @@ void main() {
       store.completeRead();
       await tester.pumpAndSettle();
 
-      expect(env.emoji.recentEmojis.first.char, '🔥');
+      expect(env.emoji.recentEmojis.first.character, '🔥');
       // The open grid keeps the recents it opened with, where they were.
       expect(find.text('Recent Emoji'), findsNothing);
       expect(tester.getCenter(emoji), before);
@@ -285,7 +285,7 @@ void main() {
 
     testWidgets('the emoji key opens the registered panel', (tester) async {
       final keyboard = LayeredKeyboardController(
-        keymap: UsEnKeymap.build(emojiKey: true),
+        keymap: UsEnKeymap.build(hasEmojiKey: true),
       );
       addTearDown(keyboard.dispose);
       await tester.pumpWidget(
@@ -381,7 +381,9 @@ void main() {
       final grid = tester.getRect(
         find.byKey(const ValueKey('emoji-panel-kaomoji-grid')),
       );
-      final first = tester.getRect(find.text(love.emojis.first.char).first);
+      final first = tester.getRect(
+        find.text(love.emojis.first.character).first,
+      );
       expect(grid.contains(first.center), isTrue);
     });
 
@@ -659,7 +661,7 @@ void main() {
         await tester.tap(find.text('🚀'));
         await tester.pumpAndSettle();
         expect(env.field.text, '🚀');
-        expect(env.emoji.recentEmojis.first.char, '🚀');
+        expect(env.emoji.recentEmojis.first.character, '🚀');
 
         // Clear resets query; back returns to EmojiPanel.
         await tester.tap(find.byKey(const ValueKey('emoji-search-clear')));

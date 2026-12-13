@@ -111,7 +111,7 @@ void main() {
       final harness = await _pump(
         tester,
         sensor: const Control(
-          DPadSensor(pressKey: pressId),
+          DPadSensor(pressKeyId: pressId),
           DirectionBinding.arrows(),
           KeyboardAction.enter(),
         ),
@@ -163,7 +163,7 @@ void main() {
       final harness = await _pump(
         tester,
         sensor: const Control(
-          DPadSensor(pressKey: pressId),
+          DPadSensor(pressKeyId: pressId),
           DirectionBinding.arrows(),
           KeyboardAction.enter(),
         ),
@@ -207,7 +207,7 @@ void main() {
       final harness = await _pump(
         tester,
         sensor: const Control(
-          DPadSensor(pressKey: pressId),
+          DPadSensor(pressKeyId: pressId),
           DirectionBinding.arrows(),
           KeyboardAction.enter(),
         ),
@@ -421,7 +421,7 @@ void main() {
       await _pump(
         tester,
         sensor: const Control(
-          DPadSensor(pressKey: pressId),
+          DPadSensor(pressKeyId: pressId),
           DirectionBinding.arrows(),
           KeyboardAction.enter(),
         ),

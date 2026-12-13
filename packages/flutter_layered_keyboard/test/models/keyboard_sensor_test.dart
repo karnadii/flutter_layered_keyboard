@@ -39,7 +39,7 @@ void main() {
       const [
         JoystickSensor(response: StickResponse(deadZone: 0.2)),
         JoystickSensor(directions: 4),
-        JoystickSensor(pressKey: _press),
+        JoystickSensor(pressKeyId: _press),
       ],
     );
     _expectValues<KeyboardSensor>(
@@ -49,13 +49,13 @@ void main() {
         PointingStickSensor(directions: 8),
         PointingStickSensor(curve: PointingStickCurve.fast),
         PointingStickSensor(middleButton: MiddleButtonScrolling.byHost),
-        PointingStickSensor(pressKey: _press),
+        PointingStickSensor(pressKeyId: _press),
       ],
     );
     _expectValues<KeyboardSensor>(
       const DPadSensor(),
       DPadSensor(directions: int.parse('4')),
-      const [DPadSensor(directions: 8), DPadSensor(pressKey: _press)],
+      const [DPadSensor(directions: 8), DPadSensor(pressKeyId: _press)],
     );
     _expectValues<KeyboardSensor>(
       const TriggerSensor(),
@@ -63,7 +63,7 @@ void main() {
       const [
         TriggerSensor(axis: Axis.horizontal),
         TriggerSensor(pressThreshold: 0.7),
-        TriggerSensor(pressKey: _press),
+        TriggerSensor(pressKeyId: _press),
       ],
     );
     _expectValues<KeyboardSensor>(
@@ -71,7 +71,7 @@ void main() {
       RotaryEncoderSensor(detentsPerTurn: int.parse('20')),
       const [
         RotaryEncoderSensor(detentsPerTurn: 12),
-        RotaryEncoderSensor(detentsPerTurn: 20, pressKey: _press),
+        RotaryEncoderSensor(detentsPerTurn: 20, pressKeyId: _press),
       ],
     );
     expect(const WheelSensor(isNotched: true), isNot(const WheelSensor()));
@@ -196,7 +196,7 @@ void main() {
       );
       expect(
         keymap(pressable, const {
-          'pad': JoystickSensor(pressKey: _press),
+          'pad': JoystickSensor(pressKeyId: _press),
         }).validate,
         returnsNormally,
       );

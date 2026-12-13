@@ -855,7 +855,7 @@ class InputComposer {
     final span = editingSpan(value);
     switch (action) {
       case CharacterAction():
-        target.replaceRange(span, event.character ?? action.value);
+        target.replaceRange(span, event.character ?? action.character);
       case MacroAction():
         target.replaceRange(span, action.value);
       case MacroSequenceAction():
@@ -1158,7 +1158,7 @@ class _ComposingStage implements InputStage {
         return false;
       }
       final typed = action is CharacterAction
-          ? (event.character ?? action.value)
+          ? (event.character ?? action.character)
           : (action as MacroAction).value;
       final word = value.text.substring(composing.start, composing.end);
       target.setComposing('$word$typed');

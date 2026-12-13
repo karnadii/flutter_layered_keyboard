@@ -360,11 +360,11 @@ class KeyBinding implements RowItem {
        alternatePopupOrientation = null,
        fallThroughId = 'space';
 
-  /// Creates a key that types [value].
+  /// Creates a key that types [character].
   ///
   /// [shifted] is typed instead while Shift is on, such as `!` on `1`.
   KeyBinding.character(
-    String value, {
+    String character, {
     this.labelBuilder,
     this.hintBuilder,
     this.caption,
@@ -378,8 +378,8 @@ class KeyBinding implements RowItem {
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.character(value),
-       label = label ?? value,
+  }) : action = KeyboardAction.character(character),
+       label = label ?? character,
        icon = null,
        activeIcon = null,
        shiftedLabel = shifted,
@@ -834,7 +834,7 @@ class KeyBinding implements RowItem {
     };
 
     if (resolvedAction is CharacterAction && (isShifted || isCapsLocked)) {
-      final value = resolvedAction.value;
+      final value = resolvedAction.character;
       if (value.length == 1) return value.toUpperCase();
     }
 
@@ -871,7 +871,7 @@ class KeyBinding implements RowItem {
     final label = this.label ?? customLabel ?? '';
     if (resolvedAction is CharacterAction &&
         (isShifted || isCapsLocked) &&
-        resolvedAction.value.length == 1) {
+        resolvedAction.character.length == 1) {
       return label.toUpperCase();
     }
     return label;

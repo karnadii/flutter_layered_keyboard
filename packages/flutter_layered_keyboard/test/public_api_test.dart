@@ -90,8 +90,11 @@ void main() {
     expect(soundFeedback.shouldPlayDetents, isTrue);
     expect(feedbackEvent.type, KeyboardFeedbackType.press);
     expect(feedbackEvent.sensorId, isNull);
-    expect(controller.pressedKeys.value, isEmpty);
-    expect(() => controller.pressedKeys.value.add(key), throwsUnsupportedError);
+    expect(controller.pressedBindings.value, isEmpty);
+    expect(
+      () => controller.pressedBindings.value.add(key),
+      throwsUnsupportedError,
+    );
     expect(layout.keyIds, ['a']);
     expect(layout.intrinsicUnits, 2);
     expect(strip.intrinsicUnits, 1);
@@ -305,8 +308,8 @@ void main() {
     expect(const KeyStyle(), isNot(style));
 
     final built = UsEnKeymap.build(
-      emojiKey: true,
-      numberRow: true,
+      hasEmojiKey: true,
+      hasNumberRow: true,
       pointingStick: PointingStickPlacement.key,
     );
     expect(built.layer('default'), isNotNull);

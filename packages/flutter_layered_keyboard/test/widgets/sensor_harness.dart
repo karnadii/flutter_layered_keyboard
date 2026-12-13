@@ -129,7 +129,7 @@ Future<SensorHarness> pumpSensorKeyboard(
           ...bindings,
           for (final control in controls.values)
             if (control.press case final press?)
-              control.sensor.pressKey!: KeyBinding(action: press),
+              control.sensor.pressKeyId!: KeyBinding(action: press),
         },
         sensorBindings: {
           for (final MapEntry(:key, :value) in controls.entries)

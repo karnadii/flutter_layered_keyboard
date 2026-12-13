@@ -485,7 +485,7 @@ final _keymap = Keymap(
     ),
     'swarm': RotaryEncoderSensor(
       detentsPerTurn: 24,
-      pressKey: 'scatter',
+      pressKeyId: 'scatter',
       label: 'SWARM',
       semanticLabel: 'Firefly count encoder',
     ),

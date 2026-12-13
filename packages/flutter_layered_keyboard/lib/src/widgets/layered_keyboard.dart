@@ -407,11 +407,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_onControllerChanged);
       oldWidget.controller.removeKeyEventListener(_handleKeyEvent);
-      final oldFocus = oldWidget.controller.focusedKey;
+      final oldFocus = oldWidget.controller.focusedBinding;
       if (oldFocus != null) {
         KeyboardRuntime.of(
           oldWidget.controller,
-        ).replaceFocusedKey(oldFocus, null);
+        ).replaceFocusedBinding(oldFocus, null);
       }
       _popupManagerKey.currentState?.dismissAll(
         dimController: oldWidget.controller,
@@ -1068,7 +1068,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         enableFocusNavigation: behavior.enableFocusNavigation,
                         scaleFactor: scaleFactor,
                         pressPopupBuilder: widget.pressPopupBuilder,
-                        pressedKeys: widget.controller.pressedKeys,
+                        pressedBindings: widget.controller.pressedBindings,
                         semanticLabelBuilder: widget.semanticLabelBuilder,
                         enableSpacebarTrackpad: behavior.enableSpacebarTrackpad,
                         enableAlternateSlide: behavior.enableAlternateSlide,

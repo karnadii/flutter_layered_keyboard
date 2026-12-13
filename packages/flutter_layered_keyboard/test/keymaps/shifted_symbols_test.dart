@@ -13,7 +13,7 @@ void main() {
 
   final keymaps = [
     UsEnKeymap.standard,
-    UsEnKeymap.build(emojiKey: true),
+    UsEnKeymap.build(hasEmojiKey: true),
     EmailKeymap.standard,
     UrlKeymap.standard,
     PasswordKeymap.standard,
@@ -25,7 +25,7 @@ void main() {
       for (final key in keymap.layer('default')!.bindings.values) {
         final action = key.action;
         if (action is! CharacterAction) continue;
-        if (action.value.toUpperCase() != action.value) continue;
+        if (action.character.toUpperCase() != action.character) continue;
         expect(
           key.resolveTapAction(isShifted: true),
           key.alternates.first.action,

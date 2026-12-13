@@ -46,8 +46,8 @@ class LayeredKeyboardController extends ChangeNotifier {
     DeviceOutput? deviceOutput,
     KeyboardOutput? output,
     Duration minimumTapDuration = const Duration(milliseconds: 10),
-    bool latchModifiers = false,
-    bool returnToDefaultLayerOnSpace = false,
+    bool shouldLatchModifiers = false,
+    bool shouldReturnToDefaultLayerOnSpace = false,
     Duration shiftLongPressDuration = const Duration(milliseconds: 600),
     Duration shiftDoubleTapTimeout = const Duration(milliseconds: 300),
     Duration tappingTerm = const Duration(milliseconds: 200),
@@ -63,8 +63,8 @@ class LayeredKeyboardController extends ChangeNotifier {
       deviceOutput: deviceOutput,
       output: output,
       minimumTapDuration: minimumTapDuration,
-      latchModifiers: latchModifiers,
-      returnToDefaultLayerOnSpace: returnToDefaultLayerOnSpace,
+      shouldLatchModifiers: shouldLatchModifiers,
+      shouldReturnToDefaultLayerOnSpace: shouldReturnToDefaultLayerOnSpace,
       shiftLongPressDuration: shiftLongPressDuration,
       shiftDoubleTapTimeout: shiftDoubleTapTimeout,
       tappingTerm: tappingTerm,
@@ -98,16 +98,17 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// By default they release after the next character, as on phones. A Shift
   /// key is always released that way; only a `ModifierAction(shift)` key
   /// latches.
-  bool get latchModifiers => _runtime.latchModifiers;
+  bool get shouldLatchModifiers => _runtime.shouldLatchModifiers;
 
-  set latchModifiers(bool value) => _runtime.latchModifiers = value;
+  set shouldLatchModifiers(bool value) => _runtime.shouldLatchModifiers = value;
 
   /// Whether Space returns to [Keymap.defaultLayerName], as phone
   /// keyboards do after a symbol.
-  bool get returnToDefaultLayerOnSpace => _runtime.returnToDefaultLayerOnSpace;
+  bool get shouldReturnToDefaultLayerOnSpace =>
+      _runtime.shouldReturnToDefaultLayerOnSpace;
 
-  set returnToDefaultLayerOnSpace(bool value) =>
-      _runtime.returnToDefaultLayerOnSpace = value;
+  set shouldReturnToDefaultLayerOnSpace(bool value) =>
+      _runtime.shouldReturnToDefaultLayerOnSpace = value;
 
   /// How long Shift must be held to become Caps Lock.
   Duration get shiftLongPressDuration => _runtime.shiftLongPressDuration;
@@ -319,7 +320,8 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// A key pressed twice, such as the same binding under two fingers, stays
   /// until both are released. The set is empty once the controller is
   /// disposed.
-  ValueListenable<Set<KeyBinding>> get pressedKeys => _runtime.pressedKeys;
+  ValueListenable<Set<KeyBinding>> get pressedBindings =>
+      _runtime.pressedBindings;
 
   /// Turns Shift on or off. Turning it on turns Caps Lock off.
   ///
@@ -384,7 +386,7 @@ class LayeredKeyboardController extends ChangeNotifier {
   /// Read it to show or press the highlighted key, as a remote's OK button
   /// does with [tapBinding]. The keyboard moves it; setting it is the
   /// keyboard's own.
-  KeyBinding? get focusedKey => _runtime.focusedKey;
+  KeyBinding? get focusedBinding => _runtime.focusedBinding;
 
   @override
   void dispose() {

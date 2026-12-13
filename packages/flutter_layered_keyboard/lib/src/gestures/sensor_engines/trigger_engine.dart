@@ -72,7 +72,7 @@ final class TriggerEngine extends SensorEngine {
     if (_isAtEnd || _value < 1) return;
     _isAtEnd = true;
     // The key under the trigger answers instead.
-    if (_sensor.pressKey != null) return;
+    if (_sensor.pressKeyId != null) return;
     feedback.perform(const KeyboardFeedbackEvent(KeyboardFeedbackType.limit));
   }
 
@@ -109,14 +109,14 @@ final class TriggerEngine extends SensorEngine {
 
   void _updatePress() {
     final sensor = _sensor;
-    if (sensor.pressKey == null) return;
+    if (sensor.pressKeyId == null) return;
     final isPast = TriggerThreshold(
       threshold: sensor.pressThreshold,
       hysteresis: sensor.hysteresis,
     ).resolve(_value, wasPressed: _isPastThreshold);
     if (isPast == _isPastThreshold) return;
     _isPastThreshold = isPast;
-    final key = pressKey;
+    final key = pressKeyBinding;
     if (!isPast) {
       press.up(feedback);
     } else if (key != null) {

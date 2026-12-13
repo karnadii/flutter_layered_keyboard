@@ -62,7 +62,7 @@ class LayeredKeyboardInput extends StatefulWidget {
   const LayeredKeyboardInput({
     super.key,
     required this.child,
-    this.enabled = true,
+    this.isEnabled = true,
     this.onEnabledChanged,
     this.keyboardBuilder = defaultKeyboardBuilder,
     this.resolveKeymap = standard,
@@ -93,11 +93,11 @@ class LayeredKeyboardInput extends StatefulWidget {
   ///
   /// Changing it while a field is focused unfocuses and refocuses the field,
   /// so that the other keyboard can open.
-  final bool enabled;
+  final bool isEnabled;
 
-  /// Called when the user asks to change [enabled] from a keyboard.
+  /// Called when the user asks to change [isEnabled] from a keyboard.
   ///
-  /// Update [enabled] in response. Null offers no switching.
+  /// Update [isEnabled] in response. Null offers no switching.
   final ValueChanged<bool>? onEnabledChanged;
 
   /// Builds the keyboard for the focused field.
@@ -107,7 +107,7 @@ class LayeredKeyboardInput extends StatefulWidget {
   final LayeredKeyboardInputBuilder keyboardBuilder;
 
   /// Chooses the keymap of a field that has none in its options.
-  final LayeredKeyboardKeymapResolver resolveKeymap;
+  final KeymapResolver resolveKeymap;
 
   /// Sees each key event before it types.
   final LayeredKeyboardKeyHandler? onKey;
@@ -217,7 +217,7 @@ class LayeredKeyboardInput extends StatefulWidget {
   final String? fallbackLanguageId;
 
   /// Whether a strip above the device keyboard offers to switch back, while
-  /// [enabled] is false and [onEnabledChanged] is set.
+  /// [isEnabled] is false and [onEnabledChanged] is set.
   ///
   /// Keyboards that take no screen space, such as hardware or floating ones,
   /// show no strip, so offer the setting elsewhere too.
@@ -483,7 +483,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     if (oldWidget.clipboardHistory != widget.clipboardHistory) {
       _editor.clipboardHistory = widget.clipboardHistory;
     }
-    if (oldWidget.enabled != widget.enabled) {
+    if (oldWidget.isEnabled != widget.isEnabled) {
       _afterFrame(_switchKeyboards);
     }
   }
@@ -546,7 +546,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       ?.findAncestorWidgetOfExactType<LayeredKeyboardInputOptions>();
 
   bool get _wantsSystemKeyboard =>
-      !widget.enabled || (_focusedOptions()?.useSystemKeyboard ?? false);
+      !widget.isEnabled || (_focusedOptions()?.useSystemKeyboard ?? false);
 
   bool get _usesNoKeyboard =>
       _configuration?.inputType.index == TextInputType.none.index &&
@@ -609,12 +609,12 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   void _onFocusChanged() {
     _syncControl();
     // The switch strip depends on which field is focused.
-    if (!widget.enabled) _whenIdle(() => setState(() {}));
+    if (!widget.isEnabled) _whenIdle(() => setState(() {}));
   }
 
   void _optionsChanged({required bool keyboardChanged}) {
     _afterFrame(() {
-      if (keyboardChanged && widget.enabled && _focusedField() != null) {
+      if (keyboardChanged && widget.isEnabled && _focusedField() != null) {
         _switchKeyboards();
         return;
       }
@@ -1020,7 +1020,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   // Layout.
 
   bool _showsSwitchBar(double systemInset) {
-    if (widget.enabled ||
+    if (widget.isEnabled ||
         !widget.showSwitchBar ||
         widget.onEnabledChanged == null ||
         systemInset <= 0) {
