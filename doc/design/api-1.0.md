@@ -18,7 +18,9 @@ description instead of inventing another one.
    package.
 2. **One obvious way to build a keyboard.** No name written twice, no
    values forwarded by hand.
-. **Extensible without a fork.** A host adds a sensor, a binding, an
+3. **Unambiguous names.** One word for one concept, and one concept per
+   word.
+4. **Extensible without a fork.** A host adds a sensor, a binding, an
    action, a typing stage, a device sink or a themed widget of its own in
    its own code or package, using only public libraries, without a PR to
    this repository. Every sealed family has one documented `Custom…`
