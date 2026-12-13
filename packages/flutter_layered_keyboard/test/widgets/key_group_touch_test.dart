@@ -1,0 +1,298 @@
+import 'dart:math' as math;
+
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+final _theme = KeyboardTheme.materialLight.copyWith(
+  keySpacing: 10,
+  horizontalKeySpacing: 10,
+  verticalKeySpacing: 10,
+);
+
+/// A one-layer keymap of [layout] whose members type their first letter.
+Keymap _keymap(KeyboardLayout layout, Map<String, String> labels) => Keymap(
+  name: 'groups',
+  defaultLayerName: 'default',
+  layouts: [layout],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: layout.id,
+      bindings: {
+        for (final entry in labels.entries)
+          entry.key: KeyBinding.character(
+            entry.value.toLowerCase(),
+            label: entry.value,
+          ),
+      },
+    ),
+  ],
+);
+
+class _Harness {
+  _Harness(this.events);
+
+  final List<LayeredKeyboardEvent> events;
+
+  List<String> get typed => [
+    for (final event in events)
+      if (event.type == LayeredKeyboardEventType.keyTap)
+        if (event.effectiveAction case CharacterAction(character: final value))
+          value,
+  ];
+}
+
+Future<_Harness> _pump(
+  WidgetTester tester,
+  Keymap keymap, {
+  KeyShapeHitPolicy policy = KeyShapeHitPolicy.nearest,
+  KeyboardInteraction interaction = KeyboardInteraction.typing,
+  ValueChanged<KeySelection>? onKeySelected,
+  double width = 400,
+}) async {
+  final controller = LayeredKeyboardController(keymap: keymap);
+  addTearDown(controller.dispose);
+  final events = <LayeredKeyboardEvent>[];
+  controller.addKeyEventListener(events.add);
+  await tester.pumpWidget(
+    MaterialApp(
+      home: Scaffold(
+        body: Align(
+          alignment: Alignment.topLeft,
+          child: SizedBox(
+            width: width,
+            child: LayeredKeyboard(
+              controller: controller,
+              theme: _theme,
+              feedback: KeyboardFeedback.none,
+              behavior: KeyboardBehavior(
+                showPressPopups: false,
+                shapeHitPolicy: policy,
+              ),
+              interaction: interaction,
+              onKeySelected: onKeySelected,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
+  return _Harness(events);
+}
+
+Rect _cell(WidgetTester tester, String label) => tester.getRect(
+  find.byWidgetPredicate(
+    (widget) => widget is LayeredKeyboardKey && widget.binding.label == label,
+  ),
+);
+
+Future<void> _tap(WidgetTester tester, Offset point) async {
+  await tester.tapAt(point);
+  await tester.pump();
+}
+
+/// The point [degrees] clockwise from up, [radius] from [center].
+Offset _polar(Offset center, double degrees, double radius) {
+  final radians = degrees * math.pi / 180;
+  return center + Offset(math.sin(radians), -math.cos(radians)) * radius;
+}
+
+void main() {
+  testWidgets('a diamond member types, and its plate gap goes to the '
+      'nearest member', (tester) async {
+    final layout = KeyboardLayout(
+      'diamond',
+      RowNode([
+        LayoutChild.flex(
+          KeyGroups.diamond(
+            id: 'face',
+            top: 'y',
+            right: 'b',
+            bottom: 'a',
+            left: 'x',
+          ),
+          1,
+        ),
+      ]),
+    );
+    final harness = await _pump(
+      tester,
+      _keymap(layout, {'y': 'Y', 'b': 'B', 'a': 'A', 'x': 'X'}),
+    );
+
+    await _tap(tester, _cell(tester, 'A').center);
+    expect(harness.typed, ['a']);
+
+    harness.events.clear();
+    final y = _cell(tester, 'Y');
+    // Just below the top button's cell, on the plate between the buttons:
+    // the nearest member is the top one.
+    await _tap(tester, Offset(y.center.dx, y.bottom + 3));
+    expect(harness.typed, ['y']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a partitioned D-pad resolves sectors, edges and centre', (
+    tester,
+  ) async {
+    final group = KeyGroups.dPad(id: 'd', center: 'press');
+    final layout = KeyboardLayout(
+      'dpad',
+      RowNode([LayoutChild.flex(group, 1)]),
+    );
+    final harness = await _pump(
+      tester,
+      _keymap(layout, {
+        'd.up': 'U',
+        'd.right': 'R',
+        'd.down': 'D',
+        'd.left': 'L',
+        'press': 'P',
+      }),
+    );
+
+    final up = _cell(tester, 'U');
+    final down = _cell(tester, 'D');
+    // The slices' boxes end at the centre disc, so the group's centre is
+    // midway between the up slice's bottom and the down slice's top.
+    final center = Offset(up.center.dx, (up.bottom + down.top) / 2);
+    final radius = (center.dy - up.top) * 0.6;
+
+    await _tap(tester, _polar(center, 0, radius));
+    expect(harness.typed, ['u']);
+
+    harness.events.clear();
+    // Either side of the boundary ray at 45 degrees.
+    await _tap(tester, _polar(center, 43, radius));
+    expect(harness.typed, ['u']);
+    harness.events.clear();
+    await _tap(tester, _polar(center, 47, radius));
+    expect(harness.typed, ['r']);
+    harness.events.clear();
+    await _tap(tester, _polar(center, 90, radius));
+    expect(harness.typed, ['r']);
+    harness.events.clear();
+    await _tap(tester, _polar(center, 180, radius));
+    expect(harness.typed, ['d']);
+    harness.events.clear();
+    await _tap(tester, _polar(center, 270, radius));
+    expect(harness.typed, ['l']);
+    harness.events.clear();
+    await _tap(tester, center);
+    expect(harness.typed, ['p']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a dead centre hole and the outside of the plate take '
+      'nothing', (tester) async {
+    final group = const KeyGroupNode.partitioned(
+      id: 'hat',
+      centerRadius: 0.3,
+      sectorIds: ['up', 'right', 'down', 'left'],
+    );
+    final layout = KeyboardLayout('hat', RowNode([LayoutChild.flex(group, 1)]));
+    final harness = await _pump(
+      tester,
+      _keymap(layout, {'up': 'U', 'right': 'R', 'down': 'D', 'left': 'L'}),
+      policy: KeyShapeHitPolicy.none,
+    );
+
+    final up = _cell(tester, 'U');
+    final center = Offset(up.center.dx, up.bottom);
+    await _tap(tester, center);
+    expect(harness.events, isEmpty);
+
+    // The corner of the fitted frame is outside the round plate.
+    await _tap(tester, up.topLeft + const Offset(2, 2));
+    expect(harness.events, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a rotated group is touched where it lies', (tester) async {
+    final layout = KeyboardLayout(
+      'rotated',
+      CanvasNode(
+        width: 4,
+        height: 4,
+        children: [
+          CanvasChild(
+            KeyGroups.diamond(
+              id: 'face',
+              top: 'y',
+              right: 'b',
+              bottom: 'a',
+              left: 'x',
+            ),
+            x: 1,
+            y: 1,
+            width: 2,
+            height: 2,
+            rotation: 90,
+          ),
+        ],
+      ),
+    );
+    final harness = await _pump(
+      tester,
+      _keymap(layout, {'y': 'Y', 'b': 'B', 'a': 'A', 'x': 'X'}),
+    );
+
+    // After a quarter turn the top button sits on the right.
+    await _tap(tester, _cell(tester, 'Y').center);
+    expect(harness.typed, ['y']);
+    harness.events.clear();
+    await _tap(tester, _cell(tester, 'X').center);
+    expect(harness.typed, ['x']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a slice can be selected in select mode', (tester) async {
+    final group = KeyGroups.dPad(id: 'd');
+    final layout = KeyboardLayout(
+      'dpad',
+      RowNode([LayoutChild.flex(group, 1)]),
+    );
+    final selections = <KeySelection>[];
+    await _pump(
+      tester,
+      _keymap(layout, {
+        'd.up': 'U',
+        'd.right': 'R',
+        'd.down': 'D',
+        'd.left': 'L',
+      }),
+      interaction: KeyboardInteraction.select,
+      onKeySelected: selections.add,
+    );
+
+    final up = _cell(tester, 'U');
+    await _tap(tester, Offset(up.center.dx, up.top + up.height * 0.3));
+    expect(selections, hasLength(1));
+    expect(selections.single.slotId, 'd.up');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the group is a semantics container for its members', (
+    tester,
+  ) async {
+    final group = KeyGroups.dPad(id: 'd');
+    final layout = KeyboardLayout(
+      'dpad',
+      RowNode([LayoutChild.flex(group, 1)]),
+    );
+    await _pump(
+      tester,
+      _keymap(layout, {
+        'd.up': 'U',
+        'd.right': 'R',
+        'd.down': 'D',
+        'd.left': 'L',
+      }),
+    );
+    final handle = tester.ensureSemantics();
+    expect(find.bySemanticsLabel('D-pad'), findsOneWidget);
+    handle.dispose();
+  });
+}
