@@ -21,9 +21,9 @@ description instead of inventing another one.
 3. **Unambiguous names.** One word for one concept, and one concept per
    word.
 4. **Extensible without a fork.** A host adds a sensor, a binding, an
-   action, a key behaviour, a typing stage, a device sink or a themed widget of its own in
-   its own code or package, using only public libraries, without a PR to
-   this repository. Every sealed family has one documented `Custom…`
+   action, a key behaviour, a typing stage, a device sink or a themed
+   widget of its own in its own code or package, using only public
+   libraries, without a PR to this repository. Every sealed family has one documented `Custom…`
    escape hatch, the way `KeyShape` has `CustomKeyShape`.
 
 ## Rules for every phase
