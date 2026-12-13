@@ -1764,7 +1764,8 @@ class KeyboardRuntime {
   /// Whether [action] is one of the actions that name a device input directly,
   /// such as `KeyboardAction.deviceKey` or `KeyboardAction.mouseButton`.
   bool isExplicitDeviceAction(KeyboardAction action) =>
-      _isExplicitDeviceAction(action);
+      _isExplicitDeviceAction(action) ||
+      (action is CustomAction && action.isDeviceAction);
 
   /// Sends [key] as a synthetic device tap for accessibility activation.
   ///
@@ -2048,6 +2049,12 @@ class KeyboardRuntime {
 
   /// The device inputs of [action] that need this controller's sensors.
   List<_DeviceInput>? _explicitDeviceInputsFor(KeyboardAction action) {
+    if (action is CustomAction && action.isDeviceAction) {
+      // A custom device action reaches the output only when the output
+      // includes devices; in text input it is an ordinary custom action.
+      if (_output == KeyboardOutput.textInput) return null;
+      return [_CustomActionInput(action)];
+    }
     if (action is TouchpadClickAction) {
       return [_TouchpadClickInput(_sensorEngines)];
     }
@@ -2144,6 +2151,9 @@ class KeyboardRuntime {
   }
 
   bool _isDeviceCapable(KeyboardAction action) {
+    if (action is CustomAction && action.isDeviceAction) {
+      return _output != KeyboardOutput.textInput;
+    }
     if (action is TouchpadClickAction) return true;
     if (_explicitDeviceInputs(action) != null) return true;
     switch (action) {
@@ -2689,6 +2699,21 @@ final class _DPadInput implements _DeviceInput {
 
   @override
   void release(DeviceOutput output) => output.releaseDPad(direction);
+}
+
+/// One press of a custom device action, released exactly as it was sent.
+final class _CustomActionInput implements _DeviceInput {
+  const _CustomActionInput(this.action);
+
+  final CustomAction action;
+
+  @override
+  void press(DeviceOutput output) =>
+      output.handleCustomAction(action, isDown: true);
+
+  @override
+  void release(DeviceOutput output) =>
+      output.handleCustomAction(action, isDown: false);
 }
 
 /// The touchpad button, or the button of the touchpad on the keyboard.
