@@ -57,6 +57,26 @@ class KeyStyle {
   /// The shadows below the keycap. Null takes the theme's keycap shadows.
   final List<BoxShadow>? shadow;
 
+  /// This style merged over [base]: each field set here wins, each
+  /// field left unset takes [base]'s, and text styles merge.
+  ///
+  /// A key mark's own style merges over its kind's theme style this
+  /// way.
+  KeyStyle over(KeyStyle? base) {
+    if (base == null) return this;
+    return KeyStyle(
+      color: color ?? base.color,
+      pressedColor: pressedColor ?? base.pressedColor,
+      textColor: textColor ?? base.textColor,
+      iconColor: iconColor ?? base.iconColor,
+      border: border ?? base.border,
+      textStyle: base.textStyle?.merge(textStyle) ?? textStyle,
+      hintTextStyle: base.hintTextStyle?.merge(hintTextStyle) ?? hintTextStyle,
+      borderRadius: borderRadius ?? base.borderRadius,
+      shadow: shadow ?? base.shadow,
+    );
+  }
+
   /// A copy with the given fields replaced. Null arguments change nothing.
   KeyStyle copyWith({
     Color? color,

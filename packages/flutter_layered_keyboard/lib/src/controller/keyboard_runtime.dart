@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:collection' show Queue;
-import 'dart:ui' show PlatformDispatcher, TextDirection;
+import 'dart:ui' show Offset, PlatformDispatcher, Rect, Size, TextDirection;
 
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
@@ -17,6 +17,7 @@ import '../devices/gamepad_button.dart';
 import '../devices/target_keyboard_layout.dart';
 import '../devices/keyboard_leds.dart';
 import '../devices/mouse_button.dart';
+import '../gestures/key_press_session.dart';
 import '../gestures/sensor_engines/pointing_stick_engine.dart';
 import '../gestures/sensor_engines/sensor_engine_host.dart';
 import '../gestures/sensor_engines/value_engine.dart';
@@ -37,6 +38,7 @@ import '../models/layered_keyboard_event.dart';
 import '../models/sensor_binding.dart';
 import '../models/sensor_event.dart';
 import '../models/touchpad_options.dart';
+import '../theme/keyboard_theme.dart';
 import '../widgets/keyboard_announcement.dart';
 import 'keyboard_panel_controller.dart';
 import 'layered_keyboard_controller.dart';
@@ -1140,6 +1142,155 @@ class KeyboardRuntime {
   /// disposed.
   ValueListenable<Set<KeyBinding>> get pressedBindings => _pressedBindings;
 
+  /// The ids of the slots that look pressed.
+  ///
+  /// From a touch (the slot the press started on), from [pressKey] or
+  /// from [showPressed]; see the controller's `pressedKeyIds`.
+  ValueListenable<Set<String>> get pressedKeyIds => _pressedKeyIds;
+
+  final ValueNotifier<Set<String>> _pressedKeyIds = ValueNotifier(
+    const <String>{},
+  );
+
+  /// Ids shown pressed by [showPressed], which nothing resolves.
+  final Set<String> _shownPressedIds = {};
+
+  /// The presses code started, by slot id.
+  final Map<String, KeyPressSession> _codePresses = {};
+
+  /// The next synthetic pointer of a code press. Negative, so it can
+  /// never meet a real pointer id.
+  int _nextCodePointer = -1;
+
+  /// Which slot each pressed binding started on, when the press
+  /// named it, for [pressedKeyIds].
+  final Map<KeyBinding, String> _pressedBindingSlots =
+      Map<KeyBinding, String>.identity();
+
+  /// Recomputes [pressedKeyIds] from the shown, code and touch
+  /// presses, notifying only when it changed.
+  void _syncPressedKeyIds() {
+    if (_disposed) return;
+    final ids = <String>{..._shownPressedIds, ..._codePresses.keys};
+    for (final binding in _pressedBindings.value) {
+      final slot = _pressedBindingSlots[binding] ?? _slotForBinding(binding);
+      if (slot != null) ids.add(slot);
+    }
+    final next = Set<String>.unmodifiable(ids);
+    if (!setEquals(next, _pressedKeyIds.value)) {
+      _pressedKeyIds.value = next;
+    }
+  }
+
+  String? _slotForBinding(KeyBinding binding) {
+    for (final entry in currentLayer.bindings.entries) {
+      if (identical(entry.value, binding) || entry.value == binding) {
+        return entry.key;
+      }
+    }
+    return null;
+  }
+
+  /// Presses the key [keyId] of the current layer from code.
+  ///
+  /// The binding is resolved on the current layer now, as a touch
+  /// is, and the press goes through the normal path: hold-tap,
+  /// behaviours, one-shot modifiers and device output all apply,
+  /// and events are sent. [releaseKey] releases with the binding
+  /// pressed here, even if the layer changed in between. Pressing a
+  /// key already held from code does nothing. An unknown [keyId]
+  /// throws an [ArgumentError] naming the id and the current layer.
+  void pressKey(String keyId) {
+    if (_disposed || _codePresses.containsKey(keyId)) return;
+    final binding = currentLayer.bindings[keyId];
+    if (binding == null) {
+      throw ArgumentError.value(
+        keyId,
+        'keyId',
+        'No key "$keyId" on the current layer "$currentLayerName"',
+      );
+    }
+    final session = KeyPressSession(
+      pointer: _nextCodePointer--,
+      binding: binding,
+      controller: _controller,
+      host: _CodePressHost(this),
+      slotId: keyId,
+    );
+    _codePresses[keyId] = session;
+    // Before the press resolves, unfinished behaviours hear of it and
+    // a hold-preferred hold-tap held from code decides in its favour,
+    // as another key going down does for a touch.
+    final interrupt = interruptBehaviors(other: binding, slotId: keyId);
+    session.markBehaviorsNotified();
+    var activated = false;
+    for (final held in _codePresses.values) {
+      if (!identical(held, session) && held.tryActivateHoldTapOnInterrupt()) {
+        activated = true;
+      }
+    }
+    activatePendingSensorHoldTaps();
+    session.priorIdle = markKeyPressIdle();
+    if (interrupt.deferred.isNotEmpty) {
+      session.deferForBehaviors(interrupt.deferred);
+    }
+    if ((activated || interrupt.resolvedAny)) {
+      final resolved = currentLayer.bindings[keyId];
+      if (resolved != null && !identical(resolved, session.binding)) {
+        session.binding = resolved;
+        session.alternates = resolved.resolveAlternates(
+          isShifted: _isShifted,
+          isShiftAutomatic: _isShiftAutomatic,
+        );
+      }
+    }
+    session.start(Offset.zero);
+    _syncPressedKeyIds();
+  }
+
+  /// Releases the key [keyId] that code pressed, with the binding
+  /// that was pressed.
+  ///
+  /// Without a matching [pressKey] it does nothing, and never throws
+  /// for an unknown id.
+  void releaseKey(String keyId) {
+    if (_disposed) return;
+    final session = _codePresses.remove(keyId);
+    if (session == null) return;
+    session.releaseFromCode();
+    _syncPressedKeyIds();
+  }
+
+  /// Releases every key pressed from code, the normal way.
+  void releaseAllKeys() {
+    if (_codePresses.isEmpty) return;
+    final sessions = _codePresses.values.toList();
+    _codePresses.clear();
+    for (final session in sessions) {
+      session.releaseFromCode();
+    }
+    _syncPressedKeyIds();
+  }
+
+  /// Shows [keyId] pressed, or not, without pressing it.
+  ///
+  /// Nothing resolves, no event is sent and no action runs, in any
+  /// interaction mode. An unknown id simply shows nothing.
+  void showPressed(String keyId, {required bool isPressed}) {
+    if (_disposed) return;
+    final changed = isPressed
+        ? _shownPressedIds.add(keyId)
+        : _shownPressedIds.remove(keyId);
+    if (changed) _syncPressedKeyIds();
+  }
+
+  /// Clears every id [showPressed] set.
+  void clearShownPressed() {
+    if (_disposed || _shownPressedIds.isEmpty) return;
+    _shownPressedIds.clear();
+    _syncPressedKeyIds();
+  }
+
   /// Tears the runtime down, as the controller's dispose calls it.
   ///
   /// Cancels every timer, detaches the text attachment, releases the
@@ -1147,6 +1298,9 @@ class KeyboardRuntime {
   /// itself is disposed by its caller afterwards.
   void dispose() {
     if (_disposed) return;
+    // Keys pressed from code release the normal way first, while
+    // their events can still be heard: one release per press.
+    releaseAllKeys();
     _cancelAllBehaviorPresses();
     _disposed = true;
     _textAttachment?.detach();
@@ -1165,6 +1319,10 @@ class KeyboardRuntime {
     _pressedBindings
       ..clearForDispose()
       ..dispose();
+    _shownPressedIds.clear();
+    _pressedBindingSlots.clear();
+    _pressedKeyIds.value = const <String>{};
+    _pressedKeyIds.dispose();
     _shiftLongPressTimer?.cancel();
     _shiftLongPressTimer = null;
     for (final timer in _oneShotTimers.values) {
@@ -1815,6 +1973,10 @@ class KeyboardRuntime {
       interruptBehaviors(other: key, slotId: behaviorSlotId);
     }
     _pressedBindings.press(key);
+    if (behaviorSlotId != null) {
+      _pressedBindingSlots[key] = behaviorSlotId;
+    }
+    _syncPressedKeyIds();
     final action = key.action;
     if (action is LayerMomentaryAction) {
       _pushMomentary(key, action.layerName);
@@ -1869,6 +2031,8 @@ class KeyboardRuntime {
   void releaseBinding(KeyBinding key) {
     if (_disposed) return;
     _pressedBindings.release(key);
+    _pressedBindingSlots.remove(key);
+    _syncPressedKeyIds();
     final action = key.action;
     if (action is LayerMomentaryAction ||
         (action is HoldTapAction && action.hold is LayerMomentaryAction)) {
@@ -3265,4 +3429,86 @@ class _BehaviorContext implements KeyBehaviorContext {
   void deferOtherKey() {
     _record.defersOther = true;
   }
+}
+
+/// The host of a press that code started: no widget, no popups, no
+/// feedback, and no place to slide to. The press itself is a normal
+/// [KeyPressSession]; only these answers differ.
+class _CodePressHost implements KeyPressHost {
+  _CodePressHost(this._runtime);
+
+  final KeyboardRuntime _runtime;
+
+  @override
+  bool get isAttached => !_runtime._disposed;
+
+  @override
+  KeyboardTheme get theme => KeyboardTheme.materialLight;
+
+  @override
+  double get scaleFactor => 1.0;
+
+  @override
+  Rect? get keycapGlobalRect => null;
+
+  @override
+  Offset? keycapLocalPosition(Offset globalPosition) => null;
+
+  @override
+  ({Offset origin, Size size, double topInset}) get popupHostSpace =>
+      (origin: Offset.zero, size: Size.zero, topInset: 0.0);
+
+  @override
+  bool get enableSpacebarTrackpad => false;
+
+  @override
+  bool get enableAlternateSlide => false;
+
+  @override
+  double get alternateSlideThreshold => KeyPressSession.alternateSlideThreshold;
+
+  @override
+  KeyboardFeedback get feedback => KeyboardFeedback.none;
+
+  @override
+  bool get isUpperCase => _runtime.isUpperCase;
+
+  @override
+  bool get enableFocusNavigation => false;
+
+  @override
+  AlternatePopupOrientation get alternatePopupOrientation =>
+      AlternatePopupOrientation.horizontal;
+
+  @override
+  void showPressPopup({KeyAlternate? alternate}) {}
+
+  @override
+  void removePressPopup() {}
+
+  @override
+  void showAlternatePopup({
+    required KeyBinding owner,
+    required List<KeyAlternate> alternates,
+    required int highlightedIndex,
+    required KeyboardTheme theme,
+    required Offset offset,
+    required Size size,
+    required double scaleFactor,
+    required bool isUpperCase,
+    required bool enableFocusNavigation,
+    required AlternatePopupOrientation orientation,
+  }) {}
+
+  @override
+  bool hasAlternatePopup(KeyBinding owner) => false;
+
+  @override
+  void updateAlternateHighlight(KeyBinding owner, int highlightedIndex) {}
+
+  @override
+  void hideAlternatePopup(KeyBinding owner) {}
+
+  @override
+  void updateVisuals() {}
 }

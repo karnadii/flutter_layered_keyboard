@@ -5,6 +5,26 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- New: interaction modes for keyboard testers and keymap editors.
+  `LayeredKeyboard`, `LayeredKeyboardInput` and
+  `LayeredKeyboardOverlay` take `interaction:` —
+  `KeyboardInteraction.typing` (the default), `.select` (a tap on a
+  key, empty slot or sensor calls `onKeySelected` with a
+  `KeySelection` and runs nothing) and `.display` (touches pass
+  through; keys show only `showPressed` and marks) — plus `marks:`.
+- New: pressing keys from code by slot id on
+  `LayeredKeyboardController`: `pressKey`, `releaseKey`, `tapKey`
+  and `releaseAllKeys` (called by `dispose`), through the normal
+  press path, so hold-tap, behaviours and device output apply.
+  `showPressed`/`clearShownPressed` change only how a key looks,
+  and `pressedKeyIds` names the slots that look pressed next to
+  `pressedBindings`.
+- New: key marks. `KeyMarks` holds a `KeyMark` per slot id — style,
+  badge and semantic label, with `selected`, `success`, `warning`
+  and `muted` presets whose styles live in the new
+  `KeyboardMarkTheme` on `KeyboardTheme.mark`, carried by every
+  preset and by `fromSeed`, `fromPalette` and `fromMaterialColors`.
+  Marks are paint only, under the pressed look and the focus ring.
 - Breaking: `KeyboardTheme.materialLight` and `materialDark` now carry
   Gboard's colors and spacing; the `gboardLight`/`gboardDark` names and
   the earlier themes of the same names are gone.

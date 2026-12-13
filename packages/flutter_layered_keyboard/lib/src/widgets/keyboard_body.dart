@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart' show kTouchSlop;
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show KeyDownEvent, LogicalKeyboardKey;
 import 'package:flutter/widgets.dart';
 
 import '../layout/key_geometry.dart';
@@ -10,11 +11,16 @@ import '../layout/key_shape.dart';
 import '../layout/layout_resolver.dart';
 import '../layout/sensor_geometry.dart';
 import '../models/key_binding.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/keyboard_sensor.dart';
+import '../theme/key_style.dart';
 import '../theme/keyboard_theme.dart';
 import 'keyboard_press_owners_scope.dart';
 import 'keyboard_sensor_surface.dart';
 import 'layered_keyboard_key.dart';
+import 'layered_keyboard_scope.dart';
 
 /// Wraps or replaces one key.
 ///
@@ -148,7 +154,11 @@ class KeyboardBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A slot without a binding is empty space, so it gets no widget.
+    // A slot without a binding is empty space, so it gets no widget —
+    // except in select mode, where it is selectable like any slot.
+    final selectMode =
+        LayeredKeyboardScope.maybeOf(context)?.interaction ==
+        KeyboardInteraction.select;
     final stripOfKey = <String, ScrollStripGeometry>{};
     for (final strip in strips) {
       for (final id in strip.keyIds) {
@@ -158,7 +168,7 @@ class KeyboardBody extends StatelessWidget {
     final entries = <({int order, Widget child})>[];
     final directIds =
         geometry.keys
-            .where(bindings.containsKey)
+            .where((id) => bindings.containsKey(id) || selectMode)
             .where((id) => !stripOfKey.containsKey(id))
             .toList()
           // Reading order, so D-pad focus and semantics follow the physical grid
@@ -179,10 +189,27 @@ class KeyboardBody extends StatelessWidget {
     }
 
     // A sensor slot without a sensor is inert, so it gets no widget and no
-    // place in hit testing.
+    // place in hit testing — except in select mode, where it selects.
     for (final entry in sensorGeometry.entries) {
       final sensor = sensors[entry.key];
-      if (sensor == null) continue;
+      if (sensor == null) {
+        if (!selectMode) continue;
+        entries.add((
+          order: entry.value.paintOrder,
+          child: LayoutId(
+            key: ValueKey('sensor:${entry.key}'),
+            id: _SensorBoxId(entry.key),
+            child: RepaintBoundary(
+              child: _EmptySlot(
+                slotId: entry.key,
+                bounds: entry.value.bounds,
+                isSensor: true,
+              ),
+            ),
+          ),
+        ));
+        continue;
+      }
       entries.add((
         order: entry.value.paintOrder,
         child: LayoutId(
@@ -248,8 +275,15 @@ class KeyboardBody extends StatelessWidget {
   }
 
   Widget _buildKey(BuildContext context, String id) {
+    if (!bindings.containsKey(id)) {
+      return _EmptySlot(slotId: id, bounds: geometry[id]!.keycap);
+    }
     final binding = bindings[id]!;
-    final key = LayeredKeyboardKey(binding: binding, showHint: showKeyHints);
+    final key = LayeredKeyboardKey(
+      binding: binding,
+      showHint: showKeyHints,
+      slotId: id,
+    );
     final built = keyBuilder?.call(context, binding, key) ?? key;
     final keyGeometry = geometry[id];
     if (keyGeometry == null) return built;
@@ -377,9 +411,12 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
   Widget build(BuildContext context) {
     final strip = widget.strip;
     final viewport = strip.viewport;
+    final selectMode =
+        LayeredKeyboardScope.maybeOf(context)?.interaction ==
+        KeyboardInteraction.select;
     final entries = <({int order, Widget child})>[];
     for (final id in strip.keyIds) {
-      if (!widget.bindings.containsKey(id)) continue;
+      if (!widget.bindings.containsKey(id) && !selectMode) continue;
       final keyGeometry = widget.geometry[id]!;
       entries.add((
         order: keyGeometry.focusOrder,
@@ -450,12 +487,200 @@ class _KeyboardScrollStripState extends State<KeyboardScrollStrip> {
   }
 
   Widget _buildKey(BuildContext context, String id) {
+    if (!widget.bindings.containsKey(id)) {
+      return _EmptySlot(slotId: id, bounds: widget.geometry[id]!.keycap);
+    }
     final binding = widget.bindings[id]!;
     final key = LayeredKeyboardKey(
       binding: binding,
       showHint: widget.showKeyHints,
+      slotId: id,
     );
     return widget.keyBuilder?.call(context, binding, key) ?? key;
+  }
+}
+
+/// An empty slot in select mode: tappable, focusable space that
+/// selects the slot, so an editor can assign a binding to it.
+///
+/// It shows nothing but a mark, when the slot has one: style and
+/// badge only, sized like a keycap, never moving anything.
+class _EmptySlot extends StatefulWidget {
+  const _EmptySlot({
+    required this.slotId,
+    required this.bounds,
+    this.isSensor = false,
+  });
+
+  /// The empty slot's id.
+  final String slotId;
+
+  /// The slot's bounds in the keyboard's coordinates.
+  final Rect bounds;
+
+  /// Whether the slot is a sensor slot.
+  final bool isSensor;
+
+  @override
+  State<_EmptySlot> createState() => _EmptySlotState();
+}
+
+class _EmptySlotState extends State<_EmptySlot> {
+  int? _downPointer;
+  Offset? _downPosition;
+  bool _isDown = false;
+  bool _isFocused = false;
+  KeyMarks? _marks;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final marks = LayeredKeyboardScope.of(context).marks;
+    if (identical(marks, _marks)) return;
+    _marks?.removeListener(_onMarksChanged);
+    _marks = marks;
+    marks?.addListener(_onMarksChanged);
+  }
+
+  void _onMarksChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    _marks?.removeListener(_onMarksChanged);
+    super.dispose();
+  }
+
+  void _select() {
+    final scope = LayeredKeyboardScope.of(context);
+    if (scope.interaction != KeyboardInteraction.select) return;
+    scope.onKeySelected?.call(
+      KeySelection(
+        slotId: widget.slotId,
+        layerName: scope.controller.currentLayerName,
+        bounds: widget.bounds,
+        isSensor: widget.isSensor,
+      ),
+    );
+  }
+
+  void _handleDown(PointerDownEvent event) {
+    if (_downPointer != null) return;
+    setState(() {
+      _downPointer = event.pointer;
+      _downPosition = event.position;
+      _isDown = true;
+    });
+  }
+
+  void _handleUp(PointerUpEvent event) {
+    if (_downPointer != event.pointer) return;
+    final down = _downPosition;
+    setState(() {
+      _downPointer = null;
+      _downPosition = null;
+      _isDown = false;
+    });
+    if (down != null && (event.position - down).distance <= kTouchSlop) {
+      _select();
+    }
+  }
+
+  void _handleCancel(PointerCancelEvent event) {
+    if (_downPointer != event.pointer) return;
+    setState(() {
+      _downPointer = null;
+      _downPosition = null;
+      _isDown = false;
+    });
+  }
+
+  KeyStyle? _markStyle(LayeredKeyboardScope scope, KeyMark mark) {
+    final kindStyle = mark.kind == null
+        ? null
+        : scope.theme.effectiveMark.styleFor(mark.kind!);
+    final own = mark.style;
+    if (own == null) return kindStyle;
+    return own.over(kindStyle);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scope = LayeredKeyboardScope.of(context);
+    final theme = scope.theme;
+    final mark = scope.marks?[widget.slotId];
+    final style = mark == null ? null : _markStyle(scope, mark);
+    final border = _isFocused ? theme.effectiveFocus.border : style?.border;
+    final margin = EdgeInsets.symmetric(
+      horizontal: theme.effectiveHorizontalKeySpacing / 2,
+      vertical: theme.effectiveVerticalKeySpacing / 2,
+    );
+    Widget visual = Padding(
+      padding: margin,
+      child: Container(
+        decoration: BoxDecoration(
+          color: _isDown
+              ? (style?.pressedColor ?? theme.keyPressedColor)
+              : style?.color,
+          borderRadius: theme.keyBorderRadius,
+          border: border == null ? null : Border.fromBorderSide(border),
+        ),
+      ),
+    );
+    final badge = mark?.badge;
+    if (badge != null) {
+      final side = math.min(widget.bounds.width, widget.bounds.height) / 4;
+      visual = Stack(
+        children: [
+          visual,
+          Positioned.fill(
+            child: Align(
+              alignment: mark!.badgeAlignment,
+              child: SizedBox.square(dimension: side, child: badge),
+            ),
+          ),
+        ],
+      );
+    }
+    return Semantics(
+      button: true,
+      label: widget.slotId,
+      onTap: _select,
+      customSemanticsActions: {
+        const CustomSemanticsAction(label: 'Select'): _select,
+      },
+      child: Focus(
+        canRequestFocus:
+            scope.enableFocusNavigation ||
+            scope.interaction == KeyboardInteraction.select,
+        skipTraversal:
+            !(scope.enableFocusNavigation ||
+                scope.interaction == KeyboardInteraction.select),
+        onFocusChange: (focused) {
+          if (mounted && focused != _isFocused) {
+            setState(() => _isFocused = focused);
+          }
+        },
+        onKeyEvent: (node, event) {
+          if (event is! KeyDownEvent) return KeyEventResult.ignored;
+          final isSelect =
+              event.logicalKey == LogicalKeyboardKey.enter ||
+              event.logicalKey == LogicalKeyboardKey.select ||
+              event.logicalKey == LogicalKeyboardKey.space;
+          if (!isSelect) return KeyEventResult.ignored;
+          _select();
+          return KeyEventResult.handled;
+        },
+        child: Listener(
+          behavior: HitTestBehavior.opaque,
+          onPointerDown: _handleDown,
+          onPointerUp: _handleUp,
+          onPointerCancel: _handleCancel,
+          child: visual,
+        ),
+      ),
+    );
   }
 }
 

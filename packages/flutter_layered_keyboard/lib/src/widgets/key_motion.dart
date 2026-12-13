@@ -66,8 +66,16 @@ class KeyMotion extends StatefulWidget {
 class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
   /// The motion theme in scope, or an empty one (every built-in
   /// timing) when there is no scope above this key.
+  ///
+  /// Read without depending on the scope: it is read from
+  /// `initState` and `didUpdateWidget`, where depending on an
+  /// inherited widget is not allowed, and a theme change rebuilds
+  /// the key above this one anyway.
   KeyboardMotionTheme get _motion =>
-      LayeredKeyboardScope.maybeOf(context)?.theme.effectiveMotion ??
+      context
+          .getInheritedWidgetOfExactType<LayeredKeyboardScope>()
+          ?.theme
+          .effectiveMotion ??
       const KeyboardMotionTheme();
   // Most keys of a layer are never pressed, so they get no controllers.
   AnimationController? _press;

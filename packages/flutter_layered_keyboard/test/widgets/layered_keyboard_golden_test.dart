@@ -62,6 +62,34 @@ const _gamepadLayout = KeyboardLayout(
   ),
 );
 
+const _marksLayout = KeyboardLayout(
+  'marks',
+  RowNode([
+    LayoutChild.flex(KeySlot('a'), 1),
+    LayoutChild.flex(KeySlot('b'), 1),
+    LayoutChild.flex(KeySlot('c'), 1),
+    LayoutChild.flex(KeySlot('d'), 1),
+  ]),
+);
+
+Keymap _marksKeymap() => Keymap(
+  name: 'marks',
+  defaultLayerName: 'default',
+  layouts: const [_marksLayout],
+  layers: [
+    KeyboardLayer(
+      name: 'default',
+      layoutId: 'marks',
+      bindings: {
+        'a': KeyBinding.character('a'),
+        'b': KeyBinding.character('b'),
+        'c': KeyBinding.character('c'),
+        'd': KeyBinding.character('d'),
+      },
+    ),
+  ],
+);
+
 Keymap _gamepadKeymap() => Keymap(
   name: 'gamepad',
   defaultLayerName: 'default',
@@ -603,6 +631,9 @@ void main() {
     double? height,
     LayeredKeyboardController? controller,
     Map<String, KeyboardPanel> panels = const {},
+    KeyboardInteraction interaction = KeyboardInteraction.typing,
+    ValueChanged<KeySelection>? onKeySelected,
+    KeyMarks? marks,
   }) async {
     final c =
         controller ?? LayeredKeyboardController(keymap: UsEnKeymap.standard);
@@ -621,6 +652,9 @@ void main() {
                 sizing: KeyboardSizing(height: height),
                 panels: panels,
                 behavior: KeyboardBehavior(showPressPopups: showPressPopups),
+                interaction: interaction,
+                onKeySelected: onKeySelected,
+                marks: marks,
                 feedback: enableHapticFeedback
                     ? const KeyboardHapticFeedback()
                     : KeyboardFeedback.none,
@@ -656,6 +690,44 @@ void main() {
     await expectLater(
       find.byType(LayeredKeyboard),
       matchesGoldenFile('../goldens/layered_keyboard_gboard_dark.png'),
+    );
+  });
+
+  testWidgets('key marks golden', (tester) async {
+    final controller = LayeredKeyboardController(keymap: _marksKeymap());
+    final marks = KeyMarks({
+      'a': const KeyMark.success(),
+      'b': const KeyMark.warning(),
+      'c': const KeyMark.selected(),
+      'd': const KeyMark.muted(),
+    });
+    await pumpKeyboard(
+      tester,
+      controller: controller,
+      theme: KeyboardTheme.materialLight,
+      marks: marks,
+    );
+    controller.showPressed('b', isPressed: true);
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_marks.png'),
+    );
+  });
+
+  testWidgets('select mode golden', (tester) async {
+    final marks = KeyMarks({'b': const KeyMark.selected()});
+    await pumpKeyboard(
+      tester,
+      controller: LayeredKeyboardController(keymap: _marksKeymap()),
+      theme: KeyboardTheme.materialLight,
+      interaction: KeyboardInteraction.select,
+      onKeySelected: (_) {},
+      marks: marks,
+    );
+    await expectLater(
+      find.byType(LayeredKeyboard),
+      matchesGoldenFile('../goldens/layered_keyboard_select_mode.png'),
     );
   });
 

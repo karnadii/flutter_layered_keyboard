@@ -18,6 +18,9 @@ import '../input/text_target.dart';
 import '../gestures/sensor_press_owner.dart';
 import '../layout/keyboard_layout.dart';
 import '../layout/layout_geometry_cache.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/keymap.dart';
 import '../models/keyboard_strings.dart';
 import '../models/keyboard_layer.dart';
@@ -80,6 +83,9 @@ class LayeredKeyboard extends StatefulWidget {
     this.keyBuilder,
     this.pressPopupBuilder,
     this.semanticLabelBuilder,
+    this.interaction = KeyboardInteraction.typing,
+    this.onKeySelected,
+    this.marks,
   });
 
   /// The layers, Shift state and key events of the keyboard.
@@ -203,6 +209,29 @@ class LayeredKeyboard extends StatefulWidget {
 
   /// Replaces the spoken label of each key.
   final KeySemanticLabelBuilder? semanticLabelBuilder;
+
+  /// How the keys respond to touches.
+  ///
+  /// [KeyboardInteraction.typing] is the default. In
+  /// [KeyboardInteraction.select] a tap on a key slot, an empty slot
+  /// or a sensor slot calls [onKeySelected] instead of pressing the
+  /// key: no action runs and no event is sent. In
+  /// [KeyboardInteraction.display] touches pass through to the
+  /// widgets behind the keyboard, and keys show only what
+  /// `LayeredKeyboardController.showPressed` and [marks] set.
+  ///
+  /// Changing the mode while a key is held releases it the normal
+  /// way first.
+  final KeyboardInteraction interaction;
+
+  /// Called with a selected slot in [KeyboardInteraction.select].
+  final ValueChanged<KeySelection>? onKeySelected;
+
+  /// The marks drawn on the keys and sensors, by slot id.
+  ///
+  /// Marks are paint only, in every interaction mode: they never
+  /// change layout, the label's position or the touch area.
+  final KeyMarks? marks;
 
   @override
   State<LayeredKeyboard> createState() => _LayeredKeyboardState();
@@ -377,6 +406,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   @override
   void didUpdateWidget(covariant LayeredKeyboard oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.interaction != widget.interaction) {
+      // A mode change releases a held key the normal way first: its
+      // session ends with its one release, and its popups go with it.
+      _keyPressOwner.releaseForController(widget.controller);
+      _sensorPressOwner.releaseForController(widget.controller);
+      _popupManagerKey.currentState?.dismissAll();
+    }
     _syncRegisteredPanels();
     // Either value may now come from the input scope above, which
     // changed in the same frame as this widget.
@@ -1091,6 +1127,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           spacebarLabel: widget.spacebarLabel,
                           showKeyHints: behavior.showKeyHints,
                           showKeyCaptions: behavior.showKeyCaptions,
+                          interaction: widget.interaction,
+                          onKeySelected: widget.onKeySelected,
+                          marks: widget.marks,
+                          pressedKeyIds: widget.controller.pressedKeyIds,
                           alternatePopupOrientation:
                               behavior.alternatePopupOrientation,
                           child: PopupOverlayManager(
@@ -1151,7 +1191,9 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     );
     return TextFieldTapRegion(
       groupId: widget.tapRegionGroupId ?? EditableText,
-      child: keyboard,
+      child: widget.interaction == KeyboardInteraction.display
+          ? IgnorePointer(child: keyboard)
+          : keyboard,
     );
   }
 

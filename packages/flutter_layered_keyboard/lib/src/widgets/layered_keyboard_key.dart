@@ -1,6 +1,8 @@
-import 'dart:math' show max, sqrt2;
+import 'dart:math' show max, min, sqrt2;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show kTouchSlop;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -18,7 +20,10 @@ import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_hint_alignment.dart';
 import '../models/key_label_builder.dart';
+import '../models/key_mark.dart';
 import '../models/key_role.dart';
+import '../models/key_selection.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/keyboard_action.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../theme/key_style.dart';
@@ -82,6 +87,7 @@ class LayeredKeyboardKey extends StatefulWidget {
     required this.binding,
     this.theme,
     this.showHint = true,
+    this.slotId,
   });
 
   /// What the key does and shows.
@@ -91,6 +97,13 @@ class LayeredKeyboardKey extends StatefulWidget {
   ///
   /// `KeyboardLayer.showKeyHints` sets it for a whole layer.
   final bool showHint;
+
+  /// The slot this key was built from, when the host laid it out by
+  /// hand, such as under a `LayeredKeyboardOverlay`.
+  ///
+  /// Marks, `showPressed` and selection look the key up by it. Inside
+  /// a `LayeredKeyboard` the layout geometry names the slot instead.
+  final String? slotId;
 
   /// Overrides the scope's theme for this key.
   ///
@@ -119,7 +132,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   double _cachedThemeScale = -1;
 
   ValueListenable<Set<KeyBinding>>? _pressedBindingsListenable;
+  ValueListenable<Set<String>>? _pressedKeyIdsListenable;
+  KeyMarks? _marksListenable;
   bool _isPressedGlobally = false;
+  bool _isHovered = false;
+
+  /// The pointer selecting this key in select mode, until it lifts.
+  int? _selectDownPointer;
+
+  /// Where that pointer went down, for the tap slop.
+  Offset? _selectDownPosition;
 
   /// The key a select key pressed on this focused key, until its release.
   KeyBinding? _focusPressedKey;
@@ -137,11 +159,63 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       _releaseFocusPressSafely();
     }
     final listenable = _scope.pressedBindings;
-    if (identical(listenable, _pressedBindingsListenable)) return;
-    _pressedBindingsListenable?.removeListener(_onPressedBindingsChanged);
-    _pressedBindingsListenable = listenable;
-    listenable?.addListener(_onPressedBindingsChanged);
-    _isPressedGlobally = listenable?.value.contains(widget.binding) ?? false;
+    if (!identical(listenable, _pressedBindingsListenable)) {
+      _pressedBindingsListenable?.removeListener(_onPressedBindingsChanged);
+      _pressedBindingsListenable = listenable;
+      listenable?.addListener(_onPressedBindingsChanged);
+    }
+    final idsListenable = _scope.pressedKeyIds;
+    if (!identical(idsListenable, _pressedKeyIdsListenable)) {
+      _pressedKeyIdsListenable?.removeListener(_onPressedIdsChanged);
+      _pressedKeyIdsListenable = idsListenable;
+      idsListenable?.addListener(_onPressedIdsChanged);
+    }
+    final marks = _scope.marks;
+    if (!identical(marks, _marksListenable)) {
+      _marksListenable?.removeListener(_onMarksChanged);
+      _marksListenable = marks;
+      marks?.addListener(_onMarksChanged);
+    }
+    _isPressedGlobally = _computeGlobalPressed();
+    if (_scope.interaction == KeyboardInteraction.typing) {
+      _selectDownPointer = null;
+      _selectDownPosition = null;
+    }
+  }
+
+  /// The slot this key was built from, by hand or from the layout.
+  String? get _slotId => widget.slotId ?? _geometry?.slotId;
+
+  /// Whether this key looks pressed from code or by `showPressed`,
+  /// as well as from a touch.
+  bool _computeGlobalPressed() {
+    if (_pressedBindingsListenable?.value.contains(widget.binding) ?? false) {
+      return true;
+    }
+    final ids = _pressedKeyIdsListenable?.value;
+    if (ids == null) return false;
+    final slot = _slotId ?? widget.binding.fallThroughId;
+    return slot != null && ids.contains(slot);
+  }
+
+  /// The mark on this key, if the scope carries marks.
+  KeyMark? get _mark {
+    final id = _slotId ?? widget.binding.fallThroughId;
+    if (id == null) return null;
+    return _scope.marks?[id];
+  }
+
+  /// The mark's style over its kind's theme style, or null.
+  KeyStyle? get _markStyle {
+    final mark = _mark;
+    if (mark == null) return null;
+    final kindStyle = mark.kind == null
+        ? null
+        : _effectiveTheme.effectiveMark.styleFor(mark.kind!);
+    final own = mark.style;
+    if (kindStyle == null) return own;
+    if (own == null) return kindStyle;
+    return own.over(kindStyle);
   }
 
   /// Where this key sits in its keyboard, when a keyboard body builds it.
@@ -170,8 +244,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       _releaseFocusPressSafely();
       _activeOverlay?.hidePressPopup(owner: oldWidget.binding);
       _activeOverlay = null;
-      _isPressedGlobally =
-          _pressedBindingsListenable?.value.contains(widget.binding) ?? false;
+      _isPressedGlobally = _computeGlobalPressed();
       _runtime.replaceFocusedBinding(
         oldWidget.binding,
         _isFocused ? widget.binding : null,
@@ -225,13 +298,21 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   void _onPressedBindingsChanged() {
-    final listenable = _pressedBindingsListenable;
-    if (listenable == null || !mounted) return;
-    _syncPressedState(listenable.value);
+    if (!mounted) return;
+    _syncGlobalPressedState();
   }
 
-  void _syncPressedState(Set<KeyBinding> pressedBindings) {
-    final isPressed = pressedBindings.contains(widget.binding);
+  void _onPressedIdsChanged() {
+    if (!mounted) return;
+    _syncGlobalPressedState();
+  }
+
+  void _onMarksChanged() {
+    if (mounted) setState(() {});
+  }
+
+  void _syncGlobalPressedState() {
+    final isPressed = _computeGlobalPressed();
     if (isPressed == _isPressedGlobally) return;
     setState(() => _isPressedGlobally = isPressed);
   }
@@ -242,6 +323,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     // notifies hosts that may rebuild.
     _releaseFocusPressAfterFrame();
     _pressedBindingsListenable?.removeListener(_onPressedBindingsChanged);
+    _pressedKeyIdsListenable?.removeListener(_onPressedIdsChanged);
+    _marksListenable?.removeListener(_onMarksChanged);
     _removePressPopup();
     _runtime.replaceFocusedBinding(widget.binding, null);
     super.dispose();
@@ -310,6 +393,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final isPrimary = _isPrimaryRole;
 
     if (isPressed) {
+      // Layering, bottom to top: base, the binding's style, the mark,
+      // the pressed look, then the focus ring (handled below).
+      if (_markStyle?.pressedColor != null) {
+        return _markStyle!.pressedColor!;
+      }
       if (_keyStyle?.pressedColor != null) {
         return _keyStyle!.pressedColor!;
       }
@@ -330,6 +418,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       return _isActionKey
           ? theme.effectiveActionKeyActiveColor
           : theme.effectiveModifierActiveColor;
+    }
+
+    if (_markStyle?.color != null) {
+      return _markStyle!.color!;
     }
 
     if (isHovered) {
@@ -353,6 +445,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   Color get _foregroundColor {
+    if (_markStyle?.textColor != null) {
+      return _markStyle!.textColor!;
+    }
     if (_keyStyle?.textColor != null) {
       return _keyStyle!.textColor!;
     }
@@ -694,6 +789,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   BorderRadiusGeometry _scaledBorderRadius(double scaleFactor) {
     final theme = _effectiveTheme;
     final br =
+        _markStyle?.borderRadius ??
         _keyStyle?.borderRadius ??
         (_isPrimaryRole && theme.primaryKeyBorderRadius != null
             ? theme.primaryKeyBorderRadius!
@@ -740,7 +836,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ),
       ];
     }
-    final styleShadow = _keyStyle?.shadow;
+    final styleShadow = _markStyle?.shadow ?? _keyStyle?.shadow;
     if (styleShadow != null) {
       return [
         for (final shadow in styleShadow)
@@ -842,6 +938,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final builder = _showsHint(scope) ? widget.binding.hintBuilder : null;
     final hint = builder == null ? _resolveCornerHint(scope) : null;
     final color =
+        _markStyle?.hintTextStyle?.color ??
         _keyStyle?.hintTextStyle?.color ??
         theme.hintColor ??
         theme.hintTextStyle?.color ??
@@ -865,6 +962,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
             )
             .merge(theme.hintTextStyle)
             .merge(_keyStyle?.hintTextStyle)
+            .merge(_markStyle?.hintTextStyle)
             .copyWith(color: color, fontSize: sized);
 
     if (builder != null) {
@@ -968,6 +1066,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 ? baseStyle.merge(focusTheme.textStyle)
                 : baseStyle)
             .merge(_keyStyle?.textStyle)
+            .merge(_markStyle?.textStyle)
             .copyWith(color: fgColor);
 
     final isSpaceKey =
@@ -998,6 +1097,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       );
     } else if (icon != null) {
       final resolvedIconColor =
+          _markStyle?.iconColor ??
           _keyStyle?.iconColor ??
           (_isPrimaryRole || _isToggleActive
               ? fgColor
@@ -1133,12 +1233,40 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ],
       );
     }
+    final mark = _mark;
+    final badge = mark?.badge;
+    if (badge != null) {
+      // Paint only: the badge sits in a square a quarter of the
+      // keycap's shorter side, inside the keycap at the mark's
+      // alignment. It never moves the label or resizes the key.
+      final content = keyContent;
+      keyContent = LayoutBuilder(
+        builder: (context, constraints) {
+          final shortSide =
+              constraints.hasBoundedWidth && constraints.hasBoundedHeight
+              ? min(constraints.maxWidth, constraints.maxHeight)
+              : 0.0;
+          final side = shortSide > 0 ? shortSide / 4 : 16.0 * _scaleFactor;
+          return Stack(
+            children: [
+              content,
+              Positioned.fill(
+                child: Align(
+                  alignment: mark!.badgeAlignment,
+                  child: SizedBox.square(dimension: side, child: badge),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    }
     final KeyShape? shape = _geometry?.shape;
     final usesShape = shape != null && shape is! RectangleKeyShape;
     final List<KeyCutout> cutouts = _localCutouts;
     final BorderSide? border = _isFocused && focusBorder != null
         ? focusBorder
-        : _keyStyle?.border ?? _effectiveTheme.keyBorder;
+        : _markStyle?.border ?? _keyStyle?.border ?? _effectiveTheme.keyBorder;
     final keyColor = isSpacebarTrackpad
         ? (_effectiveTheme.actionKeyPressedColor ??
               _effectiveTheme.keyPressedColor)
@@ -1187,6 +1315,116 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
   }
 
+  /// This key's bounds for a selection: its keycap in the keyboard's
+  /// coordinates, or its own rect when it was laid out by hand.
+  Rect get _selectionBounds {
+    final geometry = _geometry;
+    if (geometry != null) return geometry.keycap;
+    final renderObject = context.findRenderObject();
+    if (renderObject is RenderBox && renderObject.hasSize) {
+      final margin = _keycapMargin;
+      return Rect.fromLTWH(
+        margin.left,
+        margin.top,
+        max(0.0, renderObject.size.width - margin.horizontal),
+        max(0.0, renderObject.size.height - margin.vertical),
+      );
+    }
+    return Rect.zero;
+  }
+
+  /// Selects this key in select mode. No action runs and no event is
+  /// sent; the host's `onKeySelected` hears of the slot instead.
+  void _selectThis() {
+    if (!mounted || _scope.interaction != KeyboardInteraction.select) {
+      return;
+    }
+    final onSelected = _scope.onKeySelected;
+    if (onSelected == null) return;
+    onSelected(
+      KeySelection(
+        slotId: _slotId ?? widget.binding.fallThroughId ?? '',
+        layerName: _controller.currentLayerName,
+        bounds: _selectionBounds,
+        binding: widget.binding,
+      ),
+    );
+  }
+
+  void _handleSelectDown(PointerDownEvent event) {
+    if (_selectDownPointer != null) return;
+    setState(() {
+      _selectDownPointer = event.pointer;
+      _selectDownPosition = event.position;
+    });
+  }
+
+  void _handleSelectUp(PointerUpEvent event) {
+    if (_selectDownPointer != event.pointer) return;
+    final down = _selectDownPosition;
+    setState(() {
+      _selectDownPointer = null;
+      _selectDownPosition = null;
+    });
+    if (down != null && (event.position - down).distance <= kTouchSlop) {
+      _selectThis();
+    }
+  }
+
+  void _handleSelectCancel(PointerCancelEvent event) {
+    if (_selectDownPointer != event.pointer) return;
+    setState(() {
+      _selectDownPointer = null;
+      _selectDownPosition = null;
+    });
+  }
+
+  /// Enter or Space on the focused key selects it in select mode.
+  KeyEventResult _handleSelectFocusKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final isSelect =
+        event.logicalKey == LogicalKeyboardKey.enter ||
+        event.logicalKey == LogicalKeyboardKey.select ||
+        event.logicalKey == LogicalKeyboardKey.space;
+    if (!isSelect) return KeyEventResult.ignored;
+    _selectThis();
+    return KeyEventResult.handled;
+  }
+
+  /// The keycap with its margin and motion, drawn by [isPressed] and
+  /// [alternatePreview] in every interaction mode.
+  Widget _buildVisual(
+    LayeredKeyboardScope scope, {
+    required bool isPressed,
+    required bool isHovered,
+    required bool isSpacebarTrackpad,
+    required KeyAlternate? alternatePreview,
+    required double slideProgress,
+  }) {
+    final isMoving =
+        scope.enableKeyPressAnimation &&
+        !MediaQuery.disableAnimationsOf(context);
+    return Padding(
+      padding: _keycapMargin,
+      child: KeyMotion(
+        binding: widget.binding,
+        isEnabled: isMoving,
+        isPressed: isPressed,
+        slide: slideProgress,
+        depth:
+            (scope.theme.effectiveMotion.keyPressDepth ?? 1.5) * _scaleFactor,
+        builder: (context, slide) => _buildKeycap(
+          scope,
+          isPressed: isPressed,
+          isHovered: isHovered,
+          isSpacebarTrackpad: isSpacebarTrackpad,
+          alternatePreview: isMoving ? null : alternatePreview,
+          slide: slide,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scope = _scope;
@@ -1226,24 +1464,49 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           }
         }
 
+        final markLabel = _mark?.semanticLabel;
+        if (markLabel != null && markLabel.isNotEmpty) {
+          semanticsLabel = semanticsLabel.isEmpty
+              ? markLabel
+              : '$semanticsLabel, $markLabel';
+        }
+        final interaction = scope.interaction;
+        final isSelectMode = interaction == KeyboardInteraction.select;
+        final isDisplayMode = interaction == KeyboardInteraction.display;
+        final canFocus =
+            !isDisplayMode && (scope.enableFocusNavigation || isSelectMode);
+
         final keycapMargin = _keycapMargin;
 
         return Semantics(
-          button: true,
-          enabled: true,
+          button: !isDisplayMode,
+          enabled: !isDisplayMode,
           excludeSemantics: true,
           label: semanticsLabel,
-          toggled: _isToggleKey ? _isToggleActive : null,
-          onTap: _activateFromSemantics,
-          onLongPress: hasAlternates
+          toggled: isDisplayMode
+              ? null
+              : _isToggleKey
+              ? _isToggleActive
+              : null,
+          onTap: isSelectMode
+              ? _selectThis
+              : isDisplayMode
+              ? null
+              : _activateFromSemantics,
+          customSemanticsActions: isSelectMode
+              ? {const CustomSemanticsAction(label: 'Select'): _selectThis}
+              : null,
+          onLongPress: isSelectMode || isDisplayMode
+              ? null
+              : hasAlternates
               ? _openAlternatesFromSemantics
               : widget.binding.showLongPressSemantics ??
                     widget.binding.action is CustomAction
               ? () => _runtime.longPressBinding(widget.binding)
               : null,
           child: Focus(
-            canRequestFocus: scope.enableFocusNavigation,
-            skipTraversal: !scope.enableFocusNavigation,
+            canRequestFocus: canFocus,
+            skipTraversal: !canFocus,
             autofocus: false,
             onFocusChange: (focused) {
               if (!mounted) return;
@@ -1259,118 +1522,127 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                 }
               }
             },
-            onKeyEvent: (node, event) {
-              final isSelect =
-                  event.logicalKey == LogicalKeyboardKey.enter ||
-                  event.logicalKey == LogicalKeyboardKey.select ||
-                  event.logicalKey == LogicalKeyboardKey.space;
+            onKeyEvent: interaction == KeyboardInteraction.typing
+                ? (node, event) {
+                    final isSelect =
+                        event.logicalKey == LogicalKeyboardKey.enter ||
+                        event.logicalKey == LogicalKeyboardKey.select ||
+                        event.logicalKey == LogicalKeyboardKey.space;
 
-              if (!isSelect) return KeyEventResult.ignored;
+                    if (!isSelect) return KeyEventResult.ignored;
 
-              if (event is KeyUpEvent) {
-                // The focus may have moved since the press; only the key it
-                // started on may tap, and it always releases.
-                final key = _focusPressedKey;
-                final controller = _focusPressedController;
-                _focusPressedKey = null;
-                _focusPressedController = null;
-                if (key != null && controller != null) {
-                  if (identical(key, widget.binding) &&
-                      !KeyboardRuntime.of(controller).isDeviceKey(key) &&
-                      key.action is! BehaviorAction) {
-                    // A behaviour press already ran onPress on the way down.
-                    KeyboardRuntime.of(controller).tapBinding(key);
+                    if (event is KeyUpEvent) {
+                      // The focus may have moved since the press; only the key it
+                      // started on may tap, and it always releases.
+                      final key = _focusPressedKey;
+                      final controller = _focusPressedController;
+                      _focusPressedKey = null;
+                      _focusPressedController = null;
+                      if (key != null && controller != null) {
+                        if (identical(key, widget.binding) &&
+                            !KeyboardRuntime.of(controller).isDeviceKey(key) &&
+                            key.action is! BehaviorAction) {
+                          // A behaviour press already ran onPress on the way down.
+                          KeyboardRuntime.of(controller).tapBinding(key);
+                        }
+                        KeyboardRuntime.of(controller).releaseBinding(key);
+                      }
+                      return KeyEventResult.handled;
+                    }
+
+                    if (event is KeyRepeatEvent) {
+                      final key = _focusPressedKey;
+                      final controller = _focusPressedController;
+                      if (key != null &&
+                          controller != null &&
+                          identical(key, widget.binding) &&
+                          !KeyboardRuntime.of(controller).isDeviceKey(key)) {
+                        KeyboardRuntime.of(controller).repeatBinding(key);
+                      }
+                      return KeyEventResult.handled;
+                    }
+
+                    // A down without its up, such as another select key while one
+                    // is held: let the old press go first.
+                    _releaseFocusPressSafely();
+                    _focusPressedKey = widget.binding;
+                    _focusPressedController = _controller;
+                    _runtime.pressBinding(widget.binding);
+                    return KeyEventResult.handled;
                   }
-                  KeyboardRuntime.of(controller).releaseBinding(key);
-                }
-                return KeyEventResult.handled;
-              }
-
-              if (event is KeyRepeatEvent) {
-                final key = _focusPressedKey;
-                final controller = _focusPressedController;
-                if (key != null &&
-                    controller != null &&
-                    identical(key, widget.binding) &&
-                    !KeyboardRuntime.of(controller).isDeviceKey(key)) {
-                  KeyboardRuntime.of(controller).repeatBinding(key);
-                }
-                return KeyEventResult.handled;
-              }
-
-              // A down without its up, such as another select key while one
-              // is held: let the old press go first.
-              _releaseFocusPressSafely();
-              _focusPressedKey = widget.binding;
-              _focusPressedController = _controller;
-              _runtime.pressBinding(widget.binding);
-              return KeyEventResult.handled;
-            },
+                : _handleSelectFocusKey,
             child: AnimatedScale(
               scale: _isFocused
                   ? (_effectiveTheme.effectiveFocus.scale ?? 1.0)
                   : 1.0,
               duration: focusAnimationDuration,
               curve: Curves.easeOutCubic,
-              child: KeyGestureHandler(
-                canSlideToAlternate: widget.showHint,
-                slotId: _geometry?.slotId,
-                binding: widget.binding,
-                controller: _controller,
-                theme: _baseTheme,
-                scaleFactor: _scaleFactor,
-                onPressPopupShow: _showPressPopup,
-                onPressPopupRemove: _removePressPopup,
-                isPressedOverride: _isPressedGlobally,
-                keycapMargin: keycapMargin,
-                anchorRect: _anchorLocalRect,
-                builder:
-                    (
-                      context,
-                      isPressed,
-                      isLongPressing,
-                      highlightedIndex,
-                      isHovered,
-                      isSpacebarTrackpad,
-                      slideProgress,
-                    ) {
-                      final previewAlternate =
-                          !isLongPressing &&
-                              highlightedIndex >= 0 &&
-                              highlightedIndex < _alternates.length
-                          ? _alternates[highlightedIndex]
-                          : null;
-                      final behaviorPreview = _runtime
-                          .behaviorPreviewForBinding(widget.binding);
-                      final isMoving =
-                          scope.enableKeyPressAnimation && !animationsDisabled;
-                      // Visual margin lives INSIDE the gesture handler so the
-                      // entire flex cell stays tappable edge-to-edge.
-                      return Padding(
-                        padding: keycapMargin,
-                        child: KeyMotion(
-                          binding: widget.binding,
-                          isEnabled: isMoving,
-                          isPressed: isPressed,
-                          slide: slideProgress,
-                          depth:
-                              (scope.theme.effectiveMotion.keyPressDepth ??
-                                  1.5) *
-                              _scaleFactor,
-                          builder: (context, slide) => _buildKeycap(
-                            scope,
-                            isPressed: isPressed,
-                            isHovered: isHovered,
-                            isSpacebarTrackpad: isSpacebarTrackpad,
-                            alternatePreview: isMoving
-                                ? null
-                                : behaviorPreview ?? previewAlternate,
-                            slide: slide,
-                          ),
+              child: interaction == KeyboardInteraction.typing
+                  ? KeyGestureHandler(
+                      canSlideToAlternate: widget.showHint,
+                      slotId: _slotId,
+                      binding: widget.binding,
+                      controller: _controller,
+                      theme: _baseTheme,
+                      scaleFactor: _scaleFactor,
+                      onPressPopupShow: _showPressPopup,
+                      onPressPopupRemove: _removePressPopup,
+                      isPressedOverride: _isPressedGlobally,
+                      keycapMargin: keycapMargin,
+                      anchorRect: _anchorLocalRect,
+                      builder:
+                          (
+                            context,
+                            isPressed,
+                            isLongPressing,
+                            highlightedIndex,
+                            isHovered,
+                            isSpacebarTrackpad,
+                            slideProgress,
+                          ) {
+                            final previewAlternate =
+                                !isLongPressing &&
+                                    highlightedIndex >= 0 &&
+                                    highlightedIndex < _alternates.length
+                                ? _alternates[highlightedIndex]
+                                : null;
+                            final behaviorPreview = _runtime
+                                .behaviorPreviewForBinding(widget.binding);
+                            // Visual margin lives INSIDE the gesture handler so the
+                            // entire flex cell stays tappable edge-to-edge.
+                            return _buildVisual(
+                              scope,
+                              isPressed: isPressed,
+                              isHovered: isHovered,
+                              isSpacebarTrackpad: isSpacebarTrackpad,
+                              alternatePreview:
+                                  behaviorPreview ?? previewAlternate,
+                              slideProgress: slideProgress,
+                            );
+                          },
+                    )
+                  : MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      onEnter: (_) => setState(() => _isHovered = true),
+                      onExit: (_) => setState(() => _isHovered = false),
+                      child: Listener(
+                        behavior: HitTestBehavior.opaque,
+                        onPointerDown: isSelectMode ? _handleSelectDown : null,
+                        onPointerUp: isSelectMode ? _handleSelectUp : null,
+                        onPointerCancel: isSelectMode
+                            ? _handleSelectCancel
+                            : null,
+                        child: _buildVisual(
+                          scope,
+                          isPressed:
+                              _isPressedGlobally || _selectDownPointer != null,
+                          isHovered: _isHovered,
+                          isSpacebarTrackpad: false,
+                          alternatePreview: null,
+                          slideProgress: 0,
                         ),
-                      );
-                    },
-              ),
+                      ),
+                    ),
             ),
           ),
         );

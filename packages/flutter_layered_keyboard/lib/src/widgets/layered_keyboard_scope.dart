@@ -5,6 +5,9 @@ import 'package:flutter/widgets.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../feedback/keyboard_feedback.dart';
 import '../models/key_alternate.dart';
+import '../models/key_mark.dart';
+import '../models/key_selection.dart';
+import '../models/keyboard_interaction.dart';
 import '../models/key_binding.dart';
 import '../popup/popup_types.dart';
 import '../icons/keyboard_icons.dart';
@@ -52,6 +55,10 @@ class LayeredKeyboardScope extends InheritedWidget {
     bool showKeyHints,
     bool showKeyCaptions,
     AlternatePopupOrientation alternatePopupOrientation,
+    KeyboardInteraction interaction,
+    ValueChanged<KeySelection>? onKeySelected,
+    KeyMarks? marks,
+    ValueListenable<Set<String>>? pressedKeyIds,
     required Widget child,
   }) = LayeredKeyboardScope._;
 
@@ -79,6 +86,10 @@ class LayeredKeyboardScope extends InheritedWidget {
     this.showKeyHints = true,
     this.showKeyCaptions = true,
     this.alternatePopupOrientation = AlternatePopupOrientation.horizontal,
+    this.interaction = KeyboardInteraction.typing,
+    this.onKeySelected,
+    this.marks,
+    this.pressedKeyIds,
     required super.child,
   });
 
@@ -155,6 +166,24 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// A [KeyBinding.alternatePopupOrientation] overrides it per key.
   final AlternatePopupOrientation alternatePopupOrientation;
 
+  /// How the keys respond to touches: typing, selecting or display.
+  @internal
+  final KeyboardInteraction interaction;
+
+  /// Called with a selected slot in [KeyboardInteraction.select].
+  @internal
+  final ValueChanged<KeySelection>? onKeySelected;
+
+  /// The marks drawn on the keys and sensors, or null for none.
+  @internal
+  final KeyMarks? marks;
+
+  /// The ids of the slots that look pressed, so a key can rebuild on
+  /// its own when [LayeredKeyboardController.showPressed] or
+  /// `pressKey` changes how it looks.
+  @internal
+  final ValueListenable<Set<String>>? pressedKeyIds;
+
   /// Maps [icon] through [iconResolver], or returns it unchanged
   /// when no resolver is selected.
   ///
@@ -195,5 +224,9 @@ class LayeredKeyboardScope extends InheritedWidget {
       spacebarLabel != oldWidget.spacebarLabel ||
       showKeyHints != oldWidget.showKeyHints ||
       showKeyCaptions != oldWidget.showKeyCaptions ||
-      alternatePopupOrientation != oldWidget.alternatePopupOrientation;
+      alternatePopupOrientation != oldWidget.alternatePopupOrientation ||
+      interaction != oldWidget.interaction ||
+      onKeySelected != oldWidget.onKeySelected ||
+      marks != oldWidget.marks ||
+      pressedKeyIds != oldWidget.pressedKeyIds;
 }

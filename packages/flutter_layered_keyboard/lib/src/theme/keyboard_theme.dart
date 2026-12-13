@@ -2,6 +2,8 @@ import 'dart:ui' show lerpDouble;
 
 import '../models/key_binding.dart' show KeyBinding;
 import '../models/key_hint_alignment.dart';
+import '../models/key_mark.dart' show KeyMarkKind;
+import 'key_style.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -13,6 +15,7 @@ final _focusThemeCache = Expando<KeyboardFocusTheme>();
 final _sensorThemeCache = Expando<KeyboardSensorTheme>();
 final _suggestionThemeCache = Expando<KeyboardSuggestionTheme>();
 final _motionThemeCache = Expando<KeyboardMotionTheme>();
+final _markThemeCache = Expando<KeyboardMarkTheme>();
 
 /// Theme tokens of a host's own making, carried by a [KeyboardTheme].
 ///
@@ -299,6 +302,94 @@ class KeyboardFocusTheme {
   @override
   int get hashCode =>
       Object.hash(keyColor, highlightColor, border, scale, textStyle);
+}
+
+/// Theme for key marks: one [KeyStyle] per [KeyMarkKind].
+///
+/// A mark's own style is applied on top of its kind's style here.
+/// Every preset theme carries one; a theme without one resolves its
+/// marks from its accent colour, as [KeyboardTheme.effectiveMark]
+/// does.
+@immutable
+class KeyboardMarkTheme {
+  /// Creates a mark theme.
+  const KeyboardMarkTheme({
+    required this.selected,
+    required this.success,
+    required this.warning,
+    required this.muted,
+  });
+
+  /// The selected mark: the accent colour, as a border and a tint.
+  final KeyStyle selected;
+
+  /// The success mark: green, as a border and a tint.
+  final KeyStyle success;
+
+  /// The warning mark: amber, as a border and a tint.
+  final KeyStyle warning;
+
+  /// The muted mark: the key colour at half opacity.
+  final KeyStyle muted;
+
+  /// The style of [kind].
+  KeyStyle styleFor(KeyMarkKind kind) => switch (kind) {
+    KeyMarkKind.selected => selected,
+    KeyMarkKind.success => success,
+    KeyMarkKind.warning => warning,
+    KeyMarkKind.muted => muted,
+  };
+
+  /// Creates a copy of this theme with the given fields replaced.
+  KeyboardMarkTheme copyWith({
+    KeyStyle? selected,
+    KeyStyle? success,
+    KeyStyle? warning,
+    KeyStyle? muted,
+  }) {
+    return KeyboardMarkTheme(
+      selected: selected ?? this.selected,
+      success: success ?? this.success,
+      warning: warning ?? this.warning,
+      muted: muted ?? this.muted,
+    );
+  }
+
+  /// Interpolates between [a] and [b], for a theme animation.
+  static KeyboardMarkTheme? lerp(
+    KeyboardMarkTheme? a,
+    KeyboardMarkTheme? b,
+    double t,
+  ) {
+    if (a == null && b == null) return null;
+    final from =
+        a ??
+        const KeyboardMarkTheme(
+          selected: KeyStyle(),
+          success: KeyStyle(),
+          warning: KeyStyle(),
+          muted: KeyStyle(),
+        );
+    final to = b ?? from;
+    return KeyboardMarkTheme(
+      selected: KeyStyle.lerp(from.selected, to.selected, t),
+      success: KeyStyle.lerp(from.success, to.success, t),
+      warning: KeyStyle.lerp(from.warning, to.warning, t),
+      muted: KeyStyle.lerp(from.muted, to.muted, t),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardMarkTheme &&
+          other.selected == selected &&
+          other.success == success &&
+          other.warning == warning &&
+          other.muted == muted;
+
+  @override
+  int get hashCode => Object.hash(selected, success, warning, muted);
 }
 
 /// Theme for sensor surfaces such as a touchpad.
@@ -968,6 +1059,7 @@ class KeyboardTheme {
     this.sensor,
     this.suggestion,
     this.motion,
+    this.mark,
     this.extensions = const {},
   });
 
@@ -1036,6 +1128,35 @@ class KeyboardTheme {
         keyColor: colors.secondaryContainer,
         border: BorderSide(color: colors.outline, width: 2),
         scale: 1.05,
+      ),
+      mark: KeyboardMarkTheme(
+        selected: KeyStyle(
+          color: colors.primary.withValues(alpha: 0.18),
+          border: BorderSide(color: colors.primary, width: 2),
+        ),
+        success: KeyStyle(
+          color: (isDark ? const Color(0xFF81C784) : const Color(0xFF1E8E3E))
+              .withValues(alpha: 0.18),
+          border: BorderSide(
+            color: isDark ? const Color(0xFF81C784) : const Color(0xFF1E8E3E),
+            width: 2,
+          ),
+        ),
+        warning: KeyStyle(
+          color: (isDark ? const Color(0xFFFFB74D) : const Color(0xFFE37400))
+              .withValues(alpha: 0.18),
+          border: BorderSide(
+            color: isDark ? const Color(0xFFFFB74D) : const Color(0xFFE37400),
+            width: 2,
+          ),
+        ),
+        muted: KeyStyle(
+          color:
+              (isDark
+                      ? colors.surfaceContainerLow
+                      : colors.surfaceContainerLowest)
+                  .withValues(alpha: 0.5),
+        ),
       ),
     );
   }
@@ -1163,6 +1284,29 @@ class KeyboardTheme {
         border: BorderSide(color: primary, width: 2),
         scale: 1.05,
       ),
+      mark: KeyboardMarkTheme(
+        selected: KeyStyle(
+          color: primary.withValues(alpha: 0.18),
+          border: BorderSide(color: primary, width: 2),
+        ),
+        success: KeyStyle(
+          color: (isDark ? const Color(0xFF81C784) : const Color(0xFF1E8E3E))
+              .withValues(alpha: 0.18),
+          border: BorderSide(
+            color: isDark ? const Color(0xFF81C784) : const Color(0xFF1E8E3E),
+            width: 2,
+          ),
+        ),
+        warning: KeyStyle(
+          color: (isDark ? const Color(0xFFFFB74D) : const Color(0xFFE37400))
+              .withValues(alpha: 0.18),
+          border: BorderSide(
+            color: isDark ? const Color(0xFFFFB74D) : const Color(0xFFE37400),
+            width: 2,
+          ),
+        ),
+        muted: KeyStyle(color: keySurface.withValues(alpha: 0.5)),
+      ),
     );
   }
 
@@ -1202,6 +1346,21 @@ class KeyboardTheme {
       highlightColor: Color(0xFF1A73E8),
       highlightTextColor: Color(0xFFFFFFFF),
     ),
+    mark: KeyboardMarkTheme(
+      selected: KeyStyle(
+        color: Color(0x2E1A73E8),
+        border: BorderSide(color: Color(0xFF1A73E8), width: 2),
+      ),
+      success: KeyStyle(
+        color: Color(0x2E1E8E3E),
+        border: BorderSide(color: Color(0xFF1E8E3E), width: 2),
+      ),
+      warning: KeyStyle(
+        color: Color(0x2EE37400),
+        border: BorderSide(color: Color(0xFFE37400), width: 2),
+      ),
+      muted: KeyStyle(color: Color(0x80FFFFFF)),
+    ),
   );
 
   /// The dark Material theme: Gboard's colors and spacing, with
@@ -1239,6 +1398,21 @@ class KeyboardTheme {
       textColor: Color(0xFFECEFF1),
       highlightColor: Color(0xFF8AB4F8),
       highlightTextColor: Color(0xFF17263C),
+    ),
+    mark: KeyboardMarkTheme(
+      selected: KeyStyle(
+        color: Color(0x2E8AB4F8),
+        border: BorderSide(color: Color(0xFF8AB4F8), width: 2),
+      ),
+      success: KeyStyle(
+        color: Color(0x2E81C784),
+        border: BorderSide(color: Color(0xFF81C784), width: 2),
+      ),
+      warning: KeyStyle(
+        color: Color(0x2EFFB74D),
+        border: BorderSide(color: Color(0xFFFFB74D), width: 2),
+      ),
+      muted: KeyStyle(color: Color(0x802D3136)),
     ),
   );
 
@@ -1279,6 +1453,21 @@ class KeyboardTheme {
       border: BorderSide(color: Color(0xFF007AFF), width: 2),
       scale: 1.05,
     ),
+    mark: KeyboardMarkTheme(
+      selected: KeyStyle(
+        color: Color(0x2E007AFF),
+        border: BorderSide(color: Color(0xFF007AFF), width: 2),
+      ),
+      success: KeyStyle(
+        color: Color(0x2E34C759),
+        border: BorderSide(color: Color(0xFF34C759), width: 2),
+      ),
+      warning: KeyStyle(
+        color: Color(0x2EFF9500),
+        border: BorderSide(color: Color(0xFFFF9500), width: 2),
+      ),
+      muted: KeyStyle(color: Color(0x80FFFFFF)),
+    ),
   );
 
   /// A dark theme in the style of the iOS keyboard.
@@ -1317,6 +1506,21 @@ class KeyboardTheme {
       keyColor: Color(0xFF5A5A5E),
       border: BorderSide(color: Color(0xFF0A84FF), width: 2),
       scale: 1.05,
+    ),
+    mark: KeyboardMarkTheme(
+      selected: KeyStyle(
+        color: Color(0x2E0A84FF),
+        border: BorderSide(color: Color(0xFF0A84FF), width: 2),
+      ),
+      success: KeyStyle(
+        color: Color(0x2E30D158),
+        border: BorderSide(color: Color(0xFF30D158), width: 2),
+      ),
+      warning: KeyStyle(
+        color: Color(0x2EFF9F0A),
+        border: BorderSide(color: Color(0xFFFF9F0A), width: 2),
+      ),
+      muted: KeyStyle(color: Color(0x803B3B3D)),
     ),
   );
 
@@ -1357,6 +1561,21 @@ class KeyboardTheme {
       border: BorderSide(color: Color(0xFF0067C0), width: 2),
       scale: 1.05,
     ),
+    mark: KeyboardMarkTheme(
+      selected: KeyStyle(
+        color: Color(0x2E0067C0),
+        border: BorderSide(color: Color(0xFF0067C0), width: 2),
+      ),
+      success: KeyStyle(
+        color: Color(0x2E107C10),
+        border: BorderSide(color: Color(0xFF107C10), width: 2),
+      ),
+      warning: KeyStyle(
+        color: Color(0x2ECA5010),
+        border: BorderSide(color: Color(0xFFCA5010), width: 2),
+      ),
+      muted: KeyStyle(color: Color(0x80FFFFFF)),
+    ),
   );
 
   /// A dark theme in the style of the Windows 11 touch keyboard.
@@ -1394,6 +1613,21 @@ class KeyboardTheme {
       keyColor: Color(0xFF2F4B70),
       border: BorderSide(color: Color(0xFF4CC2FF), width: 2),
       scale: 1.05,
+    ),
+    mark: KeyboardMarkTheme(
+      selected: KeyStyle(
+        color: Color(0x2E4CC2FF),
+        border: BorderSide(color: Color(0xFF4CC2FF), width: 2),
+      ),
+      success: KeyStyle(
+        color: Color(0x2E6CCB5F),
+        border: BorderSide(color: Color(0xFF6CCB5F), width: 2),
+      ),
+      warning: KeyStyle(
+        color: Color(0x2EF1AB00),
+        border: BorderSide(color: Color(0xFFF1AB00), width: 2),
+      ),
+      muted: KeyStyle(color: Color(0x802B2B2B)),
     ),
   );
 
@@ -1572,6 +1806,10 @@ class KeyboardTheme {
   /// every built-in timing; see [effectiveMotion].
   final KeyboardMotionTheme? motion;
 
+  /// Key mark styling, one style per mark kind. Null resolves from
+  /// this theme's accent colour; see [effectiveMark].
+  final KeyboardMarkTheme? mark;
+
   /// Theme tokens of a host's own making, by the type that reads them.
   ///
   /// Register each kind under its type, as
@@ -1684,6 +1922,34 @@ class KeyboardTheme {
   KeyboardMotionTheme get effectiveMotion =>
       _motionThemeCache[this] ??= motion ?? const KeyboardMotionTheme();
 
+  /// [mark], with unset kinds taken from this theme's accent colour.
+  KeyboardMarkTheme get effectiveMark {
+    return _markThemeCache[this] ??= mark ?? _resolveMark();
+  }
+
+  KeyboardMarkTheme _resolveMark() {
+    final accent =
+        primaryKeyColor ?? effectivePopup.highlightColor ?? textColor;
+    final isDark = backgroundColor.computeLuminance() < 0.2;
+    final success = isDark ? const Color(0xFF81C784) : const Color(0xFF1E8E3E);
+    final warning = isDark ? const Color(0xFFFFB74D) : const Color(0xFFE37400);
+    return KeyboardMarkTheme(
+      selected: KeyStyle(
+        color: accent.withValues(alpha: 0.18),
+        border: BorderSide(color: accent, width: 2),
+      ),
+      success: KeyStyle(
+        color: success.withValues(alpha: 0.18),
+        border: BorderSide(color: success, width: 2),
+      ),
+      warning: KeyStyle(
+        color: warning.withValues(alpha: 0.18),
+        border: BorderSide(color: warning, width: 2),
+      ),
+      muted: KeyStyle(color: keyColor.withValues(alpha: 0.5)),
+    );
+  }
+
   /// Resolved suggestion strip theme.
   KeyboardSuggestionTheme get effectiveSuggestion {
     return _suggestionThemeCache[this] ??= KeyboardSuggestionTheme(
@@ -1763,6 +2029,7 @@ class KeyboardTheme {
     KeyboardSensorTheme? sensor,
     KeyboardSuggestionTheme? suggestion,
     KeyboardMotionTheme? motion,
+    KeyboardMarkTheme? mark,
     Map<Object, KeyboardThemeExtension<dynamic>>? extensions,
   }) {
     return KeyboardTheme(
@@ -1817,6 +2084,7 @@ class KeyboardTheme {
       sensor: sensor ?? this.sensor,
       suggestion: suggestion ?? this.suggestion,
       motion: motion ?? this.motion,
+      mark: mark ?? this.mark,
       extensions: extensions ?? this.extensions,
     );
   }
@@ -1952,6 +2220,7 @@ class KeyboardTheme {
         t,
       ),
       motion: KeyboardMotionTheme.lerp(from.motion, to.motion, t),
+      mark: KeyboardMarkTheme.lerp(from.mark, to.mark, t),
       extensions: _lerpExtensions(from.extensions, to.extensions, t),
     );
   }
@@ -2028,6 +2297,7 @@ class KeyboardTheme {
           other.sensor == sensor &&
           other.suggestion == suggestion &&
           other.motion == motion &&
+          other.mark == mark &&
           mapEquals(other.extensions, extensions);
 
   @override
@@ -2077,6 +2347,7 @@ class KeyboardTheme {
     sensor,
     suggestion,
     motion,
+    mark,
     Object.hashAllUnordered(
       extensions.entries.map((entry) => Object.hash(entry.key, entry.value)),
     ),
