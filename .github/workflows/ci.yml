@@ -34,6 +34,13 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --fatal-infos lib test
       - run: flutter test
+      - name: Upload golden failures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golden-failures
+          path: packages/flutter_layered_keyboard/test/widgets/failures/
+          if-no-files-found: ignore
       - run: dart doc --dry-run
       - run: dart pub publish --dry-run
 
