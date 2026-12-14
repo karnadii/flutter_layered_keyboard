@@ -156,6 +156,84 @@ void main() {
     });
   });
 
+  group('printed presets', () {
+    const stacked = KeyLegendLayout.stacked();
+
+    testWidgets('print a letter once, in upper case, whatever Shift says', (
+      tester,
+    ) async {
+      final harness = await pumpRows(tester, [
+        [KeyBinding.character('q'), const KeyBinding.shift()],
+      ], theme: KeyboardTheme.materialLight.copyWith(legendLayout: stacked));
+      expect(find.text('Q'), findsOneWidget);
+      expect(find.text('q'), findsNothing);
+
+      KeyboardRuntime.of(
+        harness.controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
+      await tester.pumpAndSettle();
+      expect(find.text('Q'), findsOneWidget);
+      expect(find.text('q'), findsNothing);
+    });
+
+    testWidgets('keep a shifted pair in place under Shift', (tester) async {
+      final harness = await pumpRows(tester, [
+        [shiftedKey, const KeyBinding.shift()],
+      ], theme: KeyboardTheme.materialLight.copyWith(legendLayout: stacked));
+      KeyboardRuntime.of(
+        harness.controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
+      await tester.pumpAndSettle();
+
+      final faceRect = tester.getRect(find.byType(KeyFace).first);
+      final primary = faceOf(
+        tester,
+      ).legendRect(KeyLegendPosition.bottomLeft)!.shift(faceRect.topLeft);
+      expect(primary.contains(tester.getCenter(find.text('1'))), isTrue);
+    });
+
+    testWidgets('print the shifted form in the primary legend\'s ink', (
+      tester,
+    ) async {
+      await pumpRows(tester, [
+        [shiftedKey],
+      ], theme: KeyboardTheme.materialLight.copyWith(legendLayout: stacked));
+      final base = tester.widget<Text>(find.text('1')).style!;
+      final shifted = tester.widget<Text>(find.text('!')).style!;
+      expect(shifted.color, base.color);
+      expect(shifted.fontWeight, FontWeight.w400);
+    });
+
+    testWidgets('keep legends off the keycap edges in proportion', (
+      tester,
+    ) async {
+      await pumpRows(tester, [
+        [shiftedKey],
+      ], theme: KeyboardTheme.materialLight.copyWith(legendLayout: stacked));
+      final face = faceOf(tester);
+      final keycap = tester
+          .widget<KeyFace>(find.byType(KeyFace).first)
+          .bleed
+          .inflateRect(Offset.zero & face.size);
+      final margin = 0.16 * keycap.shortestSide;
+      final primary = face.legendRect(KeyLegendPosition.bottomLeft)!;
+      final shifted = face.legendRect(KeyLegendPosition.topLeft)!;
+      expect(primary.left - keycap.left, closeTo(margin, 0.01));
+      expect(shifted.left - keycap.left, closeTo(margin, 0.01));
+      expect(
+        keycap.bottom - primary.bottom,
+        greaterThanOrEqualTo(margin * 0.8),
+      );
+    });
+
+    test('only the phone preset follows Shift', () {
+      expect(const KeyLegendLayout.phone().isPrinted, isFalse);
+      expect(const KeyLegendLayout.topLeft().isPrinted, isTrue);
+      expect(const KeyLegendLayout.centered().isPrinted, isTrue);
+      expect(stacked.isPrinted, isTrue);
+    });
+  });
+
   group('collisions', () {
     /// The top-right legend of a key with a [width] by [height] primary.
     Future<Rect?> topRight(

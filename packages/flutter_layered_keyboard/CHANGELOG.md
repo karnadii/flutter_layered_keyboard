@@ -38,6 +38,15 @@ repository.
   where `hintBuilder` was; drop `hintAlignment` and put the wanted
   position in the theme's `legendLayout` instead.
 
+- The physical legend presets (`.topLeft()`, `.stacked()` and
+  `.centered()`) print like a keycap: `KeyLegendLayout.isPrinted`
+  keeps legends fixed under Shift, a letter prints once in upper
+  case, and a shifted form shares the primary legend's colour and
+  weight. `primaryScale` sizes the primary legend, `shiftedScale` is
+  now relative to it, and `edgeInset` keeps edge legends a fraction
+  of the keycap's shorter side away from its edges. A bottom primary
+  legend sits above front legends. `.phone()` is unchanged.
+
 - Fix: editor and tester spoken labels now go through
   `KeyboardStrings`: new `tested`, `warning`, `muted` and
   `selectGroup` words (with built-in translations), the preset key
