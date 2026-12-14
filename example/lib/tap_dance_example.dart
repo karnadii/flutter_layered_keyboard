@@ -175,7 +175,7 @@ class _TapDanceExampleState extends State<TapDanceExample> {
           theme: Theme.of(context).brightness == Brightness.dark
               ? KeyboardTheme.materialDark
               : KeyboardTheme.materialLight,
-          sizing: const KeyboardSizing(bodyUnits: 2),
+          sizing: const KeyboardSizing.stretched(bodyUnits: 2),
           feedback: KeyboardFeedback.none,
         ),
       ],

@@ -73,14 +73,14 @@ Rect _keycapRect(WidgetTester tester, int index) {
 
 void main() {
   test('a units sizing copies as a units sizing', () {
-    const sizing = KeyboardSizing.units(unitSize: 40);
-    expect(sizing.isUnits, isTrue);
-    expect(const KeyboardSizing().isUnits, isFalse);
+    const UnitKeyboardSizing sizing = UnitKeyboardSizing(unitSize: 40);
+    expect(sizing, isA<UnitKeyboardSizing>());
+    expect(const KeyboardSizing.stretched(), isA<StretchedKeyboardSizing>());
 
-    final copied = sizing.copyWith(bodyUnits: 3);
-    expect(copied.isUnits, isTrue);
+    final copied = sizing.copyWith(spacing: 0.1);
+    expect(copied, isA<UnitKeyboardSizing>());
     expect(copied.unitSize, 40);
-    expect(copied.bodyUnits, 3);
+    expect(copied.spacing, 0.1);
     expect(sizing.copyWith(unitSize: null).unitSize, isNull);
     expect(
       sizing.copyWith(unitSize: null).overflow,
@@ -293,7 +293,7 @@ void main() {
                 controller: controller,
                 theme: KeyboardTheme.materialLight,
                 feedback: KeyboardFeedback.none,
-                sizing: const KeyboardSizing(height: 120),
+                sizing: const KeyboardSizing.stretched(height: 120),
               ),
             ),
           ),

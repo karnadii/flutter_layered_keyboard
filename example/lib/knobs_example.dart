@@ -262,7 +262,7 @@ class _KnobAndSliderExampleState extends State<KnobAndSliderExample>
         LayeredKeyboard(
           controller: _controller,
           theme: theme,
-          sizing: const KeyboardSizing(bodyUnits: 5.1),
+          sizing: const KeyboardSizing.stretched(bodyUnits: 5.1),
         ),
       ],
     );

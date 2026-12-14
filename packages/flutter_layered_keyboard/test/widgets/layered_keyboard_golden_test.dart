@@ -716,7 +716,7 @@ void main() {
               child: LayeredKeyboard(
                 controller: c,
                 theme: theme,
-                sizing: KeyboardSizing(height: height),
+                sizing: KeyboardSizing.stretched(height: height),
                 panels: panels,
                 behavior: KeyboardBehavior(showPressPopups: showPressPopups),
                 interaction: interaction,

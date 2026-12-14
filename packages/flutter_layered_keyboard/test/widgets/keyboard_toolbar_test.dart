@@ -60,7 +60,7 @@ void main() {
                   controller: keyboard,
                   theme: theme ?? KeyboardTheme.materialLight,
                   toolbar: toolbar,
-                  sizing: KeyboardSizing(bodyUnits: bodyUnits),
+                  sizing: KeyboardSizing.stretched(bodyUnits: bodyUnits),
                   panels: panels,
                 ),
               ],

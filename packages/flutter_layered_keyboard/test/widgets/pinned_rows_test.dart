@@ -64,7 +64,7 @@ Future<KeyboardHarness> _pump(
       controller: controller,
       theme: KeyboardTheme.materialLight,
       feedback: KeyboardFeedback.none,
-      sizing: KeyboardSizing(height: height, bodyUnits: bodyUnits),
+      sizing: KeyboardSizing.stretched(height: height, bodyUnits: bodyUnits),
     ),
     width: width,
   );
@@ -344,7 +344,7 @@ void main() {
             controller: controller,
             theme: KeyboardTheme.materialLight,
             feedback: KeyboardFeedback.none,
-            sizing: const KeyboardSizing(height: 150),
+            sizing: const KeyboardSizing.stretched(height: 150),
           ),
         ),
       );
@@ -513,7 +513,7 @@ void main() {
                           controller: controller,
                           theme: KeyboardTheme.materialLight,
                           feedback: KeyboardFeedback.none,
-                          sizing: const KeyboardSizing(height: 150),
+                          sizing: const KeyboardSizing.stretched(height: 150),
                         ),
                       ),
                     ),
@@ -587,7 +587,7 @@ void main() {
           controller: controller,
           theme: KeyboardTheme.materialLight,
           feedback: KeyboardFeedback.none,
-          sizing: KeyboardSizing(height: height),
+          sizing: KeyboardSizing.stretched(height: height),
         ),
         width: 400,
       );

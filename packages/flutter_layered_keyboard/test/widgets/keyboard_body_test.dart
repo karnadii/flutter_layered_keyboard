@@ -64,7 +64,10 @@ Future<LayeredKeyboardController> _pumpKeyboard(
               controller: controller,
               theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
-              sizing: KeyboardSizing(height: height, bodyUnits: bodyUnits),
+              sizing: KeyboardSizing.stretched(
+                height: height,
+                bodyUnits: bodyUnits,
+              ),
             ),
           ),
         ),

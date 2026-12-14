@@ -43,7 +43,7 @@ void main() {
         feedback: KeyboardFeedback.none,
         panels: panels,
         toolbar: toolbar,
-        sizing: KeyboardSizing(height: height),
+        sizing: KeyboardSizing.stretched(height: height),
         behavior: KeyboardBehavior(
           enableFocusNavigation: enableFocusNavigation,
         ),

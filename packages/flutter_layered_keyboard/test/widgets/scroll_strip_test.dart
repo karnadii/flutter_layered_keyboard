@@ -123,7 +123,7 @@ Future<KeyboardHarness> _pump(
       controller: controller,
       theme: KeyboardTheme.materialLight,
       feedback: KeyboardFeedback.none,
-      sizing: KeyboardSizing(height: height, bodyUnits: bodyUnits),
+      sizing: KeyboardSizing.stretched(height: height, bodyUnits: bodyUnits),
       behavior: KeyboardBehavior(enableFocusNavigation: enableFocusNavigation),
     ),
   );

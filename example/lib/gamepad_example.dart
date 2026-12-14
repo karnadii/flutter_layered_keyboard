@@ -394,7 +394,7 @@ class _GamepadExampleState extends State<GamepadExample> {
                     child: LayeredKeyboard(
                       controller: _controllerFor(_style),
                       theme: _padTheme(colorScheme),
-                      sizing: KeyboardSizing(
+                      sizing: KeyboardSizing.stretched(
                         width: padWidth,
                         height: padHeight,
                       ),

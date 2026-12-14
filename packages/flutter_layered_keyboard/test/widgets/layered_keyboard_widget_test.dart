@@ -25,7 +25,7 @@ void main() {
       addTearDown(controller.dispose);
       Widget keyboard = LayeredKeyboard(
         controller: controller,
-        sizing: KeyboardSizing(width: widgetWidth),
+        sizing: KeyboardSizing.stretched(width: widgetWidth),
       );
       if (unbounded) {
         keyboard = SingleChildScrollView(
@@ -58,7 +58,10 @@ void main() {
           home: Scaffold(
             body: LayeredKeyboard(
               controller: controller,
-              sizing: const KeyboardSizing(minWidth: 500, maxWidth: 300),
+              sizing: const KeyboardSizing.stretched(
+                minWidth: 500,
+                maxWidth: 300,
+              ),
             ),
           ),
         ),
@@ -128,7 +131,7 @@ void main() {
               height: 400,
               child: LayeredKeyboard(
                 controller: controller,
-                sizing: const KeyboardSizing(maxWidth: 1000),
+                sizing: const KeyboardSizing.stretched(maxWidth: 1000),
               ),
             ),
           ),
@@ -510,7 +513,7 @@ void main() {
               // Width 400 with the default baseWidth 400 gives a scale
               // factor of 1.0, so intrinsic row height is exactly
               // keyHeight (52).
-              sizing: KeyboardSizing(width: 400, height: height),
+              sizing: KeyboardSizing.stretched(width: 400, height: height),
             ),
           ),
         ),
@@ -592,7 +595,7 @@ void main() {
       expect(
         () => LayeredKeyboard(
           controller: controller,
-          sizing: KeyboardSizing(height: -1),
+          sizing: KeyboardSizing.stretched(height: -1),
         ),
         throwsA(
           isA<AssertionError>().having(

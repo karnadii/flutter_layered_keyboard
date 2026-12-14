@@ -49,7 +49,7 @@ Future<_Harness> _pump(
               theme: KeyboardTheme.materialLight,
               feedback: KeyboardFeedback.none,
               behavior: KeyboardBehavior(shapeHitPolicy: policy),
-              sizing: KeyboardSizing(height: height),
+              sizing: KeyboardSizing.stretched(height: height),
               keyBuilder: keyBuilder,
             ),
           ),

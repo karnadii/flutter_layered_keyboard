@@ -269,7 +269,7 @@ void main() {
           alignment: Alignment.bottomCenter,
           child: LayeredKeyboard(
             controller: keyboard,
-            sizing: const KeyboardSizing(height: 200),
+            sizing: const KeyboardSizing.stretched(height: 200),
             behavior: const KeyboardBehavior(enableFocusNavigation: true),
             panels: MenuPanel.panels(),
           ),

@@ -69,7 +69,7 @@ class LayeredKeyboard extends StatefulWidget {
     this.strings,
     this.iconResolver,
     this.isVisible = true,
-    this.sizing = const KeyboardSizing(),
+    this.sizing = const KeyboardSizing.stretched(),
     this.behavior = const KeyboardBehavior(),
     this.feedback,
     this.textInputAction,
@@ -122,9 +122,9 @@ class LayeredKeyboard extends StatefulWidget {
   final bool isVisible;
 
   /// How big the keyboard is and how its keys scale with width: its
-  /// width, height and least key-area height included. A null
-  /// `sizing.bodyUnits` takes the focused field's least height under
-  /// `LayeredKeyboardInput`.
+  /// width, height and least key-area height included. A stretched
+  /// sizing's null `bodyUnits` takes the focused field's least
+  /// height under `LayeredKeyboardInput`.
   final KeyboardSizing sizing;
 
   /// What the keyboard does: press previews, hints, alternate slides,
@@ -168,8 +168,8 @@ class LayeredKeyboard extends StatefulWidget {
   /// A strip below the keys, usually a `KeyboardFooter`.
   ///
   /// It takes the place of the safe area at the bottom, so it has to keep clear
-  /// of the home indicator itself, as `KeyboardFooter` does. It is part of
-  /// `sizing.height`.
+  /// of the home indicator itself, as `KeyboardFooter` does. It is part
+  /// of a stretched sizing's height.
   final Widget? footer;
 
   /// Supplies word suggestions for the toolbar slot.
@@ -301,7 +301,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       widget.behavior.showPressPopups ?? !(scope?.isObscured ?? false);
 
   double? _leastBodyUnits(LayeredKeyboardInputScope? scope) =>
-      widget.sizing.bodyUnits ?? scope?.bodyUnits;
+      switch (widget.sizing) {
+        StretchedKeyboardSizing(:final bodyUnits) =>
+          bodyUnits ?? scope?.bodyUnits,
+        UnitKeyboardSizing _ => scope?.bodyUnits,
+      };
 
   /// How long showing or hiding takes, from the theme's motion.
   Duration get _showDuration =>
@@ -920,8 +924,20 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                     builder: (context, constraints) {
                       // True-unit sizing sizes the keyboard from the
                       // keymap, centred in the space it gets, instead
-                      // of stretching it to fill that space.
-                      final bool isUnits = sizing.isUnits;
+                      // of stretching it to fill that space. The mode
+                      // the sizing is not in reads as its defaults,
+                      // as it did when both modes shared one type.
+                      final bool isUnits = sizing is UnitKeyboardSizing;
+                      final StretchedKeyboardSizing stretched =
+                          switch (sizing) {
+                            StretchedKeyboardSizing s => s,
+                            UnitKeyboardSizing _ =>
+                              const StretchedKeyboardSizing(),
+                          };
+                      final UnitKeyboardSizing units = switch (sizing) {
+                        UnitKeyboardSizing u => u,
+                        StretchedKeyboardSizing _ => const UnitKeyboardSizing(),
+                      };
                       final double keymapWidthUnits = isUnits
                           ? (widget.controller.keymap.widthUnits > 0
                                 ? widget.controller.keymap.widthUnits
@@ -934,7 +950,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           : 0;
                       final double unitSize = isUnits
                           ? _resolveUnitSize(
-                              sizing,
+                              units,
                               constraints.maxWidth,
                               keymapWidthUnits,
                             )
@@ -942,10 +958,10 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       final double unitsKeyboardWidth =
                           keymapWidthUnits * unitSize;
                       final double unitsKeyboardHeight =
-                          keymapHeightUnits * unitSize * sizing.unitAspectRatio;
+                          keymapHeightUnits * unitSize * units.unitAspectRatio;
                       final bool unitsScrolls =
                           isUnits &&
-                          sizing.overflow == KeyboardUnitOverflow.scroll &&
+                          units.overflow == KeyboardUnitOverflow.scroll &&
                           constraints.maxWidth.isFinite &&
                           unitsKeyboardWidth > constraints.maxWidth;
                       final bool tightHeight =
@@ -953,21 +969,22 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           constraints.maxHeight.isFinite;
 
                       double rawWidth =
-                          sizing.width ??
+                          stretched.width ??
                           (constraints.maxWidth.isFinite
                               ? constraints.maxWidth
-                              : sizing.maxWidth);
+                              : stretched.maxWidth);
                       if (constraints.maxWidth.isFinite &&
                           rawWidth > constraints.maxWidth) {
                         rawWidth = constraints.maxWidth;
                       }
-                      final double clampLow = sizing.minWidth <= sizing.maxWidth
-                          ? sizing.minWidth
-                          : sizing.maxWidth;
+                      final double clampLow =
+                          stretched.minWidth <= stretched.maxWidth
+                          ? stretched.minWidth
+                          : stretched.maxWidth;
                       final double clampHigh =
-                          sizing.minWidth <= sizing.maxWidth
-                          ? sizing.maxWidth
-                          : sizing.minWidth;
+                          stretched.minWidth <= stretched.maxWidth
+                          ? stretched.maxWidth
+                          : stretched.minWidth;
                       final double effectiveWidth = rawWidth.clamp(
                         clampLow,
                         clampHigh,
@@ -982,17 +999,17 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                           ? theme.keyHeight
                                           : 52)
                                 : 1.0)
-                          : (effectiveWidth / sizing.baseWidth).clamp(
-                              sizing.minScale,
-                              sizing.maxScale,
+                          : (effectiveWidth / stretched.baseWidth).clamp(
+                              stretched.minScale,
+                              stretched.maxScale,
                             );
 
                       final scaledTheme = _resolveScaledTheme(
                         theme,
                         scaleFactor,
-                        unitsGapX: isUnits ? sizing.spacing * unitSize : null,
+                        unitsGapX: isUnits ? units.spacing * unitSize : null,
                         unitsGapY: isUnits
-                            ? sizing.spacing * unitSize * sizing.unitAspectRatio
+                            ? units.spacing * unitSize * units.unitAspectRatio
                             : null,
                       );
 
@@ -1002,12 +1019,12 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
 
                       final double bodyWidth = isUnits
                           ? unitsKeyboardWidth
-                          : (sizing.width ??
+                          : (stretched.width ??
                                 (constraints.maxWidth.isFinite
                                     ? double.infinity
                                     : effectiveWidth));
 
-                      final bool hasExplicitHeight = sizing.height != null;
+                      final bool hasExplicitHeight = stretched.height != null;
 
                       final double? bodyUnits = isUnits
                           ? layout.heightUnits
@@ -1023,13 +1040,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         final layoutHeight = layout.heightUnits;
                         unitsMetrics = LayoutMetrics(
                           width: unitsKeyboardWidth,
-                          unitHeight: unitSize * sizing.unitAspectRatio,
+                          unitHeight: unitSize * units.unitAspectRatio,
                           height:
-                              layoutHeight * unitSize * sizing.unitAspectRatio,
+                              layoutHeight * unitSize * units.unitAspectRatio,
                           bodyUnits: layoutHeight,
                           keyGap: Size(
-                            sizing.spacing * unitSize,
-                            sizing.spacing * unitSize * sizing.unitAspectRatio,
+                            units.spacing * unitSize,
+                            units.spacing * unitSize * units.unitAspectRatio,
                           ),
                           padding: EdgeInsets.zero,
                           // Polygon keys round their corners by the key
@@ -1105,7 +1122,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       final Widget keyboardBody = Container(
                         key: const ValueKey('layered-keyboard-body'),
                         width: bodyWidth,
-                        height: sizing.height,
+                        height: stretched.height,
                         color: theme.backgroundColor,
                         child: SafeArea(
                           top: false,
@@ -1621,7 +1638,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   /// the sizing's limits, and only scroll keeps a fitting unit at
   /// the minimum when that still does not fit.
   static double _resolveUnitSize(
-    KeyboardSizing sizing,
+    UnitKeyboardSizing sizing,
     double availableWidth,
     double widthUnits,
   ) {

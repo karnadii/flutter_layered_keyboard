@@ -28,9 +28,9 @@ class KeyboardToolbarTab {
 
   /// A tab that switches to another [keymap].
   ///
-  /// Pressing the selected tab returns to the keymap's default layer. Pass
-  /// `Keymap.bodyUnits` to `KeyboardSizing.bodyUnits` if your keymaps
-  /// differ in height and the keyboard should keep one.
+  /// Pressing the selected tab returns to the keymap's default layer.
+  /// Pass `Keymap.bodyUnits` to `StretchedKeyboardSizing.bodyUnits` if
+  /// your keymaps differ in height and the keyboard should keep one.
   const KeyboardToolbarTab.keymap(
     Keymap this.keymap, {
     this.label,
