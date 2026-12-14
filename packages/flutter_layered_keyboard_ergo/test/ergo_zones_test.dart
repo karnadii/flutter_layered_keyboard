@@ -15,7 +15,7 @@ ErgoZone _single(
   mirror: mirror,
   rotate: rotate,
   columns: const [
-    ErgoColumn('c', rows: {'r': ErgoKey()}),
+    ErgoColumn('c', rows: [ErgoRow('r')]),
   ],
 );
 
@@ -64,7 +64,10 @@ void main() {
           columns: [
             ErgoColumn(
               'c',
-              rows: {'r1': ErgoKey(stagger: 100), 'r2': ErgoKey(stagger: 7)},
+              rows: [
+                ErgoRow('r1', key: ErgoKey(stagger: 100)),
+                ErgoRow('r2', key: ErgoKey(stagger: 7)),
+              ],
             ),
           ],
         ),
@@ -82,10 +85,13 @@ void main() {
         ErgoZone(
           'z',
           columns: [
-            ErgoColumn('c1', key: ErgoKey(spread: 555), rows: {'r': ErgoKey()}),
+            ErgoColumn('c1', key: ErgoKey(spread: 555), rows: [ErgoRow('r')]),
             ErgoColumn(
               'c2',
-              rows: {'r1': ErgoKey(spread: 30), 'r2': ErgoKey(spread: 999)},
+              rows: [
+                ErgoRow('r1', key: ErgoKey(spread: 30)),
+                ErgoRow('r2', key: ErgoKey(spread: 999)),
+              ],
             ),
           ],
         ),
@@ -99,7 +105,7 @@ void main() {
   test('a zone rotate turns its points about the origin', () {
     final result = ErgoConfig(
       zones: [
-        _single('z', anchor: const ErgoAnchor(shift: [10, 0]), rotate: 90),
+        _single('z', anchor: const ErgoAnchor(shift: (10, 0)), rotate: 90),
       ],
     ).resolve();
     _expectAt(result.points['z_c_r']!, 0, 10, 90);
@@ -111,7 +117,7 @@ void main() {
       zones: [
         _single(
           'z',
-          anchor: const ErgoAnchor(shift: [10, 0]),
+          anchor: const ErgoAnchor(shift: (10, 0)),
           mirror: const ErgoMirror(x: 50),
         ),
       ],
@@ -127,12 +133,20 @@ void main() {
           'z',
           mirror: ErgoMirror(x: 19),
           columns: [
-            ErgoColumn('a', rows: {'r': ErgoKey(asym: 'source')}),
+            ErgoColumn(
+              'a',
+              rows: [ErgoRow('r', key: ErgoKey(asym: 'source'))],
+            ),
             ErgoColumn(
               'b',
-              rows: {'r': ErgoKey(asym: 'clone', mirror: ErgoKey(width: 5))},
+              rows: [
+                ErgoRow(
+                  'r',
+                  key: ErgoKey(asym: 'clone', mirror: ErgoKey(width: 5)),
+                ),
+              ],
             ),
-            ErgoColumn('c', rows: {'r': ErgoKey()}),
+            ErgoColumn('c', rows: [ErgoRow('r')]),
           ],
         ),
       ],
@@ -158,7 +172,7 @@ void main() {
       mirror: const ErgoMirror(x: 100),
       zones: [
         _single('z1', mirror: const ErgoMirror(x: 0)),
-        _single('z2', anchor: const ErgoAnchor(shift: [10, 0])),
+        _single('z2', anchor: const ErgoAnchor(shift: (10, 0))),
       ],
     ).resolve();
     expect(result.points.keys.toSet(), {
@@ -190,13 +204,16 @@ points:
           columns: [
             ErgoColumn(
               'c',
-              rows: {'base': ErgoKey(skip: true), 'top': ErgoKey()},
+              rows: [
+                ErgoRow('base', key: ErgoKey(skip: true)),
+                ErgoRow('top'),
+              ],
             ),
           ],
         ),
         _single(
           'thumb',
-          anchor: const ErgoAnchor(ref: 'hidden_c_base', shift: [0, -19]),
+          anchor: const ErgoAnchor(ref: 'hidden_c_base', shift: (0, -19)),
         ),
       ],
     ).resolve();
@@ -206,12 +223,46 @@ points:
 
   test('a duplicate point name is an error', () {
     expect(
-      () => ErgoConfig(zones: [_single('z'), _single('z')]).resolve(),
+      () => const ErgoConfig(
+        zones: [
+          ErgoZone(
+            'z1',
+            columns: [
+              ErgoColumn(
+                'c',
+                rows: [ErgoRow('r', key: ErgoKey(name: 'dup'))],
+              ),
+            ],
+          ),
+          ErgoZone(
+            'z2',
+            columns: [
+              ErgoColumn(
+                'c',
+                rows: [ErgoRow('r', key: ErgoKey(name: 'dup'))],
+              ),
+            ],
+          ),
+        ],
+      ).resolve(),
       throwsA(
         isA<ErgoFormatException>().having(
           (e) => e.reason,
           'reason',
           contains('defined more than once'),
+        ),
+      ),
+    );
+  });
+
+  test('a duplicate zone name is an error', () {
+    expect(
+      () => ErgoConfig(zones: [_single('z'), _single('z')]).resolve(),
+      throwsA(
+        isA<ErgoFormatException>().having(
+          (e) => e.reason,
+          'reason',
+          allOf(contains('duplicate zone'), contains('"z"')),
         ),
       ),
     );
@@ -226,10 +277,10 @@ points:
             columns: [
               ErgoColumn(
                 'c',
-                rows: {
-                  'r1': ErgoKey(name: 'dup'),
-                  'r2': ErgoKey(name: 'dup'),
-                },
+                rows: [
+                  ErgoRow('r1', key: ErgoKey(name: 'dup')),
+                  ErgoRow('r2', key: ErgoKey(name: 'dup')),
+                ],
               ),
             ],
           ),
@@ -248,10 +299,10 @@ points:
             columns: [
               ErgoColumn(
                 'c',
-                rows: {
-                  'r1': ErgoKey(name: 'x'),
-                  'r2': ErgoKey(name: 'x_default'),
-                },
+                rows: [
+                  ErgoRow('r1', key: ErgoKey(name: 'x')),
+                  ErgoRow('r2', key: ErgoKey(name: 'x_default')),
+                ],
               ),
             ],
           ),
@@ -287,10 +338,10 @@ points:
             columns: [
               ErgoColumn(
                 'c',
-                rows: {
-                  'r1': ErgoKey(name: 'x'),
-                  'r2': ErgoKey(name: 'mirror_x'),
-                },
+                rows: [
+                  ErgoRow('r1', key: ErgoKey(name: 'x')),
+                  ErgoRow('r2', key: ErgoKey(name: 'mirror_x')),
+                ],
               ),
             ],
           ),
@@ -309,8 +360,8 @@ points:
             ErgoColumn(
               'c',
               rows: reversed
-                  ? {'two': const ErgoKey(), 'one': const ErgoKey()}
-                  : {'one': const ErgoKey(), 'two': const ErgoKey()},
+                  ? [const ErgoRow('two'), const ErgoRow('one')]
+                  : [const ErgoRow('one'), const ErgoRow('two')],
             ),
           ],
         ),

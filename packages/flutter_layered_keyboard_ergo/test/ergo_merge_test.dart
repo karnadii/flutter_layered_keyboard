@@ -5,7 +5,7 @@ void main() {
   test('extend merges objects and arrays, replaces scalars', () {
     final base = const ErgoKey(
       stagger: 1,
-      origin: [1, 2],
+      origin: (1, 2),
       data: {
         'a': 1,
         'nested': {'x': 1, 'y': 2},
@@ -15,7 +15,7 @@ void main() {
     final merged = base.extend(
       const ErgoKey(
         stagger: 5,
-        origin: [9],
+        origin: (9, 2),
         data: {
           'nested': {'y': 9},
           'b': 2,
@@ -24,7 +24,7 @@ void main() {
       ),
     );
     expect(merged.stagger, 5);
-    expect(merged.origin, [9, 2]);
+    expect(merged.origin, (9, 2));
     expect(merged.data, {
       'a': 1,
       'nested': {'x': 1, 'y': 9},
@@ -33,13 +33,24 @@ void main() {
     expect(merged.tags, ['z', 'b']);
   });
 
-  test(r'$unset removes a field, and ErgoKey.unset a whole key', () {
+  test('reset clears a field, and clearing every field a whole key', () {
     final base = const ErgoKey(stagger: 3, skip: true);
-    expect(base.extend(const ErgoKey(stagger: r'$unset')).stagger, isNull);
-    final cleared = base.extend(ErgoKey.unset);
+    expect(
+      base.extend(const ErgoKey(reset: {ErgoKeyField.stagger})).stagger,
+      isNull,
+    );
+    final cleared = base.extend(ErgoKey(reset: ErgoKeyField.values.toSet()));
     expect(cleared.stagger, isNull);
     expect(cleared.skip, isNull);
-    expect(cleared, const ErgoKey());
+    expect(cleared, ErgoKey(reset: ErgoKeyField.values.toSet()));
+    // A later level can supply the field again.
+    expect(cleared.extend(const ErgoKey(stagger: 7)).stagger, 7);
+  });
+
+  test(r"a '$unset' value in data removes the inherited entry", () {
+    final base = const ErgoKey(data: {'net': 'A', 'keep': 1});
+    final merged = base.extend(const ErgoKey(data: {'net': r'$unset'}));
+    expect(merged.data, {'keep': 1});
   });
 
   test('the merge order reaches from points.key to the column row', () {
@@ -89,6 +100,54 @@ points:
     expect(result.points.keys, contains('z_c1_r1'));
     expect(result.points.keys, isNot(contains('z_c1_r2')));
     expect(result.points.keys, contains('z_c2_r2'));
+  });
+
+  test('ErgoRow.removed drops a zone row for one column in Dart', () {
+    final result = const ErgoConfig(
+      zones: [
+        ErgoZone(
+          'z',
+          columns: [
+            ErgoColumn('c1', rows: [ErgoRow.removed('r2')]),
+            ErgoColumn('c2'),
+          ],
+          rows: [ErgoRow('r1'), ErgoRow('r2')],
+        ),
+      ],
+    ).resolve();
+    expect(result.points.keys, contains('z_c1_r1'));
+    expect(result.points.keys, isNot(contains('z_c1_r2')));
+    expect(result.points.keys, contains('z_c2_r2'));
+  });
+
+  test('reset in Dart drops an inherited padding', () {
+    // Points key padding is 10, a zone row sets 7, and one column
+    // row resets it, so advancing to the next row uses the
+    // built-in padding u = 19.
+    final result = const ErgoConfig(
+      key: ErgoKey(padding: 10),
+      zones: [
+        ErgoZone(
+          'z',
+          rows: [
+            ErgoRow('r1', key: ErgoKey(padding: 7)),
+            ErgoRow('r2'),
+            ErgoRow('r3'),
+          ],
+          columns: [
+            ErgoColumn(
+              'c',
+              rows: [
+                ErgoRow('r1', key: ErgoKey(reset: {ErgoKeyField.padding})),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ).resolve();
+    expect(result.points['z_c_r1']!.y, 0);
+    expect(result.points['z_c_r2']!.y, 19);
+    expect(result.points['z_c_r3']!.y, 29);
   });
 
   test('dotted keys unnest at every level', () {

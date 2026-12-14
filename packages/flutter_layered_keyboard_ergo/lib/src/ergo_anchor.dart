@@ -1,6 +1,109 @@
 import 'package:flutter/foundation.dart';
 
-import 'ergo_deep_value.dart';
+/// An angle in an Ergogen-style config: either a rotation in degrees,
+/// or an aim at another point.
+///
+/// A point reference stays a name and resolves late, when the target
+/// point exists: `orient: east_c_r` in YAML aims local +y at the
+/// point named `east_c_r`, so it parses to
+/// `ErgoAngle.toward('east_c_r')`, never to a number.
+sealed class ErgoAngle {
+  const ErgoAngle._();
+
+  /// An angle of [degrees], added to the rotation so far.
+  const factory ErgoAngle.degrees(double degrees) = _DegreesErgoAngle;
+
+  /// An angle aiming local +y at the earlier point named [ref].
+  const factory ErgoAngle.toward(String ref) = _TowardErgoAngle;
+
+  /// An angle aiming local +y at the point that [anchor] resolves to.
+  const factory ErgoAngle.towardAnchor(ErgoAnchor anchor) =
+      _TowardAnchorErgoAngle;
+
+  /// The angle in degrees, or null when this angle aims at a point.
+  double? get degrees;
+
+  /// The aimed-at point's name, or null.
+  String? get ref;
+
+  /// The aimed-at anchor, or null. For [ErgoAngle.toward] this is a
+  /// plain `ref` anchor built from [ref].
+  ErgoAnchor? get anchor;
+
+  /// Whether this angle aims at a point rather than adding [degrees].
+  bool get isToward => degrees == null;
+}
+
+final class _DegreesErgoAngle extends ErgoAngle {
+  const _DegreesErgoAngle(this.degrees) : super._();
+
+  @override
+  final double degrees;
+
+  @override
+  String? get ref => null;
+
+  @override
+  ErgoAnchor? get anchor => null;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _DegreesErgoAngle && degrees == other.degrees;
+
+  @override
+  int get hashCode => degrees.hashCode;
+
+  @override
+  String toString() => 'ErgoAngle.degrees($degrees)';
+}
+
+final class _TowardErgoAngle extends ErgoAngle {
+  const _TowardErgoAngle(this.ref) : super._();
+
+  @override
+  final String ref;
+
+  @override
+  double? get degrees => null;
+
+  @override
+  ErgoAnchor? get anchor => ErgoAnchor(ref: ref);
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) || other is _TowardErgoAngle && ref == other.ref;
+
+  @override
+  int get hashCode => ref.hashCode;
+
+  @override
+  String toString() => 'ErgoAngle.toward($ref)';
+}
+
+final class _TowardAnchorErgoAngle extends ErgoAngle {
+  const _TowardAnchorErgoAngle(this.anchor) : super._();
+
+  @override
+  final ErgoAnchor anchor;
+
+  @override
+  double? get degrees => null;
+
+  @override
+  String? get ref => null;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _TowardAnchorErgoAngle && anchor == other.anchor;
+
+  @override
+  int get hashCode => anchor.hashCode;
+
+  @override
+  String toString() => 'ErgoAngle.towardAnchor($anchor)';
+}
 
 /// How several anchor parts combine into one starting point.
 @immutable
@@ -14,9 +117,10 @@ class ErgoAggregate {
         'an aggregate method is average or intersect',
       );
 
-  /// The parts to combine. Each part is a point name, an
-  /// [ErgoAnchor], or a list of anchors forming a chain.
-  final List<Object> parts;
+  /// The parts to combine: each is an [ErgoAnchor], with
+  /// [ErgoAnchor.ref] for a point name and [ErgoAnchor.chain] for
+  /// several steps in a row.
+  final List<ErgoAnchor> parts;
 
   /// `average` or `intersect`, or null for `average`.
   final String? method;
@@ -28,11 +132,11 @@ class ErgoAggregate {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ErgoAggregate &&
-          ergoDeepEquals(parts, other.parts) &&
+          listEquals(parts, other.parts) &&
           method == other.method;
 
   @override
-  int get hashCode => Object.hash(ergoDeepHash(parts), method);
+  int get hashCode => Object.hash(Object.hashAll(parts), method);
 
   @override
   String toString() => 'ErgoAggregate(parts: $parts, method: $effectiveMethod)';
@@ -44,14 +148,14 @@ class ErgoAggregate {
 /// An anchor starts from [ref] (a point resolved earlier), from an
 /// [aggregate] of points, from [refAnchor] (a nested anchor), or
 /// from its starting point when none of those is set. [orient] and
-/// [rotate] are numbers (degrees added to the rotation) or anchors
-/// to aim the local +y axis at. [shift] is `[x, y]` in millimetres,
-/// or a single value used for both axes, applied in the point's
-/// local frame after [orient]. [affect] keeps only the named fields
-/// (`x`, `y`, `r`) of the result, taking the rest from the starting
-/// point. [resist] stops a mirrored starting point from negating
-/// the shift and rotation. A chain from [ErgoAnchor.chain] applies
-/// its steps in turn, each step's result starting the next.
+/// [rotate] are [ErgoAngle]s: degrees added to the rotation, or an
+/// aim at another point. [shift] is `[x, y]` in millimetres, applied
+/// in the point's local frame after [orient]. [affect] keeps only
+/// the named fields (`x`, `y`, `r`) of the result, taking the rest
+/// from the starting point. [resist] stops a mirrored starting point
+/// from negating the shift and rotation. A chain from
+/// [ErgoAnchor.chain] applies its steps in turn, each step's result
+/// starting the next.
 @immutable
 class ErgoAnchor {
   /// Creates an anchor.
@@ -65,7 +169,6 @@ class ErgoAnchor {
     this.resist = false,
     this.refAnchor,
     this.chainParts = const [],
-    this.isUnset = false,
   }) : assert(
          ref == null || aggregate == null,
          'an anchor cannot have both ref and aggregate',
@@ -74,19 +177,6 @@ class ErgoAnchor {
          ref == null || refAnchor == null,
          'an anchor cannot have both ref and refAnchor',
        );
-
-  /// Creates the `$unset` anchor.
-  const ErgoAnchor._unset()
-    : ref = null,
-      aggregate = null,
-      orient = null,
-      shift = null,
-      rotate = null,
-      affect = null,
-      resist = false,
-      refAnchor = null,
-      chainParts = const [],
-      isUnset = true;
 
   /// An anchor that applies [parts] in turn, each part's result
   /// becoming the next part's starting point.
@@ -99,11 +189,7 @@ class ErgoAnchor {
       affect = null,
       resist = false,
       refAnchor = null,
-      chainParts = parts,
-      isUnset = false;
-
-  /// The `$unset` anchor.
-  static const ErgoAnchor unset = ErgoAnchor._unset();
+      chainParts = parts;
 
   /// The name of the earlier point this anchor starts from, or null
   /// to start from the anchor's starting point.
@@ -112,16 +198,15 @@ class ErgoAnchor {
   /// Several points combined into the starting point, or null.
   final ErgoAggregate? aggregate;
 
-  /// A pre-rotation: a number in degrees added to the rotation, or
-  /// an anchor whose position the local +y axis aims at.
-  final Object? orient;
+  /// A pre-rotation applied before [shift].
+  final ErgoAngle? orient;
 
-  /// A shift applied in the local frame after [orient]: `[x, y]`,
-  /// or a single value used for both axes.
-  final Object? shift;
+  /// A shift applied in the local frame after [orient]: `[x, y]` in
+  /// millimetres.
+  final (double, double)? shift;
 
   /// A post-rotation, like [orient], applied after [shift].
-  final Object? rotate;
+  final ErgoAngle? rotate;
 
   /// Which fields of the result to keep, as a string of `x`, `y`
   /// and `r` characters such as `'r'` or `'xy'`. The rest come from
@@ -138,30 +223,24 @@ class ErgoAnchor {
   /// The steps of a chain anchor, empty for a plain anchor.
   final List<ErgoAnchor> chainParts;
 
-  /// Whether this is the [ErgoAnchor.unset] marker.
-  final bool isUnset;
-
   /// Whether this anchor applies [chainParts] in turn.
   bool get isChain => chainParts.isNotEmpty;
 
   /// Merges [other] over this anchor, field by field. Scalars are
-  /// replaced; [resist] is kept when either side sets it.
+  /// replaced; aiming angles merge their target anchors; [resist]
+  /// is kept when either side sets it.
   ErgoAnchor extend(ErgoAnchor other) {
-    if (other.isUnset) return unset;
-    if (isUnset) return other;
     ErgoAggregate? mergedAggregate;
     if (aggregate != null && other.aggregate != null) {
       final mine = aggregate!;
       final theirs = other.aggregate!;
-      final parts = <Object>[...mine.parts];
+      final parts = <ErgoAnchor>[...mine.parts];
       for (var i = 0; i < theirs.parts.length; i++) {
         final part = theirs.parts[i];
-        if (i < parts.length && parts[i] is ErgoAnchor && part is ErgoAnchor) {
-          parts[i] = (parts[i] as ErgoAnchor).extend(part);
-        } else if (i < parts.length) {
-          parts[i] = ergoDeepCopy(part) as Object;
+        if (i < parts.length) {
+          parts[i] = parts[i].extend(part);
         } else {
-          parts.add(ergoDeepCopy(part) as Object);
+          parts.add(part);
         }
       }
       mergedAggregate = ErgoAggregate(
@@ -174,9 +253,9 @@ class ErgoAnchor {
     return ErgoAnchor(
       ref: other.ref ?? ref,
       aggregate: mergedAggregate,
-      orient: _mergeField(orient, other.orient),
-      shift: _mergeField(shift, other.shift),
-      rotate: _mergeField(rotate, other.rotate),
+      orient: _mergeAngle(orient, other.orient),
+      shift: other.shift ?? shift,
+      rotate: _mergeAngle(rotate, other.rotate),
       affect: other.affect ?? affect,
       resist: resist || other.resist,
       refAnchor: refAnchor == null || other.refAnchor == null
@@ -192,32 +271,29 @@ class ErgoAnchor {
       other is ErgoAnchor &&
           ref == other.ref &&
           aggregate == other.aggregate &&
-          ergoDeepEquals(orient, other.orient) &&
-          ergoDeepEquals(shift, other.shift) &&
-          ergoDeepEquals(rotate, other.rotate) &&
+          orient == other.orient &&
+          shift == other.shift &&
+          rotate == other.rotate &&
           affect == other.affect &&
           resist == other.resist &&
           refAnchor == other.refAnchor &&
-          listEquals(chainParts, other.chainParts) &&
-          isUnset == other.isUnset;
+          listEquals(chainParts, other.chainParts);
 
   @override
   int get hashCode => Object.hash(
     ref,
     aggregate,
-    ergoDeepHash(orient),
-    ergoDeepHash(shift),
-    ergoDeepHash(rotate),
+    orient,
+    shift,
+    rotate,
     affect,
     resist,
     refAnchor,
     Object.hashAll(chainParts),
-    isUnset,
   );
 
   @override
   String toString() {
-    if (isUnset) return 'ErgoAnchor.unset';
     if (isChain) return 'ErgoAnchor.chain($chainParts)';
     final parts = <String>[
       if (ref != null) 'ref: $ref',
@@ -233,22 +309,14 @@ class ErgoAnchor {
   }
 }
 
-Object? _mergeField(Object? mine, Object? over) {
-  if (over == null || ergoIsUnset(over)) return over == null ? mine : null;
-  if (mine == null || ergoIsUnset(mine)) return ergoDeepCopy(over);
-  if (mine is List && over is List) {
-    final result = [for (final e in mine) ergoDeepCopy(e)];
-    for (var i = 0; i < over.length; i++) {
-      if (i < result.length) {
-        result[i] = _mergeField(result[i], over[i]);
-      } else {
-        result.add(ergoDeepCopy(over[i]));
-      }
-    }
-    return result;
-  }
-  if (mine is ErgoAnchor && over is ErgoAnchor) return mine.extend(over);
-  return ergoDeepCopy(over);
+ErgoAngle? _mergeAngle(ErgoAngle? mine, ErgoAngle? over) {
+  if (over == null) return mine;
+  if (mine == null) return over;
+  if (!over.isToward) return over;
+  if (!mine.isToward) return over;
+  // Both aim at a point: merge the target anchors, as Ergogen merges
+  // the anchor objects written under orient/rotate.
+  return ErgoAngle.towardAnchor(mine.anchor!.extend(over.anchor!));
 }
 
 /// Where a mirror axis sits: a vertical line a constellation is
@@ -256,35 +324,45 @@ Object? _mergeField(Object? mine, Object? over) {
 @immutable
 class ErgoMirror {
   /// Creates a mirror. With [x] the axis is at that x. Otherwise
-  /// the axis passes [distance] millimetres from the [ref] anchor's
-  /// point, on the far side from the source points.
-  const ErgoMirror({this.ref, this.x, this.distance = 0});
+  /// the axis passes [distance] millimetres from the point [ref]
+  /// names (or that [anchor] resolves to), on the far side from the
+  /// source points.
+  const ErgoMirror({this.ref, this.anchor, this.x, this.distance = 0});
 
-  /// The anchor naming a point near the axis, or null.
-  final ErgoAnchor? ref;
+  /// The name of the earlier point near the axis, or null.
+  final String? ref;
+
+  /// A full anchor naming a point near the axis, for the cases a
+  /// plain [ref] name cannot express, or null.
+  final ErgoAnchor? anchor;
 
   /// The axis's x coordinate in millimetres, or null to derive it
-  /// from [ref] and [distance].
+  /// from [ref]/[anchor] and [distance].
   final double? x;
 
   /// How far the mirrored copy sits from its source, in
-  /// millimetres, when the axis comes from [ref].
+  /// millimetres, when the axis comes from [ref] or [anchor].
   final double distance;
+
+  /// The anchor this mirror starts from, if any.
+  ErgoAnchor? get refAnchor =>
+      anchor ?? (ref == null ? null : ErgoAnchor(ref: ref));
 
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ErgoMirror &&
           ref == other.ref &&
+          anchor == other.anchor &&
           x == other.x &&
           distance == other.distance;
 
   @override
-  int get hashCode => Object.hash(ref, x, distance);
+  int get hashCode => Object.hash(ref, anchor, x, distance);
 
   @override
   String toString() {
     if (x != null) return 'ErgoMirror(x: $x)';
-    return 'ErgoMirror(ref: $ref, distance: $distance)';
+    return 'ErgoMirror(ref: $ref, anchor: $anchor, distance: $distance)';
   }
 }

@@ -3,24 +3,87 @@ import 'package:flutter/foundation.dart';
 import 'ergo_anchor.dart';
 import 'ergo_deep_value.dart';
 
+/// A field of an [ErgoKey], named so [ErgoKey.reset] can clear it.
+///
+/// Inheritance has three states per field: inherit (the field is
+/// unset), supply (the field has a value) and clear (the field is in
+/// [ErgoKey.reset], removing what an earlier level set).
+enum ErgoKeyField {
+  /// [ErgoKey.stagger].
+  stagger,
+
+  /// [ErgoKey.spread].
+  spread,
+
+  /// [ErgoKey.splay].
+  splay,
+
+  /// [ErgoKey.origin].
+  origin,
+
+  /// [ErgoKey.orient].
+  orient,
+
+  /// [ErgoKey.shift].
+  shift,
+
+  /// [ErgoKey.rotate].
+  rotate,
+
+  /// [ErgoKey.adjust].
+  adjust,
+
+  /// [ErgoKey.padding].
+  padding,
+
+  /// [ErgoKey.width].
+  width,
+
+  /// [ErgoKey.height].
+  height,
+
+  /// [ErgoKey.skip].
+  skip,
+
+  /// [ErgoKey.asym].
+  asym,
+
+  /// [ErgoKey.mirror].
+  mirror,
+
+  /// [ErgoKey.name].
+  name,
+
+  /// [ErgoKey.colrow].
+  colrow,
+
+  /// [ErgoKey.tags].
+  tags,
+
+  /// [ErgoKey.data].
+  data,
+}
+
 /// One key's settings in an Ergogen-style config, at one level of
 /// inheritance.
 ///
 /// Every field is optional and unset by default. Levels merge with
 /// [extend], in Ergogen's order (defaults, then points, zone,
-/// column, zone row, column row): objects merge key by key, arrays
-/// merge element by element, scalars are replaced, and a `$unset`
-/// value removes what an earlier level set.
-/// In Dart the `$unset` marker for a whole key is [ErgoKey.unset];
-/// for a single field it is the string `'$unset'` in one of the
-/// `Object` fields, or the field's name in [unsetFields].
+/// column, zone row, column row): objects merge key by key, tags
+/// merge element by element, scalars are replaced, and a field in
+/// [reset] removes what an earlier level set. Clearing every field
+/// is `ErgoKey(reset: ErgoKeyField.values.toSet())`; removing a
+/// whole row for one column is `ErgoRow.removed` (see `ErgoConfig`).
 ///
-/// Numeric fields accept a number (millimetres, or degrees for
-/// angles) or an expression string evaluated against the config's
-/// units at resolve time.
+/// Numeric fields are plain `double`s (`origin` and `shift` are
+/// `(double, double)` records, so integer literals work:
+/// `origin: (-12, -19)`). [orient] and [rotate] are [ErgoAngle]s.
+/// In YAML, expressions are evaluated by `ErgoConfig.parseYaml` at
+/// parse time; there are no expression strings in this model.
 @immutable
 class ErgoKey {
-  /// Creates a key config with every field unset.
+  /// Creates a key config with every field unset, except those in
+  /// [reset], which are cleared.
   const ErgoKey({
     this.stagger,
     this.spread,
@@ -40,77 +103,49 @@ class ErgoKey {
     this.colrow,
     this.tags,
     this.data,
-    this.unsetFields = const {},
-    this.isUnset = false,
+    this.reset = const {},
   });
-
-  /// Creates the `$unset` key: extending with it discards everything
-  /// inherited so far, and later levels start again from it.
-  const ErgoKey._unset()
-    : stagger = null,
-      spread = null,
-      splay = null,
-      origin = null,
-      orient = null,
-      shift = null,
-      rotate = null,
-      adjust = null,
-      padding = null,
-      width = null,
-      height = null,
-      skip = null,
-      asym = null,
-      mirror = null,
-      name = null,
-      colrow = null,
-      tags = null,
-      data = null,
-      unsetFields = const {},
-      isUnset = true;
-
-  /// The `$unset` key config.
-  static const ErgoKey unset = ErgoKey._unset();
 
   /// The vertical offset of a column, in millimetres: how far the
   /// column's first key moves along the zone's local +y.
-  final Object? stagger;
+  final double? stagger;
 
   /// The horizontal distance to the next column, in millimetres.
   /// Not applied after the first column.
-  final Object? spread;
+  final double? spread;
 
   /// The angle, in degrees, a column turns about its [origin]
   /// relative to the previous columns.
-  final Object? splay;
+  final double? splay;
 
-  /// The splay pivot, as `[x, y]` in millimetres relative to the
+  /// The splay pivot, as `(x, y)` in millimetres relative to the
   /// column's starting point.
-  final List<Object>? origin;
+  final (double, double)? origin;
 
-  /// A pre-rotation applied to each key in a column, in degrees,
-  /// before its [shift]. Accumulates down the column.
-  final Object? orient;
+  /// A pre-rotation applied to each key in a column, before its
+  /// [shift]. Accumulates down the column.
+  final ErgoAngle? orient;
 
-  /// A shift in each key's local frame: `[x, y]` in millimetres, or
-  /// a single value used for both. Accumulates down the column.
-  final Object? shift;
-
-  /// A rotation applied to each key after its [shift], in degrees.
+  /// A shift in each key's local frame: `(x, y)` in millimetres.
   /// Accumulates down the column.
-  final Object? rotate;
+  final (double, double)? shift;
+
+  /// A rotation applied to each key after its [shift].
+  /// Accumulates down the column.
+  final ErgoAngle? rotate;
 
   /// An independent adjustment applied to a copy of each key, so it
   /// does not accumulate down the column.
   final ErgoAnchor? adjust;
 
   /// The distance to the next row in a column, in millimetres.
-  final Object? padding;
+  final double? padding;
 
   /// The keycap width in millimetres, used by `toLayout`.
-  final Object? width;
+  final double? width;
 
   /// The keycap height in millimetres, used by `toLayout`.
-  final Object? height;
+  final double? height;
 
   /// Whether this key is left out of the resolved points. It can
   /// still be referenced by later anchors.
@@ -134,83 +169,51 @@ class ErgoKey {
   final List<String>? tags;
 
   /// Arbitrary extra data (column nets and the like), carried into
-  /// the point's metadata and merged key by key.
+  /// the point's metadata and merged key by key. A value of
+  /// `'$unset'` removes the key an earlier level set.
   final Map<String, Object?>? data;
 
-  /// Fields this key explicitly unsets, so extending with it removes
-  /// a value inherited from an earlier level. The YAML parser fills
-  /// this in for a `$unset` in a typed field such as `skip`.
-  final Set<String> unsetFields;
-
-  /// Whether this is the [ErgoKey.unset] marker.
-  final bool isUnset;
+  /// Fields this key explicitly clears, so extending with it removes
+  /// a value inherited from an earlier level.
+  final Set<ErgoKeyField> reset;
 
   /// Merges [other] over this key, field by field, returning a new
   /// key. See the class doc for the merge rules.
   ErgoKey extend(ErgoKey other) {
-    if (other.isUnset) return const ErgoKey();
-    final unset = <String>{...unsetFields, ...other.unsetFields};
+    final cleared = <ErgoKeyField>{...reset, ...other.reset};
 
-    Object? take(Object? mine, Object? over, String field) {
-      if (other.unsetFields.contains(field) || ergoIsUnset(over)) {
-        unset.add(field);
-        return null;
-      }
+    T? take<T>(T? mine, T? over, ErgoKeyField field) {
+      if (other.reset.contains(field)) return null;
       if (over == null) return mine;
-      unset.remove(field);
-      if (mine == null || ergoIsUnset(mine)) return ergoDeepCopy(over);
-      if (mine is List && over is List) {
-        final result = [for (final e in mine) ergoDeepCopy(e)];
-        for (var i = 0; i < over.length; i++) {
-          final theirs = over[i];
-          if (ergoIsUnset(theirs)) {
-            if (i < result.length) result[i] = null;
-          } else if (i < result.length) {
-            result[i] = _mergeValues(result[i], theirs);
-          } else {
-            result.add(ergoDeepCopy(theirs));
-          }
-        }
-        return result;
-      }
-      return ergoDeepCopy(over);
+      cleared.remove(field);
+      return over;
     }
 
-    ErgoAnchor? takeAnchor(ErgoAnchor? mine, ErgoAnchor? over, String field) {
-      if (other.unsetFields.contains(field) || (over != null && over.isUnset)) {
-        unset.add(field);
-        return null;
-      }
-      if (over == null) return mine;
-      unset.remove(field);
-      if (mine == null || mine.isUnset) return over;
-      return mine.extend(over);
+    ErgoAnchor? takeAnchor(ErgoKeyField field) {
+      if (other.reset.contains(field)) return null;
+      final over = other.adjust;
+      if (over == null) return adjust;
+      cleared.remove(field);
+      return adjust == null ? over : adjust!.extend(over);
     }
 
-    ErgoKey? takeKey(ErgoKey? mine, ErgoKey? over, String field) {
-      if (other.unsetFields.contains(field) || (over != null && over.isUnset)) {
-        unset.add(field);
-        return null;
-      }
-      if (over == null) return mine;
-      unset.remove(field);
-      if (mine == null || mine.isUnset) return over;
-      return mine.extend(over);
+    ErgoKey? takeMirror() {
+      const field = ErgoKeyField.mirror;
+      if (other.reset.contains(field)) return null;
+      final over = other.mirror;
+      if (over == null) return mirror;
+      cleared.remove(field);
+      return mirror == null ? over : mirror!.extend(over);
     }
 
-    List<String>? takeStrings(
-      List<String>? mine,
-      List<String>? over,
-      String field,
-    ) {
-      if (other.unsetFields.contains(field) || ergoIsUnset(over)) {
-        unset.add(field);
-        return null;
-      }
-      if (over == null) return mine;
-      unset.remove(field);
-      if (mine == null) return List<String>.of(over);
-      final result = List<String>.of(mine);
+    List<String>? takeTags() {
+      const field = ErgoKeyField.tags;
+      if (other.reset.contains(field)) return null;
+      final over = other.tags;
+      if (over == null) return tags;
+      cleared.remove(field);
+      if (tags == null) return List<String>.of(over);
+      final result = List<String>.of(tags!);
       for (var i = 0; i < over.length; i++) {
         if (i < result.length) {
           result[i] = over[i];
@@ -221,41 +224,35 @@ class ErgoKey {
       return result;
     }
 
-    Map<String, Object?>? takeData(
-      Map<String, Object?>? mine,
-      Map<String, Object?>? over,
-      String field,
-    ) {
-      if (other.unsetFields.contains(field)) {
-        unset.add(field);
-        return null;
-      }
-      if (over == null) return mine;
-      unset.remove(field);
-      if (mine == null) return _mergeData(const {}, over);
-      return _mergeData(mine, over);
+    Map<String, Object?>? takeData() {
+      const field = ErgoKeyField.data;
+      if (other.reset.contains(field)) return null;
+      final over = other.data;
+      if (over == null) return data;
+      cleared.remove(field);
+      return _mergeData(data ?? const {}, over);
     }
 
     return ErgoKey(
-      stagger: take(stagger, other.stagger, 'stagger'),
-      spread: take(spread, other.spread, 'spread'),
-      splay: take(splay, other.splay, 'splay'),
-      origin: _asObjectList(take(origin, other.origin, 'origin')),
-      orient: take(orient, other.orient, 'orient'),
-      shift: take(shift, other.shift, 'shift'),
-      rotate: take(rotate, other.rotate, 'rotate'),
-      adjust: takeAnchor(adjust, other.adjust, 'adjust'),
-      padding: take(padding, other.padding, 'padding'),
-      width: take(width, other.width, 'width'),
-      height: take(height, other.height, 'height'),
-      skip: _takeBool(skip, other.skip, other, unset, 'skip'),
-      asym: _takeString(asym, other.asym, other, unset, 'asym'),
-      mirror: takeKey(mirror, other.mirror, 'mirror'),
-      name: _takeString(name, other.name, other, unset, 'name'),
-      colrow: _takeString(colrow, other.colrow, other, unset, 'colrow'),
-      tags: takeStrings(tags, other.tags, 'tags'),
-      data: takeData(data, other.data, 'data'),
-      unsetFields: Set<String>.unmodifiable(unset),
+      stagger: take(stagger, other.stagger, ErgoKeyField.stagger),
+      spread: take(spread, other.spread, ErgoKeyField.spread),
+      splay: take(splay, other.splay, ErgoKeyField.splay),
+      origin: take(origin, other.origin, ErgoKeyField.origin),
+      orient: take(orient, other.orient, ErgoKeyField.orient),
+      shift: take(shift, other.shift, ErgoKeyField.shift),
+      rotate: take(rotate, other.rotate, ErgoKeyField.rotate),
+      adjust: takeAnchor(ErgoKeyField.adjust),
+      padding: take(padding, other.padding, ErgoKeyField.padding),
+      width: take(width, other.width, ErgoKeyField.width),
+      height: take(height, other.height, ErgoKeyField.height),
+      skip: take(skip, other.skip, ErgoKeyField.skip),
+      asym: take(asym, other.asym, ErgoKeyField.asym),
+      mirror: takeMirror(),
+      name: take(name, other.name, ErgoKeyField.name),
+      colrow: take(colrow, other.colrow, ErgoKeyField.colrow),
+      tags: takeTags(),
+      data: takeData(),
+      reset: Set<ErgoKeyField>.unmodifiable(cleared),
     );
   }
 
@@ -263,17 +260,17 @@ class ErgoKey {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ErgoKey &&
-          ergoDeepEquals(stagger, other.stagger) &&
-          ergoDeepEquals(spread, other.spread) &&
-          ergoDeepEquals(splay, other.splay) &&
-          ergoDeepEquals(origin, other.origin) &&
-          ergoDeepEquals(orient, other.orient) &&
-          ergoDeepEquals(shift, other.shift) &&
-          ergoDeepEquals(rotate, other.rotate) &&
+          stagger == other.stagger &&
+          spread == other.spread &&
+          splay == other.splay &&
+          origin == other.origin &&
+          orient == other.orient &&
+          shift == other.shift &&
+          rotate == other.rotate &&
           adjust == other.adjust &&
-          ergoDeepEquals(padding, other.padding) &&
-          ergoDeepEquals(width, other.width) &&
-          ergoDeepEquals(height, other.height) &&
+          padding == other.padding &&
+          width == other.width &&
+          height == other.height &&
           skip == other.skip &&
           asym == other.asym &&
           mirror == other.mirror &&
@@ -281,23 +278,22 @@ class ErgoKey {
           colrow == other.colrow &&
           listEquals(tags, other.tags) &&
           ergoDeepEquals(data, other.data) &&
-          unsetFields.length == other.unsetFields.length &&
-          unsetFields.containsAll(other.unsetFields) &&
-          isUnset == other.isUnset;
+          reset.length == other.reset.length &&
+          reset.containsAll(other.reset);
 
   @override
   int get hashCode => Object.hash(
-    ergoDeepHash(stagger),
-    ergoDeepHash(spread),
-    ergoDeepHash(splay),
-    ergoDeepHash(origin),
-    ergoDeepHash(orient),
-    ergoDeepHash(shift),
-    ergoDeepHash(rotate),
+    stagger,
+    spread,
+    splay,
+    origin,
+    orient,
+    shift,
+    rotate,
     adjust,
-    ergoDeepHash(padding),
-    ergoDeepHash(width),
-    ergoDeepHash(height),
+    padding,
+    width,
+    height,
     skip,
     asym,
     mirror,
@@ -305,13 +301,11 @@ class ErgoKey {
     colrow,
     Object.hashAll(tags ?? const <String>[]),
     ergoDeepHash(data),
-    Object.hashAllUnordered(unsetFields),
-    isUnset,
+    Object.hashAllUnordered(reset),
   );
 
   @override
   String toString() {
-    if (isUnset) return 'ErgoKey.unset';
     final parts = <String>[
       if (stagger != null) 'stagger: $stagger',
       if (spread != null) 'spread: $spread',
@@ -331,16 +325,10 @@ class ErgoKey {
       if (colrow != null) 'colrow: $colrow',
       if (tags != null) 'tags: $tags',
       if (data != null) 'data: $data',
+      if (reset.isNotEmpty) 'reset: $reset',
     ];
     return 'ErgoKey(${parts.join(', ')})';
   }
-}
-
-List<Object>? _asObjectList(Object? value) {
-  if (value == null) return null;
-  if (value is List<Object>) return value;
-  if (value is List) return [for (final e in value) e ?? 0];
-  return null;
 }
 
 Object? _mergeValues(Object? mine, Object? over) {
@@ -392,36 +380,4 @@ Map<String, Object?> _mergeData(
     }
   }
   return result;
-}
-
-bool? _takeBool(
-  bool? mine,
-  bool? over,
-  ErgoKey other,
-  Set<String> unset,
-  String field,
-) {
-  if (other.unsetFields.contains(field)) {
-    unset.add(field);
-    return null;
-  }
-  if (over == null) return mine;
-  unset.remove(field);
-  return over;
-}
-
-String? _takeString(
-  String? mine,
-  String? over,
-  ErgoKey other,
-  Set<String> unset,
-  String field,
-) {
-  if (other.unsetFields.contains(field) || over == r'$unset') {
-    unset.add(field);
-    return null;
-  }
-  if (over == null) return mine;
-  unset.remove(field);
-  return over;
 }
