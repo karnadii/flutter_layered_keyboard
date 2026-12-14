@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Color, Offset, Rect;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 import 'kle_document.dart';
 import 'kle_format_exception.dart';
 import 'kle_key.dart';
 import 'kle_legends.dart';
+import 'kle_physical_keys.dart';
 
 /// The metadata object KLE writes as the first element of a layout.
 ///
@@ -123,7 +125,15 @@ class KleLayout {
   /// fractions of those bounds - an ISO Enter keeps its L. When the
   /// two rectangles do not touch, no single polygon is their union;
   /// the key then fills its union bounds as a plain rectangle.
-  KeyboardLayout toLayout({String id = 'kle', double padding = 0}) {
+  ///
+  /// [physicalKeys] is the physical key at each slot, by slot id, as
+  /// [inferPhysicalKeys] returns it. Slot ids are the keys' [KleKey.id]s,
+  /// and the layout rejects a slot it does not have.
+  KeyboardLayout toLayout({
+    String id = 'kle',
+    double padding = 0,
+    Map<String, PhysicalKeyboardKey> physicalKeys = const {},
+  }) {
     final children = <CanvasChild>[];
     for (final key in keys) {
       final first = Rect.fromLTWH(key.x, key.y, key.width, key.height);
@@ -152,8 +162,37 @@ class KleLayout {
         ),
       );
     }
-    return KeyboardLayout(id, CanvasNode.fitted(children, padding: padding));
+    return KeyboardLayout(
+      id,
+      CanvasNode.fitted(children, padding: padding),
+      physicalKeys: physicalKeys,
+    );
   }
+
+  /// Works out which physical key each key is, from its legends and place.
+  ///
+  /// This is a heuristic for ANSI and ISO boards. It reads the key legends
+  /// (letters, digits, punctuation, F1 to F24, Esc, Tab, Caps, Enter,
+  /// Backspace, Space, Ins, Del, Home, End, PgUp, PgDn, the arrows, Print
+  /// Screen, Scroll Lock, Pause and Menu), tells left from right modifiers
+  /// by the spacebar's centre, knows the two ISO-only keys, and maps the
+  /// number pad by its cluster. `KlePhysicalKeyMapping` lists what it could
+  /// not work out, and what it found twice.
+  ///
+  /// [overrides] runs on every key with what was inferred for it, and its
+  /// result replaces it: return a physical key to force one, or null to
+  /// leave the key without one on purpose.
+  ///
+  /// Pass the mapping's keys to [toLayout]:
+  ///
+  /// ```dart
+  /// final mapping = kle.inferPhysicalKeys();
+  /// final layout = kle.toLayout(physicalKeys: mapping.keys);
+  /// ```
+  KlePhysicalKeyMapping inferPhysicalKeys({
+    PhysicalKeyboardKey? Function(KleKey key, PhysicalKeyboardKey? inferred)?
+    overrides,
+  }) => inferKlePhysicalKeys(keys, overrides: overrides);
 
   /// One layer binding these keys, named [name].
   ///

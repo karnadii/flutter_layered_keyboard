@@ -3,6 +3,11 @@
 Breaking: the Ergogen model is typed, and configs export to YAML.
 Mostly `ErgoKey`, `ErgoAnchor`, `ErgoZone` and `ErgoColumn`.
 
+- `ErgoResult.toLayout(physicalKeys:)` attaches the physical key of each
+  slot by point name (`{'matrix_pinky_home': ...}`); the host supplies
+  it and nothing is inferred. A name that is not a resolved point throws
+  an `ArgumentError`.
+
 - `ErgoKey` numeric fields are `double`, and `origin` and `shift`
   are `(double, double)` records: `origin: (-12, -19)`.
   - Migration: `origin: [1, 2]` → `origin: (1, 2)`, and

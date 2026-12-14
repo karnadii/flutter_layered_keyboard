@@ -30,4 +30,5 @@ export 'src/kle_document.dart';
 export 'src/kle_format_exception.dart';
 export 'src/kle_key.dart';
 export 'src/kle_layout.dart';
+export 'src/kle_physical_keys.dart';
 export 'src/kle_properties.dart';

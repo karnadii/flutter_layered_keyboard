@@ -53,6 +53,25 @@ rotation `-r` normalized to (−180, 180], key size `width / u` by
 override it). Each point becomes a `KeySlot` named after the point,
 centred on its converted position.
 
+## Physical keys
+
+`toLayout` takes the physical key of each slot by point name when the
+host knows the board:
+
+```dart
+final layout = result.toLayout(physicalKeys: {
+  'matrix_pinky_home': PhysicalKeyboardKey.shiftLeft,
+  'matrix_ring_home': PhysicalKeyboardKey.keyA,
+});
+```
+
+Nothing is inferred: a point's name says where it is on the board, not
+which switch it is, so the host supplies the map. A name that is not a
+resolved point is an `ArgumentError`. With the map on the layout,
+`Keymap.keyIdForPhysical` finds the slot from the physical key - the
+layout's map first, then its guesses from the bindings - and a tester can
+pass `PhysicalKeyLookup.layoutOnly` to trust only the map.
+
 ## Write it in Dart
 
 The typed model is the primary API: every field is a real Dart type,
