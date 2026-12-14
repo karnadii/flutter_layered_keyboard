@@ -4,6 +4,7 @@ import '../models/key_binding.dart' show KeyBinding;
 import '../models/key_mark.dart' show KeyMarkKind;
 import 'key_legend_layout.dart';
 import 'key_style.dart';
+import 'keycap_style.dart';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -34,18 +35,6 @@ abstract class KeyboardThemeExtension<T extends KeyboardThemeExtension<T>> {
 
   /// The tokens between this and [other] at [t], for a theme animation.
   T lerp(covariant T other, double t);
-}
-
-/// The shadow drawn behind a keycap.
-enum KeyShadowStyle {
-  /// A thin, hard edge below the key, as on phone keyboards.
-  keycapLip,
-
-  /// A soft, blurred shadow.
-  soft,
-
-  /// No shadow.
-  none,
 }
 
 /// Theme for the key press popup (the preview bubble shown above a pressed key).
@@ -1131,9 +1120,7 @@ class KeyboardTheme {
     this.horizontalKeySpacing,
     this.verticalKeySpacing,
     this.keyboardPadding = EdgeInsets.zero,
-    this.keyElevation = 1.0,
-    this.keyShadowStyle = KeyShadowStyle.keycapLip,
-    this.keyShadowColor,
+    this.keycap = const FlatKeycap(),
     this.hoverColor,
     this.keyTextStyle,
     this.hintTextStyle,
@@ -1207,8 +1194,10 @@ class KeyboardTheme {
       keySpacing: 4.4,
       horizontalKeySpacing: 4.4,
       verticalKeySpacing: 10.0,
-      keyElevation: isDark ? 0.0 : 1.0,
-      keyShadowStyle: isDark ? KeyShadowStyle.none : KeyShadowStyle.keycapLip,
+      keycap: FlatKeycap(
+        elevation: isDark ? 0.0 : 1.0,
+        shadow: isDark ? KeyShadowStyle.none : KeyShadowStyle.keycapLip,
+      ),
       hoverColor: colors.surfaceContainer,
       keyPadding: const EdgeInsets.all(4),
       keyHeight: 52.0,
@@ -1365,8 +1354,10 @@ class KeyboardTheme {
       horizontalKeySpacing: 4.4,
       verticalKeySpacing: 9.0,
       keyboardPadding: const EdgeInsets.symmetric(vertical: 6),
-      keyElevation: isDark ? 0.0 : 1.0,
-      keyShadowStyle: isDark ? KeyShadowStyle.none : KeyShadowStyle.keycapLip,
+      keycap: FlatKeycap(
+        elevation: isDark ? 0.0 : 1.0,
+        shadow: isDark ? KeyShadowStyle.none : KeyShadowStyle.keycapLip,
+      ),
       keyPadding: const EdgeInsets.all(4),
       keyHeight: 52.0,
       iconColor: onSurface,
@@ -1431,8 +1422,7 @@ class KeyboardTheme {
     keySpacing: 4.4,
     horizontalKeySpacing: 4.4,
     verticalKeySpacing: 10.0,
-    keyElevation: 1.0,
-    keyShadowStyle: KeyShadowStyle.keycapLip,
+    keycap: FlatKeycap(elevation: 1.0),
     hoverColor: Color(0xFFEEF0F3),
     keyPadding: EdgeInsets.all(4),
     keyHeight: 52.0,
@@ -1484,8 +1474,7 @@ class KeyboardTheme {
     keySpacing: 4.4,
     horizontalKeySpacing: 4.4,
     verticalKeySpacing: 10.0,
-    keyElevation: 0.0,
-    keyShadowStyle: KeyShadowStyle.none,
+    keycap: FlatKeycap(elevation: 0.0, shadow: KeyShadowStyle.none),
     hoverColor: Color(0xFF3A3F46),
     keyPadding: EdgeInsets.all(4),
     keyHeight: 52.0,
@@ -1531,8 +1520,7 @@ class KeyboardTheme {
     keySpacing: 6.0,
     horizontalKeySpacing: 6.0,
     verticalKeySpacing: 10.0,
-    keyElevation: 1.0,
-    keyShadowStyle: KeyShadowStyle.keycapLip,
+    keycap: FlatKeycap(elevation: 1.0),
     hoverColor: Color(0xFFD6D8DC),
     keyPadding: EdgeInsets.all(2),
     keyHeight: 52.0,
@@ -1585,8 +1573,7 @@ class KeyboardTheme {
     keySpacing: 6.0,
     horizontalKeySpacing: 6.0,
     verticalKeySpacing: 10.0,
-    keyElevation: 0.0,
-    keyShadowStyle: KeyShadowStyle.none,
+    keycap: FlatKeycap(elevation: 0.0, shadow: KeyShadowStyle.none),
     hoverColor: Color(0xFF4A4A4E),
     keyPadding: EdgeInsets.all(2),
     keyHeight: 52.0,
@@ -1639,8 +1626,7 @@ class KeyboardTheme {
     keySpacing: 4.0,
     horizontalKeySpacing: 4.0,
     verticalKeySpacing: 5.0,
-    keyElevation: 0.5,
-    keyShadowStyle: KeyShadowStyle.keycapLip,
+    keycap: FlatKeycap(elevation: 0.5),
     hoverColor: Color(0xFFEDEDED),
     keyPadding: EdgeInsets.all(4),
     keyHeight: 52.0,
@@ -1693,8 +1679,7 @@ class KeyboardTheme {
     keySpacing: 4.0,
     horizontalKeySpacing: 4.0,
     verticalKeySpacing: 5.0,
-    keyElevation: 0.0,
-    keyShadowStyle: KeyShadowStyle.none,
+    keycap: FlatKeycap(elevation: 0.0, shadow: KeyShadowStyle.none),
     hoverColor: Color(0xFF333334),
     keyPadding: EdgeInsets.all(4),
     keyHeight: 52.0,
@@ -1816,15 +1801,10 @@ class KeyboardTheme {
   /// Outer inset padding around the keyboard rows (inside [backgroundColor]).
   final EdgeInsets keyboardPadding;
 
-  /// Elevation (shadow lip height or blur offset) of keys.
-  final double keyElevation;
-
-  /// Shadow style rendered behind resting keycaps.
-  final KeyShadowStyle keyShadowStyle;
-
-  /// Color of the keycap shadows, at each style's own opacity.
-  /// Null draws them black.
-  final Color? keyShadowColor;
+  /// How every keycap is drawn: flat, sculpted or a custom style.
+  ///
+  /// A key's own [KeyStyle.keycap] replaces it for that key.
+  final KeycapStyle keycap;
 
   /// Background color of a key when hovered on desktop/web.
   final Color? hoverColor;
@@ -2108,7 +2088,7 @@ class KeyboardTheme {
       verticalKeySpacing: verticalKeySpacing != null
           ? verticalKeySpacing! * scaleFactor
           : null,
-      keyElevation: keyElevation * scaleFactor,
+      keycap: keycap.scaled(scaleFactor),
     );
   }
 
@@ -2134,9 +2114,7 @@ class KeyboardTheme {
     double? horizontalKeySpacing,
     double? verticalKeySpacing,
     EdgeInsets? keyboardPadding,
-    double? keyElevation,
-    KeyShadowStyle? keyShadowStyle,
-    Color? keyShadowColor,
+    KeycapStyle? keycap,
     Color? hoverColor,
     TextStyle? keyTextStyle,
     TextStyle? hintTextStyle,
@@ -2189,9 +2167,7 @@ class KeyboardTheme {
       horizontalKeySpacing: horizontalKeySpacing ?? this.horizontalKeySpacing,
       verticalKeySpacing: verticalKeySpacing ?? this.verticalKeySpacing,
       keyboardPadding: keyboardPadding ?? this.keyboardPadding,
-      keyElevation: keyElevation ?? this.keyElevation,
-      keyShadowStyle: keyShadowStyle ?? this.keyShadowStyle,
-      keyShadowColor: keyShadowColor ?? this.keyShadowColor,
+      keycap: keycap ?? this.keycap,
       hoverColor: hoverColor ?? this.hoverColor,
       keyTextStyle: keyTextStyle ?? this.keyTextStyle,
       hintTextStyle: hintTextStyle ?? this.hintTextStyle,
@@ -2307,9 +2283,7 @@ class KeyboardTheme {
         to.keyboardPadding,
         t,
       )!,
-      keyElevation: lerpDouble(from.keyElevation, to.keyElevation, t)!,
-      keyShadowStyle: t < 0.5 ? from.keyShadowStyle : to.keyShadowStyle,
-      keyShadowColor: Color.lerp(from.keyShadowColor, to.keyShadowColor, t),
+      keycap: KeycapStyle.lerp(from.keycap, to.keycap, t),
       hoverColor: Color.lerp(from.hoverColor, to.hoverColor, t),
       keyTextStyle: TextStyle.lerp(from.keyTextStyle, to.keyTextStyle, t),
       hintTextStyle: TextStyle.lerp(from.hintTextStyle, to.hintTextStyle, t),
@@ -2407,9 +2381,7 @@ class KeyboardTheme {
           other.horizontalKeySpacing == horizontalKeySpacing &&
           other.verticalKeySpacing == verticalKeySpacing &&
           other.keyboardPadding == keyboardPadding &&
-          other.keyElevation == keyElevation &&
-          other.keyShadowStyle == keyShadowStyle &&
-          other.keyShadowColor == keyShadowColor &&
+          other.keycap == keycap &&
           other.hoverColor == hoverColor &&
           other.keyTextStyle == keyTextStyle &&
           other.hintTextStyle == hintTextStyle &&
@@ -2458,9 +2430,7 @@ class KeyboardTheme {
     horizontalKeySpacing,
     verticalKeySpacing,
     keyboardPadding,
-    keyElevation,
-    keyShadowStyle,
-    keyShadowColor,
+    keycap,
     hoverColor,
     keyTextStyle,
     hintTextStyle,

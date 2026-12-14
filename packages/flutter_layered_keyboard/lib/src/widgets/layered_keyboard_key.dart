@@ -30,8 +30,10 @@ import '../models/keyboard_action.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../theme/key_style.dart';
 import '../theme/keyboard_theme.dart';
+import '../theme/keycap_style.dart';
 import 'custom_key_label.dart';
 import 'key_face.dart';
+import 'keycap_painter.dart';
 import 'keycap_shadows.dart';
 import 'key_gesture_handler.dart';
 import 'key_motion.dart';
@@ -372,6 +374,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The key's own style, merged over [_effectiveTheme]'s role values.
   KeyStyle? get _keyStyle => widget.binding.style;
+
+  /// The cap this key draws: its style's, its mark's, or the theme's.
+  KeycapStyle get _keycapStyle =>
+      _markStyle?.keycap ?? _keyStyle?.keycap ?? _effectiveTheme.keycap;
+
+  /// Whether this key has a homing bump.
+  bool get _isHoming => _keyStyle?.isHoming ?? _markStyle?.isHoming ?? false;
 
   KeyboardTheme get _effectiveTheme {
     final override = widget.theme;
@@ -945,8 +954,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     double scaleFactor,
     bool isFocused,
   ) {
-    final theme = _effectiveTheme;
-    final elevation = theme.keyElevation;
+    final keycap = _keycapStyle;
+    final elevation = keycap is FlatKeycap ? keycap.elevation : 1.0;
     if (isFocused) {
       return [
         BoxShadow(
@@ -972,7 +981,18 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           ),
       ];
     }
-    return keycapShadows(theme, isPressed: isPressed, scaleFactor: scaleFactor);
+    return switch (keycap) {
+      final FlatKeycap flat => keycapShadows(
+        flat,
+        isPressed: isPressed,
+        scaleFactor: scaleFactor,
+      ),
+      SculptedKeycap() => sculptedKeycapShadows(
+        isPressed: isPressed,
+        scaleFactor: scaleFactor,
+      ),
+      CustomKeycap() => const [],
+    };
   }
 
   /// The hint legend the keyboard generates, or null.
@@ -1286,8 +1306,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     LayeredKeyboardScope scope,
     bool isSpacebarTrackpad,
     KeyAlternate? alternatePreview,
-    Animation<double>? slide,
-  ) {
+    Animation<double>? slide, {
+    Rect? faceBounds,
+    Rect? frontLegendBounds,
+  }) {
     final theme = _effectiveTheme;
     final fgColor = _foregroundColor;
     final icon = _resolveIcon(scope);
@@ -1427,6 +1449,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
             ? null
             : _buildAlternateLabel(_alternates.first, scope, mergedStyle),
         slide: slide,
+        faceBounds: faceBounds,
+        frontLegendBounds: frontLegendBounds,
       );
     }
 
@@ -1449,9 +1473,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     required bool isSpacebarTrackpad,
     required KeyAlternate? alternatePreview,
     required Animation<double>? slide,
+    required Animation<double>? press,
   }) {
     final focusBorder = _effectiveTheme.effectiveFocus.border;
     final inset = _effectiveTheme.keyPadding;
+    final scaledInset = EdgeInsets.only(
+      left: inset.left * _scaleFactor,
+      top: inset.top * _scaleFactor,
+      right: inset.right * _scaleFactor,
+      bottom: inset.bottom * _scaleFactor,
+    );
     final releaseDuration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
         : Duration(milliseconds: scope.enableKeyPressAnimation ? 140 : 75);
@@ -1466,78 +1497,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ? Duration.zero
         : releaseDuration;
 
-    Widget keyContent = Padding(
-      padding: EdgeInsets.only(
-        left: inset.left * _scaleFactor,
-        top: inset.top * _scaleFactor,
-        right: inset.right * _scaleFactor,
-        bottom: inset.bottom * _scaleFactor,
-      ),
-      child: _buildKeyContent(
-        _scaleFactor,
-        _isFocused,
-        scope,
-        isSpacebarTrackpad,
-        alternatePreview,
-        slide,
-      ),
-    );
-    if (isSpacebarTrackpad) {
-      keyContent = Stack(
-        children: [
-          keyContent,
-          Positioned.fill(
-            child: Center(
-              child: Icon(
-                KeyboardIcons.swapHoriz,
-                color: (_effectiveTheme.actionIconColor ?? _foregroundColor)
-                    .withValues(alpha: 0.85),
-                size: 20 * _scaleFactor,
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-    final mark = _mark;
-    final badge = mark?.badge;
-    if (badge != null) {
-      // Paint only: the badge sits in a square a quarter of the
-      // keycap's shorter side, inside the keycap at the mark's
-      // alignment. It never moves the label or resizes the key.
-      final content = keyContent;
-      keyContent = LayoutBuilder(
-        builder: (context, constraints) {
-          final shortSide =
-              constraints.hasBoundedWidth && constraints.hasBoundedHeight
-              ? min(constraints.maxWidth, constraints.maxHeight)
-              : 0.0;
-          final side = shortSide > 0 ? shortSide / 4 : 16.0 * _scaleFactor;
-          return Stack(
-            children: [
-              content,
-              Positioned.fill(
-                child: Align(
-                  alignment: mark!.badgeAlignment,
-                  child: SizedBox.square(dimension: side, child: badge),
-                ),
-              ),
-            ],
-          );
-        },
-      );
-    }
-    // A turned key whose label stays upright counter-rotates its
-    // content about the keycap's centre: the cap turns with the key,
-    // the label and hints inside it do not.
-    final turn = _geometry;
-    if (turn != null && turn.rotation != 0 && turn.isLabelUpright) {
-      keyContent = Transform.rotate(
-        angle: -turn.rotation,
-        alignment: Alignment.center,
-        child: keyContent,
-      );
-    }
+    final KeycapStyle keycap = _keycapStyle;
+    final bool isFlat = keycap is FlatKeycap;
+    final List<KeyCutout> cutouts = _localCutouts;
     final KeyShape? shape = _geometry?.shape;
     final usesShape = shape != null && shape is! RectangleKeyShape;
     // How far an outline-spaced shape's outline sits inside its cell, and
@@ -1545,7 +1507,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     // spacing was known, so paint and touch agree on the same outline.
     final outlineInset = _geometry?.outlineInset ?? 0.0;
     final outlineCornerRadius = _geometry?.outlineCornerRadius ?? 0.0;
-    final List<KeyCutout> cutouts = _localCutouts;
+    final borderRadius = _scaledBorderRadius(_scaleFactor);
     final BorderSide? border = _isFocused && focusBorder != null
         ? focusBorder
         : _markStyle?.border ?? _keyStyle?.border ?? _effectiveTheme.keyBorder;
@@ -1554,59 +1516,290 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               _effectiveTheme.keyPressedColor)
         : _getKeyColor(isPressed, isHovered, _isFocused);
     final shadows = _buildShadows(isPressed, _scaleFactor, _isFocused);
-    return AnimatedContainer(
-      duration: containerDuration,
-      curve: Curves.easeOutCubic,
-      decoration: cutouts.isNotEmpty
-          ? ShapeDecoration(
-              color: keyColor,
-              shape: _CutKeycapBorder(
-                base: usesShape
-                    ? _KeyShapeBorder(
-                        shape: shape,
-                        side: BorderSide.none,
-                        inset: outlineInset,
-                        cornerRadius: outlineCornerRadius,
-                      )
-                    : RoundedRectangleBorder(
-                        borderRadius: _scaledBorderRadius(_scaleFactor),
-                      ),
-                cutouts: cutouts,
-                side: border ?? BorderSide.none,
+    final mark = _mark;
+    final badge = mark?.badge;
+    final turn = _geometry;
+
+    // The content over the cap, with the legends in [faceBounds] when the
+    // cap has a smaller face than the key.
+    Widget content({
+      Rect? faceBounds,
+      Rect? frontLegendBounds,
+      Rect? homingBounds,
+      EdgeInsets homingInset = EdgeInsets.zero,
+    }) {
+      Widget keyContent = Padding(
+        padding: scaledInset,
+        child: _buildKeyContent(
+          _scaleFactor,
+          _isFocused,
+          scope,
+          isSpacebarTrackpad,
+          alternatePreview,
+          slide,
+          faceBounds: faceBounds,
+          frontLegendBounds: frontLegendBounds,
+        ),
+      );
+      if (isSpacebarTrackpad) {
+        keyContent = Stack(
+          children: [
+            keyContent,
+            Positioned.fill(
+              child: Center(
+                child: Icon(
+                  KeyboardIcons.swapHoriz,
+                  color: (_effectiveTheme.actionIconColor ?? _foregroundColor)
+                      .withValues(alpha: 0.85),
+                  size: 20 * _scaleFactor,
+                ),
               ),
-              shadows: shadows,
-            )
-          : usesShape
-          ? ShapeDecoration(
-              color: keyColor,
+            ),
+          ],
+        );
+      }
+      if (badge != null) {
+        // Paint only: the badge sits in a square a quarter of the
+        // keycap's shorter side, inside the keycap at the mark's
+        // alignment. It never moves the label or resizes the key.
+        final content = keyContent;
+        keyContent = LayoutBuilder(
+          builder: (context, constraints) {
+            final shortSide =
+                constraints.hasBoundedWidth && constraints.hasBoundedHeight
+                ? min(constraints.maxWidth, constraints.maxHeight)
+                : 0.0;
+            final side = shortSide > 0 ? shortSide / 4 : 16.0 * _scaleFactor;
+            return Stack(
+              children: [
+                content,
+                Positioned.fill(
+                  child: Align(
+                    alignment: mark!.badgeAlignment,
+                    child: SizedBox.square(dimension: side, child: badge),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      }
+      if (_isHoming) {
+        keyContent = Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: HomingPainter(
+                  bounds: homingBounds,
+                  inset: homingInset,
+                  color: _foregroundColor,
+                ),
+              ),
+            ),
+            keyContent,
+          ],
+        );
+      }
+      // A turned key whose label stays upright counter-rotates its
+      // content about the keycap's centre: the cap turns with the key,
+      // the label and hints inside it do not.
+      if (turn != null && turn.rotation != 0 && turn.isLabelUpright) {
+        keyContent = Transform.rotate(
+          angle: -turn.rotation,
+          alignment: Alignment.center,
+          child: keyContent,
+        );
+      }
+      return keyContent;
+    }
+
+    Widget clipped(Widget child) => usesShape
+        ? ClipPath(
+            clipper: ShapeBorderClipper(
               shape: _KeyShapeBorder(
                 shape: shape,
-                side: border ?? BorderSide.none,
+                side: BorderSide.none,
                 inset: outlineInset,
                 cornerRadius: outlineCornerRadius,
               ),
-              shadows: shadows,
-            )
-          : BoxDecoration(
-              color: keyColor,
-              borderRadius: _scaledBorderRadius(_scaleFactor),
-              border: border == null ? null : Border.fromBorderSide(border),
-              boxShadow: shadows,
             ),
-      child: usesShape
-          ? ClipPath(
-              clipper: ShapeBorderClipper(
+            child: child,
+          )
+        : child;
+
+    if (isFlat) {
+      return AnimatedContainer(
+        duration: containerDuration,
+        curve: Curves.easeOutCubic,
+        decoration: cutouts.isNotEmpty
+            ? ShapeDecoration(
+                color: keyColor,
+                shape: _CutKeycapBorder(
+                  base: usesShape
+                      ? _KeyShapeBorder(
+                          shape: shape,
+                          side: BorderSide.none,
+                          inset: outlineInset,
+                          cornerRadius: outlineCornerRadius,
+                        )
+                      : RoundedRectangleBorder(borderRadius: borderRadius),
+                  cutouts: cutouts,
+                  side: border ?? BorderSide.none,
+                ),
+                shadows: shadows,
+              )
+            : usesShape
+            ? ShapeDecoration(
+                color: keyColor,
                 shape: _KeyShapeBorder(
                   shape: shape,
-                  side: BorderSide.none,
+                  side: border ?? BorderSide.none,
                   inset: outlineInset,
                   cornerRadius: outlineCornerRadius,
                 ),
+                shadows: shadows,
+              )
+            : BoxDecoration(
+                color: keyColor,
+                borderRadius: borderRadius,
+                border: border == null ? null : Border.fromBorderSide(border),
+                boxShadow: shadows,
               ),
-              child: keyContent,
-            )
-          : keyContent,
+        child: clipped(content(homingInset: scaledInset)),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final geometry = _resolvedKeycapGeometry(
+          _KeycapGeometryInputs(
+            size: constraints.biggest,
+            style: keycap,
+            shape: shape,
+            cutouts: cutouts,
+            outlineInset: outlineInset,
+            outlineCornerRadius: outlineCornerRadius,
+            borderRadius: borderRadius,
+            textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+          ),
+        );
+        final paddingOffset = Offset(scaledInset.left, scaledInset.top);
+        final faceBounds = geometry.legendBounds.shift(-paddingOffset);
+        final frontBounds = geometry.frontLegendBounds.shift(-paddingOffset);
+        final state = KeycapState(
+          press: press == null && isPressed ? 1 : 0,
+          isActive: isPressed || _isToggleActive,
+          isHovered: isHovered,
+          isFocused: _isFocused,
+          isMarked: mark != null,
+          scale: _isFocused ? (_effectiveTheme.effectiveFocus.scale ?? 1) : 1,
+        );
+        final colors = KeycapColors(
+          key: _getKeyColor(false, isHovered, _isFocused),
+          rim: _rimColor(_getKeyColor(false, isHovered, _isFocused)),
+          pressed: _getKeyColor(true, isHovered, _isFocused),
+          legend: _foregroundColor,
+        );
+        final travel = keycap
+            .pressOffset(geometry.outline.getBounds().size, 1)
+            .dy;
+        final keyContent = _withPressTravel(
+          content(
+            faceBounds: faceBounds,
+            frontLegendBounds: frontBounds,
+            homingBounds: faceBounds,
+          ),
+          travel: travel,
+          press: press,
+          isPressed: isPressed,
+        );
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: CustomPaint(
+                painter: KeycapPainter(
+                  style: keycap,
+                  geometry: geometry,
+                  state: state,
+                  colors: colors,
+                  border: border,
+                  shadows: shadows,
+                  press: press,
+                ),
+              ),
+            ),
+            clipped(keyContent),
+          ],
+        );
+      },
     );
+  }
+
+  /// [child] moved down with the cap's face while it is pressed.
+  ///
+  /// The travel is paint only, from the same press animation the cap paints
+  /// with, so the face and its legends move together without a relayout.
+  Widget _withPressTravel(
+    Widget child, {
+    required double travel,
+    required Animation<double>? press,
+    required bool isPressed,
+  }) {
+    if (travel == 0) return child;
+    if (press == null) {
+      if (!isPressed) return child;
+      return Transform.translate(offset: Offset(0, travel), child: child);
+    }
+    return AnimatedBuilder(
+      animation: press,
+      child: child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(0, travel * easedPress(press)),
+        child: child,
+      ),
+    );
+  }
+
+  /// The side wall's colour under [key]: the key colour darkened.
+  Color _rimColor(Color key) => Color.alphaBlend(const Color(0x38000000), key);
+
+  _KeycapGeometryInputs? _keycapInputs;
+  KeycapGeometry? _keycapGeometry;
+
+  /// The cap's geometry for [inputs], resolved once per size, shape and
+  /// style.
+  KeycapGeometry _resolvedKeycapGeometry(_KeycapGeometryInputs inputs) {
+    final cached = _keycapGeometry;
+    if (cached != null && _keycapInputs == inputs) return cached;
+    final rect = Offset.zero & inputs.size;
+    final shape = inputs.shape;
+    Path outline;
+    if (shape == null || shape is RectangleKeyShape) {
+      outline = Path()
+        ..addRRect(
+          inputs.borderRadius.resolve(inputs.textDirection).toRRect(rect),
+        );
+    } else if (shape.usesOutlineSpacing) {
+      outline = shape.outlinePathFor(
+        rect,
+        inputs.outlineInset,
+        inputs.outlineCornerRadius,
+      );
+    } else {
+      outline = shape.pathFor(rect);
+    }
+    if (inputs.cutouts.isNotEmpty) {
+      outline = cutKeycap(
+        outline,
+        rect,
+        inputs.cutouts,
+        isRectangular: shape == null || shape is RectangleKeyShape,
+      );
+    }
+    final geometry = inputs.style.geometry(outline, rect);
+    _keycapInputs = inputs;
+    _keycapGeometry = geometry;
+    return geometry;
   }
 
   /// This key's bounds for a selection: its keycap in the keyboard's
@@ -1742,13 +1935,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       isPressed: isPressed,
       slide: slideProgress,
       depth: (scope.theme.effectiveMotion.keyPressDepth ?? 1.5) * _scaleFactor,
-      builder: (context, slide) => _buildKeycap(
+      builder: (context, slide, press) => _buildKeycap(
         scope,
         isPressed: isPressed,
         isHovered: isHovered,
         isSpacebarTrackpad: isSpacebarTrackpad,
         alternatePreview: isMoving ? null : alternatePreview,
         slide: slide,
+        press: press,
       ),
     );
     // The turn is paint only: the keycap and its press motion turn
@@ -2301,4 +2495,53 @@ class _CutKeycapBorder extends ShapeBorder {
 
   @override
   int get hashCode => Object.hash(base, Object.hashAll(cutouts), side);
+}
+
+/// What a keycap's geometry depends on, so it is resolved once.
+@immutable
+class _KeycapGeometryInputs {
+  const _KeycapGeometryInputs({
+    required this.size,
+    required this.style,
+    required this.shape,
+    required this.cutouts,
+    required this.outlineInset,
+    required this.outlineCornerRadius,
+    required this.borderRadius,
+    required this.textDirection,
+  });
+
+  final Size size;
+  final KeycapStyle style;
+  final KeyShape? shape;
+  final List<KeyCutout> cutouts;
+  final double outlineInset;
+  final double outlineCornerRadius;
+  final BorderRadiusGeometry borderRadius;
+  final TextDirection textDirection;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is _KeycapGeometryInputs &&
+          other.size == size &&
+          other.style == style &&
+          other.shape == shape &&
+          listEquals(other.cutouts, cutouts) &&
+          other.outlineInset == outlineInset &&
+          other.outlineCornerRadius == outlineCornerRadius &&
+          other.borderRadius == borderRadius &&
+          other.textDirection == textDirection;
+
+  @override
+  int get hashCode => Object.hash(
+    size,
+    style,
+    shape,
+    Object.hashAll(cutouts),
+    outlineInset,
+    outlineCornerRadius,
+    borderRadius,
+    textDirection,
+  );
 }

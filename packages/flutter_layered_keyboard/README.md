@@ -1727,7 +1727,7 @@ final fromSeed = KeyboardTheme.fromSeed(
 
 final adjusted = KeyboardTheme.materialLight.copyWith(
   keyHeight: 48,
-  keyShadowStyle: KeyShadowStyle.none,
+  keycap: const FlatKeycap(shadow: KeyShadowStyle.none),
 );
 ```
 
@@ -1743,8 +1743,11 @@ generate one from a single seed with `KeyboardTheme.fromSeed(seed)`
 (also available as `KeyboardTheme.fromSeed`): different seeds give different
 themes. `KeyboardTheme.fromPalette` takes your own surface and accent
 colors. Beyond colors, a theme carries the shapes (border radius per
-key role, spacing, key height and padding), the keycap shadow
-(`keyShadowStyle`, `keyElevation`, `keyShadowColor`), the fonts (key
+key role, spacing, key height and padding), the keycap
+(`keycap`, a `KeycapStyle`: `KeycapStyle.flat()` by default, which
+holds the `elevation`, `shadow` and `shadowColor` of the phone
+keyboard's cap, or `KeycapStyle.sculpted()` for a physical one), the
+fonts (key
 and legend text styles), and sub-themes for popups (colors, radius,
 blur, gap, and item size/padding/margin), focus, sensors and
 suggestions. Hosts add their own tokens with `KeyboardThemeExtension`
@@ -1758,6 +1761,13 @@ when unset — so a preset keeps today’s feel until a host slows or
 snappies part of it. The slide-to-alternate distance is a keyboard
 parameter (`alternateSlideThreshold`, before scaling), like
 `longPressDuration`.
+
+The cap is a style: `KeycapStyle.flat()` keeps the phone keyboard's look,
+and `KeycapStyle.sculpted()` draws a physical keycap — a rim lit from one
+side, a top face set into it towards the back, and a face that sinks as the
+key is pressed. Set it on the theme or on one key with `KeyStyle.keycap`;
+`KeyStyle.isHoming` adds a homing bump to any style, and `CustomKeycap` is
+the escape hatch for a cap of your own.
 
 The appearance panel — in `flutter_layered_keyboard_panels`, opened by the
 menu's **Appearance** item — offers themes, icon packs, emoji fonts and key

@@ -19,6 +19,28 @@ repository.
   bindings) or `bindingsOnly` - and `HardwareKeyMirror.lookup` passes one
   through.
 
+- Breaking: keycap shadows now live in a keycap style.
+  `KeyboardTheme.keyElevation`, `keyShadowStyle` and `keyShadowColor`
+  are gone, and `KeyboardTheme.keycap` (a `KeycapStyle`, default
+  `KeycapStyle.flat()`) holds them in `FlatKeycap` (`elevation`,
+  `shadow`, `shadowColor`). `KeyShadowStyle` keeps its name and values.
+  `KeycapStyle.sculpted()` draws a physical cap: walls lit from above,
+  a top face set into them towards the back with rounded-over edges, a
+  soft dish, a shadow on the plate below, and a face that sinks while
+  the key is pressed, from the key's existing press animation. Its face
+  follows the key's shape, polygon keys included. `KeyStyle.keycap`
+  styles one key, and `KeyStyle.isHoming` adds a homing bump to any
+  style. `CustomKeycap` is the escape hatch,
+  like `CustomKeyShape`, and `KeycapGeometry` is the resting outline,
+  face and legend bounds a style resolves once per size, shape and
+  style. An explicit `KeyStyle.shadow` still replaces the cap's shadow
+  on every style, and a sensor surface keeps the flat cap's shadow. To
+  migrate, replace
+  `keyElevation: e, keyShadowStyle: s, keyShadowColor: c` with
+  `keycap: FlatKeycap(elevation: e, shadow: s, shadowColor: c)` (or use
+  `KeyboardTheme.copyWith(keycap: …)`); a theme that set none keeps
+  today's look.
+
 - Breaking: `KeyboardSizing` is now a sealed class with two variants,
   `StretchedKeyboardSizing` and `UnitKeyboardSizing`, and each mode's
   parameters live only on its own constructor:

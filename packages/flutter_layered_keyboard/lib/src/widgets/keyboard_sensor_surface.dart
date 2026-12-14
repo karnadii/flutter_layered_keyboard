@@ -30,6 +30,7 @@ import '../popup/popup_types.dart';
 import '../popup/radial_menu.dart';
 import '../popup/radial_menu_geometry.dart';
 import '../theme/keyboard_theme.dart';
+import '../theme/keycap_style.dart';
 import 'keyboard_press_owners_scope.dart';
 import 'keycap_shadows.dart';
 import 'layered_keyboard_scope.dart';
@@ -664,9 +665,14 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
                   scope.theme.textColor,
               isFloating: widget.geometry.isFloating,
               isKeySized: _isKeySized,
+              // A sensor is a surface, not a keycap: it keeps the flat
+              // cap's shadow, the theme's when its keycap is flat and the
+              // default one otherwise. Sensor painters are its own.
               shadows: _isKeySized
                   ? keycapShadows(
-                      scope.theme,
+                      scope.theme.keycap is FlatKeycap
+                          ? scope.theme.keycap as FlatKeycap
+                          : const FlatKeycap(),
                       isPressed: isPressed,
                       scaleFactor: scope.scaleFactor,
                     )

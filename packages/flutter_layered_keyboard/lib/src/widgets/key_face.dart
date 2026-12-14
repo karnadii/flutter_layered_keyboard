@@ -37,6 +37,8 @@ class KeyFace extends SlottedMultiChildRenderObjectWidget<Object, RenderBox> {
     this.slideOrigin,
     this.incoming,
     this.slide,
+    this.faceBounds,
+    this.frontLegendBounds,
   });
 
   /// Where [label] sits.
@@ -71,6 +73,16 @@ class KeyFace extends SlottedMultiChildRenderObjectWidget<Object, RenderBox> {
   /// How far [incoming] has come, or null without one.
   final Animation<double>? slide;
 
+  /// Where legends lay out, in this widget's coordinates, or null for the
+  /// whole keycap.
+  ///
+  /// A cap with a face smaller than its key, such as a sculpted one, passes
+  /// its face here so legends stay on it.
+  final Rect? faceBounds;
+
+  /// Where front legends lay out, or null for the same frame as the others.
+  final Rect? frontLegendBounds;
+
   @override
   Iterable<Object> get slots => [
     ...KeyLegendPosition.values,
@@ -93,6 +105,8 @@ class KeyFace extends SlottedMultiChildRenderObjectWidget<Object, RenderBox> {
     edgeInset: edgeInset,
     primaryPosition: primaryPosition,
     slideOrigin: slideOrigin,
+    faceBounds: faceBounds,
+    frontLegendBounds: frontLegendBounds,
   )..slide = slide;
 
   @override
@@ -105,6 +119,8 @@ class KeyFace extends SlottedMultiChildRenderObjectWidget<Object, RenderBox> {
       edgeInset: edgeInset,
       primaryPosition: primaryPosition,
       slideOrigin: slideOrigin,
+      faceBounds: faceBounds,
+      frontLegendBounds: frontLegendBounds,
     );
   }
 }
@@ -126,6 +142,8 @@ class RenderKeyFace extends RenderBox
     required KeyLegendPosition primaryPosition,
     double? edgeInset,
     KeyLegendPosition? slideOrigin,
+    Rect? faceBounds,
+    Rect? frontLegendBounds,
   }) : // Named parameters can't be initializing formals of private fields.
        // ignore: prefer_initializing_formals
        _bleed = bleed,
@@ -138,7 +156,11 @@ class RenderKeyFace extends RenderBox
        // ignore: prefer_initializing_formals
        _primaryPosition = primaryPosition,
        // ignore: prefer_initializing_formals
-       _slideOrigin = slideOrigin;
+       _slideOrigin = slideOrigin,
+       // ignore: prefer_initializing_formals
+       _faceBounds = faceBounds,
+       // ignore: prefer_initializing_formals
+       _frontLegendBounds = frontLegendBounds;
 
   /// Smallest height a top or middle legend is still drawn at.
   static const double minHintHeight = 7;
@@ -152,6 +174,8 @@ class RenderKeyFace extends RenderBox
   double? _edgeInset;
   KeyLegendPosition _primaryPosition;
   KeyLegendPosition? _slideOrigin;
+  Rect? _faceBounds;
+  Rect? _frontLegendBounds;
 
   /// Applies new values from the widget.
   void update({
@@ -161,13 +185,17 @@ class RenderKeyFace extends RenderBox
     required KeyLegendPosition primaryPosition,
     double? edgeInset,
     KeyLegendPosition? slideOrigin,
+    Rect? faceBounds,
+    Rect? frontLegendBounds,
   }) {
     if (bleed == _bleed &&
         scaleFactor == _scaleFactor &&
         hintInset == _hintInset &&
         edgeInset == _edgeInset &&
         primaryPosition == _primaryPosition &&
-        slideOrigin == _slideOrigin) {
+        slideOrigin == _slideOrigin &&
+        faceBounds == _faceBounds &&
+        frontLegendBounds == _frontLegendBounds) {
       return;
     }
     _bleed = bleed;
@@ -176,6 +204,8 @@ class RenderKeyFace extends RenderBox
     _edgeInset = edgeInset;
     _primaryPosition = primaryPosition;
     _slideOrigin = slideOrigin;
+    _faceBounds = faceBounds;
+    _frontLegendBounds = frontLegendBounds;
     markNeedsLayout();
   }
 
@@ -278,7 +308,9 @@ class RenderKeyFace extends RenderBox
     }
   }
 
-  Rect get _keycap => _bleed.inflateRect(Offset.zero & size);
+  Rect get _keycap => _faceBounds ?? _bleed.inflateRect(Offset.zero & size);
+
+  Rect get _frontKeycap => _frontLegendBounds ?? _keycap;
 
   double get _gap => _scaleFactor;
 
@@ -359,10 +391,13 @@ class RenderKeyFace extends RenderBox
   /// The natural rect of a legend of [natural] size at [position].
   ///
   /// Top legends hang from the keycap's top, middle ones from its middle,
-  /// and bottom and front ones from its bottom. The box is always inside the
-  /// keycap horizontally.
+  /// and bottom ones from its bottom. Front legends hang from the front
+  /// frame's bottom, which a sculpted cap sets below its face. The box is
+  /// always inside the frame horizontally.
   Rect _anchor(KeyLegendPosition position, Size natural) {
     final keycap = _keycap;
+    final front = _frontKeycap;
+    final frame = _isFront(position) ? front : keycap;
     final inset = _inset;
     final isCenterColumn =
         position == KeyLegendPosition.topCenter ||
@@ -370,17 +405,17 @@ class RenderKeyFace extends RenderBox
         position == KeyLegendPosition.bottomCenter ||
         position == KeyLegendPosition.frontCenter;
     final left = switch (position) {
-      _ when isCenterColumn => keycap.center.dx - natural.width / 2,
+      _ when isCenterColumn => frame.center.dx - natural.width / 2,
       KeyLegendPosition.topLeft ||
       KeyLegendPosition.centerLeft ||
       KeyLegendPosition.bottomLeft ||
       KeyLegendPosition.frontLeft =>
-        keycap.left +
+        frame.left +
             (_isBottom(position) || _isFront(position)
                 ? _lowerSideInset
                 : inset.dx),
       _ =>
-        keycap.right -
+        frame.right -
             natural.width -
             (_isBottom(position) || _isFront(position)
                 ? _lowerSideInset
@@ -390,7 +425,7 @@ class RenderKeyFace extends RenderBox
       _ when _isTop(position) => keycap.top + inset.dy,
       _ when _isMiddle(position) => keycap.center.dy - natural.height / 2,
       _ when _isFront(position) =>
-        keycap.bottom - natural.height - _bottomInset(isFront: true),
+        front.bottom - natural.height - _bottomInset(isFront: true),
       _ =>
         keycap.bottom -
             natural.height -
@@ -440,12 +475,13 @@ class RenderKeyFace extends RenderBox
     return (ink: ink, legends: legends);
   }
 
-  /// The largest share of [natural] that fits inside [keycap].
+  /// The largest share of [natural] that fits inside the legend frame.
   double _fitScale(KeyLegendPosition position, Size natural, Rect keycap) {
+    final frame = _isFront(position) ? _frontKeycap : keycap;
     final inset = _isTop(position) || _isMiddle(position)
         ? _inset.dx
         : _lowerSideInset;
-    return (keycap.width - 2 * inset) / natural.width;
+    return (frame.width - 2 * inset) / natural.width;
   }
 
   /// The rect of [size] anchored where [position] puts it.

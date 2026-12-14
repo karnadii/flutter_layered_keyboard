@@ -553,7 +553,7 @@ class _MenuItemState extends State<_MenuItem> {
       isPressed: _isPressed,
       slide: 0,
       depth: 1.5 * scale,
-      builder: (context, _) => AnimatedContainer(
+      builder: (context, _, _) => AnimatedContainer(
         duration: _isPressed || isStill
             ? Duration.zero
             : const Duration(milliseconds: 140),

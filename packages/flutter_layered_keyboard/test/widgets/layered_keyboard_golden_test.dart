@@ -1,5 +1,3 @@
-import 'dart:typed_data';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
@@ -7,30 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../devices/fake_device_output.dart';
 import '../keymaps/keypad_text_fixture.dart';
-
-/// Allows minor cross-platform font anti-aliasing differences (e.g. macOS vs
-/// Linux Skia) while still failing on real visual or layout regressions.
-class _TolerantGoldenComparator extends LocalFileComparator {
-  _TolerantGoldenComparator(super.testFile, {required this.threshold});
-
-  final double threshold;
-
-  @override
-  Future<bool> compare(Uint8List imageBytes, Uri golden) async {
-    final result = await GoldenFileComparator.compareLists(
-      imageBytes,
-      await getGoldenBytes(golden),
-    );
-    if (!result.passed && result.diffPercent <= threshold) {
-      return true;
-    }
-    if (!result.passed) {
-      final error = await generateFailureOutput(result, golden, basedir);
-      throw FlutterError(error);
-    }
-    return true;
-  }
-}
+import 'tolerant_golden_comparator.dart';
 
 const _gamepadLayout = KeyboardLayout(
   'gamepad',
@@ -711,7 +686,7 @@ void main() {
 
   setUpAll(() {
     previousComparator = goldenFileComparator;
-    goldenFileComparator = _TolerantGoldenComparator(
+    goldenFileComparator = TolerantGoldenComparator(
       Uri.file('test/widgets/layered_keyboard_golden_test.dart'),
       threshold: 0.015,
     );
@@ -835,7 +810,7 @@ void main() {
     // antialiasing of glyph edges alone differs by about 4%. Key geometry
     // differences still exceed this.
     final sharedComparator = goldenFileComparator;
-    goldenFileComparator = _TolerantGoldenComparator(
+    goldenFileComparator = TolerantGoldenComparator(
       Uri.file('test/widgets/layered_keyboard_golden_test.dart'),
       threshold: 0.06,
     );

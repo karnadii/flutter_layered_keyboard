@@ -114,6 +114,7 @@ export 'src/suggestions/suggestion.dart';
 export 'src/theme/key_style.dart';
 export 'src/theme/key_legend_layout.dart';
 export 'src/theme/keyboard_theme.dart';
+export 'src/theme/keycap_style.dart';
 export 'src/widgets/keyboard_bar.dart'
     show KeyboardBarButton, KeyboardPanelHeader;
 export 'src/widgets/keyboard_footer.dart';

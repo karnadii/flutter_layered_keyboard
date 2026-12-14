@@ -55,22 +55,22 @@ void main() {
   group('key shadow color', () {
     test('the theme shadow color tints every style at its own opacity', () {
       const tint = Color(0xFF112233);
-      final theme = KeyboardTheme.materialLight.copyWith(
-        keyShadowColor: tint,
-        keyElevation: 2,
-        keyShadowStyle: KeyShadowStyle.soft,
+      const cap = FlatKeycap(
+        shadowColor: tint,
+        elevation: 2,
+        shadow: KeyShadowStyle.soft,
       );
 
-      final resting = keycapShadows(theme, isPressed: false, scaleFactor: 1);
+      final resting = keycapShadows(cap, isPressed: false, scaleFactor: 1);
       expect(resting.single.color, tint.withValues(alpha: 0.12));
 
-      final pressed = keycapShadows(theme, isPressed: true, scaleFactor: 1);
+      final pressed = keycapShadows(cap, isPressed: true, scaleFactor: 1);
       expect(pressed.single.color, tint.withValues(alpha: 0.06));
     });
 
     test('without a shadow color the shadows stay black', () {
-      final theme = KeyboardTheme.materialLight.copyWith(keyElevation: 2);
-      final resting = keycapShadows(theme, isPressed: false, scaleFactor: 1);
+      const cap = FlatKeycap(elevation: 2);
+      final resting = keycapShadows(cap, isPressed: false, scaleFactor: 1);
       expect(
         resting.single.color,
         const Color(0xFF000000).withValues(alpha: 0.22),
