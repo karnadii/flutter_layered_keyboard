@@ -73,7 +73,7 @@ class KeyFace extends SlottedMultiChildRenderObjectWidget<Object, RenderBox> {
 
   @override
   Widget? childForSlot(Object slot) => switch (slot) {
-    KeyLegendPosition position =>
+    final KeyLegendPosition position =>
       position == primaryPosition ? label : legends[position],
     KeyFaceSlot.incoming => incoming,
     _ => null,
