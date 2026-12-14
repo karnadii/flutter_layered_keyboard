@@ -2844,8 +2844,12 @@ autocorrect and more panels.
 
 ## Example
 
-[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/main/example)
-shows ordinary fields, typing with your own wiring, ZMK-style layers and a teaching keymap for them, a math keyboard with a
+The package-local [`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard/example)
+is a small app to start from: one text field typed on through
+`LayeredKeyboardInput`, with the built-in US English keymap plus a
+custom layer. The fuller showcase is the
+[gallery app](https://github.com/karnadii/flutter_layered_keyboard/tree/main/example),
+which shows ordinary fields, typing with your own wiring, ZMK-style layers and a teaching keymap for them, a math keyboard with a
 functions panel, D-pad navigation, a phone keypad, and the emulated devices
 with their sensors: a ThinkPad-style touchpad and pointing stick, knobs and
 sliders, a radial menu, a gamepad, and an HHKB-style board with its Fn

@@ -11,9 +11,14 @@ workspace:
   - examples/layerboy
   - example
   - packages/flutter_layered_keyboard
+  - packages/flutter_layered_keyboard/example
   - packages/flutter_layered_keyboard_devices
+  - packages/flutter_layered_keyboard_devices/example
   - packages/flutter_layered_keyboard_ergo
+  - packages/flutter_layered_keyboard_ergo/example
   - packages/flutter_layered_keyboard_haptics
   - packages/flutter_layered_keyboard_haptics/example
   - packages/flutter_layered_keyboard_kle
+  - packages/flutter_layered_keyboard_kle/example
   - packages/flutter_layered_keyboard_panels
+  - packages/flutter_layered_keyboard_panels/example

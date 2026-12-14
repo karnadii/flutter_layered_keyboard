@@ -225,3 +225,9 @@ built-ins. Applying an icon pack restyles the keymaps the host builds;
 applying a font merges its style into the theme's key text style; applying
 an emoji font sets the emoji panel's `emojiFontFamily`. The menu's
 Appearance item opens it.
+
+## Example
+
+[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_panels/example)
+registers the emoji and clipboard panels on a keyboard and opens them
+from its toolbar, with an in-memory store behind both controllers.
