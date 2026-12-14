@@ -19,3 +19,7 @@ flutter run
 | Knob and Slider | A rotary encoder, knobs and sliders over an animated swarm         |
 | Radial menu    | Editing actions in a menu between the letters or as a key           |
 | PC typing      | Text typed in the app, on a simulated PC or on both                 |
+| Free-form geometry | A split keyboard tilted by `CanvasChild` rotation and pivot, shaped keys (`polygon`, `regularPolygon`, custom outline) and triangle/rhombus tessellations |
+| Key groups     | Roll vs chord `KeyGroupNode` pads with a live event log and a select-mode `KeymapView` |
+| Tap dance and mod-morph | `TapDanceBehavior` (tap/double-tap/hold) and `ModMorphBehavior` (Shift-morphed `/` → `?`) |
+| Panels and persistence | Emoji and clipboard panels over a host `ClipboardHistory` and a visible `KeyboardDataStore` |
