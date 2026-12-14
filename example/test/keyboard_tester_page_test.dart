@@ -1,21 +1,178 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_example/tester/keyboard_tester_page.dart';
+import 'package:flutter_layered_keyboard_example/tester/tester_layouts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+Future<void> _pumpTester(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1400, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+  await tester.pumpWidget(
+    const MaterialApp(home: Scaffold(body: KeyboardTesterPage())),
+  );
+  await tester.pumpAndSettle();
+}
+
+Future<void> _tap(
+  WidgetTester tester,
+  LogicalKeyboardKey logical,
+  PhysicalKeyboardKey physical,
+) async {
+  await tester.sendKeyDownEvent(logical, physicalKey: physical);
+  await tester.pump();
+  await tester.sendKeyUpEvent(logical, physicalKey: physical);
+  await tester.pump();
+}
+
 void main() {
-  testWidgets('the tester marks a key group on its plate', (tester) async {
+  test('the boards import with every physical key paired', () {
+    expect(ansiTesterLayout.keyCount, 104);
+    expect(ansiTesterLayout.unmapped, isEmpty);
+    expect(isoTesterLayout.keyCount, 105);
+    expect(isoTesterLayout.unmapped, isEmpty);
+    expect(
+      isoTesterLayout.slotFor.keys,
+      contains(PhysicalKeyboardKey.intlBackslash),
+    );
+  });
+
+  testWidgets('a pressed key is tested, logged and decoded', (tester) async {
+    await _pumpTester(tester);
+    expect(find.text('0 / 104'), findsOneWidget);
+
+    await tester.sendKeyDownEvent(
+      LogicalKeyboardKey.keyA,
+      physicalKey: PhysicalKeyboardKey.keyA,
+    );
+    await tester.pump();
+    expect(find.text('Held now'), findsOneWidget);
+    expect(find.text('Key A'), findsOneWidget);
+    expect(find.text('0x00070004'), findsOneWidget);
+
+    await tester.sendKeyUpEvent(
+      LogicalKeyboardKey.keyA,
+      physicalKey: PhysicalKeyboardKey.keyA,
+    );
+    await tester.pump();
+    expect(find.text('1 / 104'), findsOneWidget);
+    expect(find.textContaining('DOWN   Key A'), findsOneWidget);
+    expect(find.textContaining('UP     Key A'), findsOneWidget);
+
+    // The board highlights the key the layout maps A to.
+    final slot = ansiTesterLayout.slotFor[PhysicalKeyboardKey.keyA];
+    expect(slot, isNotNull);
+    final view = tester.widget<KeymapView>(find.byType(KeymapView));
+    expect(view.marks?[slot!]?.kind, KeyMarkKind.success);
+  });
+
+  testWidgets('left and right modifiers are separate keys', (tester) async {
+    await _pumpTester(tester);
+    await _tap(
+      tester,
+      LogicalKeyboardKey.shiftLeft,
+      PhysicalKeyboardKey.shiftLeft,
+    );
+    await _tap(
+      tester,
+      LogicalKeyboardKey.shiftRight,
+      PhysicalKeyboardKey.shiftRight,
+    );
+    expect(find.text('2 / 104'), findsOneWidget);
+  });
+
+  testWidgets('a key pressed again too soon is chatter', (tester) async {
+    await _pumpTester(tester);
+    // Simulated events share one timestamp, so the second press lands
+    // within any threshold of the first release.
+    await _tap(tester, LogicalKeyboardKey.keyE, PhysicalKeyboardKey.keyE);
+    await _tap(tester, LogicalKeyboardKey.keyE, PhysicalKeyboardKey.keyE);
+    expect(find.textContaining('CHATTER'), findsOneWidget);
+  });
+
+  testWidgets('a key the board lacks is listed apart', (tester) async {
+    await _pumpTester(tester);
+    await _tap(
+      tester,
+      LogicalKeyboardKey.audioVolumeUp,
+      PhysicalKeyboardKey.audioVolumeUp,
+    );
+    expect(find.text('Not on this board:'), findsOneWidget);
+    expect(find.text('0 / 104'), findsOneWidget);
+  });
+
+  testWidgets('ISO and reset', (tester) async {
+    await _pumpTester(tester);
+    await _tap(tester, LogicalKeyboardKey.keyQ, PhysicalKeyboardKey.keyQ);
+    await tester.tap(find.text('ISO'));
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 105'), findsOneWidget);
+    expect(find.byType(KeymapView), findsOneWidget);
+
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 / 105'), findsOneWidget);
+    expect(find.text('No key events yet'), findsOneWidget);
+  });
+
+  testWidgets('the tester fits a 360 px phone in light and dark', (
+    tester,
+  ) async {
+    for (final brightness in Brightness.values) {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(brightness: brightness),
+          home: const Scaffold(body: KeyboardTesterPage()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '$brightness');
+    }
+  });
+
+  testWidgets('keys do not reach the rest of the app', (tester) async {
+    tester.view.physicalSize = const Size(1400, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    var activated = 0;
+    final focus = FocusNode();
+    addTearDown(focus.dispose);
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: KeyboardTesterPage())),
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              TextButton(
+                focusNode: focus,
+                onPressed: () => activated++,
+                child: const Text('Elsewhere'),
+              ),
+              const Expanded(child: KeyboardTesterPage()),
+            ],
+          ),
+        ),
+      ),
     );
     await tester.pumpAndSettle();
+    focus.requestFocus();
+    await tester.pump();
 
-    await tester.ensureVisible(find.text('Mark the D-pad group'));
-    await tester.tap(find.text('Mark the D-pad group'));
-    await tester.pumpAndSettle();
-
-    final handle = tester.ensureSemantics();
-    expect(find.bySemanticsLabel('D-pad, tested'), findsOneWidget);
-    handle.dispose();
-    expect(tester.takeException(), isNull);
+    await _tap(tester, LogicalKeyboardKey.space, PhysicalKeyboardKey.space);
+    await _tap(tester, LogicalKeyboardKey.enter, PhysicalKeyboardKey.enter);
+    await _tap(
+      tester,
+      LogicalKeyboardKey.arrowDown,
+      PhysicalKeyboardKey.arrowDown,
+    );
+    expect(activated, 0);
+    expect(focus.hasFocus, isFalse);
+    expect(find.text('3 / 104'), findsOneWidget);
   });
 }

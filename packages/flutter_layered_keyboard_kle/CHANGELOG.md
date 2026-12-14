@@ -31,6 +31,9 @@ the core package to 0.6.0-dev.1.
 
 ### Changed
 
+- `toLayer` binds Enter and Return with `KeyRole.action`, so an
+  imported board's Enter looks like its other command keys instead of
+  the accented, pill-shaped Enter of a phone keyboard.
 - `toLayer` maps all twelve KLE legend slots to `KeyBinding.legends` at
   their positions. Front legends (slots 9-11) used to be folded into one
   bottom-centre caption; they now stay at their front positions.

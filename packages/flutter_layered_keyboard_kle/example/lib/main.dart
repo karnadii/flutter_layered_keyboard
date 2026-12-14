@@ -6,9 +6,10 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// The layout below is written in Dart with `Kle.key` and `Kle.props`,
 /// in KLE's own property names. `KleDocument.resolve` places its keys,
-/// `toLayer` binds them, and `toSource` writes the same layout back as
-/// KLE JSON for keyboard-layout-editor.com. A `KeymapView` shows it with
-/// the stacked legend layout, which prints legends the way a keycap does.
+/// `inferPhysicalKeys` says which switch each key is, `toLayer` binds
+/// them, and `toSource` writes the same layout back as KLE JSON for
+/// keyboard-layout-editor.com. A `KeymapView` shows it with the stacked
+/// legend layout, which prints legends the way a keycap does.
 void main() => runApp(const ExampleApp());
 
 /// The example app: one KLE layout written in Dart.
@@ -55,22 +56,45 @@ class ExampleApp extends StatelessWidget {
 
   static final KleLayout _kle = _document.resolve();
 
+  static final KlePhysicalKeyMapping _physical = _kle.inferPhysicalKeys();
+
   static final Keymap _keymap = Keymap(
     name: _document.metadata.name ?? 'KLE import',
     layers: [_kle.toLayer('base', layoutId: 'kle')],
-    layouts: [_kle.toLayout()],
+    layouts: [_kle.toLayout(physicalKeys: _physical.keys)],
   )..validate();
 
   @override
   Widget build(BuildContext context) {
-    final brightness = Theme.of(context).brightness;
-    final theme =
-        (brightness == Brightness.dark
-                ? KeyboardTheme.materialDark
-                : KeyboardTheme.materialLight)
-            .copyWith(legendLayout: const KeyLegendLayout.stacked());
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = isDark
+        ? KeyboardTheme.materialDark
+        : KeyboardTheme.materialLight;
+    final theme = base.copyWith(
+      legendLayout: const KeyLegendLayout.stacked(),
+      keycap: const SculptedKeycap(),
+      board: base.board.copyWith(
+        caseTheme: KeyboardCaseTheme.physical(
+          brightness: Theme.of(context).brightness,
+          fit: KeyboardCaseFit.keys,
+        ),
+      ),
+    );
+    final textTheme = Theme.of(context).textTheme;
     return MaterialApp(
       title: 'KLE example',
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF1A73E8)),
+        useMaterial3: true,
+      ),
+      darkTheme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF1A73E8),
+          brightness: Brightness.dark,
+        ),
+        useMaterial3: true,
+      ),
+      themeMode: ThemeMode.system,
       home: Scaffold(
         appBar: AppBar(title: const Text('KLE example')),
         body: ListView(
@@ -78,8 +102,9 @@ class ExampleApp extends StatelessWidget {
           children: [
             Text(
               'Wrote ${_kle.keys.length} keys in Dart and exported them '
-              'as KLE source.',
-              style: Theme.of(context).textTheme.bodyMedium,
+              'as KLE source. ${_physical.keys.length} of them know which '
+              'switch they are.',
+              style: textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
             KeymapView(
@@ -87,12 +112,30 @@ class ExampleApp extends StatelessWidget {
               theme: theme,
               sizing: const KeyboardSizing.units(),
             ),
+            if (_physical.unmapped.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${_physical.unmapped.length} keys have no switch: '
+                '${[for (final key in _physical.unmapped) key.primaryLabel ?? key.id].join(', ')}',
+                style: TextStyle(color: Theme.of(context).colorScheme.tertiary),
+              ),
+            ],
             const SizedBox(height: 16),
-            Text('toSource():', style: Theme.of(context).textTheme.titleSmall),
+            Text('toSource():', style: textTheme.titleSmall),
             const SizedBox(height: 8),
-            SelectableText(
-              _document.toSource(),
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            Container(
+              height: 200,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: SingleChildScrollView(
+                child: SelectableText(
+                  _document.toSource(),
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
             ),
           ],
         ),
