@@ -18,75 +18,68 @@ class ExampleApp extends StatelessWidget {
 
   /// The built-in US English keymap, with one key changed.
   ///
-  /// The default layer is rebuilt from [UsEnKeymap.defaultRows] with
-  /// the comma key rebound to the `greetings` layer, and that layer is
-  /// added beside the built-in ones. The rebuilt layer brings a layout
-  /// of the same `default` id, so the built-in one is dropped from
-  /// [Keymap.layouts] to avoid declaring it twice.
+  /// The comma key of the default layer is rebound to the `greetings`
+  /// layer with [KeyboardLayer.withBinding], and that layer is added
+  /// with [Keymap.addLayer]. Both edits validate the keymap.
   static Keymap _buildKeymap() {
     final base = UsEnKeymap.standard;
-    final rows = UsEnKeymap.defaultRows;
-    return base.copyWith(
-      name: 'English (US) + greetings',
-      layouts: [
-        for (final layout in base.layouts)
-          if (layout.id != 'default') layout,
-      ],
-      layers: [
-        KeyboardLayer.rows('default', [
-          ...rows.take(3),
-          [
-            rows[3][0],
+    final defaultLayer = base.defaultLayer;
+    final commaSlot = base
+        .keyIdsWhere(
+          (binding) => binding.action == const KeyboardAction.character(','),
+        )
+        .first;
+    return base
+        .replaceLayer(
+          defaultLayer.withBinding(
+            commaSlot,
             const KeyBinding(
               action: KeyboardAction.layerTo('greetings'),
               label: '★',
               semanticLabel: 'Greetings',
             ),
-            for (final item in rows[3].skip(2)) item,
-          ],
-        ]),
-        KeyboardLayer.rows('greetings', [
-          [
-            const RowSpan(
-              KeyBinding(
-                action: KeyboardAction.macro('Hello! '),
-                label: 'Hello',
+          ),
+        )
+        .addLayer(
+          KeyboardLayer.rows('greetings', [
+            [
+              const RowSpan(
+                KeyBinding(
+                  action: KeyboardAction.macro('Hello! '),
+                  label: 'Hello',
+                ),
+                4,
               ),
-              4,
-            ),
-            const RowSpan(
-              KeyBinding(
-                action: KeyboardAction.macro('Thanks! '),
-                label: 'Thanks',
+              const RowSpan(
+                KeyBinding(
+                  action: KeyboardAction.macro('Thanks! '),
+                  label: 'Thanks',
+                ),
+                3,
               ),
-              3,
-            ),
-            const RowSpan(
-              KeyBinding(action: KeyboardAction.character('★'), label: '★'),
-              3,
-            ),
-          ],
-          [
-            const RowSpan(
-              KeyBinding(
-                action: KeyboardAction.layerTo('default'),
-                label: 'ABC',
+              const RowSpan(
+                KeyBinding(action: KeyboardAction.character('★'), label: '★'),
+                3,
               ),
-              1.5,
-            ),
-            const RowSpan(KeyBinding.space(), 5),
-            const RowSpan(
-              KeyBinding(action: KeyboardAction.character(','), label: ','),
-              1,
-            ),
-            const RowSpan(KeyBinding.backspace(), 1.5),
-            const RowSpan(KeyBinding.enter(), 1),
-          ],
-        ]),
-        for (final layer in base.layers)
-          if (layer.name != 'default') layer,
-      ],
-    );
+            ],
+            [
+              const RowSpan(
+                KeyBinding(
+                  action: KeyboardAction.layerTo('default'),
+                  label: 'ABC',
+                ),
+                1.5,
+              ),
+              const RowSpan(KeyBinding.space(), 5),
+              const RowSpan(
+                KeyBinding(action: KeyboardAction.character(','), label: ','),
+                1,
+              ),
+              const RowSpan(KeyBinding.backspace(), 1.5),
+              const RowSpan(KeyBinding.enter(), 1),
+            ],
+          ]),
+        );
   }
 
   @override
