@@ -5,6 +5,11 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Fix: `KeyboardLayout.validate` now validates a key group's
+  `KeyGroupOutline.plate` polygon shape like a slot polygon and
+  rejects a regular polygon (slot or plate) whose rotation is not
+  finite.
+
 - Fix: `KeymapView` throws an `ArgumentError` for
   `KeyboardInteraction.typing` from its constructor in release
   builds too (it is therefore no longer const, as a const
