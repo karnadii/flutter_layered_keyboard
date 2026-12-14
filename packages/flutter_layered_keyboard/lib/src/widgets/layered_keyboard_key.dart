@@ -600,11 +600,36 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         return _behaviorActionLabel(behavior.taps.first);
       }
     }
+    if (_effectiveTheme.legendLayout.isPrinted) return _printedLabel;
     return binding.resolveLabel(
       isShifted: _controller.isShifted,
       isShiftAutomatic: _controller.isShiftAutomatic,
       isCapsLocked: _controller.isCapsLockShown,
     );
+  }
+
+  /// The primary legend as a physical keycap prints it: the unshifted
+  /// form, and a letter once, in upper case.
+  String get _printedLabel {
+    final label = widget.binding.resolveLabel(
+      isShifted: false,
+      isShiftAutomatic: false,
+      isCapsLocked: false,
+    );
+    return _isPrintedLetter ? label.toUpperCase() : label;
+  }
+
+  /// Whether the key is a letter, whose shifted form is its upper case,
+  /// so a printed keycap shows it once.
+  bool get _isPrintedLetter {
+    final binding = widget.binding;
+    if (binding.action is! CharacterAction) return false;
+    final label = binding.label;
+    if (label == null || label.isEmpty) return false;
+    final upper = label.toUpperCase();
+    if (upper == label.toLowerCase()) return false;
+    final shifted = binding.shiftedLabel;
+    return shifted == null || shifted == upper;
   }
 
   /// [action] as a key label, with the casing a character key shows.
@@ -1006,6 +1031,23 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   /// forms stay visible whichever Shift state the keyboard is in.
   KeyLegend? _resolveShiftedLegend(LayeredKeyboardScope scope) {
     final binding = widget.binding;
+    final layout = _effectiveTheme.legendLayout;
+    if (layout.isPrinted) {
+      final shifted = binding.shiftedLabel;
+      if (shifted == null || shifted.isEmpty || _isPrintedLetter) return null;
+      // Printed legends share one ink: the shifted form is the primary's
+      // colour and weight, only its size differs.
+      return KeyLegend(
+        shifted,
+        style: TextStyle(
+          color: _foregroundColor,
+          fontSize:
+              _primaryFontSize(scope.scaleFactor, isShortActionText: false) *
+              layout.shiftedScale,
+          fontWeight: FontWeight.w400,
+        ),
+      );
+    }
     final isShifted = _controller.isShifted && !_controller.isShiftAutomatic;
     String? text;
     if (binding.shiftedLabel != null) {
@@ -1019,7 +1061,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       }
     }
     if (text == null || text.isEmpty) return null;
-    return KeyLegend(text, scale: _effectiveTheme.legendLayout.shiftedScale);
+    return KeyLegend(text, scale: layout.shiftedScale);
   }
 
   /// Whether [legend] is already printed by the key's own legends.
@@ -1099,7 +1141,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               .merge(_keyStyle?.hintTextStyle)
               .merge(_markStyle?.hintTextStyle)
               .merge(legend.style)
-              .copyWith(color: color, fontSize: sized);
+              .copyWith(
+                color: color,
+                fontSize: legend.style?.fontSize ?? sized,
+              );
       style = merged.copyWith(fontSize: (merged.fontSize ?? 10) * legend.scale);
     }
 
@@ -1222,6 +1267,19 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
   }
 
+  /// The primary legend's font size on a key at [scaleFactor], with the
+  /// theme's legend layout applied.
+  double _primaryFontSize(
+    double scaleFactor, {
+    required bool isShortActionText,
+  }) {
+    final theme = _effectiveTheme;
+    final base =
+        theme.keyTextStyle?.fontSize ??
+        (isShortActionText ? 14.0 : 20.0) * scaleFactor;
+    return base * theme.legendLayout.primaryScale;
+  }
+
   Widget _buildKeyContent(
     double scaleFactor,
     bool isFocused,
@@ -1238,17 +1296,22 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final isMultiLine = label.contains('\n');
     final isShortActionText =
         _isActionKey && label.length >= 2 && label.length <= 4;
+    final primaryScale = theme.legendLayout.primaryScale;
+    final keyTextStyle = theme.keyTextStyle;
     final baseStyle =
-        theme.keyTextStyle ??
+        keyTextStyle?.copyWith(
+          fontSize: keyTextStyle.fontSize == null
+              ? null
+              : keyTextStyle.fontSize! * primaryScale,
+        ) ??
         TextStyle(
           color: fgColor,
-          fontSize:
-              (isMultiLine
-                  ? 13.0
-                  : isShortActionText
-                  ? 14.0
-                  : 20.0) *
-              scaleFactor,
+          fontSize: isMultiLine
+              ? 13.0 * scaleFactor * primaryScale
+              : _primaryFontSize(
+                  scaleFactor,
+                  isShortActionText: isShortActionText,
+                ),
           height: isMultiLine ? 1.2 : null,
           fontWeight: _isActionKey ? FontWeight.w500 : FontWeight.w400,
           letterSpacing: -0.2,
@@ -1282,7 +1345,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     } else if (widget.binding.action is ShiftAction &&
         widget.binding.icon == null) {
       mainLabel = CustomPaint(
-        size: Size.square(19.0 * scaleFactor),
+        size: Size.square(19.0 * scaleFactor * primaryScale),
         painter: _ShiftGlyphPainter(
           color: fgColor,
           isShifted: _controller.isShifted,
@@ -1298,7 +1361,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               : (_isActionKey
                     ? theme.actionIconColor ?? fgColor
                     : theme.iconColor ?? fgColor));
-      mainLabel = Icon(icon, color: resolvedIconColor, size: 20 * scaleFactor);
+      mainLabel = Icon(
+        icon,
+        color: resolvedIconColor,
+        size: 20 * scaleFactor * primaryScale,
+      );
     } else if (isSpaceKey &&
         label.isEmpty &&
         !isSpacebarTrackpad &&
@@ -1352,6 +1419,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           max(clearance, 2.5 * scaleFactor),
           max(clearance, 1.5 * scaleFactor),
         ),
+        edgeInset: theme.legendLayout.edgeInset,
         slideOrigin: hintPosition != null && legends.containsKey(hintPosition)
             ? hintPosition
             : null,
