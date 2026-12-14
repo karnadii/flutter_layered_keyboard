@@ -10,10 +10,11 @@ repository.
   are gone, and `KeyboardTheme.keycap` (a `KeycapStyle`, default
   `KeycapStyle.flat()`) holds them in `FlatKeycap` (`elevation`,
   `shadow`, `shadowColor`). `KeyShadowStyle` keeps its name and values.
-  `KeycapStyle.sculpted()` draws a physical cap: a rim lit from one
-  side, a top face set into it towards the back, a soft dish, and a face
-  that sinks while the key is pressed, from the key's existing press
-  animation. `KeyStyle.keycap` styles one key, and `KeyStyle.isHoming`
+  `KeycapStyle.sculpted()` draws a physical cap: walls lit from above,
+  a top face set into them towards the back with rounded-over edges, a
+  soft dish, a shadow on the plate below, and a face that sinks while
+  the key is pressed, from the key's existing press animation. Its face
+  follows the key's shape, polygon keys included. `KeyStyle.keycap` styles one key, and `KeyStyle.isHoming`
   adds a homing bump to any style. `CustomKeycap` is the escape hatch,
   like `CustomKeyShape`, and `KeycapGeometry` is the resting outline,
   face and legend bounds a style resolves once per size, shape and

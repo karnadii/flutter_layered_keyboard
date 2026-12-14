@@ -981,9 +981,18 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           ),
       ];
     }
-    return keycap is FlatKeycap
-        ? keycapShadows(keycap, isPressed: isPressed, scaleFactor: scaleFactor)
-        : const [];
+    return switch (keycap) {
+      final FlatKeycap flat => keycapShadows(
+        flat,
+        isPressed: isPressed,
+        scaleFactor: scaleFactor,
+      ),
+      SculptedKeycap() => sculptedKeycapShadows(
+        isPressed: isPressed,
+        scaleFactor: scaleFactor,
+      ),
+      CustomKeycap() => const [],
+    };
   }
 
   /// The hint legend the keyboard generates, or null.

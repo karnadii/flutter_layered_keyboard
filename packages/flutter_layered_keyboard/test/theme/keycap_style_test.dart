@@ -119,9 +119,9 @@ void main() {
     const sculpted = SculptedKeycap();
 
     test('has the documented defaults', () {
-      expect(sculpted.lightAngle, -60);
-      expect(sculpted.rimWidth, 0.12);
-      expect(sculpted.faceOffset, 0.04);
+      expect(sculpted.lightAngle, -25);
+      expect(sculpted.rimWidth, 0.13);
+      expect(sculpted.faceOffset, 0.05);
       expect(sculpted.isDished, isTrue);
       expect(sculpted.pressDepth, 0.5);
     });
@@ -176,9 +176,9 @@ void main() {
       );
       expect(halfway, isA<SculptedKeycap>());
       final cap = halfway as SculptedKeycap;
-      expect(cap.lightAngle, 0);
-      expect(cap.rimWidth, closeTo(0.16, 1e-9));
-      expect(cap.faceOffset, closeTo(0.05, 1e-9));
+      expect(cap.lightAngle, closeTo(17.5, 1e-9));
+      expect(cap.rimWidth, closeTo(0.165, 1e-9));
+      expect(cap.faceOffset, closeTo(0.055, 1e-9));
       expect(cap.isDished, isFalse);
       expect(cap.pressDepth, closeTo(0.75, 1e-9));
       // Booleans step at the halfway point.
@@ -199,10 +199,11 @@ void main() {
     test('sinks its face with the press', () {
       const size = Size(100, 50);
       expect(sculpted.pressOffset(size, 0), Offset.zero);
-      expect(sculpted.pressOffset(size, 0.5), const Offset(0, 1.5));
-      expect(sculpted.pressOffset(size, 1), const Offset(0, 3));
+      // Half the rim of 0.13 × 50 at a full press.
+      expect(sculpted.pressOffset(size, 0.5).dy, closeTo(1.625, 1e-9));
+      expect(sculpted.pressOffset(size, 1).dy, closeTo(3.25, 1e-9));
       // Beyond the ends is clamped.
-      expect(sculpted.pressOffset(size, 2), const Offset(0, 3));
+      expect(sculpted.pressOffset(size, 2).dy, closeTo(3.25, 1e-9));
       expect(sculpted.pressOffset(size, -1), Offset.zero);
     });
   });
@@ -240,8 +241,8 @@ void main() {
         bounds,
       );
       final face = geometry.face.getBounds();
-      const rim = 0.12 * 60;
-      const shift = 0.04 * 60;
+      const rim = 0.13 * 60;
+      const shift = 0.05 * 60;
       expect(face.left, closeTo(rim, 0.5));
       expect(face.right, closeTo(100 - rim, 0.5));
       expect(face.top, closeTo(rim - shift, 0.5));
@@ -326,8 +327,8 @@ void main() {
       ];
       final outline = Path()..addPolygon(points, true);
       final geometry = const SculptedKeycap().geometry(outline, bounds);
-      const rim = 0.12 * 100;
-      const shift = 0.04 * 100;
+      const rim = 0.13 * 100;
+      const shift = 0.05 * 100;
       final face = geometry.face.getBounds();
       // The documented fallback: the outline's bounds less the rim, moved up.
       expect(face.left, closeTo(rim, 0.5));
@@ -423,7 +424,7 @@ void main() {
       expect(
         (KeyStyle.lerp(base, const KeyStyle(), 0.25).keycap as SculptedKeycap)
             .rimWidth,
-        closeTo(0.12, 1e-9),
+        closeTo(0.13, 1e-9),
       );
     });
   });

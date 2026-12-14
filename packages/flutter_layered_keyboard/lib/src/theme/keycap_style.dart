@@ -390,9 +390,9 @@ final class FlatKeycap extends KeycapStyle {
 final class SculptedKeycap extends KeycapStyle {
   /// Creates a sculpted keycap.
   const SculptedKeycap({
-    this.lightAngle = -60,
-    this.rimWidth = 0.12,
-    this.faceOffset = 0.04,
+    this.lightAngle = -25,
+    this.rimWidth = 0.13,
+    this.faceOffset = 0.05,
     this.isDished = true,
     this.pressDepth = 0.5,
   }) : assert(
@@ -410,7 +410,9 @@ final class SculptedKeycap extends KeycapStyle {
 
   /// Where the light comes from, in degrees clockwise from up.
   ///
-  /// -60 lights the cap from the upper left, the usual keycap look.
+  /// -25 lights the cap from above and a little to the left: the back
+  /// wall catches the light, the front wall is in shade, as keycaps look
+  /// on a desk.
   final double lightAngle;
 
   /// How wide the rim is, as a fraction of the key's smaller side.
@@ -481,19 +483,20 @@ final class SculptedKeycap extends KeycapStyle {
     final short = size.shortestSide;
     final press = state.press.clamp(0.0, 1.0);
 
-    // The rim: the whole outline, then its lit sides over it. Drawing the
-    // sides across the whole cap is harmless: the face covers the middle.
-    canvas.drawPath(outline, Paint()..color = colors.rim);
+    // The walls: the whole outline in the rim colour, lit along the light.
+    // The back wall catches the light and the front wall falls into shade;
+    // the face covers the middle.
     final light = _lightDirection;
-    final reach = size.longestSide;
+    final reach = size.longestSide / 2;
+    final litWall = Color.lerp(colors.key, colors.rim, 0.3)!;
     canvas.drawPath(
       outline,
       Paint()
         ..shader = ui.Gradient.linear(
           bounds.center + light * reach,
           bounds.center - light * reach,
-          [_lighten(colors.rim, 0.18), colors.rim, _darken(colors.rim, 0.16)],
-          const [0.0, 0.5, 1.0],
+          [litWall, colors.rim, _darken(colors.rim, 0.14)],
+          const [0.0, 0.55, 1.0],
         ),
     );
 
@@ -510,22 +513,40 @@ final class SculptedKeycap extends KeycapStyle {
         ..shader = ui.Gradient.linear(
           faceBounds.topCenter,
           faceBounds.bottomCenter,
-          [_lighten(faceColor, 0.03), _darken(faceColor, 0.06)],
+          [_lighten(faceColor, 0.05), _darken(faceColor, 0.04)],
         ),
     );
 
     if (isDished) _paintDish(canvas, face);
 
-    // A hairline of light where the face meets the back rim, so the cap
-    // reads as raised rather than stamped.
+    // The face's edge rounds over into the walls: a soft highlight along
+    // its back edge and a soft shade along its front edge, inside the face.
     if (short > 0) {
-      canvas.drawPath(
-        face,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = math.max(0.5, short * 0.008)
-          ..color = _lighten(colors.rim, 0.22).withValues(alpha: 0.55),
-      );
+      canvas
+        ..save()
+        ..clipPath(face)
+        ..drawPath(
+          face,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1, short * 0.05)
+            ..maskFilter = MaskFilter.blur(
+              BlurStyle.normal,
+              math.max(0.5, short * 0.012),
+            )
+            ..shader = ui.Gradient.linear(
+              faceBounds.topCenter,
+              faceBounds.bottomCenter,
+              const [
+                Color(0x59FFFFFF),
+                Color(0x00FFFFFF),
+                Color(0x00000000),
+                Color(0x1F000000),
+              ],
+              const [0.0, 0.4, 0.6, 1.0],
+            ),
+        )
+        ..restore();
     }
   }
 
@@ -549,7 +570,7 @@ final class SculptedKeycap extends KeycapStyle {
         ..shader = ui.Gradient.radial(
           center,
           bounds.longestSide * 0.7,
-          const [Color(0x0A000000), Color(0x00000000), Color(0x08FFFFFF)],
+          const [Color(0x12000000), Color(0x00000000), Color(0x0AFFFFFF)],
           const [0.0, 0.6, 1.0],
         ),
     );
@@ -640,14 +661,85 @@ Path? _insetOutline(Path path, double inset) {
   if (contours.isEmpty) return null;
   final result = Path()..fillType = path.fillType;
   for (final contour in contours) {
-    if (contour.length < 3 || !insetPolygonIsValid(contour, inset)) {
-      return null;
-    }
-    final points = insetPolygonPoints(contour, inset);
-    if (points == null || points.length < 3) return null;
-    result.addPolygon(points, true);
+    final face = _insetContour(contour, inset);
+    if (face == null) return null;
+    result.addPath(face, Offset.zero);
   }
   return result;
+}
+
+/// [contour] inset by [inset], or null when it cannot be.
+///
+/// A rounded corner tighter than [inset] has no inset of its own: its
+/// short flattened edges would be swallowed. Those edges are collapsed
+/// first, each into the point where its neighbours meet, so the corner
+/// becomes the sharp corner of its straight sides; the inset is then
+/// rounded again.
+Path? _insetContour(List<Offset> contour, double inset) {
+  if (contour.length < 3) return null;
+  if (insetPolygonIsValid(contour, inset)) {
+    final points = insetPolygonPoints(contour, inset);
+    if (points != null && points.length >= 3) {
+      return Path()..addPolygon(points, true);
+    }
+  }
+  final collapsed = _collapseSwallowedEdges(contour, inset);
+  if (collapsed == null || !insetPolygonIsValid(collapsed, inset)) {
+    return null;
+  }
+  final points = insetPolygonPoints(collapsed, inset);
+  if (points == null || points.length < 3) return null;
+  return roundedPolygonPath(points, inset * 0.6);
+}
+
+/// [points] with every edge its inset by [inset] would swallow replaced
+/// by the point where the edges on either side meet, shortest first, or
+/// null when too few points are left.
+List<Offset>? _collapseSwallowedEdges(List<Offset> points, double inset) {
+  final current = List.of(points);
+  while (current.length >= 3) {
+    final offset = insetPolygonPoints(current, inset);
+    if (offset == null || offset.length != current.length) return null;
+    final n = current.length;
+    int? shortest;
+    var shortestLength = double.infinity;
+    for (var i = 0; i < n; i++) {
+      final original = current[(i + 1) % n] - current[i];
+      final moved = offset[(i + 1) % n] - offset[i];
+      final isSwallowed = original.dx * moved.dx + original.dy * moved.dy <= 0;
+      if (isSwallowed && original.distance < shortestLength) {
+        shortestLength = original.distance;
+        shortest = i;
+      }
+    }
+    if (shortest == null) return current;
+    final i = shortest;
+    final meet = _lineIntersection(
+      current[(i - 1 + n) % n],
+      current[i],
+      current[(i + 1) % n],
+      current[(i + 2) % n],
+    );
+    final next = (i + 1) % n;
+    if (meet == null) {
+      current.removeAt(next);
+    } else {
+      current[i] = meet;
+      current.removeAt(next);
+    }
+  }
+  return null;
+}
+
+/// Where the line through [a] and [b] meets the line through [c] and
+/// [d], or null when they are parallel.
+Offset? _lineIntersection(Offset a, Offset b, Offset c, Offset d) {
+  final r = b - a;
+  final q = d - c;
+  final denominator = r.dx * q.dy - r.dy * q.dx;
+  if (denominator.abs() < 1e-9) return null;
+  final t = ((c.dx - a.dx) * q.dy - (c.dy - a.dy) * q.dx) / denominator;
+  return a + r * t;
 }
 
 /// [path]'s contours as dense point lists, ready for the polygon code.

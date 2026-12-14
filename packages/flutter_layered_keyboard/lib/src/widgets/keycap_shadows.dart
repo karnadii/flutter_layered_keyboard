@@ -4,8 +4,8 @@ import '../theme/keycap_style.dart';
 
 /// The shadows below a flat keycap at [scaleFactor].
 ///
-/// An explicit `KeyStyle.shadow` list replaces these; a sculpted cap draws
-/// none of its own.
+/// An explicit `KeyStyle.shadow` list replaces these, as it replaces a
+/// sculpted cap's [sculptedKeycapShadows].
 List<BoxShadow> keycapShadows(
   FlatKeycap keycap, {
   required bool isPressed,
@@ -44,4 +44,35 @@ List<BoxShadow> keycapShadows(
     ],
     KeyShadowStyle.none => const [],
   };
+}
+
+/// The shadow a sculpted keycap casts on the plate it stands on.
+///
+/// A tight contact shadow and a wider, fainter one, which shrink to a
+/// hairline while the key is pressed down onto the plate.
+List<BoxShadow> sculptedKeycapShadows({
+  required bool isPressed,
+  required double scaleFactor,
+}) {
+  if (isPressed) {
+    return [
+      BoxShadow(
+        color: const Color(0x33000000),
+        blurRadius: 1 * scaleFactor,
+        offset: Offset(0, 0.5 * scaleFactor),
+      ),
+    ];
+  }
+  return [
+    BoxShadow(
+      color: const Color(0x47000000),
+      blurRadius: 2 * scaleFactor,
+      offset: Offset(0, 1.5 * scaleFactor),
+    ),
+    BoxShadow(
+      color: const Color(0x1F000000),
+      blurRadius: 6 * scaleFactor,
+      offset: Offset(0, 3 * scaleFactor),
+    ),
+  ];
 }
