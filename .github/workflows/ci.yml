@@ -102,7 +102,7 @@ jobs:
       # Held as a plain artifact and merged with the LayerBoy build
       # by the site job below; deploy-pages takes one artifact only.
       - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: example-web
           path: example/build/web
@@ -127,7 +127,7 @@ jobs:
       - run: flutter test
       - run: flutter build web --release --wasm --base-href /flutter_layered_keyboard/layerboy/
       - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: layerboy-web
           path: examples/layerboy/build/web
