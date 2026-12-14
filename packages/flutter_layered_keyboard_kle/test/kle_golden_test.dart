@@ -80,4 +80,36 @@ void main() {
       matchesGoldenFile('goldens/kle_ansi_104.png'),
     );
   });
+
+  testWidgets('a blank key paints like the labelled keys around it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(200, 120);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final kle = KleLayout.parse('[["A","","B"]]');
+    final keymap = Keymap(
+      name: 'kle-blank-keys',
+      layers: [kle.toLayer('base', layoutId: 'kle')],
+      layouts: [kle.toLayout()],
+    );
+    keymap.validate();
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        home: Scaffold(
+          body: KeymapView(
+            keymap: keymap,
+            theme: KeyboardTheme.materialLight,
+            sizing: const KeyboardSizing.units(unitSize: 40),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(KeymapView),
+      matchesGoldenFile('goldens/kle_blank_keys.png'),
+    );
+  });
 }

@@ -360,15 +360,18 @@ class KleLayout {
   /// [layoutId] is the id of the layout from [toLayout] the layer
   /// shows; it is null for the keymap's default layout. [bind] turns
   /// each key into its binding, and a null from it leaves the slot
-  /// empty. Without [bind], a single-character primary label types
-  /// that character, the names Enter and Return, Backspace and Bksp,
-  /// Shift (as a modifier), Tab, Space, Caps Lock and Esc map to
-  /// their built-in bindings, an empty key at least 4u wide is a
-  /// spacebar, and any other label becomes a custom action carrying
-  /// the label. Front legends (slots 9 to 11) become the caption,
-  /// ghost keys lose 60% of their color's opacity, and with
-  /// [importColors] each key's `c` becomes its style color. Homing
-  /// keys look like any other key.
+  /// empty — that is how a host leaves a hole on purpose. Without
+  /// [bind], a single-character primary label types that character,
+  /// the names Enter and Return, Backspace and Bksp, Shift (as a
+  /// modifier), Tab, Space, Caps Lock and Esc map to their built-in
+  /// bindings, an empty key at least 4u wide is a spacebar, any
+  /// other empty key is a blank keycap bound to `KeyBinding.noop()`,
+  /// and any other label becomes a custom action carrying the label.
+  /// Front legends (slots 9 to 11) become the caption, ghost keys
+  /// lose 60% of their color's opacity, and with [importColors] each
+  /// key's `c` becomes its style color. Homing keys look like any
+  /// other key. Decal keys never appear here: [KleLayout.parse]
+  /// drops them.
   KeyboardLayer toLayer(
     String name, {
     String? layoutId,
@@ -673,7 +676,7 @@ List<Offset>? _unionPolygonFractions(Rect first, Rect second, Rect union) {
 KeyBinding? _defaultBind(KleKey key) {
   final label = key.primaryLabel;
   if (label == null || label.isEmpty) {
-    return key.width >= 4 ? const KeyBinding.space() : null;
+    return key.width >= 4 ? const KeyBinding.space() : const KeyBinding.noop();
   }
   switch (label.toLowerCase()) {
     case 'enter' || 'return':

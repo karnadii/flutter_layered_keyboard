@@ -83,15 +83,21 @@ else the first legend):
 | Shift | `KeyBinding.shift` with the modifier role |
 | Tab | a tab action |
 | Space, or an empty key at least 4u wide | `KeyBinding.space` |
+| no legend, narrower than 4u | `KeyBinding.noop()` — a blank keycap |
 | Caps Lock | a caps-lock action |
 | Esc, Escape | a dismiss-keyboard action |
 | one character | a character key typing it |
 | anything else | `KeyboardAction.custom(label)`, label shown |
 
-Front legends (slots 9–11) become the key's caption. Pass `bind` to
-replace any of this key by key — a null result leaves the slot empty —
-and the caption, ghost and color handling still applies to what it
-returns. Homing keys get no visual change.
+Front legends (slots 9–11) become the key's caption. A key with no
+legend at all becomes a blank keycap (`KeyBinding.noop()`), so spacer
+and blank-mod positions paint like other keys instead of showing as
+holes; the caption, ghost and color handling above applies to blank
+keys too. (Decal keys are the exception: they are not keys, and are
+left out altogether.) Pass `bind` to replace any of this key by key —
+a null result leaves the slot empty, which is how a host leaves a
+hole on purpose — and the caption, ghost and color handling still
+applies to what it returns. Homing keys get no visual change.
 
 Two style switches:
 
