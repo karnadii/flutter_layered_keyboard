@@ -71,6 +71,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     WidgetsApp(
       color: const Color(0xFF000000),
+      debugShowCheckedModeBanner: false,
       builder: (context, _) => Align(
         alignment: Alignment.topCenter,
         child: SizedBox.fromSize(size: size, child: child),
@@ -79,6 +80,22 @@ Future<void> _pump(
   );
   await tester.pumpAndSettle();
 }
+
+/// The board on a page of [brightness], centred with room for the case's
+/// shadow, for goldens.
+Widget _onPage(Brightness brightness, Widget child) => RepaintBoundary(
+  key: _pageKey,
+  child: ColoredBox(
+    color: brightness == Brightness.dark
+        ? const Color(0xFF16181C)
+        : const Color(0xFFF3F3F5),
+    child: Center(
+      child: Padding(padding: const EdgeInsets.all(24), child: child),
+    ),
+  ),
+);
+
+const _pageKey = ValueKey('page');
 
 Finder _key(String label) => find.byWidgetPredicate(
   (widget) => widget is LayeredKeyboardKey && widget.binding.label == label,
@@ -104,14 +121,17 @@ void main() {
       testWidgets('case ${fit.name} ${brightness.name} golden', (tester) async {
         await _pump(
           tester,
-          KeymapView(
-            keymap: _threeRows(),
-            theme: _caseTheme(brightness, fit),
-            sizing: const KeyboardSizing.units(unitSize: 48, spacing: 0.06),
+          _onPage(
+            brightness,
+            KeymapView(
+              keymap: _threeRows(),
+              theme: _caseTheme(brightness, fit),
+              sizing: const KeyboardSizing.units(unitSize: 48, spacing: 0.06),
+            ),
           ),
         );
         await expectLater(
-          find.byType(KeymapView),
+          find.byKey(_pageKey),
           matchesGoldenFile(
             '../goldens/keyboard_case_${fit.name}_${brightness.name}.png',
           ),

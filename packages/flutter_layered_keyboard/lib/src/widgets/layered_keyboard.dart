@@ -895,7 +895,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       animation: _visibilityAnimation,
       builder: (context, child) {
         final sizeFactor = _visibilityAnimation.value;
+        // Clipped only while it slides in or out, so a case's shadow may
+        // fall outside the keyboard once it is shown. The clip stays in the
+        // tree either way, so the keys keep their state.
         return ClipRect(
+          clipBehavior: sizeFactor >= 1 ? Clip.none : Clip.hardEdge,
           child: Align(
             alignment: Alignment.bottomCenter,
             heightFactor: sizeFactor,
