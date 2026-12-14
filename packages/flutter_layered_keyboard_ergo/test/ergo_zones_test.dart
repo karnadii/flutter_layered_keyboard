@@ -19,6 +19,16 @@ ErgoZone _single(
   ],
 );
 
+Matcher _duplicateError(String point) => throwsA(
+  isA<ErgoFormatException>()
+      .having(
+        (error) => error.reason,
+        'reason',
+        contains('defined more than once'),
+      )
+      .having((error) => error.reason, 'point', contains(point)),
+);
+
 void _expectAt(
   ErgoPoint point,
   double x,
@@ -205,6 +215,120 @@ points:
         ),
       ),
     );
+  });
+
+  test('duplicate names within one grid zone are an error', () {
+    expect(
+      () => const ErgoConfig(
+        zones: [
+          ErgoZone(
+            'z',
+            columns: [
+              ErgoColumn(
+                'c',
+                rows: {
+                  'r1': ErgoKey(name: 'dup'),
+                  'r2': ErgoKey(name: 'dup'),
+                },
+              ),
+            ],
+          ),
+        ],
+      ).resolve(),
+      _duplicateError('dup'),
+    );
+  });
+
+  test('a shortened _default name that already exists is an error', () {
+    expect(
+      () => const ErgoConfig(
+        zones: [
+          ErgoZone(
+            'z',
+            columns: [
+              ErgoColumn(
+                'c',
+                rows: {
+                  'r1': ErgoKey(name: 'x'),
+                  'r2': ErgoKey(name: 'x_default'),
+                },
+              ),
+            ],
+          ),
+        ],
+      ).resolve(),
+      _duplicateError('x'),
+    );
+  });
+
+  test('duplicate names within one path zone are an error', () {
+    expect(
+      () => ErgoConfig(
+        zones: [
+          ErgoPathZone(
+            'arc',
+            path: _quarterArc(),
+            keys: const ['k', 'k'],
+            spacing: 10,
+          ),
+        ],
+      ).resolve(),
+      _duplicateError('k'),
+    );
+  });
+
+  test('a global mirror name that already exists is an error', () {
+    expect(
+      () => const ErgoConfig(
+        mirror: ErgoMirror(x: 10),
+        zones: [
+          ErgoZone(
+            'z',
+            columns: [
+              ErgoColumn(
+                'c',
+                rows: {
+                  'r1': ErgoKey(name: 'x'),
+                  'r2': ErgoKey(name: 'mirror_x'),
+                },
+              ),
+            ],
+          ),
+        ],
+      ).resolve(),
+      _duplicateError('mirror_x'),
+    );
+  });
+
+  test('reordering rows changes equality and placement', () {
+    ErgoConfig config(bool reversed) => ErgoConfig(
+      zones: [
+        ErgoZone(
+          'z',
+          columns: [
+            ErgoColumn(
+              'c',
+              rows: reversed
+                  ? {'two': const ErgoKey(), 'one': const ErgoKey()}
+                  : {'one': const ErgoKey(), 'two': const ErgoKey()},
+            ),
+          ],
+        ),
+      ],
+    );
+
+    expect(config(false), isNot(equals(config(true))));
+    expect(
+      const ErgoConfig(units: {'a': 1, 'b': 2}),
+      isNot(equals(const ErgoConfig(units: {'b': 2, 'a': 1}))),
+    );
+
+    final forward = config(false).resolve();
+    final reversed = config(true).resolve();
+    expect(forward.points['z_c_one']!.y, 0);
+    expect(forward.points['z_c_two']!.y, 19);
+    expect(reversed.points['z_c_one']!.y, 19);
+    expect(reversed.points['z_c_two']!.y, 0);
   });
 
   test('a path zone lays keys on a circular arc, tangent-turned', () {

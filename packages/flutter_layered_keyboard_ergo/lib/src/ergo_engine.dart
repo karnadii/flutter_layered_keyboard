@@ -69,6 +69,24 @@ Map<String, double> ergoEvaluateUnits(Map<String, Object> userUnits) {
   return Map<String, double>.unmodifiable(units);
 }
 
+/// Inserts [point] under [name] in [points], throwing an
+/// [ErgoFormatException] naming the point and its [zone] when [name]
+/// is already taken, as Ergogen rejects duplicate point names.
+void _insertPoint(
+  Map<String, _Work> points,
+  String name,
+  _Work point, {
+  required String zone,
+}) {
+  if (points.containsKey(name)) {
+    throw ErgoFormatException(
+      'key "$name" in zone "$zone" defined more than once',
+      field: 'points.zones.$zone',
+    );
+  }
+  points[name] = point;
+}
+
 /// Resolves [config] into points. See `ErgoConfig.resolve`.
 ErgoResult ergoResolve(ErgoConfig config) {
   final units = ergoEvaluateUnits(config.units);
@@ -104,7 +122,14 @@ ErgoResult ergoResolve(ErgoConfig config) {
     for (final point in snapshot) {
       if (point.meta.mirrored == null) {
         final mirrored = _performMirror(point, axis, units);
-        if (mirrored != null) points[mirrored.$1] = mirrored.$2;
+        if (mirrored != null) {
+          _insertPoint(
+            points,
+            mirrored.$1,
+            mirrored.$2,
+            zone: mirrored.$2.meta.zone,
+          );
+        }
       }
     }
   }
@@ -814,7 +839,7 @@ List<_Work> _renderZone(
         data: spec.data,
         mirrorKey: spec.mirrorKey,
       );
-      rendered[spec.name] = point;
+      _insertPoint(rendered, spec.name, point, zone: zone.name);
 
       running.shiftBy(0, spec.padding);
     }
@@ -826,7 +851,10 @@ List<_Work> _renderZone(
 }
 
 List<_Work> _simplifyNames(List<_Work> points) {
-  final map = <String, _Work>{for (final p in points) p.meta.name: p};
+  final map = <String, _Work>{};
+  for (final point in points) {
+    _insertPoint(map, point.meta.name, point, zone: point.meta.zone);
+  }
   var changed = true;
   while (changed) {
     changed = false;
@@ -834,7 +862,7 @@ List<_Work> _simplifyNames(List<_Work> points) {
       final point = map.remove(name)!;
       final shortened = name.substring(0, name.length - '_default'.length);
       point.meta.name = shortened;
-      map[shortened] = point;
+      _insertPoint(map, shortened, point, zone: point.meta.zone);
       changed = true;
     }
   }
@@ -963,21 +991,13 @@ void _finishZone(
   Map<String, _Work> points,
   Map<String, double> units,
 ) {
-  for (final point in fresh) {
-    if (points.containsKey(point.meta.name)) {
-      throw ErgoFormatException(
-        'key "${point.meta.name}" defined more than once',
-        field: 'points.zones.${zone.name}',
-      );
-    }
-  }
   if (zone.rotate != 0) {
     for (final point in fresh) {
       point.rotateBy(zone.rotate, originX: 0, originY: 0);
     }
   }
   for (final point in fresh) {
-    points[point.meta.name] = point;
+    _insertPoint(points, point.meta.name, point, zone: zone.name);
   }
   final mirror = zone.mirror;
   if (mirror != null) {
@@ -989,7 +1009,9 @@ void _finishZone(
     );
     for (final point in fresh) {
       final mirrored = _performMirror(point, axis, units);
-      if (mirrored != null) points[mirrored.$1] = mirrored.$2;
+      if (mirrored != null) {
+        _insertPoint(points, mirrored.$1, mirrored.$2, zone: zone.name);
+      }
     }
   }
 }

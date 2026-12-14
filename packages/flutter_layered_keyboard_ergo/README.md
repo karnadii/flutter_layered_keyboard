@@ -34,7 +34,7 @@ final layout = result.toLayout();
 // Bind the point names yourself, as with any layout:
 final bindings = {
   for (final point in result.points.values)
-    point.meta.name: KeyBinding.character(point.meta.row),
+    point.meta.name: KeyBinding.character(point.meta.row[0].toUpperCase()),
 };
 final keymap = Keymap(
   name: 'split',
@@ -43,7 +43,7 @@ final keymap = Keymap(
 );
 keymap.validate();
 
-LayeredKeyboard(keymap: keymap); // or a KeymapView at true units
+KeymapView(keymap: keymap);
 ```
 
 `toLayout` converts millimetres to canvas units (`x / u`, `-y / u`,
