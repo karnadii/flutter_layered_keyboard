@@ -1,120 +1,49 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The 60% US ANSI layout the tester page shows, at true units.
-///
-/// Every row is fifteen units wide, with 1.25u, 1.5u, 1.75u, 2.25u,
-/// 2.75u and 6.25u keys at their real proportions.
-final ansiTesterKeymap = Keymap(
-  name: 'tester-ansi',
-  defaultLayerName: 'base',
-  layers: [
-    KeyboardLayer.rows('base', [
-      [
-        const KeyBinding(
-          action: KeyboardAction.dismissKeyboard(),
-          label: 'Esc',
-        ),
-        for (final digit in '1234567890'.split(''))
-          KeyBinding.character(
-            digit,
-            shifted: r'!@#$%^&*()'.split('')['1234567890'.indexOf(digit)],
-          ),
-        KeyBinding.character('-', shifted: '_'),
-        KeyBinding.character('=', shifted: '+'),
-        const RowSpan(KeyBinding.backspace(), 2),
-      ],
-      [
-        const RowSpan(
-          KeyBinding(action: KeyboardAction.tab(), label: 'Tab'),
-          1.5,
-        ),
-        for (final letter in 'qwertyuiop'.split(''))
-          KeyBinding.character(letter),
-        KeyBinding.character('[', shifted: '{'),
-        KeyBinding.character(']', shifted: '}'),
-        RowSpan(KeyBinding.character(r'\', shifted: '|'), 1.5),
-      ],
-      [
-        const RowSpan(
-          KeyBinding(action: KeyboardAction.capsLock(), label: 'Caps'),
-          1.75,
-        ),
-        for (final letter in 'asdfghjkl'.split(''))
-          KeyBinding.character(letter),
-        KeyBinding.character(';', shifted: ':'),
-        KeyBinding.character("'", shifted: '"'),
-        const RowSpan(KeyBinding.enter(), 2.25),
-      ],
-      [
-        const RowSpan(KeyBinding.shift(), 2.25),
-        for (final letter in 'zxcvbnm'.split('')) KeyBinding.character(letter),
-        KeyBinding.character(',', shifted: '<'),
-        KeyBinding.character('.', shifted: '>'),
-        KeyBinding.character('/', shifted: '?'),
-        const RowSpan(KeyBinding.shift(), 2.75),
-      ],
-      [
-        RowSpan(KeyBinding.modifier(ModifierType.ctrl, label: 'Ctrl'), 1.25),
-        RowSpan(KeyBinding.modifier(ModifierType.meta, label: 'Win'), 1.25),
-        RowSpan(KeyBinding.modifier(ModifierType.alt, label: 'Alt'), 1.25),
-        const RowSpan(KeyBinding.space(), 6.25),
-        RowSpan(KeyBinding.modifier(ModifierType.alt, label: 'Alt'), 1.25),
-        RowSpan(KeyBinding.modifier(ModifierType.meta, label: 'Win'), 1.25),
-        RowSpan(
-          KeyBinding(action: KeyboardAction.custom('menu'), label: 'Menu'),
-          1.25,
-        ),
-        RowSpan(KeyBinding.modifier(ModifierType.ctrl, label: 'Ctrl'), 1.25),
-      ],
-    ]),
-  ],
-);
+import 'tester_layouts.dart';
 
-/// The D-pad below the ANSI board: one key group, so the tester can
-/// mark the group as a whole, on its plate, under its members.
-final padTesterKeymap = Keymap(
-  name: 'tester-pad',
-  defaultLayerName: 'base',
-  layouts: [
-    KeyboardLayout(
-      'pad',
-      RowNode([
-        LayoutChild.flex(KeyGroups.dPad(id: 'pad', center: 'pad.press'), 1),
-      ]),
-    ),
-  ],
-  layers: [
-    KeyboardLayer(
-      name: 'base',
-      layoutId: 'pad',
-      bindings: const {
-        'pad.up': KeyBinding(action: KeyboardAction.arrowUp(), label: '\u2191'),
-        'pad.right': KeyBinding(
-          action: KeyboardAction.arrowRight(),
-          label: '\u2192',
-        ),
-        'pad.down': KeyBinding(
-          action: KeyboardAction.arrowDown(),
-          label: '\u2193',
-        ),
-        'pad.left': KeyBinding(
-          action: KeyboardAction.arrowLeft(),
-          label: '\u2190',
-        ),
-        'pad.press': KeyBinding(action: KeyboardAction.enter(), label: 'OK'),
-      },
-    ),
-  ],
-);
+/// One key event as the tester logs it.
+class TesterLogEntry {
+  /// Creates a log entry.
+  const TesterLogEntry({
+    required this.kind,
+    required this.physicalKey,
+    required this.logicalKey,
+    required this.character,
+    this.heldFor,
+    this.isChatter = false,
+  });
 
-/// A keyboard tester: a 60% ANSI keyboard drawn at true units.
+  /// Down, up or repeat.
+  final String kind;
+
+  /// The key's position on the board, independent of the OS layout.
+  final PhysicalKeyboardKey physicalKey;
+
+  /// What the OS layout made of it.
+  final LogicalKeyboardKey logicalKey;
+
+  /// The text it produced, if any.
+  final String? character;
+
+  /// How long the key was held, on a release.
+  final Duration? heldFor;
+
+  /// Whether this press came too soon after the key's last release.
+  final bool isChatter;
+}
+
+/// A hardware keyboard tester.
 ///
-/// Physical key presses are mirrored onto it with
-/// [HardwareKeyMirror]: the key held lights up, and every key that
-/// went down stays marked as tested. There is a reset button and a
-/// count of the keys tested. On a phone with no physical keyboard
-/// there is nothing to press here, and the page says so.
+/// A full-size ANSI or ISO board, imported from KLE, mirrors the
+/// physical keyboard with `HardwareKeyMirror`: a held key lights,
+/// every key that went down stays marked as tested, and a key that
+/// chattered (went down again sooner than the threshold after its
+/// release) is marked as a warning. Below the board are the last
+/// key's codes, how many keys are held at once (rollover), an event
+/// log with hold times, and the keys pressed that the board lacks.
 class KeyboardTesterPage extends StatefulWidget {
   /// Creates the tester page.
   const KeyboardTesterPage({super.key});
@@ -124,113 +53,450 @@ class KeyboardTesterPage extends StatefulWidget {
 }
 
 class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
+  static const _maxLogEntries = 200;
+
+  TesterLayout _layout = ansiTesterLayout;
   late final LayeredKeyboardController _controller = LayeredKeyboardController(
-    keymap: ansiTesterKeymap,
+    keymap: _layout.keymap,
   );
   final KeyMarks _marks = KeyMarks();
-  String? _heldId;
+
+  final List<TesterLogEntry> _log = [];
+  final Map<PhysicalKeyboardKey, Duration> _downAt = {};
+  final Map<PhysicalKeyboardKey, Duration> _upAt = {};
+  final Set<PhysicalKeyboardKey> _tested = {};
+  final Set<PhysicalKeyboardKey> _chattered = {};
+  final Set<PhysicalKeyboardKey> _offBoard = {};
+  KeyEvent? _lastEvent;
+  int _maxHeld = 0;
+  int _chatterThresholdMs = 30;
+  bool _showRepeats = false;
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_record);
+    FocusManager.instance.addListener(_keepFocus);
+  }
 
   @override
   void dispose() {
+    HardwareKeyboard.instance.removeHandler(_record);
+    FocusManager.instance.removeListener(_keepFocus);
+    _focusNode.dispose();
     _marks.dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  void _onKey(String keyId, {required bool isDown}) {
-    if (isDown) {
-      _marks[keyId] = const KeyMark.success();
-      if (_heldId != keyId) setState(() => _heldId = keyId);
-    } else if (_heldId == keyId) {
-      setState(() => _heldId = null);
+  /// Keeps keyboard focus on the tester, which handles every key.
+  ///
+  /// `HardwareKeyboard` handlers see every event, but the focused
+  /// widget is sent it too: Space, Enter and the arrows would press or
+  /// move between the page's buttons and the gallery's menu. So the
+  /// tester holds the primary focus and takes it back whenever a tap
+  /// gives it to something else.
+  late final FocusNode _focusNode = FocusNode(
+    debugLabel: 'Keyboard tester',
+    onKeyEvent: (node, event) => KeyEventResult.handled,
+  );
+
+  void _keepFocus() {
+    if (mounted && !_focusNode.hasPrimaryFocus) _focusNode.requestFocus();
+  }
+
+  /// Logs every key event; the mirror lights the board separately.
+  bool _record(KeyEvent event) {
+    final physical = event.physicalKey;
+    final isOnBoard = _layout.slotFor.containsKey(physical);
+    TesterLogEntry? entry;
+    switch (event) {
+      case KeyDownEvent():
+        final lastUp = _upAt[physical];
+        final isChatter =
+            lastUp != null &&
+            event.timeStamp - lastUp <
+                Duration(milliseconds: _chatterThresholdMs);
+        _downAt[physical] = event.timeStamp;
+        _tested.add(physical);
+        if (isChatter) _chattered.add(physical);
+        if (!isOnBoard) _offBoard.add(physical);
+        entry = _entry(event, 'DOWN', isChatter: isChatter);
+      case KeyUpEvent():
+        final downAt = _downAt.remove(physical);
+        _upAt[physical] = event.timeStamp;
+        entry = _entry(
+          event,
+          'UP',
+          heldFor: downAt == null ? null : event.timeStamp - downAt,
+        );
+      case KeyRepeatEvent():
+        if (_showRepeats) entry = _entry(event, 'REPEAT');
     }
+    setState(() {
+      _lastEvent = event;
+      final held = HardwareKeyboard.instance.physicalKeysPressed.length;
+      if (held > _maxHeld) _maxHeld = held;
+      if (entry != null) {
+        _log.insert(0, entry);
+        if (_log.length > _maxLogEntries) _log.removeLast();
+      }
+    });
+    _syncMarks();
+    return false;
+  }
+
+  TesterLogEntry _entry(
+    KeyEvent event,
+    String kind, {
+    Duration? heldFor,
+    bool isChatter = false,
+  }) => TesterLogEntry(
+    kind: kind,
+    physicalKey: event.physicalKey,
+    logicalKey: event.logicalKey,
+    character: event.character,
+    heldFor: heldFor,
+    isChatter: isChatter,
+  );
+
+  void _syncMarks() {
+    _marks.setAll({
+      for (final physical in _tested)
+        ?_layout.slotFor[physical]: _chattered.contains(physical)
+            ? const KeyMark.warning()
+            : const KeyMark.success(),
+    });
   }
 
   void _reset() {
-    _marks.clear();
     _controller.clearShownPressed();
-    setState(() => _heldId = null);
+    setState(() {
+      _log.clear();
+      _downAt.clear();
+      _upAt.clear();
+      _tested.clear();
+      _chattered.clear();
+      _offBoard.clear();
+      _lastEvent = null;
+      _maxHeld = 0;
+    });
+    _syncMarks();
   }
 
-  void _togglePadMark() {
-    if (_marks['pad'] != null) {
-      _marks['pad'] = null;
-    } else {
-      _marks['pad'] = const KeyMark.success();
-    }
-    setState(() {});
+  void _useLayout(TesterLayout layout) {
+    _controller.clearShownPressed();
+    setState(() => _layout = layout);
+    _syncMarks();
   }
+
+  int get _testedOnBoard => _tested.where(_layout.slotFor.containsKey).length;
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Focus(
+      focusNode: _focusNode,
+      autofocus: true,
+      child: _buildPage(theme),
+    );
+  }
+
+  Widget _buildPage(ThemeData theme) {
     return ListView(
+      padding: const EdgeInsets.all(16),
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        _Toolbar(layout: _layout, onLayout: _useLayout, onReset: _reset),
+        const SizedBox(height: 12),
+        _Stats(
+          tested: _testedOnBoard,
+          total: _layout.keyCount,
+          held: HardwareKeyboard.instance.physicalKeysPressed.length,
+          maxHeld: _maxHeld,
+          chattered: _chattered.length,
+        ),
+        const SizedBox(height: 16),
+        HardwareKeyMirror(
+          controller: _controller,
+          keyIdFor: (event, _) => _layout.slotFor[event.physicalKey],
+          consumeEvents: true,
+          child: KeymapView(
+            keymap: _layout.keymap,
+            controller: _controller,
+            marks: _marks,
+            theme: KeyboardTheme.forPlatform(theme.platform, theme.brightness),
+          ),
+        ),
+        const SizedBox(height: 16),
+        _Detected(event: _lastEvent),
+        if (_offBoard.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text(
-                'Tested ${_marks.all.length} keys',
-                style: Theme.of(context).textTheme.titleMedium,
+              Text('Not on this board:', style: theme.textTheme.bodySmall),
+              for (final key in _offBoard)
+                Chip(label: Text(key.debugName ?? _hid(key))),
+            ],
+          ),
+        ],
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Text('Event log', style: theme.textTheme.titleSmall),
+            const Spacer(),
+            const Text('Show repeats'),
+            Switch(
+              value: _showRepeats,
+              onChanged: (value) => setState(() => _showRepeats = value),
+            ),
+          ],
+        ),
+        _EventLog(entries: _log),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Text(
+              'Chatter threshold: $_chatterThresholdMs ms',
+              style: theme.textTheme.bodyMedium,
+            ),
+            Expanded(
+              child: Slider(
+                value: _chatterThresholdMs.toDouble(),
+                min: 5,
+                max: 100,
+                divisions: 19,
+                label: '$_chatterThresholdMs ms',
+                onChanged: (value) =>
+                    setState(() => _chatterThresholdMs = value.round()),
               ),
-              const SizedBox(height: 4),
-              const Text(
-                'Press the physical keys. Each one lights while it is '
-                'held and stays marked once it has gone down. On a '
-                'phone with no physical keyboard there is nothing to '
-                'press here.',
-              ),
-              const SizedBox(height: 8),
-              OverflowBar(
-                alignment: MainAxisAlignment.start,
-                spacing: 8,
-                children: [
-                  FilledButton.tonal(
-                    onPressed: _reset,
-                    child: const Text('Reset'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+String _hid(PhysicalKeyboardKey key) =>
+    '0x${key.usbHidUsage.toRadixString(16).padLeft(8, '0')}';
+
+class _Toolbar extends StatelessWidget {
+  const _Toolbar({
+    required this.layout,
+    required this.onLayout,
+    required this.onReset,
+  });
+
+  final TesterLayout layout;
+  final ValueChanged<TesterLayout> onLayout;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 12,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        SegmentedButton<TesterLayout>(
+          segments: [
+            for (final option in [ansiTesterLayout, isoTesterLayout])
+              ButtonSegment(value: option, label: Text(option.name)),
+          ],
+          selected: {layout},
+          onSelectionChanged: (selection) => onLayout(selection.single),
+        ),
+        FilledButton.tonalIcon(
+          onPressed: onReset,
+          icon: const Icon(Icons.restart_alt),
+          label: const Text('Reset'),
+        ),
+        Text(
+          'Press keys on your physical keyboard. On a phone without '
+          'one there is nothing to test here.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+}
+
+class _Stats extends StatelessWidget {
+  const _Stats({
+    required this.tested,
+    required this.total,
+    required this.held,
+    required this.maxHeld,
+    required this.chattered,
+  });
+
+  final int tested;
+  final int total;
+  final int held;
+  final int maxHeld;
+  final int chattered;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 24,
+          runSpacing: 8,
+          children: [
+            _Stat(label: 'Tested', value: '$tested / $total'),
+            _Stat(label: 'Held now', value: '$held'),
+            _Stat(label: 'Max rollover', value: '$maxHeld'),
+            _Stat(
+              label: 'Chattering',
+              value: '$chattered',
+              color: chattered > 0 ? theme.colorScheme.error : null,
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        LinearProgressIndicator(value: total == 0 ? 0 : tested / total),
+      ],
+    );
+  }
+}
+
+class _Stat extends StatelessWidget {
+  const _Stat({required this.label, required this.value, this.color});
+
+  final String label;
+  final String value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: theme.textTheme.labelSmall),
+        Text(value, style: theme.textTheme.titleLarge?.copyWith(color: color)),
+      ],
+    );
+  }
+}
+
+class _Detected extends StatelessWidget {
+  const _Detected({required this.event});
+
+  final KeyEvent? event;
+
+  @override
+  Widget build(BuildContext context) {
+    final event = this.event;
+    final character = event?.character;
+    return Row(
+      children: [
+        _CodeTile(
+          caption: 'Physical key',
+          value: event?.physicalKey.debugName ?? '—',
+        ),
+        _CodeTile(
+          caption: 'Logical key',
+          value: event == null
+              ? '—'
+              : (event.logicalKey.keyLabel.isEmpty
+                    ? event.logicalKey.debugName ?? '?'
+                    : event.logicalKey.keyLabel),
+        ),
+        _CodeTile(
+          caption: 'USB HID usage',
+          value: event == null ? '—' : _hid(event.physicalKey),
+        ),
+        _CodeTile(
+          caption: 'Character',
+          value: character == null || character.trim().isEmpty
+              ? '—'
+              : character,
+        ),
+      ],
+    );
+  }
+}
+
+class _CodeTile extends StatelessWidget {
+  const _CodeTile({required this.caption, required this.value});
+
+  final String caption;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          child: Column(
+            children: [
+              FittedBox(
+                child: Text(
+                  value,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontFamily: 'monospace',
                   ),
-                  FilledButton.tonal(
-                    onPressed: _togglePadMark,
-                    child: Text(
-                      _marks['pad'] != null
-                          ? 'Unmark the D-pad group'
-                          : 'Mark the D-pad group',
-                    ),
-                  ),
-                  Text(_heldId == null ? 'No key held' : 'Holding $_heldId'),
-                ],
+                ),
               ),
+              Text(caption, style: theme.textTheme.labelSmall),
             ],
           ),
         ),
-        HardwareKeyMirror(
-          controller: _controller,
-          onKey: _onKey,
-          child: KeymapView(
-            keymap: ansiTesterKeymap,
-            controller: _controller,
-            marks: _marks,
-            theme: KeyboardTheme.forPlatform(
-              Theme.of(context).platform,
-              Theme.of(context).brightness,
+      ),
+    );
+  }
+}
+
+class _EventLog extends StatelessWidget {
+  const _EventLog({required this.entries});
+
+  final List<TesterLogEntry> entries;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final style = theme.textTheme.bodySmall?.copyWith(fontFamily: 'monospace');
+    return Container(
+      height: 220,
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: entries.isEmpty
+          ? Center(child: Text('No key events yet', style: style))
+          : ListView.builder(
+              padding: const EdgeInsets.all(8),
+              itemCount: entries.length,
+              itemBuilder: (context, index) {
+                final entry = entries[index];
+                final held = entry.heldFor;
+                final color = switch (entry) {
+                  TesterLogEntry(isChatter: true) => scheme.error,
+                  TesterLogEntry(kind: 'DOWN') => scheme.primary,
+                  _ => null,
+                };
+                return Text(
+                  '${entry.kind.padRight(6)} '
+                  '${(entry.physicalKey.debugName ?? '?').padRight(18)} '
+                  '${(entry.logicalKey.debugName ?? '?').padRight(18)} '
+                  '${held == null ? '' : 'held ${held.inMilliseconds} ms'}'
+                  '${entry.isChatter ? '  CHATTER' : ''}',
+                  style: style?.copyWith(color: color),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                );
+              },
             ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        SizedBox(
-          height: 180,
-          child: KeymapView(
-            keymap: padTesterKeymap,
-            marks: _marks,
-            theme: KeyboardTheme.forPlatform(
-              Theme.of(context).platform,
-              Theme.of(context).brightness,
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-      ],
     );
   }
 }

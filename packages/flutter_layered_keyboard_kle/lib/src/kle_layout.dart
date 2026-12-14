@@ -677,7 +677,9 @@ KeyBinding? _defaultBind(KleKey key) {
   }
   switch (label.toLowerCase()) {
     case 'enter' || 'return':
-      return KeyBinding.enter(label: label);
+      // A physical board's Enter is an ordinary command key, not the
+      // accented pill a phone keyboard draws for KeyRole.primary.
+      return KeyBinding.enter(label: label, role: KeyRole.action);
     case 'backspace' || 'bksp':
       return KeyBinding.backspace(label: label);
     case 'shift':

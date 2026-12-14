@@ -78,7 +78,7 @@ else the first legend):
 
 | Label | Binding |
 | --- | --- |
-| Enter, Return | `KeyBinding.enter` |
+| Enter, Return | `KeyBinding.enter`, with `KeyRole.action` |
 | Backspace, Bksp | `KeyBinding.backspace` |
 | Shift | `KeyBinding.shift` with the modifier role |
 | Tab | a tab action |
@@ -122,5 +122,6 @@ the second rectangle differs from the first. `KleMetadata` carries
 ## Example
 
 [`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_kle/example)
-parses a bracketless KLE raw-data layout exactly as copied from the
-site, and shows it in a `KeymapView`.
+imports a bracketless KLE raw-data layout exactly as copied from the
+site, and shows it in a `KeymapView`. The gallery app's "Import KLE"
+page adds pasting your own layout and inspecting its keys.

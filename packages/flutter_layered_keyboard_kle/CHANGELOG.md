@@ -3,6 +3,10 @@
 In development and not yet published. Follows the core package to
 0.6.0-dev.1.
 
+- `toLayer` binds Enter and Return with `KeyRole.action`, so an
+  imported board's Enter looks like its other command keys instead of
+  the accented, pill-shaped Enter of a phone keyboard.
+
 - Fix: `KleLayout.parse` now reads KLE's bracketless raw-data form
   (a single row, rows separated by commas, and a trailing comma after
   the last row) by deciding from the parsed structure, not the first

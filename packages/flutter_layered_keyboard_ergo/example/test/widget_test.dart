@@ -3,22 +3,18 @@ import 'package:flutter_layered_keyboard_ergo_example/main.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-void _wideView(WidgetTester tester) {
-  tester.view.physicalSize = const Size(1100, 700);
-  tester.view.devicePixelRatio = 1;
-  addTearDown(tester.view.resetPhysicalSize);
-  addTearDown(tester.view.resetDevicePixelRatio);
-}
-
 void main() {
-  testWidgets('the YAML split resolves, mirrors and shows', (tester) async {
-    _wideView(tester);
+  testWidgets('import ergogen shows the imported board', (tester) async {
+    tester.view.physicalSize = const Size(1200, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
     await tester.pumpWidget(const ExampleApp());
     await tester.pumpAndSettle();
 
-    // Two columns of three rows, mirrored to the other half.
-    expect(find.textContaining('12 points'), findsOneWidget);
-    expect(find.text('H'), findsWidgets);
+    expect(find.textContaining('Imported 36 keys'), findsOneWidget);
+    expect(find.text('a'), findsOneWidget);
     expect(find.byType(KeymapView), findsOneWidget);
   });
 }

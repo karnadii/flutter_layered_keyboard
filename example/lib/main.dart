@@ -192,14 +192,14 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       builder: (_) => const HexagonExample(),
     ),
     _ShowcasePage(
-      label: 'KLE import',
+      label: 'Import KLE',
       icon: Icons.content_paste_outlined,
       builder: (_) => const KleImportExample(),
     ),
     _ShowcasePage(
-      label: 'Ergogen placement',
+      label: 'Import Ergogen',
       icon: Icons.keyboard_outlined,
-      builder: (_) => const ErgoExample(),
+      builder: (_) => const ErgoImportExample(),
     ),
     _ShowcasePage(
       label: 'PC typing',

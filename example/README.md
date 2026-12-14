@@ -18,6 +18,9 @@ flutter run
 | Pointing stick | A pointing stick that moves the emulated mouse                      |
 | Knob and Slider | A rotary encoder, knobs and sliders over an animated swarm         |
 | Radial menu    | Editing actions in a menu between the letters or as a key           |
+| Tester         | A hardware keyboard tester: full-size ANSI/ISO board, key codes, event log with hold times, rollover and chatter detection |
+| Import KLE     | Paste keyboard-layout-editor.com JSON or raw data, import it and inspect its keys |
+| Import Ergogen | Paste an Ergogen config, import its points and inspect its keys     |
 | PC typing      | Text typed in the app, on a simulated PC or on both                 |
 | Free-form geometry | A split keyboard tilted by `CanvasChild` rotation and pivot, shaped keys (`polygon`, `regularPolygon`, custom outline) and triangle/rhombus tessellations |
 | Key groups     | Roll vs chord `KeyGroupNode` pads with a live event log and a select-mode `KeymapView` |

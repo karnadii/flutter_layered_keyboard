@@ -142,5 +142,6 @@ fields are carried as point data but do nothing.
 ## Example
 
 [`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_ergo/example)
-resolves a small split board from an Ergogen `points` YAML and shows
-it in a `KeymapView`.
+imports a 36-key split from an Ergogen config, binds it as a QWERTY
+split and shows it in a `KeymapView`. The gallery app's "Import
+Ergogen" page adds pasting your own config and inspecting its keys.
