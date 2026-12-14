@@ -11,12 +11,14 @@ void main() {
     action: KeyboardAction.character('γ'),
     label: 'γ',
     semanticLabel: 'gamma',
-    caption: 'gam',
+    legends: {KeyLegendPosition.bottomCenter: KeyLegend('gam')},
   );
   const plain = KeyBinding(action: KeyboardAction.character('x'), label: 'x');
 
   bool captionShown(WidgetTester tester) =>
-      tester.renderObject<RenderKeyFace>(find.byType(KeyFace)).captionRect !=
+      tester
+          .renderObject<RenderKeyFace>(find.byType(KeyFace))
+          .legendRect(KeyLegendPosition.bottomCenter) !=
       null;
 
   testWidgets('a caption sits under the label without moving it', (
@@ -83,7 +85,13 @@ void main() {
   testWidgets('a caption wider than its key is hidden', (tester) async {
     await pumpRows(tester, [
       [
-        gamma.copyWith(caption: 'a very long name that cannot fit'),
+        gamma.copyWith(
+          legends: const {
+            KeyLegendPosition.bottomCenter: KeyLegend(
+              'a very long name that cannot fit',
+            ),
+          },
+        ),
         for (var i = 0; i < 6; i++) plain,
       ],
     ]);
@@ -100,7 +108,7 @@ void main() {
     expect(text.textScaler!.scale(10), 12);
   });
 
-  testWidgets('captions use the theme and can be turned off', (tester) async {
+  testWidgets('captions use the theme and printed legends always show', (tester) async {
     await pumpRows(
       tester,
       const [
@@ -130,7 +138,8 @@ void main() {
       ),
     );
 
-    expect(find.text('gam'), findsNothing);
+    // A printed legend always shows; the flag only hides generated ones.
+    expect(find.text('gam'), findsOneWidget);
   });
 
   testWidgets('a caption is not part of the key semantics', (tester) async {

@@ -23,7 +23,6 @@ abstract final class UrlKeymap {
         label: '/',
         shiftedLabel: ':',
         shiftedAction: const KeyboardAction.character(':'),
-        hintLabel: ':',
         alternates: const [
           KeyAlternate(action: KeyboardAction.character(':'), label: ':'),
           KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
@@ -40,7 +39,6 @@ abstract final class UrlKeymap {
       return key.copyWith(
         shiftedLabel: '.com',
         shiftedAction: const KeyboardAction.character('.com'),
-        hintLabel: '.com',
         alternates: const [
           KeyAlternate(action: KeyboardAction.character('.com'), label: '.com'),
           KeyAlternate(action: KeyboardAction.character('.org'), label: '.org'),

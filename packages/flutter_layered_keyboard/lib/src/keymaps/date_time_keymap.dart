@@ -1,6 +1,7 @@
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
+import '../models/key_legend.dart';
 import '../models/key_role.dart';
 import '../models/keyboard_action.dart';
 import '../models/keymap.dart';
@@ -50,7 +51,7 @@ abstract final class DateTimeKeymap {
     action: KeyboardAction.character('-'),
     label: '-',
     // No corner hint, as Gboard shows none on this pad.
-    hintLabel: '',
+    legends: {KeyLegendPosition.topRight: KeyLegend('')},
     alternates: [
       KeyAlternate(action: KeyboardAction.character('.'), label: '.'),
       KeyAlternate(action: KeyboardAction.character(','), label: ','),

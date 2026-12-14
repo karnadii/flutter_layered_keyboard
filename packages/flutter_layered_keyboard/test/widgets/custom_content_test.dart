@@ -111,7 +111,12 @@ void main() {
         KeyBinding(
           action: const KeyboardAction.character('b'),
           label: 'b',
-          hintBuilder: tagged('badge'),
+          legends: {
+            KeyLegendPosition.topRight: KeyLegend(
+              null,
+              builder: tagged('badge'),
+            ),
+          },
         ),
       ],
     ]);
@@ -128,7 +133,7 @@ void main() {
           KeyBinding(
             action: KeyboardAction.character('a'),
             label: 'a',
-            hintLabel: '1',
+            legends: {KeyLegendPosition.topRight: KeyLegend('1')},
           ),
         ],
       ],
@@ -150,7 +155,7 @@ void main() {
     const key = KeyBinding(
       action: KeyboardAction.character('a'),
       label: 'a',
-      hintLabel: '1',
+      legends: {KeyLegendPosition.topRight: KeyLegend('1')},
     );
     double hintSize() => tester.widget<Text>(find.text('1')).style!.fontSize!;
 
@@ -170,7 +175,7 @@ void main() {
     const key = KeyBinding(
       action: KeyboardAction.character('q'),
       label: 'q',
-      hintLabel: '1',
+      legends: {KeyLegendPosition.topRight: KeyLegend('1')},
     );
     Future<double> inset(double radius) async {
       await pumpRows(

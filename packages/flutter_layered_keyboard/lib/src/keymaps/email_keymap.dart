@@ -25,7 +25,6 @@ abstract final class EmailKeymap {
         label: '@',
         shiftedLabel: '_',
         shiftedAction: const KeyboardAction.character('_'),
-        hintLabel: '_',
         alternates: const [
           KeyAlternate(action: KeyboardAction.character('_'), label: '_'),
           KeyAlternate(action: KeyboardAction.character('-'), label: '-'),
@@ -40,7 +39,6 @@ abstract final class EmailKeymap {
       return key.copyWith(
         shiftedLabel: '.com',
         shiftedAction: const KeyboardAction.character('.com'),
-        hintLabel: '.com',
         alternates: const [
           KeyAlternate(action: KeyboardAction.character('.com'), label: '.com'),
           KeyAlternate(action: KeyboardAction.character('.org'), label: '.org'),

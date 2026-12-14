@@ -381,19 +381,22 @@ void main() {
     const alternates = [
       KeyAlternate(action: KeyboardAction.character('é'), label: 'é'),
     ];
+    const legends = {KeyLegendPosition.topRight: KeyLegend('hint')};
     final character = KeyBinding.character(
       'e',
       icon: icon,
       activeIcon: activeIcon,
       alternates: alternates,
-      caption: 'cap',
+      legends: legends,
+      primaryPosition: KeyLegendPosition.topLeft,
       semanticLabel: 'letter e',
       data: 1,
     );
     expect(character.icon, icon);
     expect(character.activeIcon, activeIcon);
     expect(character.alternates, alternates);
-    expect(character.caption, 'cap');
+    expect(character.legends, legends);
+    expect(character.primaryPosition, KeyLegendPosition.topLeft);
     expect(character.semanticLabel, 'letter e');
     expect(character.data, 1);
 
@@ -403,33 +406,29 @@ void main() {
       icon: icon,
       activeIcon: activeIcon,
       alternates: alternates,
-      caption: 'cap',
+      legends: legends,
       labelBuilder: _testLabelBuilder,
-      hintBuilder: _testLabelBuilder,
     );
     expect(holdTap.icon, icon);
     expect(holdTap.activeIcon, activeIcon);
     expect(holdTap.alternates, alternates);
-    expect(holdTap.caption, 'cap');
+    expect(holdTap.legends, legends);
     expect(holdTap.labelBuilder, _testLabelBuilder);
-    expect(holdTap.hintBuilder, _testLabelBuilder);
 
     final layer = KeyBinding.layerTo(
       'symbols',
       icon: icon,
-      hintLabel: 'hint',
-      caption: 'cap',
+      legends: legends,
       alternates: alternates,
     );
-    expect(layer.hintLabel, 'hint');
-    expect(layer.caption, 'cap');
+    expect(layer.legends, legends);
     expect(layer.alternates, alternates);
 
     const shift = KeyBinding.shift(icon: icon, activeIcon: activeIcon);
     expect(shift.icon, icon);
     expect(shift.activeIcon, activeIcon);
-    const space = KeyBinding.space(caption: 'cap');
-    expect(space.caption, 'cap');
+    const space = KeyBinding.space(legends: legends);
+    expect(space.legends, legends);
     final macro = KeyBinding.macro('hi', icon: icon, alternates: alternates);
     expect(macro.icon, icon);
     expect(macro.alternates, alternates);

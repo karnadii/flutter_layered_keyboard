@@ -160,7 +160,7 @@ class LayeredKeyboardScope extends InheritedWidget {
   /// Whether keys show their corner hints.
   final bool showKeyHints;
 
-  /// Whether keys show [KeyBinding.caption].
+  /// Whether keys show the legends the keyboard generates below their labels.
   final bool showKeyCaptions;
 
   /// How alternates popups arrange their options by default.

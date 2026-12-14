@@ -1,8 +1,8 @@
 import 'dart:ui' show lerpDouble;
 
 import '../models/key_binding.dart' show KeyBinding;
-import '../models/key_hint_alignment.dart';
 import '../models/key_mark.dart' show KeyMarkKind;
+import 'key_legend_layout.dart';
 import 'key_style.dart';
 
 import 'package:flutter/foundation.dart';
@@ -1145,7 +1145,7 @@ class KeyboardTheme {
     this.hintColor,
     this.hintFontSize,
     this.shouldScaleHintWithKey = false,
-    this.hintAlignment = KeyHintAlignment.right,
+    this.legendLayout = const KeyLegendLayout.phone(),
     this.captionColor,
     this.captionFontSize,
     this.modifierActiveColor,
@@ -1863,11 +1863,12 @@ class KeyboardTheme {
   /// [hintFontSize] (12 when null), so narrow keys stay uncluttered.
   final bool shouldScaleHintWithKey;
 
-  /// Where keys show their hint.
+  /// Where keys put their legends, by default.
   ///
-  /// A key whose keycap is cut there by a floating sensor uses another place,
-  /// and [KeyBinding.hintAlignment] sets it for one key.
-  final KeyHintAlignment hintAlignment;
+  /// It decides the primary legend's place, where hints and alternates go,
+  /// and whether a shifted form is shown as its own legend.
+  /// [KeyBinding.primaryPosition] and [KeyBinding.legends] set it per key.
+  final KeyLegendLayout legendLayout;
 
   /// Color of the caption under a key's label.
   ///
@@ -2144,7 +2145,7 @@ class KeyboardTheme {
     Color? hintColor,
     double? hintFontSize,
     bool? shouldScaleHintWithKey,
-    KeyHintAlignment? hintAlignment,
+    KeyLegendLayout? legendLayout,
     Color? captionColor,
     double? captionFontSize,
     Color? modifierActiveColor,
@@ -2200,7 +2201,7 @@ class KeyboardTheme {
       hintFontSize: hintFontSize ?? this.hintFontSize,
       shouldScaleHintWithKey:
           shouldScaleHintWithKey ?? this.shouldScaleHintWithKey,
-      hintAlignment: hintAlignment ?? this.hintAlignment,
+      legendLayout: legendLayout ?? this.legendLayout,
       captionColor: captionColor ?? this.captionColor,
       captionFontSize: captionFontSize ?? this.captionFontSize,
       modifierActiveColor: modifierActiveColor ?? this.modifierActiveColor,
@@ -2323,8 +2324,7 @@ class KeyboardTheme {
       shouldScaleHintWithKey: t < 0.5
           ? from.shouldScaleHintWithKey
           : to.shouldScaleHintWithKey,
-      hintAlignment: t < 0.5 ? from.hintAlignment : to.hintAlignment,
-      captionColor: Color.lerp(from.captionColor, to.captionColor, t),
+      legendLayout: t < 0.5 ? from.legendLayout : to.legendLayout,      captionColor: Color.lerp(from.captionColor, to.captionColor, t),
       captionFontSize: lerpDouble(from.captionFontSize, to.captionFontSize, t),
       modifierActiveColor: Color.lerp(
         from.modifierActiveColor,
@@ -2417,7 +2417,7 @@ class KeyboardTheme {
           other.hintColor == hintColor &&
           other.hintFontSize == hintFontSize &&
           other.shouldScaleHintWithKey == shouldScaleHintWithKey &&
-          other.hintAlignment == hintAlignment &&
+          other.legendLayout == legendLayout &&
           other.captionColor == captionColor &&
           other.captionFontSize == captionFontSize &&
           other.modifierActiveColor == modifierActiveColor &&
@@ -2468,7 +2468,7 @@ class KeyboardTheme {
     hintColor,
     hintFontSize,
     shouldScaleHintWithKey,
-    hintAlignment,
+    legendLayout,
     captionColor,
     captionFontSize,
     modifierActiveColor,
