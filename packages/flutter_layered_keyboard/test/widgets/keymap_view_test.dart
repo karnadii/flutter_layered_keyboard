@@ -170,7 +170,56 @@ void main() {
           keymap: _twoLayerKeymap(),
           interaction: KeyboardInteraction.typing,
         ),
-        throwsAssertionError,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('select or display'),
+          ),
+        ),
+      );
+    });
+
+    testWidgets('an unknown layer name is an error', (tester) async {
+      await tester.pumpWidget(
+        _hosted(KeymapView(keymap: _twoLayerKeymap(), layerName: 'missing')),
+      );
+      await tester.pumpAndSettle();
+
+      final error = tester.takeException();
+      expect(
+        error,
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          allOf(contains('missing'), contains('view')),
+        ),
+      );
+    });
+
+    testWidgets('switching to an unknown layer name is an error', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _hosted(KeymapView(keymap: _twoLayerKeymap(), layerName: 'lower')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('x'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _hosted(KeymapView(keymap: _twoLayerKeymap(), layerName: 'missing')),
+      );
+      await tester.pumpAndSettle();
+
+      final error = tester.takeException();
+      expect(
+        error,
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          contains('missing'),
+        ),
       );
     });
   });

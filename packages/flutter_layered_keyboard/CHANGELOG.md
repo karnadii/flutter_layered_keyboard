@@ -5,6 +5,18 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Fix: `KeymapView` throws an `ArgumentError` for
+  `KeyboardInteraction.typing` from its constructor in release
+  builds too (it is therefore no longer const, as a const
+  constructor cannot run the check; an enum subset type would have
+  needed a new wrapper type throughout), and for an explicit
+  `layerName` its keymap does not have, instead of silently staying
+  on the previous layer. The default layer is now used only when
+  `layerName` is null. With an external controller the view still
+  replaces its keymap and switches its layer after the frame, as
+  documented. `KeymapView` also takes `strings:`, like
+  `LayeredKeyboard`.
+
 - Fix: `HardwareKeyMirror` ignores key-ups it never pressed, shares
   one slot between physical keys that map to it (left and right
   Shift included) until the last owner releases, and no longer
