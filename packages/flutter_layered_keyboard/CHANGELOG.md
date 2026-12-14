@@ -5,6 +5,20 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- New: physical keys belong to a layout. `KeyboardLayout.physicalKeys`
+  maps slot ids to `PhysicalKeyboardKey`s, like a layout's sensors: every
+  layer showing the layout shares them, and editing bindings, layers or
+  legends never changes them. `KeyboardLayout.physicalKeyIds` is the
+  cached reverse lookup, `KeyboardLayout.copyWith` keeps the map, and
+  `validate` rejects a slot the layout does not have and one physical key
+  on two slots. Rebuilt layouts keep the map: reshaping a rows layout,
+  adding a floating sensor, and the resolver's split of a pinned layout.
+  `Keymap.keyIdForPhysical` takes a `PhysicalKeyLookup` policy -
+  `layoutOnly` (a tester that knows the board), `layoutThenBindings` (the
+  default: the layout's map first, then today's guesses from the
+  bindings) or `bindingsOnly` - and `HardwareKeyMirror.lookup` passes one
+  through.
+
 - Breaking: keycap shadows now live in a keycap style.
   `KeyboardTheme.keyElevation`, `keyShadowStyle` and `keyShadowColor`
   are gone, and `KeyboardTheme.keycap` (a `KeycapStyle`, default

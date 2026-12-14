@@ -16,6 +16,25 @@ import 'keyboard_layer.dart';
 import 'keyboard_sensor.dart';
 import 'sensor_binding.dart';
 
+/// Where [Keymap.keyIdForPhysical] looks for the slot a physical key is on.
+enum PhysicalKeyLookup {
+  /// Only the layout's [KeyboardLayout.physicalKeys].
+  ///
+  /// A key the layout does not name has no slot, even when a binding would
+  /// guess one. A tester that knows the real board uses this, so a key is
+  /// never lit on a guess.
+  layoutOnly,
+
+  /// The layout's map first, then the guesses from the bindings.
+  ///
+  /// The default: a layout that says where its keys are decides, and a
+  /// layout without physical keys keeps working as before.
+  layoutThenBindings,
+
+  /// Only the guesses from the bindings, ignoring the layout's map.
+  bindingsOnly,
+}
+
 /// A keyboard layout: named layers and the rules that combine them.
 ///
 /// Keys switch between layers (`&to`, `&mo`, `&tog`, `&sl`), and
@@ -269,9 +288,14 @@ class Keymap {
 
   /// The id of the key [key] presses on one layer, or null.
   ///
-  /// [layerName] null searches the default layer. Matches are
-  /// tried in this order, and the first in reading order wins
-  /// within each:
+  /// [layerName] null searches the default layer. [lookup] decides where
+  /// to look: by default the layer's layout's
+  /// [KeyboardLayout.physicalKeys] first, then guesses from the bindings.
+  /// With [PhysicalKeyLookup.layoutOnly] only the layout is asked, and with
+  /// [PhysicalKeyLookup.bindingsOnly] only the guesses are.
+  ///
+  /// The guesses are tried in this order, and the first in reading order
+  /// wins within each:
   ///
   /// 1. A binding whose action is `DeviceKeyAction(key)`, or a
   ///    chord that contains it as its only non-modifier key.
@@ -284,9 +308,18 @@ class Keymap {
   ///
   /// A keyboard tester uses this to light the key a physical key
   /// belongs to; how a firmware keycode maps is the host's own.
-  String? keyIdForPhysical(PhysicalKeyboardKey key, {String? layerName}) {
+  String? keyIdForPhysical(
+    PhysicalKeyboardKey key, {
+    String? layerName,
+    PhysicalKeyLookup lookup = PhysicalKeyLookup.layoutThenBindings,
+  }) {
     final searched = _lookupLayer(layerName);
     if (searched == null) return null;
+    if (lookup != PhysicalKeyLookup.bindingsOnly) {
+      final placed = layoutFor(searched.layoutId)?.physicalKeyIds[key];
+      if (placed != null) return placed;
+      if (lookup == PhysicalKeyLookup.layoutOnly) return null;
+    }
     final ordered = _orderedBindings(searched);
 
     for (final entry in ordered) {
@@ -795,6 +828,7 @@ class Keymap {
         ...layout.floatingSensors,
         bindFloatingSensor(floating, layer.bindings),
       ],
+      physicalKeys: layout.physicalKeys,
     );
 
     KeyboardLayer change(KeyboardLayer layer) {

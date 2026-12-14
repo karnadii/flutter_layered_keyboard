@@ -15,8 +15,20 @@
 ///   layouts: [kle.toLayout()],
 /// );
 /// ```
+///
+/// Or keep the authored form with `KleDocument.parse`, resolve it when
+/// needed, and write it back with `toSource`:
+///
+/// ```dart
+/// final document = KleDocument.parse(source);
+/// final kle = document.resolve();
+/// final exported = document.toSource();
+/// ```
 library;
 
+export 'src/kle_document.dart';
 export 'src/kle_format_exception.dart';
 export 'src/kle_key.dart';
 export 'src/kle_layout.dart';
+export 'src/kle_physical_keys.dart';
+export 'src/kle_properties.dart';

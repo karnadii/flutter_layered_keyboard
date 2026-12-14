@@ -9,7 +9,9 @@ import '../models/keymap.dart';
 /// It registers a handler with `HardwareKeyboard.instance` while
 /// mounted, so it needs no focus, and uses no plugin. Which key a
 /// physical key belongs to is [keyIdFor] when given, else
-/// `Keymap.keyIdForPhysical` on the controller's current layer.
+/// `Keymap.keyIdForPhysical` on the controller's current layer, with
+/// [lookup] deciding whether the layout's physical keys, the binding
+/// guesses or both are used.
 ///
 /// ```dart
 /// HardwareKeyMirror(
@@ -37,6 +39,7 @@ class HardwareKeyMirror extends StatefulWidget {
     super.key,
     required this.controller,
     this.keyIdFor,
+    this.lookup = PhysicalKeyLookup.layoutThenBindings,
     this.runActions = false,
     this.consumeEvents = false,
     this.onKey,
@@ -49,6 +52,12 @@ class HardwareKeyMirror extends StatefulWidget {
   /// Which slot a key event belongs to, or null for the default
   /// mapping: `Keymap.keyIdForPhysical` on the current layer.
   final String? Function(KeyEvent event, Keymap keymap)? keyIdFor;
+
+  /// Where the default mapping looks, when [keyIdFor] is null.
+  ///
+  /// The layout's physical keys come first by default; a tester that knows
+  /// the real board passes [PhysicalKeyLookup.layoutOnly].
+  final PhysicalKeyLookup lookup;
 
   /// Whether a mirrored press runs the key's action, through
   /// `pressKey`; false only shows the key pressed.
@@ -123,6 +132,7 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
     return widget.controller.keymap.keyIdForPhysical(
       event.physicalKey,
       layerName: widget.controller.currentLayerName,
+      lookup: widget.lookup,
     );
   }
 

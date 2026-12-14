@@ -70,4 +70,24 @@ void main() {
     expect(enters, hasLength(1));
     expect(enters.single.primaryLabel, 'Enter');
   });
+
+  group('documents round trip', () {
+    for (final name in ['ansi_104', 'iso_105']) {
+      final source = File('test/fixtures/$name.json').readAsStringSync();
+      final document = KleDocument.parse(source);
+      test('$name in the full form', () {
+        final again = KleDocument.parse(document.toSource());
+        expect(again.resolve(), document.resolve());
+        expect(again.resolve().metadata, document.resolve().metadata);
+      });
+      test('$name in the raw form', () {
+        final again = KleDocument.parse(document.toSource(raw: true));
+        expect(again.resolve(), document.resolve());
+      });
+      test('$name exported twice is the same source', () {
+        final once = document.toSource();
+        expect(KleDocument.parse(once).toSource(), once);
+      });
+    }
+  });
 }

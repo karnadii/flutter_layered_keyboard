@@ -4,33 +4,71 @@ import 'package:material_ui/material_ui.dart';
 
 /// Runs the KLE example.
 ///
-/// The layout below is KLE raw data as copied from the site's raw-data
-/// tab: no outer brackets, unquoted property names, and a trailing
-/// comma. `KleLayout.parse` reads it, `toLayout` places its keys and
-/// `toLayer` binds them, and a `KeymapView` shows the result.
+/// The layout below is written in Dart with `Kle.key` and `Kle.props`,
+/// in KLE's own property names. `KleDocument.resolve` places its keys,
+/// `toLayer` binds them, and `toSource` writes the same layout back as
+/// KLE JSON for keyboard-layout-editor.com. A `KeymapView` shows it with
+/// the stacked legend layout, which prints legends the way a keycap does.
 void main() => runApp(const ExampleApp());
 
-/// The example app: one imported KLE layout.
+/// The example app: one KLE layout written in Dart.
 class ExampleApp extends StatelessWidget {
   /// Creates the example.
   const ExampleApp({super.key});
 
-  static final ({Keymap keymap, int count}) _imported = _import();
+  static final KleDocument _document = KleDocument.rows(
+    [
+      [
+        Kle.key('Esc'),
+        Kle.key(
+          null,
+          x: 1,
+          legends: {
+            KeyLegendPosition.topLeft: '!',
+            KeyLegendPosition.bottomLeft: '1',
+          },
+        ),
+        Kle.key('2\n@'),
+        Kle.key('Backspace', w: 2, id: 'backspace'),
+      ],
+      [
+        Kle.key('Tab', w: 1.5),
+        Kle.key('Q'),
+        Kle.key('W'),
+        Kle.key('E'),
+        Kle.key('R'),
+        Kle.key('Enter', w: 1.5, h: 2, w2: 1.25, x2: 0.25, h2: 1),
+      ],
+      [
+        Kle.props(a: 7),
+        Kle.key('Shift', w: 2.25),
+        Kle.key('Z'),
+        Kle.key('X'),
+        Kle.key('C'),
+      ],
+    ],
+    metadata: const KleMetadata(
+      name: 'Demo',
+      author: 'flutter_layered_keyboard',
+    ),
+  );
 
-  /// Parses [_kleSource] and builds its keymap.
-  static ({Keymap keymap, int count}) _import() {
-    final kle = KleLayout.parse(_kleSource);
-    final keymap = Keymap(
-      name: kle.metadata.name ?? 'KLE import',
-      layers: [kle.toLayer('base', layoutId: 'kle')],
-      layouts: [kle.toLayout()],
-    );
-    keymap.validate();
-    return (keymap: keymap, count: kle.keys.length);
-  }
+  static final KleLayout _kle = _document.resolve();
+
+  static final Keymap _keymap = Keymap(
+    name: _document.metadata.name ?? 'KLE import',
+    layers: [_kle.toLayer('base', layoutId: 'kle')],
+    layouts: [_kle.toLayout()],
+  )..validate();
 
   @override
   Widget build(BuildContext context) {
+    final brightness = Theme.of(context).brightness;
+    final theme =
+        (brightness == Brightness.dark
+                ? KeyboardTheme.materialDark
+                : KeyboardTheme.materialLight)
+            .copyWith(legendLayout: const KeyLegendLayout.stacked());
     return MaterialApp(
       title: 'KLE example',
       home: Scaffold(
@@ -39,14 +77,22 @@ class ExampleApp extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Imported ${_imported.count} keys from KLE raw data. '
-              'The stepped Enter comes from its two rectangles.',
+              'Wrote ${_kle.keys.length} keys in Dart and exported them '
+              'as KLE source.',
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             const SizedBox(height: 16),
             KeymapView(
-              keymap: _imported.keymap,
+              keymap: _keymap,
+              theme: theme,
               sizing: const KeyboardSizing.units(),
+            ),
+            const SizedBox(height: 16),
+            Text('toSource():', style: Theme.of(context).textTheme.titleSmall),
+            const SizedBox(height: 8),
+            SelectableText(
+              _document.toSource(),
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
             ),
           ],
         ),
@@ -54,12 +100,3 @@ class ExampleApp extends StatelessWidget {
     );
   }
 }
-
-/// A small layout in KLE's bracketless raw-data form.
-const String _kleSource = '''
-{name:"Demo",backcolor:"#eeeeee"},
-[{w:1.5},"Esc","1","2","3",{w:2},"Backspace"],
-[{w:1.5},"Tab","Q","W","E","R",{x:0.25,w:1.25,w2:1.5,h:2,h2:1,x2:-0.25},"Enter"],
-[{w:1.75},"Caps Lock","A","S","D","F"],
-[{w:2.25},"Shift","Z","X","C",{w:2.75},""]
-''';

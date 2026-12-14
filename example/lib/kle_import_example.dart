@@ -83,6 +83,14 @@ class _KleImportExampleState extends State<KleImportExample> {
   Widget build(BuildContext context) {
     final error = _error;
     final keymap = _keymap;
+    // KLE draws a keycap, so the imported board prints its legends stacked:
+    // the shifted form stays above the base character instead of changing
+    // with Shift, and a letter prints once, in upper case.
+    final theme =
+        (Theme.of(context).brightness == Brightness.dark
+                ? KeyboardTheme.materialDark
+                : KeyboardTheme.materialLight)
+            .copyWith(legendLayout: const KeyLegendLayout.stacked());
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -120,7 +128,11 @@ class _KleImportExampleState extends State<KleImportExample> {
         ],
         const SizedBox(height: 16),
         if (keymap != null)
-          KeymapView(keymap: keymap, sizing: const KeyboardSizing.units()),
+          KeymapView(
+            keymap: keymap,
+            theme: theme,
+            sizing: const KeyboardSizing.units(),
+          ),
         const SizedBox(height: 16),
       ],
     );

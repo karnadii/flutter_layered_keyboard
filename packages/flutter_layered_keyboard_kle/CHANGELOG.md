@@ -1,10 +1,64 @@
+## 0.1.0-dev.2
+
+Adds a Dart authoring API, KLE export, and full legend import. Follows
+the core package to 0.6.0-dev.1.
+
+### Added
+
+- `KleLayout.inferPhysicalKeys`: the physical key of each key, worked
+  out from its legends and place. It returns a `KlePhysicalKeyMapping`
+  with the map and the unmapped, ambiguous and conflicting keys, and an
+  `overrides` callback can force or clear a key. The heuristic knows ANSI
+  and ISO boards: named keys, left and right modifiers by the spacebar's
+  centre, the ISO-only `intlBackslash` and `backslash`, and the number pad
+  by its cluster. `KleLayout.toLayout(physicalKeys:)` attaches the map.
+- `KleDocument`: the authored KLE layout, a metadata object and rows
+  of `KleItem`s. `KleDocument.parse` reads KLE source, `KleDocument.rows`
+  builds the same document in Dart, and `resolve()` interprets both with
+  one interpreter into `KleLayout`.
+- `Kle.key` and `Kle.props` builders with KLE's own property names
+  (`x y w h x2 y2 w2 h2 r rx ry a c t f f2 fa p d g l n`), and
+  `KleProperties` as their value type.
+- `KleDocument.toSource()` writes full KLE JSON and
+  `toSource(raw: true)` the bracketless raw-data form. Properties are
+  written only where they change. `KleLayout.toSource` exports a resolved
+  layout at absolute positions.
+- `KleDocument.fromLayout`, to write a resolved layout back.
+- `KleKey.labelColors` and `KleKey.labelSizes`: KLE's `t`, `f`, `f2`
+  and `fa`, resolved per legend slot.
+- `KleKey.id` keeps an `id` given to `Kle.key`; without one it stays
+  `kle:<index>`.
+
+### Changed
+
+- `toLayer` maps all twelve KLE legend slots to `KeyBinding.legends` at
+  their positions. Front legends (slots 9-11) used to be folded into one
+  bottom-centre caption; they now stay at their front positions.
+- The primary legend and the inferred action now follow a documented
+  heuristic over KLE's alignment: `!\n1` at `a: 4` makes `1` primary at
+  the bottom left and types `1` with `!` shifted, `7\nHome` is a pad 7,
+  and `Q` types `q`. `bind` still overrides the guess.
+- Legend text colors are imported with `importColors: true`; font
+  sizes are always imported.
+
+### Migration
+
+- To keep the old single caption, build it yourself from
+  `binding.legends[KeyLegendPosition.frontLeft]` and its neighbours, or
+  keep front legends where they are and use a theme that draws them.
+- If a host relied on `toLayer` typing the first non-empty legend, pass
+  `bind` to choose the action yourself: `KleKey.primaryLabel` still
+  reports that first non-empty slot.
+- Showing an imported board with `KeyLegendLayout.stacked()` keeps KLE's
+  printed legends in place.
+
 ## 0.1.0-dev.1
 
 In development and not yet published. Follows the core package to
 0.6.0-dev.1.
 
 - Fix: `KleLayout.toLayer` now binds a key with no legend and
-  narrower than 4u to `KeyBinding.noop()` — a visible blank keycap —
+  narrower than 4u to `KeyBinding.noop()` - a visible blank keycap -
   instead of leaving the slot empty. Empty keys at least 4u wide stay
   spacebars, and decal keys stay excluded. A host `bind` returning
   null still leaves the slot empty, which is how a host leaves a
@@ -15,7 +69,7 @@ In development and not yet published. Follows the core package to
   the last row) by deciding from the parsed structure, not the first
   character. Error offsets stay relative to the source as given.
 
-- Initial release: KLE import — `KleLayout.parse` accepts standard
+- Initial release: KLE import - `KleLayout.parse` accepts standard
   JSON and KLE's lenient form with unquoted keys, follows KLE's
   cursor, rotation and legend-alignment semantics, and drops decal
   keys. `KleLayout.toLayout` builds a fitted canvas layout with

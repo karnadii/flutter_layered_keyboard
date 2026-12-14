@@ -353,6 +353,7 @@ LayoutSplitResolution resolveLayoutSplit(
         layout.id,
         layout.root,
         floatingSensors: floatingIn(layout.root),
+        physicalKeys: layout.physicalKeys,
       ),
       LayoutMetrics(
         width: metrics.width,
@@ -370,6 +371,7 @@ LayoutSplitResolution resolveLayoutSplit(
         layout.id,
         pinnedRoot,
         floatingSensors: floatingIn(pinnedRoot),
+        physicalKeys: layout.physicalKeys,
       ),
       LayoutMetrics(
         width: metrics.width,
