@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 import 'ergo_deep_value.dart';
@@ -166,7 +167,25 @@ class ErgoResult {
   /// a `KeySlot` named after its point, centred on the converted
   /// point, on a `CanvasNode.fitted` canvas. Mirrored points keep
   /// their `mirror_` prefix.
-  KeyboardLayout toLayout({String id = 'ergo', double padding = 0.25}) {
+  ///
+  /// [physicalKeys] is the physical key at each slot, by point name. The
+  /// host supplies it; nothing is inferred, since a point's name says
+  /// where it is on the board, not which switch it is. A name that is not a
+  /// resolved point throws an [ArgumentError].
+  KeyboardLayout toLayout({
+    String id = 'ergo',
+    double padding = 0.25,
+    Map<String, PhysicalKeyboardKey> physicalKeys = const {},
+  }) {
+    for (final name in physicalKeys.keys) {
+      if (!points.containsKey(name)) {
+        throw ArgumentError.value(
+          name,
+          'physicalKeys',
+          'Unknown point name "$name": this result has no such point',
+        );
+      }
+    }
     final unit = units['u'] ?? 19;
     final children = <CanvasChild>[];
     for (final point in points.values) {
@@ -185,7 +204,11 @@ class ErgoResult {
         ),
       );
     }
-    return KeyboardLayout(id, CanvasNode.fitted(children, padding: padding));
+    return KeyboardLayout(
+      id,
+      CanvasNode.fitted(children, padding: padding),
+      physicalKeys: physicalKeys,
+    );
   }
 
   @override
