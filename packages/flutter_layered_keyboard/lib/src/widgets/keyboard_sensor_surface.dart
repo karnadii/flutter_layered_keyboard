@@ -30,6 +30,7 @@ import '../popup/popup_types.dart';
 import '../popup/radial_menu.dart';
 import '../popup/radial_menu_geometry.dart';
 import '../theme/keyboard_theme.dart';
+import '../theme/keycap_style.dart';
 import 'keyboard_press_owners_scope.dart';
 import 'keycap_shadows.dart';
 import 'layered_keyboard_scope.dart';
@@ -666,7 +667,9 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
               isKeySized: _isKeySized,
               shadows: _isKeySized
                   ? keycapShadows(
-                      scope.theme,
+                      scope.theme.keycap is FlatKeycap
+                          ? scope.theme.keycap as FlatKeycap
+                          : const FlatKeycap(),
                       isPressed: isPressed,
                       scaleFactor: scope.scaleFactor,
                     )

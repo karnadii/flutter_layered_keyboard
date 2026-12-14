@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import 'keycap_style.dart';
+
 /// Colors and styles for one key, merged over the theme's values for the
 /// key's role.
 ///
@@ -27,6 +29,8 @@ class KeyStyle {
     this.hintTextStyle,
     this.borderRadius,
     this.shadow,
+    this.keycap,
+    this.isHoming,
   });
 
   /// The keycap color at rest. Wins over the role's resting color.
@@ -55,7 +59,22 @@ class KeyStyle {
   final BorderRadiusGeometry? borderRadius;
 
   /// The shadows below the keycap. Null takes the theme's keycap shadows.
+  ///
+  /// An explicit list replaces the cap's own shadow for every keycap style:
+  /// it is painted under the cap, flat or sculpted.
   final List<BoxShadow>? shadow;
+
+  /// How this key's cap is drawn. Null takes the theme's keycap.
+  ///
+  /// It merges like every other field: a mark's style over a key's over the
+  /// theme's.
+  final KeycapStyle? keycap;
+
+  /// Whether the key has a homing bump: a small bar low on its face.
+  ///
+  /// It paints on any keycap style. Null leaves it to the mark's style, or
+  /// off.
+  final bool? isHoming;
 
   /// This style merged over [base]: each field set here wins, each
   /// field left unset takes [base]'s, and text styles merge.
@@ -74,6 +93,8 @@ class KeyStyle {
       hintTextStyle: base.hintTextStyle?.merge(hintTextStyle) ?? hintTextStyle,
       borderRadius: borderRadius ?? base.borderRadius,
       shadow: shadow ?? base.shadow,
+      keycap: keycap ?? base.keycap,
+      isHoming: isHoming ?? base.isHoming,
     );
   }
 
@@ -88,6 +109,8 @@ class KeyStyle {
     TextStyle? hintTextStyle,
     BorderRadiusGeometry? borderRadius,
     List<BoxShadow>? shadow,
+    KeycapStyle? keycap,
+    bool? isHoming,
   }) {
     return KeyStyle(
       color: color ?? this.color,
@@ -99,6 +122,8 @@ class KeyStyle {
       hintTextStyle: hintTextStyle ?? this.hintTextStyle,
       borderRadius: borderRadius ?? this.borderRadius,
       shadow: shadow ?? this.shadow,
+      keycap: keycap ?? this.keycap,
+      isHoming: isHoming ?? this.isHoming,
     );
   }
 
@@ -125,6 +150,8 @@ class KeyStyle {
         t,
       ),
       shadow: BoxShadow.lerpList(from.shadow, to.shadow, t),
+      keycap: KeycapStyle.lerp(from.keycap, to.keycap, t),
+      isHoming: t < 0.5 ? from.isHoming : to.isHoming,
     );
   }
 
@@ -140,7 +167,9 @@ class KeyStyle {
           other.textStyle == textStyle &&
           other.hintTextStyle == hintTextStyle &&
           other.borderRadius == borderRadius &&
-          listEquals(other.shadow, shadow);
+          listEquals(other.shadow, shadow) &&
+          other.keycap == keycap &&
+          other.isHoming == isHoming;
 
   @override
   int get hashCode => Object.hash(
@@ -153,5 +182,7 @@ class KeyStyle {
     hintTextStyle,
     borderRadius,
     shadow == null ? null : Object.hashAll(shadow!),
+    keycap,
+    isHoming,
   );
 }

@@ -1020,7 +1020,7 @@ void main() {
           keyBorderRadius: const BorderRadius.all(Radius.circular(2)),
         ),
         base.copyWith(keySpacing: 99.0),
-        base.copyWith(keyElevation: 99.0),
+        base.copyWith(keycap: const FlatKeycap(elevation: 99)),
         base.copyWith(hoverColor: const Color(0xFF000007)),
         base.copyWith(keyTextStyle: const TextStyle(fontSize: 99)),
         base.copyWith(keyPadding: const EdgeInsets.all(99)),

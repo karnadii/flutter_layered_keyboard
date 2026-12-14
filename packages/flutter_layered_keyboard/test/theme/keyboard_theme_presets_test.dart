@@ -242,8 +242,7 @@ void main() {
         expect(theme.verticalKeySpacing, preset.verticalKeySpacing);
         expect(theme.keyPadding, preset.keyPadding);
         expect(theme.keyHeight, preset.keyHeight);
-        expect(theme.keyElevation, preset.keyElevation);
-        expect(theme.keyShadowStyle, preset.keyShadowStyle);
+        expect(theme.keycap, preset.keycap);
       }
     });
 

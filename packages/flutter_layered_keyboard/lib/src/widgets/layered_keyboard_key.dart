@@ -30,6 +30,7 @@ import '../models/keyboard_action.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../theme/key_style.dart';
 import '../theme/keyboard_theme.dart';
+import '../theme/keycap_style.dart';
 import 'custom_key_label.dart';
 import 'key_face.dart';
 import 'keycap_shadows.dart';
@@ -372,6 +373,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The key's own style, merged over [_effectiveTheme]'s role values.
   KeyStyle? get _keyStyle => widget.binding.style;
+
+  /// The cap this key draws: its style's, its mark's, or the theme's.
+  KeycapStyle get _keycapStyle =>
+      _markStyle?.keycap ?? _keyStyle?.keycap ?? _effectiveTheme.keycap;
+
+  /// Whether this key has a homing bump.
+  bool get _isHoming =>
+      _keyStyle?.isHoming ?? _markStyle?.isHoming ?? false;
 
   KeyboardTheme get _effectiveTheme {
     final override = widget.theme;
@@ -945,8 +954,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     double scaleFactor,
     bool isFocused,
   ) {
-    final theme = _effectiveTheme;
-    final elevation = theme.keyElevation;
+    final keycap = _keycapStyle;
+    final elevation = keycap is FlatKeycap ? keycap.elevation : 1.0;
     if (isFocused) {
       return [
         BoxShadow(
@@ -972,7 +981,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           ),
       ];
     }
-    return keycapShadows(theme, isPressed: isPressed, scaleFactor: scaleFactor);
+    return keycap is FlatKeycap
+        ? keycapShadows(
+            keycap,
+            isPressed: isPressed,
+            scaleFactor: scaleFactor,
+          )
+        : const [];
   }
 
   /// The hint legend the keyboard generates, or null.
