@@ -1139,14 +1139,16 @@ class KeyboardCaseTheme {
   }) {
     final isDark = brightness == Brightness.dark;
     final base =
-        color ?? (isDark ? const Color(0xFF23262B) : const Color(0xFFD8DBE0));
+        color ?? (isDark ? const Color(0xFF30353C) : const Color(0xFFB8BDC6));
     final hsl = HSLColor.fromColor(base);
-    final top = hsl
-        .withLightness((hsl.lightness + 0.04).clamp(0.0, 1.0))
-        .toColor();
-    final bottom = hsl
-        .withLightness((hsl.lightness - 0.05).clamp(0.0, 1.0))
-        .toColor();
+    Color tone(double delta) =>
+        hsl.withLightness((hsl.lightness + delta).clamp(0.0, 1.0)).toColor();
+    final top = tone(0.05);
+    final bottom = tone(-0.06);
+    final plateTop = isDark ? const Color(0xFF101214) : const Color(0xFF8F949D);
+    final plateBottom = isDark
+        ? const Color(0xFF1A1D21)
+        : const Color(0xFFA0A5AE);
     return KeyboardCaseTheme(
       padding: padding,
       fit: fit,
@@ -1154,25 +1156,30 @@ class KeyboardCaseTheme {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [top, bottom],
+          colors: [top, base, bottom],
+          stops: const [0, 0.45, 1],
         ),
         borderRadius: const BorderRadius.all(Radius.circular(16)),
         border: Border.all(
-          color: isDark ? const Color(0x33FFFFFF) : const Color(0x1F000000),
+          color: isDark ? const Color(0x33FFFFFF) : const Color(0x24000000),
         ),
         boxShadow: [
           BoxShadow(
-            color: isDark ? const Color(0x99000000) : const Color(0x33000000),
-            blurRadius: 16,
+            color: isDark ? const Color(0xB3000000) : const Color(0x40000000),
+            blurRadius: 18,
             offset: const Offset(0, 8),
           ),
         ],
       ),
       plate: BoxDecoration(
-        color: isDark ? const Color(0xFF141619) : const Color(0xFFB9BDC5),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [plateTop, plateBottom],
+        ),
         borderRadius: const BorderRadius.all(Radius.circular(8)),
         border: Border.all(
-          color: isDark ? const Color(0xFF2E3238) : const Color(0xFFA6AAB2),
+          color: isDark ? const Color(0xFF2B2F35) : const Color(0xFF83878F),
         ),
       ),
     );
