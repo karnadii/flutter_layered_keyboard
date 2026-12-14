@@ -8,9 +8,14 @@ import '../theme/keyboard_theme.dart';
 import 'layered_keyboard_scope.dart';
 
 /// Builds a keycap from [slide], how far its first alternate has replaced the
-/// label, from 0 to 1. It is null while the key is not sliding.
+/// label, from 0 to 1, and [press], how far the key is pressed. Both are null
+/// while they are not moving. It returns the keycap.
 typedef KeyMotionBuilder =
-    Widget Function(BuildContext context, Animation<double>? slide);
+    Widget Function(
+      BuildContext context,
+      Animation<double>? slide,
+      Animation<double>? press,
+    );
 
 /// Moves a keycap as it is pressed and as a finger slides down on it.
 ///
@@ -165,7 +170,7 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
     return _SinkingKey(
       press: _press,
       depth: widget.depth,
-      child: widget.builder(context, isSliding ? slide : null),
+      child: widget.builder(context, isSliding ? slide : null, _press),
     );
   }
 }

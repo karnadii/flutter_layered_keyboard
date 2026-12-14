@@ -106,7 +106,7 @@ class _EmojiButtonState extends State<EmojiButton> {
             slide: 0,
             // An emoji has no keycap to lose size, so it sinks deeper.
             depth: (rest == null ? 3.5 : 1.5) * scale,
-            builder: (context, _) => AnimatedContainer(
+            builder: (context, _, _) => AnimatedContainer(
               duration: _isPressed || isStill
                   ? Duration.zero
                   : const Duration(milliseconds: 140),

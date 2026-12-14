@@ -276,8 +276,7 @@ sealed class KeycapStyle {
   ///
   /// Two styles of the same kind blend their fields; a custom style keeps
   /// its own and switches at the halfway point unless it overrides this.
-  KeycapStyle lerpTo(KeycapStyle other, double t) =>
-      t < 0.5 ? this : other;
+  KeycapStyle lerpTo(KeycapStyle other, double t) => t < 0.5 ? this : other;
 
   /// Interpolates between [a] and [b], for a theme animation.
   static KeycapStyle lerp(KeycapStyle? a, KeycapStyle? b, double t) {
@@ -444,9 +443,7 @@ final class SculptedKeycap extends KeycapStyle {
     if (bounds.isEmpty) return outline;
     final inset = rimFor(bounds.size);
     final shifted = _insetOutline(outline, inset);
-    final face =
-        shifted ??
-        _rectangleFace(bounds, inset);
+    final face = shifted ?? _rectangleFace(bounds, inset);
     return face.shift(Offset(0, -faceShiftFor(bounds.size)));
   }
 
@@ -468,10 +465,8 @@ final class SculptedKeycap extends KeycapStyle {
   Path face(Path outline, KeycapState state) => _restingFace(outline);
 
   @override
-  Offset pressOffset(Size size, double press) => Offset(
-    0,
-    pressDepth * press.clamp(0.0, 1.0) * rimFor(size),
-  );
+  Offset pressOffset(Size size, double press) =>
+      Offset(0, pressDepth * press.clamp(0.0, 1.0) * rimFor(size));
 
   @override
   void paint(
@@ -495,13 +490,9 @@ final class SculptedKeycap extends KeycapStyle {
       outline,
       Paint()
         ..shader = ui.Gradient.linear(
-          bounds.center - light * reach,
           bounds.center + light * reach,
-          [
-            _lighten(colors.rim, 0.16),
-            colors.rim,
-            _darken(colors.rim, 0.14),
-          ],
+          bounds.center - light * reach,
+          [_lighten(colors.rim, 0.18), colors.rim, _darken(colors.rim, 0.16)],
           const [0.0, 0.5, 1.0],
         ),
     );
@@ -511,8 +502,8 @@ final class SculptedKeycap extends KeycapStyle {
     final face = _restingFace(outline).shift(pressOffset(size, press));
     final faceBounds = face.getBounds();
     if (faceBounds.isEmpty) return;
-    final faceColor = Color.lerp(colors.key, colors.pressed, press) ??
-        colors.key;
+    final faceColor =
+        Color.lerp(colors.key, colors.pressed, press) ?? colors.key;
     canvas.drawPath(
       face,
       Paint()
@@ -558,22 +549,17 @@ final class SculptedKeycap extends KeycapStyle {
         ..shader = ui.Gradient.radial(
           center,
           bounds.longestSide * 0.7,
-          const [
-            Color(0x12000000),
-            Color(0x00000000),
-            Color(0x0AFFFFFF),
-          ],
+          const [Color(0x0A000000), Color(0x00000000), Color(0x08FFFFFF)],
           const [0.0, 0.6, 1.0],
         ),
     );
     canvas.drawPath(
       face,
       Paint()
-        ..shader = ui.Gradient.linear(
-          bounds.topLeft,
-          bounds.center,
-          const [Color(0x10FFFFFF), Color(0x00FFFFFF)],
-        ),
+        ..shader = ui.Gradient.linear(bounds.topLeft, bounds.center, const [
+          Color(0x0CFFFFFF),
+          Color(0x00FFFFFF),
+        ]),
     );
     canvas.restore();
   }
@@ -616,8 +602,14 @@ final class SculptedKeycap extends KeycapStyle {
           other.pressDepth == pressDepth;
 
   @override
-  int get hashCode =>
-      Object.hash(SculptedKeycap, lightAngle, rimWidth, faceOffset, isDished, pressDepth);
+  int get hashCode => Object.hash(
+    SculptedKeycap,
+    lightAngle,
+    rimWidth,
+    faceOffset,
+    isDished,
+    pressDepth,
+  );
 
   @override
   String toString() =>
@@ -670,8 +662,7 @@ List<List<Offset>> _flattenPath(Path path) {
       final tangent = metric.getTangentForOffset(length * i / steps);
       if (tangent == null) continue;
       final point = tangent.position;
-      if (points.isEmpty ||
-          (points.last - point).distanceSquared > 1e-6) {
+      if (points.isEmpty || (points.last - point).distanceSquared > 1e-6) {
         points.add(point);
       }
     }

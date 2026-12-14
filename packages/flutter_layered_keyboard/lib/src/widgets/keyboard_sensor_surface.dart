@@ -665,6 +665,9 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
                   scope.theme.textColor,
               isFloating: widget.geometry.isFloating,
               isKeySized: _isKeySized,
+              // A sensor is a surface, not a keycap: it keeps the flat
+              // cap's shadow, the theme's when its keycap is flat and the
+              // default one otherwise. Sensor painters are its own.
               shadows: _isKeySized
                   ? keycapShadows(
                       scope.theme.keycap is FlatKeycap
