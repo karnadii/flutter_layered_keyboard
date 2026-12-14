@@ -1,3 +1,40 @@
+## 0.1.0-dev.2
+
+Breaking: the Ergogen model is typed, and configs export to YAML.
+Mostly `ErgoKey`, `ErgoAnchor`, `ErgoZone` and `ErgoColumn`.
+
+- `ErgoKey` numeric fields are `double`, and `origin` and `shift`
+  are `(double, double)` records: `origin: (-12, -19)`.
+  - Migration: `origin: [1, 2]` → `origin: (1, 2)`, and
+    `stagger: '2u'` → `stagger: 38` (or `ErgoUnits.u * 2`).
+- `orient` and `rotate` are `ErgoAngle`s, on keys and anchors:
+  `ErgoAngle.degrees(5)` or `ErgoAngle.toward('east_c_r')`.
+  - Migration: `orient: 'east_c_r'` → `orient: ErgoAngle.toward('east_c_r')`,
+    `rotate: 90` → `rotate: ErgoAngle.degrees(90)`.
+- The `$unset` markers left the model: `ErgoKey.unset`, `isUnset`,
+  `unsetFields` and `ErgoAnchor.unset` are gone.
+  - Migration: `ErgoKey.unset` → `ErgoKey(reset: ErgoKeyField.values.toSet())`;
+    `ErgoKey(stagger: r'$unset')` → `ErgoKey(reset: {ErgoKeyField.stagger})`.
+- `ErgoZone.rows` and `ErgoColumn.rows` are ordered `List<ErgoRow>`
+  instead of maps, matching `columns`.
+  - Migration: `rows: {'home': ErgoKey()}` →
+    `rows: [ErgoRow('home')]`; a `$unset` row becomes
+    `ErgoRow.removed('home')`.
+- `ErgoConfig.units` is `Map<String, double>`: `parseYaml` evaluates
+  every unit and variable expression, and every key field expression,
+  at parse time. Expression strings no longer reach the model.
+- `ErgoAnchor.shift` is a `(double, double)` record, `orient` and
+  `rotate` are `ErgoAngle`s, and `ErgoAggregate.parts` are typed the
+  same way as before (point names, anchors or chains).
+- `ErgoMirror({ref, anchor, x, distance})` keeps `ref` as a name and
+  adds `anchor` for a full typed anchor.
+- `ErgoConfig.toYaml()` writes the config back as Ergogen YAML for
+  the subset Ergogen can express; a config with an `ErgoPathZone`
+  throws `ErgoUnsupportedException`.
+- Parsed warnings no longer count towards `ErgoConfig` equality.
+- Duplicate zone, column and row names in a Dart-built config are
+  now `ErgoFormatException`s at resolve and export time.
+
 ## 0.1.0-dev.1
 
 In development and not yet published. Follows the core package to

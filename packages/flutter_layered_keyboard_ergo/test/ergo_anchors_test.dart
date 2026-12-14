@@ -40,7 +40,10 @@ void main() {
           'mid',
           anchor: const ErgoAnchor(
             aggregate: ErgoAggregate(
-              parts: ['src_c_r', 'src2_c_r'],
+              parts: [
+                ErgoAnchor(ref: 'src_c_r'),
+                ErgoAnchor(ref: 'src2_c_r'),
+              ],
               method: 'intersect',
             ),
           ),
@@ -58,7 +61,12 @@ void main() {
         _single(
           'mid',
           anchor: const ErgoAnchor(
-            aggregate: ErgoAggregate(parts: ['src_c_r', 'src2_c_r']),
+            aggregate: ErgoAggregate(
+              parts: [
+                ErgoAnchor(ref: 'src_c_r'),
+                ErgoAnchor(ref: 'src2_c_r'),
+              ],
+            ),
           ),
         ),
         _single('empty', anchor: const ErgoAnchor(aggregate: ErgoAggregate())),
@@ -78,7 +86,10 @@ void main() {
             'mid',
             anchor: const ErgoAnchor(
               aggregate: ErgoAggregate(
-                parts: ['a_c_r', 'b_c_r'],
+                parts: [
+                  ErgoAnchor(ref: 'a_c_r'),
+                  ErgoAnchor(ref: 'b_c_r'),
+                ],
                 method: 'intersect',
               ),
             ),

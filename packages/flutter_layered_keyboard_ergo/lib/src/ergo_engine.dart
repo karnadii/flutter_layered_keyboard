@@ -413,15 +413,6 @@ _Work _resolveAnchor(
   return point;
 }
 
-ErgoAnchor _asAnchor(Object value, String field) {
-  if (value is ErgoAnchor) return value;
-  if (value is String) return ErgoAnchor(ref: value);
-  if (value is List) {
-    return ErgoAnchor.chain([for (final e in value) _asAnchor(e, field)]);
-  }
-  throw ErgoFormatException('expected a point name or an anchor', field: field);
-}
-
 _Work _resolveAggregate(
   ErgoAggregate aggregate, {
   required _Work start,
@@ -441,7 +432,7 @@ _Work _resolveAggregate(
   for (final part in aggregate.parts) {
     parts.add(
       _resolveAnchor(
-        _asAnchor(part, '$name.parts[$index]'),
+        part,
         start: start,
         points: points,
         units: units,
@@ -708,7 +699,7 @@ List<_Work> _renderZone(
     final target = _resolveAnchor(
       angle.anchor ?? ErgoAnchor(ref: angle.ref),
       start: start,
-      points: {...points, ...rendered},
+      points: points,
       units: units,
       name: name,
     );

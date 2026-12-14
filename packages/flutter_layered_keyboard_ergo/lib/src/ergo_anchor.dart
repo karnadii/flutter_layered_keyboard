@@ -1,7 +1,5 @@
 import 'package:flutter/foundation.dart';
 
-import 'ergo_deep_value.dart';
-
 /// An angle in an Ergogen-style config: either a rotation in degrees,
 /// or an aim at another point.
 ///
@@ -119,9 +117,10 @@ class ErgoAggregate {
         'an aggregate method is average or intersect',
       );
 
-  /// The parts to combine. Each part is a point name, an
-  /// [ErgoAnchor], or a list of anchors forming a chain.
-  final List<Object> parts;
+  /// The parts to combine: each is an [ErgoAnchor], with
+  /// [ErgoAnchor.ref] for a point name and [ErgoAnchor.chain] for
+  /// several steps in a row.
+  final List<ErgoAnchor> parts;
 
   /// `average` or `intersect`, or null for `average`.
   final String? method;
@@ -133,11 +132,11 @@ class ErgoAggregate {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ErgoAggregate &&
-          ergoDeepEquals(parts, other.parts) &&
+          listEquals(parts, other.parts) &&
           method == other.method;
 
   @override
-  int get hashCode => Object.hash(ergoDeepHash(parts), method);
+  int get hashCode => Object.hash(Object.hashAll(parts), method);
 
   @override
   String toString() => 'ErgoAggregate(parts: $parts, method: $effectiveMethod)';
@@ -235,15 +234,13 @@ class ErgoAnchor {
     if (aggregate != null && other.aggregate != null) {
       final mine = aggregate!;
       final theirs = other.aggregate!;
-      final parts = <Object>[...mine.parts];
+      final parts = <ErgoAnchor>[...mine.parts];
       for (var i = 0; i < theirs.parts.length; i++) {
         final part = theirs.parts[i];
-        if (i < parts.length && parts[i] is ErgoAnchor && part is ErgoAnchor) {
-          parts[i] = (parts[i] as ErgoAnchor).extend(part);
-        } else if (i < parts.length) {
-          parts[i] = ergoDeepCopy(part) as Object;
+        if (i < parts.length) {
+          parts[i] = parts[i].extend(part);
         } else {
-          parts.add(ergoDeepCopy(part) as Object);
+          parts.add(part);
         }
       }
       mergedAggregate = ErgoAggregate(

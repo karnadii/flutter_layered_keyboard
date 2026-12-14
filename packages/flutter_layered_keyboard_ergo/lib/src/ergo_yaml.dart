@@ -758,10 +758,10 @@ ErgoAnchor _parseAnchor(Object? raw, String field, Map<String, double> units) {
         field: '$field.aggregate.parts',
       );
     }
-    final parts = <Object>[];
+    final parts = <ErgoAnchor>[];
     for (final part in partsRaw) {
       if (part is String) {
-        parts.add(part);
+        parts.add(ErgoAnchor(ref: part));
       } else if (part is Map || part is List) {
         parts.add(_parseAnchor(part, '$field.aggregate.parts', units));
       } else {

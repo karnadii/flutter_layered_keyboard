@@ -241,7 +241,7 @@ void main() {
           anchor: ErgoAnchor(
             aggregate: ErgoAggregate(
               parts: [
-                'a_c_r',
+                ErgoAnchor(ref: 'a_c_r'),
                 ErgoAnchor(ref: 'b_c_r', shift: (1, 2)),
               ],
               method: 'average',
