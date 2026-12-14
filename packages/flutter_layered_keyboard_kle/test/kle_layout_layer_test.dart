@@ -257,8 +257,11 @@ void main() {
         wide.toLayer('base').bindings[wide.keys.single.id]?.action,
         isA<SpaceAction>(),
       );
-      final narrow = KleLayout.parse('[[{"w":2},""]]');
-      expect(narrow.toLayer('base').bindings, isEmpty);
+      final wideSix = KleLayout.parse('[[{"w":6.25},""]]');
+      expect(
+        wideSix.toLayer('base').bindings[wideSix.keys.single.id]?.action,
+        isA<SpaceAction>(),
+      );
     });
 
     test('any other label is a custom action carrying the label', () {
@@ -268,9 +271,30 @@ void main() {
       expect(binding.label, 'Menu');
     });
 
-    test('an empty narrow key has no binding', () {
+    test('a blank 1u key is bound as a noop, not missing', () {
       final kle = KleLayout.parse('[[""]]');
-      expect(kle.toLayer('base').bindings, isEmpty);
+      final binding = kle.toLayer('base').bindings[kle.keys.single.id];
+      expect(binding, isNotNull);
+      expect(binding!.action, isA<NoopAction>());
+      expect(binding.label, '');
+    });
+
+    test('a blank 1.5u key with a color gets the color', () {
+      final kle = KleLayout.parse('[[{"w":1.5,"c":"#00ff00"},""]]');
+      final layer = kle.toLayer('base', importColors: true);
+      final binding = layer.bindings[kle.keys.single.id];
+      expect(binding, isNotNull);
+      expect(binding!.action, isA<NoopAction>());
+      expect(binding.style?.color, const Color(0xFF00FF00));
+    });
+
+    test('a decal stays absent from the layer', () {
+      final kle = KleLayout.parse('[[{"d":true},"X",{"d":false},""]]');
+      // Only the non-decal blank key is kept, as kle:0.
+      expect(kle.keys, hasLength(1));
+      final layer = kle.toLayer('base');
+      expect(layer.bindings.keys, ['kle:0']);
+      expect(layer.bindings['kle:0']!.action, isA<NoopAction>());
     });
   });
 

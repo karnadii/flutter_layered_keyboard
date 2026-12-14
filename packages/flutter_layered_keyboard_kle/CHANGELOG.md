@@ -3,6 +3,13 @@
 In development and not yet published. Follows the core package to
 0.6.0-dev.1.
 
+- Fix: `KleLayout.toLayer` now binds a key with no legend and
+  narrower than 4u to `KeyBinding.noop()` — a visible blank keycap —
+  instead of leaving the slot empty. Empty keys at least 4u wide stay
+  spacebars, and decal keys stay excluded. A host `bind` returning
+  null still leaves the slot empty, which is how a host leaves a
+  hole on purpose.
+
 - Fix: `KleLayout.parse` now reads KLE's bracketless raw-data form
   (a single row, rows separated by commas, and a trailing comma after
   the last row) by deciding from the parsed structure, not the first
