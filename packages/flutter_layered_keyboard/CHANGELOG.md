@@ -28,8 +28,9 @@ repository.
   a top face set into them towards the back with rounded-over edges, a
   soft dish, a shadow on the plate below, and a face that sinks while
   the key is pressed, from the key's existing press animation. Its face
-  follows the key's shape, polygon keys included. `KeyStyle.keycap` styles one key, and `KeyStyle.isHoming`
-  adds a homing bump to any style. `CustomKeycap` is the escape hatch,
+  follows the key's shape, polygon keys included. `KeyStyle.keycap`
+  styles one key, and `KeyStyle.isHoming` adds a homing bump to any
+  style. `CustomKeycap` is the escape hatch,
   like `CustomKeyShape`, and `KeycapGeometry` is the resting outline,
   face and legend bounds a style resolves once per size, shape and
   style. An explicit `KeyStyle.shadow` still replaces the cap's shadow
