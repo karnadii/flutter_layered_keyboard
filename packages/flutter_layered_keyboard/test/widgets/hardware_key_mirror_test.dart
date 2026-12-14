@@ -18,6 +18,34 @@ Keymap _keymap() => Keymap(
   ],
 );
 
+Keymap _placedKeymap() => Keymap(
+  name: 'mirror-placed',
+  defaultLayerName: 'base',
+  layouts: const [
+    KeyboardLayout(
+      'board',
+      RowNode([
+        LayoutChild.flex(KeySlot('a'), 1),
+        LayoutChild.flex(KeySlot('b'), 1),
+      ]),
+      physicalKeys: {
+        'a': PhysicalKeyboardKey.keyA,
+        'b': PhysicalKeyboardKey.keyB,
+      },
+    ),
+  ],
+  layers: [
+    KeyboardLayer(
+      name: 'base',
+      layoutId: 'board',
+      bindings: {
+        'a': KeyBinding.character('x'),
+        'b': KeyBinding.character('a'),
+      },
+    ),
+  ],
+);
+
 Keymap _shiftKeymap() => Keymap(
   name: 'mirror-shift',
   defaultLayerName: 'base',
@@ -51,6 +79,7 @@ Future<LayeredKeyboardController> _pumpMirror(
   bool runActions = false,
   bool consumeEvents = false,
   String? Function(KeyEvent event, Keymap keymap)? keyIdFor,
+  PhysicalKeyLookup lookup = PhysicalKeyLookup.layoutThenBindings,
   Widget? below,
   Keymap? keymap,
 }) async {
@@ -68,6 +97,7 @@ Future<LayeredKeyboardController> _pumpMirror(
             runActions: runActions,
             consumeEvents: consumeEvents,
             keyIdFor: keyIdFor,
+            lookup: lookup,
             onKey: (keyId, {required bool isDown}) =>
                 calls.add((keyId: keyId, isDown: isDown)),
             child:
@@ -112,6 +142,41 @@ void main() {
       await tester.pump();
       expect(controller.pressedKeyIds.value, isEmpty);
       expect(calls.last, (keyId: 'auto:0:0', isDown: false));
+    });
+
+    testWidgets('a layout physical key wins over a binding guess', (
+      tester,
+    ) async {
+      final calls = <_KeyCall>[];
+      await _pumpMirror(tester, calls: calls, keymap: _placedKeymap());
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(calls, [(keyId: 'a', isDown: true)]);
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(calls.last, (keyId: 'a', isDown: false));
+    });
+
+    testWidgets('layoutOnly ignores the binding guesses', (tester) async {
+      final calls = <_KeyCall>[];
+      await _pumpMirror(
+        tester,
+        calls: calls,
+        keymap: _placedKeymap(),
+        lookup: PhysicalKeyLookup.layoutOnly,
+      );
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyX);
+      await tester.pump();
+      expect(calls, isEmpty);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyX);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(calls, [(keyId: 'a', isDown: true)]);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
     });
 
     testWidgets('without runActions no event is sent', (tester) async {

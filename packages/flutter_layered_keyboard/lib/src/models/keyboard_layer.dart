@@ -183,6 +183,7 @@ class KeyboardLayer {
             ? null
             : _reshapedNode(built.pinnedRoot!, shape),
         floatingSensors: built.floatingSensors,
+        physicalKeys: built.physicalKeys,
       ),
     );
   }

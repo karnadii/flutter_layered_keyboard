@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis, Offset;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
 import 'floating_sensor.dart';
 import 'key_shape.dart';
@@ -44,27 +45,36 @@ class KeyboardLayout {
   /// Its key ids must be new ones, not ids of [root].
   ///
   /// [floatingSensors] sit between keys and cut the keycaps around them.
+  ///
+  /// [physicalKeys] maps slot ids to the physical key at that slot. It is
+  /// the layout's hardware, like its sensors: every layer showing this
+  /// layout has the same physical keys, whatever its bindings or legends
+  /// say. Pass a read-only map.
   const KeyboardLayout(
     this.id,
     this.root, {
     this.pinnedRoot,
     this.floatingSensors = const [],
+    this.physicalKeys = const {},
   });
 
   /// Creates a layout and validates it immediately.
   ///
-  /// Throws an [ArgumentError] for duplicate key ids or an invalid grid.
+  /// Throws an [ArgumentError] for duplicate key ids or physical keys, an
+  /// unknown physical-key slot, or an invalid grid.
   factory KeyboardLayout.validated(
     String id,
     LayoutNode root, {
     LayoutNode? pinnedRoot,
     List<FloatingSensor> floatingSensors = const [],
+    Map<String, PhysicalKeyboardKey> physicalKeys = const {},
   }) {
     final layout = KeyboardLayout(
       id,
       root,
       pinnedRoot: pinnedRoot,
       floatingSensors: floatingSensors,
+      physicalKeys: physicalKeys,
     );
     layout.validate();
     return layout;
@@ -84,6 +94,28 @@ class KeyboardLayout {
 
   /// The sensors between keys, from back to front.
   final List<FloatingSensor> floatingSensors;
+
+  /// The physical key at each slot, by slot id.
+  ///
+  /// This is which switch on the board a slot is, independent of what a
+  /// layer binds there: editing bindings, layers or legends never changes
+  /// it. A slot may have none, and a physical key is on one slot at most.
+  /// The reverse lookup is [physicalKeyIds].
+  final Map<String, PhysicalKeyboardKey> physicalKeys;
+
+  /// The slot each physical key is at, the reverse of [physicalKeys].
+  ///
+  /// Computed once per layout and cached. A layout that was not validated
+  /// may map one physical key to two slots; [validate] rejects that, and
+  /// here the last slot in [physicalKeys] order wins.
+  Map<PhysicalKeyboardKey, String> get physicalKeyIds =>
+      _physicalKeyIdsCache[this] ??= Map.unmodifiable({
+        for (final entry in physicalKeys.entries) entry.value: entry.key,
+      });
+
+  // The class is const, so what is derived from it is cached beside it.
+  static final Expando<Map<PhysicalKeyboardKey, String>> _physicalKeyIdsCache =
+      Expando();
 
   /// How many row units [root] needs, before a body unit count overrides it.
   double get intrinsicUnits => root.intrinsicUnits;
@@ -187,6 +219,9 @@ class KeyboardLayout {
   /// of range, whose outline padding is negative, whose touch mode the
   /// form does not allow, whose chord angle is out of range, or whose
   /// roll or chord members claim more than one centre member.
+  ///
+  /// A physical key must be at a key slot of this layout, and no two slots
+  /// may share one.
   void validate() {
     final seenIds = <String>{};
     final seenSensors = <String>{};
@@ -199,6 +234,31 @@ class KeyboardLayout {
     }
     for (final sensor in floatingSensors) {
       _validateFloating(sensor, seenIds, seenSensors, seenGroups);
+    }
+    _validatePhysicalKeys(seenIds);
+  }
+
+  /// Checks that every physical key is at a key slot of this layout, and
+  /// that no physical key is at two slots.
+  void _validatePhysicalKeys(Set<String> keyIds) {
+    final slotFor = <PhysicalKeyboardKey, String>{};
+    for (final MapEntry(key: slotId, value: physical) in physicalKeys.entries) {
+      if (!keyIds.contains(slotId)) {
+        throw ArgumentError.value(
+          slotId,
+          'layout "$id"',
+          'Physical key slot "$slotId" is not a key of this layout',
+        );
+      }
+      final other = slotFor[physical];
+      if (other != null) {
+        throw ArgumentError.value(
+          physical,
+          'layout "$id"',
+          'Physical key is on two slots: "$other" and "$slotId"',
+        );
+      }
+      slotFor[physical] = slotId;
     }
   }
 
@@ -632,6 +692,24 @@ class KeyboardLayout {
     }
   }
 
+  /// A copy with the given fields replaced.
+  ///
+  /// [physicalKeys] defaults to this layout's, so a rebuilt layout keeps its
+  /// hardware unless it is replaced on purpose.
+  KeyboardLayout copyWith({
+    String? id,
+    LayoutNode? root,
+    LayoutNode? pinnedRoot,
+    List<FloatingSensor>? floatingSensors,
+    Map<String, PhysicalKeyboardKey>? physicalKeys,
+  }) => KeyboardLayout(
+    id ?? this.id,
+    root ?? this.root,
+    pinnedRoot: pinnedRoot ?? this.pinnedRoot,
+    floatingSensors: floatingSensors ?? this.floatingSensors,
+    physicalKeys: physicalKeys ?? this.physicalKeys,
+  );
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -639,17 +717,26 @@ class KeyboardLayout {
           other.id == id &&
           other.root == root &&
           other.pinnedRoot == pinnedRoot &&
-          listEquals(other.floatingSensors, floatingSensors);
+          listEquals(other.floatingSensors, floatingSensors) &&
+          mapEquals(other.physicalKeys, physicalKeys);
 
   @override
-  int get hashCode =>
-      Object.hash(id, root, pinnedRoot, Object.hashAll(floatingSensors));
+  int get hashCode => Object.hash(
+    id,
+    root,
+    pinnedRoot,
+    Object.hashAll(floatingSensors),
+    Object.hashAllUnordered(
+      physicalKeys.entries.map((entry) => Object.hash(entry.key, entry.value)),
+    ),
+  );
 
   @override
   String toString() =>
       'KeyboardLayout($id, $root'
       '${pinnedRoot == null ? '' : ', pinned: $pinnedRoot'}'
-      '${floatingSensors.isEmpty ? '' : ', floating: $floatingSensors'})';
+      '${floatingSensors.isEmpty ? '' : ', floating: $floatingSensors'}'
+      '${physicalKeys.isEmpty ? '' : ', physical: ${physicalKeys.length}'})';
 }
 
 /// Whether the rotated bounds of [child] lie inside a [width] by [height]

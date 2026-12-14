@@ -157,6 +157,17 @@ void main() {
     expect(overlay.marks, marks);
     expect(layout.keyIds, ['a']);
     expect(layout.intrinsicUnits, 2);
+    const placedLayout = KeyboardLayout(
+      'placed',
+      RowNode([LayoutChild.flex(KeySlot('a'), 1)]),
+      physicalKeys: {'a': PhysicalKeyboardKey.keyA},
+    );
+    expect(placedLayout.physicalKeys, {'a': PhysicalKeyboardKey.keyA});
+    expect(placedLayout.physicalKeyIds, {PhysicalKeyboardKey.keyA: 'a'});
+    expect(placedLayout.copyWith().physicalKeys, placedLayout.physicalKeys);
+    expect(PhysicalKeyLookup.layoutOnly, isA<PhysicalKeyLookup>());
+    expect(PhysicalKeyLookup.layoutThenBindings, isA<PhysicalKeyLookup>());
+    expect(PhysicalKeyLookup.bindingsOnly, isA<PhysicalKeyLookup>());
     expect(strip.intrinsicUnits, 1);
     expect(strip.axis, Axis.vertical);
     expect(geometry.focusOrder, 0);
