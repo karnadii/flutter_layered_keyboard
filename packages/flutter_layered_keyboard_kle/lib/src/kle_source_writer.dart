@@ -173,9 +173,9 @@ class _KleSourceWriter {
 
   /// The KLE legend string of [item], from its string or its position map.
   String _legendString(KleKeyItem item, {required int row, required int key}) {
-    final raw = item.legends;
+    final raw = item.legendString;
     if (raw != null) return raw;
-    final byPosition = item.legendsByPosition;
+    final byPosition = item.legends;
     if (byPosition == null) return '';
     final table = kleLabelMap[_align];
     final lines = <int, String>{};

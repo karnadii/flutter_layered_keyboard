@@ -236,9 +236,31 @@ void main() {
   });
 
   group('items', () {
+    test('the document keeps decals, markup and property bags', () {
+      final document = KleDocument.parse('[[{"d":true,"w":2},"<b>X</b>","A"]]');
+      expect(document.rows.single, hasLength(3));
+      final bag = document.rows.single[0] as KleProps;
+      final decal = document.rows.single[1] as KleKeyItem;
+      expect(decal.legendString, '<b>X</b>');
+      expect(bag.properties.d, isTrue);
+      expect(bag.properties.w, 2);
+      // Resolving drops the decal, as KLE's key list does.
+      final key = document.resolve().keys.single;
+      expect(key.primaryLabel, 'A');
+      expect(key.x, 2);
+    });
+
+    test('a metadata-only document exports and resolves', () {
+      final document = KleDocument.parse('[{"name":"T","radii":"20px"}]');
+      expect(document.rows, isEmpty);
+      expect(document.resolve().keys, isEmpty);
+      expect(KleDocument.parse(document.toSource()), document);
+      expect(KleDocument.parse(document.toSource(raw: true)), document);
+    });
+
     test('a key takes a legend string or a map, not both', () {
       expect(
-        () => Kle.key('A', legendsByPosition: {KeyLegendPosition.topLeft: 'A'}),
+        () => Kle.key('A', legends: {KeyLegendPosition.topLeft: 'A'}),
         throwsArgumentError,
       );
     });
@@ -248,7 +270,7 @@ void main() {
         [
           Kle.key(
             null,
-            legendsByPosition: {
+            legends: {
               KeyLegendPosition.topLeft: '!',
               KeyLegendPosition.bottomLeft: '1',
               KeyLegendPosition.frontCenter: 'front',
@@ -268,7 +290,7 @@ void main() {
           Kle.props(a: 0),
           Kle.key(
             null,
-            legendsByPosition: {
+            legends: {
               KeyLegendPosition.topLeft: '!',
               KeyLegendPosition.bottomLeft: '1',
             },
@@ -283,10 +305,7 @@ void main() {
     test('a map the alignment cannot write is an export error', () {
       final document = KleDocument.rows([
         [
-          Kle.key(
-            null,
-            legendsByPosition: {KeyLegendPosition.frontLeft: 'front'},
-          ),
+          Kle.key(null, legends: {KeyLegendPosition.frontLeft: 'front'}),
         ],
       ]);
       final error = _errorOf(document.toSource);

@@ -11,14 +11,16 @@ void _tallView(WidgetTester tester) {
 }
 
 void main() {
-  testWidgets('the bracketless raw layout imports and shows', (tester) async {
+  testWidgets('a layout written in Dart shows and exports', (tester) async {
     _tallView(tester);
     await tester.pumpWidget(const ExampleApp());
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Imported 21 keys'), findsOneWidget);
-    expect(find.text('Caps Lock'), findsOneWidget);
+    expect(find.textContaining('in Dart'), findsOneWidget);
     expect(find.text('Tab'), findsOneWidget);
+    expect(find.text('Backspace'), findsOneWidget);
     expect(find.byType(KeymapView), findsOneWidget);
+    // The exported source is shown under the board.
+    expect(find.textContaining('toSource()'), findsOneWidget);
   });
 }

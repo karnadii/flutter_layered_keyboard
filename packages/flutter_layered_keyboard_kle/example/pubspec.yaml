@@ -1,5 +1,5 @@
 name: flutter_layered_keyboard_kle_example
-description: A KLE raw-data layout imported and shown in a KeymapView.
+description: A KLE layout written in Dart, shown in a KeymapView and exported.
 resolution: workspace
 publish_to: 'none'
 version: 1.0.0+1
@@ -12,7 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_layered_keyboard: ^0.6.0-dev.1
-  flutter_layered_keyboard_kle: ^0.1.0-dev.1
+  flutter_layered_keyboard_kle: ^0.1.0-dev.2
   material_ui: ^1.11.1
 
 dev_dependencies:

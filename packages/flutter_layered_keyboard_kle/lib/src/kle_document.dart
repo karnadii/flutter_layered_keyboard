@@ -158,33 +158,33 @@ final class KleProps extends KleItem {
 final class KleKeyItem extends KleItem {
   /// Creates a key.
   ///
-  /// Give either [legends], KLE's legend string with `\n` between the lines,
-  /// or [legendsByPosition], the same legends by where they sit. Giving both
+  /// Give either [legendString], KLE's legend string with `\n` between the
+  /// lines, or [legends], the same legends by where they sit. Giving both
   /// throws an [ArgumentError]. [id] names the key's slot; without it the
   /// slot is numbered in file order and the numbers move when a key is
   /// inserted, so an editor that keeps a selection should pass one.
   KleKeyItem(
-    String? legends, {
-    Map<KeyLegendPosition, String>? legendsByPosition,
+    String? legendString, {
+    Map<KeyLegendPosition, String>? legends,
     this.id,
     this.properties = const KleProperties(),
   }) : assert(
-         legends == null || legendsByPosition == null,
+         legendString == null || legends == null,
          'A key takes a KLE legend string or a legends map, not both',
        ),
-       legends = legends,
-       legendsByPosition = legendsByPosition == null
+       legendString = legendString,
+       legends = legends == null
            ? null
-           : Map<KeyLegendPosition, String>.unmodifiable(legendsByPosition);
+           : Map<KeyLegendPosition, String>.unmodifiable(legends);
 
   /// KLE's legend string, with `\n` between the lines, or null.
-  final String? legends;
+  final String? legendString;
 
   /// The legends by position, or null.
   ///
-  /// This is a Dart shorthand for [legends]: the document writes it out using
-  /// KLE's alignment table when it exports.
-  final Map<KeyLegendPosition, String>? legendsByPosition;
+  /// This is a Dart shorthand for [legendString]: the document writes it out
+  /// using KLE's alignment table when it exports.
+  final Map<KeyLegendPosition, String>? legends;
 
   /// The slot id this key gets when the document resolves, or null for
   /// `kle:<index>`.
@@ -197,18 +197,18 @@ final class KleKeyItem extends KleItem {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is KleKeyItem &&
-          other.legends == legends &&
-          mapEquals(other.legendsByPosition, legendsByPosition) &&
+          other.legendString == legendString &&
+          mapEquals(other.legends, legends) &&
           other.id == id &&
           other.properties == properties;
 
   @override
   int get hashCode => Object.hash(
-    legends,
-    legendsByPosition == null
+    legendString,
+    legends == null
         ? null
         : Object.hashAllUnordered(
-            legendsByPosition!.entries.map(
+            legends!.entries.map(
               (entry) => Object.hash(entry.key, entry.value),
             ),
           ),
@@ -218,7 +218,7 @@ final class KleKeyItem extends KleItem {
 
   @override
   String toString() =>
-      'Kle.key(${legends ?? legendsByPosition}, id: $id, $properties)';
+      'Kle.key(${legendString ?? legends}, id: $id, $properties)';
 }
 
 /// The builders for [KleItem]s.
@@ -232,12 +232,15 @@ final class KleKeyItem extends KleItem {
 abstract final class Kle {
   /// Creates a key with KLE's legend string and properties.
   ///
-  /// [legends] is KLE's own string, with `\n` between the lines. Pass
-  /// [legendsByPosition] instead to give the legends by where they sit; the
-  /// two cannot be combined. See [KleKeyItem] for [id].
+  /// [legendString] is KLE's own string, with `\n` between the lines. Pass
+  /// [legends] instead to give the legends by where they sit; the two cannot
+  /// be combined, and a key with only a map passes null as the string. The
+  /// map is written out through KLE's alignment table, so every position in
+  /// it must be one the alignment in effect can reach. See [KleKeyItem] for
+  /// [id].
   static KleKeyItem key(
-    String? legends, {
-    Map<KeyLegendPosition, String>? legendsByPosition,
+    String? legendString, {
+    Map<KeyLegendPosition, String>? legends,
     String? id,
     double? x,
     double? y,
@@ -262,14 +265,14 @@ abstract final class Kle {
     bool? l,
     bool? n,
   }) {
-    if (legends != null && legendsByPosition != null) {
+    if (legendString != null && legends != null) {
       throw ArgumentError(
         'A key takes a KLE legend string or a legends map, not both',
       );
     }
     return KleKeyItem(
-      legends,
-      legendsByPosition: legendsByPosition,
+      legendString,
+      legends: legends,
       id: id,
       properties: KleProperties(
         x: x,

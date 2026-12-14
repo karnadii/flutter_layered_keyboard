@@ -231,8 +231,10 @@ class _KleInterpreter {
   }
 
   List<String?> _labelsOf(KleKeyItem item) {
-    final byPosition = item.legendsByPosition;
-    if (byPosition == null) return mapKleLabels(item.legends ?? '', _align);
+    final byPosition = item.legends;
+    if (byPosition == null) {
+      return mapKleLabels(item.legendString ?? '', _align);
+    }
     final slots = List<String?>.filled(12, null);
     for (final entry in byPosition.entries) {
       final text = cleanKleLabel(entry.value);
