@@ -877,7 +877,7 @@ void main() {
     ('centered', const KeyLegendLayout.centered()),
   ]) {
     testWidgets('legend layout $name golden', (tester) async {
-      tester.view.physicalSize = const Size(600, 140);
+      tester.view.physicalSize = const Size(600, 300);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final keymap = _ansiRowKeymap();
