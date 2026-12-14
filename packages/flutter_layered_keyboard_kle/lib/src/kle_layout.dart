@@ -367,7 +367,8 @@ class KleLayout {
   /// bindings, an empty key at least 4u wide is a spacebar, any
   /// other empty key is a blank keycap bound to `KeyBinding.noop()`,
   /// and any other label becomes a custom action carrying the label.
-  /// Front legends (slots 9 to 11) become the caption, ghost keys
+  /// Front legends (slots 9 to 11) become the bottom-centre legend,
+  /// ghost keys
   /// lose 60% of their color's opacity, and with [importColors] each
   /// key's `c` becomes its style color. Homing keys look like any
   /// other key. Decal keys never appear here: [KleLayout.parse]
@@ -726,5 +727,10 @@ KeyBinding? _finishBinding(KleKey key, KeyBinding? binding, bool importColors) {
         key.labels[slot]!,
   ].join(' ');
   if (style == binding.style && front.isEmpty) return binding;
-  return binding.copyWith(style: style, caption: front.isEmpty ? null : front);
+  return binding.copyWith(
+    style: style,
+    legends: front.isEmpty
+        ? null
+        : {KeyLegendPosition.bottomCenter: KeyLegend(front)},
+  );
 }

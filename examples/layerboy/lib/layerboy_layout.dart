@@ -138,7 +138,9 @@ KeyBinding _faceKey(
   action: KeyboardAction.custom(actionId),
   label: label,
   labelBuilder: _pixelLabel(label),
-  caption: caption,
+  legends: caption == null
+      ? const {}
+      : {KeyLegendPosition.bottomCenter: KeyLegend(caption)},
   semanticLabel: '$label button',
   style: _faceStyle(base, pressed, text),
 );

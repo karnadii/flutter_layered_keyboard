@@ -321,7 +321,7 @@ void main() {
       );
     });
 
-    test('front legends become the caption', () {
+    test('front legends become the bottom-centre legend', () {
       // With a=0, line 4 lands in slot 9, line 11 in slot 10 and
       // line 5 in slot 11; line 9 lands in slot 4, the primary.
       final kle = KleLayout.parse(
@@ -329,7 +329,10 @@ void main() {
         '"l0\\nl1\\nl2\\nl3\\nfront9\\nfront11\\nl6\\nl7\\nl8\\n9\\nl10\\nfront10"]]',
       );
       final binding = kle.toLayer('base').bindings['kle:0']!;
-      expect(binding.caption, 'front9 front10 front11');
+      expect(
+        binding.legends[KeyLegendPosition.bottomCenter]?.text,
+        'front9 front10 front11',
+      );
     });
 
     test('importColors puts c on the style; without it themes rule', () {
@@ -358,7 +361,10 @@ void main() {
       final layer = kle.toLayer('base', bind: (_) => KeyBinding.character('x'));
       final binding = layer.bindings['kle:0']!;
       // Slots 9, 11 and 10 hold lines 4, 5 and 11 of the label.
-      expect(binding.caption, 'front l11 l5');
+      expect(
+        binding.legends[KeyLegendPosition.bottomCenter]?.text,
+        'front l11 l5',
+      );
       expect(binding.style!.color!.a, closeTo(0.4, 0.01));
       expect(binding.style!.color!.g, closeTo(1, 0.01));
     });

@@ -123,7 +123,7 @@ abstract final class HhkbKeymap {
       value,
       label: value.toUpperCase(),
       shifted: value.toUpperCase(),
-      hintLabel: '',
+      legends: const {KeyLegendPosition.topRight: KeyLegend('')},
       semanticLabel: value.toUpperCase(),
     );
     KeyBinding dual(String value, String shifted) => KeyBinding.character(

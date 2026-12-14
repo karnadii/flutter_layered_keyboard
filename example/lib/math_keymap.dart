@@ -842,7 +842,6 @@ class MathKeymap {
     return KeyBinding(
       action: KeyboardAction.character(letter),
       label: letter,
-      hintLabel: greek?.$1,
       alternates: [
         if (greek != null)
           KeyAlternate(

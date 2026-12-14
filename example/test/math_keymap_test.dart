@@ -39,7 +39,6 @@ void main() {
     );
 
     final a = letter('a');
-    expect(a.hintLabel, 'α');
     // Lowercase only: capitals come from Shift, not from alternates.
     expect(a.alternates.map((alt) => alt.label), ['α']);
 
