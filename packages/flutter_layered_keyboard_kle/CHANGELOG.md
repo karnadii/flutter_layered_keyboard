@@ -5,6 +5,13 @@ the core package to 0.6.0-dev.1.
 
 ### Added
 
+- `KleLayout.inferPhysicalKeys`: the physical key of each key, worked
+  out from its legends and place. It returns a `KlePhysicalKeyMapping`
+  with the map and the unmapped, ambiguous and conflicting keys, and an
+  `overrides` callback can force or clear a key. The heuristic knows ANSI
+  and ISO boards: named keys, left and right modifiers by the spacebar's
+  centre, the ISO-only `intlBackslash` and `backslash`, and the number pad
+  by its cluster. `KleLayout.toLayout(physicalKeys:)` attaches the map.
 - `KleDocument`: the authored KLE layout, a metadata object and rows
   of `KleItem`s. `KleDocument.parse` reads KLE source, `KleDocument.rows`
   builds the same document in Dart, and `resolve()` interprets both with

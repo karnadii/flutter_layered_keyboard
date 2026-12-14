@@ -165,6 +165,60 @@ and legends win, and the imported legends still print around them; a
 null result leaves the slot empty, which is how a host leaves a hole
 on purpose.
 
+## Physical keys
+
+A layout can say which physical key each slot is, independent of what a
+layer binds there. `inferPhysicalKeys` works it out from the KLE legends
+and positions:
+
+```dart
+final kle = KleLayout.parse(source);
+final mapping = kle.inferPhysicalKeys();
+final layout = kle.toLayout(physicalKeys: mapping.keys);
+final keymap = Keymap(
+  name: 'imported',
+  layers: [kle.toLayer('base', layoutId: 'kle')],
+  layouts: [layout],
+);
+```
+
+It is a heuristic for ANSI and ISO boards:
+
+- Clusters are found first from the resolved positions.
+- Named keys come from their legends: letters, digits, punctuation, F1 to
+  F24, Esc, Tab, Caps Lock, Enter, Backspace, Space, Ins, Del, Home, End,
+  PgUp, PgDn, the arrows, Print Screen, Scroll Lock, Pause and Menu.
+- Shift, Ctrl, Alt, Win, Cmd and Option are left or right by which side
+  of the spacebar's centre they sit on.
+- On ISO boards the key left of `Z` with `|` and `\` is `intlBackslash`,
+  and the `#`/`~` key beside `Enter` is `backslash`.
+- The number pad is the cluster a `Num Lock` starts: its digits,
+  operators, `Enter` and `.` map to the pad's keys, so `7\nHome` there is
+  `numpad7`, not `home`.
+
+`KlePhysicalKeyMapping` also lists what it could not decide:
+`unmapped` keys, `ambiguous` ones whose legends named more than one key,
+and `conflicting` ones that lost a physical key to an earlier key. Pass
+`overrides` to settle one; return null to leave a key without a physical
+key on purpose:
+
+```dart
+final mapping = kle.inferPhysicalKeys(
+  overrides: (key, inferred) =>
+      key.primaryLabel == 'Menu' ? PhysicalKeyboardKey.contextMenu : inferred,
+);
+```
+
+Split boards, left-hand pads without a `Num Lock`, and non-US layouts
+other than ISO are outside what the heuristic knows: their keys come out
+unmapped or ambiguous rather than wrong.
+
+With the map on the layout, `Keymap.keyIdForPhysical` finds the slot from
+the physical key - the layout's map first, then its old guesses from the
+bindings. A tester that knows the real board passes
+`PhysicalKeyLookup.layoutOnly` so it never lights a key on a guess, and
+`HardwareKeyMirror.lookup` passes the policy through.
+
 ## Legends
 
 All twelve KLE slots become the binding's legends, at their positions:
