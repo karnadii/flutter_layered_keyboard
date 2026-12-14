@@ -609,7 +609,9 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     final isPressed = (engine?.hasContacts ?? false) || _selectDown;
     final visuals = engine?.visuals ?? const SensorPressVisuals();
     var label = sensor.semanticLabel ?? sensor.defaultSemanticLabel;
-    final markLabel = scope.marks?[widget.sensorId]?.semanticLabel;
+    final markLabel = scope.marks?[widget.sensorId]?.resolvedSemanticLabel(
+      scope.strings,
+    );
     if (markLabel != null && markLabel.isNotEmpty) {
       label = label.isEmpty ? markLabel : '$label, $markLabel';
     }
@@ -617,7 +619,9 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     if (interaction == KeyboardInteraction.display) {
       actions = const {};
     } else if (interaction == KeyboardInteraction.select) {
-      actions = {const CustomSemanticsAction(label: 'Select'): _selectThis};
+      actions = {
+        CustomSemanticsAction(label: scope.strings.select): _selectThis,
+      };
     } else {
       actions = _customActions();
     }

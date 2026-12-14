@@ -116,17 +116,7 @@ class KleLayout {
         reason: 'expected a value at offset 0',
       );
     }
-    final text = source.trimLeft();
-    final decoded = KleJsonParser(
-      text.startsWith('[') ? source : '[$source]',
-    ).parse();
-    if (decoded is! List<Object?>) {
-      throw const KleFormatException(
-        row: -1,
-        key: null,
-        reason: 'expected an array of rows',
-      );
-    }
+    final decoded = _decodeLayout(source);
 
     var metadata = const KleMetadata();
     final keys = <KleKey>[];
@@ -406,6 +396,62 @@ class KleLayout {
 
   @override
   String toString() => 'KleLayout(${keys.length} keys, metadata: $metadata)';
+}
+
+/// Decodes [source] as rows, deciding the bracketless raw-data form
+/// from the parsed structure rather than the first character.
+///
+/// A source that parses as one complete value whose elements are rows
+/// (or a metadata map followed by rows) is the full form. Anything
+/// else — a single row of strings and property bags, several rows
+/// separated by commas, or a trailing comma after the last row — is
+/// read bracketed as `[source]`, and a syntax error there has its
+/// offset shifted back by the added bracket so it stays relative to
+/// [source].
+List<Object?> _decodeLayout(String source) {
+  Object? candidate;
+  var parsed = false;
+  try {
+    candidate = KleJsonParser(source).parse();
+    parsed = true;
+  } on KleFormatException {
+    // Not one complete value: the bracketless form below may be.
+  }
+  if (parsed && _isFullLayout(candidate)) {
+    return candidate as List<Object?>;
+  }
+  try {
+    return KleJsonParser('[$source]').parse() as List<Object?>;
+  } on KleFormatException catch (error) {
+    throw KleFormatException(
+      row: error.row,
+      key: error.key,
+      reason: _withoutBracketOffset(error.reason),
+    );
+  }
+}
+
+/// Whether [value] reads as a full layout: rows, optionally preceded
+/// by a metadata map.
+///
+/// A row array anywhere marks an attempt at the full form, so the
+/// checks below keep reporting a misplaced metadata map or a
+/// malformed row as such instead of this being read as one row.
+bool _isFullLayout(Object? value) {
+  if (value is! List<Object?>) return false;
+  if (value.isEmpty) return true;
+  if (value.any((element) => element is List<Object?>)) return true;
+  return value.first is Map<String, Object?> &&
+      value.skip(1).every((element) => element is List<Object?>);
+}
+
+/// [reason] with its error offset moved back one place, for a source
+/// that had a bracket wrapped around it.
+String _withoutBracketOffset(String reason) {
+  return reason.replaceFirstMapped(RegExp(r'offset (\d+)'), (match) {
+    final offset = int.parse(match.group(1)!) - 1;
+    return 'offset ${offset < 0 ? 0 : offset}';
+  });
 }
 
 /// KLE's alignment table: for each `a` value, where each legend line

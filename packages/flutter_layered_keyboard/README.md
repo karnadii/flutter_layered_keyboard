@@ -584,8 +584,8 @@ losing focus, and returns `consumeEvents` from its handler:
 ```dart
 HardwareKeyMirror(
   controller: controller,
-  onKey: (keyId, isDown: down) {
-    if (down) marks[keyId] = const KeyMark.success();
+  onKey: (keyId, {required bool isDown}) {
+    if (isDown) marks[keyId] = const KeyMark.success();
   },
   child: KeymapView(keymap: ansiKeymap, controller: controller, marks: marks),
 )

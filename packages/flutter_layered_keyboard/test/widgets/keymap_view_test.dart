@@ -164,13 +164,82 @@ void main() {
       expect(selections.single.layerName, 'base');
     });
 
+    testWidgets('strings are spoken for preset marks', (tester) async {
+      final marks = KeyMarks({'auto:0:0': const KeyMark.success()});
+      addTearDown(marks.dispose);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _hosted(
+          KeymapView(
+            keymap: _twoLayerKeymap(),
+            marks: marks,
+            strings: const KeyboardStrings(tested: 'essayé'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final data = tester.getSemantics(find.text('a')).getSemanticsData();
+      expect(data.label, 'a, essayé');
+      handle.dispose();
+    });
+
     test('typing interaction is rejected', () {
       expect(
         () => KeymapView(
           keymap: _twoLayerKeymap(),
           interaction: KeyboardInteraction.typing,
         ),
-        throwsAssertionError,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('select or display'),
+          ),
+        ),
+      );
+    });
+
+    testWidgets('an unknown layer name is an error', (tester) async {
+      await tester.pumpWidget(
+        _hosted(KeymapView(keymap: _twoLayerKeymap(), layerName: 'missing')),
+      );
+      await tester.pumpAndSettle();
+
+      final error = tester.takeException();
+      expect(
+        error,
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          allOf(contains('missing'), contains('view')),
+        ),
+      );
+    });
+
+    testWidgets('switching to an unknown layer name is an error', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _hosted(KeymapView(keymap: _twoLayerKeymap(), layerName: 'lower')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('x'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(
+        _hosted(KeymapView(keymap: _twoLayerKeymap(), layerName: 'missing')),
+      );
+      await tester.pumpAndSettle();
+
+      final error = tester.takeException();
+      expect(
+        error,
+        isA<ArgumentError>().having(
+          (error) => error.message,
+          'message',
+          contains('missing'),
+        ),
       );
     });
   });

@@ -14,14 +14,18 @@ import '../models/keymap.dart';
 /// ```dart
 /// HardwareKeyMirror(
 ///   controller: controller,
-///   onKey: (keyId, isDown: down) { /* record the press */ },
+///   onKey: (keyId, {required bool isDown}) { /* record the press */ },
 ///   child: keyboard,
 /// )
 /// ```
 ///
 /// On a key down it calls `controller.showPressed`, or
 /// `controller.pressKey` when [runActions] is true. A key up does
-/// the matching release. Repeat events only call [onKey] with
+/// the matching release, but only for a key this mirror pressed: an
+/// unmatched key up is ignored. Physical keys that map to one slot,
+/// such as left and right Shift, share it: the slot is pressed on
+/// the first of them and released when the last goes up, with one
+/// [onKey] release. Repeat events only call [onKey] with
 /// `isDown: true` again. On unmount, and when the app loses focus,
 /// it releases everything it pressed, so no key stays lit.
 ///
@@ -68,11 +72,14 @@ class HardwareKeyMirror extends StatefulWidget {
 
 class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
     with WidgetsBindingObserver {
-  /// The slot each physical key went down on, and how it was
-  /// pressed, so its release uses the press even if the layer or
-  /// [HardwareKeyMirror.runActions] changed in between.
-  final Map<PhysicalKeyboardKey, ({String keyId, bool runActions})>
-  _downByPhysical = {};
+  /// The slot each physical key went down on, so its release uses
+  /// the press even if the layer changed in between.
+  final Map<PhysicalKeyboardKey, String> _keyIdByPhysical = {};
+
+  /// The slots held down, by key id, with every physical key that
+  /// owns the slot: left and right Shift can map to one slot, which
+  /// is pressed on its first owner and released on its last.
+  final Map<String, _MirrorSlot> _slots = {};
 
   @override
   void initState() {
@@ -123,33 +130,37 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
     LayeredKeyboardController? controller,
     bool notify = false,
   }) {
-    if (_downByPhysical.isEmpty) return;
-    final released = _downByPhysical.values.toList();
-    _downByPhysical.clear();
+    if (_slots.isEmpty) return;
+    final released = _slots.values.toList();
+    _slots.clear();
+    _keyIdByPhysical.clear();
     final target = controller ?? widget.controller;
-    for (final releasedKey in released) {
-      if (releasedKey.runActions) {
-        target.releaseKey(releasedKey.keyId);
+    for (final slot in released) {
+      if (slot.runActions) {
+        target.releaseKey(slot.keyId);
       } else {
-        target.showPressed(releasedKey.keyId, isPressed: false);
+        target.showPressed(slot.keyId, isPressed: false);
       }
-      if (notify) widget.onKey?.call(releasedKey.keyId, isDown: false);
+      if (notify) widget.onKey?.call(slot.keyId, isDown: false);
     }
   }
 
   bool _handleKeyEvent(KeyEvent event) {
     if (event is KeyRepeatEvent) {
-      final keyId =
-          _downByPhysical[event.physicalKey]?.keyId ?? _keyIdFor(event);
+      final keyId = _keyIdByPhysical[event.physicalKey] ?? _keyIdFor(event);
       if (keyId == null) return false;
       widget.onKey?.call(keyId, isDown: true);
       return widget.consumeEvents;
     }
     if (event is KeyUpEvent) {
-      final down = _downByPhysical.remove(event.physicalKey);
-      final keyId = down?.keyId ?? _keyIdFor(event);
+      final keyId = _keyIdByPhysical.remove(event.physicalKey);
       if (keyId == null) return false;
-      if (down?.runActions ?? widget.runActions) {
+      final slot = _slots[keyId];
+      if (slot == null) return false;
+      slot.owners.remove(event.physicalKey);
+      if (slot.owners.isNotEmpty) return widget.consumeEvents;
+      _slots.remove(keyId);
+      if (slot.runActions) {
         widget.controller.releaseKey(keyId);
       } else {
         widget.controller.showPressed(keyId, isPressed: false);
@@ -161,25 +172,52 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
 
     final keyId = _keyIdFor(event);
     if (keyId == null) return false;
+    final physical = event.physicalKey;
+    final heldKeyId = _keyIdByPhysical[physical];
+    if (heldKeyId != null) {
+      widget.onKey?.call(heldKeyId, isDown: true);
+      return widget.consumeEvents;
+    }
+    final existing = _slots[keyId];
+    if (existing != null) {
+      existing.owners.add(physical);
+      _keyIdByPhysical[physical] = keyId;
+      return widget.consumeEvents;
+    }
+    final slot = _MirrorSlot(keyId: keyId, runActions: widget.runActions)
+      ..owners.add(physical);
+    _slots[keyId] = slot;
+    _keyIdByPhysical[physical] = keyId;
     if (widget.runActions) {
-      try {
+      // A custom mapping can name a key the current layer does not
+      // have: check first, so skipping it here does not swallow an
+      // ArgumentError a host behaviour throws from a real press.
+      // The press still counts for the host's own record below.
+      if (widget.controller.currentLayer.bindings.containsKey(keyId)) {
         widget.controller.pressKey(keyId);
-      } on ArgumentError {
-        // A custom mapping named a key the layer does not have:
-        // there is nothing to press, but the press still counts
-        // for the host's own record below.
       }
     } else {
       widget.controller.showPressed(keyId, isPressed: true);
     }
-    _downByPhysical[event.physicalKey] = (
-      keyId: keyId,
-      runActions: widget.runActions,
-    );
     widget.onKey?.call(keyId, isDown: true);
     return widget.consumeEvents;
   }
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+/// One slot held by the mirror, and the physical keys holding it.
+class _MirrorSlot {
+  _MirrorSlot({required this.keyId, required this.runActions});
+
+  /// The slot's key id.
+  final String keyId;
+
+  /// How the first owner pressed it, so its release matches even if
+  /// [HardwareKeyMirror.runActions] changed in between.
+  final bool runActions;
+
+  /// The physical keys currently holding this slot down.
+  final Set<PhysicalKeyboardKey> owners = {};
 }

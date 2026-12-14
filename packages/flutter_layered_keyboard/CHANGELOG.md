@@ -5,6 +5,39 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Fix: editor and tester spoken labels now go through
+  `KeyboardStrings`: new `tested`, `warning`, `muted` and
+  `selectGroup` words (with built-in translations), the preset key
+  marks no longer embed English (an explicit host `semanticLabel`
+  still wins), the select-mode "Select"/"Select group" actions on
+  keys, sensors and empty slots use the strings, and an empty
+  group-member slot offers the same group-selection action as a
+  bound member. Marks on empty slots are announced too.
+
+- Fix: `KeyboardLayout.validate` now validates a key group's
+  `KeyGroupOutline.plate` polygon shape like a slot polygon and
+  rejects a regular polygon (slot or plate) whose rotation is not
+  finite.
+
+- Fix: `KeymapView` throws an `ArgumentError` for
+  `KeyboardInteraction.typing` from its constructor in release
+  builds too (it is therefore no longer const, as a const
+  constructor cannot run the check; an enum subset type would have
+  needed a new wrapper type throughout), and for an explicit
+  `layerName` its keymap does not have, instead of silently staying
+  on the previous layer. The default layer is now used only when
+  `layerName` is null. With an external controller the view still
+  replaces its keymap and switches its layer after the frame, as
+  documented. `KeymapView` also takes `strings:`, like
+  `LayeredKeyboard`.
+
+- Fix: `HardwareKeyMirror` ignores key-ups it never pressed, shares
+  one slot between physical keys that map to it (left and right
+  Shift included) until the last owner releases, and no longer
+  swallows an `ArgumentError` a host behaviour throws from a real
+  press: a mapped key id with no key on the current layer is checked
+  up front, skipped for the press, and still recorded for `onKey`.
+
 - New: interaction modes for keyboard testers and keymap editors.
   `LayeredKeyboard`, `LayeredKeyboardInput` and
   `LayeredKeyboardOverlay` take `interaction:` —
@@ -90,9 +123,12 @@ repository.
   cuts one shape into sector slice keys, inset by half the key spacing on
   every edge, with an optional centre disc member or dead hole, and
   `KeyGroups.dPad`, `.cross`, `.diamond` and `.invertedT` preset the common
-  clusters. `LayoutResolution.groups` carries each group's `KeyGroupGeometry`
-  (fitted cell, rotation, plate path, member ids, centre and `toLocal`), and
-  `KeyGeometry.groupId` names a member's group. A touch on a plate goes to
+  clusters. The public surface is `KeyGroupNode`, `KeyGroupOutline`,
+  `KeyGroupTouch`, the `KeyGroups` presets, `KeyGroupTheme`, and
+  group selection through `KeyGroupSelection` and `onGroupSelected`;
+  the resolved group geometry stays internal, as the resolver's
+  `LayoutResolution` is not exported. `KeyGeometry.groupId` names a
+  member's group. A touch on a plate goes to
   the nearest member; a partitioned group resolves a touch by angle and
   radius. Groups compose with rotation, polygon members, units sizing and
   floating-sensor cutouts.

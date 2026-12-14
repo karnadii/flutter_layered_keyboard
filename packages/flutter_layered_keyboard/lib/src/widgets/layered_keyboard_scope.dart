@@ -214,6 +214,7 @@ class LayeredKeyboardScope extends InheritedWidget {
   bool updateShouldNotify(LayeredKeyboardScope oldWidget) =>
       controller != oldWidget.controller ||
       theme != oldWidget.theme ||
+      strings != oldWidget.strings ||
       iconResolver != oldWidget.iconResolver ||
       feedback != oldWidget.feedback ||
       showPressPopups != oldWidget.showPressPopups ||

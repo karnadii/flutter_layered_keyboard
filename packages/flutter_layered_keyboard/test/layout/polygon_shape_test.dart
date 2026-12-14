@@ -308,6 +308,30 @@ void main() {
       expect(layout.validate, throwsArgumentError);
     });
 
+    test('validate rejects a regular polygon with a NaN rotation', () {
+      final layout = _singleSlotLayout(
+        'nan',
+        const KeyShape.regularPolygon(sides: 6, rotation: double.nan),
+      );
+      expect(
+        layout.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            allOf(contains('nan'), contains('rotation must be finite')),
+          ),
+        ),
+      );
+      expect(
+        _singleSlotLayout(
+          'inf',
+          const KeyShape.regularPolygon(sides: 6, rotation: double.infinity),
+        ).validate,
+        throwsArgumentError,
+      );
+    });
+
     test('validate rejects vertices outside the cell and area-less ones', () {
       expect(
         _singleSlotLayout(

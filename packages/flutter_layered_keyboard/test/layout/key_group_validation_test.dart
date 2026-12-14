@@ -232,6 +232,30 @@ void main() {
       );
     });
 
+    test('a plate polygon is validated like a slot polygon', () {
+      expectInvalid(
+        freeGroup(
+          outline: const KeyGroupOutline.plate(
+            KeyShape.polygon([
+              Offset(0, 0),
+              Offset(1, 1),
+              Offset(1, 0),
+              Offset(0, 1),
+            ]),
+          ),
+        ),
+        'Slot "g": a polygon needs some area',
+      );
+      expectInvalid(
+        freeGroup(
+          outline: const KeyGroupOutline.plate(
+            KeyShape.regularPolygon(sides: 6, rotation: double.nan),
+          ),
+        ),
+        'rotation must be finite',
+      );
+    });
+
     test('roll and chord are supported on a free-form group', () {
       expect(
         () => KeyboardLayout.validated(

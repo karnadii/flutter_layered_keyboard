@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/semantics.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -51,6 +52,7 @@ Future<_Harness> _pump(
   ValueChanged<KeySelection>? onKeySelected,
   ValueChanged<KeyGroupSelection>? onGroupSelected,
   KeyMarks? marks,
+  KeyboardStrings? strings,
   double width = 400,
 }) async {
   final controller = LayeredKeyboardController(keymap: keymap);
@@ -76,6 +78,7 @@ Future<_Harness> _pump(
               onKeySelected: onKeySelected,
               onGroupSelected: onGroupSelected,
               marks: marks,
+              strings: strings,
             ),
           ),
         ),
@@ -393,6 +396,49 @@ void main() {
     expect(groups.single.groupId, 'd');
     expect(selections, hasLength(1), reason: 'no second member selection');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('bound and empty members offer the localized group action', (
+    tester,
+  ) async {
+    final group = KeyGroups.dPad(id: 'd');
+    final layout = KeyboardLayout(
+      'dpad',
+      RowNode([LayoutChild.flex(group, 1)]),
+    );
+    final handle = tester.ensureSemantics();
+    await _pump(
+      tester,
+      // d.down has no binding: an empty slot.
+      _keymap(layout, {'d.up': 'U', 'd.right': 'R', 'd.left': 'L'}),
+      interaction: KeyboardInteraction.select,
+      onKeySelected: (_) {},
+      onGroupSelected: (_) {},
+      strings: const KeyboardStrings(
+        select: 'Choisir',
+        selectGroup: 'Choisir le groupe',
+      ),
+    );
+
+    List<String?> labelsOf(SemanticsNode node) => [
+      for (final id
+          in node.getSemanticsData().customSemanticsActionIds ?? const <int>[])
+        CustomSemanticsAction.getAction(id)?.label,
+    ];
+
+    final bound = labelsOf(tester.getSemantics(find.text('U')));
+    expect(bound, containsAll(<String?>['Choisir', 'Choisir le groupe']));
+
+    final empty = labelsOf(
+      tester.getSemantics(find.bySemanticsLabel('d.down')),
+    );
+    expect(
+      empty,
+      containsAll(<String?>['Choisir', 'Choisir le groupe']),
+      reason: 'an empty member offers the same group action as a bound one',
+    );
+    expect(tester.takeException(), isNull);
+    handle.dispose();
   });
 
   testWidgets('a mark on a group paints on its plate and is spoken', (

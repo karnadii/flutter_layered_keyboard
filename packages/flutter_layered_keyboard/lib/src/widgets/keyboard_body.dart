@@ -913,12 +913,18 @@ class _EmptySlotState extends State<_EmptySlot> {
         ),
       );
     }
+    final markLabel = mark?.resolvedSemanticLabel(scope.strings);
+    final semanticsLabel = markLabel != null && markLabel.isNotEmpty
+        ? '${widget.slotId}, $markLabel'
+        : widget.slotId;
     return Semantics(
       button: true,
-      label: widget.slotId,
+      label: semanticsLabel,
       onTap: _select,
       customSemanticsActions: {
-        const CustomSemanticsAction(label: 'Select'): _select,
+        CustomSemanticsAction(label: scope.strings.select): _select,
+        if (widget.group != null && scope.onGroupSelected != null)
+          CustomSemanticsAction(label: scope.strings.selectGroup): _selectGroup,
       },
       child: Focus(
         canRequestFocus:

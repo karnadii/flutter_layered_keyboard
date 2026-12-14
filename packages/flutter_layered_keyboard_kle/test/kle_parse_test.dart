@@ -2,6 +2,15 @@ import 'package:flutter/painting.dart' show Color;
 import 'package:flutter_layered_keyboard_kle/flutter_layered_keyboard_kle.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+String captureKle(String source) {
+  try {
+    KleLayout.parse(source);
+  } on KleFormatException catch (error) {
+    return error.reason;
+  }
+  fail('expected a KleFormatException for $source');
+}
+
 void main() {
   group('the three spec fixtures', () {
     test('widths and a relative x offset', () {
@@ -248,6 +257,65 @@ void main() {
       final kle = KleLayout.parse('[]');
       expect(kle.keys, isEmpty);
       expect(kle.metadata.name, isNull);
+    });
+  });
+
+  group('raw data without outer brackets', () {
+    test('a metadata-free single row is one row', () {
+      final kle = KleLayout.parse('["A","B"]');
+      expect(kle.keys.map((key) => key.primaryLabel), ['A', 'B']);
+      expect(
+        [for (final key in kle.keys) (key.x, key.y)],
+        [(0.0, 0.0), (1.0, 0.0)],
+      );
+      expect(kle.metadata.name, isNull);
+    });
+
+    test('a metadata-free multi-row raw form is several rows', () {
+      final kle = KleLayout.parse('["Esc","F1"],["~","1"]');
+      expect(kle.keys.map((key) => key.primaryLabel), ['Esc', 'F1', '~', '1']);
+      expect(
+        [for (final key in kle.keys) (key.x, key.y)],
+        [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)],
+      );
+    });
+
+    test('a row whose first element is a property bag', () {
+      final single = KleLayout.parse('[{"w":1.5},"A","B"]');
+      expect(single.keys.map((key) => key.primaryLabel), ['A', 'B']);
+      expect(
+        [for (final key in single.keys) (key.x, key.width)],
+        [(0.0, 1.5), (1.5, 1.0)],
+      );
+
+      final multi = KleLayout.parse('[{"w":2},"A"],["B"]');
+      expect(multi.keys.map((key) => key.primaryLabel), ['A', 'B']);
+      expect((multi.keys[0].width, multi.keys[0].y), (2.0, 0.0));
+      expect((multi.keys[1].x, multi.keys[1].y), (0.0, 1.0));
+    });
+
+    test('a trailing comma after the last row', () {
+      final raw = KleLayout.parse('["A"],["B"],');
+      expect(raw.keys.map((key) => key.primaryLabel), ['A', 'B']);
+      expect(raw.keys[1].y, 1.0);
+
+      final bracketed = KleLayout.parse('[["A"],["B"],]');
+      expect(bracketed.keys.map((key) => key.primaryLabel), ['A', 'B']);
+    });
+
+    test('the full bracketed form still works', () {
+      final kle = KleLayout.parse('[["A","B"],["C"]]');
+      expect(kle.keys.map((key) => key.primaryLabel), ['A', 'B', 'C']);
+      expect(
+        [for (final key in kle.keys) (key.x, key.y)],
+        [(0.0, 0.0), (1.0, 0.0), (0.0, 1.0)],
+      );
+    });
+
+    test('a syntax error offset stays relative to the source', () {
+      const source = '["A"],[}';
+      final error = captureKle(source);
+      expect(error, contains('offset 7'));
     });
   });
 

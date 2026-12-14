@@ -121,11 +121,13 @@ class _KeyGroupPlateState extends State<KeyGroupPlate> {
         ],
       );
     }
+    final markLabel = mark?.resolvedSemanticLabel(
+      LayeredKeyboardScope.of(context).strings,
+    );
     final label = [
       if (geometry.semanticLabel != null && geometry.semanticLabel!.isNotEmpty)
         geometry.semanticLabel!,
-      if (mark?.semanticLabel != null && mark!.semanticLabel!.isNotEmpty)
-        mark.semanticLabel!,
+      if (markLabel != null && markLabel.isNotEmpty) markLabel,
     ].join(', ');
     if (label.isNotEmpty) {
       plate = Semantics(container: true, label: label, child: plate);

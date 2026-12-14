@@ -33,10 +33,10 @@ class ErgoColumn {
       other is ErgoColumn &&
           name == other.name &&
           key == other.key &&
-          ergoDeepEquals(rows, other.rows);
+          ergoOrderedEquals(rows, other.rows);
 
   @override
-  int get hashCode => Object.hash(name, key, ergoDeepHash(rows));
+  int get hashCode => Object.hash(name, key, ergoOrderedHash(rows));
 
   @override
   String toString() => 'ErgoColumn($name, rows: ${rows.keys.toList()})';
@@ -91,7 +91,7 @@ class ErgoZone {
           name == other.name &&
           anchor == other.anchor &&
           listEquals(columns, other.columns) &&
-          ergoDeepEquals(rows, other.rows) &&
+          ergoOrderedEquals(rows, other.rows) &&
           key == other.key &&
           rotate == other.rotate &&
           mirror == other.mirror;
@@ -102,7 +102,7 @@ class ErgoZone {
     name,
     anchor,
     Object.hashAll(columns),
-    ergoDeepHash(rows),
+    ergoOrderedHash(rows),
     key,
     rotate,
     mirror,
@@ -253,7 +253,7 @@ class ErgoConfig {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is ErgoConfig &&
-          ergoDeepEquals(units, other.units) &&
+          ergoOrderedEquals(units, other.units) &&
           listEquals(zones, other.zones) &&
           key == other.key &&
           rotate == other.rotate &&
@@ -262,7 +262,7 @@ class ErgoConfig {
 
   @override
   int get hashCode => Object.hash(
-    ergoDeepHash(units),
+    ergoOrderedHash(units),
     Object.hashAll(zones),
     key,
     rotate,

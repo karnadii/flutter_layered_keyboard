@@ -176,8 +176,10 @@ class KeyboardLayout {
   /// visible extent, a canvas without a positive size, a placed child whose
   /// rotated bounds pass its canvas or with a non-positive size, a placed
   /// child with a non-finite rotation or pivot, a negative or non-finite fixed
-  /// size, a non-positive or non-finite flex, a polygon shape whose vertices
-  /// do not form one simple polygon inside the cell, a floating sensor
+  /// size, a non-positive or non-finite flex, a polygon shape (a slot's,
+  /// a group's partitioned shape or a group plate's) whose vertices
+  /// do not form one simple polygon inside the cell or a regular
+  /// polygon with too few sides or a non-finite rotation, a floating sensor
   /// that names no keys, or keys that are not together outside the scroll
   /// strips, and a key group whose id collides with a key, sensor or group
   /// id, whose member is not a key or lies outside its frame, that is nested
@@ -254,12 +256,21 @@ class KeyboardLayout {
           'Slot "$id": $error',
         );
       }
-    } else if (shape is RegularPolygonKeyShape && shape.sides < 3) {
-      throw ArgumentError.value(
-        id,
-        'layout "${this.id}"',
-        'Slot "$id": a regular polygon needs at least three sides',
-      );
+    } else if (shape is RegularPolygonKeyShape) {
+      if (shape.sides < 3) {
+        throw ArgumentError.value(
+          id,
+          'layout "${this.id}"',
+          'Slot "$id": a regular polygon needs at least three sides',
+        );
+      }
+      if (!shape.rotation.isFinite) {
+        throw ArgumentError.value(
+          id,
+          'layout "${this.id}"',
+          'Slot "$id": a regular polygon rotation must be finite',
+        );
+      }
     }
   }
 
@@ -523,6 +534,8 @@ class KeyboardLayout {
         'Key group "$groupId" outline padding must be finite and not negative',
       );
     }
+    final plateShape = group.outline.plateShape;
+    if (plateShape != null) _validatePolygonShape(groupId, plateShape);
     if (group.isPartitioned) {
       if (group.sectorIds.length < 2) {
         throw invalid(

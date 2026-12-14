@@ -18,6 +18,31 @@ Keymap _keymap() => Keymap(
   ],
 );
 
+Keymap _shiftKeymap() => Keymap(
+  name: 'mirror-shift',
+  defaultLayerName: 'base',
+  layers: [
+    KeyboardLayer.rows('base', [
+      [const KeyBinding.shift(), KeyBinding.character('a')],
+    ]),
+  ],
+);
+
+final class _ThrowingBehavior extends KeyBehavior {
+  @override
+  KeyBehaviorState createState() => _ThrowingState();
+}
+
+final class _ThrowingState extends KeyBehaviorState {
+  @override
+  void onPress(KeyBehaviorContext context) {
+    throw ArgumentError('host boom');
+  }
+
+  @override
+  void onRelease(KeyBehaviorContext context) {}
+}
+
 typedef _KeyCall = ({String keyId, bool isDown});
 
 Future<LayeredKeyboardController> _pumpMirror(
@@ -27,8 +52,9 @@ Future<LayeredKeyboardController> _pumpMirror(
   bool consumeEvents = false,
   String? Function(KeyEvent event, Keymap keymap)? keyIdFor,
   Widget? below,
+  Keymap? keymap,
 }) async {
-  final controller = LayeredKeyboardController(keymap: _keymap());
+  final controller = LayeredKeyboardController(keymap: keymap ?? _keymap());
   addTearDown(controller.dispose);
   await tester.pumpWidget(
     WidgetsApp(
@@ -236,5 +262,225 @@ void main() {
         await tester.pump();
       });
     }
+
+    testWidgets('both Shifts share one slot until both are up', (tester) async {
+      final calls = <_KeyCall>[];
+      final controller = await _pumpMirror(
+        tester,
+        calls: calls,
+        keymap: _shiftKeymap(),
+      );
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftRight);
+      await tester.pump();
+      expect(controller.pressedKeyIds.value, {'auto:0:0'});
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      expect(controller.pressedKeyIds.value, {
+        'auto:0:0',
+      }, reason: 'the right Shift still owns the slot');
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftRight);
+      await tester.pump();
+      expect(controller.pressedKeyIds.value, isEmpty);
+      expect(calls, [
+        (keyId: 'auto:0:0', isDown: true),
+        (keyId: 'auto:0:0', isDown: false),
+      ]);
+    });
+
+    testWidgets('two physical keys mapped to one slot share its release', (
+      tester,
+    ) async {
+      final calls = <_KeyCall>[];
+      final controller = await _pumpMirror(
+        tester,
+        calls: calls,
+        keyIdFor: (event, keymap) =>
+            event.logicalKey == LogicalKeyboardKey.keyA ||
+                event.logicalKey == LogicalKeyboardKey.keyB
+            ? 'auto:0:0'
+            : null,
+      );
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyB);
+      await tester.pump();
+      expect(controller.pressedKeyIds.value, {'auto:0:0'});
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(controller.pressedKeyIds.value, {'auto:0:0'});
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyB);
+      await tester.pump();
+      expect(controller.pressedKeyIds.value, isEmpty);
+      expect(calls, [
+        (keyId: 'auto:0:0', isDown: true),
+        (keyId: 'auto:0:0', isDown: false),
+      ]);
+    });
+
+    testWidgets('an unmatched key-up does nothing', (tester) async {
+      final calls = <_KeyCall>[];
+      final controller = await _pumpMirror(tester, calls: calls);
+
+      expect(
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA),
+        isFalse,
+        reason: 'nothing was mirrored, so nothing is consumed',
+      );
+      await tester.pump();
+      expect(calls, isEmpty);
+
+      // A press owned by another source is not the mirror's to release.
+      controller.pressKey('auto:0:0');
+      await tester.pump();
+      expect(controller.pressedBindings.value, isNotEmpty);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(controller.pressedBindings.value, isNotEmpty);
+      expect(calls, isEmpty);
+      controller.releaseKey('auto:0:0');
+    });
+
+    testWidgets('replacing the controller releases what it held', (
+      tester,
+    ) async {
+      final calls = <_KeyCall>[];
+      final first = LayeredKeyboardController(keymap: _shiftKeymap());
+      final second = LayeredKeyboardController(keymap: _shiftKeymap());
+      addTearDown(first.dispose);
+      addTearDown(second.dispose);
+
+      Widget host(LayeredKeyboardController controller) => WidgetsApp(
+        color: const Color(0xFF000000),
+        builder: (context, _) => HardwareKeyMirror(
+          controller: controller,
+          onKey: (keyId, {required bool isDown}) =>
+              calls.add((keyId: keyId, isDown: isDown)),
+          child: const SizedBox.shrink(),
+        ),
+      );
+
+      await tester.pumpWidget(host(first));
+      await tester.pumpAndSettle();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftRight);
+      await tester.pump();
+      expect(first.pressedKeyIds.value, {'auto:0:0'});
+
+      await tester.pumpWidget(host(second));
+      await tester.pumpAndSettle();
+      expect(first.pressedKeyIds.value, isEmpty);
+      expect(second.pressedKeyIds.value, isEmpty);
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftRight);
+      await tester.pump();
+      expect(second.pressedKeyIds.value, isEmpty);
+      expect(calls, [(keyId: 'auto:0:0', isDown: true)]);
+    });
+
+    testWidgets('losing focus releases a shared slot once', (tester) async {
+      final calls = <_KeyCall>[];
+      final controller = await _pumpMirror(
+        tester,
+        calls: calls,
+        keymap: _shiftKeymap(),
+      );
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftRight);
+      await tester.pump();
+      expect(controller.pressedKeyIds.value, {'auto:0:0'});
+
+      WidgetsBinding.instance.handleAppLifecycleStateChanged(
+        AppLifecycleState.inactive,
+      );
+      await tester.pump();
+
+      expect(controller.pressedKeyIds.value, isEmpty);
+      expect(calls, [
+        (keyId: 'auto:0:0', isDown: true),
+        (keyId: 'auto:0:0', isDown: false),
+      ]);
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pump();
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftRight);
+      await tester.pump();
+      expect(controller.pressedKeyIds.value, isEmpty);
+      expect(calls, hasLength(2));
+    });
+
+    testWidgets('a key id with no key on the layer is recorded, not pressed', (
+      tester,
+    ) async {
+      final calls = <_KeyCall>[];
+      final controller = await _pumpMirror(
+        tester,
+        calls: calls,
+        runActions: true,
+        keyIdFor: (event, keymap) =>
+            event.logicalKey == LogicalKeyboardKey.keyA ? 'missing' : null,
+      );
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(controller.pressedBindings.value, isEmpty);
+      expect(calls, [(keyId: 'missing', isDown: true)]);
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+      await tester.pump();
+      expect(controller.pressedBindings.value, isEmpty);
+      expect(calls, [
+        (keyId: 'missing', isDown: true),
+        (keyId: 'missing', isDown: false),
+      ]);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('an ArgumentError from a host behaviour is not swallowed', (
+      tester,
+    ) async {
+      final calls = <_KeyCall>[];
+      await _pumpMirror(
+        tester,
+        calls: calls,
+        runActions: true,
+        keymap: Keymap(
+          name: 'mirror-throwing',
+          defaultLayerName: 'base',
+          layers: [
+            KeyboardLayer.rows('base', [
+              [KeyBinding.behavior(_ThrowingBehavior(), label: 'a')],
+            ]),
+          ],
+        ),
+      );
+
+      Object? caught;
+      try {
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+      } catch (error) {
+        caught = error;
+      }
+      final reported = tester.takeException();
+      expect(
+        caught ?? reported,
+        isArgumentError,
+        reason: 'the host behaviour error reaches the caller',
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpAndSettle();
+    });
   });
 }
