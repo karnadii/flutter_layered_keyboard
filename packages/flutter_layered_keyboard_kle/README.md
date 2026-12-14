@@ -40,7 +40,7 @@ final keymap = Keymap(
 );
 keymap.validate();
 
-LayeredKeyboard(keymap: keymap); // or a KeymapView at true units
+KeymapView(keymap: keymap);
 ```
 
 The layer and the layout are two halves of one import, as in the
