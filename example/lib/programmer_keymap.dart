@@ -155,9 +155,7 @@ abstract final class ProgrammerKeymap {
             hold: KeyboardAction.layerMomentary(raiseLayerName),
           ),
           label: '',
-          legends: {
-            KeyLegendPosition.topRight: KeyLegend('NAV'),
-          },
+          legends: {KeyLegendPosition.topRight: KeyLegend('NAV')},
 
           role: KeyRole.space,
           semanticLabel: 'Space, hold for navigation layer',

@@ -714,9 +714,7 @@ class KeyBinding implements RowItem {
   /// legend when that is null. [label] and [icon] are its text and icon.
   KeyLegend? get primaryLegend =>
       _legend ??
-      (_label == null && _icon == null
-          ? null
-          : KeyLegend(_label, icon: _icon));
+      (_label == null && _icon == null ? null : KeyLegend(_label, icon: _icon));
 
   /// The legend given whole, or null when the shorthands are used.
   final KeyLegend? _legend;

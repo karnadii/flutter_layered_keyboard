@@ -111,9 +111,7 @@ void main() {
   ) async {
     KeyBinding custom(Widget label) => KeyBinding(
       action: const KeyboardAction.character('q'),
-      legends: const {
-        KeyLegendPosition.topRight: KeyLegend('1'),
-      },
+      legends: const {KeyLegendPosition.topRight: KeyLegend('1')},
       labelBuilder: (context, info) => label,
     );
     const text = Text('x', style: TextStyle(fontSize: 22, height: 1.43));
@@ -182,7 +180,10 @@ void main() {
     final face = faceOf(tester);
     final natural = tester.getSize(find.text('upsilon'));
     expect(face.legendRect(KeyLegendPosition.bottomCenter), isNotNull);
-    expect(face.legendRect(KeyLegendPosition.bottomCenter)!.width, lessThan(natural.width));
+    expect(
+      face.legendRect(KeyLegendPosition.bottomCenter)!.width,
+      lessThan(natural.width),
+    );
     expectClear(face, 'upsilon');
   });
 
@@ -241,7 +242,11 @@ void main() {
         for (final face in faces) {
           expectClear(face, '${keymap.name} at $width');
         }
-        final hidden = faces.where((face) => face.legendRect(KeyLegendPosition.topRight) == null).length;
+        final hidden = faces
+            .where(
+              (face) => face.legendRect(KeyLegendPosition.topRight) == null,
+            )
+            .length;
         expect(hidden, 0, reason: '${keymap.name} at $width');
       }
     }

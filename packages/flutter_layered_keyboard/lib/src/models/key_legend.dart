@@ -52,7 +52,7 @@ enum KeyLegendPosition {
 /// secondary one.
 ///
 /// [builder] replaces the legend's content with a widget of the host's own,
-/// at any position, as `hintBuilder` used to for the corner hint.
+/// at any position, for what text and icon can't draw.
 ///
 /// ```dart
 /// const KeyLegend('!', scale: 0.9);

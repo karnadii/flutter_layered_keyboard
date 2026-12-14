@@ -339,8 +339,11 @@ class KeyboardBehavior {
   /// Whether keys show their corner hints.
   final bool showKeyHints;
 
-  /// Whether `KeyBinding.caption` is drawn under key labels, where a
-  /// key has room for it.
+  /// Whether the keyboard's generated legends below key labels are drawn,
+  /// where a key has room for them.
+  ///
+  /// It hides only generated legends: one a keymap prints with
+  /// `KeyBinding.legends` always shows.
   final bool showKeyCaptions;
 
   /// How alternates popups arrange their options.

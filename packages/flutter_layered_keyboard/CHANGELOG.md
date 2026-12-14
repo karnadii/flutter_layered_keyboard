@@ -19,6 +19,25 @@ repository.
   sizing, and keep `KeyboardSizing.units(...)` as it is. Behaviour is
   unchanged for every existing configuration.
 
+- Breaking: key legends are positioned. `KeyBinding` carries a
+  `primaryLegend` (a `KeyLegend` of text, an icon, a style and a scale)
+  with an optional `primaryPosition`, plus `legends`, a map from
+  `KeyLegendPosition` (KLE's twelve slots) to the other printed
+  legends. `label` and `icon` stay as shorthands and getters of the
+  primary legend. `hintLabel`, `hintAlignment`, `hintBuilder` and
+  `caption` are gone, and `KeyboardTheme.legendLayout` (a
+  `KeyLegendLayout`, default `KeyLegendLayout.phone()`) replaces
+  `KeyboardTheme.hintAlignment`: `.phone()` keeps today's look,
+  `.topLeft()`, `.stacked(align:)` and `.centered()` print a physical
+  keyboard's legends. Printed legends always show; `showKeyHints` and
+  `showKeyCaptions` hide only generated ones. To migrate, write
+  `legends: {KeyLegendPosition.topRight: KeyLegend('…')}` where
+  `hintLabel` was, `legends: {KeyLegendPosition.bottomCenter:
+  KeyLegend('…')}` where `caption` was, and
+  `legends: {KeyLegendPosition.topRight: KeyLegend(null, builder: …)}`
+  where `hintBuilder` was; drop `hintAlignment` and put the wanted
+  position in the theme's `legendLayout` instead.
+
 - Fix: editor and tester spoken labels now go through
   `KeyboardStrings`: new `tested`, `warning`, `muted` and
   `selectGroup` words (with built-in translations), the preset key

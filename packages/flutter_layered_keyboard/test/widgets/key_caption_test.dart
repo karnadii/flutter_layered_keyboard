@@ -108,7 +108,9 @@ void main() {
     expect(text.textScaler!.scale(10), 12);
   });
 
-  testWidgets('captions use the theme and printed legends always show', (tester) async {
+  testWidgets('captions use the theme and printed legends always show', (
+    tester,
+  ) async {
     await pumpRows(
       tester,
       const [

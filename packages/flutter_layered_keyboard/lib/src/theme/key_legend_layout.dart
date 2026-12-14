@@ -82,7 +82,7 @@ class KeyLegendLayout {
   /// The size of the shifted legend relative to the theme's size there.
   final double shiftedScale;
 
-  /// A copy with the given fields replaced.
+  /// A copy with the given fields replaced. Null arguments change nothing.
   KeyLegendLayout copyWith({
     KeyLegendPosition? primaryPosition,
     KeyLegendPosition? hintPosition,

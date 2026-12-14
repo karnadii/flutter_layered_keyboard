@@ -110,9 +110,7 @@ void main() {
                       tappingTerm: Duration(milliseconds: 120),
                     ),
                     label: 'TAB',
-                    legends: {
-                      KeyLegendPosition.topRight: KeyLegend('Ctrl'),
-                    },
+                    legends: {KeyLegendPosition.topRight: KeyLegend('Ctrl')},
                   ),
                 ],
               ]),

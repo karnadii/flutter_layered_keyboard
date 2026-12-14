@@ -23,8 +23,7 @@ enum KeyFaceSlot {
 /// While [slide] runs to 1, [incoming] travels from the legend at
 /// [slideOrigin] to the middle and grows, and the primary legend drifts away
 /// and fades.
-class KeyFace
-    extends SlottedMultiChildRenderObjectWidget<Object, RenderBox> {
+class KeyFace extends SlottedMultiChildRenderObjectWidget<Object, RenderBox> {
   /// Creates a key face.
   const KeyFace({
     super.key,
@@ -103,10 +102,7 @@ class KeyFace
 }
 
 /// Where the parts of a key face are.
-typedef _Arrangement = ({
-  Rect ink,
-  Map<KeyLegendPosition, Rect> legends,
-});
+typedef _Arrangement = ({Rect ink, Map<KeyLegendPosition, Rect> legends});
 
 /// Lays out and paints a [KeyFace].
 ///
@@ -244,8 +240,10 @@ class RenderKeyFace extends RenderBox
     size = _sizeFor(constraints, primary.size);
     // The primary legend is fixed: it never gives way to a secondary one.
     _frontBand = 0;
-    (primary.parentData! as BoxParentData).offset =
-        _anchor(_primaryPosition, primary.size).topLeft;
+    (primary.parentData! as BoxParentData).offset = _anchor(
+      _primaryPosition,
+      primary.size,
+    ).topLeft;
     for (final child in _legendChildren) {
       if (identical(child, primary)) continue;
       child.layout(const BoxConstraints(), parentUsesSize: true);
@@ -273,16 +271,15 @@ class RenderKeyFace extends RenderBox
   Offset get _inset => _hintInset;
 
   /// The smallest height a legend at [position] is drawn at.
-  static double _minHeight(KeyLegendPosition position) =>
-      switch (position) {
-        KeyLegendPosition.topLeft ||
-        KeyLegendPosition.topCenter ||
-        KeyLegendPosition.topRight ||
-        KeyLegendPosition.centerLeft ||
-        KeyLegendPosition.center ||
-        KeyLegendPosition.centerRight => minHintHeight,
-        _ => minCaptionHeight,
-      };
+  static double _minHeight(KeyLegendPosition position) => switch (position) {
+    KeyLegendPosition.topLeft ||
+    KeyLegendPosition.topCenter ||
+    KeyLegendPosition.topRight ||
+    KeyLegendPosition.centerLeft ||
+    KeyLegendPosition.center ||
+    KeyLegendPosition.centerRight => minHintHeight,
+    _ => minCaptionHeight,
+  };
 
   static bool _isTop(KeyLegendPosition p) =>
       p == KeyLegendPosition.topLeft ||
@@ -326,8 +323,13 @@ class RenderKeyFace extends RenderBox
       KeyLegendPosition.topLeft ||
       KeyLegendPosition.centerLeft ||
       KeyLegendPosition.bottomLeft ||
-      KeyLegendPosition.frontLeft => keycap.left + (_isBottom(position) || _isFront(position) ? gap : inset.dx),
-      _ => keycap.right - natural.width - (_isBottom(position) || _isFront(position) ? gap : inset.dx),
+      KeyLegendPosition.frontLeft =>
+        keycap.left +
+            (_isBottom(position) || _isFront(position) ? gap : inset.dx),
+      _ =>
+        keycap.right -
+            natural.width -
+            (_isBottom(position) || _isFront(position) ? gap : inset.dx),
     };
     final top = switch (position) {
       _ when _isTop(position) => keycap.top + inset.dy,
@@ -360,12 +362,8 @@ class RenderKeyFace extends RenderBox
       _frontBand = math.max(_frontBand, child.size.height + _gap);
     }
 
-    final legends = <KeyLegendPosition, Rect>{
-      _primaryPosition: primaryBox,
-    };
-    final obstacles = <Rect>[
-      if (!(fillsFace && _isTop(_primaryPosition))) ink,
-    ];
+    final legends = <KeyLegendPosition, Rect>{_primaryPosition: primaryBox};
+    final obstacles = <Rect>[if (!(fillsFace && _isTop(_primaryPosition))) ink];
     for (final position in KeyLegendPosition.values) {
       if (position == _primaryPosition) continue;
       final child = childForSlot(position);
@@ -375,7 +373,10 @@ class RenderKeyFace extends RenderBox
       final anchor = _anchor(position, natural);
       var scale = _fitScale(position, natural, keycap);
       for (final obstacle in obstacles) {
-        scale = math.min(scale, _escapeScale(position, anchor, natural, obstacle));
+        scale = math.min(
+          scale,
+          _escapeScale(position, anchor, natural, obstacle),
+        );
       }
       final size = _shrink(natural, _minHeight(position), scale);
       if (size == null) continue;
@@ -387,14 +388,8 @@ class RenderKeyFace extends RenderBox
   }
 
   /// The largest share of [natural] that fits inside [keycap].
-  double _fitScale(
-    KeyLegendPosition position,
-    Size natural,
-    Rect keycap,
-  ) {
-    final inset = _isTop(position) || _isMiddle(position)
-        ? _inset.dx
-        : _gap;
+  double _fitScale(KeyLegendPosition position, Size natural, Rect keycap) {
+    final inset = _isTop(position) || _isMiddle(position) ? _inset.dx : _gap;
     return (keycap.width - 2 * inset) / natural.width;
   }
 
@@ -424,10 +419,7 @@ class RenderKeyFace extends RenderBox
       _ when _isTop(position) =>
         (obstacle.top - anchor.top - 2 * gap) / (natural.height * 0.8),
       _ when _isMiddle(position) =>
-        (math.max(
-                  obstacle.top - anchor.top,
-                  anchor.bottom - obstacle.bottom,
-                ) -
+        (math.max(obstacle.top - anchor.top, anchor.bottom - obstacle.bottom) -
                 2 * gap) /
             (natural.height * 0.8),
       _ => (anchor.bottom - obstacle.bottom - gap / 2) / (natural.height * 0.9),
@@ -524,7 +516,9 @@ class RenderKeyFace extends RenderBox
   /// Moves and scales [badge] into [rect].
   static Matrix4 _transformInto(RenderBox badge, Rect rect) {
     final scaleX = badge.size.width == 0 ? 1.0 : rect.width / badge.size.width;
-    final scaleY = badge.size.height == 0 ? 1.0 : rect.height / badge.size.height;
+    final scaleY = badge.size.height == 0
+        ? 1.0
+        : rect.height / badge.size.height;
     return Matrix4.identity()
       ..translateByDouble(rect.left, rect.top, 0, 1)
       ..scaleByDouble(scaleX, scaleY, 1, 1);
@@ -555,9 +549,7 @@ class RenderKeyFace extends RenderBox
   Matrix4 _incomingTransform(RenderBox incoming) {
     final progress = Curves.easeOut.transform(_slideValue.clamp(0.0, 1.0));
     final middle = size.center(Offset.zero);
-    final hint = _slideOrigin == null
-        ? null
-        : _arranged.legends[_slideOrigin!];
+    final hint = _slideOrigin == null ? null : _arranged.legends[_slideOrigin!];
     final start = hint?.center ?? Offset(middle.dx, size.height * 0.05);
     final startScale = hint == null || incoming.size.height == 0
         ? 0.6

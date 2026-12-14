@@ -1029,9 +1029,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   bool _isPrinted(KeyLegend legend) {
     final text = legend.text;
     if (text == null || text.isEmpty) return false;
-    return widget.binding.legends.values.any(
-      (printed) => printed.text == text,
-    );
+    return widget.binding.legends.values.any((printed) => printed.text == text);
   }
 
   KeyLabelInfo _labelInfo(
@@ -1070,11 +1068,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final TextStyle style;
     if (isCaption) {
       final base = (theme.captionFontSize ?? 8.5) * scale;
-      style = TextStyle(
-        color: theme.captionColor ?? _foregroundColor.withValues(alpha: 0.62),
-        fontSize: base,
-        height: 1,
-      ).merge(legend.style).copyWith(color: color, fontSize: base * legend.scale);
+      style =
+          TextStyle(
+                color:
+                    theme.captionColor ??
+                    _foregroundColor.withValues(alpha: 0.62),
+                fontSize: base,
+                height: 1,
+              )
+              .merge(legend.style)
+              .copyWith(color: color, fontSize: base * legend.scale);
     } else {
       final base = theme.hintFontSize;
       final double? sized;
@@ -1097,9 +1100,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               .merge(_markStyle?.hintTextStyle)
               .merge(legend.style)
               .copyWith(color: color, fontSize: sized);
-      style = merged.copyWith(
-        fontSize: (merged.fontSize ?? 10) * legend.scale,
-      );
+      style = merged.copyWith(fontSize: (merged.fontSize ?? 10) * legend.scale);
     }
 
     final builder = legend.builder;
@@ -1136,11 +1137,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     if (legend.icon == null) {
       return FittedBox(fit: BoxFit.scaleDown, child: label(text));
     }
-    final icon = Icon(
-      legend.icon,
-      color: style.color,
-      size: style.fontSize,
-    );
+    final icon = Icon(legend.icon, color: style.color, size: style.fontSize);
     if (text.isEmpty) {
       return FittedBox(fit: BoxFit.scaleDown, child: icon);
     }
@@ -1355,8 +1352,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           max(clearance, 2.5 * scaleFactor),
           max(clearance, 1.5 * scaleFactor),
         ),
-        slideOrigin:
-            hintPosition != null && legends.containsKey(hintPosition)
+        slideOrigin: hintPosition != null && legends.containsKey(hintPosition)
             ? hintPosition
             : null,
         incoming: slide == null || _alternates.isEmpty
