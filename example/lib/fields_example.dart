@@ -100,7 +100,9 @@ class AppKeyboard extends StatelessWidget {
         defaultTargetPlatform,
         configuration.keyboardAppearance,
       ),
-      sizing: KeyboardSizing.stretched(bodyUnits: bodyUnits > 0 ? bodyUnits : null),
+      sizing: KeyboardSizing.stretched(
+        bodyUnits: bodyUnits > 0 ? bodyUnits : null,
+      ),
       textInputAction: configuration.inputAction,
       textInputActionLabel: configuration.actionLabel,
       feedback: details.feedback,
