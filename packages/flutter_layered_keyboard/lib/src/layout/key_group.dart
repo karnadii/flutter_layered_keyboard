@@ -16,7 +16,11 @@ import 'polygon_outline.dart';
 /// keyboard body, as on [KeyGeometry]. [cell] is the group's fitted frame
 /// before [rotation]; [center] is its middle after any turn, and [cell] is
 /// centred on it. [platePath] is already turned.
+///
+/// Internal: not exported from `flutter_layered_keyboard.dart`; the
+/// resolver and the widgets built on it are the only users.
 @immutable
+@internal
 class KeyGroupGeometry {
   /// Creates the geometry of one key group.
   const KeyGroupGeometry({

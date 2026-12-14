@@ -291,18 +291,6 @@ void main() {
     expect(KeyGroups.invertedT(id: 'arrows').height, 2);
     expect(KeyGroups, isA<Type>());
 
-    const groupGeometry = KeyGroupGeometry(
-      id: 'arrows',
-      cell: Rect.fromLTWH(10, 20, 100, 50),
-      memberIds: ['up'],
-      width: 2,
-      height: 1,
-    );
-    expect(groupGeometry.center, const Offset(60, 45));
-    expect(groupGeometry.rotation, 0);
-    expect(groupGeometry.platePath, isNull);
-    expect(groupGeometry.bounds, groupGeometry.cell);
-    expect(groupGeometry.toLocal(const Offset(60, 45)), const Offset(1, 0.5));
     expect(geometry.groupId, isNull);
     expect(KeyGroupTheme, isA<Type>());
     expect(KeyboardTheme.materialLight.keyGroup, isNull);

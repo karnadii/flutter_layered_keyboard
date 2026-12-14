@@ -114,9 +114,12 @@ repository.
   cuts one shape into sector slice keys, inset by half the key spacing on
   every edge, with an optional centre disc member or dead hole, and
   `KeyGroups.dPad`, `.cross`, `.diamond` and `.invertedT` preset the common
-  clusters. `LayoutResolution.groups` carries each group's `KeyGroupGeometry`
-  (fitted cell, rotation, plate path, member ids, centre and `toLocal`), and
-  `KeyGeometry.groupId` names a member's group. A touch on a plate goes to
+  clusters. The public surface is `KeyGroupNode`, `KeyGroupOutline`,
+  `KeyGroupTouch`, the `KeyGroups` presets, `KeyGroupTheme`, and
+  group selection through `KeyGroupSelection` and `onGroupSelected`;
+  the resolved group geometry stays internal, as the resolver's
+  `LayoutResolution` is not exported. `KeyGeometry.groupId` names a
+  member's group. A touch on a plate goes to
   the nearest member; a partitioned group resolves a touch by angle and
   radius. Groups compose with rotation, polygon members, units sizing and
   floating-sensor cutouts.
