@@ -7,6 +7,51 @@ import 'ergo_engine.dart';
 import 'ergo_key.dart';
 import 'ergo_point.dart';
 import 'ergo_yaml.dart';
+import 'ergo_yaml_writer.dart';
+
+/// One row of a zone or a column: its name and its key defaults.
+///
+/// Rows are ordered lists, like columns, so position is part of the
+/// type and of equality. [ErgoRow.removed] is the third inheritance
+/// state for a whole row: the row is left out for this column (or,
+/// in a zone's rows, not defined at all), instead of inheriting or
+/// supplying a key config.
+@immutable
+class ErgoRow {
+  /// Creates a row named [name] with [key] settings.
+  const ErgoRow(this.name, {this.key = const ErgoKey()}) : isRemoved = false;
+
+  /// Creates the removed marker for the row named [name]: extending
+  /// a zone's rows with it drops that row for this column.
+  const ErgoRow.removed(this.name) : key = const ErgoKey(), isRemoved = true;
+
+  /// The row's name.
+  final String name;
+
+  /// Key settings for this row at this level.
+  final ErgoKey key;
+
+  /// Whether this is an [ErgoRow.removed] marker.
+  final bool isRemoved;
+
+  /// Whether this is an [ErgoRow.removed] marker.
+  bool get removed => isRemoved;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ErgoRow &&
+          name == other.name &&
+          key == other.key &&
+          isRemoved == other.isRemoved;
+
+  @override
+  int get hashCode => Object.hash(name, key, isRemoved);
+
+  @override
+  String toString() =>
+      isRemoved ? 'ErgoRow.removed($name)' : 'ErgoRow($name, key: $key)';
+}
 
 /// One column of a zone: its rows and its key defaults.
 @immutable
@@ -15,7 +60,7 @@ class ErgoColumn {
   const ErgoColumn(
     this.name, {
     this.key = const ErgoKey(),
-    this.rows = const {},
+    this.rows = const [],
   });
 
   /// The column's name.
@@ -24,8 +69,11 @@ class ErgoColumn {
   /// Key settings for every key in the column.
   final ErgoKey key;
 
-  /// Key settings per row, by row name.
-  final Map<String, ErgoKey> rows;
+  /// This column's rows, in placement order. A row named here
+  /// can supply key settings for that row, add a row the zone does
+  /// not have (appended after the zone's rows), or remove a zone
+  /// row for this column ([ErgoRow.removed]).
+  final List<ErgoRow> rows;
 
   @override
   bool operator ==(Object other) =>
@@ -33,13 +81,14 @@ class ErgoColumn {
       other is ErgoColumn &&
           name == other.name &&
           key == other.key &&
-          ergoOrderedEquals(rows, other.rows);
+          listEquals(rows, other.rows);
 
   @override
-  int get hashCode => Object.hash(name, key, ergoOrderedHash(rows));
+  int get hashCode => Object.hash(name, key, Object.hashAll(rows));
 
   @override
-  String toString() => 'ErgoColumn($name, rows: ${rows.keys.toList()})';
+  String toString() =>
+      'ErgoColumn($name, rows: ${[for (final r in rows) r.name]})';
 }
 
 /// A group of columns and rows placed from an anchor.
@@ -54,7 +103,7 @@ class ErgoZone {
     this.name, {
     this.anchor,
     this.columns = const [],
-    this.rows = const {},
+    this.rows = const [],
     this.key = const ErgoKey(),
     this.rotate = 0,
     this.mirror,
@@ -69,8 +118,9 @@ class ErgoZone {
   /// The zone's columns, in placement order.
   final List<ErgoColumn> columns;
 
-  /// Key settings per row, by row name, for every column.
-  final Map<String, ErgoKey> rows;
+  /// The zone's rows, in placement order, with key settings applied
+  /// to every column.
+  final List<ErgoRow> rows;
 
   /// Key settings for every key in the zone.
   final ErgoKey key;
@@ -91,7 +141,7 @@ class ErgoZone {
           name == other.name &&
           anchor == other.anchor &&
           listEquals(columns, other.columns) &&
-          ergoOrderedEquals(rows, other.rows) &&
+          listEquals(rows, other.rows) &&
           key == other.key &&
           rotate == other.rotate &&
           mirror == other.mirror;
@@ -102,7 +152,7 @@ class ErgoZone {
     name,
     anchor,
     Object.hashAll(columns),
-    ergoOrderedHash(rows),
+    Object.hashAll(rows),
     key,
     rotate,
     mirror,
@@ -122,6 +172,9 @@ class ErgoZone {
 /// rows. The zone's [ErgoZone.rotate] and [ErgoZone.mirror] then
 /// apply as they do for a grid zone, and later anchors may
 /// reference its points by the names in [keys].
+///
+/// A path zone has no YAML form: `ErgoConfig.toYaml` throws an
+/// `ErgoUnsupportedException` for a config containing one.
 @immutable
 class ErgoPathZone extends ErgoZone {
   /// Creates a path zone named [name].
@@ -207,20 +260,26 @@ class ErgoConfig {
   ///
   /// Supports dotted keys (unnesting), deep extension with
   /// `$unset`, `$extends`, `$skip`, and the `units` and `variables`
-  /// sections (variables win). `$params` and `$concat` throw an
+  /// sections (variables win). Numeric expressions are evaluated
+  /// here, with the config's units and variables, so the typed
+  /// model holds plain numbers; `$unset` becomes an [ErgoKey.reset]
+  /// or an [ErgoRow.removed]. `$params` and `$concat` throw an
   /// `ErgoUnsupportedException`. Everything outside `points` other
   /// than `meta`, `units` and `variables` — outlines, cases, PCBs —
   /// is ignored with a warning that [resolve] carries into the
-  /// result.
+  /// result (and that does not count towards equality).
   factory ErgoConfig.parseYaml(String source) => ergoParseYaml(source);
 
-  /// Extra units and variables, in evaluation order. A unit may
-  /// refer only to units before it. Values are numbers or
-  /// expression strings.
+  /// Extra units and variables, already evaluated to numbers, in
+  /// evaluation order.
   ///
   /// The built-in units (`U`, `u`, `cx`, `cy` and the `$default_…`
-  /// key defaults) are always present; entries here override them.
-  final Map<String, Object> units;
+  /// key defaults) are always present at resolve time; entries here
+  /// override them, and overriding `u` moves the defaults derived
+  /// from it. Dart authors compute values with `ErgoUnits`
+  /// constants; only YAML evaluates expression strings, at parse
+  /// time.
+  final Map<String, double> units;
 
   /// The zones to place, in order.
   final List<ErgoZone> zones;
@@ -235,8 +294,24 @@ class ErgoConfig {
   /// A whole-board mirror for points no zone mirrored, or null.
   final ErgoMirror? mirror;
 
-  /// Warnings carried from parsing, such as ignored sections.
+  /// Warnings carried from parsing, such as ignored sections. They
+  /// do not count towards equality or [hashCode].
   final List<String> warnings;
+
+  /// Writes this config back as Ergogen YAML: the `units` (when
+  /// any) and the `points` section, for the subset Ergogen can
+  /// express.
+  ///
+  /// The output is *equivalent* to the config, not a copy of any
+  /// source it was parsed from: evaluated expressions come out as
+  /// numbers, `$extends` is already resolved, and a cleared field
+  /// comes out as `$unset`. The guarantee is that
+  /// `ErgoConfig.parseYaml(config.toYaml()).resolve()` gives the
+  /// same points as `config.resolve()` — positions, rotations,
+  /// names, sizes and metadata. A config containing an
+  /// [ErgoPathZone] has no YAML form and throws an
+  /// `ErgoUnsupportedException`.
+  String toYaml() => ergoToYaml(this);
 
   /// Resolves the config into millimetre points.
   ///
@@ -257,8 +332,7 @@ class ErgoConfig {
           listEquals(zones, other.zones) &&
           key == other.key &&
           rotate == other.rotate &&
-          mirror == other.mirror &&
-          listEquals(warnings, other.warnings);
+          mirror == other.mirror;
 
   @override
   int get hashCode => Object.hash(
@@ -267,7 +341,6 @@ class ErgoConfig {
     key,
     rotate,
     mirror,
-    Object.hashAll(warnings),
   );
 
   @override

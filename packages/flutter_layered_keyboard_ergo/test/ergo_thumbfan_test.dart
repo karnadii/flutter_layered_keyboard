@@ -17,18 +17,18 @@ ErgoConfig _thumbFanTyped() => const ErgoConfig(
   zones: [
     ErgoZone(
       'thumbfan',
-      key: ErgoKey(spread: 0, origin: [0, -57]),
+      key: ErgoKey(spread: 0, origin: (0, -57)),
       columns: [
-        ErgoColumn('inner', rows: {'near': ErgoKey(), 'far': ErgoKey()}),
+        ErgoColumn('inner', rows: [ErgoRow('near'), ErgoRow('far')]),
         ErgoColumn(
           'home',
           key: ErgoKey(splay: -20),
-          rows: {'near': ErgoKey(), 'far': ErgoKey()},
+          rows: [ErgoRow('near'), ErgoRow('far')],
         ),
         ErgoColumn(
           'outer',
           key: ErgoKey(splay: -20),
-          rows: {'near': ErgoKey(), 'far': ErgoKey()},
+          rows: [ErgoRow('near'), ErgoRow('far')],
         ),
       ],
     ),
@@ -95,9 +95,9 @@ void main() {
       zones: [
         ErgoZone(
           'z',
-          anchor: ErgoAnchor(rotate: 190),
+          anchor: ErgoAnchor(rotate: ErgoAngle.degrees(190)),
           columns: [
-            ErgoColumn('c', rows: {'r': ErgoKey()}),
+            ErgoColumn('c', rows: [ErgoRow('r')]),
           ],
         ),
       ],

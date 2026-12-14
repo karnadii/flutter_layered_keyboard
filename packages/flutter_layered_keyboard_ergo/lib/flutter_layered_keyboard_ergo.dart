@@ -18,3 +18,4 @@ export 'src/ergo_config.dart';
 export 'src/ergo_exceptions.dart';
 export 'src/ergo_key.dart';
 export 'src/ergo_point.dart';
+export 'src/ergo_units.dart';

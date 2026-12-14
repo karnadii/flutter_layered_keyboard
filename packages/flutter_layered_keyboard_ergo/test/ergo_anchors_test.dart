@@ -12,7 +12,7 @@ ErgoZone _single(
   mirror: mirror,
   rotate: rotate,
   columns: const [
-    ErgoColumn('c', rows: {'r': ErgoKey()}),
+    ErgoColumn('c', rows: [ErgoRow('r')]),
   ],
 );
 
@@ -24,8 +24,11 @@ void _expectAt(ErgoPoint point, double x, double y, double r) {
 
 /// Points at (0, 0, 45deg) and (10, 0, -45deg) to aim anchors with.
 List<ErgoZone> _sources() => [
-  _single('src', anchor: const ErgoAnchor(rotate: 45)),
-  _single('src2', anchor: const ErgoAnchor(shift: [10, 0], rotate: -45)),
+  _single('src', anchor: const ErgoAnchor(rotate: ErgoAngle.degrees(45))),
+  _single(
+    'src2',
+    anchor: const ErgoAnchor(shift: (10, 0), rotate: ErgoAngle.degrees(-45)),
+  ),
 ];
 
 void main() {
@@ -69,8 +72,8 @@ void main() {
     expect(
       () => ErgoConfig(
         zones: [
-          _single('a', anchor: const ErgoAnchor(shift: [0, 0])),
-          _single('b', anchor: const ErgoAnchor(shift: [10, 0])),
+          _single('a', anchor: const ErgoAnchor(shift: (0, 0))),
+          _single('b', anchor: const ErgoAnchor(shift: (10, 0))),
           _single(
             'mid',
             anchor: const ErgoAnchor(
@@ -113,12 +116,17 @@ void main() {
   test('a chain applies each step from the last result', () {
     final result = ErgoConfig(
       zones: [
-        _single('p', anchor: const ErgoAnchor(shift: [10, 20])),
+        _single('p', anchor: const ErgoAnchor(shift: (10, 20))),
         _single(
           'q',
           anchor: const ErgoAnchor.chain([
-            ErgoAnchor(shift: [5, 0]),
-            ErgoAnchor(ref: 'p_c_r', shift: [5, 0], rotate: 90, affect: 'r'),
+            ErgoAnchor(shift: (5, 0)),
+            ErgoAnchor(
+              ref: 'p_c_r',
+              shift: (5, 0),
+              rotate: ErgoAngle.degrees(90),
+              affect: 'r',
+            ),
           ]),
         ),
       ],
@@ -128,14 +136,17 @@ void main() {
     _expectAt(result.points['q_c_r']!, 5, 0, 90);
   });
 
-  test('a non-number orient aims local +y at its target', () {
+  test('ErgoAngle.toward aims local +y at its target', () {
     final result = ErgoConfig(
       zones: [
-        _single('p', anchor: const ErgoAnchor(shift: [10, 20])),
-        _single('east', anchor: const ErgoAnchor(shift: [20, 20])),
+        _single('p', anchor: const ErgoAnchor(shift: (10, 20))),
+        _single('east', anchor: const ErgoAnchor(shift: (20, 20))),
         _single(
           'aimed',
-          anchor: const ErgoAnchor(ref: 'p_c_r', orient: 'east_c_r'),
+          anchor: const ErgoAnchor(
+            ref: 'p_c_r',
+            orient: ErgoAngle.toward('east_c_r'),
+          ),
         ),
       ],
     ).resolve();
@@ -148,23 +159,23 @@ void main() {
       zones: [
         _single(
           'm',
-          anchor: const ErgoAnchor(shift: [10, 0]),
+          anchor: const ErgoAnchor(shift: (10, 0)),
           mirror: const ErgoMirror(x: 0),
         ),
         _single(
           'plain',
           anchor: const ErgoAnchor(
             ref: 'mirror_m_c_r',
-            shift: [5, 0],
-            rotate: 30,
+            shift: (5, 0),
+            rotate: ErgoAngle.degrees(30),
           ),
         ),
         _single(
           'resistant',
           anchor: const ErgoAnchor(
             ref: 'mirror_m_c_r',
-            shift: [5, 0],
-            rotate: 30,
+            shift: (5, 0),
+            rotate: ErgoAngle.degrees(30),
             resist: true,
           ),
         ),
@@ -187,10 +198,16 @@ void main() {
           columns: [
             ErgoColumn(
               'c',
-              rows: {
-                'r1': ErgoKey(padding: 10, adjust: ErgoAnchor(shift: [3, 0])),
-                'r2': ErgoKey(adjust: ErgoAnchor(shift: [3, 0])),
-              },
+              rows: [
+                ErgoRow(
+                  'r1',
+                  key: ErgoKey(padding: 10, adjust: ErgoAnchor(shift: (3, 0))),
+                ),
+                ErgoRow(
+                  'r2',
+                  key: ErgoKey(adjust: ErgoAnchor(shift: (3, 0))),
+                ),
+              ],
             ),
           ],
         ),
@@ -204,13 +221,18 @@ void main() {
     expect(
       () => ErgoConfig(
         zones: [
-          _single('p', anchor: const ErgoAnchor(shift: [10, 20])),
+          _single('p', anchor: const ErgoAnchor(shift: (10, 20))),
           const ErgoZone(
             'adj',
             columns: [
               ErgoColumn(
                 'c',
-                rows: {'r': ErgoKey(adjust: ErgoAnchor(ref: 'p_c_r'))},
+                rows: [
+                  ErgoRow(
+                    'r',
+                    key: ErgoKey(adjust: ErgoAnchor(ref: 'p_c_r')),
+                  ),
+                ],
               ),
             ],
           ),

@@ -7,6 +7,7 @@ import 'ergo_engine.dart';
 import 'ergo_exceptions.dart';
 import 'ergo_expression.dart';
 import 'ergo_key.dart';
+import 'ergo_yaml_writer.dart';
 
 /// Parses the `points` section of an Ergogen YAML [source].
 ///
@@ -96,10 +97,15 @@ ErgoConfig ergoParseYaml(String source) {
       _parseZone(entry.key, entry.value, units),
   ];
 
-  return ErgoConfig(
-    units: Map<String, Object>.unmodifiable(userUnits),
+  final config = ErgoConfig(
+    // The model holds evaluated numbers, not the expression
+    // strings they came from: every user unit/variable, evaluated
+    // in declaration order against the full unit table.
+    units: Map<String, double>.unmodifiable({
+      for (final name in userUnits.keys) name: units[name]!,
+    }),
     zones: List<ErgoZone>.unmodifiable(zones),
-    key: _parseKey(pointsRaw['key'], 'points.key'),
+    key: _parseKey(pointsRaw['key'], 'points.key', units),
     rotate: pointsRaw['rotate'] == null
         ? 0
         : ergoEvalValue(pointsRaw['rotate'], units, 'points.rotate'),
@@ -108,6 +114,8 @@ ErgoConfig ergoParseYaml(String source) {
         : _parseMirror(pointsRaw['mirror'], units, 'points.mirror'),
     warnings: List<String>.unmodifiable(warnings),
   );
+  ergoValidateConfig(config);
+  return config;
 }
 
 // ---------------------------------------------------------------------
@@ -405,9 +413,82 @@ const _reservedKeyFields = {
   'rows': 'rows can only be declared directly within a zone or a column',
 };
 
-ErgoKey _parseKey(Object? raw, String field) {
+/// Reads a YAML angle: a number or numeric expression becomes
+/// degrees, a non-numeric string names the point to aim at, and an
+/// anchor object or chain aims at what that anchor resolves to.
+ErgoAngle _angleFromYaml(
+  Object? value,
+  Map<String, double> units,
+  String field,
+) {
+  if (value is num) {
+    return ErgoAngle.degrees(ergoEvalValue(value, units, field));
+  }
+  if (value is String) {
+    final numeric = ergoTryEvalExpression(value, units);
+    if (numeric != null) return ErgoAngle.degrees(numeric);
+    return ErgoAngle.toward(value);
+  }
+  if (value is Map || value is List) {
+    return ErgoAngle.towardAnchor(_parseAnchor(value, field, units));
+  }
+  throw ErgoFormatException(
+    'expected a number, a point name or an anchor',
+    field: field,
+  );
+}
+
+/// Evaluates a coordinate array to a record. Null and `$unset`
+/// elements are 0, as they were when the engine evaluated them.
+/// With [allowPartial] (key fields, which merge over earlier
+/// levels) a one-element array sets the other coordinate to 0 and
+/// the caller treats an empty array as inherit; without it (anchor
+/// shifts) the array must have exactly two elements.
+(double, double) _coordListValue(
+  List<dynamic> value,
+  Map<String, double> units,
+  String field,
+  String name, {
+  required bool allowPartial,
+}) {
+  if (value.length > 2 || (!allowPartial && value.length != 2)) {
+    throw ErgoFormatException(
+      'field "$name" should be an array of length 2',
+      field: field,
+    );
+  }
+  double element(Object? entry) {
+    if (entry == null || ergoIsUnset(entry)) return 0;
+    if (entry is num || entry is String) {
+      return ergoEvalValue(entry, units, field);
+    }
+    throw ErgoFormatException(
+      'field "$name" should contain numbers or expressions',
+      field: field,
+    );
+  }
+
+  if (value.length == 1) return (element(value[0]), 0);
+  return (element(value[0]), element(value[1]));
+}
+
+bool _isPlainRefAnchor(ErgoAnchor anchor) =>
+    anchor.ref != null &&
+    anchor.aggregate == null &&
+    anchor.orient == null &&
+    anchor.shift == null &&
+    anchor.rotate == null &&
+    anchor.affect == null &&
+    !anchor.resist &&
+    anchor.refAnchor == null &&
+    !anchor.isChain;
+
+ErgoKey _parseKey(Object? raw, String field, Map<String, double> units) {
   if (raw == null) return const ErgoKey();
-  if (ergoIsUnset(raw)) return ErgoKey.unset;
+  if (ergoIsUnset(raw)) {
+    // A whole-key $unset clears every field inherited so far.
+    return ErgoKey(reset: ErgoKeyField.values.toSet());
+  }
   final map = _asPlainMap(raw, field);
   for (final key in map.keys) {
     final reserved = _reservedKeyFields[key];
@@ -419,71 +500,72 @@ ErgoKey _parseKey(Object? raw, String field) {
     }
   }
 
-  final unsetFields = <String>{};
+  final reset = <ErgoKeyField>{};
 
-  Object? numeric(String name) {
+  double? numeric(String name, ErgoKeyField fieldEnum) {
     final value = map[name];
     if (value == null) return null;
     if (ergoIsUnset(value)) {
-      unsetFields.add(name);
+      reset.add(fieldEnum);
       return null;
     }
-    if (value is num || value is String) return value;
+    if (value is num || value is String) {
+      return ergoEvalValue(value, units, '$field.$name');
+    }
     throw ErgoFormatException(
       'field "$name" should be a number or an expression',
       field: '$field.$name',
     );
   }
 
-  List<Object>? coordList(String name) {
+  (double, double)? coord(
+    String name,
+    ErgoKeyField fieldEnum, {
+    required bool allowScalar,
+  }) {
     final value = map[name];
     if (value == null) return null;
     if (ergoIsUnset(value)) {
-      unsetFields.add(name);
+      reset.add(fieldEnum);
       return null;
     }
-    if (value is! List) {
-      throw ErgoFormatException(
-        'field "$name" should be an array',
-        field: '$field.$name',
+    if (value is List) {
+      if (value.isEmpty) return null;
+      return _coordListValue(
+        value,
+        units,
+        '$field.$name',
+        name,
+        allowPartial: true,
       );
     }
-    final result = <Object>[];
-    for (final element in value) {
-      if (element == null) {
-        result.add(0);
-      } else if (element is num || element is String) {
-        result.add(element);
-      } else {
-        throw ErgoFormatException(
-          'field "$name" should contain numbers or expressions',
-          field: '$field.$name',
-        );
-      }
+    if (allowScalar && (value is num || value is String)) {
+      final single = ergoEvalValue(value, units, '$field.$name');
+      return (single, single);
     }
-    return result;
-  }
-
-  Object? shiftValue() {
-    final value = map['shift'];
-    if (value == null) return null;
-    if (ergoIsUnset(value)) {
-      unsetFields.add('shift');
-      return null;
-    }
-    if (value is num || value is String) return value;
-    if (value is List) return coordList('shift');
     throw ErgoFormatException(
-      'field "shift" should be a number, an expression or an array',
-      field: '$field.shift',
+      allowScalar
+          ? 'field "$name" should be a number, an expression or an array'
+          : 'field "$name" should be an array',
+      field: '$field.$name',
     );
   }
 
-  String? stringField(String name) {
+  ErgoAngle? angle(String name, ErgoKeyField fieldEnum) {
     final value = map[name];
     if (value == null) return null;
     if (ergoIsUnset(value)) {
-      unsetFields.add(name);
+      reset.add(fieldEnum);
+      return null;
+    }
+    return _angleFromYaml(value, units, '$field.$name');
+  }
+
+  String? stringField(String name, ErgoKeyField fieldEnum) {
+    final value = map[name];
+    if (value == null) return null;
+    if (ergoIsUnset(value)) {
+      reset.add(fieldEnum);
       return null;
     }
     if (value is String) return value;
@@ -497,7 +579,7 @@ ErgoKey _parseKey(Object? raw, String field) {
     final value = map['skip'];
     if (value == null) return null;
     if (ergoIsUnset(value)) {
-      unsetFields.add('skip');
+      reset.add(ErgoKeyField.skip);
       return null;
     }
     if (value is bool) return value;
@@ -511,27 +593,27 @@ ErgoKey _parseKey(Object? raw, String field) {
     final value = map['adjust'];
     if (value == null) return null;
     if (ergoIsUnset(value)) {
-      unsetFields.add('adjust');
+      reset.add(ErgoKeyField.adjust);
       return null;
     }
-    return _parseAnchor(value, '$field.adjust');
+    return _parseAnchor(value, '$field.adjust', units);
   }
 
   ErgoKey? mirrorField() {
     final value = map['mirror'];
     if (value == null) return null;
     if (ergoIsUnset(value)) {
-      unsetFields.add('mirror');
+      reset.add(ErgoKeyField.mirror);
       return null;
     }
-    return _parseKey(value, '$field.mirror');
+    return _parseKey(value, '$field.mirror', units);
   }
 
   List<String>? tagsField() {
     final value = map['tags'];
     if (value == null) return null;
     if (ergoIsUnset(value)) {
-      unsetFields.add('tags');
+      reset.add(ErgoKeyField.tags);
       return null;
     }
     if (value is! List) {
@@ -557,7 +639,7 @@ ErgoKey _parseKey(Object? raw, String field) {
     final value = map['data'];
     if (value == null) return null;
     if (ergoIsUnset(value)) {
-      unsetFields.add('data');
+      reset.add(ErgoKeyField.data);
       return null;
     }
     return _asPlainMap(value, '$field.data');
@@ -591,25 +673,25 @@ ErgoKey _parseKey(Object? raw, String field) {
   }
 
   return ErgoKey(
-    stagger: numeric('stagger'),
-    spread: numeric('spread'),
-    splay: numeric('splay'),
-    origin: coordList('origin'),
-    orient: numeric('orient'),
-    shift: shiftValue(),
-    rotate: numeric('rotate'),
+    stagger: numeric('stagger', ErgoKeyField.stagger),
+    spread: numeric('spread', ErgoKeyField.spread),
+    splay: numeric('splay', ErgoKeyField.splay),
+    origin: coord('origin', ErgoKeyField.origin, allowScalar: false),
+    orient: angle('orient', ErgoKeyField.orient),
+    shift: coord('shift', ErgoKeyField.shift, allowScalar: true),
+    rotate: angle('rotate', ErgoKeyField.rotate),
     adjust: adjustField(),
-    padding: numeric('padding'),
-    width: numeric('width'),
-    height: numeric('height'),
+    padding: numeric('padding', ErgoKeyField.padding),
+    width: numeric('width', ErgoKeyField.width),
+    height: numeric('height', ErgoKeyField.height),
     skip: skipField(),
-    asym: stringField('asym'),
+    asym: stringField('asym', ErgoKeyField.asym),
     mirror: mirrorField(),
-    name: stringField('name'),
-    colrow: stringField('colrow'),
+    name: stringField('name', ErgoKeyField.name),
+    colrow: stringField('colrow', ErgoKeyField.colrow),
     tags: tagsField(),
     data: data.isEmpty ? null : data,
-    unsetFields: Set<String>.unmodifiable(unsetFields),
+    reset: Set<ErgoKeyField>.unmodifiable(reset),
   );
 }
 
@@ -623,14 +705,14 @@ const _anchorKeys = {
   'resist',
 };
 
-ErgoAnchor _parseAnchor(Object? raw, String field) {
+ErgoAnchor _parseAnchor(Object? raw, String field, Map<String, double> units) {
   if (raw is String) {
-    if (ergoIsUnset(raw)) return ErgoAnchor.unset;
+    if (ergoIsUnset(raw)) return const ErgoAnchor();
     return ErgoAnchor(ref: raw);
   }
   if (raw is List) {
     return ErgoAnchor.chain([
-      for (final element in raw) _parseAnchor(element, field),
+      for (final element in raw) _parseAnchor(element, field, units),
     ]);
   }
   if (raw is! Map) {
@@ -661,7 +743,7 @@ ErgoAnchor _parseAnchor(Object? raw, String field) {
     }
     ref = refRaw;
   } else if (refRaw != null) {
-    refAnchor = _parseAnchor(refRaw, '$field.ref');
+    refAnchor = _parseAnchor(refRaw, '$field.ref', units);
   }
 
   ErgoAggregate? aggregate;
@@ -681,7 +763,7 @@ ErgoAnchor _parseAnchor(Object? raw, String field) {
       if (part is String) {
         parts.add(part);
       } else if (part is Map || part is List) {
-        parts.add(_parseAnchor(part, '$field.aggregate.parts'));
+        parts.add(_parseAnchor(part, '$field.aggregate.parts', units));
       } else {
         throw ErgoFormatException(
           'aggregate parts should be point names or anchors',
@@ -704,39 +786,32 @@ ErgoAnchor _parseAnchor(Object? raw, String field) {
     aggregate = ErgoAggregate(parts: parts, method: method);
   }
 
-  Object? orientRotate(String name) {
+  ErgoAngle? angle(String name) {
     final value = map[name];
     if (value == null) return null;
-    if (value is num || value is String) return value;
-    if (value is Map || value is List) {
-      return _parseAnchor(value, '$field.$name');
-    }
-    throw ErgoFormatException(
-      'field "$name" should be a number, a point name or an anchor',
-      field: '$field.$name',
-    );
+    return _angleFromYaml(value, units, '$field.$name');
   }
 
-  Object? shiftRaw = map['shift'];
-  if (shiftRaw != null &&
-      shiftRaw is! num &&
-      shiftRaw is! String &&
-      shiftRaw is! List) {
-    throw ErgoFormatException(
-      'field "shift" should be a number, an expression or an array',
-      field: '$field.shift',
-    );
-  }
-  if (shiftRaw is List) {
-    for (final element in shiftRaw) {
-      if (element != null && element is! num && element is! String) {
-        throw ErgoFormatException(
-          'field "shift" should contain numbers or expressions',
-          field: '$field.shift',
-        );
-      }
+  (double, double)? shiftRecord;
+  final shiftRaw = map['shift'];
+  if (shiftRaw != null) {
+    if (shiftRaw is List) {
+      shiftRecord = _coordListValue(
+        shiftRaw,
+        units,
+        '$field.shift',
+        'shift',
+        allowPartial: false,
+      );
+    } else if (shiftRaw is num || shiftRaw is String) {
+      final single = ergoEvalValue(shiftRaw, units, '$field.shift');
+      shiftRecord = (single, single);
+    } else {
+      throw ErgoFormatException(
+        'field "shift" should be a number, an expression or an array',
+        field: '$field.shift',
+      );
     }
-    shiftRaw = [for (final element in shiftRaw) element ?? 0];
   }
 
   String? affect;
@@ -777,9 +852,9 @@ ErgoAnchor _parseAnchor(Object? raw, String field) {
   return ErgoAnchor(
     ref: ref,
     aggregate: aggregate,
-    orient: orientRotate('orient'),
-    shift: shiftRaw,
-    rotate: orientRotate('rotate'),
+    orient: angle('orient'),
+    shift: shiftRecord,
+    rotate: angle('rotate'),
     affect: affect,
     resist: resist,
     refAnchor: refAnchor,
@@ -800,10 +875,10 @@ ErgoMirror _parseMirror(Object? raw, Map<String, double> units, String field) {
     }
     final numeric = ergoTryEvalExpression(raw, units);
     if (numeric != null) return ErgoMirror(x: numeric);
-    return ErgoMirror(ref: ErgoAnchor(ref: raw));
+    return ErgoMirror(ref: raw);
   }
   if (raw is List) {
-    return ErgoMirror(ref: _parseAnchor(raw, field));
+    return ErgoMirror(anchor: _parseAnchor(raw, field, units));
   }
   if (raw is Map) {
     final map = _asPlainMap(raw, field);
@@ -816,10 +891,12 @@ ErgoMirror _parseMirror(Object? raw, Map<String, double> units, String field) {
       for (final entry in map.entries)
         if (entry.key != 'distance') entry.key: entry.value,
     };
-    return ErgoMirror(
-      ref: anchorMap.isEmpty ? null : _parseAnchor(anchorMap, field),
-      distance: distance,
-    );
+    if (anchorMap.isEmpty) return ErgoMirror(distance: distance);
+    final anchor = _parseAnchor(anchorMap, field, units);
+    if (_isPlainRefAnchor(anchor)) {
+      return ErgoMirror(ref: anchor.ref, distance: distance);
+    }
+    return ErgoMirror(anchor: anchor, distance: distance);
   }
   throw ErgoFormatException(
     'mirror should be a number, a point name or an anchor object',
@@ -827,7 +904,22 @@ ErgoMirror _parseMirror(Object? raw, Map<String, double> units, String field) {
   );
 }
 
-ErgoColumn _parseColumn(String name, Object? raw, String field) {
+ErgoRow _parseRow(
+  String name,
+  Object? raw,
+  String field,
+  Map<String, double> units,
+) {
+  if (ergoIsUnset(raw)) return ErgoRow.removed(name);
+  return ErgoRow(name, key: _parseKey(raw, field, units));
+}
+
+ErgoColumn _parseColumn(
+  String name,
+  Object? raw,
+  String field,
+  Map<String, double> units,
+) {
   if (raw == null) return ErgoColumn(name);
   final map = _asPlainMap(raw, field);
   _expectKeys(map, const {'rows', 'key'}, field);
@@ -835,11 +927,11 @@ ErgoColumn _parseColumn(String name, Object? raw, String field) {
   final rowsMap = _asPlainMap(rowsRaw, '$field.rows');
   return ErgoColumn(
     name,
-    key: _parseKey(map['key'], '$field.key'),
-    rows: {
+    key: _parseKey(map['key'], '$field.key', units),
+    rows: [
       for (final entry in rowsMap.entries)
-        entry.key: _parseKey(entry.value, '$field.rows.${entry.key}'),
-    },
+        _parseRow(entry.key, entry.value, '$field.rows.${entry.key}', units),
+    ],
   );
 }
 
@@ -864,16 +956,23 @@ ErgoZone _parseZone(String name, Object? raw, Map<String, double> units) {
     name,
     anchor: map['anchor'] == null
         ? null
-        : _parseAnchor(map['anchor'], '$field.anchor'),
+        : ergoIsUnset(map['anchor'])
+        ? const ErgoAnchor()
+        : _parseAnchor(map['anchor'], '$field.anchor', units),
     columns: [
       for (final entry in columnsMap.entries)
-        _parseColumn(entry.key, entry.value, '$field.columns.${entry.key}'),
+        _parseColumn(
+          entry.key,
+          entry.value,
+          '$field.columns.${entry.key}',
+          units,
+        ),
     ],
-    rows: {
+    rows: [
       for (final entry in rowsMap.entries)
-        entry.key: _parseKey(entry.value, '$field.rows.${entry.key}'),
-    },
-    key: _parseKey(map['key'], '$field.key'),
+        _parseRow(entry.key, entry.value, '$field.rows.${entry.key}', units),
+    ],
+    key: _parseKey(map['key'], '$field.key', units),
     rotate: map['rotate'] == null
         ? 0
         : ergoEvalValue(map['rotate'], units, '$field.rotate'),

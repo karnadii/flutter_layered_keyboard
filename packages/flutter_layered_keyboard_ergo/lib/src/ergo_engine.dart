@@ -9,6 +9,7 @@ import 'ergo_exceptions.dart';
 import 'ergo_expression.dart';
 import 'ergo_key.dart';
 import 'ergo_point.dart';
+import 'ergo_yaml_writer.dart';
 
 /// Ergogen's built-in units, in evaluation order.
 const _defaultUnits = <String, Object>{
@@ -89,7 +90,8 @@ void _insertPoint(
 
 /// Resolves [config] into points. See `ErgoConfig.resolve`.
 ErgoResult ergoResolve(ErgoConfig config) {
-  final units = ergoEvaluateUnits(config.units);
+  ergoValidateConfig(config);
+  final units = ergoEvaluateUnits(<String, Object>{...config.units});
   final points = <String, _Work>{};
 
   for (final zone in config.zones) {
@@ -308,8 +310,6 @@ _Work _resolveAnchor(
   required Map<String, double> units,
   required String name,
 }) {
-  if (anchor.isUnset) return start.clone();
-
   if (anchor.isChain) {
     var current = start.clone();
     var index = 1;
@@ -364,14 +364,14 @@ _Work _resolveAnchor(
 
   final resist = anchor.resist;
 
-  void rotator(Object? value, String fieldName) {
+  void rotator(ErgoAngle? value, String fieldName) {
     if (value == null) return;
-    final numeric = _numericOrNull(value, units);
-    if (numeric != null) {
-      point.rotateBy(numeric, resist: resist);
+    final degrees = value.degrees;
+    if (degrees != null) {
+      point.rotateBy(degrees, resist: resist);
     } else {
       final target = _resolveAnchor(
-        _asAnchor(value, fieldName),
+        value.anchor ?? ErgoAnchor(ref: value.ref),
         start: start,
         points: points,
         units: units,
@@ -384,8 +384,7 @@ _Work _resolveAnchor(
   rotator(anchor.orient, '$name.orient');
   final shift = anchor.shift;
   if (shift != null) {
-    final xy = _evalShift(shift, units, '$name.shift');
-    point.shiftBy(xy.$1, xy.$2, resist: resist);
+    point.shiftBy(shift.$1, shift.$2, resist: resist);
   }
   rotator(anchor.rotate, '$name.rotate');
 
@@ -412,15 +411,6 @@ _Work _resolveAnchor(
   }
 
   return point;
-}
-
-double? _numericOrNull(Object value, Map<String, double> units) {
-  if (value is num) {
-    final result = value.toDouble();
-    return result.isFinite ? result : null;
-  }
-  if (value is String) return ergoTryEvalExpression(value, units);
-  return null;
 }
 
 ErgoAnchor _asAnchor(Object value, String field) {
@@ -492,32 +482,6 @@ _Work _resolveAggregate(
   return _Work(first.x + t * d1.$1, first.y + t * d1.$2, 0, _Meta.empty());
 }
 
-(double, double) _evalShift(
-  Object value,
-  Map<String, double> units,
-  String field,
-) {
-  if (value is List) {
-    if (value.length != 2) {
-      throw ErgoFormatException(
-        'shift should be an array of length 2',
-        field: field,
-      );
-    }
-    return (
-      _evalCoord(value[0], units, field),
-      _evalCoord(value[1], units, field),
-    );
-  }
-  final single = ergoEvalValue(value, units, field);
-  return (single, single);
-}
-
-double _evalCoord(Object? value, Map<String, double> units, String field) {
-  if (value == null || ergoIsUnset(value)) return 0;
-  return ergoEvalValue(value, units, field);
-}
-
 // ---------------------------------------------------------------------
 // Zones.
 
@@ -550,10 +514,10 @@ class _KeySpec {
   final double splay;
   final double originX;
   final double originY;
-  final double orient;
+  final ErgoAngle orient;
   final double shiftX;
   final double shiftY;
-  final double rotate;
+  final ErgoAngle rotate;
   final ErgoAnchor adjust;
   final double padding;
   final double width;
@@ -616,30 +580,10 @@ _KeySpec _evaluateKey({
   required Map<String, double> units,
 }) {
   final fieldBase = 'points.zones.$zoneName.$columnName.$rowName';
-  double numField(Object? value, double fallback, String name) => value == null
-      ? fallback
-      : ergoEvalValue(value, units, '$fieldBase.$name');
+  double numField(double? value, double fallback) => value ?? fallback;
 
-  (double, double) xyField(Object? value, String name) {
-    if (value == null) return (0, 0);
-    if (value is List) {
-      if (value.length != 2) {
-        throw ErgoFormatException(
-          '$name should be an array of length 2',
-          field: '$fieldBase.$name',
-        );
-      }
-      return (
-        _evalCoord(value[0], units, '$fieldBase.$name'),
-        _evalCoord(value[1], units, '$fieldBase.$name'),
-      );
-    }
-    final single = ergoEvalValue(value, units, '$fieldBase.$name');
-    return (single, single);
-  }
-
-  final origin = xyField(merged.origin, 'origin');
-  final shift = xyField(merged.shift, 'shift');
+  final origin = merged.origin ?? (0, 0);
+  final shift = merged.shift ?? (0, 0);
 
   final colrowRaw = merged.colrow ?? '{{col.name}}_{{row}}';
   final nameRaw = merged.name ?? '{{zone.name}}_{{colrow}}';
@@ -672,19 +616,19 @@ _KeySpec _evaluateKey({
   };
 
   return _KeySpec(
-    stagger: numField(merged.stagger, units[r'$default_stagger']!, 'stagger'),
-    spread: numField(merged.spread, units[r'$default_spread']!, 'spread'),
-    splay: numField(merged.splay, units[r'$default_splay']!, 'splay'),
+    stagger: numField(merged.stagger, units[r'$default_stagger']!),
+    spread: numField(merged.spread, units[r'$default_spread']!),
+    splay: numField(merged.splay, units[r'$default_splay']!),
     originX: origin.$1,
     originY: origin.$2,
-    orient: numField(merged.orient, 0, 'orient'),
+    orient: merged.orient ?? const ErgoAngle.degrees(0),
     shiftX: shift.$1,
     shiftY: shift.$2,
-    rotate: numField(merged.rotate, 0, 'rotate'),
+    rotate: merged.rotate ?? const ErgoAngle.degrees(0),
     adjust: merged.adjust ?? const ErgoAnchor(),
-    padding: numField(merged.padding, units[r'$default_padding']!, 'padding'),
-    width: numField(merged.width, units[r'$default_width']!, 'width'),
-    height: numField(merged.height, units[r'$default_height']!, 'height'),
+    padding: numField(merged.padding, units[r'$default_padding']!),
+    width: numField(merged.width, units[r'$default_width']!),
+    height: numField(merged.height, units[r'$default_height']!),
     skip: merged.skip ?? false,
     asym: _canonicalAsym(merged.asym ?? 'both', '$fieldBase.asym'),
     mirrorKey: merged.mirror,
@@ -699,10 +643,10 @@ ErgoKey _defaultKey(Map<String, double> units) => ErgoKey(
   stagger: units[r'$default_stagger'],
   spread: units[r'$default_spread'],
   splay: units[r'$default_splay'],
-  origin: const [0, 0],
-  orient: 0,
-  shift: const [0, 0],
-  rotate: 0,
+  origin: (0, 0),
+  orient: const ErgoAngle.degrees(0),
+  shift: (0, 0),
+  rotate: const ErgoAngle.degrees(0),
   adjust: const ErgoAnchor(),
   width: units[r'$default_width'],
   height: units[r'$default_height'],
@@ -721,14 +665,16 @@ class _Rotation {
 }
 
 List<String> _actualRows(ErgoZone zone, ErgoColumn column) {
+  final columnRows = {for (final row in column.rows) row.name: row};
   final rows = <String>[];
-  for (final name in zone.rows.keys) {
-    if (!(column.rows[name]?.isUnset ?? false)) rows.add(name);
+  for (final row in zone.rows) {
+    if (row.isRemoved) continue;
+    if (columnRows[row.name]?.isRemoved ?? false) continue;
+    rows.add(row.name);
   }
-  for (final name in column.rows.keys) {
-    if (!rows.contains(name) && !(column.rows[name]?.isUnset ?? false)) {
-      rows.add(name);
-    }
+  for (final row in column.rows) {
+    if (row.isRemoved) continue;
+    if (!rows.contains(row.name)) rows.add(row.name);
   }
   if (rows.isEmpty) rows.add('default');
   return rows;
@@ -751,18 +697,37 @@ List<_Work> _renderZone(
       : zone.columns;
 
   final rendered = <String, _Work>{};
+  final zoneRows = {for (final row in zone.rows) row.name: row.key};
+
+  void applyKeyAngle(_Work point, ErgoAngle angle, _Work start, String name) {
+    final degrees = angle.degrees;
+    if (degrees != null) {
+      point.r += degrees;
+      return;
+    }
+    final target = _resolveAnchor(
+      angle.anchor ?? ErgoAnchor(ref: angle.ref),
+      start: start,
+      points: {...points, ...rendered},
+      units: units,
+      name: name,
+    );
+    point.r = point.angleTo(target);
+  }
+
   var firstColumn = true;
 
   for (final column in columns) {
+    final columnRows = {for (final row in column.rows) row.name: row.key};
     final rowNames = _actualRows(zone, column);
     final specs = <_KeySpec>[];
     for (final rowName in rowNames) {
       var merged = _defaultKey(
         units,
       ).extend(config.key).extend(zone.key).extend(column.key);
-      final zoneRow = zone.rows[rowName];
+      final zoneRow = zoneRows[rowName];
       if (zoneRow != null) merged = merged.extend(zoneRow);
-      final columnRow = column.rows[rowName];
+      final columnRow = columnRows[rowName];
       if (columnRow != null) merged = merged.extend(columnRow);
       specs.add(
         _evaluateKey(
@@ -810,9 +775,10 @@ List<_Work> _renderZone(
     for (var i = 0; i < specs.length; i++) {
       final spec = specs[i];
       var point = running.clone();
-      point.r += spec.orient;
+      final angleStart = point.clone();
+      applyKeyAngle(point, spec.orient, angleStart, '${spec.name}.orient');
       point.shiftBy(spec.shiftX, spec.shiftY);
-      point.r += spec.rotate;
+      applyKeyAngle(point, spec.rotate, angleStart, '${spec.name}.rotate');
 
       running = point.clone();
 
@@ -883,20 +849,8 @@ List<_Work> _renderPathZone(ErgoPathZone zone, Map<String, double> units) {
       field: 'points.zones.${zone.name}.startOffset',
     );
   }
-  final width = zone.key.width == null
-      ? units[r'$default_width']!
-      : ergoEvalValue(
-          zone.key.width,
-          units,
-          'points.zones.${zone.name}.key.width',
-        );
-  final height = zone.key.height == null
-      ? units[r'$default_height']!
-      : ergoEvalValue(
-          zone.key.height,
-          units,
-          'points.zones.${zone.name}.key.height',
-        );
+  final width = zone.key.width ?? units[r'$default_width']!;
+  final height = zone.key.height ?? units[r'$default_height']!;
 
   final metrics = zone.path.computeMetrics().toList();
   var total = 0.0;
@@ -1024,7 +978,7 @@ double _parseAxis(
 ) {
   if (mirror.x != null) return mirror.x!;
   final anchor = _resolveAnchor(
-    mirror.ref ?? const ErgoAnchor(),
+    mirror.refAnchor ?? const ErgoAnchor(),
     start: _Work.empty(),
     points: points,
     units: units,
@@ -1047,20 +1001,8 @@ double _parseAxis(
 
   final config = copy.meta.mirrorKey;
   if (config != null) {
-    if (config.width != null) {
-      copy.meta.width = ergoEvalValue(
-        config.width,
-        units,
-        '$mirroredName.width',
-      );
-    }
-    if (config.height != null) {
-      copy.meta.height = ergoEvalValue(
-        config.height,
-        units,
-        '$mirroredName.height',
-      );
-    }
+    if (config.width != null) copy.meta.width = config.width!;
+    if (config.height != null) copy.meta.height = config.height!;
     if (config.tags != null) copy.meta.tags = List<String>.of(config.tags!);
     if (config.data != null) {
       copy.meta.data = _mergePlainMaps(copy.meta.data, config.data!);
