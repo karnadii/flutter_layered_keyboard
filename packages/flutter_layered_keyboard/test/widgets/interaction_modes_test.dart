@@ -41,6 +41,7 @@ Future<KeyboardHarness> _pump(
   ValueChanged<KeySelection>? onKeySelected,
   bool enableFocusNavigation = false,
   KeyMarks? marks,
+  KeyboardStrings? strings,
 }) async {
   final controller = LayeredKeyboardController(keymap: _sensorKeymap());
   addTearDown(controller.dispose);
@@ -53,11 +54,18 @@ Future<KeyboardHarness> _pump(
       interaction: interaction,
       onKeySelected: onKeySelected,
       marks: marks,
+      strings: strings,
       behavior: KeyboardBehavior(enableFocusNavigation: enableFocusNavigation),
     ),
   );
   return KeyboardHarness(controller);
 }
+
+List<String?> _customActionLabels(SemanticsNode node) => [
+  for (final id
+      in node.getSemanticsData().customSemanticsActionIds ?? const <int>[])
+    CustomSemanticsAction.getAction(id)?.label,
+];
 
 void main() {
   group('select mode', () {
@@ -159,6 +167,23 @@ void main() {
           CustomSemanticsAction.getAction(id)?.label,
       ];
       expect(labels, contains('Select'));
+      handle.dispose();
+    });
+
+    testWidgets('the Select action is spoken through the keyboard strings', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        interaction: KeyboardInteraction.select,
+        onKeySelected: (_) {},
+        strings: const KeyboardStrings(select: 'Choisir'),
+      );
+
+      final labels = _customActionLabels(tester.getSemantics(find.text('a')));
+      expect(labels, contains('Choisir'));
+      expect(labels, isNot(contains('Select')));
       handle.dispose();
     });
 

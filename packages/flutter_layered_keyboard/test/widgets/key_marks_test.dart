@@ -37,6 +37,7 @@ Future<KeyboardHarness> _pump(
   KeyboardInteraction interaction = KeyboardInteraction.typing,
   KeyboardTheme? theme,
   bool enableFocusNavigation = false,
+  KeyboardStrings? strings,
 }) async {
   final controller = LayeredKeyboardController(keymap: _keymap());
   addTearDown(controller.dispose);
@@ -48,6 +49,7 @@ Future<KeyboardHarness> _pump(
       feedback: KeyboardFeedback.none,
       interaction: interaction,
       marks: marks,
+      strings: strings,
       behavior: KeyboardBehavior(enableFocusNavigation: enableFocusNavigation),
     ),
   );
@@ -199,6 +201,49 @@ void main() {
 
       final data = tester.getSemantics(find.text('a')).getSemanticsData();
       expect(data.label, 'a, tested');
+      handle.dispose();
+    });
+
+    testWidgets('a preset mark is spoken through the keyboard strings', (
+      tester,
+    ) async {
+      final marks = KeyMarks({
+        'a': const KeyMark.success(),
+        'pad': const KeyMark.warning(),
+      });
+      addTearDown(marks.dispose);
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        marks: marks,
+        strings: const KeyboardStrings(tested: 'essayé', warning: 'alerte'),
+      );
+
+      final data = tester.getSemantics(find.text('a')).getSemanticsData();
+      expect(data.label, 'a, essayé');
+      expect(find.bySemanticsLabel(RegExp('alerte')), findsWidgets);
+      handle.dispose();
+    });
+
+    testWidgets('an explicit mark label wins over the keyboard strings', (
+      tester,
+    ) async {
+      final marks = KeyMarks({
+        'a': const KeyMark(
+          kind: KeyMarkKind.success,
+          semanticLabel: 'passed-check',
+        ),
+      });
+      addTearDown(marks.dispose);
+      final handle = tester.ensureSemantics();
+      await _pump(
+        tester,
+        marks: marks,
+        strings: const KeyboardStrings(tested: 'essayé'),
+      );
+
+      final data = tester.getSemantics(find.text('a')).getSemanticsData();
+      expect(data.label, 'a, passed-check');
       handle.dispose();
     });
 

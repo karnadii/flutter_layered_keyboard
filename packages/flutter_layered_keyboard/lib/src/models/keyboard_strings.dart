@@ -38,6 +38,9 @@ class KeyboardStrings {
     this.recent = 'Recent',
     this.selectItems = 'Select items',
     this.selected = 'selected',
+    this.tested = 'tested',
+    this.warning = 'warning',
+    this.muted = 'muted',
     this.closeSelection = 'Close selection',
     this.privateCopiesNotKept = 'Private mode is on: copies are not kept here',
     this.clipboardKeepsForHour =
@@ -71,6 +74,7 @@ class KeyboardStrings {
     this.moveCursorUp = 'Move cursor up',
     this.moveCursorDown = 'Move cursor down',
     this.select = 'Select',
+    this.selectGroup = 'Select group',
     this.selectAll = 'Select all',
     this.copy = 'Copy',
     this.paste = 'Paste',
@@ -161,6 +165,15 @@ class KeyboardStrings {
 
   /// selected.
   final String selected;
+
+  /// tested.
+  final String tested;
+
+  /// warning.
+  final String warning;
+
+  /// muted.
+  final String muted;
 
   /// Close selection.
   final String closeSelection;
@@ -258,6 +271,9 @@ class KeyboardStrings {
   /// Select.
   final String select;
 
+  /// Select group.
+  final String selectGroup;
+
   /// Select all.
   final String selectAll;
 
@@ -312,6 +328,9 @@ class KeyboardStrings {
           other.recent == recent &&
           other.selectItems == selectItems &&
           other.selected == selected &&
+          other.tested == tested &&
+          other.warning == warning &&
+          other.muted == muted &&
           other.closeSelection == closeSelection &&
           other.privateCopiesNotKept == privateCopiesNotKept &&
           other.clipboardKeepsForHour == clipboardKeepsForHour &&
@@ -344,6 +363,7 @@ class KeyboardStrings {
           other.moveCursorUp == moveCursorUp &&
           other.moveCursorDown == moveCursorDown &&
           other.select == select &&
+          other.selectGroup == selectGroup &&
           other.selectAll == selectAll &&
           other.copy == copy &&
           other.paste == paste &&
@@ -381,6 +401,9 @@ class KeyboardStrings {
     recent,
     selectItems,
     selected,
+    tested,
+    warning,
+    muted,
     closeSelection,
     privateCopiesNotKept,
     clipboardKeepsForHour,
@@ -413,6 +436,7 @@ class KeyboardStrings {
     moveCursorUp,
     moveCursorDown,
     select,
+    selectGroup,
     selectAll,
     copy,
     paste,

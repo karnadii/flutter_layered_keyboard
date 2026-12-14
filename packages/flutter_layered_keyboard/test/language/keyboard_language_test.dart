@@ -378,6 +378,10 @@ void main() {
       expect(field('ar', (s) => s.languages), 'اللغات');
       expect(field('ko', (s) => s.clipboard), '클립보드');
       expect(field('ko', (s) => s.languages), '언어');
+      expect(field('fr', (s) => s.tested), 'testé');
+      expect(field('fr', (s) => s.selectGroup), 'Sélectionner le groupe');
+      expect(field('es', (s) => s.warning), 'advertencia');
+      expect(field('de', (s) => s.muted), 'abgedunkelt');
     });
   });
 }

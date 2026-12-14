@@ -1610,7 +1610,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           }
         }
 
-        final markLabel = _mark?.semanticLabel;
+        final markLabel = _mark?.resolvedSemanticLabel(scope.strings);
         if (markLabel != null && markLabel.isNotEmpty) {
           semanticsLabel = semanticsLabel.isEmpty
               ? markLabel
@@ -1641,9 +1641,12 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               : _activateFromSemantics,
           customSemanticsActions: isSelectMode
               ? {
-                  const CustomSemanticsAction(label: 'Select'): _selectThis,
+                  CustomSemanticsAction(label: scope.strings.select):
+                      _selectThis,
                   if (_groupGeometry != null && scope.onGroupSelected != null)
-                    const CustomSemanticsAction(label: 'Select group'): () {
+                    CustomSemanticsAction(
+                      label: scope.strings.selectGroup,
+                    ): () {
                       _selectGroup();
                     },
                 }

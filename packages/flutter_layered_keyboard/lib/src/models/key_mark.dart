@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/key_style.dart';
+import 'keyboard_strings.dart';
 
 /// What kind of mark a [KeyMark] is.
 ///
@@ -45,36 +47,43 @@ class KeyMark {
   });
 
   /// The selected mark: the theme's accent border and tint, spoken
-  /// as "selected".
+  /// through [KeyboardStrings.selected] unless a host label is given
+  /// on a mark of this kind.
   const KeyMark.selected()
     : style = null,
       badge = null,
       badgeAlignment = Alignment.topRight,
-      semanticLabel = 'selected',
+      semanticLabel = null,
       kind = KeyMarkKind.selected;
 
-  /// The success mark: green, spoken as "tested".
+  /// The success mark: green, spoken through
+  /// [KeyboardStrings.tested] unless a host label is given on a mark
+  /// of this kind.
   const KeyMark.success()
     : style = null,
       badge = null,
       badgeAlignment = Alignment.topRight,
-      semanticLabel = 'tested',
+      semanticLabel = null,
       kind = KeyMarkKind.success;
 
-  /// The warning mark: amber, spoken as "warning".
+  /// The warning mark: amber, spoken through
+  /// [KeyboardStrings.warning] unless a host label is given on a
+  /// mark of this kind.
   const KeyMark.warning()
     : style = null,
       badge = null,
       badgeAlignment = Alignment.topRight,
-      semanticLabel = 'warning',
+      semanticLabel = null,
       kind = KeyMarkKind.warning;
 
-  /// The muted mark: dimmed at half opacity, spoken as "muted".
+  /// The muted mark: dimmed at half opacity, spoken through
+  /// [KeyboardStrings.muted] unless a host label is given on a mark
+  /// of this kind.
   const KeyMark.muted()
     : style = null,
       badge = null,
       badgeAlignment = Alignment.topRight,
-      semanticLabel = 'muted',
+      semanticLabel = null,
       kind = KeyMarkKind.muted;
 
   /// This mark's own style, over its [kind]'s theme style.
@@ -87,8 +96,27 @@ class KeyMark {
   final Alignment badgeAlignment;
 
   /// Appended to the key's spoken label, such as "tested" in
-  /// "A, tested". Null appends nothing.
+  /// "A, tested". Null uses the word for [kind] in the keyboard's
+  /// [KeyboardStrings] when a kind is set, and appends nothing
+  /// otherwise. An explicit label always wins over that word.
   final String? semanticLabel;
+
+  /// The spoken label this mark appends under [strings]: the
+  /// explicit [semanticLabel] when set, else the word for [kind].
+  ///
+  /// Internal: the widgets that announce marks ask.
+  @internal
+  String? resolvedSemanticLabel(KeyboardStrings strings) {
+    final explicit = semanticLabel;
+    if (explicit != null) return explicit;
+    return switch (kind) {
+      KeyMarkKind.selected => strings.selected,
+      KeyMarkKind.success => strings.tested,
+      KeyMarkKind.warning => strings.warning,
+      KeyMarkKind.muted => strings.muted,
+      null => null,
+    };
+  }
 
   /// The theme style this mark takes its look from, or null for a
   /// mark that carries only its own [style] and [badge].

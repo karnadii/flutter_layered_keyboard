@@ -164,6 +164,26 @@ void main() {
       expect(selections.single.layerName, 'base');
     });
 
+    testWidgets('strings are spoken for preset marks', (tester) async {
+      final marks = KeyMarks({'auto:0:0': const KeyMark.success()});
+      addTearDown(marks.dispose);
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        _hosted(
+          KeymapView(
+            keymap: _twoLayerKeymap(),
+            marks: marks,
+            strings: const KeyboardStrings(tested: 'essayé'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final data = tester.getSemantics(find.text('a')).getSemanticsData();
+      expect(data.label, 'a, essayé');
+      handle.dispose();
+    });
+
     test('typing interaction is rejected', () {
       expect(
         () => KeymapView(

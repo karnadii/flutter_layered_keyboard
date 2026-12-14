@@ -5,6 +5,15 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Fix: editor and tester spoken labels now go through
+  `KeyboardStrings`: new `tested`, `warning`, `muted` and
+  `selectGroup` words (with built-in translations), the preset key
+  marks no longer embed English (an explicit host `semanticLabel`
+  still wins), the select-mode "Select"/"Select group" actions on
+  keys, sensors and empty slots use the strings, and an empty
+  group-member slot offers the same group-selection action as a
+  bound member. Marks on empty slots are announced too.
+
 - Fix: `KeyboardLayout.validate` now validates a key group's
   `KeyGroupOutline.plate` polygon shape like a slot polygon and
   rejects a regular polygon (slot or plate) whose rotation is not
