@@ -57,7 +57,7 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
   static const _maxLogEntries = 200;
 
   TesterLayout _layout = ansiTesterLayout;
-  late LayeredKeyboardController _controller = LayeredKeyboardController(
+  late final LayeredKeyboardController _controller = LayeredKeyboardController(
     keymap: _layout.keymap,
   );
   final KeyMarks _marks = KeyMarks();
@@ -186,12 +186,10 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
   }
 
   void _useLayout(TesterLayout layout) {
-    final previous = _controller;
-    setState(() {
-      _layout = layout;
-      _controller = LayeredKeyboardController(keymap: layout.keymap);
-    });
-    previous.dispose();
+    _controller
+      ..clearShownPressed()
+      ..keymap = layout.keymap;
+    setState(() => _layout = layout);
     _marks.clear();
     _syncMarks();
   }

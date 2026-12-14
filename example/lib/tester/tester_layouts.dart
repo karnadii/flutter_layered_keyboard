@@ -33,7 +33,7 @@ class TesterLayout {
   final int keyCount;
 
   /// The slot each physical key lights, from the layout's own map.
-  Map<PhysicalKeyboardKey, String> get slotFor => {
+  late final Map<PhysicalKeyboardKey, String> slotFor = {
     for (final entry in mapping.keys.entries) entry.value: entry.key,
   };
 

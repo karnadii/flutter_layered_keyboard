@@ -51,7 +51,7 @@ const _physicalByCharacter = {
 };
 
 /// Resolves [config] into a keymap, with how many keys it placed.
-({Keymap keymap, int keyCount}) importErgogen(ErgoConfig config) {
+({Keymap keymap, int keyCount}) buildErgogen(ErgoConfig config) {
   final result = config.resolve();
   final bindings = <String, KeyBinding>{
     for (final point in result.points.values)
@@ -91,7 +91,7 @@ class ExampleApp extends StatelessWidget {
   /// Creates the example.
   const ExampleApp({super.key});
 
-  static final ({Keymap keymap, int keyCount}) _placed = importErgogen(_config);
+  static final ({Keymap keymap, int keyCount}) _placed = buildErgogen(_config);
 
   @override
   Widget build(BuildContext context) {
