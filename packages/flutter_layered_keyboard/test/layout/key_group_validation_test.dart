@@ -248,7 +248,7 @@ void main() {
       );
       expectInvalid(
         freeGroup(
-          outline: KeyGroupOutline.plate(
+          outline: const KeyGroupOutline.plate(
             KeyShape.regularPolygon(sides: 6, rotation: double.nan),
           ),
         ),

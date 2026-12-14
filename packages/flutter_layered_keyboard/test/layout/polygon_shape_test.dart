@@ -311,7 +311,7 @@ void main() {
     test('validate rejects a regular polygon with a NaN rotation', () {
       final layout = _singleSlotLayout(
         'nan',
-        KeyShape.regularPolygon(sides: 6, rotation: double.nan),
+        const KeyShape.regularPolygon(sides: 6, rotation: double.nan),
       );
       expect(
         layout.validate,
@@ -326,7 +326,7 @@ void main() {
       expect(
         _singleSlotLayout(
           'inf',
-          KeyShape.regularPolygon(sides: 6, rotation: double.infinity),
+          const KeyShape.regularPolygon(sides: 6, rotation: double.infinity),
         ).validate,
         throwsArgumentError,
       );
