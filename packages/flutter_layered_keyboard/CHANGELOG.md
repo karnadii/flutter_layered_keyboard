@@ -5,6 +5,13 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Fix: `HardwareKeyMirror` ignores key-ups it never pressed, shares
+  one slot between physical keys that map to it (left and right
+  Shift included) until the last owner releases, and no longer
+  swallows an `ArgumentError` a host behaviour throws from a real
+  press: a mapped key id with no key on the current layer is checked
+  up front, skipped for the press, and still recorded for `onKey`.
+
 - New: interaction modes for keyboard testers and keymap editors.
   `LayeredKeyboard`, `LayeredKeyboardInput` and
   `LayeredKeyboardOverlay` take `interaction:` —
