@@ -3,7 +3,7 @@ import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.
 import 'package:material_ui/material_ui.dart';
 
 /// A [KeyboardDataStore] a host writes itself, kept only in memory and
-/// shouting everything it holds, so this page can show what the panels
+/// showing everything it holds, so this page can show what the panels
 /// persist.
 ///
 /// A real app swaps the map for `shared_preferences` (or any storage)
