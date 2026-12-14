@@ -60,7 +60,7 @@ void main() {
     });
 
     const theme = KeyboardTheme(
-      backgroundColor: Colors.black,
+      board: KeyboardBoardTheme(backgroundColor: Colors.black),
       keyColor: Colors.grey,
       keyPressedColor: Colors.white,
       textColor: Colors.black,

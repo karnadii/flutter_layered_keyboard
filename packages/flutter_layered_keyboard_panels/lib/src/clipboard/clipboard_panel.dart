@@ -272,7 +272,7 @@ class _ClipboardPanelState extends State<ClipboardPanel> {
     final strings = panel.strings;
 
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: ListenableBuilder(
         listenable: _clipboardController,
         builder: (context, _) {
@@ -938,7 +938,7 @@ class _ClipboardAddPanelState extends State<_ClipboardAddPanel> {
     final strings = panel.strings;
     final hintColor = theme.hintColor ?? theme.textColor.withValues(alpha: 0.6);
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: ValueListenableBuilder<TextEditingValue>(
         valueListenable: _preset,
         builder: (context, value, _) {

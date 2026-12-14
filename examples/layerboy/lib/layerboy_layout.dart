@@ -309,7 +309,7 @@ KeyboardTheme layerBoyDeckTheme(Color shellColor) {
   );
   final darkShell = shellColor.computeLuminance() < 0.25;
   return seed.copyWith(
-    backgroundColor: shellColor,
+    board: seed.board.copyWith(backgroundColor: shellColor),
     horizontalKeySpacing: 4,
     verticalKeySpacing: 4,
     keyPadding: const EdgeInsets.all(1),

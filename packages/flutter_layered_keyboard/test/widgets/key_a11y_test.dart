@@ -16,7 +16,7 @@ import 'keyboard_harness.dart';
 /// haptics.
 void main() {
   const fixedTheme = KeyboardTheme(
-    backgroundColor: Color(0xFFFFFFFF),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
     keyColor: Color(0xFFE0E0E0),
     keyPressedColor: Color(0xFFC0C0C0),
     actionKeyColor: Color(0xFFD0D0D0),

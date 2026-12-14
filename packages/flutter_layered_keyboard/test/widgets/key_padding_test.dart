@@ -9,7 +9,7 @@ import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 /// and the spacebar trackpad visual cue.
 void main() {
   const baseTheme = KeyboardTheme(
-    backgroundColor: Color(0xFFFFFFFF),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
     keyColor: Color(0xFFEEEEEE),
     keyPressedColor: Color(0xFF999999),
     actionKeyColor: Color(0xFFDDDDDD),
@@ -70,7 +70,7 @@ void main() {
       final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
       addTearDown(controller.dispose);
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFEEEEEE),
         keyPressedColor: Color(0xFF999999),
         textColor: Color(0xFF000000),

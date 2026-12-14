@@ -612,10 +612,10 @@ void main() {
     test('copyWith replaces fields', () {
       const theme = KeyboardTheme.materialLight;
       final dark = theme.copyWith(
-        backgroundColor: Colors.black,
+        board: theme.board.copyWith(backgroundColor: Colors.black),
         textColor: Colors.white,
       );
-      expect(dark.backgroundColor, Colors.black);
+      expect(dark.board.backgroundColor, Colors.black);
       expect(dark.textColor, Colors.white);
       expect(dark.keyColor, theme.keyColor);
     });
@@ -803,13 +803,13 @@ void main() {
   group('KeyboardTheme equality', () {
     test('identical themes are equal', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
       );
       const other = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -820,13 +820,13 @@ void main() {
 
     test('themes with different fields are not equal', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
       );
       const other = KeyboardTheme(
-        backgroundColor: Color(0xFF000000),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFF000000)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),

@@ -226,7 +226,7 @@ void main() {
   group('KeyboardPopupTheme', () {
     test('effectivePopup returns sub-theme values', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -243,7 +243,7 @@ void main() {
 
     test('effectivePopup defaults when no sub-theme', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -272,7 +272,7 @@ void main() {
   group('KeyboardFocusTheme', () {
     test('defaults from empty KeyboardTheme', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -289,7 +289,7 @@ void main() {
 
     test('from sub-theme', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -310,7 +310,7 @@ void main() {
 
     test('sub-theme fully replaces defaults', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -338,7 +338,7 @@ void main() {
   group('KeyboardTheme copyWith with sub-themes', () {
     test('preserves sub-themes', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -351,7 +351,7 @@ void main() {
 
     test('replaces sub-themes', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),

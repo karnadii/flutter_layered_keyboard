@@ -5,6 +5,25 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Breaking: the keyboard's background, padding and case are now one
+  `KeyboardTheme.board`, a `KeyboardBoardTheme`.
+  `KeyboardTheme.backgroundColor`, `outerBackgroundColor` and
+  `keyboardPadding` are gone from the theme and live on the board as
+  `backgroundColor`, `outerBackgroundColor` and `padding`. The board also
+  carries `caseTheme`, a `KeyboardCaseTheme` that draws a case around the
+  key area only: a `decoration`, a `padding` to the keys, an optional
+  `plate` under them and a `fit` (`KeyboardCaseFit.keys` hugs the keys,
+  `KeyboardCaseFit.width` fills the width; null takes the widget's
+  default, width for `LayeredKeyboard` and keys for `KeymapView`).
+  `KeyboardCaseTheme.physical()` is a ready-made case for
+  `KeycapStyle.sculpted()` caps. `KeymapView` also starts transparent when
+  no theme is given. To migrate, write
+  `board: KeyboardBoardTheme(backgroundColor: c)` where a
+  `KeyboardTheme` took `backgroundColor: c`, move `keyboardPadding` and
+  `outerBackgroundColor` into that board, and replace
+  `theme.copyWith(backgroundColor: c)` with
+  `theme.copyWith(board: theme.board.copyWith(backgroundColor: c))`.
+
 - New: physical keys belong to a layout. `KeyboardLayout.physicalKeys`
   maps slot ids to `PhysicalKeyboardKey`s, like a layout's sensors: every
   layer showing the layout shares them, and editing bindings, layers or

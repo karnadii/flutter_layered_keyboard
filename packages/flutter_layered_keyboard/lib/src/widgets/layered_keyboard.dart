@@ -895,7 +895,11 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
       animation: _visibilityAnimation,
       builder: (context, child) {
         final sizeFactor = _visibilityAnimation.value;
+        // Clipped only while it slides in or out, so a case's shadow may
+        // fall outside the keyboard once it is shown. The clip stays in the
+        // tree either way, so the keys keep their state.
         return ClipRect(
+          clipBehavior: sizeFactor >= 1 ? Clip.none : Clip.hardEdge,
           child: Align(
             alignment: Alignment.bottomCenter,
             heightFactor: sizeFactor,
@@ -948,22 +952,43 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                 ? widget.controller.keymap.heightUnits
                                 : layout.heightUnits)
                           : 0;
-                      final double unitSize = isUnits
+                      // The case is part of the room the keys may use, so
+                      // fitting the unit leaves it its padding. Scroll keeps
+                      // the unit and scrolls the case with the keys instead.
+                      final KeyboardCaseTheme caseTheme = theme.board.caseTheme;
+                      final KeyboardCaseFit caseFit =
+                          caseTheme.fit ?? KeyboardCaseFit.width;
+                      // An empty case paints nothing, so it does not stretch
+                      // the board either: that keeps today's layout exact.
+                      final bool hasCase =
+                          caseTheme.decoration != null ||
+                          caseTheme.plate != null ||
+                          caseTheme.padding != EdgeInsets.zero;
+                      final double unitWidth = isUnits
                           ? _resolveUnitSize(
                               units,
-                              constraints.maxWidth,
+                              constraints.maxWidth.isFinite
+                                  ? math.max(
+                                      0.0,
+                                      constraints.maxWidth -
+                                          caseTheme.padding.horizontal,
+                                    )
+                                  : constraints.maxWidth,
                               keymapWidthUnits,
                             )
                           : 0;
                       final double unitsKeyboardWidth =
-                          keymapWidthUnits * unitSize;
+                          keymapWidthUnits * unitWidth;
                       final double unitsKeyboardHeight =
-                          keymapHeightUnits * unitSize * units.unitAspectRatio;
+                          keymapHeightUnits * unitWidth * units.unitAspectRatio;
+                      final double unitsCaseWidth = isUnits
+                          ? unitsKeyboardWidth + caseTheme.padding.horizontal
+                          : 0;
                       final bool unitsScrolls =
                           isUnits &&
                           units.overflow == KeyboardUnitOverflow.scroll &&
                           constraints.maxWidth.isFinite &&
-                          unitsKeyboardWidth > constraints.maxWidth;
+                          unitsCaseWidth > constraints.maxWidth;
                       final bool tightHeight =
                           constraints.minHeight == constraints.maxHeight &&
                           constraints.maxHeight.isFinite;
@@ -993,8 +1018,8 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       // In units mode the labels scale with the unit,
                       // against the theme's own key height.
                       final scaleFactor = isUnits
-                          ? (unitSize > 0
-                                ? unitSize /
+                          ? (unitWidth > 0
+                                ? unitWidth /
                                       (theme.keyHeight > 0
                                           ? theme.keyHeight
                                           : 52)
@@ -1004,21 +1029,33 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                               stretched.maxScale,
                             );
 
+                      // A case's padding scales with a stretched keyboard,
+                      // like the board's own; in true units it is the
+                      // padding the unit was fitted around.
+                      final EdgeInsets casePadding = isUnits
+                          ? caseTheme.padding
+                          : caseTheme.padding * scaleFactor;
+
                       final scaledTheme = _resolveScaledTheme(
                         theme,
                         scaleFactor,
-                        unitsGapX: isUnits ? units.spacing * unitSize : null,
+                        unitsGapX: isUnits ? units.spacing * unitWidth : null,
                         unitsGapY: isUnits
-                            ? units.spacing * unitSize * units.unitAspectRatio
+                            ? units.spacing * unitWidth * units.unitAspectRatio
                             : null,
                       );
 
                       final Color effectiveOuterColor =
-                          theme.outerBackgroundColor ??
-                          _getTonalColor(theme.backgroundColor);
+                          theme.board.outerBackgroundColor ??
+                          _getTonalColor(theme.board.backgroundColor);
 
                       final double bodyWidth = isUnits
-                          ? unitsKeyboardWidth
+                          ? (!unitsScrolls &&
+                                    hasCase &&
+                                    caseFit == KeyboardCaseFit.width &&
+                                    constraints.maxWidth.isFinite
+                                ? constraints.maxWidth
+                                : unitsCaseWidth)
                           : (stretched.width ??
                                 (constraints.maxWidth.isFinite
                                     ? double.infinity
@@ -1040,13 +1077,13 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         final layoutHeight = layout.heightUnits;
                         unitsMetrics = LayoutMetrics(
                           width: unitsKeyboardWidth,
-                          unitHeight: unitSize * units.unitAspectRatio,
+                          unitHeight: unitWidth * units.unitAspectRatio,
                           height:
-                              layoutHeight * unitSize * units.unitAspectRatio,
+                              layoutHeight * unitWidth * units.unitAspectRatio,
                           bodyUnits: layoutHeight,
                           keyGap: Size(
-                            units.spacing * unitSize,
-                            units.spacing * unitSize * units.unitAspectRatio,
+                            units.spacing * unitWidth,
+                            units.spacing * unitWidth * units.unitAspectRatio,
                           ),
                           padding: EdgeInsets.zero,
                           // Polygon keys round their corners by the key
@@ -1072,13 +1109,18 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         bodyUnits: bodyUnits,
                         metricsOverride: unitsMetrics,
                       );
-                      final Widget keyArea = isUnits
-                          ? SizedBox(
-                              width: unitsKeyboardWidth,
-                              height: unitsKeyboardHeight,
-                              child: rawKeyArea,
-                            )
-                          : rawKeyArea;
+                      final Widget keyArea = _KeyboardCase(
+                        theme: scaledTheme,
+                        padding: casePadding,
+                        fit: unitsScrolls ? KeyboardCaseFit.keys : caseFit,
+                        child: isUnits
+                            ? SizedBox(
+                                width: unitsKeyboardWidth,
+                                height: unitsKeyboardHeight,
+                                child: rawKeyArea,
+                              )
+                            : rawKeyArea,
+                      );
 
                       final String? panelId =
                           widget.controller.panels.topPanelId;
@@ -1123,7 +1165,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         key: const ValueKey('layered-keyboard-body'),
                         width: bodyWidth,
                         height: stretched.height,
-                        color: theme.backgroundColor,
+                        color: theme.board.backgroundColor,
                         child: SafeArea(
                           top: false,
                           // A keyboard in true units is exactly as
@@ -1278,7 +1320,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                             primary: false,
                             scrollDirection: Axis.horizontal,
                             child: SizedBox(
-                              width: unitsKeyboardWidth,
+                              width: unitsCaseWidth,
                               child: keyboardBody,
                             ),
                           ),
@@ -1288,7 +1330,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                           alignment: Alignment.center,
                           heightFactor: tightHeight ? null : 1,
                           child: SizedBox(
-                            width: unitsKeyboardWidth,
+                            width: bodyWidth,
                             child: keyboardBody,
                           ),
                         );
@@ -1346,7 +1388,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                                   width: isUnits
                                       ? (constraints.maxWidth.isFinite
                                             ? constraints.maxWidth
-                                            : unitsKeyboardWidth)
+                                            : unitsCaseWidth)
                                       : bodyWidth,
                                   height: isUnits && tightHeight
                                       ? constraints.maxHeight
@@ -1667,8 +1709,76 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     double? bodyUnits,
   }) {
     final units = bodyUnits ?? (layout.intrinsicUnits + layout.pinnedUnits);
-    return theme.keyboardPadding.vertical * scaleFactor +
+    return theme.board.padding.vertical * scaleFactor +
         units * theme.keyHeight * scaleFactor;
+  }
+}
+
+/// The case around a keyboard's key area.
+///
+/// A plain decorated box: the keys inside share its origin for painting and
+/// hit testing, so padding never moves a key away from its touch area. It
+/// surrounds the key area only; the toolbar, suggestions, panels and footer
+/// are its siblings.
+class _KeyboardCase extends StatelessWidget {
+  const _KeyboardCase({
+    required this.theme,
+    required this.padding,
+    required this.fit,
+    required this.child,
+  });
+
+  /// The scaled theme, whose board holds the case's decorations.
+  final KeyboardTheme theme;
+
+  /// The padding between the case's edge and the keys, already scaled.
+  final EdgeInsets padding;
+
+  /// How the case fits the space it is given.
+  final KeyboardCaseFit fit;
+
+  /// The key area.
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final caseTheme = theme.board.caseTheme;
+    final plate = caseTheme.plate;
+    Widget content = child;
+    if (plate != null) {
+      // Behind the keys, so it shows through their gaps; the keys come last
+      // and take their touches first.
+      content = Stack(
+        fit: StackFit.passthrough,
+        children: [
+          Positioned.fill(child: DecoratedBox(decoration: plate)),
+          content,
+        ],
+      );
+    }
+    // A width-filling case has more room than its keys: they stay centred
+    // at their own size, with at least the padding around them.
+    if (fit == KeyboardCaseFit.width) {
+      content = Align(
+        alignment: Alignment.center,
+        heightFactor: 1,
+        child: content,
+      );
+    }
+    content = Padding(padding: padding, child: content);
+    final decoration = caseTheme.decoration;
+    if (decoration != null) {
+      // Not a Container: its decoration would add the border's width to the
+      // padding, and the padding is the inset from the case's edge.
+      content = DecoratedBox(decoration: decoration, child: content);
+    }
+    if (fit == KeyboardCaseFit.width) {
+      content = SizedBox(width: double.infinity, child: content);
+    }
+    return KeyedSubtree(
+      key: const ValueKey('layered-keyboard-case'),
+      child: content,
+    );
   }
 }
 

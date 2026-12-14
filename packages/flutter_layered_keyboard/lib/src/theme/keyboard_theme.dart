@@ -1091,6 +1091,241 @@ class KeyboardMaterialColors {
   ]);
 }
 
+/// How a keyboard case fits the space it is given.
+enum KeyboardCaseFit {
+  /// The case hugs the keys and their padding. The space beside it shows
+  /// the board's background.
+  keys,
+
+  /// The case fills the available width, as a keyboard's body does.
+  width,
+}
+
+/// How the case around a keyboard's key area is drawn.
+///
+/// A case is the body a keyboard sits in: a decorated rectangle around the
+/// key area only, with its own padding between its edge and the keys. The
+/// toolbar, suggestions, panels and footer stay outside it.
+///
+/// ```dart
+/// KeyboardTheme.materialLight.copyWith(
+///   board: KeyboardTheme.materialLight.board.copyWith(
+///     caseTheme: KeyboardCaseTheme.physical(),
+///   ),
+/// )
+/// ```
+@immutable
+class KeyboardCaseTheme {
+  /// Creates a case with no decoration and no padding.
+  const KeyboardCaseTheme({
+    this.decoration,
+    this.padding = EdgeInsets.zero,
+    this.fit,
+    this.plate,
+  });
+
+  /// A physical keyboard case: a subtly rounded body with a soft shadow and
+  /// a plate under the keys, sized for [KeycapStyle.sculpted] caps.
+  ///
+  /// [color] is the case's body colour; null picks an anodised silver in
+  /// light mode and a graphite in dark mode. [brightness] decides the plate,
+  /// border and shadow that go with it. [fit] is left to the widget that
+  /// shows the keyboard when null.
+  factory KeyboardCaseTheme.physical({
+    Color? color,
+    Brightness brightness = Brightness.light,
+    EdgeInsets padding = const EdgeInsets.all(14),
+    KeyboardCaseFit? fit,
+  }) {
+    final isDark = brightness == Brightness.dark;
+    final base =
+        color ?? (isDark ? const Color(0xFF30353C) : const Color(0xFFB8BDC6));
+    final hsl = HSLColor.fromColor(base);
+    Color tone(double delta) =>
+        hsl.withLightness((hsl.lightness + delta).clamp(0.0, 1.0)).toColor();
+    final top = tone(0.05);
+    final bottom = tone(-0.06);
+    final plateTop = isDark ? const Color(0xFF101214) : const Color(0xFF8F949D);
+    final plateBottom = isDark
+        ? const Color(0xFF1A1D21)
+        : const Color(0xFFA0A5AE);
+    return KeyboardCaseTheme(
+      padding: padding,
+      fit: fit,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [top, base, bottom],
+          stops: const [0, 0.45, 1],
+        ),
+        borderRadius: const BorderRadius.all(Radius.circular(16)),
+        border: Border.all(
+          color: isDark ? const Color(0x33FFFFFF) : const Color(0x24000000),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark ? const Color(0xB3000000) : const Color(0x40000000),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      plate: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [plateTop, plateBottom],
+        ),
+        borderRadius: const BorderRadius.all(Radius.circular(8)),
+        border: Border.all(
+          color: isDark ? const Color(0xFF2B2F35) : const Color(0xFF83878F),
+        ),
+      ),
+    );
+  }
+
+  /// The case itself: colour, gradient, image, border, shadow or any other
+  /// [Decoration]. Null draws nothing.
+  final Decoration? decoration;
+
+  /// The space between the case's edge and the keys.
+  final EdgeInsets padding;
+
+  /// How the case fits the space it is given. Null takes the default of the
+  /// widget showing the keyboard: [KeyboardCaseFit.width] for a phone
+  /// keyboard and [KeyboardCaseFit.keys] for a keymap view.
+  final KeyboardCaseFit? fit;
+
+  /// An optional decoration right under the keys, drawn inside the case's
+  /// padding and behind the key area. A keyboard's plate shows through the
+  /// gaps between keys.
+  final Decoration? plate;
+
+  /// A copy with the given fields replaced. Null arguments change nothing.
+  KeyboardCaseTheme copyWith({
+    Decoration? decoration,
+    EdgeInsets? padding,
+    KeyboardCaseFit? fit,
+    Decoration? plate,
+  }) {
+    return KeyboardCaseTheme(
+      decoration: decoration ?? this.decoration,
+      padding: padding ?? this.padding,
+      fit: fit ?? this.fit,
+      plate: plate ?? this.plate,
+    );
+  }
+
+  /// Interpolates between [a] and [b], for a theme animation.
+  static KeyboardCaseTheme lerp(
+    KeyboardCaseTheme? a,
+    KeyboardCaseTheme? b,
+    double t,
+  ) {
+    if (identical(a, b)) return a ?? b ?? const KeyboardCaseTheme();
+    final from = a ?? const KeyboardCaseTheme();
+    final to = b ?? const KeyboardCaseTheme();
+    if (t <= 0) return from;
+    if (t >= 1) return to;
+    return KeyboardCaseTheme(
+      decoration: Decoration.lerp(from.decoration, to.decoration, t),
+      padding: EdgeInsets.lerp(from.padding, to.padding, t)!,
+      fit: t < 0.5 ? from.fit : to.fit,
+      plate: Decoration.lerp(from.plate, to.plate, t),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardCaseTheme &&
+          other.decoration == decoration &&
+          other.padding == padding &&
+          other.fit == fit &&
+          other.plate == plate;
+
+  @override
+  int get hashCode => Object.hash(decoration, padding, fit, plate);
+}
+
+/// The board a keyboard is drawn on: its background, its padding and the
+/// case around its key area.
+@immutable
+class KeyboardBoardTheme {
+  /// Creates a board theme.
+  const KeyboardBoardTheme({
+    required this.backgroundColor,
+    this.outerBackgroundColor,
+    this.padding = EdgeInsets.zero,
+    this.caseTheme = const KeyboardCaseTheme(),
+  });
+
+  /// Background colour of the board, outside the case.
+  final Color backgroundColor;
+
+  /// Background colour of the full-width strip outside
+  /// `StretchedKeyboardSizing.maxWidth`. Null takes a tonal shade of
+  /// [backgroundColor].
+  final Color? outerBackgroundColor;
+
+  /// Inset padding around the keyboard's rows, inside [backgroundColor] and
+  /// outside the case.
+  final EdgeInsets padding;
+
+  /// The case around the key area.
+  final KeyboardCaseTheme caseTheme;
+
+  /// A copy with the given fields replaced. Null arguments change nothing.
+  KeyboardBoardTheme copyWith({
+    Color? backgroundColor,
+    Color? outerBackgroundColor,
+    EdgeInsets? padding,
+    KeyboardCaseTheme? caseTheme,
+  }) {
+    return KeyboardBoardTheme(
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      outerBackgroundColor: outerBackgroundColor ?? this.outerBackgroundColor,
+      padding: padding ?? this.padding,
+      caseTheme: caseTheme ?? this.caseTheme,
+    );
+  }
+
+  /// Interpolates between [a] and [b], for a theme animation.
+  static KeyboardBoardTheme lerp(
+    KeyboardBoardTheme a,
+    KeyboardBoardTheme b,
+    double t,
+  ) {
+    if (identical(a, b)) return a;
+    if (t <= 0) return a;
+    if (t >= 1) return b;
+    return KeyboardBoardTheme(
+      backgroundColor: Color.lerp(a.backgroundColor, b.backgroundColor, t)!,
+      outerBackgroundColor: Color.lerp(
+        a.outerBackgroundColor,
+        b.outerBackgroundColor,
+        t,
+      ),
+      padding: EdgeInsets.lerp(a.padding, b.padding, t)!,
+      caseTheme: KeyboardCaseTheme.lerp(a.caseTheme, b.caseTheme, t),
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardBoardTheme &&
+          other.backgroundColor == backgroundColor &&
+          other.outerBackgroundColor == outerBackgroundColor &&
+          other.padding == padding &&
+          other.caseTheme == caseTheme;
+
+  @override
+  int get hashCode =>
+      Object.hash(backgroundColor, outerBackgroundColor, padding, caseTheme);
+}
+
 /// How a `LayeredKeyboard` looks.
 ///
 /// Pick a preset from `KeyboardTheme`, derive one from your app's colors with
@@ -1100,7 +1335,7 @@ class KeyboardMaterialColors {
 class KeyboardTheme {
   /// Creates a [KeyboardTheme].
   const KeyboardTheme({
-    required this.backgroundColor,
+    required this.board,
     required this.keyColor,
     required this.keyPressedColor,
     required this.textColor,
@@ -1119,7 +1354,6 @@ class KeyboardTheme {
     this.keySpacing = 8.0,
     this.horizontalKeySpacing,
     this.verticalKeySpacing,
-    this.keyboardPadding = EdgeInsets.zero,
     this.keycap = const FlatKeycap(),
     this.hoverColor,
     this.keyTextStyle,
@@ -1137,7 +1371,6 @@ class KeyboardTheme {
     this.captionFontSize,
     this.modifierActiveColor,
     this.keyBorder,
-    this.outerBackgroundColor,
     this.popup,
     this.focus,
     this.sensor,
@@ -1167,9 +1400,11 @@ class KeyboardTheme {
     }
 
     return KeyboardTheme(
-      backgroundColor: isDark
-          ? colors.surfaceContainerLowest
-          : colors.surfaceContainerLow,
+      board: KeyboardBoardTheme(
+        backgroundColor: isDark
+            ? colors.surfaceContainerLowest
+            : colors.surfaceContainerLow,
+      ),
       keyColor: isDark
           ? colors.surfaceContainerLow
           : colors.surfaceContainerLowest,
@@ -1335,7 +1570,10 @@ class KeyboardTheme {
     final resolvedActiveText = onSecondaryContainer ?? onSurface;
 
     return KeyboardTheme(
-      backgroundColor: surface,
+      board: KeyboardBoardTheme(
+        backgroundColor: surface,
+        padding: const EdgeInsets.symmetric(vertical: 6),
+      ),
       keyColor: keySurface,
       keyPressedColor: resolvedKeyPressed,
       textColor: onSurface,
@@ -1353,7 +1591,6 @@ class KeyboardTheme {
       keySpacing: 4.4,
       horizontalKeySpacing: 4.4,
       verticalKeySpacing: 9.0,
-      keyboardPadding: const EdgeInsets.symmetric(vertical: 6),
       keycap: FlatKeycap(
         elevation: isDark ? 0.0 : 1.0,
         shadow: isDark ? KeyShadowStyle.none : KeyShadowStyle.keycapLip,
@@ -1405,7 +1642,7 @@ class KeyboardTheme {
   /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
   /// sit where its users expect them.
   static const KeyboardTheme materialLight = KeyboardTheme(
-    backgroundColor: Color(0xFFECEEF4),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFECEEF4)),
     keyColor: Color(0xFFFFFFFF),
     keyPressedColor: Color(0xFFDFE3EB),
     textColor: Color(0xFF202124),
@@ -1457,7 +1694,7 @@ class KeyboardTheme {
   /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
   /// sit where its users expect them.
   static const KeyboardTheme materialDark = KeyboardTheme(
-    backgroundColor: Color(0xFF17191C),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFF17191C)),
     keyColor: Color(0xFF2D3136),
     keyPressedColor: Color(0xFF42474E),
     textColor: Color(0xFFECEFF1),
@@ -1505,7 +1742,7 @@ class KeyboardTheme {
 
   /// A light theme in the style of the iOS keyboard.
   static const KeyboardTheme iosLight = KeyboardTheme(
-    backgroundColor: Color(0xFFD1D3D9),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFD1D3D9)),
     keyColor: Color(0xFFFFFFFF),
     keyPressedColor: Color(0xFFACB0B8),
     textColor: Color(0xFF000000),
@@ -1558,7 +1795,7 @@ class KeyboardTheme {
 
   /// A dark theme in the style of the iOS keyboard.
   static const KeyboardTheme iosDark = KeyboardTheme(
-    backgroundColor: Color(0xFF161618),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFF161618)),
     keyColor: Color(0xFF3B3B3D),
     keyPressedColor: Color(0xFF5A5A5E),
     textColor: Color(0xFFFFFFFF),
@@ -1611,7 +1848,7 @@ class KeyboardTheme {
 
   /// A light theme in the style of the Windows 11 touch keyboard.
   static const KeyboardTheme windowsLight = KeyboardTheme(
-    backgroundColor: Color(0xFFF3F3F3),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFF3F3F3)),
     keyColor: Color(0xFFFFFFFF),
     keyPressedColor: Color(0xFFE5E5E5),
     textColor: Color(0xFF000000),
@@ -1664,7 +1901,7 @@ class KeyboardTheme {
 
   /// A dark theme in the style of the Windows 11 touch keyboard.
   static const KeyboardTheme windowsDark = KeyboardTheme(
-    backgroundColor: Color(0xFF1C1C1C),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFF1C1C1C)),
     keyColor: Color(0xFF2B2B2B),
     keyPressedColor: Color(0xFF3B3B3B),
     textColor: Color(0xFFFFFFFF),
@@ -1733,12 +1970,8 @@ class KeyboardTheme {
 
   // --- Core key styling ---
 
-  /// Background color of the interactive keyboard area.
-  final Color backgroundColor;
-
-  /// Background color of the full-width keyboard strip outside
-  /// `StretchedKeyboardSizing.maxWidth`.
-  final Color? outerBackgroundColor;
+  /// The board the keyboard is drawn on: its background, padding and case.
+  final KeyboardBoardTheme board;
 
   /// Default background color of an individual character/space key.
   final Color keyColor;
@@ -1797,9 +2030,6 @@ class KeyboardTheme {
 
   /// Optional vertical spacing between rows.
   final double? verticalKeySpacing;
-
-  /// Outer inset padding around the keyboard rows (inside [backgroundColor]).
-  final EdgeInsets keyboardPadding;
 
   /// How every keycap is drawn: flat, sculpted or a custom style.
   ///
@@ -2016,7 +2246,7 @@ class KeyboardTheme {
   KeyboardMarkTheme _resolveMark() {
     final accent =
         primaryKeyColor ?? effectivePopup.highlightColor ?? textColor;
-    final isDark = backgroundColor.computeLuminance() < 0.2;
+    final isDark = board.backgroundColor.computeLuminance() < 0.2;
     final success = isDark ? const Color(0xFF81C784) : const Color(0xFF1E8E3E);
     final warning = isDark ? const Color(0xFFFFB74D) : const Color(0xFFE37400);
     return KeyboardMarkTheme(
@@ -2044,7 +2274,7 @@ class KeyboardTheme {
   KeyGroupTheme _resolveKeyGroup() {
     final theme = keyGroup;
     final base = actionKeyColor ?? keyColor;
-    final isDark = backgroundColor.computeLuminance() < 0.2;
+    final isDark = board.backgroundColor.computeLuminance() < 0.2;
     return KeyGroupTheme(
       plateColor:
           theme?.plateColor ??
@@ -2094,7 +2324,7 @@ class KeyboardTheme {
 
   /// Creates a copy of this theme with the given fields replaced.
   KeyboardTheme copyWith({
-    Color? backgroundColor,
+    KeyboardBoardTheme? board,
     Color? keyColor,
     Color? keyPressedColor,
     Color? textColor,
@@ -2113,7 +2343,6 @@ class KeyboardTheme {
     double? keySpacing,
     double? horizontalKeySpacing,
     double? verticalKeySpacing,
-    EdgeInsets? keyboardPadding,
     KeycapStyle? keycap,
     Color? hoverColor,
     TextStyle? keyTextStyle,
@@ -2131,7 +2360,6 @@ class KeyboardTheme {
     double? captionFontSize,
     Color? modifierActiveColor,
     BorderSide? keyBorder,
-    Color? outerBackgroundColor,
     KeyboardPopupTheme? popup,
     KeyboardFocusTheme? focus,
     KeyboardSensorTheme? sensor,
@@ -2142,7 +2370,7 @@ class KeyboardTheme {
     Map<Object, KeyboardThemeExtension<dynamic>>? extensions,
   }) {
     return KeyboardTheme(
-      backgroundColor: backgroundColor ?? this.backgroundColor,
+      board: board ?? this.board,
       keyColor: keyColor ?? this.keyColor,
       keyPressedColor: keyPressedColor ?? this.keyPressedColor,
       textColor: textColor ?? this.textColor,
@@ -2166,7 +2394,6 @@ class KeyboardTheme {
       keySpacing: keySpacing ?? this.keySpacing,
       horizontalKeySpacing: horizontalKeySpacing ?? this.horizontalKeySpacing,
       verticalKeySpacing: verticalKeySpacing ?? this.verticalKeySpacing,
-      keyboardPadding: keyboardPadding ?? this.keyboardPadding,
       keycap: keycap ?? this.keycap,
       hoverColor: hoverColor ?? this.hoverColor,
       keyTextStyle: keyTextStyle ?? this.keyTextStyle,
@@ -2185,7 +2412,6 @@ class KeyboardTheme {
       captionFontSize: captionFontSize ?? this.captionFontSize,
       modifierActiveColor: modifierActiveColor ?? this.modifierActiveColor,
       keyBorder: keyBorder ?? this.keyBorder,
-      outerBackgroundColor: outerBackgroundColor ?? this.outerBackgroundColor,
       popup: popup ?? this.popup,
       focus: focus ?? this.focus,
       sensor: sensor ?? this.sensor,
@@ -2211,7 +2437,7 @@ class KeyboardTheme {
         ? null
         : BorderSide.lerp(x ?? BorderSide.none, y ?? BorderSide.none, t);
     return KeyboardTheme(
-      backgroundColor: Color.lerp(from.backgroundColor, to.backgroundColor, t)!,
+      board: KeyboardBoardTheme.lerp(from.board, to.board, t),
       keyColor: Color.lerp(from.keyColor, to.keyColor, t)!,
       keyPressedColor: Color.lerp(from.keyPressedColor, to.keyPressedColor, t)!,
       textColor: Color.lerp(from.textColor, to.textColor, t)!,
@@ -2278,11 +2504,6 @@ class KeyboardTheme {
         to.verticalKeySpacing,
         t,
       ),
-      keyboardPadding: EdgeInsets.lerp(
-        from.keyboardPadding,
-        to.keyboardPadding,
-        t,
-      )!,
       keycap: KeycapStyle.lerp(from.keycap, to.keycap, t),
       hoverColor: Color.lerp(from.hoverColor, to.hoverColor, t),
       keyTextStyle: TextStyle.lerp(from.keyTextStyle, to.keyTextStyle, t),
@@ -2310,11 +2531,6 @@ class KeyboardTheme {
         t,
       ),
       keyBorder: border(from.keyBorder, to.keyBorder),
-      outerBackgroundColor: Color.lerp(
-        from.outerBackgroundColor,
-        to.outerBackgroundColor,
-        t,
-      ),
       popup: KeyboardPopupTheme.lerp(from.popup, to.popup, t),
       focus: KeyboardFocusTheme.lerp(from.focus, to.focus, t),
       sensor: from.sensor == null && to.sensor == null
@@ -2361,7 +2577,7 @@ class KeyboardTheme {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is KeyboardTheme &&
-          other.backgroundColor == backgroundColor &&
+          other.board == board &&
           other.keyColor == keyColor &&
           other.keyPressedColor == keyPressedColor &&
           other.textColor == textColor &&
@@ -2380,7 +2596,6 @@ class KeyboardTheme {
           other.keySpacing == keySpacing &&
           other.horizontalKeySpacing == horizontalKeySpacing &&
           other.verticalKeySpacing == verticalKeySpacing &&
-          other.keyboardPadding == keyboardPadding &&
           other.keycap == keycap &&
           other.hoverColor == hoverColor &&
           other.keyTextStyle == keyTextStyle &&
@@ -2398,7 +2613,6 @@ class KeyboardTheme {
           other.captionFontSize == captionFontSize &&
           other.modifierActiveColor == modifierActiveColor &&
           other.keyBorder == keyBorder &&
-          other.outerBackgroundColor == outerBackgroundColor &&
           other.popup == popup &&
           other.focus == focus &&
           other.sensor == sensor &&
@@ -2410,7 +2624,7 @@ class KeyboardTheme {
 
   @override
   int get hashCode => Object.hashAll(<Object?>[
-    backgroundColor,
+    board,
     keyColor,
     keyPressedColor,
     textColor,
@@ -2429,7 +2643,6 @@ class KeyboardTheme {
     keySpacing,
     horizontalKeySpacing,
     verticalKeySpacing,
-    keyboardPadding,
     keycap,
     hoverColor,
     keyTextStyle,
@@ -2447,7 +2660,6 @@ class KeyboardTheme {
     captionFontSize,
     modifierActiveColor,
     keyBorder,
-    outerBackgroundColor,
     popup,
     focus,
     sensor,

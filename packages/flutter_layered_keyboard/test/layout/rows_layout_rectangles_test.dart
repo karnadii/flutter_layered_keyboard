@@ -59,7 +59,7 @@ void main() {
           theme.effectiveHorizontalKeySpacing,
           theme.effectiveVerticalKeySpacing,
         );
-        final keyboardPadding = theme.keyboardPadding;
+        final keyboardPadding = theme.board.padding;
         final padding = EdgeInsets.fromLTRB(
           keyboardPadding.left * scale + gap.width / 2,
           keyboardPadding.top * scale,

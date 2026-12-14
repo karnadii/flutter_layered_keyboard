@@ -5,7 +5,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 void main() {
   group('KeyboardTheme effective* fallbacks', () {
     const bare = KeyboardTheme(
-      backgroundColor: Color(0xFFF0F2F5),
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFF0F2F5)),
       keyColor: Color(0xFFE0E0E0),
       keyPressedColor: Color(0xFFC0C0C0),
       textColor: Color(0xFF000000),
@@ -39,7 +39,7 @@ void main() {
 
     test('fully specified sub-themes win over core-field fallbacks', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -78,7 +78,7 @@ void main() {
 
     test('partially specified sub-themes fall back per-field', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -103,7 +103,7 @@ void main() {
 
     test('focus keyColor falls back to keyPressedColor at 0.7 alpha', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -124,7 +124,7 @@ void main() {
       // apply — no analyzer suppression is needed.
       final colors = [0xFFFFFFFF, 0xFFE0E0E0, 0xFFC0C0C0, 0xFF000000];
       final theme = KeyboardTheme(
-        backgroundColor: Color(colors[0]),
+        board: KeyboardBoardTheme(backgroundColor: Color(colors[0])),
         keyColor: Color(colors[1]),
         keyPressedColor: Color(colors[2]),
         textColor: Color(colors[3]),
@@ -139,7 +139,7 @@ void main() {
 
   group('KeyboardSuggestionTheme', () {
     const bare = KeyboardTheme(
-      backgroundColor: Color(0xFFF0F2F5),
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFF0F2F5)),
       keyColor: Color(0xFFE0E0E0),
       keyPressedColor: Color(0xFFC0C0C0),
       textColor: Color(0xFF000000),
@@ -156,7 +156,7 @@ void main() {
 
     test('a set sub-theme wins over the fallbacks', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -334,7 +334,7 @@ void main() {
 
   group('theme extensions', () {
     const bare = KeyboardTheme(
-      backgroundColor: Color(0xFFF0F2F5),
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFF0F2F5)),
       keyColor: Color(0xFFE0E0E0),
       keyPressedColor: Color(0xFFC0C0C0),
       textColor: Color(0xFF000000),

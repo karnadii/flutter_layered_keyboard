@@ -16,7 +16,7 @@ void main() {
   group('KeycapStyle defaults', () {
     test('a theme without a keycap is flat, with a lip at elevation 1', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFEEEEEE),
         keyPressedColor: Color(0xFFCCCCCC),
         textColor: Color(0xFF000000),

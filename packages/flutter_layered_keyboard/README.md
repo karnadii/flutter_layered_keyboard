@@ -1777,6 +1777,51 @@ with no callback is disabled. One key can differ from the rest with
 with `LayeredKeyboardKey.theme` when you build the key yourself; both are
 scaled to the keyboard width the way the keyboard theme is.
 
+### The board and its case
+
+Everything behind the keys is `KeyboardTheme.board`, a
+`KeyboardBoardTheme`:
+
+```dart
+final themed = KeyboardTheme.materialLight.copyWith(
+  board: KeyboardBoardTheme(
+    backgroundColor: const Color(0xFF0D0F12),
+    padding: const EdgeInsets.all(8),
+    caseTheme: KeyboardCaseTheme.physical(
+      brightness: Brightness.dark,
+    ),
+  ),
+);
+```
+
+`backgroundColor` is what shows outside the case (the old
+`KeyboardTheme.backgroundColor`), `outerBackgroundColor` fills the strip
+past a stretched keyboard's `maxWidth`, and `padding` is the inset around
+the rows (the old `keyboardPadding`).
+
+`caseTheme`, a `KeyboardCaseTheme`, draws a case around the key area
+only: the toolbar, suggestion strip, panels and footer stay outside it.
+It takes a `decoration` (any `Decoration`: colour, gradient, image,
+border, shadow), a `padding` between its edge and the keys, an optional
+`plate` decoration right under the keys, and a `fit`:
+
+- `KeyboardCaseFit.keys` hugs the keys and their padding, so the board's
+  background shows beside it. It is the default of `KeymapView`.
+- `KeyboardCaseFit.width` fills the available width, with the keys
+  centred and at least the padding around them. It is the default of
+  `LayeredKeyboard`.
+
+A null `fit` takes the widget's default. The case sizes to the keymap's
+largest layout, so switching layers does not resize it. In true units,
+scale mode shrinks the unit to fit the case's padding, while scroll mode
+keeps the unit and scrolls the case and keys together. `KeymapView` also
+starts with a transparent board when no theme is given, so it sits on the
+page; pass a theme to keep its background.
+
+`KeyboardCaseTheme.physical()` is a ready-made case for physical
+keyboards, in light or dark, that goes well with
+`KeycapStyle.sculpted()`.
+
 ## Emulated devices and sensors
 
 Device keys and sensors drive a `DeviceOutput`: the one interface between this

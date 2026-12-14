@@ -56,7 +56,7 @@ LayoutMetrics keyboardBodyMetrics({
   // Each keycap already keeps half a gap clear, so this half makes the margin
   // beside the outer keys exactly as wide as the gap between two keys.
   final sideMargin = keyGap.width / 2;
-  final keyboardPadding = theme.keyboardPadding;
+  final keyboardPadding = theme.board.padding;
   // No room for the padding: the rows take the whole height.
   final applyVerticalPadding =
       height == null || height > keyboardPadding.vertical * scaleFactor;

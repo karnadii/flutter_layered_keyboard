@@ -609,7 +609,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
     ).height;
 
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: Column(
         children: [
           _buildTopBar(theme, sections, activeIndex),
@@ -636,7 +636,7 @@ class _EmojiPanelState extends State<EmojiPanel> {
                     child: _HidingBar(
                       isHidden: _isBottomBarHidden,
                       child: ColoredBox(
-                        color: theme.backgroundColor,
+                        color: theme.board.backgroundColor,
                         child: _buildBottomBar(),
                       ),
                     ),

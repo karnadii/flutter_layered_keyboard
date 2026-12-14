@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
@@ -109,6 +110,11 @@ class KeymapView extends StatefulWidget {
   final KeyboardSizing sizing;
 
   /// How the keyboard looks. Null picks [KeyboardTheme.forPlatform].
+  ///
+  /// The view's board is transparent when the theme is null or gives
+  /// the board a case, so the board sits on the page; otherwise it
+  /// keeps the theme's background. Its case hugs the keys unless the
+  /// case theme sets a `fit`.
   final KeyboardTheme? theme;
 
   /// The keyboard's own words, as `LayeredKeyboard.strings`. Null
@@ -214,9 +220,34 @@ class _KeymapViewState extends State<KeymapView> {
     // Updates are validated here, where the framework handles a
     // throw, rather than in didUpdateWidget above.
     _validateLayerName();
+    // A view sits on a page: its own default is a transparent board with
+    // the case hugging the keys, where a phone keyboard fills the width.
+    // A theme the host passes keeps its background, unless it gives the
+    // board a case: the case is then the board, and the page shows
+    // around it.
+    final base =
+        widget.theme ??
+        KeyboardTheme.forPlatform(
+          defaultTargetPlatform,
+          MediaQuery.platformBrightnessOf(context),
+        );
+    final caseTheme = base.board.caseTheme;
+    final isOnPage = widget.theme == null || caseTheme.decoration != null;
+    const clear = Color(0x00000000);
+    final theme = base.copyWith(
+      board: base.board.copyWith(
+        backgroundColor: isOnPage ? clear : base.board.backgroundColor,
+        outerBackgroundColor: isOnPage
+            ? clear
+            : base.board.outerBackgroundColor,
+        caseTheme: caseTheme.fit == null
+            ? caseTheme.copyWith(fit: KeyboardCaseFit.keys)
+            : caseTheme,
+      ),
+    );
     return LayeredKeyboard(
       controller: _controller,
-      theme: widget.theme,
+      theme: theme,
       strings: widget.strings,
       sizing: widget.sizing,
       feedback: KeyboardFeedback.none,
