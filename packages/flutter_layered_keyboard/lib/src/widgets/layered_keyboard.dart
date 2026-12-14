@@ -930,12 +930,12 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                       final bool isUnits = sizing is UnitKeyboardSizing;
                       final StretchedKeyboardSizing stretched =
                           switch (sizing) {
-                            StretchedKeyboardSizing s => s,
+                            final StretchedKeyboardSizing s => s,
                             UnitKeyboardSizing _ =>
                               const StretchedKeyboardSizing(),
                           };
                       final UnitKeyboardSizing units = switch (sizing) {
-                        UnitKeyboardSizing u => u,
+                        final UnitKeyboardSizing u => u,
                         StretchedKeyboardSizing _ => const UnitKeyboardSizing(),
                       };
                       final double keymapWidthUnits = isUnits

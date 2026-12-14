@@ -321,7 +321,7 @@ class LayeredKeyboardInput extends StatefulWidget {
     // so the least-height fill the ordinary sizing gets is skipped.
     final effectiveSizing = switch (sizing) {
       UnitKeyboardSizing _ => sizing,
-      StretchedKeyboardSizing s =>
+      final StretchedKeyboardSizing s =>
         s.bodyUnits != null
             ? sizing
             : s.copyWith(bodyUnits: keymapUnits > 0 ? keymapUnits : null),
