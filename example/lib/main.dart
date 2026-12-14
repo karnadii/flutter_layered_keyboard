@@ -25,6 +25,10 @@ import 'ergo_example.dart';
 import 'touchpad_example.dart';
 import 'tv_example.dart';
 import 'caps_behavior_example.dart';
+import 'free_form_geometry_example.dart';
+import 'key_groups_example.dart';
+import 'panels_persistence_example.dart';
+import 'tap_dance_example.dart';
 import 'editor/keymap_editor_page.dart';
 import 'tester/keyboard_tester_page.dart';
 import 'xy_pad_example.dart';
@@ -211,6 +215,26 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       label: 'Caps behaviour',
       icon: Icons.keyboard_capslock,
       builder: (_) => const CapsBehaviorExample(),
+    ),
+    _ShowcasePage(
+      label: 'Free-form geometry',
+      icon: Icons.category_outlined,
+      builder: (_) => const FreeFormGeometryExample(),
+    ),
+    _ShowcasePage(
+      label: 'Key groups',
+      icon: Icons.group_work_outlined,
+      builder: (_) => const KeyGroupsExample(),
+    ),
+    _ShowcasePage(
+      label: 'Tap dance and mod-morph',
+      icon: Icons.touch_app_outlined,
+      builder: (_) => const TapDanceExample(),
+    ),
+    _ShowcasePage(
+      label: 'Panels and persistence',
+      icon: Icons.apps_outlined,
+      builder: (_) => const PanelsPersistenceExample(),
     ),
     _ShowcasePage(
       label: 'Tester',
