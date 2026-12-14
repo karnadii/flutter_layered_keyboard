@@ -5,8 +5,8 @@ import '../behaviors/key_behavior.dart';
 import '../icons/keyboard_icons.dart';
 import '../theme/key_style.dart';
 import 'key_alternate.dart';
-import 'key_hint_alignment.dart';
 import 'key_label_builder.dart';
+import 'key_legend.dart';
 import 'key_role.dart';
 import 'keyboard_action.dart';
 
@@ -15,7 +15,8 @@ import 'keyboard_action.dart';
 /// A [KeyBinding] is a row item of one unit, so ordinary rows list bindings
 /// directly. [RowSpan] gives one key another width, [RowSplit] shares one cell
 /// between several keys, [RowSensor] puts a sensor in a key's place and [RowGap]
-/// leaves empty space, so widths, splits and gaps belong to the layout, not to the binding.
+/// leaves empty space, so widths, splits and gaps belong to the layout, not to
+/// the binding.
 abstract interface class RowItem {}
 
 /// A key of a row, [flex] units wide.
@@ -175,12 +176,12 @@ final class RowGap implements RowItem {
 /// The named constructors cover common keys. Use the unnamed constructor for
 /// everything else.
 ///
-/// Every named constructor takes the same presentation parameters —
-/// `label`, `icon`, `activeIcon`, `style`, `semanticLabel`, `hintLabel`
-/// and `hintAlignment`, `caption`, `role`, `alternates`,
-/// `labelBuilder`, `hintBuilder` and `data` — except `transparent` and
-/// `noop`, which show nothing of their own, so presentation parameters
-/// would be meaningless on them.
+/// Every named constructor takes the same presentation parameters -
+/// `primaryLegend`, `label`, `icon`, `primaryPosition`, `legends`,
+/// `activeIcon`, `style`, `semanticLabel`, `role`, `alternates`,
+/// `labelBuilder` and `data` - except `transparent` and `noop`, which show
+/// nothing of their own, so presentation parameters would be meaningless on
+/// them.
 ///
 /// ```dart
 /// final row = [
@@ -192,10 +193,17 @@ final class RowGap implements RowItem {
 @immutable
 class KeyBinding implements RowItem {
   /// Creates a key that runs [action].
+  ///
+  /// [primaryLegend] is what the key mainly shows; [label] and [icon] are
+  /// shorthands that build one when it is not given. [legends] are printed at
+  /// their positions beside it.
   const KeyBinding({
     required this.action,
-    this.label,
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
     this.style,
     this.alternates = const [],
@@ -203,11 +211,7 @@ class KeyBinding implements RowItem {
     this.role,
     this.shiftedLabel,
     this.shiftedAction,
-    this.hintLabel,
-    this.hintAlignment,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.showPressPopup,
     this.showLongPressSemantics,
     this.shouldTypeKeyOnReleaseWithoutMoving = false,
@@ -215,7 +219,13 @@ class KeyBinding implements RowItem {
     this.alternatePopupOrientation,
     this.fallThroughId,
     this.data,
-  });
+  }) : assert(
+         primaryLegend == null || (label == null && icon == null),
+         'A key takes primaryLegend or label and icon, not both',
+       ),
+       _legend = primaryLegend,
+       _label = label,
+       _icon = icon;
 
   /// Creates a slot that shows the key of the layer below (`&trans`).
   ///
@@ -223,11 +233,14 @@ class KeyBinding implements RowItem {
   /// position, so the layers may arrange their keys differently.
   ///
   /// No presentation parameters: a transparent slot shows the key below
-  /// it, so a label, icon or hint of its own would never be drawn.
+  /// it, so a label, icon or legend of its own would never be drawn.
   const KeyBinding.transparent({this.fallThroughId, this.data})
     : action = const KeyboardAction.transparent(),
-      label = '',
-      icon = null,
+      _legend = const KeyLegend(''),
+      _label = null,
+      _icon = null,
+      primaryPosition = null,
+      legends = const {},
       activeIcon = null,
       style = null,
       alternates = const [],
@@ -235,11 +248,7 @@ class KeyBinding implements RowItem {
       role = null,
       shiftedLabel = null,
       shiftedAction = null,
-      hintLabel = null,
-      hintAlignment = null,
       labelBuilder = null,
-      hintBuilder = null,
-      caption = null,
       showPressPopup = null,
       showLongPressSemantics = null,
       shouldTypeKeyOnReleaseWithoutMoving = false,
@@ -251,8 +260,11 @@ class KeyBinding implements RowItem {
   /// No presentation parameters: a blank key shows nothing of its own.
   const KeyBinding.noop({this.data})
     : action = const KeyboardAction.noop(),
-      label = '',
-      icon = null,
+      _legend = const KeyLegend(''),
+      _label = null,
+      _icon = null,
+      primaryPosition = null,
+      legends = const {},
       activeIcon = null,
       style = null,
       alternates = const [],
@@ -260,11 +272,7 @@ class KeyBinding implements RowItem {
       role = KeyRole.action,
       shiftedLabel = null,
       shiftedAction = null,
-      hintLabel = null,
-      hintAlignment = null,
       labelBuilder = null,
-      hintBuilder = null,
-      caption = null,
       showPressPopup = null,
       showLongPressSemantics = null,
       shouldTypeKeyOnReleaseWithoutMoving = false,
@@ -274,21 +282,27 @@ class KeyBinding implements RowItem {
 
   /// Creates a Shift key.
   const KeyBinding.shift({
-    this.label = '⇧',
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label = '⇧',
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = const KeyboardAction.shift(),
+  }) : _legend = primaryLegend,
+       // The shorthand fields are private, so their named parameters can't
+       // be initializing formals.
+       // ignore: prefer_initializing_formals
+       _label = label,
+       // ignore: prefer_initializing_formals
+       _icon = icon,
+       action = const KeyboardAction.shift(),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -299,21 +313,27 @@ class KeyBinding implements RowItem {
 
   /// Creates a Backspace key.
   const KeyBinding.backspace({
-    this.label = '⌫',
-    this.icon = KeyboardIcons.backspace,
+    KeyLegend? primaryLegend,
+    String? label = '⌫',
+    IconData? icon = KeyboardIcons.backspace,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = const KeyboardAction.backspace(),
+  }) : _legend = primaryLegend,
+       // The shorthand fields are private, so their named parameters can't
+       // be initializing formals.
+       // ignore: prefer_initializing_formals
+       _label = label,
+       // ignore: prefer_initializing_formals
+       _icon = icon,
+       action = const KeyboardAction.backspace(),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -324,21 +344,27 @@ class KeyBinding implements RowItem {
 
   /// Creates an Enter key.
   const KeyBinding.enter({
-    this.label = '↵',
-    this.icon = KeyboardIcons.enter,
+    KeyLegend? primaryLegend,
+    String? label = '↵',
+    IconData? icon = KeyboardIcons.enter,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = const KeyboardAction.enter(),
+  }) : _legend = primaryLegend,
+       // The shorthand fields are private, so their named parameters can't
+       // be initializing formals.
+       // ignore: prefer_initializing_formals
+       _label = label,
+       // ignore: prefer_initializing_formals
+       _icon = icon,
+       action = const KeyboardAction.enter(),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -349,21 +375,27 @@ class KeyBinding implements RowItem {
 
   /// Creates a spacebar.
   const KeyBinding.space({
-    this.label = '',
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label = '',
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = const KeyboardAction.space(),
+  }) : _legend = primaryLegend,
+       // The shorthand fields are private, so their named parameters can't
+       // be initializing formals.
+       // ignore: prefer_initializing_formals
+       _label = label,
+       // ignore: prefer_initializing_formals
+       _icon = icon,
+       action = const KeyboardAction.space(),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -377,28 +409,28 @@ class KeyBinding implements RowItem {
   /// [shifted] is typed instead while Shift is on, such as `!` on `1`.
   KeyBinding.character(
     String character, {
-    this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
+    KeyLegend? primaryLegend,
     String? label,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     String? shifted,
-    String? hintLabel,
-    this.hintAlignment,
-    this.icon,
     this.activeIcon,
     this.alternates = const [],
     this.alternatePopupOrientation,
+    this.labelBuilder,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.character(character),
-       label = label ?? character,
+  }) : _legend = _legendOf(primaryLegend, label ?? character, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.character(character),
        shiftedLabel = shifted,
        shiftedAction = shifted != null
            ? KeyboardAction.character(shifted)
            : null,
-       hintLabel = hintLabel ?? (alternates.isEmpty ? shifted : null),
        showPressPopup = null,
        showLongPressSemantics = null,
        shouldTypeKeyOnReleaseWithoutMoving = false,
@@ -408,22 +440,23 @@ class KeyBinding implements RowItem {
   /// Creates a key that switches to [layerName] (`&to`).
   KeyBinding.layerTo(
     String layerName, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.layerTo(layerName),
-       label = label ?? layerName,
+  }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.layerTo(layerName),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -435,22 +468,23 @@ class KeyBinding implements RowItem {
   /// Creates a key that shows [layerName] while held (`&mo`).
   KeyBinding.layerMomentary(
     String layerName, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.layerMomentary(layerName),
-       label = label ?? layerName,
+  }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.layerMomentary(layerName),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -462,22 +496,23 @@ class KeyBinding implements RowItem {
   /// Creates a key that turns [layerName] on and off (`&tog`).
   KeyBinding.layerToggle(
     String layerName, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.layerToggle(layerName),
-       label = label ?? layerName,
+  }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.layerToggle(layerName),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -489,22 +524,23 @@ class KeyBinding implements RowItem {
   /// Creates a key that shows [layerName] for one key press (`&sl`).
   KeyBinding.layerSticky(
     String layerName, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.layerSticky(layerName),
-       label = label ?? layerName,
+  }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.layerSticky(layerName),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -521,21 +557,23 @@ class KeyBinding implements RowItem {
     Duration? tappingTerm,
     HoldTapFlavor? flavor,
     Duration? requirePriorIdle,
-    this.label,
-    this.hintLabel,
-    this.hintAlignment,
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label,
+    this.primaryPosition,
+    this.legends = const {},
+    IconData? icon,
     this.activeIcon,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.holdTap(
+  }) : _legend = _legendOf(primaryLegend, label, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.holdTap(
          tap: tap,
          hold: hold,
          tappingTerm: tappingTerm,
@@ -553,26 +591,28 @@ class KeyBinding implements RowItem {
   /// Creates a key driven by [behavior] deciding over time what its press
   /// means.
   ///
-  /// The presentation parameters are the other factories': [label] or
-  /// [icon] shows at rest, [hintLabel] takes the corner, and [alternates]
-  /// are offered by a long press as for any key.
+  /// The presentation parameters are the other factories': [primaryLegend]
+  /// (or [label] and [icon]) shows at rest, [legends] are printed around it,
+  /// and [alternates] are offered by a long press as for any key.
   KeyBinding.behavior(
     KeyBehavior behavior, {
-    this.label,
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.behavior(behavior),
+  }) : _legend = _legendOf(primaryLegend, label, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.behavior(behavior),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -584,21 +624,23 @@ class KeyBinding implements RowItem {
   /// Creates a Ctrl, Alt, Meta or Shift key.
   KeyBinding.modifier(
     ModifierType type, {
-    this.label,
-    this.icon,
+    KeyLegend? primaryLegend,
+    String? label,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.modifier(type),
+  }) : _legend = _legendOf(primaryLegend, label, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.modifier(type),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -610,22 +652,23 @@ class KeyBinding implements RowItem {
   /// Creates a key that types all of [value].
   KeyBinding.macro(
     String value, {
+    KeyLegend? primaryLegend,
     String? label,
-    this.icon,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.macro(value),
-       label = label ?? value,
+  }) : _legend = _legendOf(primaryLegend, label ?? value, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.macro(value),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -637,21 +680,23 @@ class KeyBinding implements RowItem {
   /// Creates a key that runs [actions] in order.
   KeyBinding.macroSequence(
     List<KeyboardAction> actions, {
-    required String this.label,
-    this.icon,
+    required String label,
+    KeyLegend? primaryLegend,
+    IconData? icon,
+    this.primaryPosition,
+    this.legends = const {},
     this.activeIcon,
-    this.hintLabel,
-    this.hintAlignment,
     this.alternates = const [],
     this.alternatePopupOrientation,
     this.labelBuilder,
-    this.hintBuilder,
-    this.caption,
     this.role,
     this.style,
     this.semanticLabel,
     this.data,
-  }) : action = KeyboardAction.macroSequence(actions),
+  }) : _legend = _legendOf(primaryLegend, label, icon),
+       _label = null,
+       _icon = null,
+       action = KeyboardAction.macroSequence(actions),
        shiftedLabel = null,
        shiftedAction = null,
        showPressPopup = null,
@@ -663,11 +708,51 @@ class KeyBinding implements RowItem {
   /// What the key does.
   final KeyboardAction action;
 
-  /// The text on the key.
-  final String? label;
+  /// What the key mainly shows.
+  ///
+  /// It sits at [primaryPosition], or at the theme's position for the primary
+  /// legend when that is null. [label] and [icon] are its text and icon.
+  KeyLegend? get primaryLegend =>
+      _legend ??
+      (_label == null && _icon == null ? null : KeyLegend(_label, icon: _icon));
 
-  /// An icon shown instead of [label].
-  final IconData? icon;
+  /// The legend given whole, or null when the shorthands are used.
+  final KeyLegend? _legend;
+
+  /// The text shorthand, used only when [_legend] is null.
+  final String? _label;
+
+  /// The icon shorthand, used only when [_legend] is null.
+  final IconData? _icon;
+
+  /// A legend from a whole one or its shorthands, whichever is given.
+  static KeyLegend? _legendOf(
+    KeyLegend? legend,
+    String? label,
+    IconData? icon,
+  ) {
+    if (legend != null) return legend;
+    if (label == null && icon == null) return null;
+    return KeyLegend(label, icon: icon);
+  }
+
+  /// Where the primary legend sits, or null for the theme's legend layout.
+  final KeyLegendPosition? primaryPosition;
+
+  /// The legends printed at fixed positions, besides the primary one.
+  ///
+  /// They always show, whatever `KeyboardBehavior.showKeyHints` and
+  /// `showKeyCaptions` say, and they suppress the legend the keyboard would
+  /// generate at the same position. An empty legend suppresses it without
+  /// drawing anything. The primary position always holds the primary legend,
+  /// so an entry there is ignored.
+  final Map<KeyLegendPosition, KeyLegend> legends;
+
+  /// The text of [primaryLegend], if it has any.
+  String? get label => primaryLegend?.text;
+
+  /// The icon of [primaryLegend], if it has one.
+  IconData? get icon => primaryLegend?.icon;
 
   /// An icon shown while the key is active, such as a latched modifier. Null
   /// keeps [icon].
@@ -701,35 +786,11 @@ class KeyBinding implements RowItem {
   /// What the key does while Shift is on. Caps Lock alone does not use it.
   final KeyboardAction? shiftedAction;
 
-  /// The small text in the top right corner.
-  ///
-  /// When null, keys with [alternates] fall back to the first alternate's
-  /// [KeyAlternate.label], or to the character or text it types. An empty
-  /// string hides the hint.
-  ///
-  /// A hint that would touch the label shrinks, and is left out if it would
-  /// become unreadable.
-  final String? hintLabel;
-
-  /// Where the hint is, whatever is in the way.
-  ///
-  /// Null follows the theme's hint alignment, and moves the hint when a
-  /// floating sensor takes its place.
-  final KeyHintAlignment? hintAlignment;
-
   /// Draws the key's content in place of [icon] and [label], on the keycap and
   /// in its popups.
-  final KeyLabelBuilder? labelBuilder;
-
-  /// Draws the corner hint in place of [hintLabel].
-  final KeyLabelBuilder? hintBuilder;
-
-  /// A small name under the label, such as `gamma` under `γ`.
   ///
-  /// It never moves the label or changes the key's size. It shrinks to fit, and
-  /// is left out if it would become unreadable. Screen readers skip it, so put
-  /// the name in [semanticLabel] too.
-  final String? caption;
+  /// It draws the primary legend only; a [KeyLegend.builder] draws any other.
+  final KeyLabelBuilder? labelBuilder;
 
   /// Whether pressing the key shows a preview above it.
   ///
@@ -892,6 +953,9 @@ class KeyBinding implements RowItem {
   /// A copy with the given fields replaced. Null arguments change nothing.
   KeyBinding copyWith({
     KeyboardAction? action,
+    KeyLegend? primaryLegend,
+    KeyLegendPosition? primaryPosition,
+    Map<KeyLegendPosition, KeyLegend>? legends,
     String? label,
     IconData? icon,
     IconData? activeIcon,
@@ -902,11 +966,7 @@ class KeyBinding implements RowItem {
     KeyRole? role,
     String? shiftedLabel,
     KeyboardAction? shiftedAction,
-    String? hintLabel,
-    KeyHintAlignment? hintAlignment,
     KeyLabelBuilder? labelBuilder,
-    KeyLabelBuilder? hintBuilder,
-    String? caption,
     bool? showPressPopup,
     bool? showLongPressSemantics,
     bool? shouldTypeKeyOnReleaseWithoutMoving,
@@ -916,8 +976,9 @@ class KeyBinding implements RowItem {
   }) {
     return KeyBinding(
       action: action ?? this.action,
-      label: label ?? this.label,
-      icon: icon ?? this.icon,
+      primaryLegend: primaryLegend ?? _legendWith(label, icon),
+      primaryPosition: primaryPosition ?? this.primaryPosition,
+      legends: legends ?? this.legends,
       activeIcon: activeIcon ?? this.activeIcon,
       style: style ?? this.style,
       alternates: alternates ?? this.alternates,
@@ -927,11 +988,7 @@ class KeyBinding implements RowItem {
       role: role ?? this.role,
       shiftedLabel: shiftedLabel ?? this.shiftedLabel,
       shiftedAction: shiftedAction ?? this.shiftedAction,
-      hintLabel: hintLabel ?? this.hintLabel,
-      hintAlignment: hintAlignment ?? this.hintAlignment,
       labelBuilder: labelBuilder ?? this.labelBuilder,
-      hintBuilder: hintBuilder ?? this.hintBuilder,
-      caption: caption ?? this.caption,
       showPressPopup: showPressPopup ?? this.showPressPopup,
       showLongPressSemantics:
           showLongPressSemantics ?? this.showLongPressSemantics,
@@ -945,24 +1002,34 @@ class KeyBinding implements RowItem {
     );
   }
 
+  /// [primaryLegend] with [label] and [icon] replaced when they are given.
+  KeyLegend? _legendWith(String? label, IconData? icon) {
+    final legend = primaryLegend;
+    if (label == null && icon == null) return legend;
+    return KeyLegend(
+      label ?? legend?.text,
+      icon: icon ?? legend?.icon,
+      style: legend?.style,
+      scale: legend?.scale ?? 1,
+      builder: legend?.builder,
+    );
+  }
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is KeyBinding &&
           other.action == action &&
-          other.label == label &&
-          other.icon == icon &&
+          other.primaryLegend == primaryLegend &&
+          other.primaryPosition == primaryPosition &&
+          mapEquals(other.legends, legends) &&
           other.activeIcon == activeIcon &&
           other.style == style &&
           other.semanticLabel == semanticLabel &&
           other.role == role &&
           other.shiftedLabel == shiftedLabel &&
           other.shiftedAction == shiftedAction &&
-          other.hintLabel == hintLabel &&
-          other.hintAlignment == hintAlignment &&
           other.labelBuilder == labelBuilder &&
-          other.hintBuilder == hintBuilder &&
-          other.caption == caption &&
           other.showPressPopup == showPressPopup &&
           other.showLongPressSemantics == showLongPressSemantics &&
           other.shouldTypeKeyOnReleaseWithoutMoving ==
@@ -984,18 +1051,18 @@ class KeyBinding implements RowItem {
   @override
   int get hashCode => Object.hash(
     action,
-    label,
-    icon,
+    primaryLegend,
+    primaryPosition,
+    Object.hashAllUnordered(
+      legends.entries.map((entry) => Object.hash(entry.key, entry.value)),
+    ),
     activeIcon,
     style,
     semanticLabel,
     role,
     shiftedLabel,
     shiftedAction,
-    Object.hash(hintLabel, hintAlignment),
     labelBuilder,
-    hintBuilder,
-    caption,
     showPressPopup,
     showLongPressSemantics,
     shouldTypeKeyOnReleaseWithoutMoving,

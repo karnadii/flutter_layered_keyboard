@@ -64,13 +64,11 @@ class LayersKeymap {
     label: value,
     shiftedLabel: shifted,
     shiftedAction: shifted == null ? null : KeyboardAction.character(shifted),
-    hintLabel: shifted,
   );
 
   static KeyBinding _letter(String value, String digit) => KeyBinding(
     action: KeyboardAction.character(value),
     label: value,
-    hintLabel: digit,
     alternates: [
       KeyAlternate(action: KeyboardAction.character(digit), label: digit),
     ],
@@ -186,7 +184,7 @@ class LayersKeymap {
             hold: KeyboardAction.modifier(ModifierType.ctrl),
           ),
           label: 'Tab',
-          hintLabel: 'Ctrl',
+          legends: {KeyLegendPosition.topRight: KeyLegend('Ctrl')},
           role: KeyRole.action,
           semanticLabel: 'Tab, hold for Control',
         ),

@@ -20,8 +20,8 @@ import '../layout/key_cutout.dart';
 import '../layout/key_shape.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
-import '../models/key_hint_alignment.dart';
 import '../models/key_label_builder.dart';
+import '../models/key_legend.dart';
 import '../models/key_mark.dart';
 import '../models/key_role.dart';
 import '../models/key_selection.dart';
@@ -825,41 +825,62 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     ];
   }
 
-  /// Where the hint goes: the key's own choice, or the theme's unless a bite
-  /// takes that place.
-  KeyHintAlignment get _hintAlignment {
-    final chosen = widget.binding.hintAlignment;
-    if (chosen != null) return chosen;
-    final wanted = _effectiveTheme.hintAlignment;
+  /// Where the hint goes: the theme's choice, or another top place when a
+  /// bite of a floating sensor takes it.
+  KeyLegendPosition? get _hintPosition {
+    final wanted = _effectiveTheme.legendLayout.hintPosition;
+    if (wanted == null) return null;
+    if (!_isTopPosition(wanted)) return wanted;
     final cutouts = _localCutouts;
     if (cutouts.isEmpty) return wanted;
     final size = _geometry!.keycap.size;
     final corner = Size(size.width * 0.4, size.height * 0.3);
-    bool isFree(KeyHintAlignment place) {
+    bool isFree(KeyLegendPosition place) {
       final left = switch (place) {
-        KeyHintAlignment.left => 0.0,
-        KeyHintAlignment.center => (size.width - corner.width) / 2,
-        KeyHintAlignment.right => size.width - corner.width,
+        KeyLegendPosition.topLeft => 0.0,
+        KeyLegendPosition.topCenter => (size.width - corner.width) / 2,
+        _ => size.width - corner.width,
       };
       // Two bites leave the middle narrower than a corner.
       final area = Offset(left, 0) & corner;
       return !cutouts.any(
         (cutout) => cutout.overlaps(
-          place == KeyHintAlignment.center
+          place == KeyLegendPosition.topCenter
               ? area.deflate(corner.width / 4)
               : area,
         ),
       );
     }
 
-    return [
+    return <KeyLegendPosition>[
           wanted,
-          KeyHintAlignment.right,
-          KeyHintAlignment.left,
-          KeyHintAlignment.center,
+          KeyLegendPosition.topRight,
+          KeyLegendPosition.topLeft,
+          KeyLegendPosition.topCenter,
         ].where(isFree).firstOrNull ??
         wanted;
   }
+
+  /// Where the primary legend sits: the key's own choice, or the theme's.
+  KeyLegendPosition get _primaryPosition =>
+      widget.binding.primaryPosition ??
+      _effectiveTheme.legendLayout.primaryPosition;
+
+  static bool _isTopPosition(KeyLegendPosition position) =>
+      position == KeyLegendPosition.topLeft ||
+      position == KeyLegendPosition.topCenter ||
+      position == KeyLegendPosition.topRight;
+
+  static bool _isMiddlePosition(KeyLegendPosition position) =>
+      position == KeyLegendPosition.centerLeft ||
+      position == KeyLegendPosition.center ||
+      position == KeyLegendPosition.centerRight;
+
+  /// Whether a generated legend at [position] is a caption, which
+  /// [LayeredKeyboardScope.showKeyCaptions] hides, rather than a hint, which
+  /// [LayeredKeyboardScope.showKeyHints] does.
+  static bool _isCaptionPosition(KeyLegendPosition position) =>
+      !_isTopPosition(position) && !_isMiddlePosition(position);
 
   BorderRadiusGeometry _scaledBorderRadius(double scaleFactor) {
     final theme = _effectiveTheme;
@@ -929,21 +950,22 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     return keycapShadows(theme, isPressed: isPressed, scaleFactor: scaleFactor);
   }
 
-  bool _showsHint(LayeredKeyboardScope scope) =>
-      scope.showKeyHints && widget.showHint;
-
-  String? _resolveCornerHint(LayeredKeyboardScope scope) {
-    if (!_showsHint(scope)) return null;
-    if (widget.binding.shiftedLabel != null) {
-      if (_controller.isShifted && !_controller.isShiftAutomatic) {
-        return widget.binding.label;
-      }
-      return widget.binding.hintLabel ?? widget.binding.shiftedLabel;
+  /// The hint legend the keyboard generates, or null.
+  ///
+  /// This is what the corner hint showed before legends existed: the other
+  /// case of a shifted character, a tap dance's pending count, or the first
+  /// alternate.
+  KeyLegend? _resolveGeneratedHint(LayeredKeyboardScope scope) {
+    final binding = widget.binding;
+    final isShifted = _controller.isShifted && !_controller.isShiftAutomatic;
+    final showsShiftPair =
+        _effectiveTheme.legendLayout.shiftedPosition == null &&
+        _primaryPosition == KeyLegendPosition.center;
+    if (showsShiftPair && binding.shiftedLabel != null) {
+      final text = isShifted ? binding.label : binding.shiftedLabel;
+      if (text != null && text.isNotEmpty) return KeyLegend(text);
     }
-    if (widget.binding.hintLabel != null) {
-      return widget.binding.hintLabel;
-    }
-    final action = widget.binding.action;
+    final action = binding.action;
     if (action is BehaviorAction && action.behavior is TapDanceBehavior) {
       final behavior = action.behavior as TapDanceBehavior;
       final count =
@@ -952,27 +974,62 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           0;
       if (count > 0) {
         final hint = behavior.hintLabelForCount(count);
-        if (hint != null) {
-          return _controller.isUpperCase && hint.length == 1
-              ? hint.toUpperCase()
-              : hint;
+        if (hint != null && hint.isNotEmpty) {
+          return KeyLegend(
+            _controller.isUpperCase && hint.length == 1
+                ? hint.toUpperCase()
+                : hint,
+          );
         }
       }
     }
-    if (widget.binding.alternates.isNotEmpty) {
-      final first = widget.binding.alternates.first;
+    if (binding.alternates.isNotEmpty) {
+      final first = binding.alternates.first;
       // Without a label, a custom action only has its id, and a custom widget
       // is not text.
       if (first.label == null &&
           (first.action is CustomAction || first.labelBuilder != null)) {
         return null;
       }
-      return resolveAlternateDisplayLabel(
+      final text = resolveAlternateDisplayLabel(
         first,
         isUpperCase: _controller.isUpperCase,
       );
+      if (text.isNotEmpty) return KeyLegend(text);
     }
     return null;
+  }
+
+  /// The other case of the key's character as its own legend, or null.
+  ///
+  /// A stacked or centred layout shows it above the primary legend, so both
+  /// forms stay visible whichever Shift state the keyboard is in.
+  KeyLegend? _resolveShiftedLegend(LayeredKeyboardScope scope) {
+    final binding = widget.binding;
+    final isShifted = _controller.isShifted && !_controller.isShiftAutomatic;
+    String? text;
+    if (binding.shiftedLabel != null) {
+      text = isShifted ? binding.label : binding.shiftedLabel;
+    } else {
+      final action = binding.action;
+      if (action is CharacterAction && action.character.length == 1) {
+        final lower = action.character;
+        final upper = lower.toUpperCase();
+        if (upper != lower) text = isShifted ? lower : upper;
+      }
+    }
+    if (text == null || text.isEmpty) return null;
+    return KeyLegend(text, scale: _effectiveTheme.legendLayout.shiftedScale);
+  }
+
+  /// Whether [legend] is already printed by the key's own legends.
+  ///
+  /// A printed `!` and `1` are not drawn twice by the automatic hint or the
+  /// shifted legend above them.
+  bool _isPrinted(KeyLegend legend) {
+    final text = legend.text;
+    if (text == null || text.isEmpty) return false;
+    return widget.binding.legends.values.any((printed) => printed.text == text);
   }
 
   KeyLabelInfo _labelInfo(
@@ -986,60 +1043,67 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     surface: surface,
   );
 
-  /// The key's caption, or null.
-  Widget? _buildCaption(LayeredKeyboardScope scope) {
-    final caption = widget.binding.caption;
-    if (!scope.showKeyCaptions || caption == null || caption.isEmpty) {
-      return null;
-    }
-    final theme = _effectiveTheme;
-    return Text(
-      caption,
-      maxLines: 1,
-      softWrap: false,
-      style: TextStyle(
-        color: theme.captionColor ?? _foregroundColor.withValues(alpha: 0.62),
-        fontSize: (theme.captionFontSize ?? 8.5) * scope.scaleFactor,
-        height: 1,
-      ),
-      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
-    );
-  }
-
-  /// The corner hint widget for a key [keyWidth] wide.
-  Widget _buildHint(LayeredKeyboardScope scope, double keyWidth) {
+  /// The legend at [position] as a widget, for a key [keyWidth] wide when
+  /// the theme scales hints with it.
+  Widget _buildLegend(
+    KeyLegend legend,
+    KeyLegendPosition position,
+    LayeredKeyboardScope scope,
+    double? keyWidth,
+  ) {
     final theme = _effectiveTheme;
     final scale = scope.scaleFactor;
-    final builder = _showsHint(scope) ? widget.binding.hintBuilder : null;
-    final hint = builder == null ? _resolveCornerHint(scope) : null;
-    final color =
-        _markStyle?.hintTextStyle?.color ??
-        _keyStyle?.hintTextStyle?.color ??
-        theme.hintColor ??
-        theme.hintTextStyle?.color ??
-        _foregroundColor.withValues(alpha: 0.62);
+    final isCaption = _isCaptionPosition(position);
     final textScaler = MediaQuery.textScalerOf(context);
-    final base = theme.hintFontSize;
-    final double? sized;
-    if (theme.shouldScaleHintWithKey) {
-      final largest = textScaler.scale(1) > 1 ? 8.0 : base ?? 12.0;
-      sized = (keyWidth * 0.26).clamp(8.0, max(8.0, largest));
-    } else {
-      sized = base == null
-          ? null
-          : (base * scale).clamp(base * 0.8, base * 1.2);
-    }
-    final style =
-        TextStyle(
-              fontSize: (9.5 * scale).clamp(8.0, 11.0),
-              fontWeight: FontWeight.w600,
-              height: 1,
-            )
-            .merge(theme.hintTextStyle)
-            .merge(_keyStyle?.hintTextStyle)
-            .merge(_markStyle?.hintTextStyle)
-            .copyWith(color: color, fontSize: sized);
+    final color =
+        legend.style?.color ??
+        (isCaption
+            ? (theme.captionColor ?? _foregroundColor.withValues(alpha: 0.62))
+            : _markStyle?.hintTextStyle?.color ??
+                  _keyStyle?.hintTextStyle?.color ??
+                  theme.hintColor ??
+                  theme.hintTextStyle?.color ??
+                  _foregroundColor.withValues(alpha: 0.62));
 
+    final TextStyle style;
+    if (isCaption) {
+      final base = (theme.captionFontSize ?? 8.5) * scale;
+      style =
+          TextStyle(
+                color:
+                    theme.captionColor ??
+                    _foregroundColor.withValues(alpha: 0.62),
+                fontSize: base,
+                height: 1,
+              )
+              .merge(legend.style)
+              .copyWith(color: color, fontSize: base * legend.scale);
+    } else {
+      final base = theme.hintFontSize;
+      final double? sized;
+      if (theme.shouldScaleHintWithKey && keyWidth != null) {
+        final largest = textScaler.scale(1) > 1 ? 8.0 : base ?? 12.0;
+        sized = (keyWidth * 0.26).clamp(8.0, max(8.0, largest));
+      } else {
+        sized = base == null
+            ? null
+            : (base * scale).clamp(base * 0.8, base * 1.2);
+      }
+      final merged =
+          TextStyle(
+                fontSize: (9.5 * scale).clamp(8.0, 11.0),
+                fontWeight: FontWeight.w600,
+                height: 1,
+              )
+              .merge(theme.hintTextStyle)
+              .merge(_keyStyle?.hintTextStyle)
+              .merge(_markStyle?.hintTextStyle)
+              .merge(legend.style)
+              .copyWith(color: color, fontSize: sized);
+      style = merged.copyWith(fontSize: (merged.fontSize ?? 10) * legend.scale);
+    }
+
+    final builder = legend.builder;
     if (builder != null) {
       final size = (style.fontSize ?? 10) * 1.6;
       return ConstrainedBox(
@@ -1056,18 +1120,73 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         ),
       );
     }
+
+    final scaler = isCaption || !theme.shouldScaleHintWithKey
+        ? textScaler.clamp(maxScaleFactor: 1.2)
+        : TextScaler.noScaling;
+    final text = legend.text ?? '';
+    Widget label(String value) => Text(
+      value,
+      maxLines: 1,
+      softWrap: false,
+      style: style,
+      // A hint is a badge, not a second label, so it must not grow into the
+      // main one at large text sizes.
+      textScaler: scaler,
+    );
+    if (legend.icon == null) {
+      return FittedBox(fit: BoxFit.scaleDown, child: label(text));
+    }
+    final icon = Icon(legend.icon, color: style.color, size: style.fontSize);
+    if (text.isEmpty) {
+      return FittedBox(fit: BoxFit.scaleDown, child: icon);
+    }
     return FittedBox(
       fit: BoxFit.scaleDown,
-      child: Text(
-        hint ?? '',
-        style: style,
-        // A hint is a badge, not a second label, so it must not grow into the
-        // main one at large text sizes.
-        textScaler: theme.shouldScaleHintWithKey
-            ? TextScaler.noScaling
-            : textScaler.clamp(maxScaleFactor: 1.2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          icon,
+          SizedBox(width: (style.fontSize ?? 10) * 0.2),
+          label(text),
+        ],
       ),
     );
+  }
+
+  /// The secondary legends of the key, by position.
+  ///
+  /// Printed legends come first and always show. Generated ones fill the
+  /// positions the theme's layout names, when the key has content for them
+  /// and nothing is printed there.
+  Map<KeyLegendPosition, KeyLegend> _resolveLegends(
+    LayeredKeyboardScope scope,
+  ) {
+    final layout = _effectiveTheme.legendLayout;
+    final primary = _primaryPosition;
+    final printed = widget.binding.legends;
+    final legends = <KeyLegendPosition, KeyLegend>{};
+    for (final entry in printed.entries) {
+      if (entry.key == primary || entry.value.isEmpty) continue;
+      legends[entry.key] = entry.value;
+    }
+    void generate(KeyLegendPosition? position, KeyLegend? legend) {
+      if (position == null || legend == null) return;
+      if (position == primary || printed.containsKey(position)) return;
+      if (!_showsGenerated(position, scope)) return;
+      if (_isPrinted(legend)) return;
+      legends[position] = legend;
+    }
+
+    generate(_hintPosition, _resolveGeneratedHint(scope));
+    generate(layout.shiftedPosition, _resolveShiftedLegend(scope));
+    return legends;
+  }
+
+  /// Whether the keyboard may generate a legend at [position].
+  bool _showsGenerated(KeyLegendPosition position, LayeredKeyboardScope scope) {
+    if (_isCaptionPosition(position)) return scope.showKeyCaptions;
+    return scope.showKeyHints && widget.showHint;
   }
 
   /// [alternate] as large as the label, with the same Shift casing as in the
@@ -1205,44 +1324,48 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       );
     }
 
-    final caption = _buildCaption(scope);
-    final hasHint =
-        (_showsHint(scope) && widget.binding.hintBuilder != null) ||
-        (_resolveCornerHint(scope) ?? '').isNotEmpty;
+    final padding = theme.keyPadding;
+    final clearance = _cornerClearance(theme.keyBorderRadius, scaleFactor);
+    final primary = _primaryPosition;
+    final resolvedLegends = _resolveLegends(scope);
     // A key that can slide always has the same tree, so the slide does not
     // rebuild its label from scratch.
-    if (!hasHint && caption == null && _alternates.isEmpty) {
+    if (primary == KeyLegendPosition.center &&
+        _alternates.isEmpty &&
+        resolvedLegends.isEmpty) {
       return Center(child: mainLabel);
     }
 
-    final padding = theme.keyPadding;
-    final clearance = _cornerClearance(theme.keyBorderRadius, scaleFactor);
-    Widget face(Widget? hint) => KeyFace(
-      label: mainLabel,
-      bleed: padding * scaleFactor,
-      scaleFactor: scaleFactor,
-      hint: hint,
-      hintInset: Offset(
-        max(clearance, 2.5 * scaleFactor),
-        max(clearance, 1.5 * scaleFactor),
-      ),
-      hintAlignment: _hintAlignment,
-      caption: caption,
-      incoming: slide == null || _alternates.isEmpty
-          ? null
-          : _buildAlternateLabel(_alternates.first, scope, mergedStyle),
-      slide: slide,
-    );
-
-    if (!hasHint) return face(null);
-    if (!theme.shouldScaleHintWithKey) return face(_buildHint(scope, 0));
-    return LayoutBuilder(
-      builder: (context, constraints) => face(
-        _buildHint(
-          scope,
-          constraints.maxWidth + padding.horizontal * scaleFactor,
+    Widget face(double? keyWidth) {
+      final legends = <KeyLegendPosition, Widget>{
+        for (final entry in resolvedLegends.entries)
+          entry.key: _buildLegend(entry.value, entry.key, scope, keyWidth),
+      };
+      final hintPosition = _hintPosition;
+      return KeyFace(
+        primaryPosition: primary,
+        label: mainLabel,
+        legends: legends,
+        bleed: padding * scaleFactor,
+        scaleFactor: scaleFactor,
+        hintInset: Offset(
+          max(clearance, 2.5 * scaleFactor),
+          max(clearance, 1.5 * scaleFactor),
         ),
-      ),
+        slideOrigin: hintPosition != null && legends.containsKey(hintPosition)
+            ? hintPosition
+            : null,
+        incoming: slide == null || _alternates.isEmpty
+            ? null
+            : _buildAlternateLabel(_alternates.first, scope, mergedStyle),
+        slide: slide,
+      );
+    }
+
+    if (!theme.shouldScaleHintWithKey) return face(null);
+    return LayoutBuilder(
+      builder: (context, constraints) =>
+          face(constraints.maxWidth + padding.horizontal * scaleFactor),
     );
   }
 

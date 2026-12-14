@@ -34,12 +34,14 @@ Future<KeyboardHarness> pumpRows(
   double textScale = 1,
   double width = 400,
   KeyboardTheme? theme,
+  TextDirection textDirection = TextDirection.ltr,
 }) => pumpKeymap(
   tester,
   keymapOf(rows),
   textScale: textScale,
   width: width,
   theme: theme,
+  textDirection: textDirection,
 );
 
 /// Pumps a keyboard showing [keymap].
@@ -49,15 +51,19 @@ Future<KeyboardHarness> pumpKeymap(
   double textScale = 1,
   double width = 400,
   KeyboardTheme? theme,
+  TextDirection textDirection = TextDirection.ltr,
 }) async {
   final controller = LayeredKeyboardController(keymap: keymap);
   addTearDown(controller.dispose);
   await pumpHosted(
     tester,
-    LayeredKeyboard(
-      controller: controller,
-      theme: theme ?? KeyboardTheme.materialLight,
-      feedback: KeyboardFeedback.none,
+    Directionality(
+      textDirection: textDirection,
+      child: LayeredKeyboard(
+        controller: controller,
+        theme: theme ?? KeyboardTheme.materialLight,
+        feedback: KeyboardFeedback.none,
+      ),
     ),
     textScale: textScale,
     width: width,

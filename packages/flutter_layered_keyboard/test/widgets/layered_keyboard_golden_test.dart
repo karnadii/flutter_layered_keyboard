@@ -647,6 +647,38 @@ Keymap _ansiUnitsKeymap() => Keymap(
   ],
 );
 
+/// One ANSI number row, with shifted pairs and one key with alternates.
+Keymap _ansiRowKeymap() => Keymap(
+  name: 'ansi-row',
+  defaultLayerName: 'base',
+  layers: [
+    KeyboardLayer.rows('base', [
+      [
+        KeyBinding.character('`', shifted: '~'),
+        KeyBinding.character('1', shifted: '!'),
+        KeyBinding.character(
+          '2',
+          shifted: '@',
+          alternates: const [
+            KeyAlternate(action: KeyboardAction.character('@'), label: '@'),
+          ],
+        ),
+        KeyBinding.character('3', shifted: '#'),
+        KeyBinding.character('4', shifted: r'$'),
+        KeyBinding.character('5', shifted: '%'),
+        KeyBinding.character('6', shifted: '^'),
+        KeyBinding.character('7', shifted: '&'),
+        KeyBinding.character('8', shifted: '*'),
+        KeyBinding.character('9', shifted: '('),
+        KeyBinding.character('0', shifted: ')'),
+        KeyBinding.character('-', shifted: '_'),
+        KeyBinding.character('=', shifted: '+'),
+        const RowSpan(KeyBinding.backspace(), 2),
+      ],
+    ]),
+  ],
+);
+
 Keymap _arrowClusterKeymap() => Keymap(
   name: 'arrows',
   defaultLayerName: 'default',
@@ -833,6 +865,44 @@ void main() {
       matchesGoldenFile('../goldens/layered_keyboard_ansi_units.png'),
     );
   });
+
+  for (final (name, layout) in [
+    ('phone', const KeyLegendLayout.phone()),
+    ('top_left', const KeyLegendLayout.topLeft()),
+    ('stacked', const KeyLegendLayout.stacked()),
+    (
+      'stacked_center',
+      const KeyLegendLayout.stacked(align: KeyLegendAlignment.center),
+    ),
+    ('centered', const KeyLegendLayout.centered()),
+  ]) {
+    testWidgets('legend layout $name golden', (tester) async {
+      tester.view.physicalSize = const Size(600, 300);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final keymap = _ansiRowKeymap();
+      final controller = LayeredKeyboardController(keymap: keymap);
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          home: Scaffold(
+            body: KeymapView(
+              keymap: keymap,
+              controller: controller,
+              theme: KeyboardTheme.materialLight.copyWith(legendLayout: layout),
+              sizing: const KeyboardSizing.units(unitSize: 40),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await expectLater(
+        find.byType(KeymapView),
+        matchesGoldenFile('../goldens/layered_keyboard_legends_$name.png'),
+      );
+    });
+  }
 
   testWidgets('letters cut around a pointing stick golden', (tester) async {
     await pumpKeyboard(

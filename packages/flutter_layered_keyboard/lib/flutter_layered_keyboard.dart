@@ -87,8 +87,8 @@ export 'src/models/key_alternate.dart'
         resolveAlternateDisplayLabel,
         resolveAlternateSemanticLabel;
 export 'src/models/key_binding.dart';
-export 'src/models/key_hint_alignment.dart';
 export 'src/models/key_label_builder.dart' hide leftRightLabel;
+export 'src/models/key_legend.dart';
 export 'src/models/key_role.dart';
 export 'src/models/keyboard_action.dart';
 export 'src/models/key_mark.dart';
@@ -112,6 +112,7 @@ export 'src/popup/popup_types.dart';
 export 'src/storage/keyboard_data_store.dart';
 export 'src/suggestions/suggestion.dart';
 export 'src/theme/key_style.dart';
+export 'src/theme/key_legend_layout.dart';
 export 'src/theme/keyboard_theme.dart';
 export 'src/widgets/keyboard_bar.dart'
     show KeyboardBarButton, KeyboardPanelHeader;

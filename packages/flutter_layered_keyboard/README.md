@@ -785,7 +785,10 @@ final keymap = Keymap(
   layers: [
     KeyboardLayer.rows('base', [
       [
-        KeyBinding.character('q', hintLabel: '1'),
+        KeyBinding.character(
+          'q',
+          legends: const {KeyLegendPosition.topRight: KeyLegend('1')},
+        ),
         KeyBinding.character(
           'e',
           alternates: [KeyAlternate.character('é'), KeyAlternate.character('è')],
@@ -903,7 +906,8 @@ uppercased, as in the popup.
 
 `KeyboardLayer.showKeyHints` hides the corner hints of a whole layer, as the
 symbol layers of `UsEnKeymap` do. A long press still opens the alternates there,
-but a slide types nothing else, since no hint says what it would be.
+but a slide types nothing else, since no hint says what it would be. It hides
+only generated hints: a legend the keymap prints always shows.
 
 ## Motion
 
@@ -1741,7 +1745,7 @@ themes. `KeyboardTheme.fromPalette` takes your own surface and accent
 colors. Beyond colors, a theme carries the shapes (border radius per
 key role, spacing, key height and padding), the keycap shadow
 (`keyShadowStyle`, `keyElevation`, `keyShadowColor`), the fonts (key
-and hint text styles), and sub-themes for popups (colors, radius,
+and legend text styles), and sub-themes for popups (colors, radius,
 blur, gap, and item size/padding/margin), focus, sensors and
 suggestions. Hosts add their own tokens with `KeyboardThemeExtension`
 and `KeyboardTheme.extensions` (see
@@ -2735,13 +2739,20 @@ KeyBinding(
   an alternates cell, the corner hint or the highlighted source key.
 - Screen readers skip custom widgets, so set `semanticLabel`.
 - A keymap compares builders by identity. Build it once, not in `build`.
-- `hintBuilder` draws the corner hint; `hintLabel: ''` hides it.
-  `hintAlignment` puts it on the left, in the center or on the right, for one key
-  or, on `KeyboardTheme`, for all of them.
-- `caption` writes a small name under a label, such as `gamma` under `γ`.
+- `legends` prints legends at fixed positions. `KeyLegendPosition` has KLE's
+  twelve slots, from `topLeft` through `center` to `frontRight`:
+  `legends: const {KeyLegendPosition.bottomCenter: KeyLegend('gamma')}`
+  writes a small name under `γ`, and an empty `KeyLegend('')` hides the
+  generated hint at that position.
+- A `KeyLegend` holds text, an icon or both (one line, icon first), a
+  `TextStyle` and a `scale` relative to the theme's size for the position. Its
+  `builder` draws the content instead, at any position.
+- `primaryPosition` moves the main label of one key; `KeyboardTheme.legendLayout`
+  moves all of them. Its presets are `KeyLegendLayout.phone()` (the default),
+  `.topLeft()`, `.stacked(align:)` and `.centered()`.
 
-The label stays centered. A hint or caption that would touch it shrinks, and is
-left out if it would become unreadable.
+The primary legend has a fixed place. A secondary legend that would touch it
+shrinks, and is left out if it would become unreadable.
 
 To wrap or replace whole keys, use `keyBuilder`:
 

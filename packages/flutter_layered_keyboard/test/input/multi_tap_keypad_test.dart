@@ -584,7 +584,7 @@ void main() {
       expect(twos, hasLength(1));
       final two = twos.single;
       expect(two.action, const KeyboardAction.multiTap(['a', 'b', 'c', '2']));
-      expect(two.caption, 'ABC');
+      expect(two.legends[KeyLegendPosition.bottomCenter]?.text, 'ABC');
       expect(two.alternates, hasLength(1));
       expect(two.alternates.single.action, const KeyboardAction.character('2'));
       expect(

@@ -1,0 +1,448 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
+import 'package:flutter_layered_keyboard/src/widgets/key_face.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'keyboard_harness.dart';
+
+/// Legends at their positions, and the rules that keep them readable.
+void main() {
+  RenderKeyFace faceOf(WidgetTester tester, [int index = 0]) =>
+      tester.renderObject<RenderKeyFace>(find.byType(KeyFace).at(index));
+
+  Map<KeyLegendPosition, Rect?> rects(WidgetTester tester) {
+    final face = faceOf(tester);
+    return {
+      for (final position in KeyLegendPosition.values)
+        position: face.legendRect(position),
+    };
+  }
+
+  /// One key with a shifted character and an alternate.
+  final shiftedKey = KeyBinding.character(
+    '1',
+    shifted: '!',
+    alternates: const [
+      KeyAlternate(action: KeyboardAction.character('①'), label: '①'),
+    ],
+  );
+
+  group('legend layouts', () {
+    const presets =
+        <
+          (
+            String,
+            KeyLegendLayout,
+            KeyLegendPosition,
+            KeyLegendPosition?,
+            KeyLegendPosition?,
+          )
+        >[
+          (
+            'phone',
+            KeyLegendLayout.phone(),
+            KeyLegendPosition.center,
+            KeyLegendPosition.topRight,
+            null,
+          ),
+          (
+            'topLeft',
+            KeyLegendLayout.topLeft(),
+            KeyLegendPosition.topLeft,
+            KeyLegendPosition.topRight,
+            null,
+          ),
+          (
+            'stacked left',
+            KeyLegendLayout.stacked(),
+            KeyLegendPosition.bottomLeft,
+            null,
+            KeyLegendPosition.topLeft,
+          ),
+          (
+            'stacked center',
+            KeyLegendLayout.stacked(align: KeyLegendAlignment.center),
+            KeyLegendPosition.bottomCenter,
+            null,
+            KeyLegendPosition.topCenter,
+          ),
+          (
+            'centered',
+            KeyLegendLayout.centered(),
+            KeyLegendPosition.center,
+            null,
+            KeyLegendPosition.topCenter,
+          ),
+        ];
+
+    for (final (name, layout, primary, hint, shifted) in presets) {
+      testWidgets('$name places its legends and stays physical in RTL', (
+        tester,
+      ) async {
+        Future<Map<KeyLegendPosition, Rect?>> pump(
+          TextDirection direction,
+        ) async {
+          await pumpRows(
+            tester,
+            [
+              [shiftedKey],
+            ],
+            theme: KeyboardTheme.materialLight.copyWith(legendLayout: layout),
+            textDirection: direction,
+          );
+          return rects(tester);
+        }
+
+        final leftToRight = await pump(TextDirection.ltr);
+        expect(leftToRight[primary], isNotNull, reason: 'primary');
+        if (hint != null) expect(leftToRight[hint], isNotNull, reason: 'hint');
+        if (shifted != null) {
+          expect(leftToRight[shifted], isNotNull, reason: 'shifted');
+        }
+        for (final position in KeyLegendPosition.values) {
+          if (position != primary && position != hint && position != shifted) {
+            expect(leftToRight[position], isNull, reason: '$position');
+          }
+        }
+
+        // Physical positions: the same rects in a right-to-left app.
+        final rightToLeft = await pump(TextDirection.rtl);
+        expect(rightToLeft, leftToRight);
+      });
+    }
+
+    testWidgets('a key can move its primary legend', (tester) async {
+      await pumpRows(tester, [
+        [KeyBinding.character('1', primaryPosition: KeyLegendPosition.topLeft)],
+      ]);
+      expect(faceOf(tester).legendRect(KeyLegendPosition.topLeft), isNotNull);
+      expect(faceOf(tester).legendRect(KeyLegendPosition.center), isNull);
+    });
+
+    testWidgets('the stacked preset puts the shifted form above', (
+      tester,
+    ) async {
+      await pumpRows(
+        tester,
+        [
+          [shiftedKey],
+        ],
+        theme: KeyboardTheme.materialLight.copyWith(
+          legendLayout: const KeyLegendLayout.stacked(),
+        ),
+      );
+      final stacked = rects(tester);
+      expect(
+        stacked[KeyLegendPosition.topLeft]!.bottom,
+        lessThan(stacked[KeyLegendPosition.bottomLeft]!.top),
+      );
+    });
+
+    testWidgets('the centered preset draws the shifted form small', (
+      tester,
+    ) async {
+      Future<double> shiftedHeight(KeyLegendLayout layout) async {
+        await pumpRows(tester, [
+          [shiftedKey],
+        ], theme: KeyboardTheme.materialLight.copyWith(legendLayout: layout));
+        return rects(tester)[layout.shiftedPosition!]!.height;
+      }
+
+      expect(
+        await shiftedHeight(const KeyLegendLayout.centered()),
+        lessThan(await shiftedHeight(const KeyLegendLayout.stacked())),
+      );
+    });
+  });
+
+  group('collisions', () {
+    /// The top-right legend of a key with a [width] by [height] primary.
+    Future<Rect?> topRight(
+      WidgetTester tester, {
+      double width = 30,
+      double height = 24,
+      String hint = 'hint',
+    }) async {
+      await pumpRows(tester, [
+        [
+          KeyBinding(
+            action: const KeyboardAction.character('a'),
+            labelBuilder: (context, info) =>
+                SizedBox(width: width, height: height),
+            legends: {KeyLegendPosition.topRight: KeyLegend(hint)},
+          ),
+          for (var i = 0; i < 3; i++) KeyBinding.character('x'),
+        ],
+      ]);
+      return faceOf(tester).legendRect(KeyLegendPosition.topRight);
+    }
+
+    testWidgets('a secondary legend shrinks as the primary grows, then hides', (
+      tester,
+    ) async {
+      final small = await topRight(tester, width: 5, height: 4);
+      final medium = await topRight(tester);
+      final large = await topRight(tester, hint: 'a very long hint');
+      expect(small, isNotNull);
+      expect(medium, isNotNull);
+      expect(medium!.height, lessThan(small!.height));
+      expect(large, isNull);
+    });
+  });
+
+  testWidgets('bottom and front legends stay clear of each other', (
+    tester,
+  ) async {
+    await pumpRows(
+      tester,
+      [
+        [
+          const KeyBinding(
+            action: KeyboardAction.character('a'),
+            label: 'a',
+            legends: {
+              KeyLegendPosition.bottomCenter: KeyLegend('bot'),
+              KeyLegendPosition.frontCenter: KeyLegend('fr'),
+            },
+          ),
+        ],
+      ],
+      width: 800,
+      theme: KeyboardTheme.materialLight.copyWith(keyHeight: 52),
+    );
+    final face = faceOf(tester);
+    final bottom = face.legendRect(KeyLegendPosition.bottomCenter)!;
+    final front = face.legendRect(KeyLegendPosition.frontCenter)!;
+    expect(bottom.overlaps(front), isFalse);
+  });
+
+  group('printed legends', () {
+    testWidgets('win at their position over the generated hint', (
+      tester,
+    ) async {
+      await pumpRows(tester, [
+        [
+          KeyBinding.character(
+            '1',
+            shifted: '!',
+            legends: const {KeyLegendPosition.topRight: KeyLegend('X')},
+          ),
+        ],
+      ]);
+      expect(find.text('X'), findsOneWidget);
+      expect(find.text('!'), findsNothing);
+    });
+
+    testWidgets('suppress a generated hint of the same text elsewhere', (
+      tester,
+    ) async {
+      await pumpRows(tester, [
+        [
+          KeyBinding.character(
+            '1',
+            shifted: '!',
+            legends: const {KeyLegendPosition.topLeft: KeyLegend('!')},
+          ),
+        ],
+      ]);
+      expect(find.text('!'), findsOneWidget);
+    });
+
+    testWidgets('always show, whatever showKeyHints says', (tester) async {
+      final controller = LayeredKeyboardController(
+        keymap: keymapOf([
+          [
+            KeyBinding.character(
+              '1',
+              legends: const {KeyLegendPosition.topRight: KeyLegend('X')},
+            ),
+          ],
+        ]),
+      );
+      addTearDown(controller.dispose);
+      await pumpHosted(
+        tester,
+        LayeredKeyboard(
+          controller: controller,
+          theme: KeyboardTheme.materialLight,
+          behavior: const KeyboardBehavior(showKeyHints: false),
+          feedback: KeyboardFeedback.none,
+        ),
+      );
+      expect(find.text('X'), findsOneWidget);
+    });
+  });
+
+  testWidgets('legends respect text scaling without growing the key', (
+    tester,
+  ) async {
+    Future<(Size, List<Rect>)> pump(double scale) async {
+      await pumpRows(tester, [
+        [
+          KeyBinding.character(
+            '1',
+            shifted: '!',
+            legends: const {
+              KeyLegendPosition.bottomCenter: KeyLegend('bottom'),
+              KeyLegendPosition.topLeft: KeyLegend('left'),
+            },
+          ),
+          for (var i = 0; i < 9; i++) KeyBinding.character('x'),
+        ],
+      ], textScale: scale);
+      final face = faceOf(tester);
+      return (
+        face.size,
+        [
+          for (final position in KeyLegendPosition.values)
+            ?face.legendRect(position),
+        ],
+      );
+    }
+
+    final (size, rects) = await pump(1);
+    for (final scale in [2.0, 3.0]) {
+      final (scaledSize, scaledRects) = await pump(scale);
+      expect(scaledSize, size);
+      for (final rect in scaledRects) {
+        expect(size.width + 16, greaterThanOrEqualTo(rect.width));
+        expect(size.height + 16, greaterThanOrEqualTo(rect.height));
+      }
+    }
+  });
+
+  testWidgets('legends are not part of the semantics', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await pumpRows(tester, [
+      [
+        KeyBinding.character(
+          '1',
+          semanticLabel: 'one',
+          shifted: '!',
+          legends: const {KeyLegendPosition.bottomCenter: KeyLegend('bottom')},
+        ),
+      ],
+    ]);
+    expect(find.bySemanticsLabel('one'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('bottom|!')), findsNothing);
+    semantics.dispose();
+  });
+
+  testWidgets('Shift swaps the primary legend and the hint', (tester) async {
+    final harness = await pumpRows(tester, [
+      [shiftedKey, const KeyBinding.shift()],
+    ]);
+    expect(find.text('1'), findsOneWidget);
+    expect(find.text('!'), findsOneWidget);
+
+    KeyboardRuntime.of(
+      harness.controller,
+    ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
+    await tester.pumpAndSettle();
+
+    // The primary becomes the shifted character, and the hint the base one.
+    expect(find.text('!'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget);
+    final faceRect = tester.getRect(find.byType(KeyFace).first);
+    expect(
+      faceOf(tester)
+          .legendRect(KeyLegendPosition.center)!
+          .shift(faceRect.topLeft)
+          .contains(tester.getCenter(find.text('!'))),
+      isTrue,
+    );
+  });
+
+  testWidgets('a key with alternates hints its first one', (tester) async {
+    await pumpRows(tester, [
+      [
+        const KeyBinding(
+          action: KeyboardAction.character('e'),
+          label: 'e',
+          alternates: [
+            KeyAlternate(action: KeyboardAction.character('é'), label: 'é'),
+            KeyAlternate(action: KeyboardAction.character('è'), label: 'è'),
+          ],
+        ),
+      ],
+    ]);
+    expect(find.text('é'), findsOneWidget);
+    expect(find.text('è'), findsNothing);
+  });
+
+  testWidgets('an off-centre primary slides towards the middle', (
+    tester,
+  ) async {
+    await pumpRows(
+      tester,
+      [
+        [
+          KeyBinding.character(
+            '1',
+            shifted: '!',
+            alternates: const [
+              KeyAlternate(action: KeyboardAction.character('①'), label: '①'),
+            ],
+          ),
+        ],
+      ],
+      theme: KeyboardTheme.materialLight.copyWith(
+        legendLayout: const KeyLegendLayout.stacked(),
+      ),
+    );
+    // The press popup shows the same text, so take the key's own.
+    Offset labelCentre() => tester.getCenter(find.text('1').first);
+    final atRest = labelCentre().dy;
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byType(LayeredKeyboardKey)),
+    );
+    await tester.pump();
+    await gesture.moveBy(const Offset(0, 24));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 75));
+    expect(labelCentre().dy, lessThan(atRest));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('an active toggle shows its active icon', (tester) async {
+    final harness = await pumpRows(tester, [
+      [
+        const KeyBinding(
+          action: KeyboardAction.shift(),
+          label: '',
+          icon: KeyboardIcons.arrowUp,
+          activeIcon: KeyboardIcons.arrowDown,
+        ),
+      ],
+    ]);
+    expect(find.byIcon(KeyboardIcons.arrowUp), findsOneWidget);
+    KeyboardRuntime.of(
+      harness.controller,
+    ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
+    await tester.pumpAndSettle();
+    expect(find.byIcon(KeyboardIcons.arrowDown), findsOneWidget);
+  });
+
+  testWidgets('an icon and text share one line, the icon first', (
+    tester,
+  ) async {
+    const icon = KeyboardIcons.language;
+    await pumpRows(tester, [
+      [
+        const KeyBinding(
+          action: KeyboardAction.character('a'),
+          label: 'a',
+          legends: {
+            KeyLegendPosition.bottomCenter: KeyLegend.icon(icon, text: 'lang'),
+          },
+        ),
+      ],
+    ]);
+    final iconCentre = tester.getCenter(find.byIcon(icon));
+    final textCentre = tester.getCenter(find.text('lang'));
+    expect(iconCentre.dx, lessThan(textCentre.dx));
+    expect(iconCentre.dy, moreOrLessEquals(textCentre.dy, epsilon: 1));
+  });
+}

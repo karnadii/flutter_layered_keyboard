@@ -418,7 +418,7 @@ void main() {
       final dot = bindingOf('.');
       expect(dot.action, const KeyboardAction.character('.'));
       // No explicit hint: the corner falls back to the first choice, AM.
-      expect(dot.hintLabel, isNull);
+      expect(dot.legends[KeyLegendPosition.topRight], isNull);
       expect(
         [for (final alternate in dot.alternates) alternate.label],
         ['AM', 'PM'],
@@ -430,7 +430,11 @@ void main() {
           const KeyboardAction.character('PM'),
         ],
       );
-      expect(bindingOf('-').hintLabel, '');
+      expect(
+        bindingOf('-').legends[KeyLegendPosition.topRight]?.text,
+        '',
+        reason: 'an empty printed legend keeps the corner empty',
+      );
       expect(
         bindingOf('0').effectiveRole,
         KeyRole.character,

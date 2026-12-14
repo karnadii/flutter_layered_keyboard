@@ -10,8 +10,11 @@ void main() {
     });
 
     test('captions name each button per cartridge', () {
-      String? captionOf(String layer, String key) =>
-          layerBoyKeymap.layer(layer)!.bindings[key]!.caption;
+      String? captionOf(String layer, String key) => layerBoyKeymap
+          .layer(layer)!
+          .bindings[key]!
+          .legends[KeyLegendPosition.bottomCenter]
+          ?.text;
 
       expect(captionOf('snake', 'a'), 'BOOST');
       expect(captionOf('snake', 'b'), 'PAUSE');

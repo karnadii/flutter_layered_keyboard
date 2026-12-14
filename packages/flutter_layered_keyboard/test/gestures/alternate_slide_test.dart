@@ -21,7 +21,9 @@ void main() {
     return KeyBinding(
       action: KeyboardAction.character(value),
       label: value,
-      hintLabel: hintLabel,
+      legends: hintLabel == null
+          ? const {}
+          : {KeyLegendPosition.topRight: KeyLegend(hintLabel)},
       alternates: alternates,
     );
   }

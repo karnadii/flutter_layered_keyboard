@@ -3,6 +3,7 @@ import 'dial_pad.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/key_label_builder.dart';
+import '../models/key_legend.dart';
 import '../models/keyboard_action.dart';
 import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
@@ -67,7 +68,8 @@ abstract final class PhoneKeymap {
     showPressPopup: false,
     action: const KeyboardAction.character('0'),
     label: '0',
-    hintLabel: '',
+    // An empty printed legend keeps the alternate from becoming the hint.
+    legends: const {KeyLegendPosition.topRight: KeyLegend('')},
     alternates: [
       const KeyAlternate(action: KeyboardAction.character('+'), label: '+'),
     ],

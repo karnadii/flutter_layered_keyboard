@@ -22,6 +22,12 @@ RenderKeyFace _face(WidgetTester tester, String label) =>
         )
         as RenderKeyFace;
 
+/// The hint's rect: the top-row legend that is drawn.
+Rect? _hintRect(RenderKeyFace face) =>
+    face.legendRect(KeyLegendPosition.topRight) ??
+    face.legendRect(KeyLegendPosition.topCenter) ??
+    face.legendRect(KeyLegendPosition.topLeft);
+
 void main() {
   group('UsEnKeymap.withPointingStick', () {
     testWidgets('sits between G, H, V and B by default', (tester) async {
@@ -112,7 +118,7 @@ void main() {
       ]) {
         final face = _face(tester, letter);
         expect(
-          face.hintRect!.center.dx < face.size.width / 2,
+          _hintRect(face)!.center.dx < face.size.width / 2,
           isLeft,
           reason: letter,
         );
@@ -122,7 +128,7 @@ void main() {
     /// Where the hint of [letter] is, from -1 at the left edge to 1.
     double hintPlace(WidgetTester tester, String letter) {
       final face = _face(tester, letter);
-      return face.hintRect!.center.dx / (face.size.width / 2) - 1;
+      return _hintRect(face)!.center.dx / (face.size.width / 2) - 1;
     }
 
     testWidgets('a hint between two cut corners is centered', (tester) async {
@@ -146,30 +152,30 @@ void main() {
       const alternates = [
         KeyAlternate(action: KeyboardAction.character('1'), label: '1'),
       ];
-      KeyBinding key(String letter, [KeyHintAlignment? alignment]) =>
-          KeyBinding(
-            action: KeyboardAction.character(letter),
-            label: letter,
-            alternates: alternates,
-            hintAlignment: alignment,
-          );
-      await pumpRows(
-        tester,
-        [
-          [
-            key('a'),
-            key('e', KeyHintAlignment.left),
-            key('o', KeyHintAlignment.right),
-            for (final letter in ['u', 'n', 'm', 's', 'r']) key(letter),
-          ],
-        ],
-        theme: KeyboardTheme.materialLight.copyWith(
-          hintAlignment: KeyHintAlignment.center,
-        ),
+      KeyBinding key(String letter) => KeyBinding(
+        action: KeyboardAction.character(letter),
+        label: letter,
+        alternates: alternates,
       );
-      expect(hintPlace(tester, 'a'), closeTo(0, 0.05));
-      expect(hintPlace(tester, 'e'), lessThan(-0.4));
-      expect(hintPlace(tester, 'o'), greaterThan(0.4));
+      for (final (position, isRight) in [
+        (KeyLegendPosition.topLeft, (double place) => place < -0.4),
+        (KeyLegendPosition.topCenter, (double place) => place.abs() < 0.05),
+        (KeyLegendPosition.topRight, (double place) => place > 0.4),
+      ]) {
+        await pumpRows(
+          tester,
+          [
+            [
+              for (final letter in ['a', 'e', 'o', 'u', 'n', 'm', 's', 'r'])
+                key(letter),
+            ],
+          ],
+          theme: KeyboardTheme.materialLight.copyWith(
+            legendLayout: KeyLegendLayout(hintPosition: position),
+          ),
+        );
+        expect(isRight(hintPlace(tester, 'a')), isTrue, reason: position.name);
+      }
     });
 
     testWidgets('can sit between F, G, C and V', (tester) async {
@@ -193,7 +199,7 @@ void main() {
           ),
         );
         for (final letter in placement.name.split('')) {
-          expect(_face(tester, letter).hintRect, isNotNull, reason: letter);
+          expect(_hintRect(_face(tester, letter)), isNotNull, reason: letter);
         }
       }
     });
