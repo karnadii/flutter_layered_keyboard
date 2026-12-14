@@ -1219,6 +1219,8 @@ class KeyboardCaseTheme {
     if (identical(a, b)) return a ?? b ?? const KeyboardCaseTheme();
     final from = a ?? const KeyboardCaseTheme();
     final to = b ?? const KeyboardCaseTheme();
+    if (t <= 0) return from;
+    if (t >= 1) return to;
     return KeyboardCaseTheme(
       decoration: Decoration.lerp(from.decoration, to.decoration, t),
       padding: EdgeInsets.lerp(from.padding, to.padding, t)!,
@@ -1289,6 +1291,8 @@ class KeyboardBoardTheme {
     double t,
   ) {
     if (identical(a, b)) return a;
+    if (t <= 0) return a;
+    if (t >= 1) return b;
     return KeyboardBoardTheme(
       backgroundColor: Color.lerp(a.backgroundColor, b.backgroundColor, t)!,
       outerBackgroundColor: Color.lerp(
