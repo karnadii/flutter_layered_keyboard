@@ -167,7 +167,7 @@ jobs:
     if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/layerboy') && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: staging
       # The main example stays at the site root; LayerBoy sits
