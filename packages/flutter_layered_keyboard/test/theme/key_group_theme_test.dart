@@ -9,7 +9,7 @@ void main() {
       expect(light.plateColor, isNot(KeyboardTheme.materialLight.keyColor));
       expect(
         light.plateColor,
-        isNot(KeyboardTheme.materialLight.backgroundColor),
+        isNot(KeyboardTheme.materialLight.board.backgroundColor),
       );
       expect(light.plateShadows, isEmpty);
       expect(light.defaultPadding, 0.1);
@@ -19,13 +19,13 @@ void main() {
       expect(dark.plateColor, isNot(KeyboardTheme.materialDark.keyColor));
       expect(
         dark.plateColor,
-        isNot(KeyboardTheme.materialDark.backgroundColor),
+        isNot(KeyboardTheme.materialDark.board.backgroundColor),
       );
     });
 
     test('set fields win over the resolved defaults', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFEEEEEE),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFEEEEEE)),
         keyColor: Color(0xFFFFFFFF),
         keyPressedColor: Color(0xFFDDDDDD),
         textColor: Color(0xFF111111),

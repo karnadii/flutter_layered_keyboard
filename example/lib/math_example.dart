@@ -192,7 +192,7 @@ class _MathExampleViewState extends State<MathExampleView> {
   @override
   Widget build(BuildContext context) {
     return ColoredBox(
-      color: KeyboardTheme.materialDark.backgroundColor,
+      color: KeyboardTheme.materialDark.board.backgroundColor,
       child: Column(
         children: [
           Expanded(

@@ -222,7 +222,7 @@ void main() {
               widget is Container &&
               widget.decoration is BoxDecoration &&
               (widget.decoration as BoxDecoration).color ==
-                  KeyboardTheme.windowsDark.backgroundColor,
+                  KeyboardTheme.windowsDark.board.backgroundColor,
         ),
       ),
       findsWidgets,

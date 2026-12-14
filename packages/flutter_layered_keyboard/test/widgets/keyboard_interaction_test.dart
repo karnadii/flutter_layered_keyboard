@@ -257,7 +257,7 @@ void main() {
     testWidgets('focused key shows focus visuals', (tester) async {
       final c = createController();
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -369,7 +369,7 @@ void main() {
       tester,
     ) async {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -393,7 +393,7 @@ void main() {
       tester,
     ) async {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -1453,7 +1453,7 @@ void main() {
     const owner = KeyBinding(action: KeyboardAction.character('a'));
     const otherOwner = KeyBinding(action: KeyboardAction.character('b'));
     const theme = KeyboardTheme(
-      backgroundColor: Color(0xFFFFFFFF),
+      board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
       keyColor: Color(0xFFE0E0E0),
       keyPressedColor: Color(0xFFC0C0C0),
       textColor: Color(0xFF000000),
@@ -1784,7 +1784,7 @@ void main() {
 
     testWidgets('hover falls back without hoverColor', (tester) async {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -1804,7 +1804,7 @@ void main() {
 
     testWidgets('actionIconColor fallback when absent', (tester) async {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),

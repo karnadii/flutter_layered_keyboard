@@ -449,7 +449,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
         theme.hintColor ?? theme.textColor.withValues(alpha: 0.65);
 
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: ValueListenableBuilder<TextEditingValue>(
         valueListenable: _search,
         builder: (context, value, _) {
@@ -618,7 +618,7 @@ class _MathFunctionsPanelState extends State<MathFunctionsPanel> {
               ),
               Container(
                 height: 1.0,
-                color: theme.backgroundColor.withValues(alpha: 0.45),
+                color: theme.board.backgroundColor.withValues(alpha: 0.45),
               ),
               SizedBox(
                 height: 36.0 * scale,

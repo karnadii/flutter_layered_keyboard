@@ -49,7 +49,7 @@ class KeyboardBarMetrics {
     // The keycaps already sit half a row gap, plus any padding, below the bar.
     final gapToKeys =
         theme.effectiveVerticalKeySpacing / 2 +
-        theme.keyboardPadding.top * scope.scaleFactor;
+        theme.board.padding.top * scope.scaleFactor;
     final gap = min((space + gapToKeys) / 2, space);
     final (top, bottom) = switch (placement) {
       KeyboardBarPlacement.aboveKeys => (gap, space - gap),
@@ -81,7 +81,7 @@ class KeyboardBarMetrics {
 
   /// Room between the edges of the keyboard and the outer keycaps.
   static EdgeInsets keycapInsets(LayeredKeyboardScope scope) {
-    final padding = scope.theme.keyboardPadding * scope.scaleFactor;
+    final padding = scope.theme.board.padding * scope.scaleFactor;
     final gap = scope.theme.effectiveHorizontalKeySpacing;
     return EdgeInsets.only(
       left: padding.left + gap,

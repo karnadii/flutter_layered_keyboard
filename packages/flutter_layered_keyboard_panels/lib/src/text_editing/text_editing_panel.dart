@@ -190,7 +190,7 @@ class _TextEditingPanelState extends State<TextEditingPanel> {
     );
 
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: Column(
         children: [
           KeyboardPanelHeader(

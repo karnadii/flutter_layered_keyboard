@@ -6,7 +6,7 @@ import 'package:flutter_layered_keyboard/src/widgets/key_gesture_handler.dart';
 /// Per-key widget theme whose key metrics deliberately differ from the scope
 /// theme (materialLight uses keySpacing 8 / keycap elevation 1.5).
 const _overrideTheme = KeyboardTheme(
-  backgroundColor: Color(0xFFF0F2F5),
+  board: KeyboardBoardTheme(backgroundColor: Color(0xFFF0F2F5)),
   keyColor: Color(0xFFFFFFFF),
   keyPressedColor: Color(0xFFE4E7EB),
   textColor: Color(0xFF2D3136),
@@ -265,7 +265,7 @@ void main() {
     expect((scaled.keycap as FlatKeycap).elevation, 3.0);
 
     // Every other field is preserved.
-    expect(scaled.backgroundColor, theme.backgroundColor);
+    expect(scaled.board.backgroundColor, theme.board.backgroundColor);
     expect(scaled.keyColor, theme.keyColor);
     expect(scaled.keyPressedColor, theme.keyPressedColor);
     expect(scaled.textColor, theme.textColor);

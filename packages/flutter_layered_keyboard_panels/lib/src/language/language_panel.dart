@@ -79,7 +79,7 @@ class LanguagePanel extends StatelessWidget {
     final languages = registry.languages;
 
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: Column(
         children: [
           KeyboardPanelHeader(
@@ -197,12 +197,12 @@ class _LanguageRowState extends State<_LanguageRow> {
         (theme.primaryKeyColor ?? theme.keyPressedColor).withValues(
           alpha: 0.14,
         ),
-        theme.backgroundColor,
+        theme.board.backgroundColor,
       );
     } else if (_isHovered) {
       color = Color.alphaBlend(
         theme.textColor.withValues(alpha: 0.08),
-        theme.backgroundColor,
+        theme.board.backgroundColor,
       );
     } else {
       color = const Color(0x00000000);

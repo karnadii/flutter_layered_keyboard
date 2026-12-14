@@ -17,7 +17,7 @@ import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 /// control the text scaler / disableAnimations flags.
 void main() {
   const theme = KeyboardTheme(
-    backgroundColor: Color(0xFFFFFFFF),
+    board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
     keyColor: Color(0xFFE0E0E0),
     keyPressedColor: Color(0xFFC0C0C0),
     textColor: Color(0xFF000000),
@@ -139,7 +139,7 @@ void main() {
       tester,
     ) async {
       const themed = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -573,7 +573,7 @@ void main() {
       'KeyboardPopupTheme.textStyle font size is honored by the label',
       (tester) async {
         const themed = KeyboardTheme(
-          backgroundColor: Color(0xFFFFFFFF),
+          board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
           keyColor: Color(0xFFE0E0E0),
           keyPressedColor: Color(0xFFC0C0C0),
           textColor: Color(0xFF000000),
@@ -1081,7 +1081,7 @@ void main() {
       'chooses the popup highlight color',
       (tester) async {
         const themed = KeyboardTheme(
-          backgroundColor: Color(0xFFFFFFFF),
+          board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
           keyColor: Color(0xFFE0E0E0),
           keyPressedColor: Color(0xFFC0C0C0),
           textColor: Color(0xFF000000),

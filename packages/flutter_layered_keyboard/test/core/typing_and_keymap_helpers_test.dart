@@ -144,7 +144,7 @@ void main() {
 
       expect(light.primaryKeyColor, isNotNull);
       expect(light.primaryKeyTextColor, const Color(0xFFFFFFFF));
-      expect(light.backgroundColor, isNot(dark.backgroundColor));
+      expect(light.board.backgroundColor, isNot(dark.board.backgroundColor));
       expect((dark.keycap as FlatKeycap).shadow, KeyShadowStyle.none);
       expect((light.keycap as FlatKeycap).shadow, KeyShadowStyle.keycapLip);
     });

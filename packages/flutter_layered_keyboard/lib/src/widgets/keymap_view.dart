@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../controller/layered_keyboard_controller.dart';
@@ -214,9 +215,29 @@ class _KeymapViewState extends State<KeymapView> {
     // Updates are validated here, where the framework handles a
     // throw, rather than in didUpdateWidget above.
     _validateLayerName();
+    // A view sits on a page: its own default is a transparent board with
+    // the case hugging the keys, where a phone keyboard fills the width.
+    // A theme the host passes keeps its background.
+    final base =
+        widget.theme ??
+        KeyboardTheme.forPlatform(
+          defaultTargetPlatform,
+          MediaQuery.platformBrightnessOf(context),
+        );
+    final caseTheme = base.board.caseTheme;
+    final theme = base.copyWith(
+      board: base.board.copyWith(
+        backgroundColor: widget.theme == null
+            ? const Color(0x00000000)
+            : base.board.backgroundColor,
+        caseTheme: caseTheme.fit == null
+            ? caseTheme.copyWith(fit: KeyboardCaseFit.keys)
+            : caseTheme,
+      ),
+    );
     return LayeredKeyboard(
       controller: _controller,
-      theme: widget.theme,
+      theme: theme,
       strings: widget.strings,
       sizing: widget.sizing,
       feedback: KeyboardFeedback.none,

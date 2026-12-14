@@ -998,7 +998,7 @@ void main() {
         'symbols': KeyboardPanel(
           keyLayerName: 'default',
           builder: (context, panel) => ColoredBox(
-            color: panel.theme.backgroundColor,
+            color: panel.theme.board.backgroundColor,
             child: Center(
               child: Text(
                 'Symbols',

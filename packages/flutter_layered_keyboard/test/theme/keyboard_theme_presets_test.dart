@@ -108,7 +108,7 @@ void main() {
 
     test('a theme without active color keeps the popup-highlight fallback', () {
       const theme = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFEEEEEE),
         keyPressedColor: Color(0xFFCCCCCC),
         textColor: Color(0xFF000000),
@@ -182,7 +182,7 @@ void main() {
         brightness: Brightness.light,
       );
 
-      expect(theme.backgroundColor, colors.surfaceContainerLow);
+      expect(theme.board.backgroundColor, colors.surfaceContainerLow);
       expect(theme.keyColor, colors.surfaceContainerLowest);
       expect(theme.keyPressedColor, colors.surfaceContainerLow);
       expect(theme.textColor, colors.onSurface);
@@ -216,7 +216,7 @@ void main() {
         brightness: Brightness.dark,
       );
 
-      expect(theme.backgroundColor, colors.surfaceContainerLowest);
+      expect(theme.board.backgroundColor, colors.surfaceContainerLowest);
       expect(theme.keyColor, colors.surfaceContainerLow);
       expect(theme.keyPressedColor, colors.surfaceContainer);
       expect(
@@ -263,8 +263,8 @@ void main() {
         KeyboardTheme.fromSeed(
           seedColor: const Color(0xFF6750A4),
           brightness: Brightness.dark,
-        ).backgroundColor,
-        isNot(purple.backgroundColor),
+        ).board.backgroundColor,
+        isNot(purple.board.backgroundColor),
       );
     });
   });

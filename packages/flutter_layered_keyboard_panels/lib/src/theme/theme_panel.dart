@@ -471,7 +471,7 @@ class _AppearancePanelState extends State<AppearancePanel> {
     if (!_enabled(_tab)) _tab = _AppearanceTab.themes;
 
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: Column(
         children: [
           Padding(
@@ -535,7 +535,7 @@ class _AppearancePanelState extends State<AppearancePanel> {
   /// changes its spacing and elevation but never its colors, so colors
   /// are what an option is matched by.
   static bool _sameColors(KeyboardTheme a, KeyboardTheme b) =>
-      a.backgroundColor == b.backgroundColor &&
+      a.board.backgroundColor == b.board.backgroundColor &&
       a.keyColor == b.keyColor &&
       a.textColor == b.textColor &&
       a.primaryKeyColor == b.primaryKeyColor;
@@ -1085,7 +1085,7 @@ class _ThemePreview extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.backgroundColor,
+        color: theme.board.backgroundColor,
         borderRadius: BorderRadius.circular(10.0 * scale),
       ),
       padding: EdgeInsets.all(8.0 * scale),
@@ -1162,7 +1162,7 @@ class _IconPackPreview extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.backgroundColor,
+        color: theme.board.backgroundColor,
         borderRadius: BorderRadius.circular(10.0 * scale),
       ),
       padding: EdgeInsets.all(10.0 * scale),
@@ -1237,7 +1237,7 @@ class _EmojiPreview extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: theme.backgroundColor,
+        color: theme.board.backgroundColor,
         borderRadius: BorderRadius.circular(10.0 * scale),
       ),
       padding: EdgeInsets.all(10.0 * scale),

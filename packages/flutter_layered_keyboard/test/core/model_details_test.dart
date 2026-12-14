@@ -1002,7 +1002,7 @@ void main() {
 
     test('KeyboardTheme equality per field and hashCode', () {
       const base = KeyboardTheme(
-        backgroundColor: Color(0xFFFFFFFF),
+        board: KeyboardBoardTheme(backgroundColor: Color(0xFFFFFFFF)),
         keyColor: Color(0xFFE0E0E0),
         keyPressedColor: Color(0xFFC0C0C0),
         textColor: Color(0xFF000000),
@@ -1010,7 +1010,9 @@ void main() {
       expect(base, base);
       expect(base.hashCode, base.copyWith().hashCode);
       final variants = <KeyboardTheme>[
-        base.copyWith(backgroundColor: const Color(0xFF000001)),
+        base.copyWith(
+          board: base.board.copyWith(backgroundColor: const Color(0xFF000001)),
+        ),
         base.copyWith(keyColor: const Color(0xFF000002)),
         base.copyWith(keyPressedColor: const Color(0xFF000003)),
         base.copyWith(textColor: const Color(0xFF000004)),
@@ -1027,7 +1029,11 @@ void main() {
         base.copyWith(keyHeight: 99.0),
         base.copyWith(iconColor: const Color(0xFF000008)),
         base.copyWith(actionIconColor: const Color(0xFF000009)),
-        base.copyWith(outerBackgroundColor: const Color(0xFF000010)),
+        base.copyWith(
+          board: base.board.copyWith(
+            outerBackgroundColor: const Color(0xFF000010),
+          ),
+        ),
         base.copyWith(popup: const KeyboardPopupTheme()),
         base.copyWith(focus: const KeyboardFocusTheme()),
       ];

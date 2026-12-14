@@ -665,8 +665,8 @@ void main() {
         find.byType(LayeredKeyboardScope),
       );
       expect(
-        scope.theme.backgroundColor,
-        KeyboardTheme.materialDark.backgroundColor,
+        scope.theme.board.backgroundColor,
+        KeyboardTheme.materialDark.board.backgroundColor,
       );
       expect(scope.showPressPopups, isFalse);
       expect(scope.textInputAction, TextInputAction.search);

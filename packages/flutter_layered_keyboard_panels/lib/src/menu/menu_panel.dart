@@ -130,7 +130,7 @@ class _MenuPanelState extends State<MenuPanel> {
     final controller = panel.controller;
 
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: Column(
         children: [
           KeyboardPanelHeader(

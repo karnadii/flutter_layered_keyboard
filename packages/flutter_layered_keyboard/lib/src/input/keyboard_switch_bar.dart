@@ -21,7 +21,7 @@ class KeyboardSwitchBar extends StatelessWidget {
       MediaQuery.platformBrightnessOf(context),
     );
     return ColoredBox(
-      color: theme.backgroundColor,
+      color: theme.board.backgroundColor,
       child: Align(
         heightFactor: 1,
         alignment: AlignmentDirectional.centerEnd,
