@@ -185,7 +185,7 @@ Future<SensorHarness> pumpSensorKeymap(
       controller: controller,
       theme: KeyboardTheme.materialLight,
       feedback: feedback,
-      sizing: KeyboardSizing(height: height),
+      sizing: KeyboardSizing.stretched(height: height),
       behavior: KeyboardBehavior(enableFocusNavigation: enableFocusNavigation),
     ),
     width: width,

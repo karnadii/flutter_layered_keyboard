@@ -323,7 +323,7 @@ void main() {
                   width: 1200,
                   child: LayeredKeyboard(
                     controller: controller,
-                    sizing: const KeyboardSizing(maxWidth: 600),
+                    sizing: const KeyboardSizing.stretched(maxWidth: 600),
                     feedback: KeyboardFeedback.none,
                   ),
                 ),

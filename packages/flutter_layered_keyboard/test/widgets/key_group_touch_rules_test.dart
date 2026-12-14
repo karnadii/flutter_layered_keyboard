@@ -66,7 +66,7 @@ Future<_Harness> _pump(
   WidgetTester tester,
   Keymap keymap, {
   bool enableFocusNavigation = false,
-  KeyboardSizing sizing = const KeyboardSizing(),
+  KeyboardSizing sizing = const KeyboardSizing.stretched(),
 }) async {
   final controller = LayeredKeyboardController(keymap: keymap);
   addTearDown(controller.dispose);

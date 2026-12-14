@@ -422,7 +422,7 @@ feedback filled in for you:
 ```dart
 LayeredKeyboardInput(
   theme: KeyboardTheme.materialDark,
-  sizing: const KeyboardSizing(bodyUnits: 4),
+  sizing: const KeyboardSizing.stretched(bodyUnits: 4),
   behavior: const KeyboardBehavior(showKeyHints: false),
   // The layout of fields that give none in their options.
   resolveKeymap: LayeredKeyboardInput.standard,
@@ -987,10 +987,9 @@ final keymap = Keymap(
 A slot without a binding is empty space. `Keymap.bodyUnits` is the
 height of the tallest layout, in row units, pinned rows included.
 `LayeredKeyboardInput` sizes its keyboard to it, so switching layers never
-resizes. `KeyboardSizing(bodyUnits: …)` sets the least height yourself: a
-layout
-with more rows never gets shorter keys, as the keyboard grows for it and eases
-back after.
+resizes. `KeyboardSizing.stretched(bodyUnits: …)` sets the least height
+yourself: a layout with more rows never gets shorter keys, as the keyboard
+grows for it and eases back after.
 
 ### Shaped keys
 
@@ -1361,7 +1360,7 @@ buttons on the other.
 LayeredKeyboard(
   controller: keyboard,
   // Shorter keymaps keep this height, and taller ones grow.
-  sizing: const KeyboardSizing(bodyUnits: 4),
+  sizing: const KeyboardSizing.stretched(bodyUnits: 4),
   toolbar: ValueListenableBuilder<UndoHistoryValue>(
     valueListenable: undoController,
     builder: (context, history, _) => KeyboardToolbar(

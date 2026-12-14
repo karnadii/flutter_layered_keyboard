@@ -657,7 +657,7 @@ void main() {
   });
 
   test('keyboard sizing and behavior group the keyboard parameters', () {
-    const sizing = KeyboardSizing();
+    const StretchedKeyboardSizing sizing = StretchedKeyboardSizing();
     expect(sizing.width, isNull);
     expect(sizing.height, isNull);
     expect(sizing.bodyUnits, isNull);
@@ -668,19 +668,23 @@ void main() {
     expect(sizing.maxScale, 1.4);
     expect(sizing.copyWith(width: 500, bodyUnits: 4).width, 500);
     expect(sizing.copyWith(width: 500).bodyUnits, isNull);
-    const sized = KeyboardSizing(width: 500, height: 200, bodyUnits: 4);
+    const StretchedKeyboardSizing sized = StretchedKeyboardSizing(
+      width: 500,
+      height: 200,
+      bodyUnits: 4,
+    );
     expect(sized.copyWith(width: null).width, isNull);
     expect(sized.copyWith(height: null).height, isNull);
     expect(sized.copyWith(bodyUnits: null).bodyUnits, isNull);
     expect(sized.copyWith().width, 500);
     expect(sizing.copyWith(maxWidth: 800), isNot(sizing));
     expect(
-      const KeyboardSizing(width: 500, maxWidth: 800),
-      const KeyboardSizing(width: 500, maxWidth: 800),
+      const KeyboardSizing.stretched(width: 500, maxWidth: 800),
+      const KeyboardSizing.stretched(width: 500, maxWidth: 800),
     );
     expect(
-      const KeyboardSizing(width: 500).hashCode,
-      const KeyboardSizing(width: 500).hashCode,
+      const KeyboardSizing.stretched(width: 500).hashCode,
+      const KeyboardSizing.stretched(width: 500).hashCode,
     );
 
     const behavior = KeyboardBehavior();
@@ -725,14 +729,14 @@ void main() {
     addTearDown(controller.dispose);
     final keyboard = LayeredKeyboard(
       controller: controller,
-      sizing: const KeyboardSizing(width: 500),
+      sizing: const KeyboardSizing.stretched(width: 500),
       behavior: const KeyboardBehavior(showPressPopups: false),
     );
-    expect(keyboard.sizing.width, 500);
+    expect(keyboard.sizing, const KeyboardSizing.stretched(width: 500));
     expect(keyboard.behavior.showPressPopups, isFalse);
     expect(
       LayeredKeyboard(controller: controller).sizing,
-      const KeyboardSizing(),
+      const KeyboardSizing.stretched(),
     );
     expect(
       LayeredKeyboard(controller: controller).behavior,
@@ -741,13 +745,13 @@ void main() {
 
     final input = LayeredKeyboardInput(
       theme: KeyboardTheme.materialDark,
-      sizing: const KeyboardSizing(height: 200),
+      sizing: const KeyboardSizing.stretched(height: 200),
       behavior: const KeyboardBehavior(enableFocusNavigation: true),
       language: KeyboardLanguage.builtIns.first,
       child: const SizedBox(),
     );
     expect(input.theme, KeyboardTheme.materialDark);
-    expect(input.sizing?.height, 200);
+    expect(input.sizing, const KeyboardSizing.stretched(height: 200));
     expect(input.behavior?.enableFocusNavigation, isTrue);
     expect(input.language?.id, 'en');
     const bareInput = LayeredKeyboardInput(child: SizedBox());

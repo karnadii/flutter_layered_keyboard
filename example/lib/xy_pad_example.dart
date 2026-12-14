@@ -160,7 +160,7 @@ class _XyPadExampleState extends State<XyPadExample> {
         LayeredKeyboard(
           controller: _controller,
           theme: theme,
-          sizing: const KeyboardSizing(bodyUnits: 2),
+          sizing: const KeyboardSizing.stretched(bodyUnits: 2),
           behavior: const KeyboardBehavior(enableFocusNavigation: true),
         ),
       ],

@@ -93,7 +93,7 @@ Future<_Harness> _pump(
                 shapeHitPolicy: policy,
                 enableFocusNavigation: enableFocusNavigation,
               ),
-              sizing: KeyboardSizing(height: height),
+              sizing: KeyboardSizing.stretched(height: height),
             ),
           ),
         ),

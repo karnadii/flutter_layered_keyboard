@@ -1752,7 +1752,7 @@ class KeyboardTheme {
   final Color backgroundColor;
 
   /// Background color of the full-width keyboard strip outside
-  /// `KeyboardSizing.maxWidth`.
+  /// `StretchedKeyboardSizing.maxWidth`.
   final Color? outerBackgroundColor;
 
   /// Default background color of an individual character/space key.

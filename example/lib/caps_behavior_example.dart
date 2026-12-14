@@ -129,7 +129,7 @@ class _CapsBehaviorExampleState extends State<CapsBehaviorExample> {
         LayeredKeyboard(
           controller: _controller,
           theme: theme,
-          sizing: const KeyboardSizing(bodyUnits: 2),
+          sizing: const KeyboardSizing.stretched(bodyUnits: 2),
         ),
       ],
     );

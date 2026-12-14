@@ -49,7 +49,7 @@ Future<_Harness> _pump(
   WidgetTester tester,
   Keymap keymap, {
   KeyShapeHitPolicy policy = KeyShapeHitPolicy.nearest,
-  KeyboardSizing sizing = const KeyboardSizing(),
+  KeyboardSizing sizing = const KeyboardSizing.stretched(),
   KeyboardInteraction interaction = KeyboardInteraction.typing,
   ValueChanged<KeySelection>? onKeySelected,
   KeyMarks? marks,

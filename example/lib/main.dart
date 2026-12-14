@@ -1155,7 +1155,7 @@ class _TypingTabState extends State<_TypingTab> {
                 _languages.byId(_selectedLanguageId)?.nativeName ??
                 _languages.byId(_selectedLanguageId)?.name,
             // Shorter keymaps keep this height, and 5-row ones grow.
-            sizing: const KeyboardSizing(bodyUnits: 4),
+            sizing: const KeyboardSizing.stretched(bodyUnits: 4),
             toolbar: _buildToolbar(),
             panels: _buildPanels(),
             suggestionProvider: _suggestionProvider,

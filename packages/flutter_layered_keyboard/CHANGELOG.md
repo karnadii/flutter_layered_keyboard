@@ -5,6 +5,20 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Breaking: `KeyboardSizing` is now a sealed class with two variants,
+  `StretchedKeyboardSizing` and `UnitKeyboardSizing`, and each mode's
+  parameters live only on its own constructor:
+  `KeyboardSizing.stretched(...)` takes the width, height, body-units
+  and scale parameters, and `KeyboardSizing.units(...)` takes the
+  unit parameters. The unnamed constructor, `isUnits` and the other
+  mode's parameters on each constructor are gone, and `copyWith` on
+  each variant can no longer produce a mixed sizing; switch on the
+  type where the mode matters. To migrate, write
+  `KeyboardSizing.stretched(...)` where the unnamed constructor was
+  used, drop `isUnits:` and any unit arguments from a stretched
+  sizing, and keep `KeyboardSizing.units(...)` as it is. Behaviour is
+  unchanged for every existing configuration.
+
 - Fix: editor and tester spoken labels now go through
   `KeyboardStrings`: new `tested`, `warning`, `muted` and
   `selectGroup` words (with built-in translations), the preset key

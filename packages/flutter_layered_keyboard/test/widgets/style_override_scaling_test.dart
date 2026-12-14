@@ -55,7 +55,7 @@ void main() {
           width: 800,
           child: LayeredKeyboard(
             controller: controller,
-            sizing: const KeyboardSizing(
+            sizing: const KeyboardSizing.stretched(
               width: 600,
               baseWidth: 400,
               minWidth: 0,
@@ -171,7 +171,7 @@ void main() {
             child: LayeredKeyboard(
               controller: controller,
               theme: theme,
-              sizing: const KeyboardSizing(
+              sizing: const KeyboardSizing.stretched(
                 width: 600,
                 baseWidth: 400,
                 minWidth: 0,

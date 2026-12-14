@@ -553,7 +553,7 @@ class _TouchpadExampleState extends State<TouchpadExample> {
         LayeredKeyboard(
           controller: _controller,
           theme: theme,
-          sizing: const KeyboardSizing(bodyUnits: 5.2),
+          sizing: const KeyboardSizing.stretched(bodyUnits: 5.2),
         ),
       ],
     );
