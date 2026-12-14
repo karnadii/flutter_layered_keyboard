@@ -118,3 +118,9 @@ Each `KleKey` is a plain value: `id` (`kle:<index>` in file order),
 the second rectangle differs from the first. `KleMetadata` carries
 `name`, `author`, `notes`, `backgroundColor` (KLE's `backcolor`) and
 `extras`, the remaining metadata entries raw.
+
+## Example
+
+[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_kle/example)
+parses a bracketless KLE raw-data layout exactly as copied from the
+site, and shows it in a `KeymapView`.

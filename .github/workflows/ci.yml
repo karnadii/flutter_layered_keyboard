@@ -41,6 +41,14 @@ jobs:
           name: golden-failures
           path: packages/flutter_layered_keyboard/test/widgets/failures/
           if-no-files-found: ignore
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard/example
       - run: dart doc --dry-run
       - run: dart pub publish --dry-run
 
@@ -79,7 +87,12 @@ jobs:
                  "$floor/packages/flutter_layered_keyboard_kle/build" \
                  "$floor/packages/flutter_layered_keyboard_kle/.dart_tool" \
                  "$floor/packages/flutter_layered_keyboard_ergo/build" \
-                 "$floor/packages/flutter_layered_keyboard_ergo/.dart_tool"
+                 "$floor/packages/flutter_layered_keyboard_ergo/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard/example" \
+                 "$floor/packages/flutter_layered_keyboard_panels/example" \
+                 "$floor/packages/flutter_layered_keyboard_devices/example" \
+                 "$floor/packages/flutter_layered_keyboard_kle/example" \
+                 "$floor/packages/flutter_layered_keyboard_ergo/example"
           rm -f "$floor/packages/flutter_layered_keyboard/pubspec.lock" \
                 "$floor/packages/flutter_layered_keyboard_haptics/pubspec.lock" \
                 "$floor/packages/flutter_layered_keyboard_panels/pubspec.lock" \
@@ -207,6 +220,14 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --fatal-infos
       - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_panels/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_panels/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_panels/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_panels/example
 
   kle:
     name: KLE package
@@ -225,6 +246,14 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --fatal-infos
       - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_kle/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_kle/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_kle/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_kle/example
       - run: dart pub publish --dry-run
 
   ergo:
@@ -244,6 +273,14 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --fatal-infos
       - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_ergo/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_ergo/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_ergo/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_ergo/example
       - run: dart pub publish --dry-run
 
   devices:
@@ -263,6 +300,14 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --fatal-infos
       - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_devices/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_devices/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_devices/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_devices/example
 
   site:
     name: Assemble Pages site

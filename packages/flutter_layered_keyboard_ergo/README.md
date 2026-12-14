@@ -138,3 +138,9 @@ counter-clockwise positive:
 Out of scope, as in the spec: outlines, cases, PCBs, footprints,
 `bind`/`autobind` and `tags` filtering. `bind` and `autobind`
 fields are carried as point data but do nothing.
+
+## Example
+
+[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_ergo/example)
+resolves a small split board from an Ergogen `points` YAML and shows
+it in a `KeymapView`.
