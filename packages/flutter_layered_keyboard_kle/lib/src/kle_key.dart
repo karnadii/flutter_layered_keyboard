@@ -22,6 +22,34 @@ class KleKey {
     required this.width,
     required this.height,
     required this.labels,
+    this.labelColors = const [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ],
+    this.labelSizes = const [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ],
     this.x2,
     this.y2,
     this.width2,
@@ -32,11 +60,16 @@ class KleKey {
     this.color,
     this.isHoming = false,
     this.isGhost = false,
-  }) : assert(labels.length == 12, 'a KleKey has twelve label slots');
+  }) : assert(labels.length == 12, 'a KleKey has twelve label slots'),
+       assert(
+         labelColors.length == 12,
+         'a KleKey has twelve label color slots',
+       ),
+       assert(labelSizes.length == 12, 'a KleKey has twelve label size slots');
 
   /// The slot id this key gets in a layout built from its layout:
   /// `kle:<index>`, where the index counts the kept keys in file
-  /// order (decals dropped).
+  /// order (decals dropped), or the id the source gave it.
   final String id;
 
   /// The left edge, in key units, before [rotation].
@@ -78,6 +111,19 @@ class KleKey {
   /// top-left one, and slots 9 to 11 are the front legends.
   final List<String?> labels;
 
+  /// The twelve legend text colors, by slot, or null where the source set
+  /// none.
+  ///
+  /// They come from KLE's `t` property, with KLE's default text color for
+  /// slots it does not name. A color that is not a hex color is null.
+  final List<Color?> labelColors;
+
+  /// The twelve legend font sizes, by slot, or null where KLE's default of 3
+  /// applies.
+  ///
+  /// They come from KLE's `f`, `f2` and `fa` properties.
+  final List<double?> labelSizes;
+
   /// The keycap color the source set for this key, or null.
   final Color? color;
 
@@ -111,7 +157,7 @@ class KleKey {
   );
 
   /// Whether the second rectangle differs from the first, so the key
-  /// is oddly shaped — a stepped Caps Lock, an ISO Enter — and its
+  /// is oddly shaped - a stepped Caps Lock, an ISO Enter - and its
   /// outline is the union of the two rectangles.
   bool get isStepped {
     final second = _secondRect;
@@ -140,7 +186,9 @@ class KleKey {
           other.color == color &&
           other.isHoming == isHoming &&
           other.isGhost == isGhost &&
-          listEquals(other.labels, labels);
+          listEquals(other.labels, labels) &&
+          listEquals(other.labelColors, labelColors) &&
+          listEquals(other.labelSizes, labelSizes);
 
   @override
   int get hashCode => Object.hash(
@@ -160,6 +208,8 @@ class KleKey {
     isHoming,
     isGhost,
     Object.hashAll(labels),
+    Object.hashAll(labelColors),
+    Object.hashAll(labelSizes),
   );
 
   @override
