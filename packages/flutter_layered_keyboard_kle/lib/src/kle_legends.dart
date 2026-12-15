@@ -229,7 +229,11 @@ KeyBinding _finishCustom(KeyBinding binding, KleImportedLegends imported) {
   return binding.copyWith(legends: legends);
 }
 
-/// Applies the imported key color, the ghost dimming and nothing else.
+/// Applies the imported key color, the homing bump and the ghost dimming.
+///
+/// The imported color wins over the host's own, as it always has. The
+/// homing bump only fills in what the host's style leaves unset, so a
+/// style that sets [KeyStyle.isHoming] itself wins.
 KeyBinding _finishStyle(
   KleKey key,
   KeyBinding binding, {
@@ -238,6 +242,9 @@ KeyBinding _finishStyle(
   var style = binding.style;
   if (importColors && key.color != null) {
     style = KeyStyle(color: key.color).over(style);
+  }
+  if (key.isHoming && style?.isHoming == null) {
+    style = (style ?? const KeyStyle()).copyWith(isHoming: true);
   }
   if (key.isGhost) {
     final base = style?.color ?? key.color ?? const Color(0xFFCCCCCC);

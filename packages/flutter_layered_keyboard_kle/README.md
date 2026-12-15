@@ -231,6 +231,8 @@ positions.
 - Font sizes (`f`, `f2`, `fa`) are always imported, as a scale of KLE's
   default size 3.
 - Ghost keys (`g`) always get their color at 40% opacity.
+- Homing keys (`n`) get `KeyStyle.isHoming`, which draws the bump on any
+  keycap style. A host style that sets `isHoming` wins.
 
 An import never chooses the host's theme. A host showing an imported
 board should use `KeyLegendLayout.stacked()`, which prints legends like
