@@ -523,4 +523,42 @@ void main() {
     expect(iconCentre.dx, lessThan(textCentre.dx));
     expect(iconCentre.dy, moreOrLessEquals(textCentre.dy, epsilon: 1));
   });
+
+  group('printed words', () {
+    KeyBinding word(String label) =>
+        KeyBinding(action: KeyboardAction.custom(label), label: label);
+
+    testWidgets('a word wider than its key stays on the keycap', (
+      tester,
+    ) async {
+      await pumpRows(
+        tester,
+        [
+          [word('Scroll Lock'), for (var i = 0; i < 7; i++) word('F$i')],
+        ],
+        theme: KeyboardTheme.materialLight.copyWith(
+          legendLayout: const KeyLegendLayout.stacked(),
+        ),
+      );
+      final face = faceOf(tester);
+      final rect = face.legendRect(KeyLegendPosition.bottomLeft)!;
+      expect(rect.left, greaterThan(0));
+      expect(rect.right, lessThan(face.size.width));
+    });
+
+    testWidgets('long and short words share one size', (tester) async {
+      await pumpRows(
+        tester,
+        [
+          [word('Delete'), word('End')],
+        ],
+        theme: KeyboardTheme.materialLight.copyWith(
+          legendLayout: const KeyLegendLayout.stacked(),
+        ),
+      );
+      double? sizeOf(String label) =>
+          tester.widget<Text>(find.text(label)).style?.fontSize;
+      expect(sizeOf('Delete'), sizeOf('End'));
+    });
+  });
 }

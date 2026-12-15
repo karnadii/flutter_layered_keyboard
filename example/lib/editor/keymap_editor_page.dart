@@ -1,118 +1,37 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// The shared 3 by 10 layout of the editor page's keymap.
-final editorLayout = KeyboardLayout(
-  'editor',
-  ColumnNode([
-    for (var row = 0; row < 3; row++)
-      LayoutChild.flex(
-        RowNode([
-          for (var column = 0; column < 10; column++)
-            LayoutChild.flex(KeySlot('s${row * 10 + column}'), 1),
-        ]),
-        1,
-      ),
-  ]),
-);
+import '../physical_board.dart';
+import 'editor_board.dart';
+import 'editor_keycodes.dart';
 
-Map<String, KeyBinding> _slotBindings(List<KeyBinding?> bindings) => {
-  for (var i = 0; i < bindings.length; i++)
-    if (bindings[i] != null) 's$i': bindings[i]!,
-};
+/// The formats the editor exports to.
+enum _ExportFormat {
+  qmk('QMK', exportQmk),
+  zmk('ZMK', exportZmk),
+  json('JSON', exportJson);
 
-/// The small keymap the editor page edits: two layers of a shared
-/// 3 by 10 layout, one slot of the lower layer left empty.
-Keymap buildEditorKeymap() => Keymap(
-  name: 'editor',
-  defaultLayerName: 'base',
-  layouts: [editorLayout],
-  layers: [
-    KeyboardLayer(
-      name: 'base',
-      layoutId: 'editor',
-      bindings: _slotBindings([
-        for (final letter in 'qwertyuiop'.split(''))
-          KeyBinding.character(letter),
-        for (final letter in 'asdfghjkl'.split(''))
-          KeyBinding.character(letter),
-        KeyBinding.character(';', shifted: ':'),
-        const KeyBinding.shift(),
-        for (final letter in 'zxcvbnm'.split('')) KeyBinding.character(letter),
-        const KeyBinding.backspace(),
-        KeyBinding.layerTo('lower', label: 'LOW'),
-      ]),
-    ),
-    KeyboardLayer(
-      name: 'lower',
-      layoutId: 'editor',
-      bindings: _slotBindings([
-        for (var i = 0; i < 10; i++)
-          KeyBinding.character(
-            '1234567890'.split('')[i],
-            shifted: r'!@#$%^&*()'.split('')[i],
-          ),
-        for (var i = 0; i < 10; i++)
-          KeyBinding.character(
-            r'!@#$%^&*()'.split('')[i],
-            shifted: '1234567890'.split('')[i],
-          ),
-        null,
-        for (var i = 0; i < 8; i++) const KeyBinding.transparent(),
-        KeyBinding.layerTo('base', label: 'LOW'),
-      ]),
-    ),
-  ],
-);
+  const _ExportFormat(this.label, this.export);
 
-/// What a binding looks like in the export.
-String _describeBinding(KeyBinding? binding) {
-  if (binding == null) return '·';
-  return switch (binding.action) {
-    CharacterAction(:final character) => character,
-    SpaceAction() => 'space',
-    EnterAction() => 'enter',
-    BackspaceAction() => 'bspc',
-    ShiftAction() => 'shift',
-    TabAction() => 'tab',
-    CapsLockAction() => 'caps',
-    LayerToAction(:final layerName) => 'to:$layerName',
-    LayerMomentaryAction(:final layerName) => 'mo:$layerName',
-    LayerToggleAction(:final layerName) => 'tog:$layerName',
-    LayerStickyAction(:final layerName) => 'sl:$layerName',
-    HoldTapAction(:final tap, :final hold) =>
-      'ht(${_describeBinding(KeyBinding(action: tap))}/'
-          '${_describeBinding(KeyBinding(action: hold))})',
-    ModifierAction(:final type) => 'mod:${type.name}',
-    TransparentAction() => 'trans',
-    NoopAction() => 'none',
-    MacroAction(:final value) => value,
-    _ => binding.label ?? binding.action.defaultLabel,
-  };
+  final String label;
+  final String Function(EditorLayers layers) export;
 }
 
-/// A choice in the picker: a binding, or null for an empty slot.
-class _Pick {
-  const _Pick(this.binding);
+/// One assignment, kept so it can be undone.
+typedef _Edit = ({int layer, int row, int column, EditorKeycode previous});
 
-  final KeyBinding? binding;
-}
-
-/// A keymap editor.
+/// A keymap editor in the style of VIA, built on a `KeymapView`.
 ///
-/// A [KeymapView] for each layer shows the whole keymap at once.
-/// Tapping a key selects it instead of pressing it, marks it
-/// selected, and opens a picker of new bindings: letters, layer
-/// keys, a hold-tap, transparent and none. Choosing one edits the
-/// keymap through `KeyboardLayer.withBinding` and
-/// `Keymap.replaceLayer`, marks the key as changed, and the
-/// keymap is exported as text below.
-///
-/// Firmware formats such as a flashed keymap, and talking to a
-/// board, belong to the host: this page only edits and exports
-/// text. Undo and redo are the host's history of keymaps.
+/// Pick a layer, tap a key on the board, then tap a keycode in the
+/// palette to assign it; the selection moves on to the next key, so a
+/// row can be typed in one go. The keymap is the page's own model, a
+/// grid of `EditorKeycode`s, from which it builds the preview keymap
+/// and exports QMK, ZMK or JSON. A real editor wires its own firmware
+/// the same way: its keycodes, its exporter and, to load a keymap,
+/// its parser.
 class KeymapEditorPage extends StatefulWidget {
-  /// Creates the editor page.
+  /// Creates the keymap editor page.
   const KeymapEditorPage({super.key});
 
   @override
@@ -120,132 +39,216 @@ class KeymapEditorPage extends StatefulWidget {
 }
 
 class _KeymapEditorPageState extends State<KeymapEditorPage> {
-  Keymap _keymap = buildEditorKeymap();
-  final Map<String, KeyMarks> _marksByLayer = {
-    'base': KeyMarks(),
-    'lower': KeyMarks(),
-  };
-  KeySelection? _selection;
+  EditorLayers _layers = defaultEditorLayers();
+  late Keymap _keymap = editorKeymap(_layers);
+  final List<_Edit> _history = [];
+  final KeyMarks _marks = KeyMarks();
+  int _layer = 0;
+  int? _selected;
+  KeycodeCategory _category = KeycodeCategory.basic;
+  _ExportFormat _format = _ExportFormat.qmk;
 
   @override
   void dispose() {
-    for (final marks in _marksByLayer.values) {
-      marks.dispose();
-    }
+    _marks.dispose();
     super.dispose();
   }
 
-  void _clearSelected(KeySelection? previous) {
-    if (previous == null) return;
-    final marks = _marksByLayer[previous.layerName];
-    if (marks?[previous.slotId]?.kind == KeyMarkKind.selected) {
-      marks![previous.slotId] = null;
+  (int, int) _position(int index) {
+    var rest = index;
+    for (var r = 0; r < editorBoard.slotRows.length; r++) {
+      final length = editorBoard.slotRows[r].length;
+      if (rest < length) return (r, rest);
+      rest -= length;
     }
+    throw RangeError.index(index, editorBoard.slots);
   }
 
-  Future<void> _onSelected(KeySelection selection) async {
-    setState(() {
-      _clearSelected(_selection);
-      _selection = selection;
-      _marksByLayer[selection.layerName]?[selection.slotId] =
-          const KeyMark.selected();
-    });
-    if (selection.isSensor) return;
-
-    final pick = await showDialog<_Pick>(
-      context: context,
-      builder: (context) => _BindingPicker(selection: selection),
-    );
-    if (pick == null || !mounted) return;
-
-    setState(() {
-      final layer = _keymap.layer(selection.layerName);
-      if (layer == null) return;
-      _keymap = _keymap.replaceLayer(
-        layer.withBinding(selection.slotId, pick.binding),
-      );
-      _marksByLayer[selection.layerName]?[selection.slotId] =
-          const KeyMark.warning();
-    });
+  EditorKeycode? get _selectedKeycode {
+    final selected = _selected;
+    if (selected == null) return null;
+    final (row, column) = _position(selected);
+    return _layers[_layer][row][column];
   }
 
-  String _export() {
-    final lines = <String>[
-      '# Firmware formats and flashing belong to the host.',
-      'keymap ${_keymap.name}',
+  void _select(int? index) {
+    _marks.setAll({
+      if (index != null) editorBoard.slots[index]: const KeyMark.selected(),
+    });
+    setState(() => _selected = index);
+  }
+
+  void _set(int layer, int row, int column, EditorKeycode code) {
+    _layers = [
+      for (var n = 0; n < _layers.length; n++)
+        n != layer
+            ? _layers[n]
+            : [
+                for (var r = 0; r < _layers[n].length; r++)
+                  r != row
+                      ? _layers[n][r]
+                      : [
+                          for (var c = 0; c < _layers[n][r].length; c++)
+                            c == column ? code : _layers[n][r][c],
+                        ],
+              ],
     ];
-    for (final layer in _keymap.layers) {
-      lines.add('[${layer.name}]');
-      for (var row = 0; row < 3; row++) {
-        lines.add(
-          [
-            for (var column = 0; column < 10; column++)
-              _describeBinding(layer.bindings['s${row * 10 + column}']),
-          ].join(' '),
-        );
-      }
+    _keymap = editorKeymap(_layers);
+  }
+
+  void _assign(EditorKeycode code) {
+    final selected = _selected;
+    if (selected == null) return;
+    final (row, column) = _position(selected);
+    final previous = _layers[_layer][row][column];
+    if (previous == code) return;
+    setState(() {
+      _history.add((
+        layer: _layer,
+        row: row,
+        column: column,
+        previous: previous,
+      ));
+      _set(_layer, row, column, code);
+    });
+    final next = selected + 1;
+    _select(next < editorBoard.slots.length ? next : null);
+  }
+
+  void _undo() {
+    if (_history.isEmpty) return;
+    final edit = _history.removeLast();
+    setState(() {
+      _layer = edit.layer;
+      _set(edit.layer, edit.row, edit.column, edit.previous);
+    });
+    var index = edit.column;
+    for (var r = 0; r < edit.row; r++) {
+      index += editorBoard.slotRows[r].length;
     }
-    return lines.join('\n');
+    _select(index);
+  }
+
+  void _resetAll() {
+    setState(() {
+      _layers = defaultEditorLayers();
+      _keymap = editorKeymap(_layers);
+      _history.clear();
+    });
+    _select(null);
+  }
+
+  Future<void> _copyExport() async {
+    await Clipboard.setData(ClipboardData(text: _format.export(_layers)));
+    if (!mounted) return;
+    ScaffoldMessenger.maybeOf(
+      context,
+    )?.showSnackBar(SnackBar(content: Text('${_format.label} keymap copied')));
   }
 
   @override
   Widget build(BuildContext context) {
-    final selection = _selection;
-    final what = selection == null
-        ? 'Tap a key to select it.'
-        : 'Selected ${selection.slotId}'
-              '${selection.binding == null ? ' (empty)' : ''} '
-              'on the ${selection.layerName} layer';
+    final theme = Theme.of(context);
+    final selected = _selected;
     return ListView(
+      padding: const EdgeInsets.all(16),
       children: [
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(what, style: Theme.of(context).textTheme.titleMedium),
-              const SizedBox(height: 4),
-              const Text(
-                'Selecting runs no action and sends no event. '
-                'Choosing a binding edits the keymap and marks the '
-                'key as changed. Firmware keycodes, formats and '
-                'flashing a board belong to the host editor.',
-              ),
-            ],
-          ),
+        Text(
+          'Pick a layer, tap a key, then tap a keycode below to assign '
+          'it. The keycodes and the QMK and ZMK exports are this '
+          "example's own wiring: a real editor brings its firmware's.",
+          style: theme.textTheme.bodyMedium,
         ),
-        for (final layer in _keymap.layers) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: Text(
-              layer.name,
-              style: Theme.of(context).textTheme.titleSmall,
-            ),
-          ),
-          KeymapView(
-            keymap: _keymap,
-            layerName: layer.name,
-            interaction: KeyboardInteraction.select,
-            onKeySelected: _onSelected,
-            marks: _marksByLayer[layer.name],
-            theme: KeyboardTheme.forPlatform(
-              Theme.of(context).platform,
-              Theme.of(context).brightness,
-            ),
-          ),
-        ],
-        Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Exported keymap',
-                style: Theme.of(context).textTheme.titleSmall,
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('Layer', style: theme.textTheme.titleMedium),
+            for (var n = 0; n < editorLayerCount; n++)
+              ChoiceChip(
+                label: Text('$n'),
+                selected: n == _layer,
+                onSelected: (_) => setState(() => _layer = n),
               ),
-              const SizedBox(height: 4),
-              SelectableText(_export()),
-            ],
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: _history.isEmpty ? null : _undo,
+              icon: const Icon(Icons.undo),
+              label: const Text('Undo'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _resetAll,
+              icon: const Icon(Icons.restart_alt),
+              label: const Text('Reset keymap'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        KeymapView(
+          keymap: _keymap,
+          layerName: '$_layer',
+          interaction: KeyboardInteraction.select,
+          marks: _marks,
+          sizing: const KeyboardSizing.units(),
+          theme: physicalBoardTheme(context),
+          onKeySelected: (selection) =>
+              _select(editorBoard.slots.indexOf(selection.slotId)),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          selected == null
+              ? 'No key selected'
+              : 'Layer $_layer, key ${selected + 1}: '
+                    '${_selectedKeycode!.id}',
+          key: const Key('editor-selection'),
+          style: theme.textTheme.bodySmall,
+        ),
+        const SizedBox(height: 16),
+        _Palette(
+          category: _category,
+          onCategory: (category) => setState(() => _category = category),
+          onKeycode: selected == null ? null : _assign,
+        ),
+        const SizedBox(height: 16),
+        Row(
+          children: [
+            Text('Export', style: theme.textTheme.titleMedium),
+            const SizedBox(width: 12),
+            SegmentedButton<_ExportFormat>(
+              segments: [
+                for (final format in _ExportFormat.values)
+                  ButtonSegment(value: format, label: Text(format.label)),
+              ],
+              selected: {_format},
+              onSelectionChanged: (formats) =>
+                  setState(() => _format = formats.single),
+            ),
+            const Spacer(),
+            IconButton(
+              tooltip: 'Copy',
+              onPressed: _copyExport,
+              icon: const Icon(Icons.copy),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          height: 240,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: SingleChildScrollView(
+            child: SelectableText(
+              _format.export(_layers),
+              key: const Key('editor-export'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontFamily: 'monospace',
+              ),
+            ),
           ),
         ),
       ],
@@ -253,110 +256,105 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
   }
 }
 
-/// The picker's choices for one selected slot.
-class _BindingPicker extends StatelessWidget {
-  const _BindingPicker({required this.selection});
+class _Palette extends StatelessWidget {
+  const _Palette({
+    required this.category,
+    required this.onCategory,
+    required this.onKeycode,
+  });
 
-  final KeySelection selection;
+  final KeycodeCategory category;
+  final ValueChanged<KeycodeCategory> onCategory;
 
-  void _pick(BuildContext context, KeyBinding? binding) =>
-      Navigator.of(context).pop(_Pick(binding));
+  /// Null while no key is selected, which disables the palette.
+  final ValueChanged<EditorKeycode>? onKeycode;
 
   @override
   Widget build(BuildContext context) {
-    final other = selection.layerName == 'base' ? 'lower' : 'base';
-    return AlertDialog(
-      title: Text(
-        'Assign ${selection.slotId} on the ${selection.layerName} layer',
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Letters'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final letter in 'abcdefghijklmnopqrstuvwxyz'.split(''))
-                  TextButton(
-                    onPressed: () =>
-                        _pick(context, KeyBinding.character(letter)),
-                    child: Text(letter.toUpperCase()),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Text('Layer keys'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                TextButton(
-                  onPressed: () =>
-                      _pick(context, KeyBinding.layerTo(other, label: 'LOW')),
-                  child: Text('Layer to $other'),
-                ),
-                TextButton(
-                  onPressed: () => _pick(
-                    context,
-                    KeyBinding.layerToggle(other, label: 'TOG'),
-                  ),
-                  child: Text('Toggle $other'),
-                ),
-                TextButton(
-                  onPressed: () => _pick(
-                    context,
-                    KeyBinding.layerSticky(other, label: 'STKY'),
-                  ),
-                  child: Text('Sticky $other'),
-                ),
-                TextButton(
-                  onPressed: () => _pick(
-                    context,
-                    KeyBinding.layerMomentary(other, label: 'MO'),
-                  ),
-                  child: Text('Hold $other'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            const Text('Hold-tap'),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => _pick(
-                context,
-                KeyBinding.holdTap(
-                  tap: const KeyboardAction.character('a'),
-                  hold: KeyboardAction.layerMomentary(other),
-                  label: 'a/$other',
+    final onKeycode = this.onKeycode;
+    final keys = Wrap(
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final code in editorKeycodes[category]!)
+          SizedBox(
+            width: 68,
+            height: 48,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.all(4),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
                 ),
               ),
-              child: Text('Hold-tap a / $other'),
+              onPressed: onKeycode == null ? null : () => onKeycode(code),
+              child: _KeycodeLabel(code.label.isEmpty ? code.id : code.label),
             ),
-            const SizedBox(height: 16),
-            const Text('Empty and transparent'),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => _pick(context, const KeyBinding.transparent()),
-              child: const Text('Transparent'),
-            ),
-            TextButton(
-              onPressed: () => _pick(context, null),
-              child: const Text('None (empty slot)'),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
+          ),
       ],
     );
+    // The categories sit beside the keys, or above them on a phone.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 560) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final option in KeycodeCategory.values)
+                    ChoiceChip(
+                      label: Text(option.label),
+                      selected: option == category,
+                      onSelected: (_) => onCategory(option),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              keys,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 120,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final option in KeycodeCategory.values)
+                    ListTile(
+                      dense: true,
+                      title: Text(option.label),
+                      selected: option == category,
+                      onTap: () => onCategory(option),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(child: keys),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A keycode's name on its palette key: two words on two lines, one long
+/// word scaled to fit.
+class _KeycodeLabel extends StatelessWidget {
+  const _KeycodeLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(label, textAlign: TextAlign.center, maxLines: 2);
+    return label.contains(' ')
+        ? text
+        : FittedBox(fit: BoxFit.scaleDown, child: text);
   }
 }

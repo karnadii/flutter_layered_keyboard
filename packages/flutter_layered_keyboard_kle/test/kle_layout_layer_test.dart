@@ -232,7 +232,9 @@ void main() {
     });
 
     test('the named keys map to their built-ins, case aside', () {
-      expect(bindingFor('Enter').action, isA<EnterAction>());
+      final enter = bindingFor('Enter');
+      expect(enter.action, isA<EnterAction>());
+      expect(enter.role, KeyRole.action);
       expect(bindingFor('RETURN').action, isA<EnterAction>());
       expect(bindingFor('Backspace').action, isA<BackspaceAction>());
       expect(bindingFor('Bksp').action, isA<BackspaceAction>());

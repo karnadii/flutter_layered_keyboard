@@ -1062,7 +1062,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         style: TextStyle(
           color: _foregroundColor,
           fontSize:
-              _primaryFontSize(scope.scaleFactor, isShortActionText: false) *
+              _primaryFontSize(scope.scaleFactor, isSmallText: false) *
               layout.shiftedScale,
           fontWeight: FontWeight.w400,
         ),
@@ -1289,14 +1289,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
 
   /// The primary legend's font size on a key at [scaleFactor], with the
   /// theme's legend layout applied.
-  double _primaryFontSize(
-    double scaleFactor, {
-    required bool isShortActionText,
-  }) {
+  double _primaryFontSize(double scaleFactor, {required bool isSmallText}) {
     final theme = _effectiveTheme;
     final base =
         theme.keyTextStyle?.fontSize ??
-        (isShortActionText ? 14.0 : 20.0) * scaleFactor;
+        (isSmallText ? 14.0 : 20.0) * scaleFactor;
     return base * theme.legendLayout.primaryScale;
   }
 
@@ -1316,8 +1313,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final label = _resolvedLabel(scope);
 
     final isMultiLine = label.contains('\n');
-    final isShortActionText =
-        _isActionKey && label.length >= 2 && label.length <= 4;
+    // A short word on an action key is set smaller. Printed keycaps set
+    // every word at that size, except the ones a key types.
+    final isSmallText =
+        label.length >= 2 &&
+        (theme.legendLayout.isPrinted
+            ? widget.binding.effectiveRole != KeyRole.character
+            : _isActionKey && label.length <= 4);
     final primaryScale = theme.legendLayout.primaryScale;
     final keyTextStyle = theme.keyTextStyle;
     final baseStyle =
@@ -1330,10 +1332,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           color: fgColor,
           fontSize: isMultiLine
               ? 13.0 * scaleFactor * primaryScale
-              : _primaryFontSize(
-                  scaleFactor,
-                  isShortActionText: isShortActionText,
-                ),
+              : _primaryFontSize(scaleFactor, isSmallText: isSmallText),
           height: isMultiLine ? 1.2 : null,
           fontWeight: _isActionKey ? FontWeight.w500 : FontWeight.w400,
           letterSpacing: -0.2,

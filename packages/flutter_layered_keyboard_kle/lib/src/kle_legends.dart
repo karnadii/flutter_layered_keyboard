@@ -165,7 +165,9 @@ KeyBinding _defaultBind(KleKey key, KleImportedLegends imported) {
   }
   switch (text.toLowerCase()) {
     case 'enter' || 'return':
-      return const KeyBinding.enter();
+      // A physical board's Enter is an ordinary command key, not the
+      // accented pill a phone keyboard draws for KeyRole.primary.
+      return const KeyBinding.enter(role: KeyRole.action);
     case 'backspace' || 'bksp':
       return const KeyBinding.backspace();
     case 'shift':
