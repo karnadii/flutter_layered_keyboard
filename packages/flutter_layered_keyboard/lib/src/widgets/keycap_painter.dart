@@ -32,6 +32,7 @@ class KeycapPainter extends CustomPainter {
     required this.colors,
     this.border,
     this.shadows = const [],
+    this.roundedRect,
     this.press,
   }) : super(repaint: press);
 
@@ -53,6 +54,9 @@ class KeycapPainter extends CustomPainter {
   /// Shadows painted under the cap.
   final List<BoxShadow> shadows;
 
+  /// The outline as a rounded rectangle, when it is one.
+  final RRect? roundedRect;
+
   /// The key's press animation, or null with reduced motion.
   final Animation<double>? press;
 
@@ -65,9 +69,7 @@ class KeycapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    for (final shadow in shadows) {
-      canvas.drawPath(geometry.outline.shift(shadow.offset), shadow.toPaint());
-    }
+    _paintShadows(canvas);
     style.paint(
       canvas,
       geometry.outline,
@@ -94,6 +96,33 @@ class KeycapPainter extends CustomPainter {
       ..restore();
   }
 
+  /// Paints [shadows] without a blurred path, which costs the GPU a pass of
+  /// its own for every key.
+  ///
+  /// A blurred rounded rectangle is drawn directly by the GPU. Other shapes
+  /// get two flat layers, the second a little lower, for a soft edge.
+  void _paintShadows(Canvas canvas) {
+    final rect = roundedRect;
+    for (final shadow in shadows) {
+      if (rect != null) {
+        canvas.drawRRect(
+          rect.shift(shadow.offset).inflate(shadow.spreadRadius),
+          shadow.toPaint(),
+        );
+        continue;
+      }
+      final color = shadow.color;
+      for (final (drop, strength) in const [(0.0, 0.5), (0.35, 0.35)]) {
+        canvas.drawPath(
+          geometry.outline.shift(
+            shadow.offset.translate(0, shadow.blurRadius * drop),
+          ),
+          Paint()..color = color.withValues(alpha: color.a * strength),
+        );
+      }
+    }
+  }
+
   @override
   bool shouldRepaint(KeycapPainter oldDelegate) =>
       oldDelegate.style != style ||
@@ -102,6 +131,7 @@ class KeycapPainter extends CustomPainter {
       oldDelegate.colors != colors ||
       oldDelegate.border != border ||
       !listEquals(oldDelegate.shadows, shadows) ||
+      oldDelegate.roundedRect != roundedRect ||
       !identical(oldDelegate.press, press);
 }
 

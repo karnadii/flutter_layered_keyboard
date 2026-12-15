@@ -439,8 +439,22 @@ final class SculptedKeycap extends KeycapStyle {
   /// How far the face sits towards the back, in pixels on a cap of [size].
   double faceShiftFor(Size size) => faceOffset * size.shortestSide;
 
+  /// The last face inset from each outline, so a repaint does not work it
+  /// out again.
+  static final Expando<(double, double, Path)> _faces = Expando();
+
   /// The face of [outline] at rest, before it is moved or pressed.
   Path _restingFace(Path outline) {
+    final cached = _faces[outline];
+    if (cached != null && cached.$1 == rimWidth && cached.$2 == faceOffset) {
+      return cached.$3;
+    }
+    final face = _insetFace(outline);
+    _faces[outline] = (rimWidth, faceOffset, face);
+    return face;
+  }
+
+  Path _insetFace(Path outline) {
     final bounds = outline.getBounds();
     if (bounds.isEmpty) return outline;
     final inset = rimFor(bounds.size);
@@ -480,7 +494,6 @@ final class SculptedKeycap extends KeycapStyle {
     final bounds = outline.getBounds();
     if (bounds.isEmpty) return;
     final size = bounds.size;
-    final short = size.shortestSide;
     final press = state.press.clamp(0.0, 1.0);
 
     // The walls: the whole outline in the rim colour, lit along the light.
@@ -507,47 +520,26 @@ final class SculptedKeycap extends KeycapStyle {
     if (faceBounds.isEmpty) return;
     final faceColor =
         Color.lerp(colors.key, colors.pressed, press) ?? colors.key;
+    // The face's edge rounds over into the walls: a highlight along its back
+    // edge and a shade along its front edge. Both are stops of the face's own
+    // gradient, so a board of keys pays for one fill each and no clip.
     canvas.drawPath(
       face,
       Paint()
         ..shader = ui.Gradient.linear(
           faceBounds.topCenter,
           faceBounds.bottomCenter,
-          [_lighten(faceColor, 0.05), _darken(faceColor, 0.04)],
+          [
+            _lighten(faceColor, 0.3),
+            _lighten(faceColor, 0.05),
+            _darken(faceColor, 0.04),
+            _darken(faceColor, 0.11),
+          ],
+          const [0.0, 0.07, 0.93, 1.0],
         ),
     );
 
-    if (isDished) _paintDish(canvas, face);
-
-    // The face's edge rounds over into the walls: a soft highlight along
-    // its back edge and a soft shade along its front edge, inside the face.
-    if (short > 0) {
-      canvas
-        ..save()
-        ..clipPath(face)
-        ..drawPath(
-          face,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = math.max(1, short * 0.05)
-            ..maskFilter = MaskFilter.blur(
-              BlurStyle.normal,
-              math.max(0.5, short * 0.012),
-            )
-            ..shader = ui.Gradient.linear(
-              faceBounds.topCenter,
-              faceBounds.bottomCenter,
-              const [
-                Color(0x59FFFFFF),
-                Color(0x00FFFFFF),
-                Color(0x00000000),
-                Color(0x1F000000),
-              ],
-              const [0.0, 0.4, 0.6, 1.0],
-            ),
-        )
-        ..restore();
-    }
+    if (isDished) _paintDish(canvas, face, faceBounds);
   }
 
   /// The direction the light comes from, in the key's own coordinates.
@@ -558,31 +550,17 @@ final class SculptedKeycap extends KeycapStyle {
 
   /// A soft concave shade on [face]: darker in the middle, a little lighter
   /// at the edges.
-  void _paintDish(Canvas canvas, Path face) {
-    final bounds = face.getBounds();
-    if (bounds.isEmpty) return;
-    canvas.save();
-    canvas.clipPath(face);
-    final center = bounds.center.translate(0, bounds.height * 0.06);
+  void _paintDish(Canvas canvas, Path face, Rect bounds) {
     canvas.drawPath(
       face,
       Paint()
         ..shader = ui.Gradient.radial(
-          center,
+          bounds.center.translate(0, bounds.height * 0.06),
           bounds.longestSide * 0.7,
           const [Color(0x12000000), Color(0x00000000), Color(0x0AFFFFFF)],
           const [0.0, 0.6, 1.0],
         ),
     );
-    canvas.drawPath(
-      face,
-      Paint()
-        ..shader = ui.Gradient.linear(bounds.topLeft, bounds.center, const [
-          Color(0x0CFFFFFF),
-          Color(0x00FFFFFF),
-        ]),
-    );
-    canvas.restore();
   }
 
   /// A copy with the given fields replaced.
