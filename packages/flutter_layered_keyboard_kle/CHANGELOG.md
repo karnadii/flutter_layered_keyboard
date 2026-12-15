@@ -43,6 +43,9 @@ the core package to 0.6.0-dev.1.
   and `Q` types `q`. `bind` still overrides the guess.
 - Legend text colors are imported with `importColors: true`; font
   sizes are always imported.
+- `toLayer` marks homing keys (`n`) with `KeyStyle.isHoming`, so their
+  bump draws on any keycap style. It merges with imported colors and
+  ghost dimming, and a host style that sets `isHoming` wins.
 
 ### Migration
 

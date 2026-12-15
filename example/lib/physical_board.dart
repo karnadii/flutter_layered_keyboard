@@ -12,19 +12,10 @@ KeyboardTheme physicalBoardTheme(
   KeyLegendLayout legends = const KeyLegendLayout.stacked(),
   KeycapStyle keycap = const SculptedKeycap(),
 }) {
-  final brightness = Theme.of(context).brightness;
-  final base = brightness == Brightness.dark
-      ? KeyboardTheme.materialDark
-      : KeyboardTheme.materialLight;
-  return base.copyWith(
+  return KeyboardTheme.physical(
+    brightness: Theme.of(context).brightness,
     legendLayout: legends,
     keycap: keycap,
-    board: base.board.copyWith(
-      caseTheme: KeyboardCaseTheme.physical(
-        brightness: brightness,
-        fit: KeyboardCaseFit.keys,
-      ),
-    ),
   );
 }
 

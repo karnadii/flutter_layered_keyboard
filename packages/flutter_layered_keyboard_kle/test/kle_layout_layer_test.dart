@@ -370,11 +370,49 @@ void main() {
       expect(binding.style!.color!.g, closeTo(1, 0.01));
     });
 
-    test('homing keys get no visual change', () {
+    test('homing keys get the homing bump', () {
       final kle = KleLayout.parse('[[{"n":true},"A"]]');
       expect(kle.keys.single.isHoming, isTrue);
       final binding = kle.toLayer('base').bindings['kle:0']!;
-      expect(binding.style, isNull);
+      expect(binding.style?.isHoming, isTrue);
+    });
+
+    test('non-homing keys leave isHoming unset', () {
+      final kle = KleLayout.parse('[["A"]]');
+      expect(kle.toLayer('base').bindings['kle:0']!.style, isNull);
+    });
+
+    test('homing merges with imported colors and ghost dimming', () {
+      final kle = KleLayout.parse('[[{"n":true,"g":true,"c":"#ff0000"},"A"]]');
+      final binding = kle
+          .toLayer('base', importColors: true)
+          .bindings['kle:0']!;
+      final color = binding.style!.color!;
+      expect(color.r, closeTo(1, 0.01));
+      expect(color.a, closeTo(0.4, 0.01));
+      expect(binding.style!.isHoming, isTrue);
+    });
+
+    test('homing applies to a custom bind result too', () {
+      final kle = KleLayout.parse('[[{"n":true},"A"]]');
+      final layer = kle.toLayer('base', bind: (_) => KeyBinding.character('x'));
+      expect(layer.bindings['kle:0']!.style?.isHoming, isTrue);
+    });
+
+    test('a host style that sets isHoming wins', () {
+      final kle = KleLayout.parse('[[{"n":true},"A"]]');
+      final off = kle.toLayer(
+        'base',
+        bind: (_) =>
+            KeyBinding.character('x', style: const KeyStyle(isHoming: false)),
+      );
+      expect(off.bindings['kle:0']!.style?.isHoming, isFalse);
+      final on = KleLayout.parse('[["A"]]').toLayer(
+        'base',
+        bind: (_) =>
+            KeyBinding.character('x', style: const KeyStyle(isHoming: true)),
+      );
+      expect(on.bindings['kle:0']!.style?.isHoming, isTrue);
     });
   });
 }
