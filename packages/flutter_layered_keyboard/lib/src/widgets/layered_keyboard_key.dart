@@ -1444,7 +1444,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           : 20 * scaleFactor * primaryScale * (primaryLegend?.scale ?? 1);
       final iconWidget = Icon(icon, color: resolvedIconColor, size: iconSize);
       final legendText = primaryLegend?.text ?? '';
-      mainLabel = legendText.isEmpty || !widget.binding.hasExplicitPrimaryLegend
+      mainLabel = legendText.isEmpty || !widget.binding.showsIconBesideText
           ? iconWidget
           : FittedBox(
               fit: BoxFit.scaleDown,

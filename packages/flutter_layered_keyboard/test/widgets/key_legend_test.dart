@@ -815,4 +815,51 @@ void main() {
       expect(sizeOf('Delete'), sizeOf('End'));
     });
   });
+
+  group('an icon key', () {
+    const icon = IconData(0x41);
+    const red = KeyStyle(color: Color(0xFFFF0000));
+    const whole = KeyLegend.icon(icon, text: 'Word');
+
+    final shorthands = <String, KeyBinding>{
+      'Backspace': const KeyBinding.backspace(),
+      'a styled copy of Backspace': const KeyBinding.backspace().copyWith(
+        style: red,
+      ),
+      'a relabelled copy': const KeyBinding.backspace().copyWith(label: 'Del'),
+      'a layer key with an icon': KeyBinding.layerTo('symbols', icon: icon),
+      'a styled copy of that': KeyBinding.layerTo(
+        'symbols',
+        icon: icon,
+      ).copyWith(style: red),
+    };
+
+    for (final MapEntry(key: name, value: binding) in shorthands.entries) {
+      testWidgets('shows only the icon for $name', (tester) async {
+        await pumpRows(tester, [
+          [binding],
+        ], width: 120);
+
+        expect(find.byType(Icon), findsOneWidget);
+        expect(find.byType(Text), findsNothing);
+      });
+    }
+
+    testWidgets('keeps its text in a copy of a whole legend', (tester) async {
+      await pumpRows(tester, [
+        [const KeyBinding.backspace(primaryLegend: whole).copyWith(style: red)],
+      ], width: 120);
+
+      expect(find.byType(Icon), findsOneWidget);
+      expect(find.text('Word'), findsOneWidget);
+    });
+
+    test('tells the two apart', () {
+      const action = KeyboardAction.backspace();
+      expect(
+        const KeyBinding(action: action, icon: icon, label: 'Word'),
+        isNot(const KeyBinding(action: action, primaryLegend: whole)),
+      );
+    });
+  });
 }
