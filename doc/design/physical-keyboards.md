@@ -3,7 +3,7 @@
 Draws a physical keyboard the way people expect one to look, and lets
 people write KLE and Ergogen layouts in Dart, not only import them as
 text. Nothing is published yet, so **breaking changes are allowed**
-wherever they make the API better. Status: draft for review.
+wherever they make the API better. Status: implemented.
 
 ## Background
 

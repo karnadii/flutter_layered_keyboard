@@ -1,3 +1,5 @@
+import 'package:flutter/painting.dart' show Color, TextStyle;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_kle/flutter_layered_keyboard_kle.dart';
 
@@ -36,6 +38,10 @@ class EditorBoard {
 
   /// Every slot id in reading order.
   late final List<String> slots = [for (final row in slotRows) ...row];
+
+  /// The switch at [index] of [slots], if the layout names one.
+  PhysicalKeyboardKey? physicalKeyAt(int index) =>
+      layout.physicalKeys[slots[index]];
 }
 
 /// The editor's board: Esc and an F-row, the 65% block and a nav
@@ -82,9 +88,59 @@ List<List<EditorKeycode>> _parse(List<String> rows) => [
     ],
 ];
 
+/// The colours the editor gives layer and modifier keys.
+///
+/// Pass the page's colours for its brightness, so the keys stay readable
+/// in light and dark; null leaves that family uncoloured.
+class EditorKeyColors {
+  /// Creates the colours.
+  const EditorKeyColors({
+    this.layer,
+    this.onLayer,
+    this.modifier,
+    this.onModifier,
+    this.legendLayers = const [],
+  });
+
+  /// The cap colour of a layer key.
+  final Color? layer;
+
+  /// The text colour of a layer key.
+  final Color? onLayer;
+
+  /// The cap colour of a modifier key.
+  final Color? modifier;
+
+  /// The text colour of a modifier key.
+  final Color? onModifier;
+
+  /// One colour per layer for legends printed on the caps, by layer
+  /// index.
+  final List<Color> legendLayers;
+}
+
+/// The positions the other layers' legends take, in layer order after
+/// the current one.
+const _otherLayerPositions = [
+  KeyLegendPosition.topLeft,
+  KeyLegendPosition.topRight,
+  KeyLegendPosition.bottomLeft,
+  KeyLegendPosition.bottomRight,
+  KeyLegendPosition.centerLeft,
+  KeyLegendPosition.centerRight,
+];
+
 /// The preview keymap of [layers]: one keymap layer per editor layer,
 /// named by its number, all on [editorBoard].
-Keymap editorKeymap(EditorLayers layers) => Keymap(
+///
+/// [colors] colours layer and modifier keys, so they stand out on the
+/// board. With [printOtherLayers], each cap also prints the other
+/// layers' keycodes as small legends, each layer in its own colour.
+Keymap editorKeymap(
+  EditorLayers layers, {
+  EditorKeyColors colors = const EditorKeyColors(),
+  bool printOtherLayers = false,
+}) => Keymap(
   name: 'editor',
   defaultLayerName: '0',
   layouts: [editorBoard.layout],
@@ -96,8 +152,67 @@ Keymap editorKeymap(EditorLayers layers) => Keymap(
         bindings: {
           for (var r = 0; r < layers[n].length; r++)
             for (var c = 0; c < layers[n][r].length; c++)
-              editorBoard.slotRows[r][c]: layers[n][r][c].binding,
+              editorBoard.slotRows[r][c]: _bindingOf(
+                layers,
+                layer: n,
+                row: r,
+                column: c,
+                colors: colors,
+                printOtherLayers: printOtherLayers,
+              ),
         },
       ),
   ],
 );
+
+KeyBinding _bindingOf(
+  EditorLayers layers, {
+  required int layer,
+  required int row,
+  required int column,
+  required EditorKeyColors colors,
+  required bool printOtherLayers,
+}) {
+  final code = layers[layer][row][column];
+  var binding = code.binding;
+  final style = _styleOf(code, colors);
+  if (style != null) binding = binding.copyWith(style: style);
+  if (!printOtherLayers) return binding;
+  final legends = <KeyLegendPosition, KeyLegend>{};
+  var position = 0;
+  for (var other = 1; other < layers.length; other++) {
+    final index = (layer + other) % layers.length;
+    final code = layers[index][row][column];
+    if (code.action is TransparentAction || code.action is NoopAction) {
+      continue;
+    }
+    if (position >= _otherLayerPositions.length) break;
+    final color = colors.legendLayers.isEmpty
+        ? null
+        : colors.legendLayers[index % colors.legendLayers.length];
+    legends[_otherLayerPositions[position++]] = KeyLegend(
+      code.label.isEmpty ? code.id : code.label,
+      style: color == null ? null : TextStyle(color: color),
+      scale: 0.75,
+    );
+  }
+  return legends.isEmpty ? binding : binding.copyWith(legends: legends);
+}
+
+KeyStyle? _styleOf(EditorKeycode code, EditorKeyColors colors) {
+  final action = code.action;
+  if (action is LayerToAction ||
+      action is LayerMomentaryAction ||
+      action is LayerToggleAction ||
+      action is LayerStickyAction) {
+    if (colors.layer == null && colors.onLayer == null) return null;
+    return KeyStyle(color: colors.layer, textColor: colors.onLayer);
+  }
+  if (action is ModifierAction ||
+      action is ShiftAction ||
+      action is CapsLockAction) {
+    if (colors.modifier == null && colors.onModifier == null) return null;
+    return KeyStyle(color: colors.modifier, textColor: colors.onModifier);
+  }
+  return null;
+}

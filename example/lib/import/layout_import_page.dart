@@ -19,8 +19,9 @@ typedef ImportedLayout = ({
 /// message the page shows.
 typedef LayoutImporter = ImportedLayout Function(String source);
 
-/// A named starting source the page offers.
-typedef ImportPreset = ({String name, String source});
+/// A named starting source the page offers, and the Dart that builds the
+/// same document for the built-in presets.
+typedef ImportPreset = ({String name, String source, String? dart});
 
 /// The page the KLE and Ergogen imports share: pick a preset or paste
 /// your own source, import it, and inspect the result.
@@ -68,6 +69,17 @@ class _LayoutImportPageState extends State<LayoutImportPage> {
   KeySelection? _selection;
   final KeyMarks _marks = KeyMarks();
   bool _isSculpted = true;
+  bool _showDart = false;
+
+  /// The selected preset, while it is still the source in the field.
+  ImportPreset? get _preset {
+    final name = _presetName;
+    if (name == null) return null;
+    for (final preset in widget.presets) {
+      if (preset.name == name) return preset;
+    }
+    return null;
+  }
 
   @override
   void initState() {
@@ -106,6 +118,7 @@ class _LayoutImportPageState extends State<LayoutImportPage> {
   void _usePreset(ImportPreset preset) {
     _source.text = preset.source;
     _presetName = preset.name;
+    _showDart = false;
     _import();
   }
 
@@ -139,18 +152,24 @@ class _LayoutImportPageState extends State<LayoutImportPage> {
           ],
         ),
         const SizedBox(height: 12),
-        TextField(
-          key: const Key('import-source-field'),
-          controller: _source,
-          minLines: 4,
-          maxLines: 8,
-          onChanged: (_) => setState(() => _presetName = null),
-          style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-          decoration: InputDecoration(
-            labelText: '${widget.formatName} source',
-            border: const OutlineInputBorder(),
+        if (_preset?.dart case final dart?) ...[
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Source')),
+              ButtonSegment(value: true, label: Text('Dart')),
+            ],
+            selected: {_showDart},
+            onSelectionChanged: (selection) =>
+                setState(() => _showDart = selection.single),
           ),
-        ),
+          const SizedBox(height: 8),
+          if (_showDart)
+            _codeBlock(dart, key: const Key('import-dart'))
+          else
+            _sourceField(),
+        ] else
+          _sourceField(),
         const SizedBox(height: 12),
         Wrap(
           spacing: 12,
@@ -250,6 +269,39 @@ class _LayoutImportPageState extends State<LayoutImportPage> {
           ],
         ],
       ],
+    );
+  }
+
+  Widget _sourceField() => TextField(
+    key: const Key('import-source-field'),
+    controller: _source,
+    minLines: 4,
+    maxLines: 8,
+    onChanged: (_) => setState(() => _presetName = null),
+    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+    decoration: InputDecoration(
+      labelText: '${widget.formatName} source',
+      border: const OutlineInputBorder(),
+    ),
+  );
+
+  /// Read-only source, styled like the export block below the board.
+  Widget _codeBlock(String code, {Key? key}) {
+    final theme = Theme.of(context);
+    return Container(
+      height: 220,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: SingleChildScrollView(
+        child: SelectableText(
+          code,
+          key: key,
+          style: theme.textTheme.bodySmall?.copyWith(fontFamily: 'monospace'),
+        ),
+      ),
     );
   }
 
