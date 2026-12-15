@@ -310,7 +310,10 @@ class ErgoConfig {
   /// same points as `config.resolve()` — positions, rotations,
   /// names, sizes and metadata. A config containing an
   /// [ErgoPathZone] has no YAML form and throws an
-  /// `ErgoUnsupportedException`.
+  /// `ErgoUnsupportedException`, and so does one with a literal
+  /// dotted key in `data` or a dotted zone, column, row or unit name:
+  /// YAML import would read the dot as a nested path and change the
+  /// shape.
   String toYaml() => ergoToYaml(this);
 
   /// Resolves the config into millimetre points.

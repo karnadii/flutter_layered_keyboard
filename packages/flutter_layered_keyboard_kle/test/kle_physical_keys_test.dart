@@ -1,4 +1,6 @@
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart'
+    show KeyLegendPosition;
 import 'package:flutter_layered_keyboard_kle/flutter_layered_keyboard_kle.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -6,6 +8,11 @@ import 'fixtures/tester_layouts.dart';
 
 KlePhysicalKeyMapping infer(String source) =>
     KleLayout.parse(source).inferPhysicalKeys();
+
+KleLayout layoutWithLegends(Map<KeyLegendPosition, String> legends) =>
+    KleDocument.rows([
+      [Kle.props(a: 0), Kle.key(null, legends: legends)],
+    ]).resolve();
 
 void expectAllMapped(String source) {
   final mapping = infer(source);
@@ -158,6 +165,44 @@ void main() {
       expect(mapping.keys, isEmpty);
       expect(mapping.unmapped, hasLength(1));
       expect(mapping.ambiguous, isEmpty);
+    });
+  });
+
+  group('legend priority', () {
+    test('front legends do not win over the main legends', () {
+      final digit = layoutWithLegends({
+        KeyLegendPosition.topLeft: '!',
+        KeyLegendPosition.bottomLeft: '1',
+        KeyLegendPosition.frontLeft: 'F1',
+      }).inferPhysicalKeys();
+      expect(digit.keys.values, [PhysicalKeyboardKey.digit1]);
+
+      final letter = layoutWithLegends({
+        KeyLegendPosition.topLeft: 'W',
+        KeyLegendPosition.frontLeft: '↑',
+      }).inferPhysicalKeys();
+      expect(letter.keys.values, [PhysicalKeyboardKey.keyW]);
+    });
+
+    test('front legends decide when the main ones match nothing', () {
+      final mapping = layoutWithLegends({
+        KeyLegendPosition.frontLeft: 'F1',
+      }).inferPhysicalKeys();
+      expect(mapping.keys.values, [PhysicalKeyboardKey.f1]);
+    });
+  });
+
+  group('non-US legends', () {
+    test('UK legends are reported ambiguous, not guessed', () {
+      for (final legends in [
+        {KeyLegendPosition.topLeft: '"', KeyLegendPosition.bottomLeft: '2'},
+        {KeyLegendPosition.topLeft: '@', KeyLegendPosition.bottomLeft: "'"},
+      ]) {
+        final mapping = layoutWithLegends(legends).inferPhysicalKeys();
+        expect(mapping.keys, isEmpty, reason: '$legends');
+        expect(mapping.ambiguous, hasLength(1), reason: '$legends');
+        expect(mapping.unmapped, mapping.ambiguous, reason: '$legends');
+      }
     });
   });
 

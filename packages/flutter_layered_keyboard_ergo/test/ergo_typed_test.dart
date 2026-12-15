@@ -288,6 +288,58 @@ void main() {
     expect(parsed.resolve().points, config.resolve().points);
   });
 
+  group('toYaml rejects what YAML cannot represent', () {
+    ErgoConfig configWith({
+      String zone = 'z',
+      String column = 'c',
+      String row = 'r',
+      ErgoKey key = const ErgoKey(),
+    }) => ErgoConfig(
+      zones: [
+        ErgoZone(
+          zone,
+          key: key,
+          columns: [
+            ErgoColumn(column, rows: [ErgoRow(row)]),
+          ],
+        ),
+      ],
+    );
+
+    Matcher unsupported() => throwsA(isA<ErgoUnsupportedException>());
+
+    test('a literal dotted key in data would unnest on import', () {
+      final config = configWith(
+        key: const ErgoKey(data: {'firmware.code': 'KC_A'}),
+      );
+      // The model keeps the key literally when it resolves...
+      expect(config.resolve().points, isNotEmpty);
+      // ...but YAML would turn it into a nested map.
+      expect(config.toYaml, unsupported());
+    });
+
+    test('a dotted key nested in data or in a list is rejected too', () {
+      for (final data in <Map<String, Object?>>[
+        {
+          'firmware': {'code.v': 'KC_A'},
+        },
+        {
+          'layers': [
+            {'layer.0': 'KC_A'},
+          ],
+        },
+      ]) {
+        expect(configWith(key: ErgoKey(data: data)).toYaml, unsupported());
+      }
+    });
+
+    test('a dotted zone, column or row name is rejected', () {
+      expect(configWith(zone: 'left.half').toYaml, unsupported());
+      expect(configWith(column: 'inner.edge').toYaml, unsupported());
+      expect(configWith(row: 'home.row').toYaml, unsupported());
+    });
+  });
+
   test('toYaml of an ErgoPathZone throws', () {
     final path = Path()..lineTo(100, 0);
     final config = ErgoConfig(

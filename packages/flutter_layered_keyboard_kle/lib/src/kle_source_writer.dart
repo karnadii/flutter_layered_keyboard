@@ -29,6 +29,7 @@ String writeKleSource(KleDocument document, {required bool raw}) {
       if (written != null) items.add(written);
     }
     parts.add('[${items.join(',')}]');
+    writer.endRow();
   }
   final body = parts.join(',\n');
   return raw ? body : '[$body]';
@@ -36,6 +37,8 @@ String writeKleSource(KleDocument document, {required bool raw}) {
 
 class _KleSourceWriter {
   // Carried from key to key and row to row, as in KLE.
+  double _cursorX = 0;
+  double _cursorY = 0;
   double _rotation = 0;
   double _rotationX = 0;
   double _rotationY = 0;
@@ -43,7 +46,9 @@ class _KleSourceWriter {
   Color? _color;
   bool _ghost = false;
   String? _profile;
-  String? _textColor;
+  String? _defaultTextColor;
+  bool _hasTextColor = false;
+  List<String?> _textColors = List<String?>.filled(12, null);
   double _defaultTextSize = 3;
   List<double?> _textSizes = List<double?>.filled(12, null);
 
@@ -71,6 +76,12 @@ class _KleSourceWriter {
   }
 
   /// Applies [p] to the state and returns the properties that changed.
+  ///
+  /// A property is kept whenever applying it would change any of the
+  /// interpreter's state, including state a later property would move
+  /// even when the value itself is already in effect: `rx` and `ry`
+  /// reset the cursor, `f` resets the legend sizes and `t` is read at the
+  /// alignment in effect.
   Map<String, Object?> _diffAndApply(KleProperties p) {
     final out = <String, Object?>{};
     void put(String name, Object? value) {
@@ -82,19 +93,30 @@ class _KleSourceWriter {
       _rotation = p.r!;
     }
     if (p.rx != null) {
-      if (p.rx != _rotationX) put('rx', p.rx);
+      if (p.rx != _rotationX || _cursorX != p.rx || _cursorY != _rotationY) {
+        put('rx', p.rx);
+      }
       _rotationX = p.rx!;
+      _cursorX = p.rx!;
+      _cursorY = _rotationY;
     }
     if (p.ry != null) {
-      if (p.ry != _rotationY) put('ry', p.ry);
+      if (p.ry != _rotationY || _cursorX != _rotationX || _cursorY != p.ry) {
+        put('ry', p.ry);
+      }
       _rotationY = p.ry!;
+      _cursorX = _rotationX;
+      _cursorY = p.ry!;
     }
     if (p.a != null) {
       if (p.a != _align) put('a', p.a);
       _align = p.a!;
     }
     if (p.f != null && p.f != 0) {
-      if (p.f != _defaultTextSize) put('f', p.f);
+      // f also clears every per-line size, so it still matters when it
+      // only restores the default.
+      final resetsSizes = _textSizes.any((size) => size != null);
+      if (p.f != _defaultTextSize || resetsSizes) put('f', p.f);
       _defaultTextSize = p.f!;
       _textSizes = List<double?>.filled(12, null);
     }
@@ -121,11 +143,25 @@ class _KleSourceWriter {
       _color = p.c;
     }
     if (p.t != null && p.t!.isNotEmpty) {
-      if (p.t != _textColor) put('t', p.t);
-      _textColor = p.t;
+      final nextDefault = kleDefaultTextColor(p.t!, _defaultTextColor);
+      final nextColors = kleTextColors(p.t!, _align);
+      if (!_hasTextColor ||
+          nextDefault != _defaultTextColor ||
+          !listEquals(nextColors, _textColors)) {
+        put('t', p.t);
+      }
+      _defaultTextColor = nextDefault;
+      _hasTextColor = true;
+      _textColors = nextColors;
     }
-    if (p.x != null && p.x != 0) put('x', p.x);
-    if (p.y != null && p.y != 0) put('y', p.y);
+    if (p.x != null && p.x != 0) {
+      put('x', p.x);
+      _cursorX += p.x!;
+    }
+    if (p.y != null && p.y != 0) {
+      put('y', p.y);
+      _cursorY += p.y!;
+    }
     if (p.w != null && p.w != 0) {
       if (p.w != _width || p.w != _width2) put('w', p.w);
       _width = p.w!;
@@ -199,8 +235,10 @@ class _KleSourceWriter {
     ].join('\n');
   }
 
-  /// Resets what KLE resets after every key.
+  /// Resets what KLE resets after every key, advancing the cursor by the
+  /// key's width first.
   void endKey() {
+    _cursorX += _width;
     _width = 1;
     _height = 1;
     _width2 = 1;
@@ -210,6 +248,13 @@ class _KleSourceWriter {
     _nub = false;
     _decal = false;
     _stepped = false;
+  }
+
+  /// Ends a row: the cursor drops one row and returns to the rotation
+  /// origin, as in the interpreter.
+  void endRow() {
+    _cursorY += 1;
+    _cursorX = _rotationX;
   }
 }
 

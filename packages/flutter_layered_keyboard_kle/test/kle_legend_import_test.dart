@@ -85,6 +85,12 @@ void main() {
       expect((binding.action as CharacterAction).character, 'q');
     });
 
+    test('a non-Latin letter types in lower case too', () {
+      final binding = bindingOf('[["Я"]]');
+      expect(binding.primaryLegend?.text, 'Я');
+      expect((binding.action as CharacterAction).character, 'я');
+    });
+
     test('a centred legend is primary', () {
       final binding = bindingOf('[[{"a":7},"Home"]]');
       expect(binding.primaryPosition, KeyLegendPosition.center);

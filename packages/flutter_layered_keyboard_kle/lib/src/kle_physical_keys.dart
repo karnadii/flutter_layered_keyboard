@@ -81,7 +81,8 @@ class KlePhysicalKeyMapping {
 
 /// Infers the physical key of every key of a resolved KLE layout.
 ///
-/// This is a heuristic for ANSI and ISO boards:
+/// This is a heuristic for ANSI and ISO boards, and it assumes US
+/// legends:
 ///
 /// - Clusters are found first, from each key's placed rectangle: keys that
 ///   touch, or come within a tenth of a key unit, belong together. KLE's
@@ -98,7 +99,8 @@ class KlePhysicalKeyMapping {
 ///   of the spacebar's centre they sit on.
 /// - Letters, digits and punctuation come from the US layout: any legend of
 ///   the key that the US layout types, including the shifted ones, names
-///   the key.
+///   the key. Front-face legends are read only when the printed ones name
+///   nothing.
 ///
 /// [overrides] runs on every key after its own inference, in layout order,
 /// and its result replaces it: return a physical key to force one, or null
@@ -108,7 +110,10 @@ class KlePhysicalKeyMapping {
 ///
 /// Split boards, left-hand pads without a Num Lock, and non-US layouts other
 /// than ISO are outside what it knows: keys come out unmapped or ambiguous
-/// there rather than wrong.
+/// there rather than wrong. Because legends are read as US, a board with
+/// other legends (UK `"` over `2`, for example) can be ambiguous too;
+/// [KlePhysicalKeyMapping.ambiguous] lists those, and a host that knows its
+/// board settles them with [overrides].
 KlePhysicalKeyMapping inferKlePhysicalKeys(
   List<KleKey> keys, {
   PhysicalKeyboardKey? Function(KleKey key, PhysicalKeyboardKey? inferred)?
@@ -120,37 +125,24 @@ KlePhysicalKeyMapping inferKlePhysicalKeys(
 
   final candidates = <String, Set<PhysicalKeyboardKey>>{};
   for (final key in keys) {
-    final labels = _labelsOf(key);
-    final found = <PhysicalKeyboardKey>{};
-    if (padIds.contains(key.id)) {
-      final pad = _padKey(labels);
-      if (pad != null) found.add(pad);
-    }
-    if (found.isEmpty && iso.containsKey(key.id)) {
-      found.add(iso[key.id]!);
-    }
-    if (found.isEmpty) {
-      for (final label in labels) {
-        final modifier = _modifierOf(label);
-        if (modifier != null) {
-          _addModifier(found, modifier, key, spaceCentre);
-        }
-      }
-    }
-    if (found.isEmpty) {
-      for (final label in labels) {
-        final named = _namedKey(label);
-        if (named != null) found.add(named);
-      }
-    }
-    if (found.isEmpty) {
-      for (final label in labels) {
-        final stroke = TargetKeyboardLayout.us.strokeFor(label);
-        if (stroke != null) found.add(stroke.key);
-      }
-    }
-    if (found.isEmpty && labels.isEmpty && key.width >= 4) {
-      found.add(PhysicalKeyboardKey.space);
+    final main = _mainLabelsOf(key);
+    final front = _frontLabelsOf(key);
+    var found = _candidatesOf(
+      key,
+      main,
+      padIds: padIds,
+      iso: iso,
+      spaceCentre: spaceCentre,
+    );
+    // Front-face legends only decide when the printed ones match nothing.
+    if (found.isEmpty && front.isNotEmpty) {
+      found = _candidatesOf(
+        key,
+        front,
+        padIds: padIds,
+        iso: iso,
+        spaceCentre: spaceCentre,
+      );
     }
     candidates[key.id] = found;
   }
@@ -205,11 +197,61 @@ KlePhysicalKeyMapping inferKlePhysicalKeys(
 
 /// A key's non-empty legends, trimmed, lower-cased and with runs of space
 /// collapsed.
-Set<String> _labelsOf(KleKey key) => {
-  for (final label in key.labels)
-    if (label != null && label.trim().isNotEmpty)
-      label.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' '),
+Set<String> _labelsOf(KleKey key) => _labelsOfSlots(key, 0, 12);
+
+/// The printed legends, without the front-face ones.
+Set<String> _mainLabelsOf(KleKey key) => _labelsOfSlots(key, 0, 9);
+
+/// The front-face legends.
+Set<String> _frontLabelsOf(KleKey key) => _labelsOfSlots(key, 9, 12);
+
+Set<String> _labelsOfSlots(KleKey key, int start, int end) => {
+  for (var slot = start; slot < end; slot++)
+    if (key.labels[slot] != null && key.labels[slot]!.trim().isNotEmpty)
+      key.labels[slot]!.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' '),
 };
+
+/// The physical keys [labels] name, in the order the heuristic tries them.
+Set<PhysicalKeyboardKey> _candidatesOf(
+  KleKey key,
+  Set<String> labels, {
+  required Set<String> padIds,
+  required Map<String, PhysicalKeyboardKey> iso,
+  required double? spaceCentre,
+}) {
+  final found = <PhysicalKeyboardKey>{};
+  if (padIds.contains(key.id)) {
+    final pad = _padKey(labels);
+    if (pad != null) found.add(pad);
+  }
+  if (found.isEmpty && iso.containsKey(key.id)) {
+    found.add(iso[key.id]!);
+  }
+  if (found.isEmpty) {
+    for (final label in labels) {
+      final modifier = _modifierOf(label);
+      if (modifier != null) {
+        _addModifier(found, modifier, key, spaceCentre);
+      }
+    }
+  }
+  if (found.isEmpty) {
+    for (final label in labels) {
+      final named = _namedKey(label);
+      if (named != null) found.add(named);
+    }
+  }
+  if (found.isEmpty) {
+    for (final label in labels) {
+      final stroke = TargetKeyboardLayout.us.strokeFor(label);
+      if (stroke != null) found.add(stroke.key);
+    }
+  }
+  if (found.isEmpty && labels.isEmpty && key.width >= 4) {
+    found.add(PhysicalKeyboardKey.space);
+  }
+  return found;
+}
 
 // A key's first rectangle, in key units, before rotation.
 Rect _firstRect(KleKey key) =>

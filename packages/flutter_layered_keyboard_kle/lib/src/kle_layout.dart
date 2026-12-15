@@ -112,8 +112,10 @@ class KleLayout {
   /// Each key is written as its own row at its absolute position, because a
   /// resolved layout no longer knows the property bags it came from. Legend
   /// markup, decal keys and legend colors are not recoverable either; the
-  /// geometry and the printed legend text are. Use [KleDocument] to keep the
-  /// authored form and export that.
+  /// geometry, the printed legend text and the label font sizes are. KLE
+  /// cannot clear a keycap color or a legend text color once set, so a key
+  /// without one after a key that set one keeps the earlier color. Use
+  /// [KleDocument] to keep the authored form and export that.
   String toSource({bool raw = false}) =>
       KleDocument.fromLayout(this).toSource(raw: raw);
 
@@ -171,13 +173,19 @@ class KleLayout {
 
   /// Works out which physical key each key is, from its legends and place.
   ///
-  /// This is a heuristic for ANSI and ISO boards. It reads the key legends
-  /// (letters, digits, punctuation, F1 to F24, Esc, Tab, Caps, Enter,
-  /// Backspace, Space, Ins, Del, Home, End, PgUp, PgDn, the arrows, Print
-  /// Screen, Scroll Lock, Pause and Menu), tells left from right modifiers
-  /// by the spacebar's centre, knows the two ISO-only keys, and maps the
-  /// number pad by its cluster. `KlePhysicalKeyMapping` lists what it could
-  /// not work out, and what it found twice.
+  /// This is a heuristic for ANSI and ISO boards, and it assumes US
+  /// legends. It reads the key legends (letters, digits, punctuation, F1 to
+  /// F24, Esc, Tab, Caps, Enter, Backspace, Space, Ins, Del, Home, End, PgUp,
+  /// PgDn, the arrows, Print Screen, Scroll Lock, Pause and Menu), tells
+  /// left from right modifiers by the spacebar's centre, knows the two
+  /// ISO-only keys, and maps the number pad by its cluster.
+  /// `KlePhysicalKeyMapping` lists what it could not work out, and what it
+  /// found twice.
+  ///
+  /// A board whose legends are not US - a UK `"` over `2`, say - can come
+  /// out ambiguous, because those legends name more than one US key. Those
+  /// keys are in `KlePhysicalKeyMapping.ambiguous`; pass [overrides] with
+  /// your own mapping to settle them.
   ///
   /// [overrides] runs on every key with what was inferred for it, and its
   /// result replaces it: return a physical key to force one, or null to

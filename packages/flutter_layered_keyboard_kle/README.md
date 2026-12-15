@@ -124,9 +124,11 @@ were authored as.
 A `KleLayout` keeps only absolute keys, so `KleLayout.toSource` (or
 `KleDocument.fromLayout`) writes each key as its own row at its
 absolute position. Source markup, decal keys, property bags and legend
-colors cannot be recovered from a resolved layout; its geometry and
-printed legend text can. Round-trip the `KleDocument` to keep the
-authored form.
+colors cannot be recovered from a resolved layout; its geometry,
+printed legend text and label font sizes can. KLE has no way to clear a
+keycap color or a legend text color once set, so a key without one after
+a key that set one keeps the earlier color. Round-trip the
+`KleDocument` to keep the authored form.
 
 ## Bindings
 
@@ -211,7 +213,11 @@ final mapping = kle.inferPhysicalKeys(
 
 Split boards, left-hand pads without a `Num Lock`, and non-US layouts
 other than ISO are outside what the heuristic knows: their keys come out
-unmapped or ambiguous rather than wrong.
+unmapped or ambiguous rather than wrong. It assumes US legends, so a
+board with other ones (UK `"` over `2`, or `@` over `'`) can be
+ambiguous too. `KlePhysicalKeyMapping.ambiguous` lists those keys, and a
+host that knows its board settles them by passing its own mapping through
+`overrides`.
 
 With the map on the layout, `Keymap.keyIdForPhysical` finds the slot from
 the physical key - the layout's map first, then its old guesses from the
