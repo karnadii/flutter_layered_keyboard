@@ -88,7 +88,7 @@ const kleAnsi60Dart = r'''KleDocument.rows(
       Kle.key('!\n1'),
       Kle.key('@\n2'),
       Kle.key('#\n3'),
-      Kle.key('$\n4'),
+      Kle.key('\$\n4'),
       Kle.key('%\n5'),
       Kle.key('^\n6'),
       Kle.key('&\n7'),

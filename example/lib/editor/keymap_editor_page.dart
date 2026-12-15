@@ -47,6 +47,8 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
   KeycodeCategory _category = KeycodeCategory.basic;
   _ExportFormat _format = _ExportFormat.qmk;
   bool _printOtherLayers = false;
+  Keymap? _keymap;
+  ColorScheme? _keymapScheme;
 
   @override
   void dispose() {
@@ -96,6 +98,7 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
                         ],
               ],
     ];
+    _keymap = null;
   }
 
   void _assign(EditorKeycode code) {
@@ -134,6 +137,7 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
   void _resetAll() {
     setState(() {
       _layers = defaultEditorLayers();
+      _keymap = null;
       _history.clear();
     });
     _select(null);
@@ -147,22 +151,34 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
     )?.showSnackBar(SnackBar(content: Text('${_format.label} keymap copied')));
   }
 
+  /// The preview keymap, kept until the layers, the legends shown or the
+  /// colours change, so other rebuilds leave the board alone.
+  Keymap _keymapFor(ColorScheme scheme) {
+    if (scheme != _keymapScheme) {
+      _keymapScheme = scheme;
+      _keymap = null;
+    }
+    return _keymap ??= editorKeymap(
+      _layers,
+      colors: EditorKeyColors(
+        layer: scheme.primaryContainer,
+        onLayer: scheme.onPrimaryContainer,
+        modifier: scheme.tertiaryContainer,
+        onModifier: scheme.onTertiaryContainer,
+        legendLayers: [
+          scheme.primary,
+          scheme.tertiary,
+          scheme.error,
+          scheme.secondary,
+        ],
+      ),
+      printOtherLayers: _printOtherLayers,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final colors = EditorKeyColors(
-      layer: scheme.primaryContainer,
-      onLayer: scheme.onPrimaryContainer,
-      modifier: scheme.tertiaryContainer,
-      onModifier: scheme.onTertiaryContainer,
-      legendLayers: [
-        scheme.primary,
-        scheme.tertiary,
-        scheme.error,
-        scheme.secondary,
-      ],
-    );
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -189,7 +205,10 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
             FilterChip(
               label: const Text('Other layers on caps'),
               selected: _printOtherLayers,
-              onSelected: (value) => setState(() => _printOtherLayers = value),
+              onSelected: (value) => setState(() {
+                _printOtherLayers = value;
+                _keymap = null;
+              }),
             ),
             const SizedBox(width: 8),
             OutlinedButton.icon(
@@ -206,11 +225,7 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
         ),
         const SizedBox(height: 12),
         KeymapView(
-          keymap: editorKeymap(
-            _layers,
-            colors: colors,
-            printOtherLayers: _printOtherLayers,
-          ),
+          keymap: _keymapFor(theme.colorScheme),
           layerName: '$_layer',
           interaction: KeyboardInteraction.select,
           marks: _marks,

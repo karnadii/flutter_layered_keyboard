@@ -277,6 +277,22 @@ class _VirtualKeyboardExampleState extends State<VirtualKeyboardExample> {
     _lastEvent.value = 'Switched to ${virtualBoardOptions[index].name}';
   }
 
+  /// The physical board's theme, with the page's colour around the case:
+  /// the case is the board's edge, so no surface shows beside it.
+  KeyboardTheme _boardTheme(BuildContext context) {
+    final theme = physicalBoardTheme(
+      context,
+      keycap: _isSculpted ? const SculptedKeycap() : const FlatKeycap(),
+    );
+    final page = Theme.of(context).scaffoldBackgroundColor;
+    return theme.copyWith(
+      board: theme.board.copyWith(
+        backgroundColor: page,
+        outerBackgroundColor: page,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -390,10 +406,7 @@ class _VirtualKeyboardExampleState extends State<VirtualKeyboardExample> {
         ),
         LayeredKeyboard(
           controller: _controller,
-          theme: physicalBoardTheme(
-            context,
-            keycap: _isSculpted ? const SculptedKeycap() : const FlatKeycap(),
-          ),
+          theme: _boardTheme(context),
           sizing: const KeyboardSizing.units(maxUnitSize: 52),
         ),
       ],

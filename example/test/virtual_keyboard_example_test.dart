@@ -71,6 +71,16 @@ void main() {
 
     await _tapKey(tester, 'Enter');
     expect(_text(tester), 'qw\n');
+
+    await tester.tap(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is LayeredKeyboardKey &&
+            widget.binding.action is SpaceAction,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(_text(tester), 'qw\n ');
   });
 
   testWidgets('the modifiers are in the next key event', (tester) async {

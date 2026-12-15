@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard_ergo/flutter_layered_keyboard_ergo.dart';
 import 'package:flutter_layered_keyboard_example/ergo_example.dart';
@@ -27,6 +29,24 @@ Future<void> _pump(
     ),
   );
   await tester.pumpAndSettle();
+}
+
+/// Checks that each shown text is the expression written after its marker
+/// in [path], ignoring layout, `const` and trailing commas.
+void _expectShownCode(String path, Map<String, String> shownByMarker) {
+  String code(String text) => text
+      .replaceAll(RegExp(r'\bconst\b|\s'), '')
+      .replaceAll(RegExp(r',(?=[)\]])'), '');
+  final file = File(path).readAsStringSync();
+  for (final MapEntry(key: marker, value: shown) in shownByMarker.entries) {
+    final start = file.indexOf(marker);
+    expect(start, isNonNegative, reason: marker);
+    expect(
+      code(file.substring(start + marker.length)),
+      startsWith(code(shown)),
+      reason: marker,
+    );
+  }
 }
 
 void main() {
@@ -120,6 +140,13 @@ void main() {
   });
 
   group('KLE presets', () {
+    test('the shown Dart is the code that runs', () {
+      _expectShownCode('lib/kle_import_example.dart', {
+        'buildKleSteppedEnter() =>': kleSteppedEnterDart,
+        'buildKleAnsi60() =>': kleAnsi60Dart,
+      });
+    });
+
     test('the shown Dart builds each preset', () {
       for (final preset in klePresets) {
         // The authored documents differ in how they spell properties (on the
@@ -208,6 +235,13 @@ void main() {
   });
 
   group('Ergogen presets', () {
+    test('the shown Dart is the code that runs', () {
+      _expectShownCode('lib/ergo_example.dart', {
+        'ergoSplit36Config =': ergoSplit36Dart,
+        'ergoSmallSplitConfig =': ergoSmallSplitDart,
+      });
+    });
+
     test('the shown Dart builds each preset', () {
       for (final preset in ergoPresets) {
         expect(
