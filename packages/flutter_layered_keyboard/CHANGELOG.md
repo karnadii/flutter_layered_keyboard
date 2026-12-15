@@ -5,6 +5,10 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- `KeyboardTheme.physical()` gives Enter and layer keys the ordinary key
+  corners instead of the Material preset's pills, so a small layer key on a
+  desk keyboard is not a circle.
+
 - Turning reduced motion on while a key is held no longer freezes its
   press at 0: the cap paints its end state instead of looking unpressed.
 

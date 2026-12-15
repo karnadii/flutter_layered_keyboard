@@ -46,6 +46,14 @@ void main() {
   });
 
   group('KeyboardTheme.physical', () {
+    test('has no pill keys: Enter and layer keys use the key corners', () {
+      for (final brightness in Brightness.values) {
+        final theme = KeyboardTheme.physical(brightness: brightness);
+        expect(theme.primaryKeyBorderRadius, theme.keyBorderRadius);
+        expect(theme.layerKeyBorderRadius, theme.keyBorderRadius);
+      }
+    });
+
     test('is the Material preset with a physical look', () {
       final light = KeyboardTheme.physical();
       expect(light.legendLayout, const KeyLegendLayout.stacked());

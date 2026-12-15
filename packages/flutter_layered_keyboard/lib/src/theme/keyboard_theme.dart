@@ -1658,7 +1658,8 @@ class KeyboardTheme {
   /// It starts from the Material preset for [brightness] and sets the
   /// parts that make a keyboard look physical: printed legends in a
   /// [KeyLegendLayout.stacked] layout, a [SculptedKeycap], and a
-  /// [KeyboardCaseTheme.physical] case that hugs the keys.
+  /// [KeyboardCaseTheme.physical] case that hugs the keys. Enter and layer
+  /// keys take the ordinary key corners instead of the preset's pills.
   ///
   /// Every part can be replaced: [base] for the whole theme, and
   /// [legendLayout], [keycap] and [caseTheme] for one part each.
@@ -1676,6 +1677,10 @@ class KeyboardTheme {
     return theme.copyWith(
       legendLayout: legendLayout ?? const KeyLegendLayout.stacked(),
       keycap: keycap ?? const SculptedKeycap(),
+      // A desk keyboard has no pill keys: Enter and layer keys keep the
+      // ordinary corners, so a small layer key is not a circle.
+      primaryKeyBorderRadius: theme.keyBorderRadius,
+      layerKeyBorderRadius: theme.keyBorderRadius,
       board: theme.board.copyWith(
         caseTheme:
             caseTheme ??
