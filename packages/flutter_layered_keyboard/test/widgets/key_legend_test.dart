@@ -524,6 +524,260 @@ void main() {
     expect(iconCentre.dy, moreOrLessEquals(textCentre.dy, epsilon: 1));
   });
 
+  group('the primary legend', () {
+    testWidgets('takes the legend style, colour and scale', (tester) async {
+      await pumpRows(tester, [
+        [
+          const KeyBinding(
+            action: KeyboardAction.character('x'),
+            primaryLegend: KeyLegend(
+              'X',
+              style: TextStyle(color: Color(0xFFFF0000), fontSize: 33),
+              scale: 2,
+            ),
+          ),
+        ],
+      ], theme: KeyboardTheme.physical());
+      final style = tester.widget<Text>(find.text('X')).style!;
+      expect(style.color, const Color(0xFFFF0000));
+      expect(style.fontSize, closeTo(66, 0.001));
+    });
+
+    testWidgets('calls the legend builder', (tester) async {
+      await pumpRows(tester, [
+        [
+          KeyBinding(
+            action: const KeyboardAction.character('x'),
+            primaryLegend: KeyLegend(
+              'X',
+              builder: (context, info) => const Text('built'),
+            ),
+          ),
+        ],
+      ]);
+      expect(find.text('built'), findsOneWidget);
+      expect(find.text('X'), findsNothing);
+    });
+
+    testWidgets('the binding label builder wins over the legend builder', (
+      tester,
+    ) async {
+      await pumpRows(tester, [
+        [
+          KeyBinding(
+            action: const KeyboardAction.character('x'),
+            primaryLegend: KeyLegend(
+              'X',
+              builder: (context, info) => const Text('legend'),
+            ),
+            labelBuilder: (context, info) => const Text('binding'),
+          ),
+        ],
+      ]);
+      expect(find.text('binding'), findsOneWidget);
+      expect(find.text('legend'), findsNothing);
+    });
+
+    testWidgets('draws an icon and its text, the icon first', (tester) async {
+      const icon = KeyboardIcons.language;
+      await pumpRows(tester, [
+        [
+          const KeyBinding(
+            action: KeyboardAction.character('a'),
+            primaryLegend: KeyLegend.icon(icon, text: 'Word'),
+          ),
+        ],
+      ]);
+      expect(find.byIcon(icon), findsOneWidget);
+      expect(find.text('Word'), findsOneWidget);
+      expect(
+        tester.getCenter(find.byIcon(icon)).dx,
+        lessThan(tester.getCenter(find.text('Word')).dx),
+      );
+    });
+  });
+
+  testWidgets('an explicit legend size is honoured at every position', (
+    tester,
+  ) async {
+    Future<double?> sizeAt(KeyLegendPosition position) async {
+      await pumpRows(
+        tester,
+        [
+          [
+            KeyBinding(
+              action: const KeyboardAction.character('a'),
+              label: 'a',
+              legends: {
+                position: const KeyLegend(
+                  'legend',
+                  style: TextStyle(fontSize: 23),
+                ),
+              },
+            ),
+          ],
+        ],
+        width: 800,
+        theme: KeyboardTheme.materialLight.copyWith(keyHeight: 52),
+      );
+      return tester.widget<Text>(find.text('legend')).style?.fontSize;
+    }
+
+    for (final position in [
+      KeyLegendPosition.topLeft,
+      KeyLegendPosition.bottomCenter,
+      KeyLegendPosition.frontCenter,
+    ]) {
+      expect(await sizeAt(position), closeTo(23, 0.001), reason: '$position');
+    }
+  });
+
+  group('Shift legends', () {
+    Finder shiftGlyphs() => find.byWidgetPredicate(
+      (widget) =>
+          widget is CustomPaint &&
+          widget.painter.runtimeType.toString().contains('ShiftGlyph'),
+    );
+
+    testWidgets('a Shift key with legend text shows the text, not the arrow', (
+      tester,
+    ) async {
+      await pumpRows(tester, [
+        [const KeyBinding.shift(primaryLegend: KeyLegend('Shift'))],
+      ]);
+      expect(find.text('Shift'), findsOneWidget);
+      expect(shiftGlyphs(), findsNothing);
+    });
+
+    testWidgets('a Shift key without legend text keeps the arrow', (
+      tester,
+    ) async {
+      await pumpRows(tester, [
+        [const KeyBinding.shift()],
+      ]);
+      expect(shiftGlyphs(), findsOneWidget);
+    });
+  });
+
+  group('the press popup of a printed key', () {
+    Finder inPopup(String text) => find.descendant(
+      of: find.byKey(LayeredKeyboardWidgetKeys.pressPopup),
+      matching: find.text(text),
+    );
+
+    testWidgets('shows the shifted character while the cap keeps its pair', (
+      tester,
+    ) async {
+      final harness = await pumpRows(
+        tester,
+        [
+          [shiftedKey, const KeyBinding.shift()],
+        ],
+        theme: KeyboardTheme.materialLight.copyWith(
+          legendLayout: const KeyLegendLayout.stacked(),
+        ),
+      );
+      KeyboardRuntime.of(
+        harness.controller,
+      ).tapBinding(const KeyBinding(action: KeyboardAction.shift()));
+      await tester.pumpAndSettle();
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(LayeredKeyboardKey).first),
+      );
+      await tester.pump();
+      expect(inPopup('!'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('shows a letter as it types, not as it prints', (tester) async {
+      await pumpRows(
+        tester,
+        [
+          [KeyBinding.character('a')],
+        ],
+        theme: KeyboardTheme.materialLight.copyWith(
+          legendLayout: const KeyLegendLayout.stacked(),
+        ),
+      );
+      expect(find.text('A'), findsOneWidget);
+
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(LayeredKeyboardKey)),
+      );
+      await tester.pump();
+      expect(inPopup('a'), findsOneWidget);
+      expect(inPopup('A'), findsNothing);
+      await gesture.up();
+      await tester.pumpAndSettle();
+    });
+  });
+
+  testWidgets('a printed shifted legend shares the main printed style', (
+    tester,
+  ) async {
+    await pumpRows(
+      tester,
+      [
+        [shiftedKey],
+      ],
+      theme: KeyboardTheme.materialLight.copyWith(
+        legendLayout: const KeyLegendLayout.centered(),
+        keyTextStyle: const TextStyle(fontWeight: FontWeight.w700),
+      ),
+    );
+    final main = tester.widget<Text>(find.text('1')).style!;
+    final shifted = tester.widget<Text>(find.text('!')).style!;
+    expect(shifted.fontWeight, main.fontWeight);
+    expect(shifted.color, main.color);
+    expect(shifted.fontSize, closeTo(main.fontSize! * 0.62, 0.001));
+  });
+
+  group('icon and text in right-to-left apps', () {
+    const icon = KeyboardIcons.language;
+
+    void expectIconFirst(WidgetTester tester) {
+      expect(find.byIcon(icon), findsOneWidget);
+      expect(find.text('lang'), findsOneWidget);
+      expect(
+        tester.getCenter(find.byIcon(icon)).dx,
+        lessThan(tester.getCenter(find.text('lang')).dx),
+      );
+    }
+
+    testWidgets('a secondary legend keeps the icon first', (tester) async {
+      await pumpRows(tester, [
+        [
+          const KeyBinding(
+            action: KeyboardAction.character('a'),
+            label: 'a',
+            legends: {
+              KeyLegendPosition.bottomCenter: KeyLegend.icon(
+                icon,
+                text: 'lang',
+              ),
+            },
+          ),
+        ],
+      ], textDirection: TextDirection.rtl);
+      expectIconFirst(tester);
+    });
+
+    testWidgets('the primary legend keeps the icon first', (tester) async {
+      await pumpRows(tester, [
+        [
+          const KeyBinding(
+            action: KeyboardAction.character('a'),
+            primaryLegend: KeyLegend.icon(icon, text: 'lang'),
+          ),
+        ],
+      ], textDirection: TextDirection.rtl);
+      expectIconFirst(tester);
+    });
+  });
+
   group('printed words', () {
     KeyBinding word(String label) =>
         KeyBinding(action: KeyboardAction.custom(label), label: label);
@@ -559,6 +813,53 @@ void main() {
       double? sizeOf(String label) =>
           tester.widget<Text>(find.text(label)).style?.fontSize;
       expect(sizeOf('Delete'), sizeOf('End'));
+    });
+  });
+
+  group('an icon key', () {
+    const icon = IconData(0x41);
+    const red = KeyStyle(color: Color(0xFFFF0000));
+    const whole = KeyLegend.icon(icon, text: 'Word');
+
+    final shorthands = <String, KeyBinding>{
+      'Backspace': const KeyBinding.backspace(),
+      'a styled copy of Backspace': const KeyBinding.backspace().copyWith(
+        style: red,
+      ),
+      'a relabelled copy': const KeyBinding.backspace().copyWith(label: 'Del'),
+      'a layer key with an icon': KeyBinding.layerTo('symbols', icon: icon),
+      'a styled copy of that': KeyBinding.layerTo(
+        'symbols',
+        icon: icon,
+      ).copyWith(style: red),
+    };
+
+    for (final MapEntry(key: name, value: binding) in shorthands.entries) {
+      testWidgets('shows only the icon for $name', (tester) async {
+        await pumpRows(tester, [
+          [binding],
+        ], width: 120);
+
+        expect(find.byType(Icon), findsOneWidget);
+        expect(find.byType(Text), findsNothing);
+      });
+    }
+
+    testWidgets('keeps its text in a copy of a whole legend', (tester) async {
+      await pumpRows(tester, [
+        [const KeyBinding.backspace(primaryLegend: whole).copyWith(style: red)],
+      ], width: 120);
+
+      expect(find.byType(Icon), findsOneWidget);
+      expect(find.text('Word'), findsOneWidget);
+    });
+
+    test('tells the two apart', () {
+      const action = KeyboardAction.backspace();
+      expect(
+        const KeyBinding(action: action, icon: icon, label: 'Word'),
+        isNot(const KeyBinding(action: action, primaryLegend: whole)),
+      );
     });
   });
 }

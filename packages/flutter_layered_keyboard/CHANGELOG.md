@@ -12,6 +12,16 @@ repository.
   shrink to stay inside the keycap face, and words are set at one small
   size, except the ones a key types.
 
+- A key's `primaryLegend` is drawn whole: its text style, colour, size,
+  scale, builder and icon-with-text all apply, the same way they do to
+  legends at the other positions. An explicit legend size is honoured at
+  every position, a printed key's shifted legend shares the main legend's
+  style, and an icon stays left of its text in right-to-left apps.
+
+- A `ShiftAction` key with legend text shows that text instead of the
+  arrow glyph, and the press popup of a printed key previews what
+  releasing it types, with Shift and Caps Lock applied.
+
 - New: `KeyboardTheme.physical()` is the one switch to the physical
   look: the Material preset for a `brightness`, with printed legends in
   a stacked layout, `KeycapStyle.sculpted()` keycaps and a

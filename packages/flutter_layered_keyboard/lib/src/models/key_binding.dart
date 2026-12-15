@@ -197,6 +197,9 @@ class KeyBinding implements RowItem {
   /// [primaryLegend] is what the key mainly shows; [label] and [icon] are
   /// shorthands that build one when it is not given. [legends] are printed at
   /// their positions beside it.
+  ///
+  /// A [primaryLegend] with an icon and text draws both. With the shorthands
+  /// only the icon is drawn, and the label names the key.
   const KeyBinding({
     required this.action,
     KeyLegend? primaryLegend,
@@ -224,6 +227,7 @@ class KeyBinding implements RowItem {
          'A key takes primaryLegend or label and icon, not both',
        ),
        _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
        _label = label,
        _icon = icon;
 
@@ -237,6 +241,7 @@ class KeyBinding implements RowItem {
   const KeyBinding.transparent({this.fallThroughId, this.data})
     : action = const KeyboardAction.transparent(),
       _legend = const KeyLegend(''),
+      _isWhole = false,
       _label = null,
       _icon = null,
       primaryPosition = null,
@@ -261,6 +266,7 @@ class KeyBinding implements RowItem {
   const KeyBinding.noop({this.data})
     : action = const KeyboardAction.noop(),
       _legend = const KeyLegend(''),
+      _isWhole = false,
       _label = null,
       _icon = null,
       primaryPosition = null,
@@ -296,6 +302,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
        // The shorthand fields are private, so their named parameters can't
        // be initializing formals.
        // ignore: prefer_initializing_formals
@@ -327,6 +334,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
        // The shorthand fields are private, so their named parameters can't
        // be initializing formals.
        // ignore: prefer_initializing_formals
@@ -358,6 +366,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
        // The shorthand fields are private, so their named parameters can't
        // be initializing formals.
        // ignore: prefer_initializing_formals
@@ -389,6 +398,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = primaryLegend,
+       _isWhole = primaryLegend != null,
        // The shorthand fields are private, so their named parameters can't
        // be initializing formals.
        // ignore: prefer_initializing_formals
@@ -424,6 +434,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label ?? character, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.character(character),
@@ -454,6 +465,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.layerTo(layerName),
@@ -482,6 +494,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.layerMomentary(layerName),
@@ -510,6 +523,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.layerToggle(layerName),
@@ -538,6 +552,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label ?? layerName, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.layerSticky(layerName),
@@ -571,6 +586,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.holdTap(
@@ -610,6 +626,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.behavior(behavior),
@@ -638,6 +655,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.modifier(type),
@@ -666,6 +684,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label ?? value, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.macro(value),
@@ -694,6 +713,7 @@ class KeyBinding implements RowItem {
     this.semanticLabel,
     this.data,
   }) : _legend = _legendOf(primaryLegend, label, icon),
+       _isWhole = primaryLegend != null,
        _label = null,
        _icon = null,
        action = KeyboardAction.macroSequence(actions),
@@ -715,6 +735,22 @@ class KeyBinding implements RowItem {
   KeyLegend? get primaryLegend =>
       _legend ??
       (_label == null && _icon == null ? null : KeyLegend(_label, icon: _icon));
+
+  /// Whether the key draws its primary legend's text beside its icon.
+  ///
+  /// Only a legend the author passed as [primaryLegend] does. With the [label]
+  /// and [icon] shorthands the icon stands alone and the label names the key,
+  /// as on Backspace.
+  @internal
+  bool get showsIconBesideText {
+    final legend = _legend;
+    return _isWhole &&
+        legend?.icon != null &&
+        (legend?.text?.isNotEmpty ?? false);
+  }
+
+  /// Whether the author passed [primaryLegend] itself.
+  final bool _isWhole;
 
   /// The legend given whole, or null when the shorthands are used.
   final KeyLegend? _legend;
@@ -974,9 +1010,13 @@ class KeyBinding implements RowItem {
     String? fallThroughId,
     Object? data,
   }) {
+    final legend = primaryLegend ?? _legendWith(label, icon);
+    final isWhole = primaryLegend != null || _isWhole;
     return KeyBinding(
       action: action ?? this.action,
-      primaryLegend: primaryLegend ?? _legendWith(label, icon),
+      primaryLegend: isWhole ? legend : null,
+      label: isWhole ? null : legend?.text,
+      icon: isWhole ? null : legend?.icon,
       primaryPosition: primaryPosition ?? this.primaryPosition,
       legends: legends ?? this.legends,
       activeIcon: activeIcon ?? this.activeIcon,
@@ -1021,6 +1061,7 @@ class KeyBinding implements RowItem {
       other is KeyBinding &&
           other.action == action &&
           other.primaryLegend == primaryLegend &&
+          other.showsIconBesideText == showsIconBesideText &&
           other.primaryPosition == primaryPosition &&
           mapEquals(other.legends, legends) &&
           other.activeIcon == activeIcon &&
@@ -1052,6 +1093,7 @@ class KeyBinding implements RowItem {
   int get hashCode => Object.hash(
     action,
     primaryLegend,
+    showsIconBesideText,
     primaryPosition,
     Object.hashAllUnordered(
       legends.entries.map((entry) => Object.hash(entry.key, entry.value)),
