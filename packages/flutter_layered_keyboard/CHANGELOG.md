@@ -5,6 +5,9 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Sculpted keycaps are much cheaper to draw: their shadows and edges no
+  longer ask the GPU for a blur pass per key.
+
 - Printed legends (`KeyLegendLayout.stacked`, `topLeft` and `centered`)
   shrink to stay inside the keycap face, and words are set at one small
   size, except the ones a key types.

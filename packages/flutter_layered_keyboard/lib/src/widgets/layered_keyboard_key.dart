@@ -1723,6 +1723,13 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
                   colors: colors,
                   border: border,
                   shadows: shadows,
+                  roundedRect:
+                      (shape == null || shape is RectangleKeyShape) &&
+                          cutouts.isEmpty
+                      ? borderRadius
+                            .resolve(Directionality.maybeOf(context))
+                            .toRRect(Offset.zero & constraints.biggest)
+                      : null,
                   press: press,
                 ),
               ),
