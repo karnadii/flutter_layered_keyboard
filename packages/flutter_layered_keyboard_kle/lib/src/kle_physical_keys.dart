@@ -133,6 +133,7 @@ KlePhysicalKeyMapping inferKlePhysicalKeys(
       padIds: padIds,
       iso: iso,
       spaceCentre: spaceCentre,
+      isBlank: front.isEmpty,
     );
     // Front-face legends only decide when the printed ones match nothing.
     if (found.isEmpty && front.isNotEmpty) {
@@ -212,12 +213,15 @@ Set<String> _labelsOfSlots(KleKey key, int start, int end) => {
 };
 
 /// The physical keys [labels] name, in the order the heuristic tries them.
+///
+/// A wide key with no legend at all, [isBlank], is a spacebar.
 Set<PhysicalKeyboardKey> _candidatesOf(
   KleKey key,
   Set<String> labels, {
   required Set<String> padIds,
   required Map<String, PhysicalKeyboardKey> iso,
   required double? spaceCentre,
+  bool isBlank = true,
 }) {
   final found = <PhysicalKeyboardKey>{};
   if (padIds.contains(key.id)) {
@@ -247,7 +251,7 @@ Set<PhysicalKeyboardKey> _candidatesOf(
       if (stroke != null) found.add(stroke.key);
     }
   }
-  if (found.isEmpty && labels.isEmpty && key.width >= 4) {
+  if (found.isEmpty && labels.isEmpty && isBlank && key.width >= 4) {
     found.add(PhysicalKeyboardKey.space);
   }
   return found;

@@ -190,6 +190,19 @@ void main() {
       }).inferPhysicalKeys();
       expect(mapping.keys.values, [PhysicalKeyboardKey.f1]);
     });
+
+    test('a wide key with only a front legend is not a spacebar', () {
+      final wide = KleDocument.rows([
+        [
+          Kle.key(null, w: 6.25, legends: {KeyLegendPosition.frontLeft: 'Fn'}),
+        ],
+      ]).resolve().inferPhysicalKeys();
+      expect(wide.keys, isEmpty);
+      expect(wide.unmapped, hasLength(1));
+
+      final blank = KleLayout.parse('[[{"w":6.25},""]]').inferPhysicalKeys();
+      expect(blank.keys.values, [PhysicalKeyboardKey.space]);
+    });
   });
 
   group('non-US legends', () {

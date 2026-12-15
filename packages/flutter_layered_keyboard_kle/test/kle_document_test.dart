@@ -24,6 +24,13 @@ const List<String> roundTripSources = [
   r'[[{"g":true},"A",{"g":false},"B"]]',
   r'[[{"c":"#ff0000"},"A"],["B"]]',
   r'[[{"f":2,"f2":4,"fa":[1,2,3]},"A\nB\nC"]]',
+  // Rotation origins, stepped keys and decals.
+  r'[[{"r":15,"rx":2,"ry":1},"A","B"],[{"x":0.5},"C"],'
+      r'[{"r":0,"rx":0,"ry":0,"y":2},"D"]]',
+  r'[[{"r":10,"rx":1,"ry":1,"y":-0.5},"A"],[{"r":10,"rx":1,"ry":1},"B"],'
+      r'[{"r":20,"rx":4,"ry":1},"C"]]',
+  r'[[{"x":0.25,"w":1.25,"w2":1.5,"h":2,"h2":1,"x2":-0.25},"Enter"],["X"]]',
+  r'[["A",{"d":true},"decal","B"],["C"]]',
   // Legends that look like markup.
   r'[["&lt;Fn&gt;"]]',
   r'[["&amp;lt;"]]',
