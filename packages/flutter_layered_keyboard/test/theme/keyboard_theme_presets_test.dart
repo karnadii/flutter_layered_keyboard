@@ -45,6 +45,84 @@ void main() {
     });
   });
 
+  group('KeyboardTheme.physical', () {
+    test('is the Material preset with a physical look', () {
+      final light = KeyboardTheme.physical();
+      expect(light.legendLayout, const KeyLegendLayout.stacked());
+      expect(light.keycap, const SculptedKeycap());
+      expect(
+        light.board.caseTheme,
+        KeyboardCaseTheme.physical(fit: KeyboardCaseFit.keys),
+      );
+      expect(light.keyColor, KeyboardTheme.materialLight.keyColor);
+      expect(
+        light.board.backgroundColor,
+        KeyboardTheme.materialLight.board.backgroundColor,
+      );
+
+      final dark = KeyboardTheme.physical(brightness: Brightness.dark);
+      expect(dark.keyColor, KeyboardTheme.materialDark.keyColor);
+      expect(
+        dark.board.backgroundColor,
+        KeyboardTheme.materialDark.board.backgroundColor,
+      );
+      expect(
+        dark.board.caseTheme,
+        KeyboardCaseTheme.physical(
+          brightness: Brightness.dark,
+          fit: KeyboardCaseFit.keys,
+        ),
+      );
+    });
+
+    test('compares by value', () {
+      expect(KeyboardTheme.physical(), KeyboardTheme.physical());
+      expect(
+        KeyboardTheme.physical().hashCode,
+        KeyboardTheme.physical().hashCode,
+      );
+      expect(
+        KeyboardTheme.physical(),
+        isNot(KeyboardTheme.physical(brightness: Brightness.dark)),
+      );
+    });
+
+    test('each part can be overridden', () {
+      final base = KeyboardTheme.materialLight.copyWith(
+        keyColor: const Color(0xFF123456),
+      );
+      final theme = KeyboardTheme.physical(
+        base: base,
+        legendLayout: const KeyLegendLayout.topLeft(),
+        keycap: const FlatKeycap(),
+        caseTheme: const KeyboardCaseTheme(fit: KeyboardCaseFit.width),
+      );
+      expect(theme.keyColor, const Color(0xFF123456));
+      expect(theme.legendLayout, const KeyLegendLayout.topLeft());
+      expect(theme.keycap, const FlatKeycap());
+      expect(
+        theme.board.caseTheme,
+        const KeyboardCaseTheme(fit: KeyboardCaseFit.width),
+      );
+    });
+
+    test('leaves the Material presets unchanged', () {
+      expect(
+        KeyboardTheme.materialLight.legendLayout,
+        const KeyLegendLayout.phone(),
+      );
+      expect(KeyboardTheme.materialLight.keycap, const FlatKeycap());
+      expect(
+        KeyboardTheme.materialLight.board.caseTheme,
+        const KeyboardCaseTheme(),
+      );
+      expect(
+        KeyboardTheme.materialDark.legendLayout,
+        const KeyLegendLayout.phone(),
+      );
+    });
+  });
+
   group('Built-in action-key feedback colors', () {
     const themes = <String, KeyboardTheme>{
       'materialLight': KeyboardTheme.materialLight,
