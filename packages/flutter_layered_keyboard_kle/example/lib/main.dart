@@ -66,19 +66,8 @@ class ExampleApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark
-        ? KeyboardTheme.materialDark
-        : KeyboardTheme.materialLight;
-    final theme = base.copyWith(
-      legendLayout: const KeyLegendLayout.stacked(),
-      keycap: const SculptedKeycap(),
-      board: base.board.copyWith(
-        caseTheme: KeyboardCaseTheme.physical(
-          brightness: Theme.of(context).brightness,
-          fit: KeyboardCaseFit.keys,
-        ),
-      ),
+    final theme = KeyboardTheme.physical(
+      brightness: Theme.of(context).brightness,
     );
     final textTheme = Theme.of(context).textTheme;
     return MaterialApp(

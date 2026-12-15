@@ -12,6 +12,12 @@ repository.
   shrink to stay inside the keycap face, and words are set at one small
   size, except the ones a key types.
 
+- New: `KeyboardTheme.physical()` is the one switch to the physical
+  look: the Material preset for a `brightness`, with printed legends in
+  a stacked layout, `KeycapStyle.sculpted()` keycaps and a
+  `KeyboardCaseTheme.physical()` case that hugs the keys. A caller can
+  override the base theme, the legend layout, the keycap or the case.
+
 - Breaking: the keyboard's background, padding and case are now one
   `KeyboardTheme.board`, a `KeyboardBoardTheme`.
   `KeyboardTheme.backgroundColor`, `outerBackgroundColor` and

@@ -1636,6 +1636,40 @@ class KeyboardTheme {
     );
   }
 
+  /// The physical look: a keyboard that looks like the board on a desk.
+  ///
+  /// It starts from the Material preset for [brightness] and sets the
+  /// parts that make a keyboard look physical: printed legends in a
+  /// [KeyLegendLayout.stacked] layout, a [SculptedKeycap], and a
+  /// [KeyboardCaseTheme.physical] case that hugs the keys.
+  ///
+  /// Every part can be replaced: [base] for the whole theme, and
+  /// [legendLayout], [keycap] and [caseTheme] for one part each.
+  /// [brightness] picks the preset the case's tone matches when [base] or
+  /// [caseTheme] is not given.
+  factory KeyboardTheme.physical({
+    Brightness brightness = Brightness.light,
+    KeyboardTheme? base,
+    KeyLegendLayout? legendLayout,
+    KeycapStyle? keycap,
+    KeyboardCaseTheme? caseTheme,
+  }) {
+    final theme =
+        base ?? (brightness == Brightness.dark ? materialDark : materialLight);
+    return theme.copyWith(
+      legendLayout: legendLayout ?? const KeyLegendLayout.stacked(),
+      keycap: keycap ?? const SculptedKeycap(),
+      board: theme.board.copyWith(
+        caseTheme:
+            caseTheme ??
+            KeyboardCaseTheme.physical(
+              brightness: brightness,
+              fit: KeyboardCaseFit.keys,
+            ),
+      ),
+    );
+  }
+
   /// The light Material theme: Gboard's colors and spacing, with
   /// pill-shaped Enter and layer keys.
   ///

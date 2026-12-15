@@ -1736,6 +1736,11 @@ final adjusted = KeyboardTheme.materialLight.copyWith(
 theme uses: the iOS and Windows themes on their platforms and the Material
 ones elsewhere. The Material themes carry Gboard's colors and spacing.
 
+One switch gives the physical look: `KeyboardTheme.physical(brightness: ...)`
+starts from the Material preset for that brightness and sets printed legends
+in a stacked layout, sculpted keycaps and a case that hugs the keys. Pass
+`base`, `legendLayout`, `keycap` or `caseTheme` to replace one part of it.
+
 To match your app, build a Material theme from its colors with
 `KeyboardTheme.fromMaterialColors(colors, brightness: ...)`, where `colors` is a
 `KeyboardMaterialColors` filled from the host app's `ColorScheme` roles, or
