@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/widgets/key_motion.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'keyboard_harness.dart';
@@ -121,6 +122,38 @@ void main() {
       await tester.pumpAndSettle();
       expect(fill(tester, 0), theme.keyColor);
     });
+  });
+
+  testWidgets('turning reduced motion on mid-press hands no press animation', (
+    tester,
+  ) async {
+    Animation<double>? press;
+    Widget build({required bool isEnabled}) => Directionality(
+      textDirection: TextDirection.ltr,
+      child: Center(
+        child: KeyMotion(
+          binding: const KeyBinding(action: KeyboardAction.character('a')),
+          isEnabled: isEnabled,
+          isPressed: true,
+          slide: 0,
+          depth: 1,
+          builder: (context, slide, animation) {
+            press = animation;
+            return const SizedBox(width: 40, height: 40);
+          },
+        ),
+      ),
+    );
+
+    await tester.pumpWidget(build(isEnabled: true));
+    await tester.pump(const Duration(milliseconds: 25));
+    expect(press, isNotNull);
+    expect(press!.value, greaterThan(0));
+
+    // Reduced motion turned on while the key is held: the cap must not be
+    // handed a controller frozen at 0, it paints its end state instead.
+    await tester.pumpWidget(build(isEnabled: false));
+    expect(press, isNull);
   });
 
   testWidgets('keys stay still with reduced motion', (tester) async {

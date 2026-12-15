@@ -2,6 +2,10 @@ import 'package:flutter/foundation.dart';
 
 import '../models/key_legend.dart';
 
+/// Marks a `copyWith` argument as not given, so a nullable field whose
+/// null means something can be cleared by passing null explicitly.
+const Object _unset = Object();
+
 /// How a stacked key's two legends line up.
 enum KeyLegendAlignment {
   /// Both legends start at the left edge.
@@ -129,23 +133,33 @@ class KeyLegendLayout {
   /// A fraction keeps the margin in proportion on keys of every size.
   final double? edgeInset;
 
-  /// A copy with the given fields replaced. Null arguments change nothing.
+  /// A copy with the given fields replaced.
+  ///
+  /// [hintPosition], [shiftedPosition] and [edgeInset] may be cleared by
+  /// passing null: omitted arguments keep the current value, an explicit
+  /// null clears.
   KeyLegendLayout copyWith({
     KeyLegendPosition? primaryPosition,
-    KeyLegendPosition? hintPosition,
-    KeyLegendPosition? shiftedPosition,
+    Object? hintPosition = _unset,
+    Object? shiftedPosition = _unset,
     double? shiftedScale,
     double? primaryScale,
     bool? isPrinted,
-    double? edgeInset,
+    Object? edgeInset = _unset,
   }) => KeyLegendLayout(
     primaryPosition: primaryPosition ?? this.primaryPosition,
-    hintPosition: hintPosition ?? this.hintPosition,
-    shiftedPosition: shiftedPosition ?? this.shiftedPosition,
+    hintPosition: identical(hintPosition, _unset)
+        ? this.hintPosition
+        : hintPosition as KeyLegendPosition?,
+    shiftedPosition: identical(shiftedPosition, _unset)
+        ? this.shiftedPosition
+        : shiftedPosition as KeyLegendPosition?,
     shiftedScale: shiftedScale ?? this.shiftedScale,
     primaryScale: primaryScale ?? this.primaryScale,
     isPrinted: isPrinted ?? this.isPrinted,
-    edgeInset: edgeInset ?? this.edgeInset,
+    edgeInset: identical(edgeInset, _unset)
+        ? this.edgeInset
+        : (edgeInset as num?)?.toDouble(),
   );
 
   @override

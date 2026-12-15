@@ -209,7 +209,11 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
     _controller
       ..clearShownPressed()
       ..keymap = layout.keymap;
-    setState(() => _layout = layout);
+    setState(() {
+      _layout = layout;
+      // A key the old board lacked may sit on the new one.
+      _offBoard.removeWhere(layout.slotFor.containsKey);
+    });
     _marks.clear();
     _syncMarks();
   }

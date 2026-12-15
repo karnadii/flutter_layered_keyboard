@@ -1699,16 +1699,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           pressed: _getKeyColor(true, isHovered, _isFocused),
           legend: _foregroundColor,
         );
-        final travel = keycap
-            .pressOffset(geometry.outline.getBounds().size, 1)
-            .dy;
         final keyContent = _withPressTravel(
           content(
             faceBounds: faceBounds,
             frontLegendBounds: frontBounds,
             homingBounds: faceBounds,
           ),
-          travel: travel,
+          keycap: keycap,
+          size: geometry.outline.getBounds().size,
           press: press,
           isPressed: isPressed,
         );
@@ -1741,26 +1739,33 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
   }
 
-  /// [child] moved down with the cap's face while it is pressed.
+  /// [child] moved with the cap's face while it is pressed.
   ///
   /// The travel is paint only, from the same press animation the cap paints
-  /// with, so the face and its legends move together without a relayout.
+  /// with: the offset is asked of [keycap] at the press being painted, so a
+  /// face that moves by more than a straight line still carries its legends,
+  /// without a relayout.
   Widget _withPressTravel(
     Widget child, {
-    required double travel,
+    required KeycapStyle keycap,
+    required Size size,
     required Animation<double>? press,
     required bool isPressed,
   }) {
-    if (travel == 0) return child;
+    // A cap whose face does not move keeps its legends bare.
+    if (keycap.pressOffset(size, 1) == Offset.zero) return child;
     if (press == null) {
       if (!isPressed) return child;
-      return Transform.translate(offset: Offset(0, travel), child: child);
+      return Transform.translate(
+        offset: keycap.pressOffset(size, 1),
+        child: child,
+      );
     }
     return AnimatedBuilder(
       animation: press,
       child: child,
       builder: (context, child) => Transform.translate(
-        offset: Offset(0, travel * easedPress(press)),
+        offset: keycap.pressOffset(size, easedPress(press)),
         child: child,
       ),
     );

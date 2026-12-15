@@ -167,10 +167,13 @@ class _KeyMotionState extends State<KeyMotion> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final slide = _slide;
     final isSliding = slide != null && (widget.slide > 0 || !slide.isDismissed);
+    // Reduced motion draws the end state. A controller held at 0 would paint
+    // the cap unpressed while the key is still down.
+    final press = widget.isEnabled ? _press : null;
     return _SinkingKey(
-      press: _press,
+      press: press,
       depth: widget.depth,
-      child: widget.builder(context, isSliding ? slide : null, _press),
+      child: widget.builder(context, isSliding ? slide : null, press),
     );
   }
 }

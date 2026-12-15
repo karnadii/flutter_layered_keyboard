@@ -5,6 +5,24 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Turning reduced motion on while a key is held no longer freezes its
+  press at 0: the cap paints its end state instead of looking unpressed.
+
+- `KeyStyle.lerp` keeps a null keycap null, so a marked key on a sculpted
+  board stays sculpted through a theme animation.
+
+- A custom keycap's legends follow its face: `pressOffset` is asked at the
+  press being painted, and the whole offset moves the legends.
+
+- `KeyLegendLayout`, `KeyboardCaseTheme` and `KeyboardBoardTheme.copyWith`
+  can clear their nullable fields by passing null, as `KeyboardSizing`'s
+  already could.
+
+- `KeymapView` reads a transparent board as light or dark from its keys,
+  so a light physical theme keeps light mark and group plate colours. It
+  also keeps its derived theme between rebuilds, so the keyboard's
+  identity-keyed theme caches still hit.
+
 - Sculpted keycaps are much cheaper to draw: their shadows and edges no
   longer ask the GPU for a blur pass per key.
 

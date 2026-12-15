@@ -135,6 +135,29 @@ void main() {
       expect(theme.effectiveSensor, same(theme.effectiveSensor));
       expect(theme.effectiveSuggestion, same(theme.effectiveSuggestion));
     });
+
+    test('a transparent board reads as the keys it shows for marks', () {
+      const light = KeyboardTheme(
+        board: KeyboardBoardTheme(backgroundColor: Color(0x00000000)),
+        keyColor: Color(0xFFFFFFFF),
+        keyPressedColor: Color(0xFFDDDDDD),
+        textColor: Color(0xFF111111),
+      );
+      // A clear board has luminance 0 but is not dark: the light keys are
+      // what shows through it, so the mark takes the light palette.
+      expect(
+        light.effectiveMark.success.border!.color,
+        const Color(0xFF1E8E3E),
+      );
+
+      const dark = KeyboardTheme(
+        board: KeyboardBoardTheme(backgroundColor: Color(0x00000000)),
+        keyColor: Color(0xFF202020),
+        keyPressedColor: Color(0xFF303030),
+        textColor: Color(0xFFEEEEEE),
+      );
+      expect(dark.effectiveMark.success.border!.color, const Color(0xFF81C784));
+    });
   });
 
   group('KeyboardSuggestionTheme', () {

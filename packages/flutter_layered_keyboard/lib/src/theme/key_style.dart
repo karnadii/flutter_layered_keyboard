@@ -150,7 +150,11 @@ class KeyStyle {
         t,
       ),
       shadow: BoxShadow.lerpList(from.shadow, to.shadow, t),
-      keycap: KeycapStyle.lerp(from.keycap, to.keycap, t),
+      // No cap on either side stays no cap: an explicit flat one would
+      // flatten a marked key on a sculpted board mid-animation.
+      keycap: from.keycap == null && to.keycap == null
+          ? null
+          : KeycapStyle.lerp(from.keycap, to.keycap, t),
       isHoming: t < 0.5 ? from.isHoming : to.isHoming,
     );
   }
