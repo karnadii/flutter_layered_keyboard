@@ -80,6 +80,24 @@ void main() {
       );
     });
 
+    test('a transparent board reads as the keys it shows', () {
+      const theme = KeyboardTheme(
+        board: KeyboardBoardTheme(backgroundColor: Color(0x00000000)),
+        keyColor: Color(0xFFFFFFFF),
+        keyPressedColor: Color(0xFFDDDDDD),
+        textColor: Color(0xFF111111),
+      );
+      // A clear board has luminance 0 but is not dark: the light keys are
+      // what shows through it, so the plate takes the light shading.
+      expect(
+        theme.effectiveKeyGroup.plateColor,
+        Color.alphaBlend(
+          const Color(0xFF000000).withValues(alpha: 0.09),
+          const Color(0xFFFFFFFF),
+        ),
+      );
+    });
+
     test('every preset resolves a plate colour', () {
       for (final theme in [
         KeyboardTheme.materialLight,

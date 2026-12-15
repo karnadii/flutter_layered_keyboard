@@ -52,6 +52,44 @@ final class _DiagonalKeycap extends CustomKeycap {
   int get hashCode => (_DiagonalKeycap).hashCode;
 }
 
+/// A cap whose face moves sideways and records the presses it is asked for.
+final class _SlidingKeycap extends CustomKeycap {
+  const _SlidingKeycap();
+
+  /// Every press [pressOffset] was called with since the test cleared it.
+  static final List<double> presses = [];
+
+  @override
+  Offset pressOffset(Size size, double press) {
+    presses.add(press);
+    return Offset(40 * press, 0);
+  }
+
+  @override
+  Path face(Path outline, KeycapState state) => outline;
+
+  @override
+  void paint(
+    Canvas canvas,
+    Path outline,
+    KeycapState state,
+    KeycapColors colors,
+  ) {
+    canvas.drawPath(outline, Paint()..color = colors.key);
+  }
+
+  KeycapStyle copyWith() => const _SlidingKeycap();
+
+  @override
+  KeycapStyle lerpTo(KeycapStyle other, double t) => t < 0.5 ? this : other;
+
+  @override
+  bool operator ==(Object other) => other is _SlidingKeycap;
+
+  @override
+  int get hashCode => (_SlidingKeycap).hashCode;
+}
+
 Keymap _keymap() => Keymap(
   name: 'custom',
   defaultLayerName: 'base',
@@ -137,5 +175,38 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(_DiagonalKeycap.paints, greaterThan(0));
+  });
+
+  testWidgets('the legends follow the face at the current press', (
+    tester,
+  ) async {
+    _SlidingKeycap.presses.clear();
+    await _pump(
+      tester,
+      KeyboardTheme.materialLight.copyWith(keycap: const _SlidingKeycap()),
+    );
+    final gesture = await tester.startGesture(tester.getCenter(find.text('a')));
+    await tester.pump();
+    _SlidingKeycap.presses.clear();
+
+    await tester.pump(const Duration(milliseconds: 25));
+    expect(_SlidingKeycap.presses, isNotEmpty);
+    expect(
+      _SlidingKeycap.presses.every((press) => press > 0 && press < 1),
+      isTrue,
+      reason: 'the face is asked for the press it paints, not its end',
+    );
+
+    // The whole offset moves the legends, sideways included.
+    final shifts = tester
+        .widgetList<Transform>(
+          find.ancestor(of: find.text('a'), matching: find.byType(Transform)),
+        )
+        .map((transform) => transform.transform.storage[12])
+        .where((dx) => dx != 0);
+    expect(shifts, isNotEmpty);
+
+    await gesture.up();
+    await tester.pumpAndSettle();
   });
 }

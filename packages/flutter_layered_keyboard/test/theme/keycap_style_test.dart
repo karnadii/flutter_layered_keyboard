@@ -427,6 +427,17 @@ void main() {
         closeTo(0.13, 1e-9),
       );
     });
+
+    test('lerp keeps a null keycap null', () {
+      expect(
+        KeyStyle.lerp(const KeyStyle(), const KeyStyle(), 0.5).keycap,
+        isNull,
+      );
+      expect(
+        KeyStyle.lerp(null, const KeyStyle(isHoming: true), 0.5).keycap,
+        isNull,
+      );
+    });
   });
 }
 

@@ -20,11 +20,20 @@ Future<void> _pumpTester(WidgetTester tester) async {
 Future<void> _tap(
   WidgetTester tester,
   LogicalKeyboardKey logical,
-  PhysicalKeyboardKey physical,
-) async {
-  await tester.sendKeyDownEvent(logical, physicalKey: physical);
+  PhysicalKeyboardKey physical, {
+  String? platform,
+}) async {
+  await tester.sendKeyDownEvent(
+    logical,
+    physicalKey: physical,
+    platform: platform,
+  );
   await tester.pump();
-  await tester.sendKeyUpEvent(logical, physicalKey: physical);
+  await tester.sendKeyUpEvent(
+    logical,
+    physicalKey: physical,
+    platform: platform,
+  );
   await tester.pump();
 }
 
@@ -102,6 +111,23 @@ void main() {
     );
     expect(find.text('Not on this board:'), findsOneWidget);
     expect(find.text('0 / 104'), findsOneWidget);
+  });
+
+  testWidgets('the off-board list follows the chosen board', (tester) async {
+    await _pumpTester(tester);
+    // The ISO board has the key the ANSI board lacks. No Android key code
+    // exists for it, so the event is simulated as macOS sends it.
+    await _tap(
+      tester,
+      LogicalKeyboardKey.intlBackslash,
+      PhysicalKeyboardKey.intlBackslash,
+      platform: 'macos',
+    );
+    expect(find.text('Not on this board:'), findsOneWidget);
+
+    await tester.tap(find.text('ISO'));
+    await tester.pumpAndSettle();
+    expect(find.text('Not on this board:'), findsNothing);
   });
 
   testWidgets('ISO and reset', (tester) async {

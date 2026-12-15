@@ -524,6 +524,28 @@ void main() {
     expect(iconCentre.dy, moreOrLessEquals(textCentre.dy, epsilon: 1));
   });
 
+  group('KeyLegendLayout copyWith', () {
+    test('can clear every nullable field', () {
+      const base = KeyLegendLayout(
+        hintPosition: KeyLegendPosition.topLeft,
+        shiftedPosition: KeyLegendPosition.topCenter,
+        edgeInset: 0.2,
+      );
+      final cleared = base.copyWith(
+        hintPosition: null,
+        shiftedPosition: null,
+        edgeInset: null,
+      );
+      expect(cleared.hintPosition, isNull);
+      expect(cleared.shiftedPosition, isNull);
+      expect(cleared.edgeInset, isNull);
+      // Omitted arguments keep their value.
+      expect(base.copyWith().hintPosition, KeyLegendPosition.topLeft);
+      expect(base.copyWith().shiftedPosition, KeyLegendPosition.topCenter);
+      expect(base.copyWith().edgeInset, 0.2);
+    });
+  });
+
   group('the primary legend', () {
     testWidgets('takes the legend style, colour and scale', (tester) async {
       await pumpRows(tester, [

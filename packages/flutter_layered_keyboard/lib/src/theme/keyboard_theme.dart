@@ -11,6 +11,10 @@ import 'package:flutter/widgets.dart';
 
 import '../models/key_role.dart';
 
+/// Marks a `copyWith` argument as not given, so a nullable field whose
+/// null means something can be cleared by passing null explicitly.
+const Object _unset = Object();
+
 final _popupThemeCache = Expando<KeyboardPopupTheme>();
 final _focusThemeCache = Expando<KeyboardFocusTheme>();
 final _sensorThemeCache = Expando<KeyboardSensorTheme>();
@@ -1202,18 +1206,23 @@ class KeyboardCaseTheme {
   /// gaps between keys.
   final Decoration? plate;
 
-  /// A copy with the given fields replaced. Null arguments change nothing.
+  /// A copy with the given fields replaced.
+  ///
+  /// [decoration], [fit] and [plate] may be cleared by passing null:
+  /// omitted arguments keep the current value, an explicit null clears.
   KeyboardCaseTheme copyWith({
-    Decoration? decoration,
+    Object? decoration = _unset,
     EdgeInsets? padding,
-    KeyboardCaseFit? fit,
-    Decoration? plate,
+    Object? fit = _unset,
+    Object? plate = _unset,
   }) {
     return KeyboardCaseTheme(
-      decoration: decoration ?? this.decoration,
+      decoration: identical(decoration, _unset)
+          ? this.decoration
+          : decoration as Decoration?,
       padding: padding ?? this.padding,
-      fit: fit ?? this.fit,
-      plate: plate ?? this.plate,
+      fit: identical(fit, _unset) ? this.fit : fit as KeyboardCaseFit?,
+      plate: identical(plate, _unset) ? this.plate : plate as Decoration?,
     );
   }
 
@@ -1269,23 +1278,31 @@ class KeyboardBoardTheme {
   /// [backgroundColor].
   final Color? outerBackgroundColor;
 
-  /// Inset padding around the keyboard's rows, inside [backgroundColor] and
-  /// outside the case.
+  /// Inset padding around the keyboard's rows, inside [backgroundColor].
+  ///
+  /// It is applied inside the case's decoration too: the case wraps the
+  /// padded key area, so this padding adds to the inset between the case's
+  /// edge and the keys.
   final EdgeInsets padding;
 
   /// The case around the key area.
   final KeyboardCaseTheme caseTheme;
 
-  /// A copy with the given fields replaced. Null arguments change nothing.
+  /// A copy with the given fields replaced.
+  ///
+  /// [outerBackgroundColor] may be cleared by passing null: an omitted
+  /// argument keeps the current value, an explicit null clears.
   KeyboardBoardTheme copyWith({
     Color? backgroundColor,
-    Color? outerBackgroundColor,
+    Object? outerBackgroundColor = _unset,
     EdgeInsets? padding,
     KeyboardCaseTheme? caseTheme,
   }) {
     return KeyboardBoardTheme(
       backgroundColor: backgroundColor ?? this.backgroundColor,
-      outerBackgroundColor: outerBackgroundColor ?? this.outerBackgroundColor,
+      outerBackgroundColor: identical(outerBackgroundColor, _unset)
+          ? this.outerBackgroundColor
+          : outerBackgroundColor as Color?,
       padding: padding ?? this.padding,
       caseTheme: caseTheme ?? this.caseTheme,
     );
@@ -2277,10 +2294,22 @@ class KeyboardTheme {
     return _markThemeCache[this] ??= mark ?? _resolveMark();
   }
 
+  /// Whether the theme's parts should read as dark against what is behind
+  /// them.
+  ///
+  /// A transparent board has a luminance of 0 but is not dark: the page shows
+  /// through it, and the keys are what the marks and group plates sit on. So
+  /// a clear board takes the keys' brightness instead.
+  bool get _isDarkBoard {
+    final background = board.backgroundColor;
+    if (background.a == 0) return keyColor.computeLuminance() < 0.2;
+    return background.computeLuminance() < 0.2;
+  }
+
   KeyboardMarkTheme _resolveMark() {
     final accent =
         primaryKeyColor ?? effectivePopup.highlightColor ?? textColor;
-    final isDark = board.backgroundColor.computeLuminance() < 0.2;
+    final isDark = _isDarkBoard;
     final success = isDark ? const Color(0xFF81C784) : const Color(0xFF1E8E3E);
     final warning = isDark ? const Color(0xFFFFB74D) : const Color(0xFFE37400);
     return KeyboardMarkTheme(
@@ -2308,7 +2337,7 @@ class KeyboardTheme {
   KeyGroupTheme _resolveKeyGroup() {
     final theme = keyGroup;
     final base = actionKeyColor ?? keyColor;
-    final isDark = board.backgroundColor.computeLuminance() < 0.2;
+    final isDark = _isDarkBoard;
     return KeyGroupTheme(
       plateColor:
           theme?.plateColor ??

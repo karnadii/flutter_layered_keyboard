@@ -93,6 +93,36 @@ void main() {
       expect(find.text('x'), findsNothing);
     });
 
+    testWidgets('keeps its derived theme between rebuilds', (tester) async {
+      final keymap = _twoLayerKeymap();
+      await tester.pumpWidget(_hosted(KeymapView(keymap: keymap)));
+      await tester.pumpAndSettle();
+      KeyboardTheme shownTheme() =>
+          tester.widget<LayeredKeyboard>(find.byType(LayeredKeyboard)).theme!;
+      final first = shownTheme();
+
+      await tester.pumpWidget(_hosted(KeymapView(keymap: keymap)));
+      await tester.pumpAndSettle();
+      expect(identical(shownTheme(), first), isTrue);
+
+      // The platform preset passed explicitly is another input: a host theme
+      // keeps its board, while the view's own default is transparent.
+      await tester.pumpWidget(
+        _hosted(KeymapView(keymap: keymap, theme: KeyboardTheme.materialLight)),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        shownTheme().board.backgroundColor,
+        KeyboardTheme.materialLight.board.backgroundColor,
+      );
+
+      await tester.pumpWidget(
+        _hosted(KeymapView(keymap: keymap, theme: KeyboardTheme.materialDark)),
+      );
+      await tester.pumpAndSettle();
+      expect(identical(shownTheme(), first), isFalse);
+    });
+
     testWidgets('several views show several layers at once', (tester) async {
       final keymap = _twoLayerKeymap();
       await tester.pumpWidget(

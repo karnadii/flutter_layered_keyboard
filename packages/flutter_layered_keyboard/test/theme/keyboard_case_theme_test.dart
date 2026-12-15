@@ -27,6 +27,18 @@ void main() {
       expect(copy.plate, base.plate);
     });
 
+    test('copyWith can clear its nullable fields', () {
+      final cleared = base.copyWith(decoration: null, fit: null, plate: null);
+      expect(cleared.decoration, isNull);
+      expect(cleared.fit, isNull);
+      expect(cleared.plate, isNull);
+      expect(cleared.padding, base.padding);
+      // Omitted arguments keep their value.
+      expect(base.copyWith().decoration, base.decoration);
+      expect(base.copyWith().fit, base.fit);
+      expect(base.copyWith().plate, base.plate);
+    });
+
     test('compares by value', () {
       expect(
         base,
@@ -104,6 +116,18 @@ void main() {
       expect(copy.padding, const EdgeInsets.all(3));
       expect(copy.caseTheme, base.caseTheme);
       expect(copy.outerBackgroundColor, base.outerBackgroundColor);
+    });
+
+    test('copyWith can clear the outer background', () {
+      const board = KeyboardBoardTheme(
+        backgroundColor: Color(0xFF101010),
+        outerBackgroundColor: Color(0xFF202020),
+      );
+      expect(
+        board.copyWith(outerBackgroundColor: null).outerBackgroundColor,
+        isNull,
+      );
+      expect(board.copyWith().outerBackgroundColor, const Color(0xFF202020));
     });
 
     test('compares by value', () {

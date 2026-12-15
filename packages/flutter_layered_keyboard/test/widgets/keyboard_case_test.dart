@@ -252,6 +252,29 @@ void main() {
     expect(tester.getRect(find.byKey(_caseKey)), before);
   });
 
+  testWidgets('the board padding is applied inside the case', (tester) async {
+    final controller = LayeredKeyboardController(keymap: _threeRows());
+    addTearDown(controller.dispose);
+    final base = _caseTheme(Brightness.light, KeyboardCaseFit.keys);
+    Future<Rect> caseRectWith(EdgeInsets padding) async {
+      await _pump(
+        tester,
+        LayeredKeyboard(
+          controller: controller,
+          theme: base.copyWith(board: base.board.copyWith(padding: padding)),
+          feedback: KeyboardFeedback.none,
+        ),
+      );
+      return tester.getRect(find.byKey(_caseKey));
+    }
+
+    final without = await caseRectWith(EdgeInsets.zero);
+    final padded = await caseRectWith(const EdgeInsets.all(10));
+    // The case wraps the key area, so padding inside it makes the case taller.
+    // Were the padding outside the case, its rect would not change.
+    expect(padded.height, greaterThan(without.height + 10));
+  });
+
   testWidgets('the case surrounds the key area, not the toolbar', (
     tester,
   ) async {

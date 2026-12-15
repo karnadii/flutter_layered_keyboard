@@ -135,6 +135,9 @@ class KeymapView extends StatefulWidget {
 
 class _KeymapViewState extends State<KeymapView> {
   LayeredKeyboardController? _ownController;
+  KeyboardTheme? _pageTheme;
+  KeyboardTheme? _pageThemeBase;
+  bool _pageThemeFromWidget = false;
 
   LayeredKeyboardController get _controller =>
       widget.controller ??
@@ -215,24 +218,25 @@ class _KeymapViewState extends State<KeymapView> {
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    // Updates are validated here, where the framework handles a
-    // throw, rather than in didUpdateWidget above.
-    _validateLayerName();
+  /// [base] with the page's board, reused while [base] is the same instance.
+  ///
+  /// The keyboard caches its scaled theme by identity, so a new theme on
+  /// every rebuild would miss that cache.
+  KeyboardTheme _pageThemeFor(KeyboardTheme base) {
+    final fromWidget = widget.theme != null;
+    final cached = _pageTheme;
+    if (cached != null &&
+        identical(base, _pageThemeBase) &&
+        fromWidget == _pageThemeFromWidget) {
+      return cached;
+    }
     // A view sits on a page: its own default is a transparent board with
     // the case hugging the keys, where a phone keyboard fills the width.
     // A theme the host passes keeps its background, unless it gives the
     // board a case: the case is then the board, and the page shows
     // around it.
-    final base =
-        widget.theme ??
-        KeyboardTheme.forPlatform(
-          defaultTargetPlatform,
-          MediaQuery.platformBrightnessOf(context),
-        );
     final caseTheme = base.board.caseTheme;
-    final isOnPage = widget.theme == null || caseTheme.decoration != null;
+    final isOnPage = !fromWidget || caseTheme.decoration != null;
     const clear = Color(0x00000000);
     final theme = base.copyWith(
       board: base.board.copyWith(
@@ -245,6 +249,24 @@ class _KeymapViewState extends State<KeymapView> {
             : caseTheme,
       ),
     );
+    _pageThemeBase = base;
+    _pageThemeFromWidget = fromWidget;
+    _pageTheme = theme;
+    return theme;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Updates are validated here, where the framework handles a
+    // throw, rather than in didUpdateWidget above.
+    _validateLayerName();
+    final base =
+        widget.theme ??
+        KeyboardTheme.forPlatform(
+          defaultTargetPlatform,
+          MediaQuery.platformBrightnessOf(context),
+        );
+    final theme = _pageThemeFor(base);
     return LayeredKeyboard(
       controller: _controller,
       theme: theme,
