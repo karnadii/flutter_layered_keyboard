@@ -134,7 +134,10 @@ final again = ErgoConfig.parseYaml(yaml);
 
 `toYaml` is defined for the subset Ergogen can express: a config
 containing an `ErgoPathZone` has no YAML form and throws an
-`ErgoUnsupportedException`. The output is *equivalent* to the config,
+`ErgoUnsupportedException`. So does a config with a literal dotted key
+in `data` (such as `{'firmware.code': 'KC_A'}`), or a dotted zone,
+column, row or unit name: YAML import reads the dot as a nested path, so
+the shape would not round-trip. The output is *equivalent* to the config,
 not a copy of any source it came from: evaluated expressions come out
 as numbers, `$extends` is already resolved, and a cleared field comes
 out as `$unset`. The guarantee is that

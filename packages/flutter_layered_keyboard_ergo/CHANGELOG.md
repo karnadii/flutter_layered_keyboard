@@ -36,6 +36,10 @@ Mostly `ErgoKey`, `ErgoAnchor`, `ErgoZone` and `ErgoColumn`.
 - `ErgoConfig.toYaml()` writes the config back as Ergogen YAML for
   the subset Ergogen can express; a config with an `ErgoPathZone`
   throws `ErgoUnsupportedException`.
+- `ErgoConfig.toYaml()` also throws `ErgoUnsupportedException` for a
+  literal dotted key in `data`, at any depth, and for dotted zone,
+  column, row or unit names: YAML import reads the dot as a nested path,
+  so those would not round-trip.
 - Parsed warnings no longer count towards `ErgoConfig` equality.
 - Duplicate zone, column and row names in a Dart-built config are
   now `ErgoFormatException`s at resolve and export time.

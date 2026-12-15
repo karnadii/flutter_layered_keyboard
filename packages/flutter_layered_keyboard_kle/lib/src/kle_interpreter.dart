@@ -139,10 +139,9 @@ class _KleInterpreter {
     }
     if (p.c != null) _color = p.c;
     if (p.t != null && p.t!.isNotEmpty) {
-      final lines = p.t!.split('\n');
-      _defaultTextColor = lines.first;
+      _defaultTextColor = kleDefaultTextColor(p.t!, _defaultTextColor);
       _hasTextColor = true;
-      _textColors = reorderKleLines(lines, _align);
+      _textColors = kleTextColors(p.t!, _align);
     }
 
     if (p.x != null && p.x != 0) _cursorX += p.x!;

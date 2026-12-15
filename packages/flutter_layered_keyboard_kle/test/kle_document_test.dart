@@ -6,6 +6,37 @@ import 'package:flutter_test/flutter_test.dart';
 
 typedef Fixture = ({String name, String source, KleDocument Function() build});
 
+/// Sources whose resolved keys must survive every source form: the
+/// authored document, a document rebuilt from the resolved keys, and a
+/// resolved layout written back.
+const List<String> roundTripSources = [
+  // Properties that still move the interpreter's cursor.
+  r'[["A"],[{"rx":0,"x":2},"B"]]',
+  r'[[{"rx":5,"ry":3},"A"],[{"rx":5,"ry":3,"x":2},"B"]]',
+  r'[[{"f2":5},"a\nb",{"f":3},"c\nd"]]',
+  r'[[{"fa":[5,5,5]},"a\nb",{"f":3},"c\nd"]]',
+  r'[[{"t":"#ff0000\n#00ff00"},"A\nB",{"a":1},"C\nD",'
+      r'{"t":"#ff0000\n#00ff00"},"E\nF"]]',
+  r'[[{"t":"#ff0000\n"},"A\nB"]]',
+  r'[[{"t":"#ff0000"},"A",{"t":"\n#00ff00"},"B\nC"]]',
+  // Rows and carried state.
+  r'[["A","B"]]',
+  r'[[{"g":true},"A",{"g":false},"B"]]',
+  r'[[{"c":"#ff0000"},"A"],["B"]]',
+  r'[[{"f":2,"f2":4,"fa":[1,2,3]},"A\nB\nC"]]',
+  // Rotation origins, stepped keys and decals.
+  r'[[{"r":15,"rx":2,"ry":1},"A","B"],[{"x":0.5},"C"],'
+      r'[{"r":0,"rx":0,"ry":0,"y":2},"D"]]',
+  r'[[{"r":10,"rx":1,"ry":1,"y":-0.5},"A"],[{"r":10,"rx":1,"ry":1},"B"],'
+      r'[{"r":20,"rx":4,"ry":1},"C"]]',
+  r'[[{"x":0.25,"w":1.25,"w2":1.5,"h":2,"h2":1,"x2":-0.25},"Enter"],["X"]]',
+  r'[["A",{"d":true},"decal","B"],["C"]]',
+  // Legends that look like markup.
+  r'[["&lt;Fn&gt;"]]',
+  r'[["&amp;lt;"]]',
+  r'[["&amp;","a &lt; b"]]',
+];
+
 final List<Fixture> fixtures = [
   (
     name: 'widths, a color and an x offset',
@@ -152,6 +183,35 @@ void main() {
     }
   });
 
+  group('every source form keeps the resolved keys', () {
+    test('document, fromLayout and layout sources resolve alike', () {
+      for (final source in roundTripSources) {
+        final document = KleDocument.parse(source);
+        final resolved = document.resolve();
+        expectSameResolvedKeys(
+          resolved,
+          KleDocument.parse(document.toSource()).resolve(),
+          form: 'document.toSource() of $source',
+        );
+        expectSameResolvedKeys(
+          resolved,
+          KleDocument.fromLayout(resolved).resolve(),
+          form: 'KleDocument.fromLayout of $source',
+          // Legend text colors have no source form from a resolved layout,
+          // as KleLayout.toSource documents.
+          compareLabelColors: false,
+        );
+        final layout = KleLayout.parse(source);
+        expectSameResolvedKeys(
+          layout,
+          KleLayout.parse(layout.toSource()),
+          form: 'KleLayout.toSource() of $source',
+          compareLabelColors: false,
+        );
+      }
+    });
+  });
+
   group('minimal export', () {
     test('a property is written only where it changes', () {
       final document = KleDocument.rows([
@@ -261,6 +321,10 @@ void main() {
     test('a key takes a legend string or a map, not both', () {
       expect(
         () => Kle.key('A', legends: {KeyLegendPosition.topLeft: 'A'}),
+        throwsArgumentError,
+      );
+      expect(
+        () => KleKeyItem('A', legends: {KeyLegendPosition.topLeft: 'A'}),
         throwsArgumentError,
       );
     });
@@ -373,4 +437,41 @@ KleFormatException _errorOf(void Function() action) {
     return error;
   }
   fail('expected a KleFormatException');
+}
+
+/// Compares the resolved fields a source form must keep: position, sizes,
+/// rotation, legends, colors, ghost, homing and legend font sizes.
+void expectSameResolvedKeys(
+  KleLayout expected,
+  KleLayout actual, {
+  required String form,
+  bool compareLabelColors = true,
+}) {
+  expect(actual.keys, hasLength(expected.keys.length), reason: form);
+  for (var i = 0; i < expected.keys.length; i++) {
+    final a = expected.keys[i];
+    final b = actual.keys[i];
+    final reason = '$form, key $i (${a.id})';
+    expect(b.id, a.id, reason: '$reason: id');
+    expect((b.x, b.y), (a.x, a.y), reason: '$reason: position');
+    expect((b.width, b.height), (a.width, a.height), reason: '$reason: size');
+    expect(
+      (b.x2 ?? 0, b.y2 ?? 0, b.width2 ?? b.width, b.height2 ?? b.height),
+      (a.x2 ?? 0, a.y2 ?? 0, a.width2 ?? a.width, a.height2 ?? a.height),
+      reason: '$reason: second rectangle',
+    );
+    expect(
+      (b.rotation, b.rotationX, b.rotationY),
+      (a.rotation, a.rotationX, a.rotationY),
+      reason: '$reason: rotation',
+    );
+    expect(b.labels, a.labels, reason: '$reason: legends');
+    expect(b.labelSizes, a.labelSizes, reason: '$reason: label sizes');
+    if (compareLabelColors) {
+      expect(b.labelColors, a.labelColors, reason: '$reason: label colors');
+    }
+    expect(b.color, a.color, reason: '$reason: color');
+    expect(b.isGhost, a.isGhost, reason: '$reason: ghost');
+    expect(b.isHoming, a.isHoming, reason: '$reason: homing');
+  }
 }

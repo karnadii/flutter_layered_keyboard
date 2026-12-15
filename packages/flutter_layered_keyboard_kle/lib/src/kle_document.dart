@@ -168,11 +168,7 @@ final class KleKeyItem extends KleItem {
     Map<KeyLegendPosition, String>? legends,
     this.id,
     this.properties = const KleProperties(),
-  }) : assert(
-         legendString == null || legends == null,
-         'A key takes a KLE legend string or a legends map, not both',
-       ),
-       legendString = legendString,
+  }) : legendString = _checkLegendString(legendString, legends),
        legends = legends == null
            ? null
            : Map<KeyLegendPosition, String>.unmodifiable(legends);
@@ -453,27 +449,40 @@ class KleDocument {
   /// A [KleLayout] keeps only absolute keys, so the property bags, decals,
   /// markup and legend colors of the source are gone. Each key is written as
   /// its own row at its absolute position and size, with its legends encoded
-  /// at alignment 0. Exporting this document reproduces the same geometry and
-  /// legends, not the original source text.
+  /// at alignment 0 and its font sizes in `fa`. Exporting this document
+  /// reproduces the same geometry, legends and label sizes, not the original
+  /// source text.
+  ///
+  /// KLE has no way to clear a keycap color or a legend text color, so a key
+  /// without one after a key that set one keeps the earlier color. Use
+  /// [KleDocument] to keep the authored form for those.
   factory KleDocument.fromLayout(KleLayout layout) {
     final rows = <List<KleItem>>[];
     var cursorX = 0.0;
     var cursorY = 0.0;
+    var rotation = 0.0;
     var rotationX = 0.0;
     var rotationY = 0.0;
+    var textSizes = List<double?>.filled(12, null);
+    var first = true;
     for (final key in layout.keys) {
-      if (rows.isNotEmpty) {
+      if (!first) {
         cursorY += 1;
         cursorX = rotationX;
       }
-      if (key.rotationX != rotationX || key.rotationY != rotationY) {
+      first = false;
+      // rx and ry reset the cursor to the rotation origin, so they are only
+      // written when the origin changed (and the cursor moved with it).
+      final resetsRotation =
+          key.rotationX != rotationX || key.rotationY != rotationY;
+      if (resetsRotation) {
         cursorX = key.rotationX;
         cursorY = key.rotationY;
       }
-      rotationX = key.rotationX;
-      rotationY = key.rotationY;
       final x = key.x - cursorX;
       final y = key.y - cursorY;
+      final sizes = _labelSizeLines(key.labelSizes);
+      final fa = _encodeLabelSizes(sizes, textSizes);
       rows.add([
         Kle.key(
           _encodeLabels(key.labels),
@@ -487,14 +496,19 @@ class KleDocument {
           y2: key.y2,
           w2: key.width2,
           h2: key.height2,
-          r: key.rotation,
-          rx: key.rotationX,
-          ry: key.rotationY,
+          r: key.rotation == rotation ? null : key.rotation,
+          rx: resetsRotation ? key.rotationX : null,
+          ry: resetsRotation ? key.rotationY : null,
           c: key.color,
+          fa: fa,
           n: key.isHoming ? true : null,
-          g: key.isGhost ? true : null,
+          g: key.isGhost,
         ),
       ]);
+      textSizes = sizes;
+      rotation = key.rotation;
+      rotationX = key.rotationX;
+      rotationY = key.rotationY;
       cursorX = key.x + key.width;
       cursorY = key.y;
     }
@@ -549,19 +563,70 @@ class KleDocument {
   String toString() => 'KleDocument(${rows.length} rows, metadata: $metadata)';
 }
 
+/// Checks that a key got a legend string or a legends map, not both.
+String? _checkLegendString(
+  String? legendString,
+  Map<KeyLegendPosition, String>? legends,
+) {
+  if (legendString != null && legends != null) {
+    throw ArgumentError(
+      'A key takes a KLE legend string or a legends map, not both',
+    );
+  }
+  return legendString;
+}
+
 /// Encodes twelve legend slots as KLE's legend string at alignment 0.
+///
+/// Text is escaped so that a legend that looks like markup, such as
+/// `<Fn>` or an entity like `&lt;`, reads back as the same literal.
 String _encodeLabels(List<String?> labels) {
   const table = [0, 6, 2, 8, 9, 11, 3, 5, 1, 4, 7, 10];
   final lines = List<String>.filled(12, '');
   for (var line = 0; line < table.length; line++) {
     final slot = table[line];
-    if (slot < labels.length) lines[line] = labels[slot] ?? '';
+    if (slot < labels.length) lines[line] = _escapeKleLabel(labels[slot] ?? '');
   }
   var last = lines.length - 1;
   while (last >= 0 && lines[last].isEmpty) {
     last--;
   }
   return lines.take(last + 1).join('\n');
+}
+
+/// [text] as KLE legend text that reads back literally: HTML-significant
+/// characters become entities, and line breaks become numeric ones so they
+/// stay inside one legend line.
+String _escapeKleLabel(String text) => text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('\n', '&#10;')
+    .replaceAll('\r', '&#13;');
+
+/// The twelve label sizes in KLE's line order at alignment 0, with KLE's
+/// default of 3 where a slot has none.
+List<double> _labelSizeLines(List<double?> sizes) {
+  const table = [0, 6, 2, 8, 9, 11, 3, 5, 1, 4, 7, 10];
+  return [for (final slot in table) sizes[slot] ?? 3];
+}
+
+/// The `fa` that moves KLE's line sizes from [previous] to [lines], or null
+/// when they already match.
+///
+/// Trailing defaults are trimmed, so an all-default reset is the empty list,
+/// which KLE applies as "every line uses the default".
+List<double>? _encodeLabelSizes(List<double> lines, List<double?> previous) {
+  final same = [
+    for (var line = 0; line < lines.length; line++)
+      (previous[line] ?? 3) == lines[line],
+  ].every((equal) => equal);
+  if (same) return null;
+  var last = lines.length - 1;
+  while (last >= 0 && lines[last] == 3) {
+    last--;
+  }
+  return lines.sublist(0, last + 1);
 }
 
 KleItem _parseProps(

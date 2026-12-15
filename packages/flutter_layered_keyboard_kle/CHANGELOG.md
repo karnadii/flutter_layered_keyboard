@@ -47,6 +47,27 @@ the core package to 0.6.0-dev.1.
   bump draws on any keycap style. It merges with imported colors and
   ghost dimming, and a host style that sets `isHoming` wins.
 
+### Fixed
+
+- `KleDocument.toSource` keeps every property that still changes the
+  interpreter's state: `rx`/`ry` that reset the cursor, `f` that resets
+  the per-line font sizes, and a repeated `t` after the alignment
+  changed. Exported documents now resolve to the same keys.
+- `KleDocument.fromLayout` writes rows that resolve back to the same
+  keys: rotation origins only when they change, `g: false` after a ghost
+  key, and the label font sizes in `fa`. `KleLayout.toSource` escapes
+  legend text that looks like markup, so `<Fn>` and an entity-like
+  `&lt;` round-trip. KLE cannot clear a keycap or legend text color
+  once set, which is documented on `KleLayout.toSource`.
+- An empty first line of `t` keeps the previous default text color, and
+  an empty entry uses that default, as KLE's reference parser does.
+- Front-face legends no longer win physical-key inference over the
+  printed legends; they decide only when the printed ones match
+  nothing.
+- Non-Latin letters type in lower case, like Latin ones.
+- `KleKeyItem` throws the documented `ArgumentError` when given both a
+  legend string and a legends map.
+
 ### Migration
 
 - To keep the old single caption, build it yourself from

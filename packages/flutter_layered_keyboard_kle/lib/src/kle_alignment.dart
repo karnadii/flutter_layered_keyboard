@@ -44,6 +44,25 @@ List<T?> reorderKleLines<T>(List<T> values, int align) {
   return result;
 }
 
+/// The default legend text color after applying KLE's `t` string [raw].
+///
+/// KLE keeps the previous default when the first line is empty, so
+/// [previous] stays in effect then.
+String? kleDefaultTextColor(String raw, String? previous) {
+  final first = raw.split('\n').first;
+  return first.isEmpty ? previous : first;
+}
+
+/// The twelve legend text colors of KLE's `t` string [raw], at [align].
+///
+/// Empty lines become null, which KLE shows in the default text color.
+List<String?> kleTextColors(String raw, int align) {
+  final lines = <String?>[
+    for (final line in raw.split('\n')) line.isEmpty ? null : line,
+  ];
+  return reorderKleLines<String?>(lines, align);
+}
+
 final _breakPattern = RegExp(r'<\s*br\b[^>]*>', caseSensitive: false);
 final _tagPattern = RegExp(r'<[^>]*>');
 final _entityPattern = RegExp(r'&(#(?:[xX][0-9a-fA-F]+|[0-9]+)|[A-Za-z]+);');

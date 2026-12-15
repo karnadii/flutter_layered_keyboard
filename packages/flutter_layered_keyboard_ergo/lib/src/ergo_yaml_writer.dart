@@ -44,6 +44,74 @@ void ergoValidateConfig(ErgoConfig config) {
   }
 }
 
+/// Rejects names and map keys that YAML import would read as a nested
+/// path: a literal `.` in a zone, column, row or unit name, or in any
+/// map key of a key's `data`.
+///
+/// Ergogen's dotted-key syntax means these cannot be written back: the
+/// parser unnests them, so the config would not round-trip.
+void _checkYamlNames(ErgoConfig config) {
+  void checkName(String name, String what, String field) {
+    if (!name.contains('.')) return;
+    throw ErgoUnsupportedException(
+      'dotted $what name "$name"',
+      reason:
+          'at $field: YAML import reads "$name" as a nested path, so the '
+          '$what would not round-trip',
+    );
+  }
+
+  void checkDottedKeys(Object? value, String field) {
+    if (value is Map) {
+      for (final entry in value.entries) {
+        final name = entry.key.toString();
+        if (name.contains('.')) {
+          throw ErgoUnsupportedException(
+            'dotted key "$name"',
+            reason:
+                'at $field: YAML import reads "$name" as a nested path, so '
+                'the key would not round-trip',
+          );
+        }
+        checkDottedKeys(entry.value, '$field.$name');
+      }
+    } else if (value is List) {
+      for (var i = 0; i < value.length; i++) {
+        checkDottedKeys(value[i], '$field[$i]');
+      }
+    }
+  }
+
+  void checkKey(ErgoKey key, String field) {
+    checkDottedKeys(key.data, '$field.data');
+    final mirror = key.mirror;
+    if (mirror != null) checkKey(mirror, '$field.mirror');
+  }
+
+  for (final name in config.units.keys) {
+    checkName(name, 'unit', 'units');
+  }
+  checkKey(config.key, 'points.key');
+  for (final zone in config.zones) {
+    final zoneField = 'points.zones.${zone.name}';
+    checkName(zone.name, 'zone', 'points.zones');
+    checkKey(zone.key, '$zoneField.key');
+    for (final column in zone.columns) {
+      final columnField = '$zoneField.columns.${column.name}';
+      checkName(column.name, 'column', '$zoneField.columns');
+      checkKey(column.key, '$columnField.key');
+      for (final row in column.rows) {
+        checkName(row.name, 'row', '$columnField.rows');
+        checkKey(row.key, '$columnField.rows.${row.name}');
+      }
+    }
+    for (final row in zone.rows) {
+      checkName(row.name, 'row', '$zoneField.rows');
+      checkKey(row.key, '$zoneField.rows.${row.name}');
+    }
+  }
+}
+
 /// Writes [config] as Ergogen YAML. See `ErgoConfig.toYaml`.
 String ergoToYaml(ErgoConfig config) {
   for (final zone in config.zones) {
@@ -57,6 +125,7 @@ String ergoToYaml(ErgoConfig config) {
     }
   }
   ergoValidateConfig(config);
+  _checkYamlNames(config);
 
   final points = <String, Object?>{
     'zones': {for (final zone in config.zones) zone.name: _zonePlain(zone)},

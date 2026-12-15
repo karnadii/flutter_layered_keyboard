@@ -195,7 +195,9 @@ KeyBinding _defaultBind(KleKey key, KleImportedLegends imported) {
   return KeyBinding.character(text);
 }
 
-bool _isLetter(String text) => RegExp('[A-Za-z]').hasMatch(text);
+final _letterPattern = RegExp(r'^\p{L}$', unicode: true);
+
+bool _isLetter(String text) => _letterPattern.hasMatch(text);
 
 /// The legends of the default binding: KLE's printed ones, with the
 /// imported primary in place of the action's own label.

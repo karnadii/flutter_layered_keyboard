@@ -220,6 +220,18 @@ void main() {
       expect(key.labels.every((label) => label == null), isTrue);
       expect(key.primaryLabel, isNull);
     });
+
+    test('an empty t line keeps the default and empty entries use it', () {
+      final kept = KleLayout.parse(r'[[{"t":"#ff0000\n"},"A\nB"]]').keys.single;
+      expect(kept.labelColors[0], const Color(0xFFFF0000));
+      expect(kept.labelColors[6], const Color(0xFFFF0000));
+
+      final after = KleLayout.parse(
+        r'[[{"t":"#00ff00"},"A",{"t":"\n#0000ff"},"B\nC"]]',
+      ).keys;
+      expect(after[1].labelColors[0], const Color(0xFF00FF00));
+      expect(after[1].labelColors[6], const Color(0xFF0000FF));
+    });
   });
 
   group('metadata and lenient input', () {
