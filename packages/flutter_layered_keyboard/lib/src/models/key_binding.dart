@@ -716,6 +716,14 @@ class KeyBinding implements RowItem {
       _legend ??
       (_label == null && _icon == null ? null : KeyLegend(_label, icon: _icon));
 
+  /// Whether [primaryLegend] was given whole rather than built from [label]
+  /// and [icon].
+  ///
+  /// A whole legend draws its text beside its icon; the shorthands keep the
+  /// icon-only look of keys such as Backspace, whose label repeats the icon.
+  @internal
+  bool get hasExplicitPrimaryLegend => _legend != null;
+
   /// The legend given whole, or null when the shorthands are used.
   final KeyLegend? _legend;
 

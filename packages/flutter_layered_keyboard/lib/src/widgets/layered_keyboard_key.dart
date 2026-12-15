@@ -641,6 +641,20 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     return shifted == null || shifted == upper;
   }
 
+  /// The text a Shift key's author gave its primary legend, or null when the
+  /// key shows the arrow glyph.
+  ///
+  /// The glyph itself is not text: a Shift key labelled `⇧` still draws the
+  /// arrow the built-in keymaps have always shown.
+  String? get _shiftLegendText {
+    if (widget.binding.action is! ShiftAction) return null;
+    final text = widget.binding.primaryLegend?.text;
+    if (text == null || text.isEmpty || text == '⇧' || text == '⇪') {
+      return null;
+    }
+    return text;
+  }
+
   /// [action] as a key label, with the casing a character key shows.
   String _behaviorActionLabel(KeyboardAction action) {
     if (action is CharacterAction &&
@@ -679,6 +693,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   }
 
   String _resolvedLabel(LayeredKeyboardScope scope) {
+    final shiftText = _shiftLegendText;
+    if (shiftText != null) return shiftText;
     if (widget.binding.action is EnterAction) {
       final actionLabel = scope.textInputActionLabel;
       if (actionLabel != null && actionLabel.isNotEmpty) return actionLabel;
@@ -798,6 +814,29 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     );
   }
 
+  /// What the press popup shows.
+  ///
+  /// A printed cap keeps its legend, so the popup previews what releasing the
+  /// key will type instead: Shift and Caps Lock applied, and a character key
+  /// from its action rather than its printed text.
+  String get _popupLabel {
+    if (!_effectiveTheme.legendLayout.isPrinted) return _label;
+    final binding = widget.binding;
+    final action = binding.resolveTapAction(
+      isShifted: _controller.isShifted,
+      isShiftAutomatic: _controller.isShiftAutomatic,
+    );
+    if (action is CharacterAction && action.character.length == 1) {
+      final character = action.character;
+      return _controller.isUpperCase ? character.toUpperCase() : character;
+    }
+    return binding.resolveLabel(
+      isShifted: _controller.isShifted,
+      isShiftAutomatic: _controller.isShiftAutomatic,
+      isCapsLocked: _controller.isCapsLockShown,
+    );
+  }
+
   void _showPressPopup([KeyAlternate? alternate]) {
     if (!_scope.showPressPopups || !mounted) return;
     final manager = PopupOverlayController.maybeOf(context);
@@ -809,7 +848,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     manager.showPressPopup(
       owner: widget.binding,
       label: alternate == null
-          ? _label
+          ? _popupLabel
           : resolveAlternateDisplayLabel(alternate, isUpperCase: isUpperCase),
       theme: _effectiveTheme,
       offset: rect.offset,
@@ -1049,22 +1088,18 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   ///
   /// A stacked or centred layout shows it above the primary legend, so both
   /// forms stay visible whichever Shift state the keyboard is in.
-  KeyLegend? _resolveShiftedLegend(LayeredKeyboardScope scope) {
+  KeyLegend? _resolveShiftedLegend(TextStyle primaryStyle) {
     final binding = widget.binding;
     final layout = _effectiveTheme.legendLayout;
     if (layout.isPrinted) {
       final shifted = binding.shiftedLabel;
       if (shifted == null || shifted.isEmpty || _isPrintedLetter) return null;
       // Printed legends share one ink: the shifted form is the primary's
-      // colour and weight, only its size differs.
+      // style, only its size differs.
       return KeyLegend(
         shifted,
-        style: TextStyle(
-          color: _foregroundColor,
-          fontSize:
-              _primaryFontSize(scope.scaleFactor, isSmallText: false) *
-              layout.shiftedScale,
-          fontWeight: FontWeight.w400,
+        style: primaryStyle.copyWith(
+          fontSize: (primaryStyle.fontSize ?? 10) * layout.shiftedScale,
         ),
       );
     }
@@ -1105,6 +1140,21 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     surface: surface,
   );
 
+  /// [legend]'s style merged over [base], with its colour and relative size.
+  ///
+  /// Every legend position resolves its text style here, so an explicit size
+  /// is honoured and scaled the same way wherever the legend sits.
+  TextStyle _legendStyle(
+    KeyLegend legend,
+    TextStyle base,
+    Color fallbackColor,
+  ) {
+    final merged = base
+        .merge(legend.style)
+        .copyWith(color: legend.style?.color ?? fallbackColor);
+    return merged.copyWith(fontSize: (merged.fontSize ?? 10) * legend.scale);
+  }
+
   /// The legend at [position] as a widget, for a key [keyWidth] wide when
   /// the theme scales hints with it.
   Widget _buildLegend(
@@ -1130,16 +1180,15 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final TextStyle style;
     if (isCaption) {
       final base = (theme.captionFontSize ?? 8.5) * scale;
-      style =
-          TextStyle(
-                color:
-                    theme.captionColor ??
-                    _foregroundColor.withValues(alpha: 0.62),
-                fontSize: base,
-                height: 1,
-              )
-              .merge(legend.style)
-              .copyWith(color: color, fontSize: base * legend.scale);
+      style = _legendStyle(
+        legend,
+        TextStyle(
+          color: theme.captionColor ?? _foregroundColor.withValues(alpha: 0.62),
+          fontSize: base,
+          height: 1,
+        ),
+        color,
+      );
     } else {
       final base = theme.hintFontSize;
       final double? sized;
@@ -1151,7 +1200,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
             ? null
             : (base * scale).clamp(base * 0.8, base * 1.2);
       }
-      final merged =
+      final mergedStyle =
           TextStyle(
                 fontSize: (9.5 * scale).clamp(8.0, 11.0),
                 fontWeight: FontWeight.w600,
@@ -1160,12 +1209,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               .merge(theme.hintTextStyle)
               .merge(_keyStyle?.hintTextStyle)
               .merge(_markStyle?.hintTextStyle)
-              .merge(legend.style)
-              .copyWith(
-                color: color,
-                fontSize: legend.style?.fontSize ?? sized,
-              );
-      style = merged.copyWith(fontSize: (merged.fontSize ?? 10) * legend.scale);
+              .copyWith(fontSize: sized);
+      style = _legendStyle(legend, mergedStyle, color);
     }
 
     final builder = legend.builder;
@@ -1210,6 +1255,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       fit: BoxFit.scaleDown,
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        // Legends are physical positions: icon then text, left to right,
+        // in a right-to-left app too.
+        textDirection: TextDirection.ltr,
         children: [
           icon,
           SizedBox(width: (style.fontSize ?? 10) * 0.2),
@@ -1226,6 +1274,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   /// and nothing is printed there.
   Map<KeyLegendPosition, KeyLegend> _resolveLegends(
     LayeredKeyboardScope scope,
+    TextStyle primaryStyle,
   ) {
     final layout = _effectiveTheme.legendLayout;
     final primary = _primaryPosition;
@@ -1244,7 +1293,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
 
     generate(_hintPosition, _resolveGeneratedHint(scope));
-    generate(layout.shiftedPosition, _resolveShiftedLegend(scope));
+    generate(layout.shiftedPosition, _resolveShiftedLegend(primaryStyle));
     return legends;
   }
 
@@ -1311,6 +1360,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final fgColor = _foregroundColor;
     final icon = _resolveIcon(scope);
     final label = _resolvedLabel(scope);
+    final primaryLegend = widget.binding.primaryLegend;
 
     final isMultiLine = label.contains('\n');
     // A short word on an action key is set smaller. Printed keycaps set
@@ -1346,13 +1396,18 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
             .merge(_keyStyle?.textStyle)
             .merge(_markStyle?.textStyle)
             .copyWith(color: fgColor);
+    // The primary legend styles and sizes the main content the way a
+    // secondary legend does at its position.
+    final mainStyle = primaryLegend == null
+        ? mergedStyle
+        : _legendStyle(primaryLegend, mergedStyle, fgColor);
 
     final isSpaceKey =
         widget.binding.action is SpaceAction ||
         (widget.binding.action is HoldTapAction &&
             (widget.binding.action as HoldTapAction).tap is SpaceAction);
 
-    final labelBuilder = widget.binding.labelBuilder;
+    final labelBuilder = widget.binding.labelBuilder ?? primaryLegend?.builder;
     final Widget mainLabel;
     if (alternatePreview != null) {
       // The finger slid down to the default alternate: the key face shows what
@@ -1361,10 +1416,11 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     } else if (labelBuilder != null) {
       mainLabel = CustomKeyLabel(
         builder: labelBuilder,
-        info: _labelInfo(fgColor, scope),
+        info: _labelInfo(mainStyle.color ?? fgColor, scope),
       );
     } else if (widget.binding.action is ShiftAction &&
-        widget.binding.icon == null) {
+        widget.binding.icon == null &&
+        _shiftLegendText == null) {
       mainLabel = CustomPaint(
         size: Size.square(19.0 * scaleFactor * primaryScale),
         painter: _ShiftGlyphPainter(
@@ -1375,6 +1431,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       );
     } else if (icon != null) {
       final resolvedIconColor =
+          primaryLegend?.style?.color ??
           _markStyle?.iconColor ??
           _keyStyle?.iconColor ??
           (_isPrimaryRole || _isToggleActive
@@ -1382,11 +1439,32 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
               : (_isActionKey
                     ? theme.actionIconColor ?? fgColor
                     : theme.iconColor ?? fgColor));
-      mainLabel = Icon(
-        icon,
-        color: resolvedIconColor,
-        size: 20 * scaleFactor * primaryScale,
-      );
+      final iconSize = primaryLegend?.style?.fontSize != null
+          ? mainStyle.fontSize!
+          : 20 * scaleFactor * primaryScale * (primaryLegend?.scale ?? 1);
+      final iconWidget = Icon(icon, color: resolvedIconColor, size: iconSize);
+      final legendText = primaryLegend?.text ?? '';
+      mainLabel = legendText.isEmpty || !widget.binding.hasExplicitPrimaryLegend
+          ? iconWidget
+          : FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                // Legends are physical positions: icon then text, left to
+                // right, in a right-to-left app too.
+                textDirection: TextDirection.ltr,
+                children: [
+                  iconWidget,
+                  SizedBox(width: iconSize * 0.2),
+                  Text(
+                    legendText,
+                    maxLines: 1,
+                    softWrap: false,
+                    style: mainStyle,
+                  ),
+                ],
+              ),
+            );
     } else if (isSpaceKey &&
         label.isEmpty &&
         !isSpacebarTrackpad &&
@@ -1408,14 +1486,14 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     } else {
       mainLabel = FittedBox(
         fit: BoxFit.scaleDown,
-        child: Text(label, style: mergedStyle, textAlign: TextAlign.center),
+        child: Text(label, style: mainStyle, textAlign: TextAlign.center),
       );
     }
 
     final padding = theme.keyPadding;
     final clearance = _cornerClearance(theme.keyBorderRadius, scaleFactor);
     final primary = _primaryPosition;
-    final resolvedLegends = _resolveLegends(scope);
+    final resolvedLegends = _resolveLegends(scope, mainStyle);
     // A key that can slide always has the same tree, so the slide does not
     // rebuild its label from scratch.
     if (primary == KeyLegendPosition.center &&
