@@ -280,8 +280,16 @@ class RenderKeyFace extends RenderBox
 
   @override
   void performLayout() {
-    final primary = _primary
-      ..layout(constraints.loosen(), parentUsesSize: true);
+    var limit = constraints.loosen();
+    // A printed legend fits between the margins of the keycap face.
+    if (_edgeInset != null &&
+        constraints.hasBoundedWidth &&
+        constraints.hasBoundedHeight) {
+      size = constraints.biggest;
+      final room = _keycap.width - 2 * _edgeMargin!;
+      limit = limit.copyWith(maxWidth: room.clamp(0.0, limit.maxWidth));
+    }
+    final primary = _primary..layout(limit, parentUsesSize: true);
     size = _sizeFor(constraints, primary.size);
     for (final child in _legendChildren) {
       if (identical(child, primary)) continue;

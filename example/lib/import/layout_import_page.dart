@@ -142,8 +142,8 @@ class _LayoutImportPageState extends State<LayoutImportPage> {
         TextField(
           key: const Key('import-source-field'),
           controller: _source,
-          minLines: 6,
-          maxLines: 14,
+          minLines: 4,
+          maxLines: 8,
           onChanged: (_) => setState(() => _presetName = null),
           style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
           decoration: InputDecoration(

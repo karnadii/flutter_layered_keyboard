@@ -272,49 +272,89 @@ class _Palette extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final onKeycode = this.onKeycode;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final keys = Wrap(
+      spacing: 6,
+      runSpacing: 6,
       children: [
-        SizedBox(
-          width: 120,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final option in KeycodeCategory.values)
-                ListTile(
-                  dense: true,
-                  title: Text(option.label),
-                  selected: option == category,
-                  onTap: () => onCategory(option),
+        for (final code in editorKeycodes[category]!)
+          SizedBox(
+            width: 68,
+            height: 48,
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.all(4),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
                 ),
-            ],
+              ),
+              onPressed: onKeycode == null ? null : () => onKeycode(code),
+              child: _KeycodeLabel(code.label.isEmpty ? code.id : code.label),
+            ),
           ),
-        ),
-        Expanded(
-          child: Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final code in editorKeycodes[category]!)
-                SizedBox(
-                  width: 72,
-                  height: 48,
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.all(4),
-                    ),
-                    onPressed: onKeycode == null ? null : () => onKeycode(code),
-                    child: Text(
-                      code.label.isEmpty ? code.id : code.label,
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
       ],
     );
+    // The categories sit beside the keys, or above them on a phone.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth < 560) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final option in KeycodeCategory.values)
+                    ChoiceChip(
+                      label: Text(option.label),
+                      selected: option == category,
+                      onSelected: (_) => onCategory(option),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              keys,
+            ],
+          );
+        }
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 120,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final option in KeycodeCategory.values)
+                    ListTile(
+                      dense: true,
+                      title: Text(option.label),
+                      selected: option == category,
+                      onTap: () => onCategory(option),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(child: keys),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// A keycode's name on its palette key: two words on two lines, one long
+/// word scaled to fit.
+class _KeycodeLabel extends StatelessWidget {
+  const _KeycodeLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Text(label, textAlign: TextAlign.center, maxLines: 2);
+    return label.contains(' ')
+        ? text
+        : FittedBox(fit: BoxFit.scaleDown, child: text);
   }
 }

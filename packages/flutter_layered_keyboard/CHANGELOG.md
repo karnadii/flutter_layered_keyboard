@@ -5,6 +5,10 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Printed legends (`KeyLegendLayout.stacked`, `topLeft` and `centered`)
+  shrink to stay inside the keycap face, and words are set at one small
+  size, except the ones a key types.
+
 - Breaking: the keyboard's background, padding and case are now one
   `KeyboardTheme.board`, a `KeyboardBoardTheme`.
   `KeyboardTheme.backgroundColor`, `outerBackgroundColor` and

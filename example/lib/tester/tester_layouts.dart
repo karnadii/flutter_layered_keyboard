@@ -11,9 +11,17 @@ class TesterLayout {
   factory TesterLayout.fromKle(String name, String kleSource) {
     final kle = KleLayout.parse(kleSource);
     final mapping = kle.inferPhysicalKeys();
+    final layer = kle.toLayer('base', layoutId: 'kle');
     final keymap = Keymap(
       name: name,
-      layers: [kle.toLayer('base', layoutId: 'kle')],
+      layers: [
+        layer.copyWith(
+          bindings: {
+            for (final entry in layer.bindings.entries)
+              entry.key: _stacked(entry.value),
+          },
+        ),
+      ],
       layouts: [kle.toLayout(physicalKeys: mapping.keys)],
     );
     return TesterLayout._(name, keymap, mapping, kle.keys.length);
@@ -47,6 +55,15 @@ final ansiTesterLayout = TesterLayout.fromKle('ANSI', _ansiSource);
 /// The full-size ISO board, 105 keys: a stepped Enter, a short left
 /// Shift with the extra key beside it, and the key left of Enter.
 final isoTesterLayout = TesterLayout.fromKle('ISO', _isoSource);
+
+/// [binding] with a two-word lock legend on two lines, as a keycap
+/// prints it.
+KeyBinding _stacked(KeyBinding binding) {
+  final text = binding.primaryLegend?.text;
+  if (text != 'Scroll Lock' && text != 'Num Lock') return binding;
+  final lines = text!.replaceAll(' ', '\n');
+  return binding.copyWith(label: lines, primaryLegend: KeyLegend(lines));
+}
 
 const _functionKle = r'''
 ["Esc",{x:1},"F1","F2","F3","F4",{x:0.5},"F5","F6","F7","F8",{x:0.5},"F9","F10","F11","F12",{x:0.25},"PrtSc","Scroll Lock","Pause"],''';

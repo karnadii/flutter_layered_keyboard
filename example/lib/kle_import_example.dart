@@ -57,7 +57,7 @@ ImportedLayout importKle(String source) {
 /// The first few key names of [keys], for a one-line warning.
 String _keyNames(List<KleKey> keys) {
   const mostShown = 8;
-  final names = [for (final key in keys) key.primaryLabel ?? key.id];
+  final names = [for (final key in keys) key.primaryLabel ?? 'a blank key'];
   if (names.length <= mostShown) return names.join(', ');
   return '${names.take(mostShown).join(', ')} and '
       '${names.length - mostShown} more';

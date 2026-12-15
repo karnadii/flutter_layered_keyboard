@@ -429,31 +429,44 @@ class _Detected extends StatelessWidget {
   Widget build(BuildContext context) {
     final event = this.event;
     final character = event?.character;
-    return Row(
-      children: [
-        _CodeTile(
-          caption: 'Physical key',
-          value: event?.physicalKey.debugName ?? '—',
-        ),
-        _CodeTile(
-          caption: 'Logical key',
-          value: event == null
-              ? '—'
-              : (event.logicalKey.keyLabel.isEmpty
-                    ? event.logicalKey.debugName ?? '?'
-                    : event.logicalKey.keyLabel),
-        ),
-        _CodeTile(
-          caption: 'USB HID usage',
-          value: event == null ? '—' : _hid(event.physicalKey),
-        ),
-        _CodeTile(
-          caption: 'Character',
-          value: character == null || character.trim().isEmpty
-              ? '—'
-              : character,
-        ),
-      ],
+    final tiles = [
+      _CodeTile(
+        caption: 'Physical key',
+        value: event?.physicalKey.debugName ?? '—',
+      ),
+      _CodeTile(
+        caption: 'Logical key',
+        value: event == null
+            ? '—'
+            : (event.logicalKey.keyLabel.isEmpty
+                  ? event.logicalKey.debugName ?? '?'
+                  : event.logicalKey.keyLabel),
+      ),
+      _CodeTile(
+        caption: 'USB HID usage',
+        value: event == null ? '—' : _hid(event.physicalKey),
+      ),
+      _CodeTile(
+        caption: 'Character',
+        value: character == null || character.trim().isEmpty ? '—' : character,
+      ),
+    ];
+    // Four tiles in a line, or two lines of two on a phone.
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final perRow = constraints.maxWidth < 520 ? 2 : tiles.length;
+        return Column(
+          children: [
+            for (var start = 0; start < tiles.length; start += perRow)
+              Row(
+                children: [
+                  for (final tile in tiles.skip(start).take(perRow))
+                    Expanded(child: tile),
+                ],
+              ),
+          ],
+        );
+      },
     );
   }
 }
@@ -467,23 +480,21 @@ class _CodeTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          child: Column(
-            children: [
-              FittedBox(
-                child: Text(
-                  value,
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    fontFamily: 'monospace',
-                  ),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Column(
+          children: [
+            FittedBox(
+              child: Text(
+                value,
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontFamily: 'monospace',
                 ),
               ),
-              Text(caption, style: theme.textTheme.labelSmall),
-            ],
-          ),
+            ),
+            Text(caption, style: theme.textTheme.labelSmall),
+          ],
         ),
       ),
     );
