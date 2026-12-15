@@ -45,6 +45,18 @@ void main() {
     });
   });
 
+  test('no preset draws Enter or layer keys as pills', () {
+    for (final theme in [
+      KeyboardTheme.materialLight,
+      KeyboardTheme.materialDark,
+      KeyboardTheme.fromSeed(seedColor: const Color(0xFF1A73E8)),
+      KeyboardTheme.physical(),
+    ]) {
+      expect(theme.primaryKeyBorderRadius, isNull);
+      expect(theme.layerKeyBorderRadius, isNull);
+    }
+  });
+
   group('KeyboardTheme.physical', () {
     test('is the Material preset with a physical look', () {
       final light = KeyboardTheme.physical();

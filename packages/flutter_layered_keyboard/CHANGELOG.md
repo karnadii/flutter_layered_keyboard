@@ -5,6 +5,12 @@ more people: a lower Flutter floor, languages with translated keyboard
 text, a number-row option and a theme picker. See `ROADMAP.md` in the
 repository.
 
+- Breaking: no built-in theme draws Enter and layer keys as pills any more.
+  `materialLight`, `materialDark` and `fromSeed` leave
+  `primaryKeyBorderRadius` and `layerKeyBorderRadius` null, so those keys use
+  the ordinary key corners, in `UsEnKeymap` too. A host that wants pills sets
+  the two radii itself.
+
 - Turning reduced motion on while a key is held no longer freezes its
   press at 0: the cap paints its end state instead of looking unpressed.
 

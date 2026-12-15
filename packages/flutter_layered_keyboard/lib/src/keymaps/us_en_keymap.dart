@@ -303,9 +303,7 @@ abstract final class UsEnKeymap {
           KeyBinding(
             action: KeyboardAction.layerTo('symbolsAlt'),
             label: '=\\<',
-            // Secondary layer key: action-toned and square, as only the
-            // main layer key (and Enter) is a pill. See the Gboard
-            // proportions test.
+            // Secondary layer key: action-toned, like the operator strip.
             role: KeyRole.action,
           ),
           1.5,
