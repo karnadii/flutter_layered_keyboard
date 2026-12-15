@@ -48,7 +48,7 @@ void main() {
     }
   }
 
-  testWidgets('only Enter and the main layer key are pills', (tester) async {
+  testWidgets('no key is a pill', (tester) async {
     final harness = await pumpKeymap(tester, UsEnKeymap.standard);
 
     double radiusOf(String label) {
@@ -65,14 +65,14 @@ void main() {
       return radius.topLeft.x;
     }
 
-    expect(radiusOf('?123'), greaterThanOrEqualTo(21));
+    expect(radiusOf('?123'), lessThanOrEqualTo(6));
     expect(radiusOf('q'), lessThanOrEqualTo(6));
 
     KeyboardRuntime.of(
       harness.controller,
     ).tapBinding(KeyBinding.layerTo('symbols'));
     await tester.pumpAndSettle();
-    expect(radiusOf('ABC'), greaterThanOrEqualTo(21));
+    expect(radiusOf('ABC'), lessThanOrEqualTo(6));
     expect(radiusOf(r'=\<'), lessThanOrEqualTo(6));
     expect(radiusOf('1 2\n3 4'), lessThanOrEqualTo(6));
   });

@@ -271,8 +271,8 @@ void main() {
       expect(byId('numbers.bottom:=').effectiveRole, KeyRole.action);
       expect(byId('numbers.bottom:.').effectiveRole, KeyRole.action);
       expect(byId('numbers.comma').effectiveRole, KeyRole.action);
-      // The big digit stays character-toned; the main layer key is a
-      // pill, the secondary one action-toned and square.
+      // The big digit stays character-toned; the main layer key is a layer
+      // key, the secondary one action-toned.
       expect(byId('numbers.0').effectiveRole, KeyRole.character);
       expect(byId('numbers.symbols').effectiveRole, KeyRole.action);
       expect(byId('numbers.abc').effectiveRole, KeyRole.layer);

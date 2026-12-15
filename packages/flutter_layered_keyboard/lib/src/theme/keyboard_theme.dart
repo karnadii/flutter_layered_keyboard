@@ -1441,8 +1441,6 @@ class KeyboardTheme {
       ),
       primaryKeyTextColor: colors.onPrimary,
       keyBorderRadius: const BorderRadius.all(Radius.circular(6)),
-      primaryKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
-      layerKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
       keySpacing: 4.4,
       horizontalKeySpacing: 4.4,
       verticalKeySpacing: 10.0,
@@ -1603,8 +1601,6 @@ class KeyboardTheme {
       primaryKeyPressedColor: resolvedPrimaryPressed,
       primaryKeyTextColor: onPrimary,
       keyBorderRadius: const BorderRadius.all(Radius.circular(6)),
-      primaryKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
-      layerKeyBorderRadius: const BorderRadius.all(Radius.circular(24)),
       keySpacing: 4.4,
       horizontalKeySpacing: 4.4,
       verticalKeySpacing: 9.0,
@@ -1658,8 +1654,7 @@ class KeyboardTheme {
   /// It starts from the Material preset for [brightness] and sets the
   /// parts that make a keyboard look physical: printed legends in a
   /// [KeyLegendLayout.stacked] layout, a [SculptedKeycap], and a
-  /// [KeyboardCaseTheme.physical] case that hugs the keys. Enter and layer
-  /// keys take the ordinary key corners instead of the preset's pills.
+  /// [KeyboardCaseTheme.physical] case that hugs the keys.
   ///
   /// Every part can be replaced: [base] for the whole theme, and
   /// [legendLayout], [keycap] and [caseTheme] for one part each.
@@ -1677,10 +1672,6 @@ class KeyboardTheme {
     return theme.copyWith(
       legendLayout: legendLayout ?? const KeyLegendLayout.stacked(),
       keycap: keycap ?? const SculptedKeycap(),
-      // A desk keyboard has no pill keys: Enter and layer keys keep the
-      // ordinary corners, so a small layer key is not a circle.
-      primaryKeyBorderRadius: theme.keyBorderRadius,
-      layerKeyBorderRadius: theme.keyBorderRadius,
       board: theme.board.copyWith(
         caseTheme:
             caseTheme ??
@@ -1693,7 +1684,7 @@ class KeyboardTheme {
   }
 
   /// The light Material theme: Gboard's colors and spacing, with
-  /// pill-shaped Enter and layer keys.
+  /// square-cornered Enter and layer keys.
   ///
   /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
   /// sit where its users expect them.
@@ -1710,8 +1701,6 @@ class KeyboardTheme {
     primaryKeyPressedColor: Color(0xFF1557B0),
     primaryKeyTextColor: Color(0xFFFFFFFF),
     keyBorderRadius: BorderRadius.all(Radius.circular(6)),
-    primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
     keySpacing: 4.4,
     horizontalKeySpacing: 4.4,
     verticalKeySpacing: 10.0,
@@ -1745,7 +1734,7 @@ class KeyboardTheme {
   );
 
   /// The dark Material theme: Gboard's colors and spacing, with
-  /// pill-shaped Enter and layer keys.
+  /// square-cornered Enter and layer keys.
   ///
   /// The horizontal key spacing is Gboard's 1.1% of the keyboard width, so keys
   /// sit where its users expect them.
@@ -1762,8 +1751,6 @@ class KeyboardTheme {
     primaryKeyPressedColor: Color(0xFF669DF6),
     primaryKeyTextColor: Color(0xFF17263C),
     keyBorderRadius: BorderRadius.all(Radius.circular(6)),
-    primaryKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
-    layerKeyBorderRadius: BorderRadius.all(Radius.circular(24)),
     keySpacing: 4.4,
     horizontalKeySpacing: 4.4,
     verticalKeySpacing: 10.0,
@@ -2069,10 +2056,12 @@ class KeyboardTheme {
   /// Optional border radius override for action/layer/modifier keys.
   final BorderRadiusGeometry? actionKeyBorderRadius;
 
-  /// Corner radius of [KeyRole.primary] keys, such as a pill-shaped Enter.
+  /// Corner radius of [KeyRole.primary] keys. Null uses [keyBorderRadius];
+  /// a pill-shaped Enter is a radius of half the key height.
   final BorderRadiusGeometry? primaryKeyBorderRadius;
 
-  /// Corner radius of [KeyRole.layer] keys, such as a pill-shaped `?123`.
+  /// Corner radius of [KeyRole.layer] keys. A pill-shaped `?123` is a radius
+  /// of half the key height.
   ///
   /// Defaults to [actionKeyBorderRadius], then [keyBorderRadius].
   final BorderRadiusGeometry? layerKeyBorderRadius;
