@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_example/lock_lights.dart';
 import 'package:flutter_layered_keyboard_example/tester/keyboard_tester_page.dart';
 import 'package:flutter_layered_keyboard_example/tester/tester_layouts.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -174,5 +175,39 @@ void main() {
     expect(activated, 0);
     expect(focus.hasFocus, isFalse);
     expect(find.text('3 / 104'), findsOneWidget);
+  });
+
+  testWidgets('the lock lights follow the system lock state', (tester) async {
+    await _pumpTester(tester);
+    LockLight light(String label) => tester
+        .widgetList<LockLight>(find.byType(LockLight))
+        .firstWhere((light) => light.label == label);
+
+    expect(light('Caps').isOn, isFalse);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.capsLock);
+    await tester.pump();
+    expect(light('Caps').isOn, isTrue);
+
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.capsLock);
+    await tester.pump();
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.capsLock);
+    await tester.pump();
+    expect(light('Caps').isOn, isFalse);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.capsLock);
+    await tester.pump();
+
+    // The UI says where a platform reports no lock.
+    expect(
+      find.textContaining('lock modes the system reports'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a key event does not rebuild the board', (tester) async {
+    await _pumpTester(tester);
+    final before = tester.widget<KeymapView>(find.byType(KeymapView));
+    await _tap(tester, LogicalKeyboardKey.keyA, PhysicalKeyboardKey.keyA);
+    final after = tester.widget<KeymapView>(find.byType(KeymapView));
+    expect(identical(before, after), isTrue);
   });
 }

@@ -86,6 +86,141 @@ final ErgoConfig ergoSmallSplitConfig = ErgoConfig(
   ),
 );
 
+/// [ergoSplit36Source] as Dart, shown on the page.
+const ergoSplit36Dart = '''ErgoConfig(
+  zones: [
+    ErgoZone(
+      'matrix',
+      anchor: const ErgoAnchor(rotate: ErgoAngle.degrees(5)),
+      columns: const [
+        ErgoColumn('pinky'),
+        ErgoColumn(
+          'ring',
+          key: ErgoKey(splay: -5, origin: (-12, -19), stagger: 12),
+        ),
+        ErgoColumn('middle', key: ErgoKey(stagger: 5)),
+        ErgoColumn('index', key: ErgoKey(stagger: -6)),
+        ErgoColumn('inner', key: ErgoKey(stagger: -2)),
+      ],
+      rows: const [ErgoRow('bottom'), ErgoRow('home'), ErgoRow('top')],
+    ),
+    ErgoZone(
+      'thumbfan',
+      anchor: const ErgoAnchor(
+        ref: 'matrix_inner_bottom',
+        shift: (-7, -19),
+      ),
+      columns: const [
+        ErgoColumn('near'),
+        ErgoColumn(
+          'home',
+          key: ErgoKey(spread: 21.25, splay: -28, origin: (-11.75, -9)),
+        ),
+        ErgoColumn(
+          'far',
+          key: ErgoKey(spread: 21.25, splay: -28, origin: (-9.5, -9)),
+        ),
+      ],
+      rows: const [ErgoRow('thumb')],
+    ),
+  ],
+  rotate: -20,
+  mirror: const ErgoMirror(
+    ref: 'matrix_pinky_home',
+    distance: 223.7529778,
+  ),
+);''';
+
+/// [ergoSmallSplitSource] as Dart, shown on the page.
+const ergoSmallSplitDart = '''ErgoConfig(
+  zones: [
+    ErgoZone(
+      'matrix',
+      anchor: ErgoAnchor(rotate: ErgoAngle.degrees(3)),
+      columns: [
+        ErgoColumn('ring'),
+        ErgoColumn('middle', key: const ErgoKey(stagger: 5)),
+        ErgoColumn('index', key: const ErgoKey(stagger: -3)),
+      ],
+      rows: const [ErgoRow('bottom'), ErgoRow('home'), ErgoRow('top')],
+    ),
+    ErgoZone(
+      'thumb',
+      anchor: const ErgoAnchor(ref: 'matrix_index_bottom', shift: (0, -22)),
+      columns: [ErgoColumn('thumb', key: const ErgoKey(splay: -15))],
+      rows: const [ErgoRow('key')],
+    ),
+  ],
+  mirror: const ErgoMirror(
+    ref: 'matrix_ring_home',
+    distance: ErgoUnits.u * 7.5,
+  ),
+);''';
+
+/// [ergoSplit36Source] as a typed config.
+final ErgoConfig ergoSplit36Config = ErgoConfig(
+  zones: [
+    ErgoZone(
+      'matrix',
+      anchor: const ErgoAnchor(rotate: ErgoAngle.degrees(5)),
+      columns: const [
+        ErgoColumn('pinky'),
+        ErgoColumn(
+          'ring',
+          key: ErgoKey(splay: -5, origin: (-12, -19), stagger: 12),
+        ),
+        ErgoColumn('middle', key: ErgoKey(stagger: 5)),
+        ErgoColumn('index', key: ErgoKey(stagger: -6)),
+        ErgoColumn('inner', key: ErgoKey(stagger: -2)),
+      ],
+      rows: const [ErgoRow('bottom'), ErgoRow('home'), ErgoRow('top')],
+    ),
+    ErgoZone(
+      'thumbfan',
+      anchor: const ErgoAnchor(ref: 'matrix_inner_bottom', shift: (-7, -19)),
+      columns: const [
+        ErgoColumn('near'),
+        ErgoColumn(
+          'home',
+          key: ErgoKey(spread: 21.25, splay: -28, origin: (-11.75, -9)),
+        ),
+        ErgoColumn(
+          'far',
+          key: ErgoKey(spread: 21.25, splay: -28, origin: (-9.5, -9)),
+        ),
+      ],
+      rows: const [ErgoRow('thumb')],
+    ),
+  ],
+  rotate: -20,
+  mirror: const ErgoMirror(ref: 'matrix_pinky_home', distance: 223.7529778),
+);
+
+/// An Ergogen preset: the source the page imports, the Dart text it shows
+/// for it, and the config that Dart builds.
+typedef ErgoPreset = ({
+  String name,
+  String source,
+  String dart,
+  ErgoConfig Function() build,
+});
+
+/// The Ergogen presets the page offers.
+final List<ErgoPreset> ergoPresets = [
+  (
+    name: 'Split 36',
+    source: ergoSplit36Source,
+    dart: ergoSplit36Dart,
+    build: () => ergoSplit36Config,
+  ),
+  (
+    name: 'Small split',
+    source: ergoSmallSplitSource,
+    dart: ergoSmallSplitDart,
+    build: () => ergoSmallSplitConfig,
+  ),
+];
+
 /// [ergoSmallSplitConfig] as Ergogen YAML.
 final String ergoSmallSplitSource = ergoSmallSplitConfig.toYaml();
 
@@ -241,8 +376,8 @@ class ErgoImportExample extends StatelessWidget {
           'and shown at true proportions; tap a key to inspect it. The '
           '"Small split" preset is written with the typed model.',
       presets: [
-        (name: 'Split 36', source: ergoSplit36Source),
-        (name: 'Small split', source: ergoSmallSplitSource),
+        for (final preset in ergoPresets)
+          (name: preset.name, source: preset.source, dart: preset.dart),
       ],
       importer: importErgogen,
     );

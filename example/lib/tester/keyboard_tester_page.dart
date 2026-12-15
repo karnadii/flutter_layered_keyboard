@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, setEquals;
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../lock_lights.dart';
 import '../physical_board.dart';
 import 'tester_layouts.dart';
 
@@ -73,6 +76,18 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
   int _chatterThresholdMs = 30;
   bool _showRepeats = false;
 
+  /// Bumped when a key event changes what the readouts show.
+  ///
+  /// The board itself is not rebuilt: it listens to the controller's
+  /// pressed keys and to [KeyMarks] on its own, so only the text and
+  /// lists below it rebuild.
+  final ValueNotifier<int> _readoutRevision = ValueNotifier(0);
+
+  /// The lock state the system reports, kept for the lights.
+  final ValueNotifier<Set<KeyboardLockMode>> _lockModes = ValueNotifier(
+    Set.of(HardwareKeyboard.instance.lockModesEnabled),
+  );
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +101,8 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
     FocusManager.instance.removeListener(_keepFocus);
     _focusNode.dispose();
     _marks.dispose();
+    _readoutRevision.dispose();
+    _lockModes.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -134,16 +151,17 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
       case KeyRepeatEvent():
         if (_showRepeats) entry = _entry(event, 'REPEAT');
     }
-    setState(() {
-      _lastEvent = event;
-      final held = HardwareKeyboard.instance.physicalKeysPressed.length;
-      if (held > _maxHeld) _maxHeld = held;
-      if (entry != null) {
-        _log.insert(0, entry);
-        if (_log.length > _maxLogEntries) _log.removeLast();
-      }
-    });
+    _lastEvent = event;
+    final held = HardwareKeyboard.instance.physicalKeysPressed.length;
+    if (held > _maxHeld) _maxHeld = held;
+    if (entry != null) {
+      _log.insert(0, entry);
+      if (_log.length > _maxLogEntries) _log.removeLast();
+    }
+    final locks = Set.of(HardwareKeyboard.instance.lockModesEnabled);
+    if (!setEquals(locks, _lockModes.value)) _lockModes.value = locks;
     _syncMarks();
+    _readoutRevision.value++;
     return false;
   }
 
@@ -182,7 +200,9 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
       _lastEvent = null;
       _maxHeld = 0;
     });
+    _lockModes.value = Set.of(HardwareKeyboard.instance.lockModesEnabled);
     _syncMarks();
+    _readoutRevision.value++;
   }
 
   void _useLayout(TesterLayout layout) {
@@ -219,12 +239,32 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
           ],
         ),
         const SizedBox(height: 12),
-        _Stats(
-          tested: _testedOnBoard,
-          total: _layout.keyCount,
-          held: HardwareKeyboard.instance.physicalKeysPressed.length,
-          maxHeld: _maxHeld,
-          chattered: _chattered.length,
+        // Only what a key event changes rebuilds here: the board below
+        // listens to the controller and the marks itself.
+        ListenableBuilder(
+          listenable: _readoutRevision,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Stats(
+                tested: _testedOnBoard,
+                total: _layout.keyCount,
+                held: HardwareKeyboard.instance.physicalKeysPressed.length,
+                maxHeld: _maxHeld,
+                chattered: _chattered.length,
+              ),
+              const SizedBox(height: 12),
+              ValueListenableBuilder<Set<KeyboardLockMode>>(
+                valueListenable: _lockModes,
+                builder: (context, locks, _) => LockLights(
+                  isCapsLock: locks.contains(KeyboardLockMode.capsLock),
+                  isNumLock: locks.contains(KeyboardLockMode.numLock),
+                  isScrollLock: locks.contains(KeyboardLockMode.scrollLock),
+                  note: _lockNote,
+                ),
+              ),
+            ],
+          ),
         ),
         const SizedBox(height: 16),
         HardwareKeyMirror(
@@ -240,40 +280,52 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
           ),
         ),
         const SizedBox(height: 16),
-        _Detected(event: _lastEvent),
-        if (_offBoard.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
+        ListenableBuilder(
+          listenable: _readoutRevision,
+          builder: (context, _) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('Not on this board:', style: theme.textTheme.bodySmall),
-              for (final key in _offBoard)
-                Chip(label: Text(key.debugName ?? _hid(key))),
-            ],
-          ),
-        ],
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          alignment: WrapAlignment.spaceBetween,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text('Event log', style: theme.textTheme.titleSmall),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Show repeats'),
-                Switch(
-                  value: _showRepeats,
-                  onChanged: (value) => setState(() => _showRepeats = value),
+              _Detected(event: _lastEvent),
+              if (_offBoard.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Not on this board:',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    for (final key in _offBoard)
+                      Chip(label: Text(key.debugName ?? _hid(key))),
+                  ],
                 ),
               ],
-            ),
-          ],
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text('Event log', style: theme.textTheme.titleSmall),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text('Show repeats'),
+                      Switch(
+                        value: _showRepeats,
+                        onChanged: (value) =>
+                            setState(() => _showRepeats = value),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              _EventLog(entries: _log),
+            ],
+          ),
         ),
-        _EventLog(entries: _log),
         const SizedBox(height: 12),
         Row(
           children: [
@@ -296,6 +348,23 @@ class _KeyboardTesterPageState extends State<KeyboardTesterPage> {
         ),
       ],
     );
+  }
+
+  /// Where the lock lights come from, and what a platform leaves dark.
+  String get _lockNote {
+    if (kIsWeb) {
+      return 'Lights follow the lock modes the browser reports; it does not '
+          'report every one.';
+    }
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.android =>
+        'Lights follow the lock modes the system reports; phones report few, '
+            'so a light can stay off while the lock is on.',
+      TargetPlatform.macOS =>
+        'Lights follow the lock modes the system reports; a keyboard '
+            'without Num or Scroll Lock leaves those lights off.',
+      _ => 'Lights follow the lock modes the system reports.',
+    };
   }
 }
 

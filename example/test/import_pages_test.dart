@@ -1,6 +1,8 @@
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_ergo/flutter_layered_keyboard_ergo.dart';
 import 'package:flutter_layered_keyboard_example/ergo_example.dart';
 import 'package:flutter_layered_keyboard_example/kle_import_example.dart';
+import 'package:flutter_layered_keyboard_kle/flutter_layered_keyboard_kle.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -84,6 +86,61 @@ void main() {
       );
       expect(readout.data, contains('"Caps Lock"'));
     });
+
+    testWidgets('a preset toggles between its source and its Dart', (
+      tester,
+    ) async {
+      await _pump(tester, const KleImportExample());
+      expect(find.byKey(const Key('import-source-field')), findsOneWidget);
+      expect(find.byKey(const Key('import-dart')), findsNothing);
+
+      await tester.tap(find.text('Dart'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('import-source-field')), findsNothing);
+      final dart = tester
+          .widget<SelectableText>(find.byKey(const Key('import-dart')))
+          .data!;
+      expect(dart, contains('KleDocument.rows('));
+      expect(dart, contains("Kle.key('Caps Lock', w: 1.75)"));
+
+      await tester.tap(find.text('Source'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('import-source-field')), findsOneWidget);
+    });
+
+    testWidgets('pasted source has no Dart view', (tester) async {
+      await _pump(tester, const KleImportExample());
+      await tester.enterText(
+        find.byKey(const Key('import-source-field')),
+        '[["A"]]',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Dart'), findsNothing);
+    });
+  });
+
+  group('KLE presets', () {
+    test('the shown Dart builds each preset', () {
+      for (final preset in klePresets) {
+        // The authored documents differ in how they spell properties (on the
+        // key or in a bag before it), so the resolved board is what counts.
+        expect(
+          preset.build().resolve(),
+          KleDocument.parse(preset.source).resolve(),
+          reason: preset.name,
+        );
+      }
+    });
+
+    test('the shown Dart mentions every key', () {
+      for (final preset in klePresets) {
+        final keys = KleDocument.parse(preset.source).rows
+            .expand((row) => row)
+            .whereType<KleKeyItem>()
+            .length;
+        expect('Kle.key('.allMatches(preset.dart).length, keys);
+      }
+    });
   });
 
   group('Import Ergogen', () {
@@ -130,6 +187,51 @@ void main() {
         ),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a preset toggles between its YAML and its Dart', (
+      tester,
+    ) async {
+      await _pump(tester, const ErgoImportExample());
+      await tester.tap(find.text('Dart'));
+      await tester.pumpAndSettle();
+      final dart = tester
+          .widget<SelectableText>(find.byKey(const Key('import-dart')))
+          .data!;
+      expect(dart, contains('ErgoConfig('));
+      expect(dart, contains("ErgoZone("));
+
+      await tester.tap(find.text('Source'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('import-source-field')), findsOneWidget);
+    });
+  });
+
+  group('Ergogen presets', () {
+    test('the shown Dart builds each preset', () {
+      for (final preset in ergoPresets) {
+        expect(
+          preset.build(),
+          ErgoConfig.parseYaml(preset.source),
+          reason: preset.name,
+        );
+      }
+    });
+
+    test('the shown Dart mentions every zone, column and row', () {
+      for (final preset in ergoPresets) {
+        final config = ErgoConfig.parseYaml(preset.source);
+        expect(preset.dart, contains('ErgoConfig('));
+        for (final zone in config.zones) {
+          expect(preset.dart, contains("'${zone.name}'"));
+          for (final column in zone.columns) {
+            expect(preset.dart, contains("'${column.name}'"));
+          }
+          for (final row in zone.rows) {
+            expect(preset.dart, contains("'${row.name}'"));
+          }
+        }
+      }
     });
   });
 

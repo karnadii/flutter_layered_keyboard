@@ -4,6 +4,18 @@ import 'package:material_ui/material_ui.dart';
 
 import 'import/layout_import_page.dart';
 
+/// A KLE preset: the source the page imports, the Dart text it shows for
+/// it, and the document that Dart builds.
+///
+/// [build] and [dart] are kept together so a test can compare the document
+/// the shown code describes with the one parsed from [source].
+typedef KlePreset = ({
+  String name,
+  String source,
+  String dart,
+  KleDocument Function() build,
+});
+
 /// A compact board with a stepped ISO-style Enter, in KLE's raw-data
 /// form exactly as the site's "Raw data" tab gives it: no outer
 /// brackets and unquoted property names.
@@ -23,6 +35,252 @@ const kleAnsi60Source = r'''
 [{w:1.75},"Caps Lock","A","S","D","F","G","H","J","K","L",":\n;","\"\n'",{w:2.25},"Enter"],
 [{w:2.25},"Shift","Z","X","C","V","B","N","M","<\n,",">\n.","?\n/",{w:2.75},"Shift"],
 [{w:1.25},"Ctrl",{w:1.25},"Win",{w:1.25},"Alt",{w:6.25},"",{w:1.25},"Alt",{w:1.25},"Win",{w:1.25},"Menu",{w:1.25},"Ctrl"]''';
+
+/// [kleSteppedEnterSource] as Dart, shown on the page.
+const kleSteppedEnterDart = '''KleDocument.rows(
+  [
+    [
+      Kle.key('Esc', w: 1.5),
+      Kle.key('1'),
+      Kle.key('2'),
+      Kle.key('3'),
+      Kle.key('Backspace', w: 2),
+    ],
+    [
+      Kle.key('Tab', w: 1.5),
+      Kle.key('Q'),
+      Kle.key('W'),
+      Kle.key('E'),
+      Kle.key('R'),
+      Kle.key(
+        'Enter',
+        x: 0.25,
+        w: 1.25,
+        w2: 1.5,
+        h: 2,
+        h2: 1,
+        x2: -0.25,
+      ),
+    ],
+    [
+      Kle.key('Caps Lock', w: 1.75),
+      Kle.key('A'),
+      Kle.key('S'),
+      Kle.key('D'),
+      Kle.key('F'),
+    ],
+    [
+      Kle.key('Shift', w: 2.25),
+      Kle.key('Z'),
+      Kle.key('X'),
+      Kle.key('C'),
+      Kle.key('', w: 2.75),
+    ],
+  ],
+  metadata: const KleMetadata(name: 'Stepped Enter'),
+);''';
+
+/// [kleAnsi60Source] as Dart, shown on the page.
+const kleAnsi60Dart = r'''KleDocument.rows(
+  [
+    [
+      Kle.key('~\n`'),
+      Kle.key('!\n1'),
+      Kle.key('@\n2'),
+      Kle.key('#\n3'),
+      Kle.key('$\n4'),
+      Kle.key('%\n5'),
+      Kle.key('^\n6'),
+      Kle.key('&\n7'),
+      Kle.key('*\n8'),
+      Kle.key('(\n9'),
+      Kle.key(')\n0'),
+      Kle.key('_\n-'),
+      Kle.key('+\n='),
+      Kle.key('Backspace', w: 2),
+    ],
+    [
+      Kle.key('Tab', w: 1.5),
+      Kle.key('Q'),
+      Kle.key('W'),
+      Kle.key('E'),
+      Kle.key('R'),
+      Kle.key('T'),
+      Kle.key('Y'),
+      Kle.key('U'),
+      Kle.key('I'),
+      Kle.key('O'),
+      Kle.key('P'),
+      Kle.key('{\n['),
+      Kle.key('}\n]'),
+      Kle.key('|\n\\', w: 1.5),
+    ],
+    [
+      Kle.key('Caps Lock', w: 1.75),
+      Kle.key('A'),
+      Kle.key('S'),
+      Kle.key('D'),
+      Kle.key('F'),
+      Kle.key('G'),
+      Kle.key('H'),
+      Kle.key('J'),
+      Kle.key('K'),
+      Kle.key('L'),
+      Kle.key(':\n;'),
+      Kle.key('"\n\''),
+      Kle.key('Enter', w: 2.25),
+    ],
+    [
+      Kle.key('Shift', w: 2.25),
+      Kle.key('Z'),
+      Kle.key('X'),
+      Kle.key('C'),
+      Kle.key('V'),
+      Kle.key('B'),
+      Kle.key('N'),
+      Kle.key('M'),
+      Kle.key('<\n,'),
+      Kle.key('>\n.'),
+      Kle.key('?\n/'),
+      Kle.key('Shift', w: 2.75),
+    ],
+    [
+      Kle.key('Ctrl', w: 1.25),
+      Kle.key('Win', w: 1.25),
+      Kle.key('Alt', w: 1.25),
+      Kle.key('', w: 6.25),
+      Kle.key('Alt', w: 1.25),
+      Kle.key('Win', w: 1.25),
+      Kle.key('Menu', w: 1.25),
+      Kle.key('Ctrl', w: 1.25),
+    ],
+  ],
+  metadata: const KleMetadata(name: 'ANSI 60%'),
+);''';
+
+/// [kleSteppedEnterSource], built in Dart.
+KleDocument buildKleSteppedEnter() => KleDocument.rows([
+  [
+    Kle.key('Esc', w: 1.5),
+    Kle.key('1'),
+    Kle.key('2'),
+    Kle.key('3'),
+    Kle.key('Backspace', w: 2),
+  ],
+  [
+    Kle.key('Tab', w: 1.5),
+    Kle.key('Q'),
+    Kle.key('W'),
+    Kle.key('E'),
+    Kle.key('R'),
+    Kle.key('Enter', x: 0.25, w: 1.25, w2: 1.5, h: 2, h2: 1, x2: -0.25),
+  ],
+  [
+    Kle.key('Caps Lock', w: 1.75),
+    Kle.key('A'),
+    Kle.key('S'),
+    Kle.key('D'),
+    Kle.key('F'),
+  ],
+  [
+    Kle.key('Shift', w: 2.25),
+    Kle.key('Z'),
+    Kle.key('X'),
+    Kle.key('C'),
+    Kle.key('', w: 2.75),
+  ],
+], metadata: const KleMetadata(name: 'Stepped Enter'));
+
+/// [kleAnsi60Source], built in Dart.
+KleDocument buildKleAnsi60() => KleDocument.rows([
+  [
+    Kle.key('~\n`'),
+    Kle.key('!\n1'),
+    Kle.key('@\n2'),
+    Kle.key('#\n3'),
+    Kle.key('\$\n4'),
+    Kle.key('%\n5'),
+    Kle.key('^\n6'),
+    Kle.key('&\n7'),
+    Kle.key('*\n8'),
+    Kle.key('(\n9'),
+    Kle.key(')\n0'),
+    Kle.key('_\n-'),
+    Kle.key('+\n='),
+    Kle.key('Backspace', w: 2),
+  ],
+  [
+    Kle.key('Tab', w: 1.5),
+    Kle.key('Q'),
+    Kle.key('W'),
+    Kle.key('E'),
+    Kle.key('R'),
+    Kle.key('T'),
+    Kle.key('Y'),
+    Kle.key('U'),
+    Kle.key('I'),
+    Kle.key('O'),
+    Kle.key('P'),
+    Kle.key('{\n['),
+    Kle.key('}\n]'),
+    Kle.key('|\n\\', w: 1.5),
+  ],
+  [
+    Kle.key('Caps Lock', w: 1.75),
+    Kle.key('A'),
+    Kle.key('S'),
+    Kle.key('D'),
+    Kle.key('F'),
+    Kle.key('G'),
+    Kle.key('H'),
+    Kle.key('J'),
+    Kle.key('K'),
+    Kle.key('L'),
+    Kle.key(':\n;'),
+    Kle.key('"\n\''),
+    Kle.key('Enter', w: 2.25),
+  ],
+  [
+    Kle.key('Shift', w: 2.25),
+    Kle.key('Z'),
+    Kle.key('X'),
+    Kle.key('C'),
+    Kle.key('V'),
+    Kle.key('B'),
+    Kle.key('N'),
+    Kle.key('M'),
+    Kle.key('<\n,'),
+    Kle.key('>\n.'),
+    Kle.key('?\n/'),
+    Kle.key('Shift', w: 2.75),
+  ],
+  [
+    Kle.key('Ctrl', w: 1.25),
+    Kle.key('Win', w: 1.25),
+    Kle.key('Alt', w: 1.25),
+    Kle.key('', w: 6.25),
+    Kle.key('Alt', w: 1.25),
+    Kle.key('Win', w: 1.25),
+    Kle.key('Menu', w: 1.25),
+    Kle.key('Ctrl', w: 1.25),
+  ],
+], metadata: const KleMetadata(name: 'ANSI 60%'));
+
+/// The KLE presets the page offers.
+final List<KlePreset> klePresets = [
+  (
+    name: 'Stepped Enter',
+    source: kleSteppedEnterSource,
+    dart: kleSteppedEnterDart,
+    build: buildKleSteppedEnter,
+  ),
+  (
+    name: 'ANSI 60%',
+    source: kleAnsi60Source,
+    dart: kleAnsi60Dart,
+    build: buildKleAnsi60,
+  ),
+];
 
 /// Imports a keyboard-layout-editor.com layout.
 ///
@@ -70,16 +328,17 @@ class KleImportExample extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const LayoutImportPage(
+    return LayoutImportPage(
       formatName: 'KLE',
       description:
           'Paste a layout from keyboard-layout-editor.com — its Raw data '
           'tab, or the full JSON download — and import it. Keys keep the '
           'proportions KLE drew them at, and the page says which switch '
-          'each one is; tap a key to inspect it.',
+          'each one is; tap a key to inspect it. The built-in presets also '
+          'show the same board as Dart builder code.',
       presets: [
-        (name: 'Stepped Enter', source: kleSteppedEnterSource),
-        (name: 'ANSI 60%', source: kleAnsi60Source),
+        for (final preset in klePresets)
+          (name: preset.name, source: preset.source, dart: preset.dart),
       ],
       importer: importKle,
     );

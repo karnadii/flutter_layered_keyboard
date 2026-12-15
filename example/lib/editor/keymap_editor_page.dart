@@ -40,17 +40,18 @@ class KeymapEditorPage extends StatefulWidget {
 
 class _KeymapEditorPageState extends State<KeymapEditorPage> {
   EditorLayers _layers = defaultEditorLayers();
-  late Keymap _keymap = editorKeymap(_layers);
   final List<_Edit> _history = [];
   final KeyMarks _marks = KeyMarks();
+  final ValueNotifier<int?> _selected = ValueNotifier(null);
   int _layer = 0;
-  int? _selected;
   KeycodeCategory _category = KeycodeCategory.basic;
   _ExportFormat _format = _ExportFormat.qmk;
+  bool _printOtherLayers = false;
 
   @override
   void dispose() {
     _marks.dispose();
+    _selected.dispose();
     super.dispose();
   }
 
@@ -65,7 +66,7 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
   }
 
   EditorKeycode? get _selectedKeycode {
-    final selected = _selected;
+    final selected = _selected.value;
     if (selected == null) return null;
     final (row, column) = _position(selected);
     return _layers[_layer][row][column];
@@ -75,7 +76,9 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
     _marks.setAll({
       if (index != null) editorBoard.slots[index]: const KeyMark.selected(),
     });
-    setState(() => _selected = index);
+    // The board listens to the marks, so only the readout follows the
+    // selection here; the board is not rebuilt.
+    _selected.value = index;
   }
 
   void _set(int layer, int row, int column, EditorKeycode code) {
@@ -93,11 +96,10 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
                         ],
               ],
     ];
-    _keymap = editorKeymap(_layers);
   }
 
   void _assign(EditorKeycode code) {
-    final selected = _selected;
+    final selected = _selected.value;
     if (selected == null) return;
     final (row, column) = _position(selected);
     final previous = _layers[_layer][row][column];
@@ -132,7 +134,6 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
   void _resetAll() {
     setState(() {
       _layers = defaultEditorLayers();
-      _keymap = editorKeymap(_layers);
       _history.clear();
     });
     _select(null);
@@ -149,7 +150,19 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final selected = _selected;
+    final scheme = theme.colorScheme;
+    final colors = EditorKeyColors(
+      layer: scheme.primaryContainer,
+      onLayer: scheme.onPrimaryContainer,
+      modifier: scheme.tertiaryContainer,
+      onModifier: scheme.onTertiaryContainer,
+      legendLayers: [
+        scheme.primary,
+        scheme.tertiary,
+        scheme.error,
+        scheme.secondary,
+      ],
+    );
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -173,6 +186,12 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
                 onSelected: (_) => setState(() => _layer = n),
               ),
             const SizedBox(width: 8),
+            FilterChip(
+              label: const Text('Other layers on caps'),
+              selected: _printOtherLayers,
+              onSelected: (value) => setState(() => _printOtherLayers = value),
+            ),
+            const SizedBox(width: 8),
             OutlinedButton.icon(
               onPressed: _history.isEmpty ? null : _undo,
               icon: const Icon(Icons.undo),
@@ -187,7 +206,11 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
         ),
         const SizedBox(height: 12),
         KeymapView(
-          keymap: _keymap,
+          keymap: editorKeymap(
+            _layers,
+            colors: colors,
+            printOtherLayers: _printOtherLayers,
+          ),
           layerName: '$_layer',
           interaction: KeyboardInteraction.select,
           marks: _marks,
@@ -197,19 +220,33 @@ class _KeymapEditorPageState extends State<KeymapEditorPage> {
               _select(editorBoard.slots.indexOf(selection.slotId)),
         ),
         const SizedBox(height: 8),
-        Text(
-          selected == null
-              ? 'No key selected'
-              : 'Layer $_layer, key ${selected + 1}: '
-                    '${_selectedKeycode!.id}',
-          key: const Key('editor-selection'),
-          style: theme.textTheme.bodySmall,
+        ValueListenableBuilder<int?>(
+          valueListenable: _selected,
+          builder: (context, selected, _) {
+            if (selected == null) {
+              return Text(
+                'No key selected',
+                key: const Key('editor-selection'),
+                style: theme.textTheme.bodySmall,
+              );
+            }
+            final physical = editorBoard.physicalKeyAt(selected);
+            return Text(
+              'Layer $_layer, key ${selected + 1}: ${_selectedKeycode!.id}'
+              ' · switch ${physical?.debugName ?? 'none'}',
+              key: const Key('editor-selection'),
+              style: theme.textTheme.bodySmall,
+            );
+          },
         ),
         const SizedBox(height: 16),
-        _Palette(
-          category: _category,
-          onCategory: (category) => setState(() => _category = category),
-          onKeycode: selected == null ? null : _assign,
+        ValueListenableBuilder<int?>(
+          valueListenable: _selected,
+          builder: (context, selected, _) => _Palette(
+            category: _category,
+            onCategory: (category) => setState(() => _category = category),
+            onKeycode: selected == null ? null : _assign,
+          ),
         ),
         const SizedBox(height: 16),
         Row(

@@ -29,6 +29,7 @@ import 'free_form_geometry_example.dart';
 import 'key_groups_example.dart';
 import 'panels_persistence_example.dart';
 import 'tap_dance_example.dart';
+import 'virtual_keyboard_example.dart';
 import 'editor/keymap_editor_page.dart';
 import 'tester/keyboard_tester_page.dart';
 import 'xy_pad_example.dart';
@@ -175,6 +176,11 @@ class _KeyboardShowcaseHomeState extends State<KeyboardShowcaseHome> {
       label: 'HHKB',
       icon: Icons.keyboard,
       builder: (_) => const HhkbExample(),
+    ),
+    _ShowcasePage(
+      label: 'Virtual keyboard',
+      icon: Icons.keyboard_alt_outlined,
+      builder: (_) => const VirtualKeyboardExample(),
     ),
     _ShowcasePage(
       label: 'Knob and Slider',
