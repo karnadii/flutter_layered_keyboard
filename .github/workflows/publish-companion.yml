@@ -1,0 +1,75 @@
+name: Publish companion
+
+on:
+  push:
+    tags:
+      - 'flutter_layered_keyboard_panels-v[0-9]+.[0-9]+.[0-9]+*'
+      - 'flutter_layered_keyboard_devices-v[0-9]+.[0-9]+.[0-9]+*'
+      - 'flutter_layered_keyboard_kle-v[0-9]+.[0-9]+.[0-9]+*'
+      - 'flutter_layered_keyboard_ergo-v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-companion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify release
+    runs-on: ubuntu-latest
+    outputs:
+      package: ${{ steps.meta.outputs.package }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify tag matches pubspec version
+        id: meta
+        run: |
+          package="${GITHUB_REF_NAME%-v*}"
+          dir="packages/${package}"
+          if [ ! -f "${dir}/pubspec.yaml" ]; then
+            echo "Package directory ${dir} not found for tag ${GITHUB_REF_NAME}." >&2
+            exit 1
+          fi
+          version=$(sed -nE 's/^version:[[:space:]]*([^[:space:]#]+).*/\1/p' "${dir}/pubspec.yaml" | head -n1)
+          expected="${package}-v${version}"
+          if [ "${GITHUB_REF_NAME}" != "${expected}" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match ${dir}/pubspec.yaml version (${expected})." >&2
+            exit 1
+          fi
+          echo "package=${package}" >> "${GITHUB_OUTPUT}"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+        working-directory: packages/${{ steps.meta.outputs.package }}
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/${{ steps.meta.outputs.package }}
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/${{ steps.meta.outputs.package }}
+      - run: flutter test
+        working-directory: packages/${{ steps.meta.outputs.package }}
+      - run: dart pub publish --dry-run
+        working-directory: packages/${{ steps.meta.outputs.package }}
+
+  publish:
+    name: Publish to pub.dev
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      # Flutter's Dart, not the standalone SDK: companion packages depend
+      # on the Flutter SDK, so a pure Dart SDK cannot resolve them.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - name: Publish to pub.dev
+        working-directory: packages/${{ needs.verify.outputs.package }}
+        run: dart pub publish --force
