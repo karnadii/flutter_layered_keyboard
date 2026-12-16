@@ -5,7 +5,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 ///
 /// It composes the current word, corrects it from [dictionary] when a space
 /// commits it, and reverts that correction on an immediate Backspace.
-class DictionaryInputStage implements InputStage {
+class DictionaryInputStage extends InputStage {
   /// Composes with a tiny dictionary of common misspellings.
   DictionaryInputStage({
     this.dictionary = const {

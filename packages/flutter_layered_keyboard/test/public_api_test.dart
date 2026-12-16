@@ -921,7 +921,7 @@ Path _outlineRect(Rect cell, double inset) =>
     Path()..addRect(cell.deflate(inset));
 
 /// A host-side input stage, to show the interface is implementable.
-class _TestInputStage implements InputStage {
+class _TestInputStage extends InputStage {
   int handled = 0;
 
   @override

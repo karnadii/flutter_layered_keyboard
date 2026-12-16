@@ -14,7 +14,7 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// Anything else is left to the pipeline. The stage keeps no state of
 /// its own: it reads the word already typed before the cursor, so an
 /// edit from elsewhere can never leave it out of step.
-final class TelexStage implements InputStage {
+final class TelexStage extends InputStage {
   /// Creates a Telex stage.
   const TelexStage();
 

@@ -43,8 +43,9 @@ export 'keyboard_clock.dart';
 ///
 /// The composer edits through [TextTarget], so a field's formatters and
 /// callbacks run, and it batches its edits so the field hears once per key.
-/// Obscured and non-prose fields, as described by [TextTargetHints], get no
-/// stage work and no double-space period. Multi-tap runs before that rule, so
+/// Obscured fields get no stage work and no double-space period; fields that
+/// only forbid word work still run script composition stages. Multi-tap runs
+/// before that rule, so
 /// a keypad can type letters there too; its letter is composing text while
 /// pending, and plain replaced text where the field hides its text.
 ///
@@ -136,18 +137,38 @@ class InputComposer {
       List.unmodifiable([..._stages, ..._languageStages]);
 
   /// Replaces the stages the active language brought with [stages],
-  /// disposing the ones they replace.
+  /// finishing and disposing the ones they replace.
   ///
-  /// `LayeredKeyboardInput` and `attachTarget` call this when the language
-  /// a field is typed in changes.
+  /// [target] is finished on before the swap; without it the last target this
+  /// composer typed into is used, when there is one. Stages the host gave the
+  /// composer are left alone. Passing the same stages again is a no-op, so
+  /// re-selecting the active language keeps its composition running.
   @internal
-  void replaceLanguageStages(List<InputStage> stages) {
+  void replaceLanguageStages(List<InputStage> stages, {TextTarget? target}) {
+    if (_sameStages(_languageStages, stages)) return;
+    final finishTarget = target ?? _lastTarget;
+    if (finishTarget != null) {
+      for (final stage in _languageStages) {
+        stage.finish(finishTarget);
+      }
+      if (identical(_lastTarget, finishTarget)) {
+        _lastTargetProcessed = finishTarget.value;
+      }
+    }
     for (final stage in _languageStages) {
       stage.dispose();
     }
     _languageStages
       ..clear()
       ..addAll(stages);
+  }
+
+  static bool _sameStages(List<InputStage> a, List<InputStage> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (!identical(a[i], b[i])) return false;
+    }
+    return true;
   }
 
   void _resetStages() {
@@ -159,17 +180,37 @@ class InputComposer {
     }
   }
 
-  bool _runStages(LayeredKeyboardEvent event, TextTarget target) {
+  bool _runStages(
+    LayeredKeyboardEvent event,
+    TextTarget target, {
+    bool allowWordWork = true,
+  }) {
     for (final stage in _stages) {
+      if (!allowWordWork && !stage.isScriptComposition) continue;
       if (stage.handle(event, target)) return true;
     }
     for (final stage in _languageStages) {
+      if (!allowWordWork && !stage.isScriptComposition) continue;
       if (stage.handle(event, target)) return true;
     }
     // The default stage stands in for the host's own stages, so a language
     // that brings stages keeps it behind them: Hangul composes its jamo
     // first, and other letters still extend the composing word.
-    return _stages.isEmpty && _defaultStage.handle(event, target);
+    return allowWordWork &&
+        _stages.isEmpty &&
+        _defaultStage.handle(event, target);
+  }
+
+  /// Runs the stages that may act on [target].
+  ///
+  /// Script stages also run in fields that only forbid word work, such as
+  /// names, addresses and fields with autocorrect off. Obscured fields run
+  /// none of them.
+  bool _runStagesForTarget(LayeredKeyboardEvent event, TextTarget target) {
+    final hints = target.hints;
+    final allowWordWork = allowsWordWork(hints);
+    if (!allowWordWork && !allowsScriptComposition(hints)) return false;
+    return _runStages(event, target, allowWordWork: allowWordWork);
   }
 
   static const InputStage _defaultStage = _ComposingStage();
@@ -632,7 +673,7 @@ class InputComposer {
       _resetStages();
       return;
     }
-    if (allowsWordWork(target.hints) && _runStages(event, target)) {
+    if (_runStagesForTarget(event, target)) {
       return;
     }
     if (_punctuate(
@@ -731,7 +772,7 @@ class InputComposer {
       target.replaceRange(pending.range, '');
     }
     final settled = _settledLetterEvent(pending);
-    if (allowsWordWork(target.hints) && _runStages(settled, target)) {
+    if (_runStagesForTarget(settled, target)) {
       return;
     }
     if (_punctuate(
@@ -1151,7 +1192,7 @@ class _ValueTextTarget with TextTargetEditing {
 }
 
 /// The default stage: it extends the composing range while typing.
-class _ComposingStage implements InputStage {
+class _ComposingStage extends InputStage {
   const _ComposingStage();
 
   @override

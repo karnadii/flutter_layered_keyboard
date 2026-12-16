@@ -674,7 +674,7 @@ void main() {
 }
 
 /// Records calls and edits two characters when it consumes an event.
-class _RecordingInputStage implements InputStage {
+class _RecordingInputStage extends InputStage {
   int handled = 0;
   int resets = 0;
   bool consume = false;

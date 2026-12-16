@@ -18,12 +18,15 @@ import 'input_stage.dart';
 /// Everything else delegates to the default composing behavior: a
 /// Latin word already composing keeps extending, and any other action
 /// commits the composed text and lets the pipeline go on.
-final class HangulStage implements InputStage {
+final class HangulStage extends InputStage {
   /// Creates a stage with nothing being composed.
   HangulStage();
 
   TextRange? _active;
   TextEditingValue? _expected;
+
+  @override
+  bool get isScriptComposition => true;
 
   @override
   void reset() {
@@ -33,6 +36,18 @@ final class HangulStage implements InputStage {
 
   @override
   void dispose() => reset();
+
+  /// Clears an open Hangul composing range on [target], keeping its text.
+  @override
+  void finish(TextTarget target) {
+    final value = target.value;
+    final composing = value.composing;
+    if (_hasComposingIn(value) &&
+        _isHangul(value.text.substring(composing.start, composing.end))) {
+      target.finishComposing();
+    }
+    reset();
+  }
 
   /// Runs [event] through Hangul composition on [target].
   ///

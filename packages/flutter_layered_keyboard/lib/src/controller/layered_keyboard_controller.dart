@@ -491,18 +491,47 @@ class LayeredKeyboardController extends ChangeNotifier {
 /// a composer the attachment made is disposed with it. A composer the host
 /// passed in stays the host's to dispose.
 class KeyboardTextAttachment {
-  /// Creates an attachment for [composer].
+  /// Creates an attachment for [composer], typing into [target].
   ///
-  /// Only `LayeredKeyboardController.attachTarget` creates one; [_onDetach]
+  /// Only `LayeredKeyboardController.attachTarget` creates one; [onDetach]
   /// stops the routing when it is detached.
   @internal
-  KeyboardTextAttachment({required this.composer, required this._onDetach});
+  factory KeyboardTextAttachment({
+    required InputComposer composer,
+    required void Function() onDetach,
+    required TextTarget target,
+    required KeyboardLanguage? language,
+  }) => KeyboardTextAttachment._(composer, onDetach, target, language);
+
+  KeyboardTextAttachment._(
+    this.composer,
+    this._onDetach,
+    this._target,
+    this._language,
+  );
 
   /// The composer activations are routed through.
   final InputComposer composer;
 
+  final TextTarget _target;
+  KeyboardLanguage? _language;
   final void Function() _onDetach;
   bool _detached = false;
+
+  /// Switches the attached target to [language]'s typing stages.
+  ///
+  /// Composition in progress is finished on the target first, the previous
+  /// language's stages are disposed, and the stages the host gave the
+  /// composer are kept. Does nothing when [language] is already active, or
+  /// after [detach].
+  void setLanguage(KeyboardLanguage? language) {
+    if (_detached || language == _language) return;
+    _language = language;
+    composer.replaceLanguageStages(
+      language?.createInputStages() ?? const [],
+      target: _target,
+    );
+  }
 
   /// Stops routing activations into the target.
   ///

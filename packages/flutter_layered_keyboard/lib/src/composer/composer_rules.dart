@@ -85,6 +85,15 @@ bool allowsWordWork(TextTargetHints hints) {
       index != TextInputType.streetAddress.index;
 }
 
+/// Whether [hints] allow script composition stages (e.g. Hangul, dead keys,
+/// Telex).
+///
+/// Script composition runs in visible fields — including names, addresses and
+/// fields with autocorrect off — and stays off in obscured or password fields.
+bool allowsScriptComposition(TextTargetHints hints) =>
+    !hints.isObscured &&
+    hints.inputType.index != TextInputType.visiblePassword.index;
+
 /// Whether the next character typed into [value] should be a capital.
 bool shouldCapitalizeAt(
   TextEditingValue value,

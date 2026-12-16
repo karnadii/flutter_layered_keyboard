@@ -172,9 +172,10 @@ class KeyboardRuntime {
     _textAttachment?.detach();
     final ownedComposer = composer == null;
     final pipeline = composer ?? InputComposer(clock: _clock);
-    if (language != null) {
-      pipeline.replaceLanguageStages(language.createInputStages());
-    }
+    pipeline.replaceLanguageStages(
+      language?.createInputStages() ?? const [],
+      target: target,
+    );
     var detached = false;
     late final KeyboardTextAttachment attachment;
     void onActivation(LayeredKeyboardEvent event) {
@@ -209,15 +210,14 @@ class KeyboardRuntime {
 
     attachment = KeyboardTextAttachment(
       composer: pipeline,
+      target: target,
+      language: language,
       onDetach: () {
         if (detached) return;
         detached = true;
         removeActivationListener(onActivation);
-        if (ownedComposer) {
-          pipeline.dispose();
-        } else {
-          pipeline.replaceLanguageStages(const []);
-        }
+        pipeline.replaceLanguageStages(const [], target: target);
+        if (ownedComposer) pipeline.dispose();
         if (identical(_textAttachment, attachment)) {
           _textAttachment = null;
         }
