@@ -25,11 +25,16 @@ abstract final class PasswordKeymap {
   /// [base] with a number row and the punctuation keys beside its spacebar
   /// shifted to the physical US symbols a password is likely to need.
   ///
+  /// The number row is added only when the default layer has a layout whose
+  /// root is a [ColumnNode] and whose first row is not already a row of digit
+  /// keys. A layer without a layout, or with another root shape, keeps its
+  /// keys as they are, as does one that already has a number row. The row is
+  /// ten digits that type symbols while Shift is on.
+  ///
   /// The comma slot shifts to `<` and the period slot to `>`, with the same
   /// alternates as [standard]. The slots are matched by position (see
   /// [PunctuationSlots]), so a language that types its own punctuation there,
-  /// such as Arabic `،`, still reaches both. A base that already has a
-  /// number row keeps it instead of getting a second one.
+  /// such as Arabic `،`, still reaches both.
   static Keymap from(Keymap base) {
     final slots = PunctuationSlots.of(base);
     return _withNumberRow(

@@ -622,8 +622,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _visible.dispose();
     _height.dispose();
     _language.dispose();
-    // Finish the language stages while the field's target is still alive.
-    _editor.composer.replaceLanguageStages(const [], target: _textTarget.value);
+    // The keyboard is going away, so its stages only forget their composition:
+    // finishing it would edit a field that may be tearing down with us.
+    _editor.composer.discardLanguageStages();
+    _composerLanguage = null;
     _setClientTarget(null);
     _ownedComposer?.dispose();
     _textTarget.dispose();
@@ -787,14 +789,31 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   void _detach(TextInputClient client) {
     // Detach also arrives for fields that used the device keyboard.
     if (!identical(_client, client)) return;
-    // The field's composition finishes while its target is still alive;
-    // the next field's stages are created when it attaches.
-    _editor.composer.replaceLanguageStages(const [], target: _textTarget.value);
+    if (_isDisposing(client)) {
+      // Flutter closes the connection as a field is unmounted too, after its
+      // render object can no longer take edits. The stages only forget their
+      // composition then; the next field gets fresh ones when it attaches.
+      _editor.composer.discardLanguageStages();
+    } else {
+      // The field's composition finishes while its target is still alive.
+      _editor.composer.replaceLanguageStages(
+        const [],
+        target: _textTarget.value,
+      );
+    }
     _composerLanguage = null;
     _client = null;
     _setClientTarget(null);
     _scheduleFieldPrivateSync();
   }
+
+  /// Whether [client] is a field that is being unmounted.
+  ///
+  /// A [State]'s own `mounted` stays true through `dispose`, but its element
+  /// is already defunct: Flutter unmounts the element before disposing the
+  /// state.
+  static bool _isDisposing(TextInputClient client) =>
+      client is EditableTextState && !client.context.mounted;
 
   void _updateConfiguration(TextInputConfiguration configuration) {
     if (_client == null) return;

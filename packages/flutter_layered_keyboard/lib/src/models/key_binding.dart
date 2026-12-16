@@ -9,6 +9,7 @@ import 'key_label_builder.dart';
 import 'key_legend.dart';
 import 'key_role.dart';
 import 'keyboard_action.dart';
+import 'text_case.dart';
 
 /// One entry of a row in `KeyboardLayer.rows`.
 ///
@@ -944,7 +945,7 @@ class KeyBinding implements RowItem {
 
     if (resolvedAction is CharacterAction && (isShifted || isCapsLocked)) {
       final value = resolvedAction.character;
-      if (value.length == 1) return value.toUpperCase();
+      if (value.characters.length == 1) return upperCaseSingleGrapheme(value);
     }
 
     final actionLabel = resolvedAction.defaultSemanticLabel;
@@ -980,8 +981,8 @@ class KeyBinding implements RowItem {
     final label = this.label ?? customLabel ?? '';
     if (resolvedAction is CharacterAction &&
         (isShifted || isCapsLocked) &&
-        resolvedAction.character.length == 1) {
-      return label.toUpperCase();
+        resolvedAction.character.characters.length == 1) {
+      return upperCaseSingleGrapheme(label);
     }
     return label;
   }

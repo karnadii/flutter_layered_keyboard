@@ -80,6 +80,10 @@ class KeyboardLanguage {
 
   /// Accented variants by base letter, in long-press order: the
   /// variants a letter key offers, e.g. `'e': 'éèêë'`.
+  ///
+  /// Only letter variants are listed here. Punctuation and digits a key
+  /// also offers on a long press stay in the key's own alternates, so
+  /// `'a'` lists its accents while the `a` key still offers `@`.
   final Map<String, String> accents;
 
   /// The language's configurable letters layout, or null when it has a
@@ -327,19 +331,21 @@ List<List<LetterKey>> _letterRowsOf(List<List<RowItem>> rows) {
   for (final row in rows) {
     // The bottom action row starts the full keymap's chrome.
     if (row.any(_isSpaceKey)) break;
-    result.add([
-      for (final item in row)
-        if (item is KeyBinding && item.action is CharacterAction)
-          LetterKey(
-            (item.action as CharacterAction).character,
-            alternates: [
-              for (final alternate in item.alternates)
-                ?_alternateText(alternate),
-            ],
-          ),
-    ]);
+    result.add(
+      List.unmodifiable([
+        for (final item in row)
+          if (item is KeyBinding && item.action is CharacterAction)
+            LetterKey(
+              (item.action as CharacterAction).character,
+              alternates: List.unmodifiable([
+                for (final alternate in item.alternates)
+                  ?_alternateText(alternate),
+              ]),
+            ),
+      ]),
+    );
   }
-  return result;
+  return List.unmodifiable(result);
 }
 
 bool _isSpaceKey(RowItem item) => switch (item) {
@@ -353,17 +359,18 @@ String? _alternateText(KeyAlternate alternate) => switch (alternate.action) {
   _ => alternate.label,
 };
 
-/// [UsEnKeymap]'s long-press variants by base letter, in their order.
+/// [UsEnKeymap]'s long-press letter variants by base letter, in their order.
 ///
-/// Digits are left out, as the top row shows them as its digit hints.
-final Map<String, String> _usEnglishAccents = {
+/// Digits and punctuation are left out: [KeyboardLanguage.accents] lists
+/// letter variants, while the keys keep their full alternates.
+final Map<String, String> _usEnglishAccents = Map.unmodifiable({
   for (final row in _usEnglishLetterRows)
     for (final key in row)
       if (_accentsOf(key).isNotEmpty) key.character: _accentsOf(key).join(),
-};
+});
 
 Iterable<String> _accentsOf(LetterKey key) => key.alternates.where(
-  (alternate) => !RegExp(r'^\p{Nd}$', unicode: true).hasMatch(alternate),
+  (alternate) => RegExp(r'^\p{L}$', unicode: true).hasMatch(alternate),
 );
 
 /// The languages a host offers, in picker order.

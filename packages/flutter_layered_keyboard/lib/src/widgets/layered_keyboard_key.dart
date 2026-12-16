@@ -27,6 +27,7 @@ import '../models/key_role.dart';
 import '../models/key_selection.dart';
 import '../models/keyboard_interaction.dart';
 import '../models/keyboard_action.dart';
+import '../models/text_case.dart';
 import '../popup/popup_overlay_manager.dart';
 import '../theme/key_style.dart';
 import '../theme/keyboard_theme.dart';
@@ -625,7 +626,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       isShiftAutomatic: false,
       isCapsLocked: false,
     );
-    return _isPrintedLetter ? label.toUpperCase() : label;
+    return _isPrintedLetter ? upperCaseSingleGrapheme(label) : label;
   }
 
   /// Whether the key is a letter, whose shifted form is its upper case,
@@ -658,9 +659,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
   /// [action] as a key label, with the casing a character key shows.
   String _behaviorActionLabel(KeyboardAction action) {
     if (action is CharacterAction &&
-        action.character.length == 1 &&
+        action.character.characters.length == 1 &&
         _controller.isUpperCase) {
-      return action.character.toUpperCase();
+      return upperCaseSingleGrapheme(action.character);
     }
     return action.defaultLabel;
   }
@@ -685,9 +686,9 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       return null;
     }
     if (chosen is CharacterAction &&
-        chosen.character.length == 1 &&
+        chosen.character.characters.length == 1 &&
         _controller.isUpperCase) {
-      return chosen.character.toUpperCase();
+      return upperCaseSingleGrapheme(chosen.character);
     }
     return chosen.defaultSemanticLabel;
   }
@@ -826,9 +827,16 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       isShifted: _controller.isShifted,
       isShiftAutomatic: _controller.isShiftAutomatic,
     );
-    if (action is CharacterAction && action.character.length == 1) {
+    final isExplicitShifted =
+        _controller.isShifted &&
+        !_controller.isShiftAutomatic &&
+        binding.shiftedAction != null &&
+        action == binding.shiftedAction;
+    if (action is CharacterAction && action.character.characters.length == 1) {
       final character = action.character;
-      return _controller.isUpperCase ? character.toUpperCase() : character;
+      return _controller.isUpperCase && !isExplicitShifted
+          ? upperCaseSingleGrapheme(character)
+          : character;
     }
     return binding.resolveLabel(
       isShifted: _controller.isShifted,
@@ -1060,8 +1068,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
         final hint = behavior.hintLabelForCount(count);
         if (hint != null && hint.isNotEmpty) {
           return KeyLegend(
-            _controller.isUpperCase && hint.length == 1
-                ? hint.toUpperCase()
+            _controller.isUpperCase && hint.characters.length == 1
+                ? upperCaseSingleGrapheme(hint)
                 : hint,
           );
         }
@@ -1109,9 +1117,10 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
       text = isShifted ? binding.label : binding.shiftedLabel;
     } else {
       final action = binding.action;
-      if (action is CharacterAction && action.character.length == 1) {
+      if (action is CharacterAction &&
+          action.character.characters.length == 1) {
         final lower = action.character;
-        final upper = lower.toUpperCase();
+        final upper = upperCaseSingleGrapheme(lower);
         if (upper != lower) text = isShifted ? lower : upper;
       }
     }

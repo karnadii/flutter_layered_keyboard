@@ -226,7 +226,8 @@ class KeyboardLanguageRegistry {
   KeyboardLanguage? byId(String? id);
 
   /// Returns the best matching language for [preferred] locales in order
-  /// (exact -> language+script -> language), or null if none matches.
+  /// (exact -> language+script -> language+country -> language), or null if none
+  /// matches.
   KeyboardLanguage? match(List<Locale> preferred);
 
   /// Like [match], falling back to [fallback] (never null).
@@ -333,7 +334,7 @@ LanguagePanel.panels(
 - [x] Promote `letter_keymap_builder.dart` to public `LetterKeymap` + `LetterKey` exported from `flutter_layered_keyboard.dart` (grapheme splitting via `characters`, `List<String>` alternates, explicit `shifted`, arbitrary row counts, `comma`/`period`/`symbols`/`symbolsAlt` overrides, `build(hasEmojiKey:, hasNumberRow:)` and `buildRows(...)`).
 - [x] Add `EmailKeymap.from(Keymap)`, `UrlKeymap.from(Keymap)`, `PasswordKeymap.from(Keymap)` matching punctuation slots cleanly without relying on literal `,`/`.` characters.
 - [x] Update `KeyboardLanguage`: add `LetterKeymap? letters` (assert mutually exclusive with `textKeymap`), `resolvedTextKeymap`, `locales`, rename `signed` → `signedKeymap`, add `dateTimeKeymap`, `copyWith` with nullable-clear sentinels, and `KeyboardLanguage.usEnglish` (with `letters` populated).
-- [x] Make `KeyboardLanguageRegistry` `@immutable` with required `languages`, optional `fallback` (default `KeyboardLanguage.usEnglish`), replace-in-place semantics, `match(List<Locale>) → KeyboardLanguage?`, and non-null `resolve(List<Locale>) → KeyboardLanguage` (full ordered locale list, exact → language+script → language).
+- [x] Make `KeyboardLanguageRegistry` `@immutable` with required `languages`, optional `fallback` (default `KeyboardLanguage.usEnglish`), replace-in-place semantics, `match(List<Locale>) → KeyboardLanguage?`, and non-null `resolve(List<Locale>) → KeyboardLanguage` (full ordered locale list, exact → language+script → language+country → language).
 - [x] **Exit Gate 2:**
   - Unit tests covering `LetterKeymap` (grapheme clusters like `لا`, Turkish `i→İ`, German `ß→ẞ`, 4-row layouts, custom comma/period/symbols, `hasEmojiKey`, `hasNumberRow`), `EmailKeymap.from`/`UrlKeymap.from`/`PasswordKeymap.from`, `KeyboardLanguage.copyWith` clearing nullable fields, and `KeyboardLanguageRegistry` (`match` vs `resolve`, ordered `locales`, override-in-place, fallback).
   - `cd packages/flutter_layered_keyboard && dart format --output=none --set-exit-if-changed . && flutter analyze --fatal-infos && flutter test` passes.

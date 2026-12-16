@@ -577,6 +577,19 @@ void main() {
       },
     );
 
+    test('multi-tap upper-cases a decomposed letter as one grapheme', () {
+      final localComposer = InputComposer();
+      addTearDown(localComposer.dispose);
+      final event = keyEvent(
+        const KeyboardAction.multiTap(['e\u0301', 'x']),
+        isCapsLocked: true,
+      );
+
+      final value = localComposer.applyToValue(TextEditingValue.empty, event);
+
+      expect(value.text, 'E\u0301');
+    });
+
     test(
       'applyToValue preserves settled multi-tap edits on cursor movement, select all, and non-editing actions',
       () {

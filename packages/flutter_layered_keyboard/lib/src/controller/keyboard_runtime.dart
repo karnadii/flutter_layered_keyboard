@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis;
 import 'package:flutter/semantics.dart' show SemanticsService;
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show StringCharacters;
 
 import '../behaviors/key_behavior.dart';
 import '../composer/composer_rules.dart';
@@ -38,6 +37,7 @@ import '../models/keyboard_repeat_config.dart';
 import '../models/layered_keyboard_event.dart';
 import '../models/sensor_binding.dart';
 import '../models/sensor_event.dart';
+import '../models/text_case.dart';
 import '../models/touchpad_options.dart';
 import '../theme/keyboard_theme.dart';
 import '../widgets/keyboard_announcement.dart';
@@ -993,14 +993,6 @@ class KeyboardRuntime {
   /// Whether characters are typed in capitals, by Shift or Caps Lock.
   bool get isUpperCase => _isCapsLocked || _isShifted;
 
-  /// [character] in capitals when it is one letter.
-  ///
-  /// A letter is a grapheme cluster, so a decomposed accent stays with its
-  /// base (`e` + acute becomes `E` + acute). Longer text, such as `.com` or an
-  /// emoticon, is not a letter and keeps its own casing.
-  static String _upperCase(String character) =>
-      character.characters.length == 1 ? character.toUpperCase() : character;
-
   /// The modifiers that are on, including Shift and Caps Lock as
   /// [ModifierType.shift].
   Set<ModifierType> get activeModifiers => Set.unmodifiable(_activeModifiers);
@@ -1603,14 +1595,14 @@ class KeyboardRuntime {
     switch (effectiveAction) {
       case CharacterAction():
         character = !isExplicitShifted && isUpperCase
-            ? _upperCase(effectiveAction.character)
+            ? upperCaseSingleGrapheme(effectiveAction.character)
             : effectiveAction.character;
       case MultiTapAction(:final characters):
         // The first press decides the case and uses up a one-shot Shift, as
         // a character key does; later presses of the cycle keep it.
         if (characters.isNotEmpty) {
           final first = characters.first;
-          character = isUpperCase ? _upperCase(first) : first;
+          character = isUpperCase ? upperCaseSingleGrapheme(first) : first;
         }
       case MacroAction():
       case MacroSequenceAction():
@@ -2203,12 +2195,12 @@ class KeyboardRuntime {
         resolvedAction == key.shiftedAction;
     if (resolvedAction is CharacterAction) {
       character = !isExplicitShifted && isUpperCase
-          ? _upperCase(resolvedAction.character)
+          ? upperCaseSingleGrapheme(resolvedAction.character)
           : resolvedAction.character;
     } else if (resolvedAction is MultiTapAction &&
         resolvedAction.characters.isNotEmpty) {
       final first = resolvedAction.characters.first;
-      character = isUpperCase ? _upperCase(first) : first;
+      character = isUpperCase ? upperCaseSingleGrapheme(first) : first;
     }
     if (resolvedAction is BehaviorAction) return;
     final resolvedOverride = resolvedAction != key.action

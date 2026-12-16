@@ -196,12 +196,45 @@ void main() {
       }
     });
 
-    test('usEnglish accents keep UsEnKeymap alternates in order', () {
+    test('usEnglish accents keep only letter variants', () {
       final accents = KeyboardLanguage.usEnglish.accents;
-      expect(accents['a'], '@áàâäãåāąæ');
-      expect(accents['s'], '#śšßşș');
+      expect(accents['a'], 'áàâäãåāąæ');
+      expect(accents['s'], 'śšßşș');
       expect(accents['e'], 'éèêëēėęě');
       expect(accents['t'], 'þ');
+      final letter = RegExp(r'^\p{L}+$', unicode: true);
+      for (final entry in accents.entries) {
+        expect(
+          letter.hasMatch(entry.value),
+          isTrue,
+          reason: '${entry.key} lists only letters: ${entry.value}',
+        );
+      }
+      // The keys keep the punctuation alternates, in their order.
+      expect(alternatesOf(UsEnKeymap.standard, 'a'), contains('@'));
+      expect(alternatesOf(UsEnKeymap.standard, 's'), contains('#'));
+      expect(alternatesOf(UsEnKeymap.standard, 'a').first, '@');
+    });
+
+    test('usEnglish collections are unmodifiable', () {
+      final english = KeyboardLanguage.usEnglish;
+      final rows = english.letters!.rows;
+      final alternateKey = rows
+          .expand((row) => row)
+          .firstWhere((key) => key.alternates.isNotEmpty);
+
+      expect(() => english.accents['a'] = 'x', throwsUnsupportedError);
+      expect(() => rows.add(const []), throwsUnsupportedError);
+      expect(
+        () => rows.first.add(const LetterKey('x')),
+        throwsUnsupportedError,
+      );
+      expect(() => alternateKey.alternates.add('x'), throwsUnsupportedError);
+      expect(
+        () => english.locales.add('x'),
+        throwsUnsupportedError,
+        reason: 'the shared statics are immutable too',
+      );
     });
   });
 

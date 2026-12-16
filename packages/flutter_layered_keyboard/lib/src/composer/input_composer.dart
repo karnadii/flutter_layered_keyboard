@@ -164,6 +164,21 @@ class InputComposer {
       ..addAll(stages);
   }
 
+  /// Removes the stages the active language brought without finishing them.
+  ///
+  /// For teardown, when the target they would commit to is going away: each
+  /// stage is reset and disposed instead of editing it. Stages the host gave
+  /// the composer are left alone.
+  @internal
+  void discardLanguageStages() {
+    if (_languageStages.isEmpty) return;
+    for (final stage in _languageStages) {
+      stage.reset();
+      stage.dispose();
+    }
+    _languageStages.clear();
+  }
+
   static bool _sameStages(List<InputStage> a, List<InputStage> b) {
     if (a.length != b.length) return false;
     for (var i = 0; i < a.length; i++) {
