@@ -503,6 +503,12 @@ class _MenuItemState extends State<_MenuItem> {
     widget.onPressed!();
   }
 
+  void _activate() {
+    if (!_isEnabled) return;
+    _press();
+    _release();
+  }
+
   void _release() {
     _releaseTimer?.cancel();
     _releaseTimer = Timer(const Duration(milliseconds: 60), () {
@@ -622,7 +628,7 @@ class _MenuItemState extends State<_MenuItem> {
         onShowFocusHighlight: (value) => setState(() => _isFocused = value),
         actions: {
           ActivateIntent: CallbackAction<ActivateIntent>(
-            onInvoke: (_) => _press(),
+            onInvoke: (_) => _activate(),
           ),
         },
         child: item,
@@ -635,7 +641,7 @@ class _MenuItemState extends State<_MenuItem> {
       selected: widget.isSelected,
       label: widget.label,
       excludeSemantics: true,
-      onTap: _isEnabled ? _press : null,
+      onTap: _isEnabled ? _activate : null,
       child: MouseRegion(
         cursor: _isEnabled
             ? SystemMouseCursors.click

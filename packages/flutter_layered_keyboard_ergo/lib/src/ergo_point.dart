@@ -241,7 +241,6 @@ double _normalizeClockwise(double degrees) {
 }
 
 /// Validates the scale used to convert millimetres to layout units.
-@internal
 void ergoValidateUnit(double unit) {
   if (!unit.isFinite || unit <= 0) {
     throw const ErgoFormatException(
