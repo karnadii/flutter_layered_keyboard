@@ -57,7 +57,7 @@ class LanguagePanel extends StatelessWidget {
     return {
       KeyboardPanelIds.language: KeyboardPanel(
         showToolbar: false,
-        semanticLabel: 'Languages',
+        semanticLabelBuilder: (strings) => strings.languages,
         builder: (context, panelContext) => LanguagePanel(
           panelContext: panelContext,
           registry: registry,

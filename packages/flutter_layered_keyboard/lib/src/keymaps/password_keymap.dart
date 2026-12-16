@@ -1,3 +1,5 @@
+import '../layout/keyboard_layout.dart';
+import '../layout/layout_node.dart';
 import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
@@ -16,35 +18,92 @@ import 'us_en_keymap.dart';
 /// (`KeyboardBehavior.showPressPopups`).
 abstract final class PasswordKeymap {
   /// The password keymap, with five rows on the letters layer.
-  static final Keymap standard = Keymap(
-    name: 'Password (US)',
-    defaultLayerName: 'default',
-    layouts: [UsEnKeymap.numbersLayout],
-    layers: [
-      KeyboardLayer.rows('default', [_numberRow, ..._rows]),
-      for (final layer in UsEnKeymap.standard.layers)
-        if (layer.name != 'default') layer,
-    ],
-  );
+  static final Keymap standard = from(
+    UsEnKeymap.standard,
+  ).copyWith(name: 'Password (US)');
 
-  /// [base] with the punctuation keys beside its spacebar shifted to the
-  /// physical US symbols a password is likely to need.
+  /// [base] with a number row and the punctuation keys beside its spacebar
+  /// shifted to the physical US symbols a password is likely to need.
   ///
   /// The comma slot shifts to `<` and the period slot to `>`, with the same
   /// alternates as [standard]. The slots are matched by position (see
   /// [PunctuationSlots]), so a language that types its own punctuation there,
-  /// such as Arabic `،`, still reaches both. The base's rows are kept as they
-  /// are: unlike [standard], no number row is added.
+  /// such as Arabic `،`, still reaches both. A base that already has a
+  /// number row keeps it instead of getting a second one.
   static Keymap from(Keymap base) {
     final slots = PunctuationSlots.of(base);
-    return base
-        .mapBindings((layer, id, key) {
-          if (layer != base.defaultLayerName) return key;
-          if (id == slots.comma) return _lessThan(key);
-          if (id == slots.period) return _greaterThan(key);
-          return key;
-        })
-        .copyWith(name: 'Password (${base.name})');
+    return _withNumberRow(
+      base.mapBindings((layer, id, key) {
+        if (layer != base.defaultLayerName) return key;
+        if (id == slots.comma) return _lessThan(key);
+        if (id == slots.period) return _greaterThan(key);
+        return key;
+      }),
+    ).copyWith(name: 'Password (${base.name})');
+  }
+
+  static const String _numberRowSlotPrefix = 'password.number:';
+
+  static final RegExp _digit = RegExp(r'^\p{Nd}$', unicode: true);
+
+  /// [keymap] with the password number row above its default layer's keys,
+  /// unless that layer already starts with one.
+  static Keymap _withNumberRow(Keymap keymap) {
+    final layer = keymap.defaultLayer;
+    final layout = layer.layout;
+    if (layout == null) return keymap;
+    final root = layout.root;
+    if (root is! ColumnNode || _hasNumberRow(layer, root)) return keymap;
+    final ids = [
+      for (var index = 0; index < _numberRow.length; index++)
+        '$_numberRowSlotPrefix$index',
+    ];
+    final newLayout = KeyboardLayout.validated(
+      layout.id,
+      ColumnNode([
+        LayoutChild.flex(
+          RowNode([for (final id in ids) LayoutChild.flex(KeySlot(id), 1)]),
+          1,
+        ),
+        ...root.children,
+      ]),
+      pinnedRoot: layout.pinnedRoot,
+      floatingSensors: layout.floatingSensors,
+      physicalKeys: layout.physicalKeys,
+    );
+    final newLayer = layer
+        .copyWith(
+          bindings: {
+            for (var index = 0; index < ids.length; index++)
+              ids[index]: _numberRow[index],
+            ...layer.bindings,
+          },
+        )
+        .withRowsLayout(newLayout);
+    return keymap.copyWith(
+      layers: [
+        newLayer,
+        for (final candidate in keymap.layers)
+          if (candidate.name != newLayer.name) candidate,
+      ],
+    );
+  }
+
+  /// Whether [layer]'s first row is already a row of digit keys.
+  static bool _hasNumberRow(KeyboardLayer layer, ColumnNode root) {
+    if (root.children.isEmpty) return false;
+    final first = root.children.first.node;
+    if (first is! RowNode) return false;
+    var digits = 0;
+    for (final child in first.children) {
+      final node = child.node;
+      if (node is! KeySlot) continue;
+      final action = layer.bindings[node.id]?.action;
+      if (action is CharacterAction && _digit.hasMatch(action.character)) {
+        digits++;
+      }
+    }
+    return digits >= 10;
   }
 
   static KeyBinding _lessThan(KeyBinding key) {
@@ -70,48 +129,6 @@ abstract final class PasswordKeymap {
         KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
       ],
     );
-  }
-
-  /// The letters rows with Shift-punctuation remapped to the physical
-  /// US symbols a password is likely to need.
-  static final List<List<RowItem>> _rows = [
-    for (final row in UsEnKeymap.defaultRows)
-      [for (final item in row) _passwordItem(item)],
-  ];
-
-  static RowItem _passwordItem(RowItem item) => switch (item) {
-    KeyBinding(:final action) => _shiftedPunctuation(item, action),
-    RowSpan(:final binding, :final flex) => RowSpan(
-      _shiftedPunctuation(binding, binding.action),
-      flex,
-    ),
-    _ => item,
-  };
-
-  static KeyBinding _shiftedPunctuation(KeyBinding key, KeyboardAction action) {
-    if (action is! CharacterAction) return key;
-    return switch (action.character) {
-      ',' => key.copyWith(
-        shiftedLabel: '<',
-        shiftedAction: const KeyboardAction.character('<'),
-        alternates: const [
-          KeyAlternate(action: KeyboardAction.character('<'), label: '<'),
-          KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
-          KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
-        ],
-      ),
-      '.' => key.copyWith(
-        shiftedLabel: '>',
-        shiftedAction: const KeyboardAction.character('>'),
-        alternates: const [
-          KeyAlternate(action: KeyboardAction.character('>'), label: '>'),
-          KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
-          KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
-          KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
-        ],
-      ),
-      _ => key,
-    };
   }
 
   static const List<KeyBinding> _numberRow = [

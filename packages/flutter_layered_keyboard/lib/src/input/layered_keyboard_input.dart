@@ -479,9 +479,11 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   /// Follows a locale, options or widget change: the language, its stages
   /// and the field's keymap.
   void _syncLanguage() {
-    if (!_updateLanguage()) return;
-    setState(() {});
+    final changed = _updateLanguage();
+    if (changed) setState(() {});
     if (_client == null) return;
+    // A changed resolver leaves the language alone but still wants its
+    // keymap applied.
     _applyKeymap(newField: false);
   }
 
@@ -566,13 +568,20 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _whenIdle(() {
         if (!identical(previousController, controller)) {
           KeyboardRuntime.of(previousController!).isFieldPrivate = false;
+          if (_client != null) _applyKeymap(newField: true);
         }
         _syncFieldPrivate();
       });
     }
     if (oldWidget.composer != widget.composer) {
-      _ownedComposer?.dispose();
-      _ownedComposer = null;
+      final previous = _editor.composer;
+      // Finish the language stages on the field they typed into before the
+      // composer they ran on goes away.
+      previous.replaceLanguageStages(const [], target: _textTarget.value);
+      if (oldWidget.composer == null) {
+        _ownedComposer?.dispose();
+        _ownedComposer = null;
+      }
       _editor.composer = _composerFor(widget.composer);
       _composerLanguage = null;
       _syncComposerLanguageStages();
@@ -613,10 +622,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _visible.dispose();
     _height.dispose();
     _language.dispose();
+    // Finish the language stages while the field's target is still alive.
+    _editor.composer.replaceLanguageStages(const [], target: _textTarget.value);
     _setClientTarget(null);
-    if (widget.composer != null) {
-      _editor.composer.replaceLanguageStages(const []);
-    }
     _ownedComposer?.dispose();
     _textTarget.dispose();
     _ownController?.dispose();
@@ -751,6 +759,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
       configuration,
     );
+    // The outgoing field's language stages finish on the field they typed
+    // into, before this connection's target replaces it.
+    _options = _focusedOptions();
+    _updateLanguage();
     _setClientTarget(
       TextInputClientTarget.internal(
         client: client,
@@ -775,6 +787,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   void _detach(TextInputClient client) {
     // Detach also arrives for fields that used the device keyboard.
     if (!identical(_client, client)) return;
+    // The field's composition finishes while its target is still alive;
+    // the next field's stages are created when it attaches.
+    _editor.composer.replaceLanguageStages(const [], target: _textTarget.value);
+    _composerLanguage = null;
     _client = null;
     _setClientTarget(null);
     _scheduleFieldPrivateSync();

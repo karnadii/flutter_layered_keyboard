@@ -91,6 +91,7 @@ jobs:
                  "$floor/packages/flutter_layered_keyboard_ergo/.dart_tool" \
                  "$floor/packages/flutter_layered_keyboard_languages/build" \
                  "$floor/packages/flutter_layered_keyboard_languages/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard_languages/example" \
                  "$floor/packages/flutter_layered_keyboard/example" \
                  "$floor/packages/flutter_layered_keyboard_panels/example" \
                  "$floor/packages/flutter_layered_keyboard_devices/example" \
@@ -254,6 +255,14 @@ jobs:
       - run: dart format --output=none --set-exit-if-changed .
       - run: flutter analyze --fatal-infos
       - run: flutter test
+      - run: flutter pub get
+        working-directory: packages/flutter_layered_keyboard_languages/example
+      - run: dart format --output=none --set-exit-if-changed .
+        working-directory: packages/flutter_layered_keyboard_languages/example
+      - run: flutter analyze --fatal-infos
+        working-directory: packages/flutter_layered_keyboard_languages/example
+      - run: flutter test
+        working-directory: packages/flutter_layered_keyboard_languages/example
       - run: dart doc --dry-run
       - run: dart pub publish --dry-run
 

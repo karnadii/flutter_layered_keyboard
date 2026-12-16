@@ -134,11 +134,12 @@ void main() {
       ]);
     });
 
-    test('every string set is complete', () {
+    test('every language brings a complete string set', () {
       final fields = KeyboardStrings.english.toMap().keys;
       for (final language in KeyboardLanguages.all) {
-        final strings = language.strings ?? KeyboardStrings.english;
-        final map = strings.toMap();
+        final strings = language.strings;
+        expect(strings, isNotNull, reason: '${language.id} has no strings');
+        final map = strings!.toMap();
         expect(map.keys, fields, reason: language.id);
         for (final entry in map.entries) {
           expect(

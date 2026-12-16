@@ -59,6 +59,12 @@ Breaking changes since 0.6.0-dev.1, with what to do about each:
   gained `finish(TextTarget)`, which commits in-progress composition before a
   language swap.
 
+- **`InputStage` is an `abstract class`.** It was an
+  `abstract interface class`. A host that `implements InputStage` must now
+  also provide `isScriptComposition` and `finish(TextTarget)` (or drop the
+  `implements` and `extends InputStage`, which inherits their defaults). A
+  stage declared with `extends` keeps working unchanged.
+
 New in this release:
 
 - `LetterKeymap` and `LetterKey`, plus `EmailKeymap.from`, `UrlKeymap.from`

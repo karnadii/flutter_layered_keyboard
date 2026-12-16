@@ -3,6 +3,10 @@ import 'package:flutter/widgets.dart';
 
 import '../composer/input_stage.dart';
 import '../keymaps/letter_keymap.dart';
+import '../keymaps/us_en_keymap.dart';
+import 'key_alternate.dart';
+import 'key_binding.dart';
+import 'keyboard_action.dart';
 import 'keymap.dart';
 import 'keyboard_strings.dart';
 
@@ -154,10 +158,11 @@ class KeyboardLanguage {
     name: 'English (US)',
     alphabet: 'abcdefghijklmnopqrstuvwxyz',
     accents: _usEnglishAccents,
-    letters: LetterKeymap.fromStrings(
+    letters: LetterKeymap(
       name: 'English (US)',
-      rows: const ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
-      alternates: _letterAlternates(_usEnglishAccents),
+      // The digit hints are already alternates of the canonical rows.
+      showDigitHints: false,
+      rows: _usEnglishLetterRows,
     ),
     strings: KeyboardStrings.english,
   );
@@ -229,6 +234,14 @@ class KeyboardLanguage {
   /// and an explicit null removes it. Replacing [letters] with a
   /// [textKeymap] takes both in one call, as the constructor's assert
   /// requires.
+  ///
+  /// The nullable fields are `Object?` so that null can mean "clear" while
+  /// an omitted argument means "keep". Each accepts its field's type or null:
+  /// [nativeName] a [String]; [letters] a [LetterKeymap]; [textKeymap],
+  /// [emailKeymap], [urlKeymap], [passwordKeymap], [digitPadKeymap],
+  /// [numericKeymap], [signedKeymap], [phoneKeymap] and [dateTimeKeymap] a
+  /// [Keymap]; [strings] a [KeyboardStrings]. Any other value throws a
+  /// [TypeError].
   KeyboardLanguage copyWith({
     String? id,
     String? name,
@@ -300,24 +313,58 @@ class KeyboardLanguage {
 
 List<InputStage> _noInputStages() => const [];
 
-const Map<String, String> _usEnglishAccents = {
-  'a': 'àáâäãå',
-  'c': 'ç',
-  'e': 'éèêë',
-  'i': 'íìîï',
-  'n': 'ñ',
-  'o': 'óòôöõ',
-  'u': 'úùûü',
-  'y': 'ýÿ',
+/// The US English letter rows as [LetterKey]s, taken from [UsEnKeymap].
+///
+/// [UsEnKeymap] is the canonical English layout: its letter keys, their
+/// alternates and their order are the one definition of English here, so a
+/// language built from them cannot drift from the keyboard a host shows.
+final List<List<LetterKey>> _usEnglishLetterRows = _letterRowsOf(
+  UsEnKeymap.defaultRows,
+);
+
+List<List<LetterKey>> _letterRowsOf(List<List<RowItem>> rows) {
+  final result = <List<LetterKey>>[];
+  for (final row in rows) {
+    // The bottom action row starts the full keymap's chrome.
+    if (row.any(_isSpaceKey)) break;
+    result.add([
+      for (final item in row)
+        if (item is KeyBinding && item.action is CharacterAction)
+          LetterKey(
+            (item.action as CharacterAction).character,
+            alternates: [
+              for (final alternate in item.alternates)
+                ?_alternateText(alternate),
+            ],
+          ),
+    ]);
+  }
+  return result;
+}
+
+bool _isSpaceKey(RowItem item) => switch (item) {
+  KeyBinding(action: SpaceAction()) => true,
+  RowSpan(binding: KeyBinding(action: SpaceAction())) => true,
+  _ => false,
 };
 
-/// [accents] as letter alternates, one per grapheme of each variant string.
-Map<String, List<String>> _letterAlternates(Map<String, String> accents) => {
-  for (final entry in accents.entries)
-    entry.key: [
-      for (final rune in entry.value.runes) String.fromCharCode(rune),
-    ],
+String? _alternateText(KeyAlternate alternate) => switch (alternate.action) {
+  CharacterAction(:final character) => character,
+  _ => alternate.label,
 };
+
+/// [UsEnKeymap]'s long-press variants by base letter, in their order.
+///
+/// Digits are left out, as the top row shows them as its digit hints.
+final Map<String, String> _usEnglishAccents = {
+  for (final row in _usEnglishLetterRows)
+    for (final key in row)
+      if (_accentsOf(key).isNotEmpty) key.character: _accentsOf(key).join(),
+};
+
+Iterable<String> _accentsOf(LetterKey key) => key.alternates.where(
+  (alternate) => !RegExp(r'^\p{Nd}$', unicode: true).hasMatch(alternate),
+);
 
 /// The languages a host offers, in picker order.
 ///
@@ -375,26 +422,30 @@ class KeyboardLanguageRegistry {
   /// The language matching the first of [preferred] that any language
   /// answers to, or null when none matches.
   ///
-  /// Each locale is tried in order, and for each, tags by decreasing
-  /// specificity: exact `language-script-country`, then `language-country`,
-  /// then `language-script`, then `language`. A language's tags are its
-  /// [KeyboardLanguage.locales], or its [KeyboardLanguage.id] when that list
-  /// is empty. Matching is case-insensitive, with `-` and `_` alike, and a
-  /// language-only candidate also matches a regional or variant tag of the
-  /// same language (`fr` matches `fr-bepo`). The first registered language
-  /// wins a tie.
+  /// Each locale is tried in order, and for each, the most specific matching
+  /// tag wins: an exact tag first, then one sharing the locale's script, then
+  /// one sharing its country, then any tag of the same language. A
+  /// language-only tag also answers a regional or variant locale (`fr`
+  /// matches `fr-bepo`), but an exact bare registration beats a regional
+  /// variant for a bare locale. Matching is case-insensitive, with `-` and
+  /// `_` alike. The first registered language wins a tie.
   KeyboardLanguage? match(List<Locale> preferred) {
     for (final locale in preferred) {
-      for (final candidate in _candidates(locale)) {
-        for (final language in languages) {
-          final tags = language.locales.isEmpty
-              ? [language.id]
-              : language.locales;
-          for (final tag in tags) {
-            if (_matches(candidate, _normalize(tag))) return language;
+      KeyboardLanguage? best;
+      var bestRank = _noMatch;
+      for (final language in languages) {
+        final tags = language.locales.isEmpty
+            ? [language.id]
+            : language.locales;
+        for (final tag in tags) {
+          final rank = _matchRank(locale, _normalize(tag));
+          if (rank < bestRank) {
+            bestRank = rank;
+            best = language;
           }
         }
       }
+      if (best != null) return best;
     }
     return null;
   }
@@ -403,23 +454,33 @@ class KeyboardLanguageRegistry {
   KeyboardLanguage resolve(List<Locale> preferred) =>
       match(preferred) ?? fallback;
 
-  /// The tags of [locale], most specific first.
-  static Iterable<String> _candidates(Locale locale) sync* {
-    final language = locale.languageCode.toLowerCase();
-    final script = locale.scriptCode?.toLowerCase();
-    final country = locale.countryCode?.toLowerCase();
-    if (script != null && country != null) yield '$language-$script-$country';
-    if (country != null) yield '$language-$country';
-    if (script != null) yield '$language-$script';
-    yield language;
-  }
+  static const int _noMatch = 1 << 30;
 
   static String _normalize(String tag) =>
       tag.trim().replaceAll('_', '-').toLowerCase();
 
-  static bool _matches(String candidate, String tag) {
-    if (tag == candidate) return true;
-    if (candidate.contains('-')) return false;
-    return tag.split('-').first == candidate;
+  /// How specifically [tag] matches [locale]: lower is more specific, or
+  /// [_noMatch] when the language differs.
+  ///
+  /// An exact tag is best, then one sharing the locale's script, then one
+  /// sharing its country, then any tag of the same language. A tag with
+  /// another script never counts as a country match.
+  static int _matchRank(Locale locale, String tag) {
+    final language = locale.languageCode.toLowerCase();
+    final parts = tag.split('-');
+    if (parts.first != language) return _noMatch;
+    final script = locale.scriptCode?.toLowerCase();
+    final country = locale.countryCode?.toLowerCase();
+    final exact = [language, ?script, ?country].join('-');
+    if (tag == exact) return 0;
+    final tagScript = parts.length > 1 && _isScript(parts[1]) ? parts[1] : null;
+    if (script != null && tagScript == script) return 1;
+    if (script != null && tagScript != null) return 3;
+    if (country != null && parts.contains(country)) return 2;
+    return 3;
   }
+
+  /// Whether [part] is a BCP-47 script subtag, which is four letters.
+  static bool _isScript(String part) =>
+      part.length == 4 && RegExp(r'^[a-z]+$').hasMatch(part);
 }

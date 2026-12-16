@@ -158,6 +158,26 @@ void main() {
       expect(PasswordKeymap.standard.validate, returnsNormally);
     });
 
+    test('from adds the number row to a keymap without one', () {
+      final password = PasswordKeymap.from(azerty);
+      final rows =
+          (password.layoutFor(password.defaultLayerName)!.root as ColumnNode)
+              .children;
+      expect(rows, hasLength(5));
+      final first = keyAt(password, 'password.number:0');
+      expect(first.action, const KeyboardAction.character('1'));
+      expect(first.shiftedAction, const KeyboardAction.character('!'));
+      expect(password.validate, returnsNormally);
+    });
+
+    test('from keeps a number row the base already has', () {
+      final password = PasswordKeymap.from(PasswordKeymap.standard);
+      final rows =
+          (password.layoutFor(password.defaultLayerName)!.root as ColumnNode)
+              .children;
+      expect(rows, hasLength(5));
+    });
+
     test('from matches the AZERTY punctuation slots', () {
       final password = PasswordKeymap.from(azerty);
       final comma = keyAt(password, 'auto:3:1');
@@ -191,8 +211,26 @@ void main() {
     test('the US punctuation matches the standard keymap', () {
       final derived = PasswordKeymap.from(UsEnKeymap.standard);
       final standard = PasswordKeymap.standard;
-      expect(keyAt(derived, 'auto:3:1'), keyAt(standard, 'auto:4:1'));
-      expect(keyAt(derived, 'auto:3:3'), keyAt(standard, 'auto:4:3'));
+      KeyBinding shifted(String keymapName, Keymap keymap, String character) =>
+          keymap
+              .layer(keymap.defaultLayerName)!
+              .bindings
+              .values
+              .firstWhere(
+                (key) =>
+                    key.shiftedAction == KeyboardAction.character(character),
+                orElse: () => throw StateError(
+                  '$keymapName has no key shifted to $character',
+                ),
+              );
+      expect(
+        shifted('derived', derived, '<'),
+        shifted('standard', standard, '<'),
+      );
+      expect(
+        shifted('derived', derived, '>'),
+        shifted('standard', standard, '>'),
+      );
     });
   });
 }

@@ -254,7 +254,7 @@ void main() {
   });
 
   test('composes ㅗ+ㅣ into ㅚ and ㅜ+ㅣ into ㅟ', () {
-    final stage = HangulStage();
+    final stage = KeyboardLanguages.korean.createInputStages().single;
     final composer = InputComposer(stages: [stage]);
     final controller = TextEditingController();
     final target = TextEditingControllerTarget(controller);
@@ -300,8 +300,35 @@ void main() {
     expect(controller.text, '괴 귀');
   });
 
+  test('switching the language finishes a real Hangul composition', () {
+    final keyboard = LayeredKeyboardController(
+      keymap: KeyboardLanguages.korean.resolvedTextKeymap!,
+    );
+    final controller = TextEditingController();
+    final target = TextEditingControllerTarget(controller);
+    addTearDown(() {
+      keyboard.dispose();
+      target.dispose();
+      controller.dispose();
+    });
+    final attachment = keyboard.attachTarget(
+      target,
+      language: KeyboardLanguages.korean,
+    );
+    for (final jamo in 'ㅎㅏㄴ'.split('')) {
+      keyboard.tapBinding(KeyBinding.character(jamo));
+    }
+    expect(controller.text, '한');
+    expect(controller.value.composing.isValid, isTrue);
+
+    attachment.setLanguage(KeyboardLanguage.usEnglish);
+
+    expect(controller.text, '한');
+    expect(controller.value.composing.isValid, isFalse);
+  });
+
   test('splits compound final ㄾ before a vowel into ㄹ and ㅌ', () {
-    final stage = HangulStage();
+    final stage = KeyboardLanguages.korean.createInputStages().single;
     final composer = InputComposer(stages: [stage]);
     final controller = TextEditingController();
     final target = TextEditingControllerTarget(controller);
@@ -328,7 +355,7 @@ void main() {
   test(
     'ignores out-of-range and reversed composing ranges without throwing',
     () {
-      final stage = HangulStage();
+      final stage = KeyboardLanguages.korean.createInputStages().single;
       final target = FakeTextTarget(
         value: const TextEditingValue(
           text: 'hi',

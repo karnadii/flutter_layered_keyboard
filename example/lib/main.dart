@@ -396,7 +396,7 @@ class _TypingTabState extends State<_TypingTab> with WidgetsBindingObserver {
       selectedLanguageId: _selectedLanguageId,
       onLanguageSelected: (language) {
         setState(() => _selectedLanguageId = language.id);
-        _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
+        _rebuildLettersForLanguage();
         // Swaps the typing stages in place: composition in progress is
         // finished, the old language's stages disposed, and the new
         // language's attached without detaching the target.
@@ -404,7 +404,7 @@ class _TypingTabState extends State<_TypingTab> with WidgetsBindingObserver {
       },
       onFollowSystem: () {
         setState(() => _selectedLanguageId = null);
-        _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
+        _rebuildLettersForLanguage();
         _attachment.setLanguage(_language);
       },
     ),
@@ -505,7 +505,11 @@ class _TypingTabState extends State<_TypingTab> with WidgetsBindingObserver {
       // The stick-as-a-key layout has no number-row variant composed in
       // this example, so choosing it turns the number row off.
       _numberRow = false;
-      _lettersKeymap = lettersKeymap(stickKey: true);
+      _lettersKeymap = lettersKeymap(
+        stickKey: true,
+        baseKeymap: _languageKeymap,
+        letterRows: _languageRows,
+      );
       _keyboardController.keymap = _lettersKeymap;
     });
   }
@@ -523,6 +527,16 @@ class _TypingTabState extends State<_TypingTab> with WidgetsBindingObserver {
       if (value) _isStickAKey = false;
     });
     _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
+  }
+
+  /// Rebuilds the letters for the language in use, keeping the stick and
+  /// menu modes on.
+  void _rebuildLettersForLanguage() {
+    if (_isStickAKey) {
+      _setPointingStickKey();
+    } else {
+      _setPointingStick(_stickPlacement, _stickSize);
+    }
   }
 
   void _setPointingStick(PointingStickPlacement? placement, double size) {

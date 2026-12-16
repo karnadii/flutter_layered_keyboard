@@ -286,6 +286,20 @@ void main() {
     expect(find.text('Clipboard'), findsNothing);
   });
 
+  test('the panel name follows the keyboard words', () {
+    final panel = LanguagePanel.panels(
+      registry: _registry,
+      selectedLanguageId: 'en',
+      onLanguageSelected: (_) {},
+    )[KeyboardPanelIds.language]!;
+
+    expect(panel.semanticLabel, isNull);
+    expect(
+      panel.semanticLabelBuilder!(const KeyboardStrings(languages: 'Idiomas')),
+      'Idiomas',
+    );
+  });
+
   testWidgets('follow system is left out without a callback', (tester) async {
     await pumpKeyboard(tester);
 

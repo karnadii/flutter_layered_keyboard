@@ -637,8 +637,15 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
   }
 
   /// The name of the panel [panelId] shows to screen readers.
-  String _panelName(String panelId) =>
-      _panelFor(panelId)?.semanticLabel ?? panelId;
+  String _panelName(String panelId) {
+    final panel = _panelFor(panelId);
+    final label = panel?.semanticLabel;
+    if (label != null) return label;
+    final strings = _resolvedStrings(
+      context.getInheritedWidgetOfExactType<LayeredKeyboardInputScope>(),
+    );
+    return panel?.semanticLabelBuilder?.call(strings) ?? panelId;
+  }
 
   KeyboardTheme _resolveScaledTheme(
     KeyboardTheme base,

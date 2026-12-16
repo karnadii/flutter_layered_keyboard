@@ -165,6 +165,44 @@ void main() {
       expect(english.resolvedTextKeymap!.validate, returnsNormally);
       expect(english.resolvedTextKeymap!.layer('default'), isNotNull);
     });
+
+    test('usEnglish letters match UsEnKeymap in every variant', () {
+      final letters = KeyboardLanguage.usEnglish.letters!;
+      for (final (name, hasEmojiKey, hasNumberRow, expected) in [
+        ('plain', false, false, UsEnKeymap.standard),
+        ('emoji key', true, false, UsEnKeymap.build(hasEmojiKey: true)),
+        ('number row', false, true, UsEnKeymap.build(hasNumberRow: true)),
+        (
+          'emoji key and number row',
+          true,
+          true,
+          UsEnKeymap.build(hasEmojiKey: true, hasNumberRow: true),
+        ),
+      ]) {
+        final actual = letters.build(
+          hasEmojiKey: hasEmojiKey,
+          hasNumberRow: hasNumberRow,
+        );
+        expect(
+          actual.layer(actual.defaultLayerName)!.bindings,
+          expected.layer(expected.defaultLayerName)!.bindings,
+          reason: name,
+        );
+        expect(
+          [for (final layout in actual.layouts) layout.id],
+          [for (final layout in expected.layouts) layout.id],
+          reason: name,
+        );
+      }
+    });
+
+    test('usEnglish accents keep UsEnKeymap alternates in order', () {
+      final accents = KeyboardLanguage.usEnglish.accents;
+      expect(accents['a'], '@áàâäãåāąæ');
+      expect(accents['s'], '#śšßşș');
+      expect(accents['e'], 'éèêëēėęě');
+      expect(accents['t'], 'þ');
+    });
   });
 
   group('KeyboardLanguageRegistry', () {
@@ -291,7 +329,7 @@ void main() {
       expect(registry.match(const [Locale('zh')]), plain);
     });
 
-    test('country is tried before script', () {
+    test('script is tried before country', () {
       const script = KeyboardLanguage(
         id: 'zh-hans',
         name: 'Chinese (Simplified)',
@@ -302,7 +340,7 @@ void main() {
         name: 'Chinese (China)',
         locales: ['zh-CN'],
       );
-      final registry = KeyboardLanguageRegistry([script, country]);
+      final registry = KeyboardLanguageRegistry([country, script]);
       expect(
         registry.match(const [
           Locale.fromSubtags(
@@ -311,8 +349,20 @@ void main() {
             countryCode: 'CN',
           ),
         ]),
-        country,
+        script,
       );
+    });
+
+    test('a bare locale prefers an exact bare registration', () {
+      const region = KeyboardLanguage(
+        id: 'fr-ca',
+        name: 'French (Canada)',
+        locales: ['fr-CA'],
+      );
+      const bare = KeyboardLanguage(id: 'fr', name: 'French', locales: ['fr']);
+      final registry = KeyboardLanguageRegistry([region, bare]);
+      expect(registry.match(const [Locale('fr')]), bare);
+      expect(registry.match(const [Locale('fr', 'CA')]), region);
     });
 
     test('tags match case-insensitively with - and _ alike', () {
@@ -391,6 +441,57 @@ void main() {
       expect(
         resolver(configuration(obscureText: true), french),
         PasswordKeymap.standard,
+      );
+    });
+
+    test('web search keeps the URL layout for a Latin alphabet', () {
+      expect(
+        resolver(
+          configuration(inputType: TextInputType.webSearch),
+          KeyboardLanguage.usEnglish,
+        ),
+        UrlKeymap.standard,
+      );
+    });
+
+    test('web search uses the text layout without Latin letters', () {
+      final korean = KeyboardLanguage(
+        id: 'ko',
+        name: 'Korean',
+        alphabet: 'ㄱㄴㄷㄹㅁㅂ',
+        textKeymap: UsEnKeymap.build(hasEmojiKey: true),
+      );
+      expect(
+        resolver(configuration(inputType: TextInputType.webSearch), korean),
+        korean.resolvedTextKeymap,
+      );
+    });
+
+    test('a URL field keeps the URL layout without Latin letters', () {
+      final korean = KeyboardLanguage(
+        id: 'ko',
+        name: 'Korean',
+        alphabet: 'ㄱㄴㄷㄹㅁㅂ',
+        textKeymap: UsEnKeymap.build(hasEmojiKey: true),
+      );
+      expect(
+        resolver(configuration(inputType: TextInputType.url), korean),
+        UrlKeymap.standard,
+      );
+    });
+
+    test('a host URL slot still wins for web search', () {
+      final custom = UrlKeymap.from(UsEnKeymap.build(hasEmojiKey: true));
+      final slotted = DefaultKeymapResolver(url: custom);
+      final korean = KeyboardLanguage(
+        id: 'ko',
+        name: 'Korean',
+        alphabet: 'ㄱㄴㄷㄹㅁㅂ',
+        textKeymap: UsEnKeymap.build(hasEmojiKey: true),
+      );
+      expect(
+        slotted(configuration(inputType: TextInputType.webSearch), korean),
+        custom,
       );
     });
 

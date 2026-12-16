@@ -55,8 +55,11 @@ class _RecordingStage implements InputStage {
 
   final String id;
   final List<String> log;
-  TextTarget? finishedTarget;
+  final List<TextTarget> finishedTargets = [];
   bool disposed = false;
+
+  TextTarget? get finishedTarget =>
+      finishedTargets.isEmpty ? null : finishedTargets.last;
 
   @override
   bool get isScriptComposition => true;
@@ -66,7 +69,7 @@ class _RecordingStage implements InputStage {
 
   @override
   void finish(TextTarget target) {
-    finishedTarget = target;
+    finishedTargets.add(target);
     log.add('finish:$id');
   }
 
@@ -202,6 +205,65 @@ void main() {
       expect(log.indexOf('finish:fr'), lessThan(log.indexOf('dispose:fr')));
       expect(stages.map((stage) => stage.id), ['fr', 'es']);
       expect(shownKeymap(tester), spanishTestLanguage.resolvedTextKeymap);
+    });
+  });
+
+  group('field switches', () {
+    testWidgets('the outgoing language finishes on the field it typed into', (
+      tester,
+    ) async {
+      final log = <String>[];
+      final stages = <_RecordingStage>[];
+
+      KeyboardLanguage language(String id) => KeyboardLanguage(
+        id: id,
+        name: id,
+        locales: [id],
+        textKeymap: UsEnKeymap.standard,
+        createInputStages: () {
+          final stage = _RecordingStage(id, log);
+          stages.add(stage);
+          return [stage];
+        },
+      );
+
+      await tester.pumpWidget(
+        inputApp(
+          body: Column(
+            children: [
+              LayeredKeyboardInputOptions(
+                language: language('fr'),
+                child: const TextField(key: Key('a')),
+              ),
+              LayeredKeyboardInputOptions(
+                language: language('es'),
+                child: const TextField(key: Key('b')),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      await focusField(tester, find.byKey(const Key('a')));
+      final firstTarget = LayeredKeyboardInput.of(
+        tester.element(find.byKey(const Key('a'))),
+      ).textTarget.value;
+      expect(firstTarget, isNotNull);
+      expect(stages.map((stage) => stage.id), ['fr']);
+
+      await focusField(tester, find.byKey(const Key('b')));
+
+      final frenchStage = stages.firstWhere((stage) => stage.id == 'fr');
+      expect(frenchStage.finishedTargets, isNotEmpty);
+      expect(
+        frenchStage.finishedTargets.every(
+          (target) => identical(target, firstTarget),
+        ),
+        isTrue,
+        reason: 'finished on the outgoing field, not the new one',
+      );
+      expect(frenchStage.disposed, isTrue);
+      expect(stages.map((stage) => stage.id), ['fr', 'es']);
     });
   });
 

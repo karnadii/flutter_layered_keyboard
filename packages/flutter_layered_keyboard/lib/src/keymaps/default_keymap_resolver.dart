@@ -42,6 +42,10 @@ class DefaultKeymapResolver {
   final Keymap? email;
 
   /// URLs and web search fields.
+  ///
+  /// A web search in a language whose alphabet has no Latin letters uses that
+  /// language's text layout instead, since the URL layout is Latin; this slot
+  /// or the language's own URL keymap still wins.
   final Keymap? url;
 
   /// Obscured and visible password fields that are not numeric.
@@ -129,10 +133,21 @@ class DefaultKeymapResolver {
         index == TextInputType.twitter.index) {
       return _emailFor(language);
     }
-    if (index == TextInputType.url.index ||
-        index == TextInputType.webSearch.index) {
-      return _urlFor(language);
+    if (index == TextInputType.url.index) return _urlFor(language);
+    if (index == TextInputType.webSearch.index) {
+      // A web search is typing too: a language that cannot type Latin
+      // letters has nothing to offer on the URL layout, so its own text
+      // layout serves. A host or language URL keymap still wins, and a
+      // language that declares no alphabet keeps the URL layout.
+      if (url != null) return url!;
+      if (language.urlKeymap != null) return language.urlKeymap!;
+      final isNonLatin = language.alphabet.isNotEmpty && !_typesLatin(language);
+      return isNonLatin ? _textFor(language) : UrlKeymap.standard;
     }
     return _textFor(language);
   }
+
+  /// Whether [language]'s alphabet has a Latin letter.
+  static bool _typesLatin(KeyboardLanguage language) =>
+      RegExp('[a-z]', caseSensitive: false).hasMatch(language.alphabet);
 }

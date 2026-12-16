@@ -43,6 +43,7 @@ Widget inputApp({
   KeymapResolver resolveKeymap = LayeredKeyboardInput.standard,
   KeyboardLanguage? language,
   KeyboardLanguageRegistry? languages,
+  LayeredKeyboardController? controller,
   LayeredKeyboardInputBuilder keyboardBuilder =
       LayeredKeyboardInput.defaultKeyboardBuilder,
 }) {
@@ -58,6 +59,7 @@ Widget inputApp({
       resolveKeymap: resolveKeymap,
       language: language,
       languages: languages,
+      controller: controller,
       keyboardBuilder: keyboardBuilder,
       child: child!,
     ),
