@@ -5,6 +5,7 @@ on:
     tags:
       - 'flutter_layered_keyboard_panels-v[0-9]+.[0-9]+.[0-9]+*'
       - 'flutter_layered_keyboard_devices-v[0-9]+.[0-9]+.[0-9]+*'
+      - 'flutter_layered_keyboard_haptics-v[0-9]+.[0-9]+.[0-9]+*'
       - 'flutter_layered_keyboard_kle-v[0-9]+.[0-9]+.[0-9]+*'
       - 'flutter_layered_keyboard_ergo-v[0-9]+.[0-9]+.[0-9]+*'
 
