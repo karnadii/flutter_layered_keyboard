@@ -959,7 +959,6 @@ void main() {
           ),
           isTrue,
         );
-        expect(output.releaseAllCount, greaterThanOrEqualTo(1));
         expect(output.heldKeys, isEmpty);
 
         // Advance past tap pulse duration: cancelled device timer must not

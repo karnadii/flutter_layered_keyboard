@@ -2841,13 +2841,6 @@ class KeyboardRuntime {
     _validateDeviceSensors(value, _deviceOutput);
     releaseAllKeys();
     if (_disposed) return;
-    for (final timer in _deviceTimers) {
-      timer.cancel();
-    }
-    _deviceTimers.clear();
-    _waitingDeviceTaps.clear();
-    _deviceHolds.clear();
-    _deviceOutput?.releaseAll();
     _keymap = value;
     _baseLayerName = value.defaultLayerName;
     _toggledLayers.clear();
