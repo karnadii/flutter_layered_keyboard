@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/src/input/keyboard_back_handler.dart';
 import 'package:flutter_layered_keyboard/src/input/keyboard_switch_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -633,6 +634,92 @@ void main() {
       expect(keyboard, findsNothing);
       expect(find.byType(TextField), findsOneWidget);
     }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+
+    testWidgets(
+      'predictive back commit ignores unclaimed gestures and hidden keyboard',
+      (tester) async {
+        final isVisible = ValueNotifier<bool>(false);
+        addTearDown(isVisible.dispose);
+        var backCalls = 0;
+
+        await tester.pumpWidget(
+          MaterialApp(
+            builder: (context, child) => KeyboardBackHandler(
+              isVisible: isVisible,
+              onBack: () => backCalls++,
+              child: child!,
+            ),
+            home: const Scaffold(body: TextField()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        Future<void> gesture(String method) =>
+            tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+              SystemChannels.backGesture.name,
+              SystemChannels.backGesture.codec.encodeMethodCall(
+                MethodCall(method, <String, Object?>{
+                  'touchOffset': <double>[5, 300],
+                  'progress': 0.0,
+                  'swipeEdge': 0,
+                }),
+              ),
+              (_) {},
+            );
+
+        // Handler did not claim start because keyboard is hidden.
+        await gesture('startBackGesture');
+        await gesture('commitBackGesture');
+        await tester.pump();
+        expect(backCalls, 0);
+
+        // Keyboard hides between start and commit.
+        isVisible.value = true;
+        await tester.pump();
+        await gesture('startBackGesture');
+        isVisible.value = false;
+        await tester.pump();
+        await gesture('commitBackGesture');
+        await tester.pump();
+        expect(backCalls, 0);
+
+        // Two consecutive starts without cancel/commit do not leak a blocker.
+        final navigator = GlobalKey<NavigatorState>();
+        await tester.pumpWidget(
+          MaterialApp(
+            navigatorKey: navigator,
+            builder: (context, child) => KeyboardBackHandler(
+              isVisible: isVisible,
+              onBack: () => backCalls++,
+              child: child!,
+            ),
+            home: const Scaffold(body: Text('home')),
+          ),
+        );
+        navigator.currentState!
+            .push(
+              MaterialPageRoute<void>(
+                builder: (_) => const Scaffold(body: TextField()),
+              ),
+            )
+            .ignore();
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(TextField));
+        await tester.pumpAndSettle();
+        isVisible.value = true;
+        await tester.pump();
+
+        await gesture('startBackGesture');
+        await gesture('startBackGesture');
+        await gesture('cancelBackGesture');
+        await tester.pump();
+
+        isVisible.value = false;
+        await tester.pump();
+        expect(await navigator.currentState!.maybePop(), isTrue);
+      },
+      variant: TargetPlatformVariant.only(TargetPlatform.android),
+    );
   });
 
   group('without copying the builder', () {
@@ -765,6 +852,48 @@ void main() {
       expect(scope.strings, french.strings);
       await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'changing the input language updates the active keymap without refocusing',
+      (tester) async {
+        final english = KeyboardLanguage.builtIns.firstWhere(
+          (language) => language.id == 'en',
+        );
+        final french = KeyboardLanguage.builtIns.firstWhere(
+          (language) => language.id == 'fr',
+        );
+        var currentLanguage = english;
+        late StateSetter update;
+
+        await tester.pumpWidget(
+          StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return MaterialApp(
+                builder: (context, child) => LayeredKeyboardInput(
+                  language: currentLanguage,
+                  child: child!,
+                ),
+                home: const Scaffold(body: TextField()),
+              );
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byType(TextField));
+        await tester.pumpAndSettle();
+        expect(shownKeymap(tester), UsEnKeymap.standard);
+
+        update(() => currentLanguage = french);
+        await tester.pumpAndSettle();
+
+        expect(shownKeymap(tester), FrenchKeymap.standard);
+        final scope = tester.widget<LayeredKeyboardScope>(
+          find.byType(LayeredKeyboardScope),
+        );
+        expect(scope.strings, french.strings);
+      },
+    );
 
     testWidgets('options language chooses keymap and words for its field', (
       tester,

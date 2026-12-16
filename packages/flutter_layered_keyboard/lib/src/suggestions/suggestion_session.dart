@@ -27,6 +27,7 @@ class SuggestionSession extends ChangeNotifier {
 
   /// Switches to [provider], dropping what the old one showed.
   void setProvider(SuggestionProvider? provider) {
+    if (_disposed) return;
     if (identical(provider, _provider)) return;
     _provider = provider;
     final current = _query;
@@ -39,6 +40,7 @@ class SuggestionSession extends ChangeNotifier {
   /// A query equal to the current one is ignored, so callers may update on
   /// every key event.
   void update(SuggestionQuery? query) {
+    if (_disposed) return;
     if (query == _query) return;
     _cancelCurrent();
     _query = query;
@@ -54,6 +56,7 @@ class SuggestionSession extends ChangeNotifier {
       pending = _provider!.suggest(query, cancellation);
     } catch (error, stack) {
       _report(error, stack);
+      _setSuggestions(const []);
       return;
     }
     pending.then<void>(
@@ -72,15 +75,17 @@ class SuggestionSession extends ChangeNotifier {
   /// Hides the current suggestions until the query changes, as when the
   /// strip's back button is pressed.
   ///
-  /// The current query is dropped, so the same word does not bring them
-  /// back; typing on starts a new query.
+  /// The current query is kept, so re-reporting the same word does not bring
+  /// them back; typing on starts a new query.
   void dismiss() {
+    if (_disposed) return;
     _cancelCurrent();
     _setSuggestions(const []);
   }
 
   /// Offers [committed] to the provider.
   void learn(String committed) {
+    if (_disposed) return;
     try {
       _provider?.learn(committed);
     } catch (error, stack) {
@@ -101,7 +106,7 @@ class SuggestionSession extends ChangeNotifier {
   }
 
   void _setSuggestions(List<Suggestion> suggestions) {
-    if (listEquals(suggestions, _suggestions)) return;
+    if (_disposed || listEquals(suggestions, _suggestions)) return;
     _suggestions = suggestions;
     notifyListeners();
   }

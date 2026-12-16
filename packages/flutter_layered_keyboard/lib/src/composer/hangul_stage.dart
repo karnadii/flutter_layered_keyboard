@@ -44,7 +44,7 @@ final class HangulStage implements InputStage {
     final value = target.value;
     if (_expected != null && value != _expected) reset();
     final composing = value.composing;
-    final hasComposing = composing.isValid && !composing.isCollapsed;
+    final hasComposing = _hasComposingIn(value);
     final atEnd =
         hasComposing &&
         value.selection.isValid &&
@@ -124,7 +124,7 @@ final class HangulStage implements InputStage {
     if (hasComposing) target.finishComposing();
     target.setComposing(char);
     final after = target.value;
-    _active = after.composing.isValid && !after.composing.isCollapsed
+    _active = _hasComposingIn(after)
         ? TextRange(start: after.composing.start, end: after.composing.end)
         : null;
     _expected = after;
@@ -167,7 +167,7 @@ final class HangulStage implements InputStage {
   bool _extendComposing(LayeredKeyboardEvent event, TextTarget target) {
     final value = target.value;
     final composing = value.composing;
-    if (!composing.isValid || composing.isCollapsed) return false;
+    if (!_hasComposingIn(value)) return false;
     final selection = value.selection;
     final atEnd =
         selection.isValid &&
@@ -301,6 +301,14 @@ final class HangulStage implements InputStage {
     return (0, _initialIndex[_finalChars[finalIndex]]!);
   }
 
+  static bool _hasComposingIn(TextEditingValue value) {
+    final composing = value.composing;
+    return composing.isValid &&
+        !composing.isCollapsed &&
+        composing.start <= composing.end &&
+        composing.end <= value.text.length;
+  }
+
   static bool _isJamo(String char) =>
       char.runes.length == 1 &&
       (_initialIndex.containsKey(char) || _vowelIndex.containsKey(char));
@@ -406,10 +414,10 @@ final class HangulStage implements InputStage {
   static const Map<(int, int), int> _compoundMedial = {
     (8, 0): 9,
     (8, 1): 10,
-    (8, 11): 11,
+    (8, 20): 11,
     (13, 4): 14,
     (13, 5): 15,
-    (13, 16): 16,
+    (13, 20): 16,
     (18, 20): 19,
   };
 
@@ -450,7 +458,7 @@ final class HangulStage implements InputStage {
     10: (8, 6),
     11: (8, 7),
     12: (8, 9),
-    13: (8, 15),
+    13: (8, 16),
     14: (8, 17),
     15: (8, 18),
     18: (17, 9),

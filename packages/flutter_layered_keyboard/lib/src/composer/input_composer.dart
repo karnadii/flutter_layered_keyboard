@@ -450,6 +450,7 @@ class InputComposer {
         // The composer resets the word and punctuation state; selecting is
         // done here, on the value.
         handle(step, _valueTarget);
+        current = _valueTarget.value;
         current = current.copyWith(
           selection: TextSelection(
             baseOffset: 0,
@@ -502,11 +503,12 @@ class InputComposer {
           continue;
         }
         handle(step, _valueTarget);
-        current = _moveCursor(current, action);
+        current = _moveCursor(_valueTarget.value, action);
         continue;
       }
       if (isNonEditingAction(action)) {
         handle(step, _valueTarget);
+        current = _valueTarget.value;
         continue;
       }
       handle(
@@ -973,7 +975,9 @@ class InputComposer {
   void _watchTarget(TextTarget target) {
     if (identical(_watchedTarget, target)) return;
     // The old target's word and punctuation state belongs to it.
+    final keepLastTarget = identical(_lastTarget, target);
     _stopWatching();
+    if (keepLastTarget) _lastTarget = target;
     _watchedTarget = target;
     _watch = target.externalChanges.listen(
       (_) {
@@ -1154,7 +1158,12 @@ class _ComposingStage implements InputStage {
   bool handle(LayeredKeyboardEvent event, TextTarget target) {
     final value = target.value;
     final composing = value.composing;
-    if (!composing.isValid || composing.isCollapsed) return false;
+    if (!composing.isValid ||
+        composing.isCollapsed ||
+        composing.start > composing.end ||
+        composing.end > value.text.length) {
+      return false;
+    }
     final selection = value.selection;
     final isAtEnd =
         selection.isValid &&

@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'fake_text_target.dart';
+
 LayeredKeyboardEvent charEvent(String value) => LayeredKeyboardEvent(
   type: LayeredKeyboardEventType.keyTap,
   binding: KeyBinding(action: KeyboardAction.character(value)),
@@ -193,6 +195,128 @@ void main() {
     expect(controller.text, 'hell');
     expect(controller.value.composing, const TextRange(start: 0, end: 4));
   });
+
+  test('composes ㅗ+ㅣ into ㅚ and ㅜ+ㅣ into ㅟ', () {
+    final stage = HangulStage();
+    final composer = InputComposer(stages: [stage]);
+    final controller = TextEditingController();
+    final target = TextEditingControllerTarget(controller);
+    addTearDown(() {
+      composer.dispose();
+      target.dispose();
+      controller.dispose();
+    });
+
+    for (final jamo in 'ㄱㅗㅣ'.split('')) {
+      composer.handle(
+        LayeredKeyboardEvent(
+          type: LayeredKeyboardEventType.keyTap,
+          binding: KeyBinding.character(jamo),
+          layerName: 'default',
+          character: jamo,
+        ),
+        target,
+      );
+    }
+    expect(controller.text, '괴');
+
+    composer.handle(
+      const LayeredKeyboardEvent(
+        type: LayeredKeyboardEventType.keyTap,
+        binding: KeyBinding(action: KeyboardAction.space()),
+        layerName: 'default',
+      ),
+      target,
+    );
+
+    for (final jamo in 'ㄱㅜㅣ'.split('')) {
+      composer.handle(
+        LayeredKeyboardEvent(
+          type: LayeredKeyboardEventType.keyTap,
+          binding: KeyBinding.character(jamo),
+          layerName: 'default',
+          character: jamo,
+        ),
+        target,
+      );
+    }
+    expect(controller.text, '괴 귀');
+  });
+
+  test('splits compound final ㄾ before a vowel into ㄹ and ㅌ', () {
+    final stage = HangulStage();
+    final composer = InputComposer(stages: [stage]);
+    final controller = TextEditingController();
+    final target = TextEditingControllerTarget(controller);
+    addTearDown(() {
+      composer.dispose();
+      target.dispose();
+      controller.dispose();
+    });
+
+    for (final jamo in 'ㅎㅏㄹㅌㅏ'.split('')) {
+      composer.handle(
+        LayeredKeyboardEvent(
+          type: LayeredKeyboardEventType.keyTap,
+          binding: KeyBinding.character(jamo),
+          layerName: 'default',
+          character: jamo,
+        ),
+        target,
+      );
+    }
+    expect(controller.text, '할타');
+  });
+
+  test(
+    'ignores out-of-range and reversed composing ranges without throwing',
+    () {
+      final stage = HangulStage();
+      final target = FakeTextTarget(
+        value: const TextEditingValue(
+          text: 'hi',
+          selection: TextSelection.collapsed(offset: 2),
+          composing: TextRange(start: 0, end: 10),
+        ),
+      );
+      addTearDown(() {
+        stage.dispose();
+        target.dispose();
+      });
+
+      expect(
+        () => stage.handle(
+          const LayeredKeyboardEvent(
+            type: LayeredKeyboardEventType.keyTap,
+            binding: KeyBinding(action: KeyboardAction.character('x')),
+            layerName: 'default',
+            character: 'x',
+          ),
+          target,
+        ),
+        returnsNormally,
+      );
+
+      target.emitExternal(
+        const TextEditingValue(
+          text: 'hi',
+          selection: TextSelection.collapsed(offset: 2),
+          composing: TextRange(start: 2, end: 1),
+        ),
+      );
+      expect(
+        () => stage.handle(
+          const LayeredKeyboardEvent(
+            type: LayeredKeyboardEventType.keyTap,
+            binding: KeyBinding(action: KeyboardAction.backspace()),
+            layerName: 'default',
+          ),
+          target,
+        ),
+        returnsNormally,
+      );
+    },
+  );
 }
 
 /// A language stage that consumes nothing.

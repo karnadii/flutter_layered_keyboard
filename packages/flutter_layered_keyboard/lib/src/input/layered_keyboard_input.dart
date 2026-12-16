@@ -537,6 +537,11 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         oldWidget.useSystemLanguage != widget.useSystemLanguage ||
         oldWidget.fallbackLanguageId != widget.fallbackLanguageId) {
       _syncComposerLanguageStages();
+      if (_client != null) {
+        _whenIdle(() {
+          if (_client != null) _applyKeymap(newField: false);
+        });
+      }
     }
     if (oldWidget.clipboardHistory != widget.clipboardHistory) {
       _editor.clipboardHistory = widget.clipboardHistory;
@@ -695,14 +700,14 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _client = client;
     _configuration = configuration;
     _lastValue = null;
+    _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
+      configuration,
+    );
     _setClientTarget(
       TextInputClientTarget.internal(
         client: client,
-        configuration: configuration,
+        configuration: _effectiveConfiguration(configuration),
       ),
-    );
-    _connectionPassword = LayeredKeyboardInput._isPasswordConfiguration(
-      configuration,
     );
     _editor.composer.reset();
     _whenIdle(() {
@@ -729,7 +734,10 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   void _updateConfiguration(TextInputConfiguration configuration) {
     if (_client == null) return;
     _configuration = configuration;
-    _clientTarget?.updateConfiguration(configuration);
+    _connectionPassword =
+        _connectionPassword ||
+        LayeredKeyboardInput._isPasswordConfiguration(configuration);
+    _clientTarget?.updateConfiguration(_effectiveConfiguration(configuration));
     _whenIdle(() {
       _syncDuration();
       setState(() => _applyKeymap(newField: false));

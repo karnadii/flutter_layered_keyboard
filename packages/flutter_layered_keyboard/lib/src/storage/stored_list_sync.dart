@@ -101,7 +101,7 @@ class StoredListSync {
     }
     if (_isDisposed) return;
 
-    _pendingValues = merged;
+    _pendingValues = merged == null ? null : List<String>.unmodifiable(merged);
     _completeReady();
     _flush();
   }

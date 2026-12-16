@@ -80,6 +80,71 @@ void main() {
       expect(find.byType(SuggestionStrip), findsNothing);
     });
   }
+
+  testWidgets(
+    'never suggests or exposes cut/copy when an obscured password is revealed',
+    (tester) async {
+      final provider = _RecordingProvider(
+        results: const [Suggestion('secret')],
+      );
+      var obscure = true;
+      late StateSetter update;
+      await tester.pumpWidget(
+        inputApp(
+          suggestionProvider: provider,
+          body: StatefulBuilder(
+            builder: (context, setState) {
+              update = setState;
+              return TextField(obscureText: obscure);
+            },
+          ),
+        ),
+      );
+      await focusField(tester);
+
+      update(() => obscure = false);
+      await tester.pumpAndSettle();
+
+      await press(tester, charKey('a'));
+      await press(tester, charKey('b'));
+
+      final handle = LayeredKeyboardInput.of(
+        tester.element(find.byType(TextField)),
+      );
+      final target = handle.textTarget.value!;
+      expect(target.hints.isObscured, isTrue);
+      expect(target.hints.isLearningAllowed, isFalse);
+      expect(provider.queries, isEmpty);
+      expect(provider.learned, isEmpty);
+      expect(find.byType(SuggestionStrip), findsNothing);
+    },
+  );
+
+  testWidgets('never suggests in a non-obscured autofill password field', (
+    tester,
+  ) async {
+    final provider = _RecordingProvider(results: const [Suggestion('secret')]);
+    await tester.pumpWidget(
+      inputApp(
+        suggestionProvider: provider,
+        body: const TextField(autofillHints: [AutofillHints.password]),
+      ),
+    );
+    await focusField(tester);
+
+    await press(tester, charKey('a'));
+    await press(tester, charKey('b'));
+
+    final handle = LayeredKeyboardInput.of(
+      tester.element(find.byType(TextField)),
+    );
+    final target = handle.textTarget.value!;
+    expect(target.hints.isObscured, isTrue);
+    expect(target.hints.isLearningAllowed, isFalse);
+    expect(provider.queries, isEmpty);
+    expect(provider.learned, isEmpty);
+    expect(find.byType(SuggestionStrip), findsNothing);
+  });
 }
 
 class _RecordingProvider implements SuggestionProvider {

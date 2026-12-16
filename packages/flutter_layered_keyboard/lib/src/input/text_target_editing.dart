@@ -79,6 +79,7 @@ mixin TextTargetEditing implements TextTarget {
   /// An action must see the text typed before it, so adapters call this first.
   @protected
   void flushBatch() {
+    if (isDisposed) return;
     final pending = _batchValue;
     if (pending == null) return;
     writeValue(pending);
@@ -163,7 +164,7 @@ mixin TextTargetEditing implements TextTarget {
       final result = _batchValue!;
       _batchDepth = 0;
       _batchValue = null;
-      writeValue(result);
+      if (!isDisposed) writeValue(result);
     }
   }
 }

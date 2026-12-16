@@ -495,6 +495,182 @@ void main() {
       expect(second.hasExternalListener, isTrue);
     });
   });
+
+  group('fresh target and settling regressions', () {
+    test(
+      'macro text + paste lands on the first event of a fresh target',
+      () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final messenger =
+            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+        messenger.setMockMethodCallHandler(SystemChannels.platform, (
+          call,
+        ) async {
+          if (call.method == 'Clipboard.getData') {
+            return <String, Object?>{'text': 'world'};
+          }
+          return null;
+        });
+        addTearDown(
+          () =>
+              messenger.setMockMethodCallHandler(SystemChannels.platform, null),
+        );
+
+        final textController = TextEditingController();
+        final freshTarget = TextEditingControllerTarget(textController);
+        final freshComposer = InputComposer();
+        addTearDown(() {
+          freshComposer.dispose();
+          freshTarget.dispose();
+          textController.dispose();
+        });
+
+        freshComposer.applyEventToTarget(
+          freshTarget,
+          keyEvent(
+            const KeyboardAction.macroSequence([
+              KeyboardAction.character('a'),
+              KeyboardAction.paste(),
+            ]),
+          ),
+        );
+        await pumpEventQueue();
+
+        expect(textController.text, 'aworld');
+      },
+    );
+
+    test(
+      'external edit right after first event on a fresh target resets state',
+      () {
+        var now = DateTime(2026);
+        final textController = TextEditingController.fromValue(
+          const TextEditingValue(
+            text: 'hi',
+            selection: TextSelection.collapsed(offset: 2),
+          ),
+        );
+        final freshTarget = TextEditingControllerTarget(textController);
+        final freshComposer = InputComposer(
+          enableDoubleSpacePeriod: true,
+          clock: () => now,
+        );
+        addTearDown(() {
+          freshComposer.dispose();
+          freshTarget.dispose();
+          textController.dispose();
+        });
+
+        freshComposer.applyEventToTarget(freshTarget, space());
+        expect(textController.text, 'hi ');
+
+        // Mutate the controller synchronously before the stream delivers.
+        textController.value = const TextEditingValue(
+          text: 'yo ',
+          selection: TextSelection.collapsed(offset: 3),
+        );
+        now = now.add(const Duration(milliseconds: 50));
+        freshComposer.applyEventToTarget(freshTarget, space());
+
+        // Double-space period must not trigger after the external edit.
+        expect(textController.text, 'yo  ');
+      },
+    );
+
+    test(
+      'applyToValue preserves settled multi-tap edits on cursor movement, select all, and non-editing actions',
+      () {
+        final localComposer = InputComposer();
+        addTearDown(localComposer.dispose);
+        final multiTap = keyEvent(
+          const KeyboardAction.multiTap(['a', 'b', 'c']),
+        );
+
+        final pendingForMove = localComposer.applyToValue(
+          TextEditingValue.empty,
+          multiTap,
+        );
+        expect(pendingForMove.text, 'a');
+        expect(pendingForMove.composing, const TextRange(start: 0, end: 1));
+        final afterMove = localComposer.applyToValue(
+          pendingForMove,
+          keyEvent(const KeyboardAction.arrowLeft()),
+        );
+        expect(afterMove.composing, TextRange.empty);
+        expect(afterMove.selection, const TextSelection.collapsed(offset: 0));
+
+        final pendingForSelectAll = localComposer.applyToValue(
+          TextEditingValue.empty,
+          multiTap,
+        );
+        expect(
+          pendingForSelectAll.composing,
+          const TextRange(start: 0, end: 1),
+        );
+        final afterSelectAll = localComposer.applyToValue(
+          pendingForSelectAll,
+          keyEvent(const KeyboardAction.selectAll()),
+        );
+        expect(afterSelectAll.composing, TextRange.empty);
+        expect(
+          afterSelectAll.selection,
+          const TextSelection(baseOffset: 0, extentOffset: 1),
+        );
+
+        final pendingForNonEditing = localComposer.applyToValue(
+          TextEditingValue.empty,
+          multiTap,
+        );
+        expect(
+          pendingForNonEditing.composing,
+          const TextRange(start: 0, end: 1),
+        );
+        final afterNonEditing = localComposer.applyToValue(
+          pendingForNonEditing,
+          keyEvent(const KeyboardAction.dismissKeyboard()),
+        );
+        expect(afterNonEditing.composing, TextRange.empty);
+      },
+    );
+
+    test(
+      'default composing stage ignores out-of-range and reversed composing ranges',
+      () {
+        final localComposer = InputComposer();
+        final freshTarget = FakeTextTarget(
+          value: const TextEditingValue(
+            text: 'hi',
+            selection: TextSelection.collapsed(offset: 2),
+            composing: TextRange(start: 0, end: 10),
+          ),
+        );
+        addTearDown(() {
+          localComposer.dispose();
+          freshTarget.dispose();
+        });
+
+        expect(
+          () => localComposer.handle(char('!'), freshTarget),
+          returnsNormally,
+        );
+
+        freshTarget.emitExternal(
+          const TextEditingValue(
+            text: 'hi',
+            selection: TextSelection.collapsed(offset: 2),
+            composing: TextRange(start: 2, end: 1),
+          ),
+        );
+        expect(
+          () => localComposer.handle(
+            keyEvent(const KeyboardAction.backspace()),
+            freshTarget,
+          ),
+          returnsNormally,
+        );
+      },
+    );
+  });
 }
 
 /// Records calls and edits two characters when it consumes an event.
