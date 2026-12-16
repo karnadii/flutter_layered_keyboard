@@ -2,7 +2,7 @@ name: flutter_layered_keyboard_devices
 description: >-
   The emulated input devices for flutter_layered_keyboard: a keyboard,
   mouse, gamepad and touchpad that on-screen controls drive.
-version: 0.1.0-dev.1
+version: 0.1.0-dev.2
 
 resolution: workspace
 repository: https://github.com/karnadii/flutter_layered_keyboard

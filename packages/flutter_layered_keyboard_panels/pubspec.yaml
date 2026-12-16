@@ -2,7 +2,7 @@ name: flutter_layered_keyboard_panels
 description: >-
   The built-in panels for flutter_layered_keyboard: emoji, clipboard,
   text editing, menu, language and appearance.
-version: 0.1.0-dev.1
+version: 0.1.0-dev.2
 
 resolution: workspace
 repository: https://github.com/karnadii/flutter_layered_keyboard

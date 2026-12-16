@@ -38,16 +38,16 @@ can change. Before 1.0, minor releases may make breaking changes.
 - **Flutter floor lowered** to Flutter 3.44.0 (Dart 3.12.0), tested in CI.
 - **Companion package split** behind public core seams (`flutter_layered_keyboard.dart`,
   `panel_kit.dart`, `sensor_kit.dart`):
-  - `flutter_layered_keyboard_panels` (0.1.0-dev.1): emoji & search, clipboard
+  - `flutter_layered_keyboard_panels` (0.1.0-dev.2): emoji & search, clipboard
     history, text editing, menu, language picker, appearance panel.
-  - `flutter_layered_keyboard_devices` (0.1.0-dev.1): stateful emulated keyboard,
+  - `flutter_layered_keyboard_devices` (0.1.0-dev.2): stateful emulated keyboard,
     mouse, gamepad and touchpad with `FakeEmulationScheduler`.
-  - `flutter_layered_keyboard_haptics` (0.1.0-dev.2): Android & iOS vibration
+  - `flutter_layered_keyboard_haptics` (0.1.0-dev.3): Android & iOS vibration
     feedback with mode, strength, zero-mute and hardware capability reporting.
-  - `flutter_layered_keyboard_kle` (0.1.0-dev.2): KLE JSON import/export, Dart
+  - `flutter_layered_keyboard_kle` (0.1.0-dev.3): KLE JSON import/export, Dart
     authoring (`KleDocument`), stepped keys, rotations, legend styling and
     `inferPhysicalKeys`.
-  - `flutter_layered_keyboard_ergo` (0.1.0-dev.2): typed Ergogen placement in
+  - `flutter_layered_keyboard_ergo` (0.1.0-dev.3): typed Ergogen placement in
     millimetres (Dart & YAML), curved `ErgoPathZone`, and `toLayout`.
 - **Languages & translated keyboard text**: `KeyboardLanguage`,
   `KeyboardLanguageRegistry`, 8 built-in languages (`en`, `id`, `es`, `fr`,

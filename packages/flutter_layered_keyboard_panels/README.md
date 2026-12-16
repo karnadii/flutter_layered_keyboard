@@ -15,7 +15,7 @@ menu, a language picker and an appearance panel. Each registers itself with a
 ## Install
 
 ```sh
-flutter pub add flutter_layered_keyboard_panels:^0.1.0-dev.1
+flutter pub add flutter_layered_keyboard_panels:^0.1.0-dev.2
 ```
 
 ## Use

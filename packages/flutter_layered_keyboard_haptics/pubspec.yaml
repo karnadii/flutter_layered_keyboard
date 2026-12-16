@@ -2,7 +2,7 @@ name: flutter_layered_keyboard_haptics
 description: >-
   Haptic pulses for flutter_layered_keyboard with their own switch and
   strength, on Android and iOS.
-version: 0.1.0-dev.2
+version: 0.1.0-dev.3
 
 resolution: workspace
 repository: https://github.com/karnadii/flutter_layered_keyboard

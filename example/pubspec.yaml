@@ -12,12 +12,12 @@ dependencies:
   flutter:
     sdk: flutter
   flutter_layered_keyboard: ^0.7.0-dev.1
-  flutter_layered_keyboard_devices: ^0.1.0-dev.1
-  flutter_layered_keyboard_ergo: ^0.1.0-dev.2
-  flutter_layered_keyboard_haptics: ^0.1.0-dev.2
-  flutter_layered_keyboard_kle: ^0.1.0-dev.2
+  flutter_layered_keyboard_devices: ^0.1.0-dev.2
+  flutter_layered_keyboard_ergo: ^0.1.0-dev.3
+  flutter_layered_keyboard_haptics: ^0.1.0-dev.3
+  flutter_layered_keyboard_kle: ^0.1.0-dev.3
   flutter_layered_keyboard_languages: ^0.1.0-dev.1
-  flutter_layered_keyboard_panels: ^0.1.0-dev.1
+  flutter_layered_keyboard_panels: ^0.1.0-dev.2
   flutter_map: ^8.0.0
   katex: ^1.0.0
   latlong2: ^0.9.1
