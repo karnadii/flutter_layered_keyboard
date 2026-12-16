@@ -1,10 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/key_alternate.dart';
 import '../models/key_binding.dart';
-import '../models/keyboard_action.dart';
-import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
+import '../models/keymap.dart';
+import 'letter_keymap.dart';
 import 'us_en_keymap.dart';
 
 /// Builds a letters keymap for another language from the US English
@@ -28,7 +27,8 @@ import 'us_en_keymap.dart';
 /// [shiftKey] false drops the Shift key where there is no letter
 /// case to shift (Arabic; Korean keeps it for the doubles).
 ///
-/// Internal: the built-in language keymaps are its only callers.
+/// Internal: the built-in language keymaps are its only callers. It now
+/// delegates to [LetterKeymap], which hosts can use directly.
 @internal
 Keymap buildLetterKeymap({
   required String name,
@@ -58,6 +58,8 @@ Keymap buildLetterKeymap({
 /// for hosts that rebuild a language's default layer (its letters
 /// with a sensor of their own in the home row, say) without losing
 /// the language.
+///
+/// Internal: it delegates to [LetterKeymap.buildRows].
 @internal
 List<List<RowItem>> buildLetterRows({
   required String topRow,
@@ -68,39 +70,14 @@ List<List<RowItem>> buildLetterRows({
   bool topDigitHints = true,
   bool shiftKey = true,
   Map<String, String> shifted = const {},
-}) {
-  final templates = hasEmojiKey
-      ? UsEnKeymap.rowsWithEmojiKey
-      : UsEnKeymap.defaultRows;
-  return [
-    _remapRow(
-      templates[0],
-      topRow.runes.toList(),
-      accents,
-      top: true,
-      topDigitHints: topDigitHints,
-      shiftKey: shiftKey,
-      shifted: shifted,
-    ),
-    _remapRow(
-      templates[1],
-      homeRow.runes.toList(),
-      accents,
-      topDigitHints: topDigitHints,
-      shiftKey: shiftKey,
-      shifted: shifted,
-    ),
-    _remapRow(
-      templates[2],
-      bottomRow.runes.toList(),
-      accents,
-      topDigitHints: topDigitHints,
-      shiftKey: shiftKey,
-      shifted: shifted,
-    ),
-    templates[3],
-  ];
-}
+}) => LetterKeymap.fromStrings(
+  name: 'letters',
+  rows: [topRow, homeRow, bottomRow],
+  alternates: _accentsAsAlternates(accents),
+  shifted: shifted,
+  hasShiftKey: shiftKey,
+  showDigitHints: topDigitHints,
+).buildRows(hasEmojiKey: hasEmojiKey);
 
 /// A letters keymap of [rows] over the US English symbols layers.
 ///
@@ -124,160 +101,11 @@ Keymap buildLetterKeymapFromRows({
   );
 }
 
-/// The row built from [template] by placing [letters] at its letter
-/// positions.
-List<RowItem> _remapRow(
-  List<RowItem> template,
-  List<int> letters,
-  Map<String, String> accents, {
-  bool top = false,
-  required bool topDigitHints,
-  required bool shiftKey,
-  required Map<String, String> shifted,
-}) {
-  final out = <RowItem>[];
-  var position = 0;
-  var insertAt = out.length;
-  for (final item in template) {
-    // A language with no letter case (Arabic) has no Shift key to
-    // press: AOSP, FlorisBoard and WMKeyboard all omit it there, and
-    // the row's letters take the width instead.
-    if (!shiftKey && _isShiftItem(item)) continue;
-    final letter = _usLetterOf(item);
-    if (letter == null) {
-      out.add(item);
-      continue;
-    }
-    if (position >= letters.length) continue;
-    final char = String.fromCharCode(letters[position++]);
-    out.add(
-      _remapped(
-        item as KeyBinding,
-        char,
-        accents,
-        top: top,
-        topDigitHints: topDigitHints,
-        shifted: shifted,
-      ),
-    );
-    insertAt = out.length;
-  }
-  // Letters past the template's tail (ñ, ß, Arabic's extra keys) join
-  // the row after its last letter, before whatever followed it there
-  // (the trailing gap, the comma key).
-  final extra = [
-    for (var i = position; i < letters.length; i++)
-      _plainKey(String.fromCharCode(letters[i]), accents, shifted),
-  ];
-  out.insertAll(insertAt, extra);
-  return out;
-}
-
-/// Whether [item] is the template's Shift key, plain or spanned.
-bool _isShiftItem(RowItem item) => switch (item) {
-  KeyBinding(action: ShiftAction()) => true,
-  RowSpan(:final binding) => binding.action is ShiftAction,
-  _ => false,
+/// [accents] as letter alternates: each variant string splits into its
+/// grapheme clusters, as the old character-by-character rows did.
+Map<String, List<String>> _accentsAsAlternates(Map<String, String> accents) => {
+  for (final entry in accents.entries)
+    entry.key: [
+      for (final rune in entry.value.runes) String.fromCharCode(rune),
+    ],
 };
-
-/// The US letter [item] types, or null when it is not a letter key of
-/// the template rows (a gap, shift, backspace or punctuation key).
-String? _usLetterOf(RowItem item) {
-  if (item is! KeyBinding) return null;
-  final action = item.action;
-  if (action is! CharacterAction) return null;
-  final value = action.character;
-  if (value.length != 1) return null;
-  final unit = value.codeUnitAt(0);
-  return unit >= 0x61 && unit <= 0x7A ? value : null;
-}
-
-/// [template] re-lettered to [char], with the accents [accents] gives
-/// it (and the digit hint, on the top row).
-KeyBinding _remapped(
-  KeyBinding template,
-  String char,
-  Map<String, String> accents, {
-  required bool top,
-  required bool topDigitHints,
-  required Map<String, String> shifted,
-}) {
-  var result = template.copyWith(
-    action: KeyboardAction.character(char),
-    label: char,
-    alternates: _alternatesFor(
-      char,
-      template,
-      accents,
-      top: top,
-      includeDigitHints: topDigitHints,
-    ),
-  );
-  final shiftedChar = shifted[char];
-  if (shiftedChar != null) {
-    result = result.copyWith(
-      shiftedAction: KeyboardAction.character(shiftedChar),
-    );
-  }
-  return result;
-}
-
-/// A plain letter key for a character past the template's tail.
-KeyBinding _plainKey(
-  String char,
-  Map<String, String> accents,
-  Map<String, String> shifted,
-) {
-  var result = KeyBinding(
-    action: KeyboardAction.character(char),
-    label: char,
-    alternates: _accentAlternates(char, accents),
-  );
-  final shiftedChar = shifted[char];
-  if (shiftedChar != null) {
-    result = result.copyWith(
-      shiftedAction: KeyboardAction.character(shiftedChar),
-    );
-  }
-  return result;
-}
-
-/// The alternates of a re-lettered key: its digit hint on the top row
-/// (unless the language has none, as Arabic does), then its accents.
-/// The first alternate is also the key's corner hint, so a language
-/// without digit hints shows its first accent there instead.
-List<KeyAlternate> _alternatesFor(
-  String char,
-  KeyBinding template,
-  Map<String, String> accents, {
-  required bool top,
-  required bool includeDigitHints,
-}) {
-  return [
-    if (top && includeDigitHints)
-      for (final alternate in template.alternates)
-        if (_isDigitAlternate(alternate)) alternate,
-    ..._accentAlternates(char, accents),
-  ];
-}
-
-/// Whether [alternate] types an ASCII digit.
-bool _isDigitAlternate(KeyAlternate alternate) {
-  final action = alternate.action;
-  if (action is! CharacterAction) return false;
-  final unit = action.character.codeUnitAt(0);
-  return unit >= 0x30 && unit <= 0x39;
-}
-
-/// The accented variants [accents] gives [char], as alternates.
-List<KeyAlternate> _accentAlternates(String char, Map<String, String> accents) {
-  final variants = accents[char];
-  if (variants == null) return const [];
-  return [
-    for (final rune in variants.runes)
-      KeyAlternate(
-        action: KeyboardAction.character(String.fromCharCode(rune)),
-        label: String.fromCharCode(rune),
-      ),
-  ];
-}

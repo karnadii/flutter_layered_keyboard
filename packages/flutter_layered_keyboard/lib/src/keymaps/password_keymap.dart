@@ -3,6 +3,7 @@ import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/keymap.dart';
 import '../models/keyboard_layer.dart';
+import 'punctuation_slots.dart';
 import 'us_en_keymap.dart';
 
 /// A letters keymap with a number row, for obscured and visible passwords.
@@ -25,6 +26,51 @@ abstract final class PasswordKeymap {
         if (layer.name != 'default') layer,
     ],
   );
+
+  /// [base] with the punctuation keys beside its spacebar shifted to the
+  /// physical US symbols a password is likely to need.
+  ///
+  /// The comma slot shifts to `<` and the period slot to `>`, with the same
+  /// alternates as [standard]. The slots are matched by position (see
+  /// [PunctuationSlots]), so a language that types its own punctuation there,
+  /// such as Arabic `،`, still reaches both. The base's rows are kept as they
+  /// are: unlike [standard], no number row is added.
+  static Keymap from(Keymap base) {
+    final slots = PunctuationSlots.of(base);
+    return base
+        .mapBindings((layer, id, key) {
+          if (layer != base.defaultLayerName) return key;
+          if (id == slots.comma) return _lessThan(key);
+          if (id == slots.period) return _greaterThan(key);
+          return key;
+        })
+        .copyWith(name: 'Password (${base.name})');
+  }
+
+  static KeyBinding _lessThan(KeyBinding key) {
+    return key.copyWith(
+      shiftedLabel: '<',
+      shiftedAction: const KeyboardAction.character('<'),
+      alternates: const [
+        KeyAlternate(action: KeyboardAction.character('<'), label: '<'),
+        KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+        KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+      ],
+    );
+  }
+
+  static KeyBinding _greaterThan(KeyBinding key) {
+    return key.copyWith(
+      shiftedLabel: '>',
+      shiftedAction: const KeyboardAction.character('>'),
+      alternates: const [
+        KeyAlternate(action: KeyboardAction.character('>'), label: '>'),
+        KeyAlternate(action: KeyboardAction.character('…'), label: '…'),
+        KeyAlternate(action: KeyboardAction.character('!'), label: '!'),
+        KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
+      ],
+    );
+  }
 
   /// The letters rows with Shift-punctuation remapped to the physical
   /// US symbols a password is likely to need.

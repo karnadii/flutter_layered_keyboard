@@ -450,14 +450,14 @@ class _TypingTabState extends State<_TypingTab> {
   KeyboardIconResolver? _iconResolver;
 
   /// Languages the spacebar long press offers.
-  final KeyboardLanguageRegistry _languages = KeyboardLanguageRegistry();
+  final KeyboardLanguageRegistry _languages = KeyboardLanguageRegistry(
+    KeyboardLanguage.builtIns,
+  );
 
   /// Starts from the system locale's language; the picker overrides it.
-  late String _selectedLanguageId =
-      _languages
-          .resolve(WidgetsBinding.instance.platformDispatcher.locale)
-          ?.id ??
-      'en';
+  late String _selectedLanguageId = _languages
+      .resolve([WidgetsBinding.instance.platformDispatcher.locale])
+      .id;
 
   /// The selected language's letters keymap and rows, when it has its
   /// own layout.

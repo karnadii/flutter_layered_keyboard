@@ -54,7 +54,7 @@ class _LanguageHostState extends State<_LanguageHost> {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  final registry = KeyboardLanguageRegistry();
+  final registry = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
 
   Future<({LayeredKeyboardController keyboard, List<KeyboardLanguage> picked})>
   pumpKeyboard(WidgetTester tester, {bool withLanguagePanel = true}) async {

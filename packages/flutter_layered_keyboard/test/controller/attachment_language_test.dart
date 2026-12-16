@@ -52,6 +52,9 @@ void main() {
     controller.dispose();
   });
 
+  final english = KeyboardLanguage.builtIns.singleWhere(
+    (language) => language.id == 'en',
+  );
   final korean = KeyboardLanguage.builtIns.singleWhere(
     (language) => language.id == 'ko',
   );
@@ -68,7 +71,7 @@ void main() {
     expect(controller.text, '하');
     expect(controller.value.composing, const TextRange(start: 0, end: 1));
 
-    attachment.setLanguage(KeyboardLanguage.builtIns.first);
+    attachment.setLanguage(english);
 
     expect(controller.text, '하');
     expect(controller.value.composing.isValid, isFalse);
@@ -106,7 +109,7 @@ void main() {
     expect(hostComposer.stages, hasLength(2));
     expect(hostComposer.stages.first, same(hostStage));
 
-    attachment.setLanguage(KeyboardLanguage.builtIns.first);
+    attachment.setLanguage(english);
 
     expect(disposed, hasLength(1));
     expect(hostComposer.stages, [hostStage]);

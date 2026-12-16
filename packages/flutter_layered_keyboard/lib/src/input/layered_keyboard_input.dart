@@ -1272,10 +1272,14 @@ KeyboardLanguage? _languageChoice({
   if (optionsLanguage != null) return optionsLanguage;
   if (language != null) return language;
   if (!useSystemLanguage) return null;
-  return languages?.resolve(
-    WidgetsBinding.instance.platformDispatcher.locale,
-    fallbackId: fallbackLanguageId,
-  );
+  final registry = languages;
+  if (registry == null) return null;
+  final locale = WidgetsBinding.instance.platformDispatcher.locale;
+  final fallbackId = fallbackLanguageId;
+  if (fallbackId == null) return registry.resolve([locale]);
+  return registry.match([locale]) ??
+      registry.byId(fallbackId) ??
+      registry.fallback;
 }
 
 /// Replaces the text style inherited above the Navigator, which is Flutter's

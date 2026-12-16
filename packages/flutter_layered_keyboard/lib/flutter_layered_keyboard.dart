@@ -54,6 +54,7 @@ export 'src/keymaps/french_keymap.dart';
 export 'src/keymaps/german_keymap.dart';
 export 'src/keymaps/indonesian_keymap.dart';
 export 'src/keymaps/korean_keymap.dart';
+export 'src/keymaps/letter_keymap.dart';
 export 'src/keymaps/numeric_keymap.dart';
 export 'src/keymaps/password_keymap.dart';
 export 'src/keymaps/phone_keymap.dart';

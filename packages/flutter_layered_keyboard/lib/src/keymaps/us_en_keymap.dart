@@ -192,10 +192,10 @@ abstract final class UsEnKeymap {
     _letterRowHome,
     _letterRowBottom,
     [
-      _symbolsKey,
-      _commaKey,
+      symbolsKey,
+      commaKey,
       RowSpan(KeyBinding.space(), 5),
-      _periodKey,
+      periodKey,
       RowSpan(KeyBinding.enter(), 1.5),
     ],
   ];
@@ -206,11 +206,11 @@ abstract final class UsEnKeymap {
     _letterRowHome,
     _letterRowBottom,
     [
-      _symbolsKey,
-      _commaKey,
-      _emojiKey,
+      symbolsKey,
+      commaKey,
+      emojiKey,
       RowSpan(KeyBinding.space(), 4),
-      _periodKey,
+      periodKey,
       RowSpan(KeyBinding.enter(), 1.5),
     ],
   ];
@@ -370,7 +370,7 @@ abstract final class UsEnKeymap {
             KeyAlternate(action: KeyboardAction.character('?'), label: '?'),
           ],
         ),
-        _numbersKey,
+        numbersKey,
         const RowSpan(KeyBinding.space(), 4),
         const KeyBinding(action: KeyboardAction.character('.'), label: '.'),
         const RowSpan(KeyBinding.enter(), 1.5),
@@ -537,7 +537,7 @@ abstract final class UsEnKeymap {
             KeyAlternate(action: KeyboardAction.character('«'), label: '«'),
           ],
         ),
-        _numbersKey,
+        numbersKey,
         const RowSpan(KeyBinding.space(), 4),
         const KeyBinding(
           action: KeyboardAction.character('>'),
@@ -1170,12 +1170,14 @@ abstract final class UsEnKeymap {
     RowSpan(KeyBinding.backspace(), 1.5),
   ];
 
-  static const RowItem _symbolsKey = RowSpan(
+  /// The `?123` key that opens the symbols layer.
+  static const RowSpan symbolsKey = RowSpan(
     KeyBinding(action: KeyboardAction.layerTo('symbols'), label: '?123'),
     1.5,
   );
 
-  static const KeyBinding _numbersKey = KeyBinding(
+  /// The key that opens the numbers layer.
+  static const KeyBinding numbersKey = KeyBinding(
     action: KeyboardAction.layerTo('numbers'),
     label: '1 2\n3 4',
     semanticLabel: 'Numbers',
@@ -1183,14 +1185,16 @@ abstract final class UsEnKeymap {
     role: KeyRole.action,
   );
 
-  static const KeyBinding _emojiKey = KeyBinding(
+  /// The emoji key beside the spacebar when `hasEmojiKey` is on.
+  static const KeyBinding emojiKey = KeyBinding(
     action: KeyboardAction.openPanel(KeyboardPanelIds.emoji),
     icon: KeyboardIcons.sentimentSatisfied,
     semanticLabel: 'Emoji',
     fallThroughId: 'emoji',
   );
 
-  static const KeyBinding _commaKey = KeyBinding(
+  /// The comma key of the bottom action row, with its shifted `!`.
+  static const KeyBinding commaKey = KeyBinding(
     action: KeyboardAction.character(','),
     label: ',',
     shiftedAction: KeyboardAction.character('!'),
@@ -1201,7 +1205,9 @@ abstract final class UsEnKeymap {
     ],
   );
 
-  static const KeyBinding _periodKey = KeyBinding(
+  /// The period key of the bottom action row, with its shifted `…` and the
+  /// full punctuation panel on a long press.
+  static const KeyBinding periodKey = KeyBinding(
     action: KeyboardAction.character('.'),
     label: '.',
     shiftedAction: KeyboardAction.character('…'),

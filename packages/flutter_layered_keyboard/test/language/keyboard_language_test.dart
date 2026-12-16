@@ -47,8 +47,126 @@ List<String?> alternatesOf(Keymap keymap, String char) {
 }
 
 void main() {
+  group('KeyboardLanguage', () {
+    test('letters and textKeymap are mutually exclusive', () {
+      expect(
+        () => KeyboardLanguage(
+          id: 'x',
+          name: 'X',
+          letters: const LetterKeymap(
+            name: 'x',
+            rows: [
+              [LetterKey('a')],
+            ],
+          ),
+          textKeymap: UsEnKeymap.standard,
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('resolvedTextKeymap is textKeymap, else letters built, else null', () {
+      const letters = LetterKeymap(
+        name: 'X',
+        rows: [
+          [LetterKey('a')],
+        ],
+      );
+      const fromLetters = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        letters: letters,
+      );
+      expect(fromLetters.resolvedTextKeymap, letters.build());
+
+      final fromText = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        textKeymap: UsEnKeymap.standard,
+      );
+      expect(fromText.resolvedTextKeymap, same(UsEnKeymap.standard));
+
+      expect(
+        const KeyboardLanguage(id: 'x', name: 'X').resolvedTextKeymap,
+        isNull,
+      );
+    });
+
+    test('copyWith replaces fields and clears nullable ones with null', () {
+      final language = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        nativeName: 'Xs',
+        textKeymap: UsEnKeymap.standard,
+        signedKeymap: NumericKeymap.signed,
+        dateTimeKeymap: DateTimeKeymap.standard,
+        strings: KeyboardStrings.english,
+      );
+      expect(language.copyWith(), language);
+      expect(language.copyWith(name: 'Y').name, 'Y');
+      expect(language.copyWith(locales: const ['x-XX']).locales, ['x-XX']);
+      expect(language.copyWith(nativeName: null).nativeName, isNull);
+      expect(language.copyWith(textKeymap: null).textKeymap, isNull);
+      expect(language.copyWith(strings: null).strings, isNull);
+      expect(language.copyWith(signedKeymap: null).signedKeymap, isNull);
+      expect(language.copyWith(dateTimeKeymap: null).dateTimeKeymap, isNull);
+      expect(
+        language.copyWith(nativeName: 'Z').nativeName,
+        'Z',
+        reason: 'omitted fields keep their value',
+      );
+    });
+
+    test('copyWith can swap letters for a textKeymap and back', () {
+      const letters = LetterKeymap(
+        name: 'X',
+        rows: [
+          [LetterKey('a')],
+        ],
+      );
+      final withText = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        textKeymap: UsEnKeymap.standard,
+      );
+      final withLetters = withText.copyWith(letters: letters, textKeymap: null);
+      expect(withLetters.letters, letters);
+      expect(withLetters.textKeymap, isNull);
+      expect(withLetters.resolvedTextKeymap, letters.build());
+
+      final backToText = withLetters.copyWith(
+        letters: null,
+        textKeymap: UsEnKeymap.standard,
+      );
+      expect(backToText.letters, isNull);
+      expect(backToText.textKeymap, same(UsEnKeymap.standard));
+    });
+
+    test('signedKeymap and dateTimeKeymap hold their pads', () {
+      final language = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        signedKeymap: NumericKeymap.signed,
+        dateTimeKeymap: DateTimeKeymap.standard,
+      );
+      expect(language.signedKeymap, NumericKeymap.signed);
+      expect(language.dateTimeKeymap, DateTimeKeymap.standard);
+    });
+
+    test('usEnglish is US QWERTY with English strings', () {
+      final english = KeyboardLanguage.usEnglish;
+      expect(english.id, 'en');
+      expect(english.name, 'English (US)');
+      expect(english.letters, isNotNull);
+      expect(english.textKeymap, isNull);
+      expect(english.strings, KeyboardStrings.english);
+      expect(english.resolvedTextKeymap!.validate, returnsNormally);
+      expect(english.resolvedTextKeymap!.layer('default'), isNotNull);
+    });
+  });
+
   group('KeyboardLanguage.builtIns', () {
-    test('the built-in languages follow US English, with keymaps', () {
+    test('US English comes first, with a keymap for every language', () {
       expect(KeyboardLanguage.builtIns.map((language) => language.id), [
         'en',
         'id',
@@ -59,14 +177,15 @@ void main() {
         'ar',
         'ko',
       ]);
+      expect(KeyboardLanguage.builtIns.first, same(KeyboardLanguage.usEnglish));
       for (final language in KeyboardLanguage.builtIns) {
         expect(
-          language.textKeymap,
+          language.resolvedTextKeymap,
           isNotNull,
           reason: '${language.id} has a letters keymap',
         );
         expect(
-          language.textKeymap!.validate,
+          language.resolvedTextKeymap!.validate,
           returnsNormally,
           reason: '${language.id} keymap validates',
         );
@@ -91,24 +210,192 @@ void main() {
   });
 
   group('KeyboardLanguageRegistry', () {
-    test('starts from the built-ins and finds by id', () {
-      final registry = KeyboardLanguageRegistry();
+    test('holds the languages in order and defaults to US English', () {
+      final registry = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
       expect(registry.languages, KeyboardLanguage.builtIns);
+      expect(registry.languages, isNot(same(KeyboardLanguage.builtIns)));
+      expect(registry.fallback, same(KeyboardLanguage.usEnglish));
+      expect(
+        () => registry.languages.add(KeyboardLanguage.usEnglish),
+        throwsUnsupportedError,
+        reason: 'the registry is immutable',
+      );
+    });
+
+    test('takes a fallback of its own', () {
+      const custom = KeyboardLanguage(id: 'xx', name: 'Custom');
+      final registry = KeyboardLanguageRegistry(
+        KeyboardLanguage.builtIns,
+        fallback: custom,
+      );
+      expect(registry.fallback, custom);
+    });
+
+    test(
+      'a later language replaces an earlier one of the same id in place',
+      () {
+        const first = KeyboardLanguage(id: 'fr', name: 'French');
+        const other = KeyboardLanguage(id: 'de', name: 'German');
+        const replacement = KeyboardLanguage(id: 'fr', name: 'Custom French');
+        final registry = KeyboardLanguageRegistry([first, other, replacement]);
+        expect(registry.languages, [replacement, other]);
+        expect(registry.byId('fr'), replacement);
+      },
+    );
+
+    test('byId takes a nullable id', () {
+      final registry = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
+      expect(registry.byId(null), isNull);
       expect(registry.byId('fr')?.name, 'French');
       expect(registry.byId('xx'), isNull);
     });
 
-    test('register replaces by id in place and appends new ids', () {
-      final registry = KeyboardLanguageRegistry();
-      const custom = KeyboardLanguage(id: 'fr', name: 'Custom French');
-      registry.register(custom);
-      expect(registry.byId('fr'), custom);
-      expect(registry.languages[3], custom, reason: 'replaced in place');
+    test('match returns null on a miss', () {
+      final registry = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
+      expect(registry.match(const [Locale('xx', 'YY')]), isNull);
+      expect(registry.match(const []), isNull);
+    });
 
-      const klingon = KeyboardLanguage(id: 'tlh', name: 'Klingon');
-      registry.register(klingon);
-      expect(registry.languages.last, klingon);
-      expect(registry.languages, hasLength(9));
+    test('resolve falls back to the fallback, or US English', () {
+      final registry = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
+      expect(registry.resolve(const [Locale('xx')]), same(registry.fallback));
+      expect(registry.resolve(const [Locale('xx')]).id, 'en');
+      expect(
+        KeyboardLanguageRegistry(const []).resolve(const [Locale('xx')]).id,
+        'en',
+      );
+      const custom = KeyboardLanguage(id: 'xx', name: 'Custom');
+      final withFallback = KeyboardLanguageRegistry(const [], fallback: custom);
+      expect(withFallback.resolve(const [Locale('fr')]), custom);
+    });
+
+    test('tries the preferred locales in order', () {
+      final registry = KeyboardLanguageRegistry([
+        KeyboardLanguage.builtIns.firstWhere((l) => l.id == 'es'),
+        KeyboardLanguage.builtIns.firstWhere((l) => l.id == 'fr'),
+      ]);
+      expect(registry.match(const [Locale('fr'), Locale('es')])?.id, 'fr');
+      expect(registry.match(const [Locale('es'), Locale('fr')])?.id, 'es');
+      expect(
+        registry.match(const [Locale('xx'), Locale('fr')])?.id,
+        'fr',
+        reason: 'an unmatched first locale falls through to the next',
+      );
+    });
+
+    test('matches a language by language, region or script', () {
+      final registry = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
+      expect(registry.match(const [Locale('fr', 'CA')])?.id, 'fr');
+      expect(registry.match(const [Locale('fr')])?.id, 'fr');
+      expect(registry.match(const [Locale('en', 'GB')])?.id, 'en');
+    });
+
+    test('an exact tag wins over country, script and language', () {
+      const plain = KeyboardLanguage(id: 'zh', name: 'Chinese');
+      const script = KeyboardLanguage(
+        id: 'zh-hans',
+        name: 'Chinese (Simplified)',
+        locales: ['zh-Hans'],
+      );
+      const country = KeyboardLanguage(
+        id: 'zh-cn',
+        name: 'Chinese (China)',
+        locales: ['zh-CN'],
+      );
+      const exact = KeyboardLanguage(
+        id: 'zh-hans-cn',
+        name: 'Chinese (Simplified, China)',
+        locales: ['zh-Hans-CN'],
+      );
+      final registry = KeyboardLanguageRegistry([
+        plain,
+        script,
+        country,
+        exact,
+      ]);
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hans',
+            countryCode: 'CN',
+          ),
+        ]),
+        exact,
+      );
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+        ]),
+        script,
+      );
+      expect(registry.match(const [Locale('zh', 'CN')]), country);
+      expect(registry.match(const [Locale('zh')]), plain);
+    });
+
+    test('country is tried before script', () {
+      const script = KeyboardLanguage(
+        id: 'zh-hans',
+        name: 'Chinese (Simplified)',
+        locales: ['zh-Hans'],
+      );
+      const country = KeyboardLanguage(
+        id: 'zh-cn',
+        name: 'Chinese (China)',
+        locales: ['zh-CN'],
+      );
+      final registry = KeyboardLanguageRegistry([script, country]);
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hans',
+            countryCode: 'CN',
+          ),
+        ]),
+        country,
+      );
+    });
+
+    test('tags match case-insensitively with - and _ alike', () {
+      const language = KeyboardLanguage(
+        id: 'french',
+        name: 'French',
+        locales: ['FR_ca'],
+      );
+      final registry = KeyboardLanguageRegistry([language]);
+      expect(registry.match(const [Locale('fr', 'CA')]), language);
+      expect(registry.match(const [Locale('FR', 'ca')]), language);
+    });
+
+    test('a variant tag matches its bare language', () {
+      const bepo = KeyboardLanguage(
+        id: 'fr-bepo',
+        name: 'French (BÉPO)',
+        locales: ['fr-bepo'],
+      );
+      final registry = KeyboardLanguageRegistry([bepo]);
+      expect(registry.match(const [Locale('fr')]), bepo);
+      expect(registry.match(const [Locale('fr', 'CA')]), bepo);
+    });
+
+    test('the first registered language wins a tie', () {
+      const first = KeyboardLanguage(id: 'a', name: 'A', locales: ['fr']);
+      const second = KeyboardLanguage(id: 'b', name: 'B', locales: ['fr']);
+      expect(
+        KeyboardLanguageRegistry([first, second]).match(const [Locale('fr')]),
+        first,
+      );
+      expect(
+        KeyboardLanguageRegistry([second, first]).match(const [Locale('fr')]),
+        second,
+      );
+    });
+
+    test('an empty locales list matches the id', () {
+      const language = KeyboardLanguage(id: 'fr_CA', name: 'French (Canada)');
+      final registry = KeyboardLanguageRegistry([language]);
+      expect(registry.match(const [Locale('fr', 'CA')]), language);
     });
   });
 
@@ -208,42 +495,6 @@ void main() {
     });
   });
 
-  group('KeyboardLanguageRegistry.resolve', () {
-    test('matches by language, falling back through en', () {
-      final registry = KeyboardLanguageRegistry();
-      expect(registry.resolve(const Locale('fr', 'CA'))?.id, 'fr');
-      expect(registry.resolve(const Locale('fr'))?.id, 'fr');
-      expect(registry.resolve(const Locale('en', 'GB'))?.id, 'en');
-      expect(registry.resolve(const Locale('xx', 'YY'))?.id, 'en');
-      expect(registry.resolve(const Locale('xx'), fallbackId: 'pt')?.id, 'pt');
-    });
-
-    test('an exact scripted id wins over the bare language', () {
-      final registry = KeyboardLanguageRegistry([
-        const KeyboardLanguage(id: 'zh', name: 'Chinese'),
-        const KeyboardLanguage(id: 'zh_Hans', name: 'Chinese (Simplified)'),
-      ]);
-      expect(
-        registry
-            .resolve(
-              const Locale.fromSubtags(
-                languageCode: 'zh',
-                scriptCode: 'Hans',
-                countryCode: 'CN',
-              ),
-            )
-            ?.id,
-        'zh_Hans',
-      );
-      expect(registry.resolve(const Locale('zh', 'TW'))?.id, 'zh');
-    });
-
-    test('an empty registry resolves to null', () {
-      final registry = KeyboardLanguageRegistry(const []);
-      expect(registry.resolve(const Locale('fr')), isNull);
-    });
-  });
-
   group('DefaultKeymapResolver with a language', () {
     final french = KeyboardLanguage.builtIns.firstWhere(
       (language) => language.id == 'fr',
@@ -292,7 +543,7 @@ void main() {
       addTearDown(tester.platformDispatcher.clearLocaleTestValue);
 
       final resolver = DefaultKeymapResolver(
-        languages: KeyboardLanguageRegistry(),
+        languages: KeyboardLanguageRegistry(KeyboardLanguage.builtIns),
         useSystemLanguage: true,
       );
       expect(resolver(configuration()), FrenchKeymap.standard);
@@ -308,7 +559,7 @@ void main() {
         (language) => language.id == 'es',
       );
       final resolver = DefaultKeymapResolver(
-        languages: KeyboardLanguageRegistry(),
+        languages: KeyboardLanguageRegistry(KeyboardLanguage.builtIns),
         useSystemLanguage: true,
         language: spanish,
       );

@@ -1,0 +1,191 @@
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+KeyBinding keyAt(Keymap keymap, String slot) =>
+    keymap.layer(keymap.defaultLayerName)!.bindings[slot]!;
+
+List<String?> alternateLabels(KeyBinding key) => [
+  for (final alternate in key.alternates) alternate.label,
+];
+
+/// A three-row letters keymap with the given punctuation in the bottom
+/// action row.
+Keymap lettersWith({required KeyBinding comma, required KeyBinding period}) =>
+    LetterKeymap.fromStrings(
+      name: 'Custom',
+      rows: const ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
+      comma: comma,
+      period: period,
+    ).build();
+
+void main() {
+  group('EmailKeymap', () {
+    test('standard is the US keymap with @ and domain endings', () {
+      expect(EmailKeymap.standard.name, 'Email (US)');
+      expect(
+        (keyAt(EmailKeymap.standard, 'auto:3:1').action as CharacterAction)
+            .character,
+        '@',
+      );
+      expect(
+        alternateLabels(keyAt(EmailKeymap.standard, 'auto:3:3')),
+        contains('.com'),
+      );
+      expect(EmailKeymap.standard.validate, returnsNormally);
+    });
+
+    test('from matches the AZERTY punctuation slots', () {
+      final french = EmailKeymap.from(FrenchKeymap.standard);
+      final comma = keyAt(french, 'auto:3:1');
+      final period = keyAt(french, 'auto:3:3');
+      expect((comma.action as CharacterAction).character, '@');
+      expect(alternateLabels(comma), contains('#'));
+      expect(alternateLabels(period), containsAll(['.com', '.org', '.co.uk']));
+      expect(
+        (period.action as CharacterAction).character,
+        '.',
+        reason: 'the period itself still types a dot',
+      );
+      // The letters are untouched.
+      expect(
+        (keyAt(french, 'auto:0:0').action as CharacterAction).character,
+        'a',
+      );
+    });
+
+    test('from matches custom punctuation by slot, not by character', () {
+      final base = lettersWith(
+        comma: KeyBinding.character('،', label: '،'),
+        period: KeyBinding.character('۔', label: '۔'),
+      );
+      final email = EmailKeymap.from(base);
+      expect(
+        (keyAt(email, 'auto:3:1').action as CharacterAction).character,
+        '@',
+      );
+      expect(alternateLabels(keyAt(email, 'auto:3:3')), contains('.com'));
+      expect(
+        email
+            .layer('default')!
+            .bindings
+            .values
+            .any(
+              (key) =>
+                  key.action is CharacterAction &&
+                  (key.action as CharacterAction).character == '،',
+            ),
+        isFalse,
+      );
+    });
+
+    test('only the default layer changes', () {
+      final base = FrenchKeymap.standard;
+      final email = EmailKeymap.from(base);
+      for (final layer in base.layers) {
+        if (layer.name == base.defaultLayerName) continue;
+        expect(email.layer(layer.name)!.bindings, layer.bindings);
+      }
+    });
+
+    test('falls back to literal punctuation without a spacebar', () {
+      final base = Keymap(
+        name: 'No space',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character(','), KeyBinding.character('.')],
+          ]),
+        ],
+      );
+      final email = EmailKeymap.from(base);
+      expect(
+        (keyAt(email, 'auto:0:0').action as CharacterAction).character,
+        '@',
+      );
+      expect(alternateLabels(keyAt(email, 'auto:0:1')), contains('.com'));
+    });
+  });
+
+  group('UrlKeymap', () {
+    test('standard is the US keymap with / and domain endings', () {
+      expect(UrlKeymap.standard.name, 'URL (US)');
+      expect(
+        (keyAt(UrlKeymap.standard, 'auto:3:1').action as CharacterAction)
+            .character,
+        '/',
+      );
+      expect(
+        alternateLabels(keyAt(UrlKeymap.standard, 'auto:3:3')),
+        contains('.com'),
+      );
+      expect(UrlKeymap.standard.validate, returnsNormally);
+    });
+
+    test('from matches the AZERTY punctuation slots', () {
+      final url = UrlKeymap.from(FrenchKeymap.standard);
+      expect((keyAt(url, 'auto:3:1').action as CharacterAction).character, '/');
+      expect(alternateLabels(keyAt(url, 'auto:3:1')), contains(','));
+      expect(alternateLabels(keyAt(url, 'auto:3:3')), contains('.com'));
+    });
+
+    test('from matches custom punctuation by slot', () {
+      final base = lettersWith(
+        comma: KeyBinding.character('،', label: '،'),
+        period: KeyBinding.character('۔', label: '۔'),
+      );
+      final url = UrlKeymap.from(base);
+      expect((keyAt(url, 'auto:3:1').action as CharacterAction).character, '/');
+      expect(alternateLabels(keyAt(url, 'auto:3:3')), contains('.com'));
+    });
+  });
+
+  group('PasswordKeymap', () {
+    test('standard keeps the number row and the < > shifted punctuation', () {
+      expect(PasswordKeymap.standard.name, 'Password (US)');
+      final rows =
+          PasswordKeymap.standard
+                  .layoutFor(PasswordKeymap.standard.defaultLayerName)!
+                  .root
+              as ColumnNode;
+      expect(rows.children, hasLength(5));
+      expect(PasswordKeymap.standard.validate, returnsNormally);
+    });
+
+    test('from matches the AZERTY punctuation slots', () {
+      final password = PasswordKeymap.from(FrenchKeymap.standard);
+      final comma = keyAt(password, 'auto:3:1');
+      final period = keyAt(password, 'auto:3:3');
+      expect(comma.shiftedAction, const KeyboardAction.character('<'));
+      expect(period.shiftedAction, const KeyboardAction.character('>'));
+      expect(alternateLabels(comma).first, '<');
+      expect(alternateLabels(period), containsAll(['>', '…']));
+      // The language's own punctuation still types unshifted.
+      expect(
+        comma.action,
+        FrenchKeymap.standard.layer('default')!.bindings['auto:3:1']!.action,
+      );
+    });
+
+    test('from keeps custom punctuation and adds the US shifted symbols', () {
+      final base = lettersWith(
+        comma: KeyBinding.character('،', label: '،'),
+        period: KeyBinding.character('۔', label: '۔'),
+      );
+      final password = PasswordKeymap.from(base);
+      final comma = keyAt(password, 'auto:3:1');
+      expect(comma.action, const KeyboardAction.character('،'));
+      expect(comma.shiftedAction, const KeyboardAction.character('<'));
+      expect(
+        keyAt(password, 'auto:3:3').shiftedAction,
+        const KeyboardAction.character('>'),
+      );
+    });
+
+    test('the US punctuation matches the standard keymap', () {
+      final derived = PasswordKeymap.from(UsEnKeymap.standard);
+      final standard = PasswordKeymap.standard;
+      expect(keyAt(derived, 'auto:3:1'), keyAt(standard, 'auto:4:1'));
+      expect(keyAt(derived, 'auto:3:3'), keyAt(standard, 'auto:4:3'));
+    });
+  });
+}

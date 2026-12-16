@@ -70,10 +70,12 @@ class DefaultKeymapResolver {
     if (!useSystemLanguage) return null;
     final registry = languages;
     if (registry == null) return null;
-    return registry.resolve(
-      WidgetsBinding.instance.platformDispatcher.locale,
-      fallbackId: fallbackLanguageId,
-    );
+    final locale = WidgetsBinding.instance.platformDispatcher.locale;
+    final fallbackId = fallbackLanguageId;
+    if (fallbackId == null) return registry.resolve([locale]);
+    return registry.match([locale]) ??
+        registry.byId(fallbackId) ??
+        registry.fallback;
   }
 
   /// Ordinary text, names, addresses and multiline fields.
@@ -120,7 +122,7 @@ class DefaultKeymapResolver {
   Keymap get _numeric =>
       numeric ?? _resolvedLanguage?.numericKeymap ?? NumericKeymap.decimal;
   Keymap get _signed =>
-      signed ?? _resolvedLanguage?.signed ?? NumericKeymap.signed;
+      signed ?? _resolvedLanguage?.signedKeymap ?? NumericKeymap.signed;
   Keymap get _phone =>
       phone ?? _resolvedLanguage?.phoneKeymap ?? PhoneKeymap.standard;
   Keymap get _dateTime => dateTime ?? DateTimeKeymap.standard;
