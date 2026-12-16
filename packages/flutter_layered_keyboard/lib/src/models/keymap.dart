@@ -4,6 +4,7 @@ import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
+import '../behaviors/tap_dance_behavior.dart';
 import '../devices/emulated_key.dart';
 import '../icons/keyboard_icons.dart';
 import '../layout/floating_sensor.dart';
@@ -477,13 +478,16 @@ class Keymap {
 
   /// Checks that every layer finds its layout and every binding its slot.
   ///
-  /// Throws an [ArgumentError] for two layers with one name, two layouts
-  /// with one id, a layer that names a layout the keymap does not have, a
-  /// key binding that has neither a slot in its layer's layout nor a sensor
-  /// that presses it, a sensor without a sensor slot in any layout, a sensor
-  /// binding without a sensor or that its sensor does not support, options
-  /// out of range, and an invalid layout tree. A slot without a binding is
-  /// not an error: it is empty space.
+  /// Throws an [ArgumentError] for two layers with one name, an unknown
+  /// default layer name, a conditional layer with empty `ifLayerNames` or an
+  /// unknown layer name, two layouts with one id, a layer that names a layout
+  /// the keymap does not have, a key binding that has neither a slot in its
+  /// layer's layout nor a sensor that presses it, an invalid behaviour (such
+  /// as nested behaviours or a [TapDanceBehavior] with empty `taps`), a
+  /// sensor without a sensor slot in any layout, a sensor binding without a
+  /// sensor or that its sensor does not support, options out of range, and an
+  /// invalid layout tree. A slot without a binding is not an error: it is
+  /// empty space.
   void validate() {
     if (layers.isEmpty) {
       throw StateError('Keymap "$name" has no layers');
@@ -495,6 +499,38 @@ class Keymap {
           layer.name,
           'Keymap "$name"',
           'Duplicate layer name "${layer.name}"',
+        );
+      }
+    }
+    if (_defaultLayerName != null && !seenNames.contains(_defaultLayerName)) {
+      throw ArgumentError.value(
+        _defaultLayerName,
+        'Keymap "$name"',
+        'Unknown default layer "$_defaultLayerName"',
+      );
+    }
+    for (final rule in conditionalLayers) {
+      if (rule.ifLayerNames.isEmpty) {
+        throw ArgumentError.value(
+          rule.ifLayerNames,
+          'Keymap "$name"',
+          'ConditionalLayer for "${rule.thenLayerName}" has no ifLayerNames',
+        );
+      }
+      for (final requiredName in rule.ifLayerNames) {
+        if (!seenNames.contains(requiredName)) {
+          throw ArgumentError.value(
+            requiredName,
+            'Keymap "$name"',
+            'ConditionalLayer references unknown layer "$requiredName"',
+          );
+        }
+      }
+      if (!seenNames.contains(rule.thenLayerName)) {
+        throw ArgumentError.value(
+          rule.thenLayerName,
+          'Keymap "$name"',
+          'ConditionalLayer references unknown layer "${rule.thenLayerName}"',
         );
       }
     }
@@ -596,6 +632,13 @@ class Keymap {
             'A behaviour action may not appear inside a macro, a hold-tap '
                 'or another behaviour on layer "$layerName", binding "$id": '
                 'behaviours cannot nest timelines',
+          );
+        }
+        if (behavior is TapDanceBehavior && behavior.taps.isEmpty) {
+          throw ArgumentError.value(
+            behavior.taps,
+            'layer "$layerName"',
+            'TapDanceBehavior on binding "$id" must have at least one tap',
           );
         }
         for (final emitted in behavior.emittedActions) {

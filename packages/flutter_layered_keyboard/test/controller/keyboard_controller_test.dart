@@ -1,7 +1,10 @@
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
+
+import '../devices/fake_device_output.dart';
 
 bool _isCharacterTap(LayeredKeyboardEvent event) =>
     event.type == LayeredKeyboardEventType.keyTap &&
@@ -734,6 +737,238 @@ void main() {
       expect(controller.dispose, returnsNormally);
       KeyboardRuntime.of(controller).tapBinding(charKey);
       expect(calls, isEmpty);
+    });
+
+    test('re-entrant dispose during releaseAllKeys delivers release and '
+        'disposes notifiers once', () {
+      final map = Keymap(
+        name: 'press',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('a')],
+          ]),
+        ],
+      );
+      final events = <LayeredKeyboardEvent>[];
+      late LayeredKeyboardController controller;
+      controller = LayeredKeyboardController(
+        keymap: map,
+        onKeyEvent: (event) {
+          events.add(event);
+          if (event.type == LayeredKeyboardEventType.keyUp) {
+            controller.dispose();
+          }
+        },
+      );
+
+      controller.pressKey('auto:0:0');
+      expect(events.map((e) => e.type), [LayeredKeyboardEventType.keyDown]);
+
+      expect(controller.dispose, returnsNormally);
+      final types = events.map((e) => e.type);
+      expect(
+        types.where((t) => t == LayeredKeyboardEventType.keyUp),
+        hasLength(1),
+      );
+      expect(types.last, LayeredKeyboardEventType.keyUp);
+    });
+
+    test('state setters are no-ops after dispose', () {
+      final multiLayer = Keymap(
+        name: 'multi',
+        defaultLayerName: 'base',
+        layers: [
+          KeyboardLayer.rows('base', [
+            [KeyBinding.character('a')],
+          ]),
+          KeyboardLayer.rows('sym', [
+            [KeyBinding.character('1')],
+          ]),
+        ],
+      );
+      final controller = LayeredKeyboardController(keymap: multiLayer);
+      final runtime = KeyboardRuntime.of(controller);
+
+      controller.dispose();
+
+      expect(() {
+        controller.setShift(true);
+        controller.setCapsLock(true);
+        controller.toggleLayer('sym');
+        controller.setStickyLayer('sym');
+        controller.switchLayer('sym');
+        controller.resetLayers();
+        runtime.focusedBinding = charKey;
+      }, returnsNormally);
+
+      expect(controller.isShifted, isFalse);
+      expect(controller.isCapsLocked, isFalse);
+      expect(controller.currentLayerName, 'base');
+      expect(controller.stickyLayerName, isNull);
+      expect(controller.focusedBinding, isNull);
+    });
+  });
+
+  group('currentLayer transparent resolution', () {
+    test('preserves showKeyHints and sensor pressBindings when a key is '
+        'transparent', () {
+      final knobPressBase = KeyBinding.character('b');
+      final knobPressTop = KeyBinding.character('t');
+      final transPressBase = KeyBinding.character('x');
+      final map = Keymap(
+        name: 'hints-and-sensor-press',
+        defaultLayerName: 'base',
+        sensors: const {
+          'knob': RotaryEncoderSensor(pressKeyId: 'knob_press'),
+          'knob2': RotaryEncoderSensor(pressKeyId: 'knob2_press'),
+        },
+        layers: [
+          KeyboardLayer.rows(
+            'base',
+            [
+              [
+                KeyBinding.character('a'),
+                const RowSensor('knob'),
+                const RowSensor('knob2'),
+              ],
+            ],
+            pressBindings: {
+              'knob_press': knobPressBase,
+              'knob2_press': transPressBase,
+            },
+          ),
+          KeyboardLayer.rows(
+            'top',
+            [
+              [
+                const KeyBinding.transparent(),
+                const RowSensor('knob'),
+                const RowSensor('knob2'),
+              ],
+            ],
+            pressBindings: {
+              'knob_press': knobPressTop,
+              'knob2_press': const KeyBinding.transparent(),
+            },
+            showKeyHints: false,
+          ),
+        ],
+      );
+      final controller = LayeredKeyboardController(keymap: map);
+      addTearDown(controller.dispose);
+
+      controller.toggleLayer('top');
+      final resolved = controller.currentLayer;
+
+      expect(resolved.showKeyHints, isFalse);
+      expect(
+        resolved.bindings['auto:0:0']?.action,
+        const KeyboardAction.character('a'),
+      );
+      expect(resolved.bindings['knob_press'], knobPressTop);
+      expect(resolved.bindings['knob2_press'], transPressBase);
+    });
+  });
+
+  group('keymap setter', () {
+    test('is a no-op after dispose', () {
+      final first = Keymap(
+        name: 'first',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('a')],
+          ]),
+        ],
+      );
+      final second = Keymap(
+        name: 'second',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('b')],
+          ]),
+        ],
+      );
+      final controller = LayeredKeyboardController(keymap: first);
+      controller.dispose();
+
+      expect(() => controller.keymap = second, returnsNormally);
+      expect(controller.keymap, first);
+    });
+
+    test('releases pressed keys, resets isShiftAutomatic and releases device '
+        'holds/timers', () {
+      fakeAsync((async) {
+        final output = FakeDeviceOutput();
+        addTearDown(output.dispose);
+
+        final first = Keymap(
+          name: 'first',
+          defaultLayerName: 'default',
+          layers: [
+            KeyboardLayer.rows('default', [
+              [
+                KeyBinding.character('a'),
+                const KeyBinding(
+                  action: KeyboardAction.deviceKey(PhysicalKeyboardKey.keyB),
+                ),
+              ],
+            ]),
+          ],
+        );
+        final second = Keymap(
+          name: 'second',
+          defaultLayerName: 'default',
+          layers: [
+            KeyboardLayer.rows('default', [
+              [KeyBinding.character('c')],
+            ]),
+          ],
+        );
+
+        final events = <LayeredKeyboardEvent>[];
+        final controller = LayeredKeyboardController(
+          keymap: first,
+          deviceOutput: output,
+          output: KeyboardOutput.both,
+          onKeyEvent: events.add,
+        );
+        addTearDown(controller.dispose);
+
+        controller.setShift(true, isAutomatic: true);
+        expect(controller.isShiftAutomatic, isTrue);
+
+        controller.pressKey('auto:0:0');
+        controller.tapKey('auto:0:1');
+        expect(controller.pressedKeyIds.value, contains('auto:0:0'));
+        expect(output.heldKeys, contains(PhysicalKeyboardKey.keyB));
+
+        final eventsBeforeSwitch = output.keyEvents.length;
+        controller.keymap = second;
+
+        expect(controller.isShifted, isFalse);
+        expect(controller.isShiftAutomatic, isFalse);
+        expect(controller.pressedKeyIds.value, isEmpty);
+        expect(
+          events.any(
+            (e) =>
+                e.type == LayeredKeyboardEventType.keyUp &&
+                e.binding.action == const KeyboardAction.character('a'),
+          ),
+          isTrue,
+        );
+        expect(output.releaseAllCount, greaterThanOrEqualTo(1));
+        expect(output.heldKeys, isEmpty);
+
+        // Advance past tap pulse duration: cancelled device timer must not
+        // emit a stray keyUp on the output.
+        final eventsAfterSwitch = output.keyEvents.length;
+        async.elapse(const Duration(seconds: 1));
+        expect(output.keyEvents.length, eventsAfterSwitch);
+        expect(eventsAfterSwitch, greaterThanOrEqualTo(eventsBeforeSwitch));
+      });
     });
   });
 }

@@ -127,8 +127,8 @@ class KeyboardRuntime {
   /// Tells the controller to notify its listeners.
   final void Function() _notify;
 
-  /// Whether the controller was disposed.
-  bool get isDisposed => _disposed;
+  /// Whether the controller was disposed or is being disposed.
+  bool get isDisposed => _disposed || _isDisposing;
 
   /// Listeners fired only for activation events, after the key listeners.
   final List<ValueChanged<LayeredKeyboardEvent>> _activationListeners = [];
@@ -1125,6 +1125,7 @@ class KeyboardRuntime {
   }
 
   bool _disposed = false;
+  bool _isDisposing = false;
 
   final _PressedBindings _pressedBindings = _PressedBindings();
 
@@ -1297,49 +1298,54 @@ class KeyboardRuntime {
   /// devices and disposes the sensor engines and panels. The controller
   /// itself is disposed by its caller afterwards.
   void dispose() {
-    if (_disposed) return;
-    // Keys pressed from code release the normal way first, while
-    // their events can still be heard: one release per press.
-    releaseAllKeys();
-    _cancelAllBehaviorPresses();
-    _disposed = true;
-    _textAttachment?.detach();
-    _textAttachment = null;
-    _sensorEngines.dispose();
-    _deviceOutput?.keyboardLeds.removeListener(_onTargetLedsChanged);
-    for (final timer in _deviceTimers) {
-      timer.cancel();
+    if (_disposed || _isDisposing) return;
+    _isDisposing = true;
+    try {
+      // Keys pressed from code release the normal way first, while
+      // their events can still be heard: one release per press.
+      releaseAllKeys();
+      _cancelAllBehaviorPresses();
+    } finally {
+      _disposed = true;
+      _isDisposing = false;
+      _textAttachment?.detach();
+      _textAttachment = null;
+      _sensorEngines.dispose();
+      _deviceOutput?.keyboardLeds.removeListener(_onTargetLedsChanged);
+      for (final timer in _deviceTimers) {
+        timer.cancel();
+      }
+      _deviceTimers.clear();
+      _waitingDeviceTaps.clear();
+      _deviceHolds.clear();
+      // Releases everything this controller still holds on the output, before
+      // the host goes away.
+      _deviceOutput?.releaseAll();
+      _pressedBindings
+        ..clearForDispose()
+        ..dispose();
+      _shownPressedIds.clear();
+      _pressedBindingSlots.clear();
+      _pressedKeyIds.value = const <String>{};
+      _pressedKeyIds.dispose();
+      _shiftLongPressTimer?.cancel();
+      _shiftLongPressTimer = null;
+      for (final timer in _oneShotTimers.values) {
+        timer.cancel();
+      }
+      _oneShotTimers.clear();
+      _oneShotArmed.clear();
+      _oneShotLatched.clear();
+      _oneShotTapCounts.clear();
+      _oneShotLastTap.clear();
+      _oneShotPressTimes.clear();
+      _keyEventListeners.clear();
+      _activationListeners.clear();
+      _sensorEventListeners.clear();
+      _panels.clearSilent();
+      _clearRedirect();
+      _panels.dispose();
     }
-    _deviceTimers.clear();
-    _waitingDeviceTaps.clear();
-    _deviceHolds.clear();
-    // Releases everything this controller still holds on the output, before
-    // the host goes away.
-    _deviceOutput?.releaseAll();
-    _pressedBindings
-      ..clearForDispose()
-      ..dispose();
-    _shownPressedIds.clear();
-    _pressedBindingSlots.clear();
-    _pressedKeyIds.value = const <String>{};
-    _pressedKeyIds.dispose();
-    _shiftLongPressTimer?.cancel();
-    _shiftLongPressTimer = null;
-    for (final timer in _oneShotTimers.values) {
-      timer.cancel();
-    }
-    _oneShotTimers.clear();
-    _oneShotArmed.clear();
-    _oneShotLatched.clear();
-    _oneShotTapCounts.clear();
-    _oneShotLastTap.clear();
-    _oneShotPressTimes.clear();
-    _keyEventListeners.clear();
-    _activationListeners.clear();
-    _sensorEventListeners.clear();
-    _panels.clearSilent();
-    _clearRedirect();
-    _panels.dispose();
   }
 
   void _emitEvent(
@@ -1382,6 +1388,7 @@ class KeyboardRuntime {
   /// change; see [isShiftAutomatic]. It never downgrades a Shift the user
   /// turned on.
   void setShift(bool value, {bool isAutomatic = false}) {
+    if (_disposed) return;
     if (_isShifted == value && !(value && _isCapsLocked)) {
       if (!value || isAutomatic || !_isShiftAutomatic) return;
     }
@@ -1398,6 +1405,7 @@ class KeyboardRuntime {
 
   /// Turns Caps Lock on or off. Turning it on turns Shift off.
   void setCapsLock(bool value) {
+    if (_disposed) return;
     if (_isCapsLocked == value) return;
     _isCapsLocked = value;
     if (value) {
@@ -1410,6 +1418,7 @@ class KeyboardRuntime {
 
   /// Switches the overlay [layerName] on or off, like a `&tog` key.
   void toggleLayer(String layerName) {
+    if (_disposed) return;
     if (_keymap.layer(layerName) == null) return;
     if (_toggleLayerInternal(layerName)) {
       _invalidateLayerCache();
@@ -1435,6 +1444,7 @@ class KeyboardRuntime {
 
   /// Arms [layerName] for the next key press, like a `&sl` key. Null disarms.
   void setStickyLayer(String? layerName) {
+    if (_disposed) return;
     if (layerName != null && _keymap.layer(layerName) == null) return;
     if (_stickyLayer == layerName) return;
     _stickyLayer = layerName;
@@ -1444,6 +1454,7 @@ class KeyboardRuntime {
 
   /// Returns to [Keymap.defaultLayerName] with no layers on top.
   void resetLayers() {
+    if (_disposed) return;
     if (_baseLayerName == _keymap.defaultLayerName &&
         _toggledLayers.isEmpty &&
         _stickyLayer == null &&
@@ -2824,9 +2835,19 @@ class KeyboardRuntime {
   Keymap get keymap => _keymap;
 
   set keymap(Keymap value) {
+    if (_disposed) return;
     value.validate();
     _validateDeviceActions(value, _deviceOutput);
     _validateDeviceSensors(value, _deviceOutput);
+    releaseAllKeys();
+    if (_disposed) return;
+    for (final timer in _deviceTimers) {
+      timer.cancel();
+    }
+    _deviceTimers.clear();
+    _waitingDeviceTaps.clear();
+    _deviceHolds.clear();
+    _deviceOutput?.releaseAll();
     _keymap = value;
     _baseLayerName = value.defaultLayerName;
     _toggledLayers.clear();
@@ -2839,6 +2860,7 @@ class KeyboardRuntime {
     if (_panels.clearSilent()) _panels.emitChange();
     _clearRedirect();
     _isShifted = false;
+    _isShiftAutomatic = false;
     _isCapsLocked = false;
     _shiftFromModifierAction = false;
     _activeModifiers.clear();
@@ -2895,6 +2917,13 @@ class KeyboardRuntime {
             ? _resolveTransparentSlot(layers, slotId, binding)
             : binding;
       }
+      for (final MapEntry(key: id, value: binding)
+          in topLayer.bindings.entries) {
+        if (resolvedBindings.containsKey(id)) continue;
+        resolvedBindings[id] = binding.action is TransparentAction
+            ? _resolveTransparentSlot(layers, id, binding)
+            : binding;
+      }
     } else {
       resolvedBindings.addAll(topLayer.bindings);
     }
@@ -2904,6 +2933,7 @@ class KeyboardRuntime {
       layoutId: topLayer.layoutId,
       bindings: Map<String, KeyBinding>.unmodifiable(resolvedBindings),
       sensorBindings: topLayer.sensorBindings,
+      showKeyHints: topLayer.showKeyHints,
     );
     _cachedResolvedLayer = layer;
     return layer;
@@ -2956,6 +2986,7 @@ class KeyboardRuntime {
   /// Makes [layerName] the base layer and clears toggled and sticky layers,
   /// like a `&to` key.
   void switchLayer(String layerName) {
+    if (_disposed) return;
     if (_keymap.layer(layerName) == null) return;
     if (layerName == _baseLayerName &&
         _toggledLayers.isEmpty &&
@@ -2975,6 +3006,7 @@ class KeyboardRuntime {
   KeyBinding? get focusedBinding => _focusedBinding;
 
   set focusedBinding(KeyBinding? value) {
+    if (_disposed) return;
     if (identical(_focusedBinding, value)) return;
     _focusedBinding = value;
     _notify();

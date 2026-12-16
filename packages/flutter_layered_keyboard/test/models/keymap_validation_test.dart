@@ -153,6 +153,143 @@ void main() {
         throwsArgumentError,
       );
     });
+
+    test('rejects an explicit defaultLayerName that does not exist', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'missing',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [KeyBinding.character('a')],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('Unknown default layer "missing"'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects a conditional layer with empty ifLayerNames', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'base',
+        conditionalLayers: const [
+          ConditionalLayer(ifLayerNames: {}, thenLayerName: 'adjust'),
+        ],
+        layers: [
+          KeyboardLayer.rows('base', [
+            [KeyBinding.character('a')],
+          ]),
+          KeyboardLayer.rows('adjust', [
+            [KeyBinding.character('b')],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('has no ifLayerNames'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects a conditional layer with an unknown ifLayerNames entry', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'base',
+        conditionalLayers: const [
+          ConditionalLayer(
+            ifLayerNames: {'base', 'missing'},
+            thenLayerName: 'adjust',
+          ),
+        ],
+        layers: [
+          KeyboardLayer.rows('base', [
+            [KeyBinding.character('a')],
+          ]),
+          KeyboardLayer.rows('adjust', [
+            [KeyBinding.character('b')],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('unknown layer "missing"'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects a conditional layer with an unknown thenLayerName', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'base',
+        conditionalLayers: const [
+          ConditionalLayer(ifLayerNames: {'base'}, thenLayerName: 'missing'),
+        ],
+        layers: [
+          KeyboardLayer.rows('base', [
+            [KeyBinding.character('a')],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('unknown layer "missing"'),
+          ),
+        ),
+      );
+    });
+
+    test('rejects TapDanceBehavior with empty taps', () {
+      final keymap = Keymap(
+        name: 'bad',
+        defaultLayerName: 'default',
+        layers: [
+          KeyboardLayer.rows('default', [
+            [
+              const KeyBinding(
+                action: KeyboardAction.behavior(TapDanceBehavior(taps: [])),
+              ),
+            ],
+          ]),
+        ],
+      );
+
+      expect(
+        keymap.validate,
+        throwsA(
+          isA<ArgumentError>().having(
+            (error) => error.message,
+            'message',
+            contains('TapDanceBehavior'),
+          ),
+        ),
+      );
+    });
   });
 
   group('Keymap layouts', () {
