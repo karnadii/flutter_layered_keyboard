@@ -228,7 +228,16 @@ final class JoystickEngine extends SensorEngine {
   @override
   void releaseAll() {
     super.releaseAll();
+    _output.stop();
     _ticker.stop();
+    _primaryPointer = null;
+    _rawHeld = Offset.zero;
+    _vector = Offset.zero;
+    _isAtRim = false;
+    for (final binding in _moved) {
+      _send(binding, Offset.zero);
+    }
+    _moved.clear();
   }
 
   @override

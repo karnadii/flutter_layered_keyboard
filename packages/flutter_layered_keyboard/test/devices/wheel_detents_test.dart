@@ -47,6 +47,16 @@ void main() {
       expect(wheel.add(5).crossed, 0);
     });
 
+    test('ignores non-finite travel without corrupting state', () {
+      final wheel = WheelDetents(detentPixels: 10);
+      wheel.add(15);
+      expect(wheel.add(double.nan), (detents: 0.0, crossed: 0));
+      expect(wheel.add(double.infinity), (detents: 0.0, crossed: 0));
+      expect(wheel.add(double.negativeInfinity), (detents: 0.0, crossed: 0));
+      expect(wheel.wholeDetents, 1);
+      expect(wheel.fraction, closeTo(0.5, 1e-9));
+    });
+
     test('validate rejects a non-positive detent size', () {
       expect(WheelDetents(detentPixels: 12).validate, returnsNormally);
       expect(WheelDetents(detentPixels: 0).validate, throwsArgumentError);

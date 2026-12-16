@@ -88,6 +88,7 @@ class SensorPressSession {
 
   final Set<int> _pointers = {};
   bool _ended = false;
+  bool _listenerAttached = true;
 
   SensorEngineHost get _engines => KeyboardRuntime.of(controller).sensorEngines;
 
@@ -200,11 +201,18 @@ class SensorPressSession {
     if (_engines.engineFor(sensorId) == null) _finish();
   }
 
+  void _detachListener() {
+    if (!_listenerAttached) return;
+    _listenerAttached = false;
+    controller.removeListener(_handleControllerChanged);
+  }
+
   /// The keyboard is going away: end the sequence after the frame.
   ///
   /// Listeners cannot be notified while the tree is locked.
   void releaseForOwnerDispose() {
     if (_ended) return;
+    _detachListener();
     SchedulerBinding.instance
       ..addPostFrameCallback((_) => _forceEnd())
       ..ensureVisualUpdate();
@@ -222,7 +230,7 @@ class SensorPressSession {
     if (_ended) return;
     _ended = true;
     _pointers.clear();
-    controller.removeListener(_handleControllerChanged);
+    _detachListener();
     onRemove?.call(this);
     onFinished?.call(this);
   }

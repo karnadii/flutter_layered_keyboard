@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/gestures/key_press_owner.dart';
 import 'package:flutter_layered_keyboard/src/gestures/key_press_session.dart';
+import 'package:flutter_layered_keyboard/src/layout/key_group.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeHost implements KeyPressHost {
@@ -287,4 +288,353 @@ void main() {
       reason: 'one keyDown gets exactly one keyUp',
     );
   });
+
+  group('behavior-deferred sessions', () {
+    testWidgets(
+      'pointer cancel clears a deferred press without emitting keyDown',
+      (tester) async {
+        late _DeferringBehaviorState deferState;
+        final deferKey = KeyBinding(
+          action: KeyboardAction.behavior(
+            _DeferringBehavior((state) => deferState = state),
+          ),
+          label: 'defer',
+        );
+        const otherKey = KeyBinding(
+          action: KeyboardAction.character('x'),
+          label: 'x',
+        );
+        final events = <LayeredKeyboardEvent>[];
+        controller.addKeyEventListener(events.add);
+        final owner = KeyPressOwner();
+        addTearDown(owner.dispose);
+
+        final first = KeyPressSession(
+          pointer: 1,
+          binding: deferKey,
+          controller: controller,
+          host: host,
+        );
+        owner.bind(first);
+        first.start(const Offset(10, 10));
+
+        final deferred = KeyPressSession(
+          pointer: 2,
+          binding: otherKey,
+          controller: controller,
+          host: host,
+        );
+        owner.bind(deferred);
+        deferred.start(const Offset(20, 20));
+
+        owner.handlePointerCancel(const PointerCancelEvent(pointer: 2));
+        expect(owner.sessionFor(2), isNull);
+
+        // Finishing the deferring behavior must not emit keyDown or keyUp for x.
+        deferState.finishNow();
+        await tester.pump();
+
+        final otherEvents = events.where((e) => e.binding == otherKey).toList();
+        expect(otherEvents, isEmpty);
+        expect(controller.pressedBindings.value, isNot(contains(otherKey)));
+      },
+    );
+
+    testWidgets(
+      'cancelForScroll clears a deferred press without unmatched keyUp',
+      (tester) async {
+        late _DeferringBehaviorState deferState;
+        final deferKey = KeyBinding(
+          action: KeyboardAction.behavior(
+            _DeferringBehavior((state) => deferState = state),
+          ),
+          label: 'defer',
+        );
+        const otherKey = KeyBinding(
+          action: KeyboardAction.character('x'),
+          label: 'x',
+        );
+        final events = <LayeredKeyboardEvent>[];
+        controller.addKeyEventListener(events.add);
+        final owner = KeyPressOwner();
+        addTearDown(owner.dispose);
+
+        final first = KeyPressSession(
+          pointer: 1,
+          binding: deferKey,
+          controller: controller,
+          host: host,
+        );
+        owner.bind(first);
+        first.start(const Offset(10, 10));
+
+        final deferred = KeyPressSession(
+          pointer: 2,
+          binding: otherKey,
+          controller: controller,
+          host: host,
+        );
+        owner.bind(deferred);
+        deferred.start(const Offset(20, 20));
+
+        owner.cancelForScroll(2);
+        expect(owner.sessionFor(2), isNull);
+
+        deferState.finishNow();
+        await tester.pump();
+
+        final otherEvents = events.where((e) => e.binding == otherKey).toList();
+        expect(otherEvents, isEmpty);
+      },
+    );
+
+    testWidgets(
+      'detach while deferred removes session and emits no keyUp on dispose',
+      (tester) async {
+        late _DeferringBehaviorState deferState;
+        final deferKey = KeyBinding(
+          action: KeyboardAction.behavior(
+            _DeferringBehavior((state) => deferState = state),
+          ),
+          label: 'defer',
+        );
+        const otherKey = KeyBinding(
+          action: KeyboardAction.character('x'),
+          label: 'x',
+        );
+        final events = <LayeredKeyboardEvent>[];
+        controller.addKeyEventListener(events.add);
+        final owner = KeyPressOwner();
+
+        final first = KeyPressSession(
+          pointer: 1,
+          binding: deferKey,
+          controller: controller,
+          host: host,
+        );
+        owner.bind(first);
+        first.start(const Offset(10, 10));
+
+        final deferred = KeyPressSession(
+          pointer: 2,
+          binding: otherKey,
+          controller: controller,
+          host: host,
+        );
+        owner.bind(deferred);
+        deferred.start(const Offset(20, 20));
+
+        deferred.detach();
+        expect(owner.sessionFor(2), isNull);
+
+        deferState.finishNow();
+        owner.dispose();
+        await tester.pump();
+
+        final otherEvents = events.where((e) => e.binding == otherKey).toList();
+        expect(otherEvents, isEmpty);
+      },
+    );
+  });
+
+  testWidgets(
+    'dragging off a BehaviorAction key cancels instead of releasing',
+    (tester) async {
+      final log = <String>[];
+      final behaviorKey = KeyBinding(
+        action: KeyboardAction.behavior(_RecordingBehavior(log)),
+        label: 'beh',
+      );
+      final owner = KeyPressOwner();
+      addTearDown(owner.dispose);
+
+      final held = KeyPressSession(
+        pointer: 1,
+        binding: behaviorKey,
+        controller: controller,
+        host: host,
+        bounds: const Rect.fromLTWH(0, 0, 48, 48),
+      );
+      owner.bind(held);
+      held.start(const Offset(24, 24));
+      expect(log, ['press']);
+
+      // Move far outside the keycap bounds + drag-off margin.
+      owner.handlePointerMove(
+        const PointerMoveEvent(pointer: 1, position: Offset(300, 300)),
+      );
+      await tester.pump();
+
+      expect(log, ['press', 'cancel']);
+      expect(held.isReleased, isTrue);
+    },
+  );
+
+  testWidgets(
+    'rolling off a shared group member detaches pointer so scroll does not kill the other finger',
+    (tester) async {
+      final owner = KeyPressOwner();
+      addTearDown(owner.dispose);
+
+      const geometry = KeyGroupGeometry(
+        id: 'pad',
+        cell: Rect.fromLTWH(0, 0, 100, 100),
+        memberIds: ['up', 'right'],
+        width: 2,
+        height: 2,
+        touch: KeyGroupTouch.roll,
+        angularMembers: [('up', 0.0), ('right', 90.0)],
+      );
+      owner.updateGroupGeometries(const [], const [
+        geometry,
+      ], (global) => global);
+
+      const upBinding = KeyBinding(
+        action: KeyboardAction.character('u'),
+        label: 'u',
+      );
+      const rightBinding = KeyBinding(
+        action: KeyboardAction.character('r'),
+        label: 'r',
+      );
+
+      KeyPressSession startSlot(
+        String slotId,
+        KeyBinding binding,
+        int pointer,
+        Offset pos,
+      ) {
+        final s = KeyPressSession(
+          pointer: pointer,
+          binding: binding,
+          controller: controller,
+          host: host,
+          slotId: slotId,
+          groupId: 'pad',
+          isGroupTouchManaged: true,
+        );
+        final bound = owner.bind(s, allowSharedPointer: true);
+        if (identical(bound, s)) s.start(pos);
+        return bound;
+      }
+
+      owner.registerGroupStarter(
+        'up',
+        (pointer, pos) => startSlot('up', upBinding, pointer, pos),
+      );
+      owner.registerGroupStarter(
+        'right',
+        (pointer, pos) => startSlot('right', rightBinding, pointer, pos),
+      );
+
+      // Pointer 1 and pointer 2 both press 'up' (50, 10 is at 0 degrees).
+      final sessionUp = startSlot('up', upBinding, 1, const Offset(50, 10));
+      owner.groupPointerDown(
+        const PointerDownEvent(pointer: 1, position: Offset(50, 10)),
+        'up',
+      );
+      owner.groupPointerDown(
+        const PointerDownEvent(pointer: 2, position: Offset(50, 10)),
+        'up',
+      );
+
+      // Pointer 1 rolls from 'up' to 'right' (90, 50 is at 90 degrees).
+      owner.handlePointerMove(
+        const PointerMoveEvent(pointer: 1, position: Offset(90, 50)),
+      );
+      expect(sessionUp.isReleased, isFalse);
+
+      // Pointer 1 starts a scroll: must cancel 'right', NOT pointer 2's 'up'.
+      owner.cancelForScroll(1);
+      expect(sessionUp.isReleased, isFalse);
+      expect(controller.pressedBindings.value, contains(upBinding));
+
+      // Pointer 2 lifts and releases 'up' cleanly.
+      owner.handlePointerUp(
+        const PointerUpEvent(pointer: 2, position: Offset(50, 10)),
+      );
+      await tester.pump();
+      expect(sessionUp.isReleased, isTrue);
+    },
+  );
+
+  test('dispose clears group registrations and snapshots', () {
+    final owner = KeyPressOwner();
+    const geometry = KeyGroupGeometry(
+      id: 'pad',
+      cell: Rect.fromLTWH(0, 0, 100, 100),
+      memberIds: ['up'],
+      width: 2,
+      height: 2,
+      touch: KeyGroupTouch.roll,
+      angularMembers: [('up', 0.0)],
+    );
+    owner.updateGroupGeometries(const [], const [geometry], (global) => global);
+    expect(owner.isManagingGroup('pad'), isTrue);
+
+    owner.dispose();
+    expect(owner.isManagingGroup('pad'), isFalse);
+  });
+}
+
+final class _DeferringBehavior extends KeyBehavior {
+  const _DeferringBehavior(this.onCreate);
+  final void Function(_DeferringBehaviorState) onCreate;
+
+  @override
+  KeyBehaviorState createState() {
+    final state = _DeferringBehaviorState();
+    onCreate(state);
+    return state;
+  }
+}
+
+final class _DeferringBehaviorState extends KeyBehaviorState {
+  KeyBehaviorContext? _context;
+
+  @override
+  void onPress(KeyBehaviorContext context) {
+    _context = context;
+  }
+
+  @override
+  void onRelease(KeyBehaviorContext context) {}
+
+  @override
+  void onOtherKeyPress(KeyBehaviorContext context, KeyBinding other) {
+    context.deferOtherKey();
+  }
+
+  void finishNow() {
+    _context?.finish();
+  }
+}
+
+final class _RecordingBehavior extends KeyBehavior {
+  const _RecordingBehavior(this.log);
+  final List<String> log;
+
+  @override
+  KeyBehaviorState createState() => _RecordingBehaviorState(log);
+}
+
+final class _RecordingBehaviorState extends KeyBehaviorState {
+  _RecordingBehaviorState(this.log);
+  final List<String> log;
+
+  @override
+  void onPress(KeyBehaviorContext context) {
+    log.add('press');
+  }
+
+  @override
+  void onRelease(KeyBehaviorContext context) {
+    log.add('release');
+    context.finish();
+  }
+
+  @override
+  void onCancel(KeyBehaviorContext context) {
+    log.add('cancel');
+  }
 }

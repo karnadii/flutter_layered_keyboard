@@ -80,6 +80,23 @@ void main() {
       expect(out.y, closeTo(mathSqrtHalf, 1e-9));
     });
 
+    test('handles non-finite and overflow-large inputs safely', () {
+      const radial = StickResponse(deadZone: 0.1);
+      expect(radial.apply(double.nan, 0), (x: 0.0, y: 0.0));
+      expect(radial.apply(double.infinity, 0), (x: 0.0, y: 0.0));
+      expect(radial.apply(0, double.negativeInfinity), (x: 0.0, y: 0.0));
+
+      final large = radial.apply(1e200, 1e200);
+      expect(large.x, closeTo(mathSqrtHalf, 1e-9));
+      expect(large.y, closeTo(mathSqrtHalf, 1e-9));
+
+      const axial = StickResponse(
+        deadZone: 0.1,
+        deadZoneShape: DeadZoneShape.axial,
+      );
+      expect(axial.apply(double.nan, double.infinity), (x: 0.0, y: 0.0));
+    });
+
     test('validate rejects out-of-range options', () {
       expect(const StickResponse(deadZone: 0.5).validate, returnsNormally);
       expect(const StickResponse(deadZone: 1).validate, throwsArgumentError);

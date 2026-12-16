@@ -72,6 +72,7 @@ class DirectionOutput {
   KeyRepeatScheduler? _scheduler;
   Timer? _pulseTimer;
   int _pulseCount = 0;
+  int _pulseGeneration = 0;
 
   // Times are those of pointer events, which tests control.
   Duration _pulseStart = Duration.zero;
@@ -241,10 +242,18 @@ class DirectionOutput {
   }
 
   void _pulse(KeyboardFeedback feedback) {
+    final generation = _pulseGeneration;
     _pulseTimer?.cancel();
     _pulseTimer = null;
     _pulseCount++;
     _repeatAll(_pulseCount, feedback);
+    // A listener in _repeatAll may have called stop(), pause(), update() or
+    // dispose(); do not arm a fresh pulse timer in that case.
+    if (_pulseGeneration != generation ||
+        !_usesPulseInterval ||
+        _repeating.isEmpty) {
+      return;
+    }
     _schedulePulse(feedback);
   }
 
@@ -282,6 +291,7 @@ class DirectionOutput {
   }
 
   void _stopRepeat() {
+    _pulseGeneration++;
     _scheduler?.stop();
     _scheduler = null;
     _pulseTimer?.cancel();

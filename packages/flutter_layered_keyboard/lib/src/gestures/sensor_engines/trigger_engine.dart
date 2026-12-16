@@ -161,6 +161,21 @@ final class TriggerEngine extends SensorEngine {
   }
 
   @override
+  void releaseAll() {
+    super.releaseAll();
+    _resetTimer?.cancel();
+    _resetTimer = null;
+    _primaryPointer = null;
+    _isPastThreshold = false;
+    _isAtEnd = false;
+    _value = 0;
+    for (final binding in _moved) {
+      _send(binding, 0);
+    }
+    _moved.clear();
+  }
+
+  @override
   void onDispose() {
     _resetTimer?.cancel();
     _resetTimer = null;

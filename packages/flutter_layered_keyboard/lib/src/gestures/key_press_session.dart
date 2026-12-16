@@ -386,6 +386,18 @@ class KeyPressSession {
     }
   }
 
+  void _cancelDeferredStart() {
+    for (final record in _behaviorDeferrals) {
+      record.finishCallbacks.remove(_onBehaviorDeferralFinished);
+    }
+    _behaviorDeferrals = [];
+    _deferredStartPosition = null;
+    _tapWhileDeferred = false;
+    _pointerUpWhileDeferred = false;
+    _keyUpEmitted = true;
+    _finishSession();
+  }
+
   /// Starts the press: reports it, previews it and arms its timers.
   void start(Offset position) {
     if (_isDeferralPending) {
@@ -685,6 +697,10 @@ class KeyPressSession {
   void handlePointerCancel(PointerEvent event) {
     final wasLast = removePointer(event.pointer);
     if (!wasLast) return;
+    if (_isDeferralPending) {
+      _cancelDeferredStart();
+      return;
+    }
     if (_isDevicePress) {
       _cleanup();
       _isPressed = false;
@@ -785,6 +801,10 @@ class KeyPressSession {
     if (_keyUpEmitted || _suppressedByScroll) return;
     _suppressedByScroll = true;
     _suppressNextTap = true;
+    if (_isDeferralPending) {
+      _cancelDeferredStart();
+      return;
+    }
     _cancelHoldTapTimer();
     _stopRepeat();
     _removeAlternatePopup();
@@ -814,6 +834,13 @@ class KeyPressSession {
 
   /// The key widget is gone. Stop its timers and popup, keep the release.
   void detach() {
+    if (_isDeferralPending) {
+      _host = null;
+      _pressInvalidated = true;
+      _suppressNextTap = true;
+      _cancelDeferredStart();
+      return;
+    }
     if (_behaviorStarted) runtime.cancelBehaviorPress(binding);
     _cancelHoldTapTimer();
     _stopRepeat();
@@ -833,9 +860,7 @@ class KeyPressSession {
   /// Listeners cannot be notified while the tree is locked.
   void releaseForOwnerDispose() {
     if (_isDeferralPending) {
-      _behaviorDeferrals = [];
-      _deferredStartPosition = null;
-      _finishSession();
+      _cancelDeferredStart();
       return;
     }
     _cancelHoldTapTimer();
@@ -1132,6 +1157,10 @@ class KeyPressSession {
     if (_keyUpEmitted) return;
     if (isNormalRelease && !_pressInvalidated && !_suppressedByScroll) {
       releaseFromCode();
+      return;
+    }
+    if (_isDeferralPending) {
+      _cancelDeferredStart();
       return;
     }
     _suppressNextTap = true;
@@ -1470,6 +1499,7 @@ class KeyPressSession {
   }
 
   void _cancelPressFromDragOff() {
+    if (_behaviorStarted) runtime.cancelBehaviorPress(binding);
     _suppressNextTap = true;
     _cancelHoldTapTimer();
     _stopRepeat();

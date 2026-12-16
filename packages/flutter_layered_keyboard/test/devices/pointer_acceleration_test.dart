@@ -22,6 +22,12 @@ void main() {
       expect(instant.gainFor(50), 3);
     });
 
+    test('handles non-finite speeds safely', () {
+      expect(curve.gainFor(double.nan), 1);
+      expect(curve.gainFor(double.negativeInfinity), 1);
+      expect(curve.gainFor(double.infinity), 2);
+    });
+
     test('validates its options', () {
       expect(curve.validate, returnsNormally);
       expect(

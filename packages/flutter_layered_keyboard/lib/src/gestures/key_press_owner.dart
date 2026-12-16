@@ -326,11 +326,19 @@ class KeyPressOwner {
     touch.memberIds.remove(slotId);
     final session = _groupSessions[slotId];
     if (session == null) return;
+    _detachPointerFromSession(touch.pointer, session);
     if (!session.removePointer(touch.pointer)) {
       // Another touch still holds this member.
       return;
     }
     session.endGroupPress(isNormalRelease: !isCancel, isCancel: isCancel);
+  }
+
+  void _detachPointerFromSession(int pointer, KeyPressSession session) {
+    final held = _sessionsByPointer[pointer];
+    if (held == null) return;
+    held.remove(session);
+    if (held.isEmpty) _sessionsByPointer.remove(pointer);
   }
 
   void _endGroupTouch(_GroupTouch touch, {required bool isCancel}) {
@@ -396,6 +404,7 @@ class KeyPressOwner {
         final session = _groupSessions[slotId];
         if (session == null) continue;
         handled.add(session);
+        _detachPointerFromSession(pointer, session);
         if (session.removePointer(pointer)) {
           session.cancelForScroll();
         }
@@ -441,6 +450,9 @@ class KeyPressOwner {
     final outstanding = sessions.toList();
     _sessionsByPointer.clear();
     _groupTouches.clear();
+    _groupSessions.clear();
+    _groupStarters.clear();
+    _groupSnapshots.clear();
     for (final session in outstanding) {
       session.onRemove = null;
       session.releaseForOwnerDispose();

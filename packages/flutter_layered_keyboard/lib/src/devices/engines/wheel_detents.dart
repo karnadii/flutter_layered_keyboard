@@ -39,11 +39,21 @@ class WheelDetents {
   /// smooth. `crossed` is the signed number of whole detents that were passed,
   /// for feedback and notched mode.
   ({double detents, int crossed}) add(double pixels) {
-    _travel += pixels;
+    if (!pixels.isFinite || !(detentPixels > 0) || !detentPixels.isFinite) {
+      return (detents: 0, crossed: 0);
+    }
+    final nextTravel = _travel + pixels;
+    final detents = pixels / detentPixels;
+    if (!nextTravel.isFinite ||
+        !detents.isFinite ||
+        !(nextTravel / detentPixels).isFinite) {
+      return (detents: 0, crossed: 0);
+    }
+    _travel = nextTravel;
     final whole = _travel ~/ detentPixels;
     final crossed = whole - _whole;
     _whole = whole;
-    return (detents: pixels / detentPixels, crossed: crossed);
+    return (detents: detents, crossed: crossed);
   }
 
   /// Forgets the travel so far, as a new touch does.

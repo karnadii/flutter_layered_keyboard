@@ -64,8 +64,8 @@ enum HatSwitchPosition {
 class DPadSectors {
   /// Creates a sector resolver.
   ///
-  /// [directions] is 4 or 8. [diagonalAngle] is in radians, from above 0 to a
-  /// quarter turn.
+  /// [directions] is 4 or 8. [diagonalAngle] is in radians, from above 0 to an
+  /// eighth turn (`pi / 4`).
   const DPadSectors({this.directions = 4, this.diagonalAngle = math.pi / 6});
 
   /// The number of sectors: 4 or 8.
@@ -79,7 +79,7 @@ class DPadSectors {
   /// X is positive to the right and Y positive down. The origin holds
   /// nothing.
   Set<DPadDirection> resolve(double x, double y) {
-    if (x == 0 && y == 0) return const {};
+    if (!x.isFinite || !y.isFinite || (x == 0 && y == 0)) return const {};
     // Clockwise from up, in [0, 2 pi).
     final fromUp = (math.atan2(y, x) + math.pi / 2) % (2 * math.pi);
     if (directions == 4) {

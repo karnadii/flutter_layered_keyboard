@@ -98,6 +98,15 @@ final class DPadEngine extends SensorEngine {
   void onAttach() => _output.resume(feedback);
 
   @override
+  void releaseAll() {
+    super.releaseAll();
+    _output.stop();
+    _directions = const {};
+    _isInCenter = false;
+    _primaryPointer = null;
+  }
+
+  @override
   void onDispose() => _output.stop();
 
   @override

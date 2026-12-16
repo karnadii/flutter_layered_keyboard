@@ -124,6 +124,8 @@ final class TouchpadEngine extends SensorEngine {
   Timer? _tapReleaseTimer;
   Timer? _dragDecisionTimer;
   Timer? _coastTimer;
+  Timer? _clickReleaseTimer;
+  void Function()? _pendingClickRelease;
 
   MouseButton? _heldButton;
   MouseButton? _pendingTapButton;
@@ -232,7 +234,7 @@ final class TouchpadEngine extends SensorEngine {
       final button = _pendingTapButton ?? MouseButton.left;
       _pendingTapButton = null;
       _pressHeldButton(button);
-    } else if (_oneFingerTapTimer != null) {
+    } else if (_oneFingerTapTimer != null && _sensor.enableTapAndDrag) {
       // The second touch of a gated tap: it may still become a double tap
       // or a drag, so the button waits until the finger actually drags.
       _oneFingerTapTimer?.cancel();
@@ -799,12 +801,22 @@ final class TouchpadEngine extends SensorEngine {
       // down was the first click, and this lift adds the second — unless a
       // double-tap action takes its place.
       final button = _heldButton;
+      final pending = _pendingTapButton;
       _isDragPending = false;
       _releaseHeldButton();
       _pendingTapButton = null;
-      if (!_isDoubleTap1(timeStamp) && button != null) {
-        _pressHeldButton(button);
-        _scheduleHeldRelease();
+      if (!_isDoubleTap1(timeStamp)) {
+        if (button != null) {
+          _pressHeldButton(button);
+          _scheduleHeldRelease();
+        } else if (pending != null) {
+          // The first tap was held back for a possible double tap, and this
+          // lift missed the double-tap window: flush tap 1 and click tap 2.
+          _pressHeldButton(pending);
+          _releaseHeldButton();
+          _pressHeldButton(pending);
+          _scheduleHeldRelease();
+        }
       }
     } else if (!isCancelled &&
         _isTapCandidate &&
@@ -900,6 +912,7 @@ final class TouchpadEngine extends SensorEngine {
     if (!_isSet(action)) return false;
     _oneFingerTapTimer?.cancel();
     _oneFingerTapTimer = null;
+    _pendingTapButton = null;
     _run(action, type: KeyboardFeedbackType.press);
     return true;
   }
@@ -1126,22 +1139,30 @@ final class TouchpadEngine extends SensorEngine {
 
   /// Performs a short left or right click for a screen reader.
   void click({bool isRight = false}) {
+    if (isDisposed) return;
     final source = context.deviceOutput;
     if (source == null) return;
+    _flushClickRelease();
     if (_isMultiTouch) {
       source.setTouchpadButton(true);
-      _schedule(
-        internals.minimumTapDuration,
-        () => source.setTouchpadButton(false),
-      );
-      return;
+      _pendingClickRelease = () => source.setTouchpadButton(false);
+    } else {
+      final button = isRight ? MouseButton.right : MouseButton.left;
+      source.pressMouseButton(button);
+      _pendingClickRelease = () => source.releaseMouseButton(button);
     }
-    final button = isRight ? MouseButton.right : MouseButton.left;
-    source.pressMouseButton(button);
-    _schedule(
+    _clickReleaseTimer = _schedule(
       internals.minimumTapDuration,
-      () => source.releaseMouseButton(button),
+      _flushClickRelease,
     );
+  }
+
+  void _flushClickRelease() {
+    _clickReleaseTimer?.cancel();
+    _clickReleaseTimer = null;
+    final release = _pendingClickRelease;
+    _pendingClickRelease = null;
+    release?.call();
   }
 
   @override
@@ -1190,6 +1211,8 @@ final class TouchpadEngine extends SensorEngine {
     _oneFingerTapTimer?.cancel();
     _oneFingerTapTimer = null;
     _lastOneFingerTap = null;
+    _clickReleaseTimer?.cancel();
+    _clickReleaseTimer = null;
     _isLandingGraceOpen = false;
   }
 
@@ -1205,6 +1228,7 @@ final class TouchpadEngine extends SensorEngine {
     }
     _releaseHeldButton();
     releaseClick();
+    _flushClickRelease();
     _pendingTapButton = null;
     _isDragPending = false;
     _isDragging = false;
