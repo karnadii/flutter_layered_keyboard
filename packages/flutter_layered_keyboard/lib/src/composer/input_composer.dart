@@ -75,8 +75,9 @@ export 'keyboard_clock.dart';
 ///
 /// Dead keys, transliteration and dictionary-based CJK input
 /// (pinyin-to-hanzi, kana-to-kanji) are not implemented; they fit in an
-/// [InputStage] when they come. Hangul composition needs no dictionary
-/// and is built in as the Korean language's stage.
+/// [InputStage] when they come. Hangul composition needs no dictionary:
+/// `HangulStage` in `flutter_layered_keyboard_languages` is the Korean
+/// language's stage.
 class InputComposer {
   /// Creates a composer.
   ///

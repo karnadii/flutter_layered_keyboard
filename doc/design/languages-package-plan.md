@@ -350,14 +350,14 @@ LanguagePanel.panels(
   - `cd packages/flutter_layered_keyboard && dart format --output=none --set-exit-if-changed . && flutter analyze --fatal-infos && flutter test` passes.
 
 ### Phase 4: Create `packages/flutter_layered_keyboard_languages` & Slim Core
-- [ ] Create `packages/flutter_layered_keyboard_languages` (`0.1.0-dev.1`, `resolution: workspace`, depending only on `flutter` and `flutter_layered_keyboard: ^0.7.0-dev.1`):
+- [x] Create `packages/flutter_layered_keyboard_languages` (`0.1.0-dev.1`, `resolution: workspace`, depending only on `flutter` and `flutter_layered_keyboard: ^0.7.0-dev.1`):
   - One folder per language: `src/indonesian/`, `src/spanish/`, `src/french/`, `src/german/`, `src/portuguese/`, `src/arabic/`, `src/korean/` (including `HangulStage`), all using `LetterKeymap` (plus derived email/URL/password keymaps for Latin languages).
   - `src/keyboard_languages.dart` exposing `KeyboardLanguages` (`english`, `indonesian`, …, `all`, `registry`).
   - `lib/flutter_layered_keyboard_languages.dart` barrel export.
   - Internal contract test suite (`test/languages_contract_test.dart`, `test/locale_resolution_test.dart`, `test/hangul_stage_test.dart`) checking unique ids, valid locales, valid keymaps, reachable alphabet, `@ . / :` on email/URL keymaps, fresh `InputStage` per call, and `KeyboardStrings.toMap()` coverage.
-- [ ] Remove the 7 non-English keymaps, their private `KeyboardStrings`, `KeyboardLanguage.builtIns`, and `HangulStage` from `packages/flutter_layered_keyboard` (update core tests to use fake test languages).
-- [ ] Register `packages/flutter_layered_keyboard_languages` in root `pubspec.yaml`; bump core to `0.7.0-dev.1` and companion constraints to `^0.7.0-dev.1`.
-- [ ] **Exit Gate 4:**
+- [x] Remove the 7 non-English keymaps, their private `KeyboardStrings`, `KeyboardLanguage.builtIns`, and `HangulStage` from `packages/flutter_layered_keyboard` (update core tests to use fake test languages).
+- [x] Register `packages/flutter_layered_keyboard_languages` in root `pubspec.yaml`; bump core to `0.7.0-dev.1` and companion constraints to `^0.7.0-dev.1`.
+- [x] **Exit Gate 4:**
   - `flutter pub get` at workspace root succeeds.
   - `dart format --output=none --set-exit-if-changed .`, `flutter analyze --fatal-infos`, `flutter test`, `dart doc --dry-run`, `dart pub publish --dry-run` pass on both `packages/flutter_layered_keyboard` and `packages/flutter_layered_keyboard_languages`.
   - `dependency_boundary_test.dart` in core and public-imports boundary check in `_languages` pass.

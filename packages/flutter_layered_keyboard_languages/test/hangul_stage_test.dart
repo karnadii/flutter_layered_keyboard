@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_languages/flutter_layered_keyboard_languages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_text_target.dart';
@@ -189,59 +190,6 @@ void main() {
     });
   });
 
-  group('language stage swap', () {
-    late InputComposer composer;
-    late TextEditingController controller;
-    late TextEditingControllerTarget target;
-
-    setUp(() {
-      composer = InputComposer();
-      controller = TextEditingController();
-      target = TextEditingControllerTarget(controller);
-    });
-
-    tearDown(() {
-      target.dispose();
-      composer.dispose();
-      controller.dispose();
-    });
-
-    test('switching mid-syllable closes the Hangul composing range', () {
-      composer.replaceLanguageStages([HangulStage()], target: target);
-      for (final jamo in 'ㅎㅏ'.split('')) {
-        composer.applyEventToTarget(target, charEvent(jamo));
-      }
-      expect(controller.text, '하');
-      expect(controller.value.composing, const TextRange(start: 0, end: 1));
-
-      composer.replaceLanguageStages(const []);
-
-      expect(controller.text, '하');
-      expect(controller.value.composing.isValid, isFalse);
-
-      composer.applyEventToTarget(target, charEvent('a'));
-      expect(controller.text, '하a');
-      expect(controller.value.composing.isValid, isFalse);
-    });
-
-    test('finishes and disposes outgoing stages, keeping host stages', () {
-      final host = _RecordingFinishStage();
-      final hostComposer = InputComposer(stages: [host]);
-      addTearDown(hostComposer.dispose);
-      final outgoing = _RecordingFinishStage();
-      hostComposer.replaceLanguageStages([outgoing], target: target);
-
-      hostComposer.replaceLanguageStages([outgoing], target: target);
-      expect(outgoing.finished, isEmpty);
-      expect(outgoing.disposed, 0);
-
-      hostComposer.replaceLanguageStages(const [], target: target);
-      expect(outgoing.finished, [target]);
-      expect(outgoing.disposed, 1);
-      expect(hostComposer.stages, [host]);
-    });
-  });
-
   test('a plain composer does not compose Hangul', () {
     final controller = TextEditingController();
     final composer = InputComposer();
@@ -258,14 +206,14 @@ void main() {
   });
 
   test('the Korean language carries its Hangul stage', () {
-    final korean = KeyboardLanguage.builtIns.singleWhere(
-      (language) => language.id == 'ko',
-    );
+    final korean = KeyboardLanguages.korean;
     expect(korean.createInputStages(), [isA<HangulStage>()]);
 
     final controller = TextEditingController();
     final target = TextEditingControllerTarget(controller);
-    final keyboard = LayeredKeyboardController(keymap: KoreanKeymap.standard);
+    final keyboard = LayeredKeyboardController(
+      keymap: korean.resolvedTextKeymap!,
+    );
     addTearDown(() {
       keyboard.dispose();
       target.dispose();
@@ -438,22 +386,4 @@ class _PassingStage extends InputStage {
 
   @override
   void dispose() {}
-}
-
-/// Records the targets it is finished on and how often it is disposed.
-class _RecordingFinishStage extends InputStage {
-  final List<TextTarget> finished = [];
-  int disposed = 0;
-
-  @override
-  bool handle(LayeredKeyboardEvent event, TextTarget target) => false;
-
-  @override
-  void finish(TextTarget target) => finished.add(target);
-
-  @override
-  void reset() {}
-
-  @override
-  void dispose() => disposed++;
 }

@@ -5,6 +5,7 @@ import 'package:flutter_layered_keyboard/src/input/keyboard_switch_bar.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../language/test_languages.dart';
 import 'input_harness.dart';
 
 void main() {
@@ -831,9 +832,7 @@ void main() {
     });
 
     testWidgets('the input language chooses keymap and words', (tester) async {
-      final french = KeyboardLanguage.builtIns.firstWhere(
-        (language) => language.id == 'fr',
-      );
+      final french = frenchTestLanguage;
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) =>
@@ -845,7 +844,7 @@ void main() {
       await tester.tap(find.byType(TextField));
       await tester.pumpAndSettle();
 
-      expect(shownKeymap(tester), FrenchKeymap.standard);
+      expect(shownKeymap(tester), frenchTestLanguage.resolvedTextKeymap);
       final scope = tester.widget<LayeredKeyboardScope>(
         find.byType(LayeredKeyboardScope),
       );
@@ -856,12 +855,8 @@ void main() {
     testWidgets(
       'changing the input language updates the active keymap without refocusing',
       (tester) async {
-        final english = KeyboardLanguage.builtIns.firstWhere(
-          (language) => language.id == 'en',
-        );
-        final french = KeyboardLanguage.builtIns.firstWhere(
-          (language) => language.id == 'fr',
-        );
+        final english = KeyboardLanguage.usEnglish;
+        final french = frenchTestLanguage;
         var currentLanguage = english;
         late StateSetter update;
 
@@ -887,7 +882,7 @@ void main() {
         update(() => currentLanguage = french);
         await tester.pumpAndSettle();
 
-        expect(shownKeymap(tester), FrenchKeymap.standard);
+        expect(shownKeymap(tester), frenchTestLanguage.resolvedTextKeymap);
         final scope = tester.widget<LayeredKeyboardScope>(
           find.byType(LayeredKeyboardScope),
         );
@@ -898,9 +893,7 @@ void main() {
     testWidgets('options language chooses keymap and words for its field', (
       tester,
     ) async {
-      final french = KeyboardLanguage.builtIns.firstWhere(
-        (language) => language.id == 'fr',
-      );
+      final french = frenchTestLanguage;
       await tester.pumpWidget(
         inputApp(
           body: LayeredKeyboardInputOptions(
@@ -912,7 +905,7 @@ void main() {
       await tester.tap(find.byType(TextField));
       await tester.pumpAndSettle();
 
-      expect(shownKeymap(tester), FrenchKeymap.standard);
+      expect(shownKeymap(tester), frenchTestLanguage.resolvedTextKeymap);
       final scope = tester.widget<LayeredKeyboardScope>(
         find.byType(LayeredKeyboardScope),
       );

@@ -214,9 +214,12 @@ with `FloatingSensor`, and bind what they do per layer in
 
 ### Languages & text composition
 
-`KeyboardLanguageRegistry` ships 8 built-in languages (`en`, `id`, `es`, `fr`,
-`de`, `pt`, `ar` RTL, `ko` with `HangulStage`), automatic system-locale
-selection, translated `KeyboardStrings`, and `UsEnKeymap.withNumberRow()`.
+`KeyboardLanguage` and `KeyboardLanguageRegistry` describe the languages a host
+offers. Core ships `KeyboardLanguage.usEnglish` as the safe fallback;
+`flutter_layered_keyboard_languages` adds Indonesian, Spanish, French, German,
+Portuguese, Arabic (RTL) and Korean (with `HangulStage`), each with its letter
+layout and translated `KeyboardStrings`. `LayeredKeyboardInput` resolves the
+language from the field options, an explicit language or the device locale.
 `InputComposer` runs macro expansion, `MultiTapStage`, custom `InputStage`s,
 double-space period, and auto-capitalization.
 

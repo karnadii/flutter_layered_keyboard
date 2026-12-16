@@ -1,0 +1,29 @@
+name: flutter_layered_keyboard_languages
+description: >-
+  Language definitions for flutter_layered_keyboard: letter keymaps,
+  localized keyboard strings and input stages for Indonesian, Spanish,
+  French, German, Portuguese, Arabic and Korean.
+version: 0.1.0-dev.1
+
+resolution: workspace
+repository: https://github.com/karnadii/flutter_layered_keyboard
+homepage: https://karnadii.github.io/flutter_layered_keyboard/
+issue_tracker: https://github.com/karnadii/flutter_layered_keyboard/issues
+topics:
+  - keyboard
+  - keymap
+  - localization
+
+environment:
+  sdk: ^3.12.0
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_layered_keyboard: ^0.7.0-dev.1
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

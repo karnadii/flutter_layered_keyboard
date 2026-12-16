@@ -16,7 +16,10 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// before offering the gesture), which is how Gboard does it:
 ///
 /// ```dart
-/// final languages = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
+/// final languages = KeyboardLanguageRegistry([
+///   KeyboardLanguage.usEnglish,
+///   ...myLanguages,
+/// ]);
 /// final panels = {
 ///   ...LanguagePanel.panels(
 ///     registry: languages,

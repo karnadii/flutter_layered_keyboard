@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 /// labels — in one language.
 ///
 /// Every field defaults to its English word, so a host overrides only
-/// the words it wants to change. The built-in languages carry full
-/// sets (see `KeyboardLanguage`); widgets read the set the host
-/// passes through `LayeredKeyboard.strings`, falling back to
+/// the words it wants to change. A companion language package carries
+/// full sets (see `flutter_layered_keyboard_languages`); widgets read the
+/// set the host passes through `LayeredKeyboard.strings`, falling back to
 /// [KeyboardStrings.english].
 @immutable
 class KeyboardStrings {

@@ -2,10 +2,8 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../language/test_languages.dart';
 import 'input_harness.dart';
-
-KeyboardLanguage builtIn(String id) =>
-    KeyboardLanguage.builtIns.firstWhere((language) => language.id == id);
 
 KeyboardStrings shownStrings(WidgetTester tester) => tester
     .widget<LayeredKeyboardScope>(find.byType(LayeredKeyboardScope))
@@ -87,7 +85,7 @@ void main() {
     testWidgets('a custom resolver receives the active language', (
       tester,
     ) async {
-      final french = builtIn('fr');
+      final french = frenchTestLanguage;
       final received = <KeyboardLanguage>[];
       final keymap = UsEnKeymap.build(hasEmojiKey: true);
 
@@ -111,8 +109,8 @@ void main() {
     testWidgets('a field language reaches a custom resolver too', (
       tester,
     ) async {
-      final french = builtIn('fr');
-      final spanish = builtIn('es');
+      final french = frenchTestLanguage;
+      final spanish = spanishTestLanguage;
       final received = <KeyboardLanguage>[];
 
       await tester.pumpWidget(
@@ -140,7 +138,10 @@ void main() {
     ) async {
       tester.platformDispatcher.localesTestValue = const [Locale('fr')];
       addTearDown(tester.platformDispatcher.clearLocalesTestValue);
-      final registry = KeyboardLanguageRegistry([builtIn('fr'), builtIn('es')]);
+      final registry = KeyboardLanguageRegistry([
+        frenchTestLanguage,
+        spanishTestLanguage,
+      ]);
 
       await tester.pumpWidget(
         inputApp(languages: registry, body: const TextField()),
@@ -151,15 +152,15 @@ void main() {
         tester.element(find.byType(TextField)),
       );
       expect(handle.language.value.id, 'fr');
-      expect(shownKeymap(tester), FrenchKeymap.standard);
-      expect(shownStrings(tester), builtIn('fr').strings);
+      expect(shownKeymap(tester), frenchTestLanguage.resolvedTextKeymap);
+      expect(shownStrings(tester), frenchTestLanguage.strings);
 
       tester.platformDispatcher.localesTestValue = const [Locale('es')];
       await tester.pumpAndSettle();
 
       expect(handle.language.value.id, 'es');
-      expect(shownKeymap(tester), SpanishKeymap.standard);
-      expect(shownStrings(tester), builtIn('es').strings);
+      expect(shownKeymap(tester), spanishTestLanguage.resolvedTextKeymap);
+      expect(shownStrings(tester), spanishTestLanguage.strings);
     });
 
     testWidgets('a locale change finishes composition before swapping', (
@@ -183,8 +184,8 @@ void main() {
       );
 
       final registry = KeyboardLanguageRegistry([
-        language('fr', FrenchKeymap.standard),
-        language('es', SpanishKeymap.standard),
+        language('fr', frenchTestLanguage.resolvedTextKeymap!),
+        language('es', spanishTestLanguage.resolvedTextKeymap!),
       ]);
       await tester.pumpWidget(
         inputApp(languages: registry, body: const TextField()),
@@ -200,12 +201,12 @@ void main() {
       expect(frenchStage.disposed, isTrue);
       expect(log.indexOf('finish:fr'), lessThan(log.indexOf('dispose:fr')));
       expect(stages.map((stage) => stage.id), ['fr', 'es']);
-      expect(shownKeymap(tester), SpanishKeymap.standard);
+      expect(shownKeymap(tester), spanishTestLanguage.resolvedTextKeymap);
     });
   });
 
   group('keyboard strings', () {
-    final registry = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
+    final registry = KeyboardLanguageRegistry(testLanguages);
 
     testWidgets('the app locale comes before the typing language', (
       tester,
@@ -213,14 +214,14 @@ void main() {
       await tester.pumpWidget(
         localizedInputApp(
           locale: const Locale('es'),
-          language: builtIn('fr'),
+          language: frenchTestLanguage,
           languages: registry,
           body: const TextField(),
         ),
       );
       await focusField(tester);
 
-      expect(shownStrings(tester), builtIn('es').strings);
+      expect(shownStrings(tester), spanishTestLanguage.strings);
     });
 
     testWidgets('an unmatched app locale falls through to the language', (
@@ -229,14 +230,14 @@ void main() {
       await tester.pumpWidget(
         localizedInputApp(
           locale: const Locale('ja'),
-          language: builtIn('fr'),
+          language: frenchTestLanguage,
           languages: registry,
           body: const TextField(),
         ),
       );
       await focusField(tester);
 
-      expect(shownStrings(tester), builtIn('fr').strings);
+      expect(shownStrings(tester), frenchTestLanguage.strings);
       expect(shownStrings(tester), isNot(KeyboardStrings.english));
     });
 
@@ -245,7 +246,7 @@ void main() {
       await tester.pumpWidget(
         localizedInputApp(
           locale: const Locale('es'),
-          language: builtIn('fr'),
+          language: frenchTestLanguage,
           languages: registry,
           body: const LayeredKeyboardInputOptions(
             strings: custom,
@@ -263,8 +264,8 @@ void main() {
     testWidgets('language notifies when the effective language changes', (
       tester,
     ) async {
-      final english = builtIn('en');
-      final french = builtIn('fr');
+      final english = KeyboardLanguage.usEnglish;
+      final french = frenchTestLanguage;
       var current = english;
       late StateSetter update;
 
@@ -297,7 +298,7 @@ void main() {
     testWidgets('details carry the effective language and strings', (
       tester,
     ) async {
-      final french = builtIn('fr');
+      final french = frenchTestLanguage;
       LayeredKeyboardInputDetails? captured;
 
       await tester.pumpWidget(

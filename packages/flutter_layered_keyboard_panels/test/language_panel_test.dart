@@ -51,10 +51,43 @@ class _LanguageHostState extends State<_LanguageHost> {
   }
 }
 
+/// A small French entry with the strings the menu panel shows.
+const KeyboardLanguage _french = KeyboardLanguage(
+  id: 'fr',
+  name: 'French',
+  nativeName: 'Français',
+  strings: KeyboardStrings(
+    clipboard: 'Presse-papiers',
+    cancel: 'Annuler',
+    undo: 'Annuler',
+  ),
+);
+
+/// A small Arabic entry to exercise the right-to-left mark.
+const KeyboardLanguage _arabic = KeyboardLanguage(
+  id: 'ar',
+  name: 'Arabic',
+  nativeName: 'العربية',
+  direction: TextDirection.rtl,
+);
+
+/// A small Indonesian entry.
+const KeyboardLanguage _indonesian = KeyboardLanguage(
+  id: 'id',
+  name: 'Indonesian',
+  nativeName: 'Bahasa Indonesia',
+);
+
+/// The languages the picker tests offer.
+final KeyboardLanguageRegistry _registry = KeyboardLanguageRegistry([
+  KeyboardLanguage.usEnglish,
+  _indonesian,
+  _french,
+  _arabic,
+]);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-
-  final registry = KeyboardLanguageRegistry(KeyboardLanguage.builtIns);
 
   Future<({LayeredKeyboardController keyboard, List<KeyboardLanguage> picked})>
   pumpKeyboard(WidgetTester tester, {bool withLanguagePanel = true}) async {
@@ -74,7 +107,7 @@ void main() {
             alignment: Alignment.bottomCenter,
             child: _LanguageHost(
               controller: keyboard,
-              registry: registry,
+              registry: _registry,
               picked: picked,
               withLanguagePanel: withLanguagePanel,
             ),
@@ -177,9 +210,7 @@ void main() {
   ) async {
     final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(controller.dispose);
-    final french = KeyboardLanguage.builtIns.firstWhere(
-      (language) => language.id == 'fr',
-    );
+    final french = _french;
 
     await tester.pumpWidget(
       MaterialApp(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_languages/flutter_layered_keyboard_languages.dart';
 import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_layered_keyboard_haptics/flutter_layered_keyboard_haptics.dart';
 import 'package:material_ui/material_ui.dart';
@@ -450,30 +451,22 @@ class _TypingTabState extends State<_TypingTab> {
   KeyboardIconResolver? _iconResolver;
 
   /// Languages the spacebar long press offers.
-  final KeyboardLanguageRegistry _languages = KeyboardLanguageRegistry(
-    KeyboardLanguage.builtIns,
-  );
+  final KeyboardLanguageRegistry _languages = KeyboardLanguages.registry;
 
   /// Starts from the system locale's language; the picker overrides it.
-  late String _selectedLanguageId = _languages
-      .resolve([WidgetsBinding.instance.platformDispatcher.locale])
-      .id;
+  late String _selectedLanguageId = _languages.resolve([
+    WidgetsBinding.instance.platformDispatcher.locale,
+  ]).id;
 
   /// The selected language's letters keymap and rows, when it has its
   /// own layout.
   Keymap? get _languageKeymap => _selectedLanguageId == 'en'
       ? null
-      : _languages.byId(_selectedLanguageId)?.textKeymap;
+      : _languages.byId(_selectedLanguageId)?.resolvedTextKeymap;
 
-  List<List<RowItem>>? get _languageRows => switch (_selectedLanguageId) {
-    'id' => IndonesianKeymap.rows,
-    'es' => SpanishKeymap.rows,
-    'fr' => FrenchKeymap.rows,
-    'de' => GermanKeymap.rows,
-    'pt' => PortugueseKeymap.rows,
-    'ar' => ArabicKeymap.rows,
-    _ => null,
-  };
+  List<List<RowItem>>? get _languageRows => _selectedLanguageId == 'en'
+      ? null
+      : _languages.byId(_selectedLanguageId)?.letters?.buildRows();
 
   /// Picks an icon pack: the keyboard resolves each key's icon
   /// through it at render time, so no keymap swap (and the panel

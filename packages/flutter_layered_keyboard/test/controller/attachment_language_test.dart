@@ -30,6 +30,32 @@ class _TrackingStage extends InputStage {
   }
 }
 
+/// A language stage that appends typed characters to the composing range,
+/// standing in for a script composer.
+class _ComposingStage extends InputStage {
+  @override
+  bool handle(LayeredKeyboardEvent event, TextTarget target) {
+    final action = event.effectiveAction;
+    if (action is! CharacterAction) return false;
+    final character = event.character ?? action.character;
+    final composing = target.value.composing;
+    final current = composing.isValid && !composing.isCollapsed
+        ? target.value.text.substring(composing.start, composing.end)
+        : '';
+    target.setComposing('$current$character');
+    return true;
+  }
+
+  @override
+  void finish(TextTarget target) => target.finishComposing();
+
+  @override
+  void reset() {}
+
+  @override
+  void dispose() {}
+}
+
 void main() {
   late LayeredKeyboardController keyboard;
   late TextEditingController controller;
@@ -52,11 +78,11 @@ void main() {
     controller.dispose();
   });
 
-  final english = KeyboardLanguage.builtIns.singleWhere(
-    (language) => language.id == 'en',
-  );
-  final korean = KeyboardLanguage.builtIns.singleWhere(
-    (language) => language.id == 'ko',
+  final english = KeyboardLanguage.usEnglish;
+  final korean = KeyboardLanguage(
+    id: 'ko',
+    name: 'Korean',
+    createInputStages: () => [_ComposingStage()],
   );
 
   test('setLanguage finishes composition and swaps language stages', () {
@@ -68,18 +94,18 @@ void main() {
     for (final jamo in 'ㅎㅏ'.split('')) {
       keyboard.tapBinding(KeyBinding.character(jamo));
     }
-    expect(controller.text, '하');
-    expect(controller.value.composing, const TextRange(start: 0, end: 1));
+    expect(controller.text, 'ㅎㅏ');
+    expect(controller.value.composing, const TextRange(start: 0, end: 2));
 
     attachment.setLanguage(english);
 
-    expect(controller.text, '하');
+    expect(controller.text, 'ㅎㅏ');
     expect(controller.value.composing.isValid, isFalse);
     expect(hostComposer.stages, [hostStage]);
 
     keyboard.tapBinding(KeyBinding.character('a'));
 
-    expect(controller.text, '하a');
+    expect(controller.text, 'ㅎㅏa');
     expect(controller.value.composing.isValid, isFalse);
   });
 

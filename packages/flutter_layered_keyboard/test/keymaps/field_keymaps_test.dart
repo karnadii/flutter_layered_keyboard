@@ -18,6 +18,13 @@ Keymap lettersWith({required KeyBinding comma, required KeyBinding period}) =>
       period: period,
     ).build();
 
+/// An AZERTY letters keymap: a language with its own letters but the US
+/// punctuation slots beside the spacebar.
+final Keymap azerty = LetterKeymap.fromStrings(
+  name: 'French (AZERTY)',
+  rows: const ['azertyuiop', 'qsdfghjklm', "wxcvbn'"],
+).build();
+
 void main() {
   group('EmailKeymap', () {
     test('standard is the US keymap with @ and domain endings', () {
@@ -35,7 +42,7 @@ void main() {
     });
 
     test('from matches the AZERTY punctuation slots', () {
-      final french = EmailKeymap.from(FrenchKeymap.standard);
+      final french = EmailKeymap.from(azerty);
       final comma = keyAt(french, 'auto:3:1');
       final period = keyAt(french, 'auto:3:3');
       expect((comma.action as CharacterAction).character, '@');
@@ -79,7 +86,7 @@ void main() {
     });
 
     test('only the default layer changes', () {
-      final base = FrenchKeymap.standard;
+      final base = azerty;
       final email = EmailKeymap.from(base);
       for (final layer in base.layers) {
         if (layer.name == base.defaultLayerName) continue;
@@ -122,7 +129,7 @@ void main() {
     });
 
     test('from matches the AZERTY punctuation slots', () {
-      final url = UrlKeymap.from(FrenchKeymap.standard);
+      final url = UrlKeymap.from(azerty);
       expect((keyAt(url, 'auto:3:1').action as CharacterAction).character, '/');
       expect(alternateLabels(keyAt(url, 'auto:3:1')), contains(','));
       expect(alternateLabels(keyAt(url, 'auto:3:3')), contains('.com'));
@@ -152,7 +159,7 @@ void main() {
     });
 
     test('from matches the AZERTY punctuation slots', () {
-      final password = PasswordKeymap.from(FrenchKeymap.standard);
+      final password = PasswordKeymap.from(azerty);
       final comma = keyAt(password, 'auto:3:1');
       final period = keyAt(password, 'auto:3:3');
       expect(comma.shiftedAction, const KeyboardAction.character('<'));
@@ -162,7 +169,7 @@ void main() {
       // The language's own punctuation still types unshifted.
       expect(
         comma.action,
-        FrenchKeymap.standard.layer('default')!.bindings['auto:3:1']!.action,
+        azerty.layer('default')!.bindings['auto:3:1']!.action,
       );
     });
 

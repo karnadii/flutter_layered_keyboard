@@ -1,14 +1,10 @@
 import 'package:flutter/widgets.dart';
-
-import '../input/text_target.dart';
-import '../models/keyboard_action.dart';
-import '../models/layered_keyboard_event.dart';
-import 'input_stage.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// Composes Hangul jamo into syllables in the target's composing range.
 ///
-/// The Korean built-in language carries one as its input stage, and a
-/// host can add one to an `InputComposer`'s stages itself. It works
+/// The Korean language carries one as its input stage, and a host can add
+/// one to an `InputComposer`'s stages itself. It works
 /// from the composing text itself, so it needs no dictionary: jamo
 /// from the Korean keymap compose by the Unicode syllable rules
 /// (initial + medial + final, compound medials and finals, and the

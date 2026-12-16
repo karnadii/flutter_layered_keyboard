@@ -349,7 +349,6 @@ void main() {
     expect(bareOverlay.feedback, isNull);
     expect(InputComposer, isA<Type>());
     expect(InputStage, isA<Type>());
-    expect(HangulStage, isA<Type>());
     expect(MultiTapStage, isA<Type>());
     expect(SuggestionProvider, isA<Type>());
     expect(SuggestionQuery, isA<Type>());
@@ -757,7 +756,7 @@ void main() {
       theme: KeyboardTheme.materialDark,
       sizing: const KeyboardSizing.stretched(height: 200),
       behavior: const KeyboardBehavior(enableFocusNavigation: true),
-      language: KeyboardLanguage.builtIns.first,
+      language: KeyboardLanguage.usEnglish,
       child: const SizedBox(),
     );
     expect(input.theme, KeyboardTheme.materialDark);

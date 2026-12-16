@@ -1,3 +1,12 @@
+## 0.7.0-dev.1
+
+- The non-English language definitions moved to the companion package
+  `flutter_layered_keyboard_languages`. `KeyboardLanguage.builtIns`,
+  `HangulStage` and the Indonesian, Spanish, French, German, Portuguese,
+  Arabic and Korean keymaps are no longer exported here; use
+  `KeyboardLanguages` (and `HangulStage`) from that package instead.
+  `KeyboardLanguage.usEnglish` stays as the safe fallback.
+
 ## 0.6.0-dev.1
 
 - Hardened all core layers before release:
