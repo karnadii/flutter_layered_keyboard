@@ -1,9 +1,10 @@
 ## 0.1.0-dev.2
 
+Targets `flutter_layered_keyboard` `^0.6.0-dev.1`.
+
 - Breaking Dart API: aggregate methods and asymmetry now use `ErgoAggregateMethod` and `ErgoAsymmetry` enums. YAML strings and aliases remain supported.
 - Reject non-positive or non-finite `units.u` during resolution and layout conversion.
-Breaking: the Ergogen model is typed, and configs export to YAML.
-Mostly `ErgoKey`, `ErgoAnchor`, `ErgoZone` and `ErgoColumn`.
+- Typed Ergogen model (`ErgoKey`, `ErgoAnchor`, `ErgoZone`, `ErgoColumn`) and YAML export.
 
 - `ErgoResult.toLayout(physicalKeys:)` attaches the physical key of each
   slot by point name (`{'matrix_pinky_home': ...}`); the host supplies

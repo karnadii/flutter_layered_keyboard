@@ -1,7 +1,6 @@
 ## 0.1.0-dev.1
 
-In development and not yet published. Follows the core package to
-0.6.0-dev.1.
+Targets `flutter_layered_keyboard` `^0.6.0-dev.1`.
 
 - Initial release: the emulated device models that used to ship inside
   `flutter_layered_keyboard` — `EmulatedDevices` with its `EmulatedInputSource`

@@ -1,9 +1,11 @@
 ## 0.6.0-dev.1
 
-In development and not yet published. The 0.6.0 direction is reaching
-more people: a lower Flutter floor, languages with translated keyboard
-text, a number-row option and a theme picker. See `ROADMAP.md` in the
-repository.
+- Hardened all core layers before release:
+  - **Controller & keymap**: preserved `showKeyHints` and non-slot `pressBindings` across transparent-key resolution; guarded re-entrant `dispose()` and post-dispose mutators; cleaned up code presses and `_isShiftAutomatic` on keymap swaps while keeping finger-held device presses until lift; validated explicit `defaultLayerName`, `conditionalLayers`, and empty `TapDanceBehavior.taps`.
+  - **Text & input**: prevented revealed and autofill passwords from leaking to suggestions, word work, or `textTarget` cut/copy; fixed Hangul `ㅚ`/`ㅟ`/`ㄾ` composition/split indices; fixed `_watchTarget` target tracking, `didUpdateWidget` language keymap sync, `applyToValue` settling, `SuggestionSession` error/disposal handling, `KeyboardBackHandler` predictive back guards, non-BMP `wordRange`, and composing range bounds.
+  - **Layout & geometry**: fixed `resolveLayoutSplit` combined validation and `physicalKeys` partitioning; disallowed null `KeyGroupNode.partitioned` shapes; fixed 2-sector `_withoutDisc` cutting, `KeyGroups.invertedT` with `roll`/`chord`, coincident member angles, `RoundedRectangleKeyShape.radius` validation, and floating-sensor plate cutouts.
+  - **Gestures, sensors & DSP**: fixed behavior-deferred `KeyPressSession` cancel/scroll/detach and drag-off cancel; fixed stale `_sessionsByPointer` on group roll; guarded `DirectionOutput._pulse` re-entrancy and `TouchpadEngine.click` timers/double-tap gating; added full `releaseAll()` cleanup in D-pad/joystick/trigger engines and non-finite guards across `devices/engines/`.
+  - **Theme, popups & widgets**: fixed `SectoredPlatePainter` `saveLayer` local coordinates, `HomingPainter`/sculpted homing bounds, `PointingStickPad` nested overlay offset, vertical alternate popup order, `KeyboardTheme.effectivePopup` fields, border/sub-theme `lerp`, `KeyboardBarButton` hold/focus/RTL/equality, deferred disposal in `HardwareKeyMirror`/`KeymapView`, `OverlayEntry.dispose()`, `keyTextStyle` scaling, and `semanticLabelBuilder` precedence.
 
 - Breaking: no built-in theme draws Enter and layer keys as pills any more.
   `materialLight`, `materialDark` and `fromSeed` leave

@@ -1,8 +1,9 @@
 ## 0.1.0-dev.2
 
+Targets `flutter_layered_keyboard` `^0.6.0-dev.1`.
+
 - Reject duplicate emitted slot IDs and clarify that custom Dart IDs are not serialized to KLE source.
-Adds a Dart authoring API, KLE export, and full legend import. Follows
-the core package to 0.6.0-dev.1.
+- Adds a Dart authoring API, KLE export, and full legend import.
 
 ### Added
 

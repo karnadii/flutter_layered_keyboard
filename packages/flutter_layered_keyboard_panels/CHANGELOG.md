@@ -1,7 +1,9 @@
 ## 0.1.0-dev.1
 
-In development and not yet published. Follows the core package to
-0.6.0-dev.1.
+Targets `flutter_layered_keyboard` `^0.6.0-dev.1`.
+
+- Fixed `MenuPanel` item press state staying stuck on D-pad or screen-reader
+  activation.
 
 - Breaking (with the core): panels go through `controller.panels`
   (`open`/`close`/`replaceTop`/`setBackHandler`) instead of the removed

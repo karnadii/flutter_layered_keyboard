@@ -6,10 +6,10 @@ archives via `.pubignore`.
 
 ## Branches
 
-- `main` carries published versions. Work for the next release lands on
-  the `dev` branch first (currently 0.6.0-dev.1 for the core package);
-  versions in `dev` are the next unreleased ones, so never tag or
-  publish from `main` versions without checking `dev`.
+- `main` carries published versions (`0.6.0-dev.1` for the core package and
+  `0.1.0-dev.*` for the companion packages). Work for the next release lands on
+  the `dev` branch first; versions in `dev` are the next unreleased ones,
+  so never tag or publish from `main` versions without checking `dev`.
 - `dev` may stay local for a while; push it only when asked.
 
 ## Requirements
@@ -31,6 +31,13 @@ dart format --output=none --set-exit-if-changed .
 flutter analyze --fatal-infos
 flutter test
 dart doc --dry-run
+dart pub publish --dry-run
+
+cd ../flutter_layered_keyboard_panels
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
 dart pub publish --dry-run
 
 cd ../flutter_layered_keyboard_devices

@@ -256,7 +256,7 @@ fields are carried as point data but do nothing.
 
 ## Example
 
-[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_ergo/example)
+[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/main/packages/flutter_layered_keyboard_ergo/example)
 builds a small split with the typed `ErgoConfig` model, shows it in a
 `KeymapView` with printed legends, sculpted keycaps and a case, attaches
 the switches its bindings sit on, and writes the config back with

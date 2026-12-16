@@ -144,6 +144,6 @@ time.advance(const Duration(milliseconds: 100));
 
 ## Example
 
-[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_devices/example)
+[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/main/packages/flutter_layered_keyboard_devices/example)
 is a keyboard whose keys drive the emulated keyboard, mouse and
 gamepad, with what each device holds shown as text above the keys.

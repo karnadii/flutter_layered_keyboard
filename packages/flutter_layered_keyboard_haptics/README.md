@@ -17,7 +17,7 @@ vibrates also there, and a strength setting says how hard.
 ## Install
 
 ```sh
-flutter pub add flutter_layered_keyboard_haptics:^0.1.0-dev.1
+flutter pub add flutter_layered_keyboard_haptics:^0.1.0-dev.2
 ```
 
 It publishes `KeyboardVibrationFeedback`, a `KeyboardFeedback` for the

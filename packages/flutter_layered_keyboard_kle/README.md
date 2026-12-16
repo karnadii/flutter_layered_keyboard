@@ -283,7 +283,7 @@ the remaining metadata entries raw.
 
 ## Example
 
-[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_kle/example)
+[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/main/packages/flutter_layered_keyboard_kle/example)
 writes a KLE layout in Dart with `Kle.key` and `Kle.props`, shows it in
 a `KeymapView` with printed legends, sculpted keycaps and a case, works
 out each key's physical key, and exports it back with `toSource`.

@@ -228,6 +228,6 @@ Appearance item opens it.
 
 ## Example
 
-[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/dev/packages/flutter_layered_keyboard_panels/example)
+[`example/`](https://github.com/karnadii/flutter_layered_keyboard/tree/main/packages/flutter_layered_keyboard_panels/example)
 registers the emoji and clipboard panels on a keyboard and opens them
 from its toolbar, with an in-memory store behind both controllers.
