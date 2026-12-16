@@ -67,8 +67,9 @@ import 'web_scroll.dart';
 /// - `theme`: here, null keeps the platform theme for the field's
 ///   appearance in the default builder; on `LayeredKeyboard`, null
 ///   picks [KeyboardTheme.forPlatform] for the platform brightness.
-/// - `strings`: this widget has no `strings` parameter — the language
-///   and the field's options choose the words, else English — while on
+/// - `strings`: this widget has no `strings` parameter — the field's
+///   options, the app locale and the typing language choose the words,
+///   else English — while on
 ///   `LayeredKeyboard` null takes the surrounding input's strings,
 ///   else English.
 /// - `feedback`: here it is never null (the haptic default; pass
@@ -105,8 +106,6 @@ class LayeredKeyboardInput extends StatefulWidget {
     this.behavior,
     this.language,
     this.languages,
-    this.useSystemLanguage = false,
-    this.fallbackLanguageId,
     this.showSwitchBar = true,
     this.switchBarBuilder,
     this.interaction = KeyboardInteraction.typing,
@@ -135,7 +134,8 @@ class LayeredKeyboardInput extends StatefulWidget {
   /// [LayeredKeyboard.isVisible] and [LayeredKeyboard.tapRegionGroupId] alone.
   final LayeredKeyboardInputBuilder keyboardBuilder;
 
-  /// Chooses the keymap of a field that has none in its options.
+  /// Chooses the keymap of a field that has none in its options, with the
+  /// field's effective typing language.
   final KeymapResolver resolveKeymap;
 
   /// Sees each key event before it types.
@@ -225,25 +225,20 @@ class LayeredKeyboardInput extends StatefulWidget {
   final KeyboardBehavior? behavior;
 
   /// The language ordinary fields are typed in, when the host offers
-  /// more than one. It feeds the default keymap resolver, chooses
-  /// the keyboard's words (`strings`): the language's own, else
-  /// English, and appends its typing stages (`createInputStages`) after
-  /// the composer's own. A field's [LayeredKeyboardInputOptions.language]
-  /// wins for its subtree, and a custom [resolveKeymap] keeps choosing
-  /// keymaps while the language still chooses the words.
+  /// more than one. A field's [LayeredKeyboardInputOptions.language] wins
+  /// for its subtree, and the device's preferred locales choose when
+  /// neither is set (see [languages]).
+  ///
+  /// It is passed to [resolveKeymap] with each field's configuration,
+  /// chooses the keyboard's words when the app locale matches nothing
+  /// (`strings`), and appends its typing stages (`createInputStages`)
+  /// after the composer's own.
   final KeyboardLanguage? language;
 
-  /// The languages system selection picks from, when
-  /// [useSystemLanguage] is on. Ignored otherwise.
+  /// The languages the typing language and the keyboard's words are
+  /// chosen from: by the device's preferred locales for typing, and by
+  /// the app's locale for the keyboard's words.
   final KeyboardLanguageRegistry? languages;
-
-  /// Whether ordinary fields follow the system locale's language
-  /// (from [languages]) until the host picks [language] itself.
-  final bool useSystemLanguage;
-
-  /// Language id system selection falls back to when the system
-  /// locale has no registered match, ahead of `'en'`.
-  final String? fallbackLanguageId;
 
   /// Whether a strip above the device keyboard offers to switch back, while
   /// [isEnabled] is false and [onEnabledChanged] is set.
@@ -297,17 +292,7 @@ class LayeredKeyboardInput extends StatefulWidget {
   ) {
     final configuration = details.configuration;
     final switchToSystem = details.switchToSystemKeyboard;
-    final language = _languageChoice(
-      optionsLanguage: details.options?.language,
-      language: details.language,
-      languages: details.languages,
-      useSystemLanguage: details.useSystemLanguage,
-      fallbackLanguageId: details.fallbackLanguageId,
-    );
-    final strings =
-        details.options?.strings ??
-        language?.strings ??
-        KeyboardStrings.english;
+    final strings = details.strings;
     final footer =
         details.footer ??
         KeyboardFooter.forPlatform(
@@ -373,13 +358,15 @@ class LayeredKeyboardInput extends StatefulWidget {
     );
   }
 
-  /// A built-in keymap chosen from [configuration].
+  /// A built-in keymap chosen from [configuration] for [language].
   ///
   /// `TextInputType.none` is handled by the widget, which shows no keyboard.
   /// Each slot of [_resolver] can be replaced by an app that keeps its own
   /// layouts.
-  static Keymap standard(TextInputConfiguration configuration) =>
-      _resolver(configuration);
+  static Keymap standard(
+    TextInputConfiguration configuration,
+    KeyboardLanguage language,
+  ) => _resolver(configuration, language);
 
   static bool _isPasswordConfiguration(TextInputConfiguration configuration) {
     final hints = configuration.autofillConfiguration.autofillHints;
@@ -394,7 +381,7 @@ class LayeredKeyboardInput extends StatefulWidget {
 }
 
 class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
-    with SingleTickerProviderStateMixin
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver
     implements LayeredKeyboardInputHandle {
   // The mounted inputs, to catch a second one. The last installed one owns the
   // global text input control.
@@ -415,6 +402,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   InputComposer? _ownedComposer;
   LayeredKeyboardController? _ownController;
   KeyboardLanguage? _composerLanguage;
+  late final ValueNotifier<KeyboardLanguage> _language;
+  late KeyboardLanguage _activeLanguage;
+  Locale? _appLocale;
 
   bool _installed = false;
   TextInputClient? _client;
@@ -454,23 +444,74 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   @override
   ValueListenable<TextTarget?> get textTarget => _textTarget;
 
+  @override
+  ValueListenable<KeyboardLanguage> get language => _language;
+
+  /// The typing language of the attached field: its options' language,
+  /// then the input's, then the device locale's match, then English.
+  KeyboardLanguage _resolveLanguage() {
+    final optionsLanguage = _options?.language;
+    if (optionsLanguage != null) return optionsLanguage;
+    final language = widget.language;
+    if (language != null) return language;
+    final languages = widget.languages;
+    if (languages != null) {
+      return languages.resolve(
+        WidgetsBinding.instance.platformDispatcher.locales,
+      );
+    }
+    return KeyboardLanguage.usEnglish;
+  }
+
+  /// Recomputes the active language; returns whether it changed.
+  ///
+  /// A change updates [language], finishing the outgoing language's
+  /// composition before its stages are swapped.
+  bool _updateLanguage() {
+    final language = _resolveLanguage();
+    if (language == _activeLanguage) return false;
+    _activeLanguage = language;
+    _language.value = language;
+    _syncComposerLanguageStages();
+    return true;
+  }
+
+  /// Follows a locale, options or widget change: the language, its stages
+  /// and the field's keymap.
+  void _syncLanguage() {
+    if (!_updateLanguage()) return;
+    setState(() {});
+    if (_client == null) return;
+    _applyKeymap(newField: false);
+  }
+
+  /// The keyboard's own words: the field's explicit strings, else the app
+  /// locale's language, else the typing language's, else English.
+  KeyboardStrings _resolveStrings() {
+    final explicit = _options?.strings;
+    if (explicit != null) return explicit;
+    final appLocale = _appLocale;
+    final fromAppLocale = appLocale == null
+        ? null
+        : widget.languages?.match([appLocale])?.strings;
+    return fromAppLocale ?? _activeLanguage.strings ?? KeyboardStrings.english;
+  }
+
   InputComposer _composerFor(InputComposer? composer) =>
       composer ?? (_ownedComposer ??= InputComposer());
 
   /// Appends the active language's typing stages after the composer's own,
   /// replacing the ones the previous language brought.
+  ///
+  /// The outgoing stages finish their composition on the current target
+  /// before they are swapped.
   void _syncComposerLanguageStages() {
-    final language = _languageChoice(
-      optionsLanguage: _options?.language,
-      language: widget.language,
-      languages: widget.languages,
-      useSystemLanguage: widget.useSystemLanguage,
-      fallbackLanguageId: widget.fallbackLanguageId,
-    );
+    final language = _activeLanguage;
     if (language == _composerLanguage) return;
     _composerLanguage = language;
     _editor.composer.replaceLanguageStages(
-      language?.createInputStages() ?? const [],
+      language.createInputStages(),
+      target: _textTarget.value,
     );
   }
 
@@ -478,6 +519,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   void initState() {
     super.initState();
     _mounted.add(this);
+    _activeLanguage = _resolveLanguage();
+    _language = ValueNotifier<KeyboardLanguage>(_activeLanguage);
+    WidgetsBinding.instance.addObserver(this);
     assert(() {
       // A replaced input is still mounted until the end of the frame.
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -499,6 +543,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _appLocale = Localizations.maybeLocaleOf(context);
     _syncDuration();
     _updateSystemInset(MediaQuery.of(context).viewInsets.bottom);
   }
@@ -534,14 +579,8 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     }
     if (oldWidget.language != widget.language ||
         oldWidget.languages != widget.languages ||
-        oldWidget.useSystemLanguage != widget.useSystemLanguage ||
-        oldWidget.fallbackLanguageId != widget.fallbackLanguageId) {
-      _syncComposerLanguageStages();
-      if (_client != null) {
-        _whenIdle(() {
-          if (_client != null) _applyKeymap(newField: false);
-        });
-      }
+        oldWidget.resolveKeymap != widget.resolveKeymap) {
+      _whenIdle(_syncLanguage);
     }
     if (oldWidget.clipboardHistory != widget.clipboardHistory) {
       _editor.clipboardHistory = widget.clipboardHistory;
@@ -552,8 +591,15 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
   }
 
   @override
+  void didChangeLocales(List<Locale>? locales) {
+    super.didChangeLocales(locales);
+    _whenIdle(_syncLanguage);
+  }
+
+  @override
   void dispose() {
     _mounted.remove(this);
+    WidgetsBinding.instance.removeObserver(this);
     FocusManager.instance
       ..removeListener(_onFocusChanged)
       ..removeEarlyKeyEventHandler(_onEarlyKeyEvent);
@@ -566,6 +612,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _slide.dispose();
     _visible.dispose();
     _height.dispose();
+    _language.dispose();
     _setClientTarget(null);
     if (widget.composer != null) {
       _editor.composer.replaceLanguageStages(const []);
@@ -688,6 +735,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       }
       setState(() {
         _options = _focusedOptions();
+        _updateLanguage();
         _applyKeymap(newField: false);
       });
       _syncFieldPrivate();
@@ -715,6 +763,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       _syncDuration();
       setState(() {
         _options = _focusedOptions();
+        _updateLanguage();
         _applyKeymap(newField: true);
       });
       _syncFieldPrivate();
@@ -762,33 +811,12 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
     _whenIdle(_refreshVisibility);
   }
 
-  /// The keymap for [configuration]: the field's own keymap, else its
-  /// language through the default resolver, else the host's resolver
-  /// (with the input's language feeding it when it is still the
-  /// default one).
+  /// The keymap for [configuration]: the field's own keymap, else the host's
+  /// resolver with the active language.
   Keymap _keymapFor(TextInputConfiguration configuration) {
-    final options = _options;
-    final optionKeymap = options?.keymap;
+    final optionKeymap = _options?.keymap;
     if (optionKeymap != null) return optionKeymap;
-    final optionLanguage = options?.language;
-    if (optionLanguage != null) {
-      return DefaultKeymapResolver(language: optionLanguage)(configuration);
-    }
-    final hasLanguageParams =
-        widget.language != null ||
-        widget.languages != null ||
-        widget.useSystemLanguage ||
-        widget.fallbackLanguageId != null;
-    if (hasLanguageParams &&
-        widget.resolveKeymap == LayeredKeyboardInput.standard) {
-      return DefaultKeymapResolver(
-        language: widget.language,
-        languages: widget.languages,
-        useSystemLanguage: widget.useSystemLanguage,
-        fallbackLanguageId: widget.fallbackLanguageId,
-      )(configuration);
-    }
-    return widget.resolveKeymap(configuration);
+    return widget.resolveKeymap(configuration, _activeLanguage);
   }
 
   void _applyKeymap({required bool newField}) {
@@ -881,10 +909,9 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       panels: widget.panels,
       sizing: widget.sizing,
       behavior: widget.behavior,
-      language: widget.language,
+      language: _activeLanguage,
+      strings: _resolveStrings(),
       languages: widget.languages,
-      useSystemLanguage: widget.useSystemLanguage,
-      fallbackLanguageId: widget.fallbackLanguageId,
       interaction: widget.interaction,
       onKeySelected: widget.onKeySelected,
       onGroupSelected: widget.onGroupSelected,
@@ -1206,16 +1233,7 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
         isObscured: configuration.obscureText,
         suggestionProvider: widget.suggestionProvider,
         suggestionTarget: _textTarget.value,
-        strings:
-            _options?.strings ??
-            _languageChoice(
-              optionsLanguage: _options?.language,
-              language: widget.language,
-              languages: widget.languages,
-              useSystemLanguage: widget.useSystemLanguage,
-              fallbackLanguageId: widget.fallbackLanguageId,
-            )?.strings ??
-            KeyboardStrings.english,
+        strings: _resolveStrings(),
         iconResolver: _options?.iconResolver,
         bodyUnits: switch (widget.sizing) {
           UnitKeyboardSizing _ => null,
@@ -1258,28 +1276,6 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
       ),
     );
   }
-}
-
-/// The language a field is typed in: its options' language, else the
-/// input's, else the system locale's match when system selection is on.
-KeyboardLanguage? _languageChoice({
-  KeyboardLanguage? optionsLanguage,
-  KeyboardLanguage? language,
-  KeyboardLanguageRegistry? languages,
-  required bool useSystemLanguage,
-  String? fallbackLanguageId,
-}) {
-  if (optionsLanguage != null) return optionsLanguage;
-  if (language != null) return language;
-  if (!useSystemLanguage) return null;
-  final registry = languages;
-  if (registry == null) return null;
-  final locale = WidgetsBinding.instance.platformDispatcher.locale;
-  final fallbackId = fallbackLanguageId;
-  if (fallbackId == null) return registry.resolve([locale]);
-  return registry.match([locale]) ??
-      registry.byId(fallbackId) ??
-      registry.fallback;
 }
 
 /// Replaces the text style inherited above the Navigator, which is Flutter's
@@ -1407,8 +1403,8 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
   final Keymap? keymap;
 
   /// The keyboard's own words for the fields below, in the language
-  /// they show. Null uses English; pass the selected language's
-  /// `KeyboardLanguage.strings` here.
+  /// they show. Null uses the app locale's language, then the typing
+  /// language, then English.
   final KeyboardStrings? strings;
 
   /// Maps each key icon to the selected icon pack's glyph for the
@@ -1416,10 +1412,11 @@ class LayeredKeyboardInputOptions extends StatefulWidget {
   /// the picked pack's `resolveIcon` here.
   final KeyboardIconResolver? iconResolver;
 
-  /// The language the fields below are typed in. Its letters keymap
-  /// serves ordinary fields when [keymap] is null (through the default
-  /// resolver), and its `strings` serve when [strings] is null. Null
-  /// leaves the choice to `LayeredKeyboardInput`'s language.
+  /// The language the fields below are typed in. It reaches
+  /// [LayeredKeyboardInput.resolveKeymap] as the field's language, and
+  /// its `strings` serve when [strings] is null and the app locale
+  /// matches nothing. Null leaves the choice to `LayeredKeyboardInput`'s
+  /// language, then the device locales.
   final KeyboardLanguage? language;
 
   /// Whether the fields below are private.

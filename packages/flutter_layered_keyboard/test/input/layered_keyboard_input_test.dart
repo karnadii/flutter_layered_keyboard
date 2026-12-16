@@ -882,7 +882,7 @@ void main() {
         await tester.pumpAndSettle();
         await tester.tap(find.byType(TextField));
         await tester.pumpAndSettle();
-        expect(shownKeymap(tester), UsEnKeymap.standard);
+        expect(shownKeymap(tester), english.resolvedTextKeymap);
 
         update(() => currentLanguage = french);
         await tester.pumpAndSettle();

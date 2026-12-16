@@ -771,11 +771,15 @@ void main() {
     expect(bareInput.panels, isEmpty);
     expect(bareInput.sizing, isNull);
     expect(bareInput.behavior, isNull);
-    expect(bareInput.useSystemLanguage, isFalse);
+    expect(bareInput.language, isNull);
+    expect(bareInput.languages, isNull);
 
-    const resolver = DefaultKeymapResolver(useSystemLanguage: true);
-    expect(resolver.useSystemLanguage, isTrue);
-    expect(resolver.fallbackLanguageId, isNull);
+    const resolver = DefaultKeymapResolver();
+    const bareLanguage = KeyboardLanguage(id: 'test', name: 'Test');
+    expect(
+      resolver(const TextInputConfiguration(), bareLanguage),
+      UsEnKeymap.standard,
+    );
 
     const motion = KeyboardMotionTheme();
     expect(motion.showDuration, isNull);

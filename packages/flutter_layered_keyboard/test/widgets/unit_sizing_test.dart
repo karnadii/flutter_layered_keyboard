@@ -246,7 +246,7 @@ void main() {
         WidgetsApp(
           color: const Color(0xFF000000),
           builder: (context, _) => LayeredKeyboardInput(
-            resolveKeymap: (_) => _proportionsKeymap(),
+            resolveKeymap: (_, _) => _proportionsKeymap(),
             sizing: const KeyboardSizing.units(unitSize: 40),
             footer: const SizedBox.shrink(),
             child: Align(

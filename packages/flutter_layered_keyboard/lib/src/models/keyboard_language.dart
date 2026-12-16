@@ -19,8 +19,9 @@ import 'keyboard_strings.dart';
 ///
 /// A host registers the languages it offers in a
 /// [KeyboardLanguageRegistry] and keeps the selected one's id itself;
-/// passing the language to a `DefaultKeymapResolver` (its `language`
-/// slot) is what changes ordinary fields' letters.
+/// `LayeredKeyboardInput` resolves the active language and passes it to
+/// the host's keymap resolver, which is what changes ordinary fields'
+/// letters.
 @immutable
 class KeyboardLanguage {
   /// Creates a language.

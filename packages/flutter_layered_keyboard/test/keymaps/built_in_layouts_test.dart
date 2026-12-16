@@ -18,6 +18,11 @@ TextInputConfiguration configuration({
 
 void main() {
   const resolver = DefaultKeymapResolver();
+  // A language with no keymaps of its own, so the built-ins show through.
+  const language = KeyboardLanguage(id: 'test', name: 'Test');
+
+  Keymap resolve(TextInputConfiguration configuration) =>
+      resolver(configuration, language);
 
   group('default layout policy', () {
     test('ordinary types use the letters keymap', () {
@@ -28,33 +33,39 @@ void main() {
         TextInputType.streetAddress,
         TextInputType.none,
       ]) {
-        expect(resolver(configuration(inputType: type)), UsEnKeymap.standard);
+        expect(resolve(configuration(inputType: type)), UsEnKeymap.standard);
       }
     });
 
     test('a resolver slot can give ordinary fields a number row', () {
       final withNumberRow = UsEnKeymap.build(hasNumberRow: true);
-      final resolver = DefaultKeymapResolver(text: withNumberRow);
+      final slotted = DefaultKeymapResolver(text: withNumberRow);
 
-      expect(resolver(configuration()), same(withNumberRow));
+      expect(
+        slotted(configuration(), KeyboardLanguage.usEnglish),
+        same(withNumberRow),
+      );
       // Other field kinds keep their built-in keymaps.
       expect(
-        resolver(configuration(inputType: TextInputType.emailAddress)),
+        slotted(
+          configuration(inputType: TextInputType.emailAddress),
+          KeyboardLanguage.usEnglish,
+        ),
         EmailKeymap.standard,
       );
     });
 
     test('email, social and web fields get field-aware keymaps', () {
       expect(
-        resolver(configuration(inputType: TextInputType.emailAddress)),
+        resolve(configuration(inputType: TextInputType.emailAddress)),
         EmailKeymap.standard,
       );
       expect(
-        resolver(configuration(inputType: TextInputType.twitter)),
+        resolve(configuration(inputType: TextInputType.twitter)),
         EmailKeymap.standard,
       );
       for (final type in [TextInputType.url, TextInputType.webSearch]) {
-        expect(resolver(configuration(inputType: type)), UrlKeymap.standard);
+        expect(resolve(configuration(inputType: type)), UrlKeymap.standard);
       }
     });
 
@@ -62,11 +73,11 @@ void main() {
       // A plain unsigned number gets the full number pad, as AOSP and
       // Gboard show; the digit pad is for codes and numeric passwords.
       expect(
-        resolver(configuration(inputType: TextInputType.number)),
+        resolve(configuration(inputType: TextInputType.number)),
         NumericKeymap.decimal,
       );
       expect(
-        resolver(
+        resolve(
           configuration(
             inputType: const TextInputType.numberWithOptions(
               signed: true,
@@ -77,7 +88,7 @@ void main() {
         NumericKeymap.decimal,
       );
       expect(
-        resolver(
+        resolve(
           configuration(
             inputType: const TextInputType.numberWithOptions(decimal: true),
           ),
@@ -85,7 +96,7 @@ void main() {
         NumericKeymap.decimal,
       );
       expect(
-        resolver(
+        resolve(
           configuration(
             inputType: const TextInputType.numberWithOptions(signed: true),
           ),
@@ -96,34 +107,34 @@ void main() {
 
     test('phone and datetime get their own pads', () {
       expect(
-        resolver(configuration(inputType: TextInputType.phone)),
+        resolve(configuration(inputType: TextInputType.phone)),
         PhoneKeymap.standard,
       );
       expect(
-        resolver(configuration(inputType: TextInputType.datetime)),
+        resolve(configuration(inputType: TextInputType.datetime)),
         DateTimeKeymap.standard,
       );
     });
 
     test('password signals keep a stable keymap', () {
       expect(
-        resolver(configuration(obscureText: true)),
+        resolve(configuration(obscureText: true)),
         PasswordKeymap.standard,
       );
       expect(
-        resolver(configuration(inputType: TextInputType.visiblePassword)),
+        resolve(configuration(inputType: TextInputType.visiblePassword)),
         PasswordKeymap.standard,
       );
       expect(
-        resolver(configuration(hints: [AutofillHints.password])),
+        resolve(configuration(hints: [AutofillHints.password])),
         PasswordKeymap.standard,
       );
       expect(
-        resolver(configuration(hints: [AutofillHints.newPassword])),
+        resolve(configuration(hints: [AutofillHints.newPassword])),
         PasswordKeymap.standard,
       );
       expect(
-        resolver(
+        resolve(
           configuration(inputType: TextInputType.number, obscureText: true),
         ),
         DigitPadKeymap.standard,
@@ -132,7 +143,7 @@ void main() {
 
     test('one-time-code hints only affect numeric fields', () {
       expect(
-        resolver(
+        resolve(
           configuration(
             inputType: TextInputType.number,
             hints: [AutofillHints.oneTimeCode],
@@ -141,7 +152,7 @@ void main() {
         DigitPadKeymap.standard,
       );
       expect(
-        resolver(
+        resolve(
           configuration(
             inputType: TextInputType.text,
             hints: [AutofillHints.oneTimeCode],
@@ -150,7 +161,7 @@ void main() {
         UsEnKeymap.standard,
       );
       expect(
-        resolver(
+        resolve(
           configuration(
             inputType: TextInputType.text,
             // Literal on purpose: AutofillHints.emailOTPCode needs
@@ -164,13 +175,16 @@ void main() {
 
     test('a repeated resolve returns the same instance', () {
       final config = configuration(inputType: TextInputType.emailAddress);
-      expect(identical(resolver(config), resolver(config)), isTrue);
+      expect(identical(resolve(config), resolve(config)), isTrue);
     });
 
     test('slots can be replaced', () {
       final replaced = DefaultKeymapResolver(text: PhoneKeymap.standard);
       expect(
-        replaced(configuration(inputType: TextInputType.text)),
+        replaced(
+          configuration(inputType: TextInputType.text),
+          KeyboardLanguage.usEnglish,
+        ),
         PhoneKeymap.standard,
       );
       // A set digit-pad slot still wins for plain unsigned numbers.
@@ -178,7 +192,10 @@ void main() {
         digitPad: PhoneKeymap.standard,
       );
       expect(
-        plainNumeric(configuration(inputType: TextInputType.number)),
+        plainNumeric(
+          configuration(inputType: TextInputType.number),
+          KeyboardLanguage.usEnglish,
+        ),
         PhoneKeymap.standard,
       );
     });

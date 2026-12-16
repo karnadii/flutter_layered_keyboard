@@ -10,6 +10,7 @@ import '../models/key_selection.dart';
 import '../models/keyboard_interaction.dart';
 import '../models/keyboard_language.dart';
 import '../models/keyboard_panel.dart';
+import '../models/keyboard_strings.dart';
 import '../models/layered_keyboard_event.dart';
 import '../suggestions/suggestion.dart';
 import '../theme/keyboard_theme.dart';
@@ -21,8 +22,16 @@ import 'text_target.dart';
 typedef LayeredKeyboardInputBuilder =
     Widget Function(BuildContext context, LayeredKeyboardInputDetails details);
 
-/// Chooses the keymap for a field with [configuration].
-typedef KeymapResolver = Keymap Function(TextInputConfiguration configuration);
+/// Chooses the keymap for a field with [configuration] in [language].
+///
+/// [language] is the effective typing language of the field: its options'
+/// language, else the input's, else the device locale's match, else
+/// [KeyboardLanguage.usEnglish].
+typedef KeymapResolver =
+    Keymap Function(
+      TextInputConfiguration configuration,
+      KeyboardLanguage language,
+    );
 
 /// Sees each key event of `LayeredKeyboardInput` before it types.
 ///
@@ -47,6 +56,8 @@ class LayeredKeyboardInputDetails {
     required this.controller,
     required this.configuration,
     required this.hideKeyboard,
+    required this.language,
+    required this.strings,
     this.options,
     this.switchToSystemKeyboard,
     this.feedback = const KeyboardHapticFeedback(),
@@ -58,10 +69,7 @@ class LayeredKeyboardInputDetails {
     this.panels = const {},
     this.sizing,
     this.behavior,
-    this.language,
     this.languages,
-    this.useSystemLanguage = false,
-    this.fallbackLanguageId,
     this.interaction = KeyboardInteraction.typing,
     this.onKeySelected,
     this.onGroupSelected,
@@ -122,18 +130,18 @@ class LayeredKeyboardInputDetails {
   /// or null for the defaults.
   final KeyboardBehavior? behavior;
 
-  /// The [LayeredKeyboardInput.language] to build the keyboard with,
-  /// or null when the field's options or the system language choose.
-  final KeyboardLanguage? language;
+  /// The effective typing language: the field's options' language, else
+  /// the [LayeredKeyboardInput.language], else the device locale's match in
+  /// [languages], else [KeyboardLanguage.usEnglish].
+  final KeyboardLanguage language;
 
-  /// The [LayeredKeyboardInput.languages] system selection picks from.
+  /// The keyboard's own words: the field's explicit strings, else the app
+  /// locale's language, else [language]'s, else English.
+  final KeyboardStrings strings;
+
+  /// The [LayeredKeyboardInput.languages] the typing language and the
+  /// keyboard's words are chosen from.
   final KeyboardLanguageRegistry? languages;
-
-  /// Whether the keyboard follows the system locale's language.
-  final bool useSystemLanguage;
-
-  /// Language id system selection falls back to.
-  final String? fallbackLanguageId;
 
   /// How the keyboard's keys respond to touches.
   final KeyboardInteraction interaction;
@@ -171,6 +179,14 @@ abstract interface class LayeredKeyboardInputHandle {
   /// [TextInputClient], so its formatters and callbacks run. A host that builds
   /// suggestions or a composer can use it without owning the field.
   ValueListenable<TextTarget?> get textTarget;
+
+  /// The effective typing language, following the field's options, the
+  /// input's [LayeredKeyboardInput.language], the device locales and the
+  /// English fallback.
+  ///
+  /// It changes when any of those change, so a picker can show the language
+  /// the keyboard is actually typing in without resolving it again.
+  ValueListenable<KeyboardLanguage> get language;
 
   /// Shows the keyboard for the focused field, if there is one.
   void showKeyboard();

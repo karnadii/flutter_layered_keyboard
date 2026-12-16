@@ -339,13 +339,13 @@ LanguagePanel.panels(
   - `cd packages/flutter_layered_keyboard && dart format --output=none --set-exit-if-changed . && flutter analyze --fatal-infos && flutter test` passes.
 
 ### Phase 3: `KeymapResolver`, Single Locale Resolution & `LayeredKeyboardInput`
-- [ ] Change `KeymapResolver` typedef to `Keymap Function(TextInputConfiguration configuration, KeyboardLanguage language)`.
-- [ ] Remove `language`, `languages`, `useSystemLanguage`, `fallbackLanguageId` from `DefaultKeymapResolver`; update `call(configuration, language)` to consult slot → `language.*Keymap` / `language.resolvedTextKeymap` → built-in.
-- [ ] Simplify `LayeredKeyboardInput` to `languages` + `language` (remove `useSystemLanguage` and `fallbackLanguageId`).
-- [ ] Observe `didChangeLocales` in `LayeredKeyboardInput` state; resolve effective typing language once from `options?.language` → `widget.language` → `widget.languages?.resolve(PlatformDispatcher.locales)` → `KeyboardLanguage.usEnglish`.
-- [ ] Expose `ValueListenable<KeyboardLanguage> get language` on `LayeredKeyboardInputHandle` and non-null `language` + `strings` on `LayeredKeyboardInputDetails`.
-- [ ] Implement UI strings precedence: explicit `strings` → `registry?.match([appLocale])?.strings` → `typingLanguage.strings` → `KeyboardStrings.english`.
-- [ ] **Exit Gate 3:**
+- [x] Change `KeymapResolver` typedef to `Keymap Function(TextInputConfiguration configuration, KeyboardLanguage language)`.
+- [x] Remove `language`, `languages`, `useSystemLanguage`, `fallbackLanguageId` from `DefaultKeymapResolver`; update `call(configuration, language)` to consult slot → `language.*Keymap` / `language.resolvedTextKeymap` → built-in.
+- [x] Simplify `LayeredKeyboardInput` to `languages` + `language` (remove `useSystemLanguage` and `fallbackLanguageId`).
+- [x] Observe `didChangeLocales` in `LayeredKeyboardInput` state; resolve effective typing language once from `options?.language` → `widget.language` → `widget.languages?.resolve(PlatformDispatcher.locales)` → `KeyboardLanguage.usEnglish`.
+- [x] Expose `ValueListenable<KeyboardLanguage> get language` on `LayeredKeyboardInputHandle` and non-null `language` + `strings` on `LayeredKeyboardInputDetails`.
+- [x] Implement UI strings precedence: explicit `strings` → `registry?.match([appLocale])?.strings` → `typingLanguage.strings` → `KeyboardStrings.english`.
+- [x] **Exit Gate 3:**
   - Tests covering custom `KeymapResolver` receiving active `KeyboardLanguage`, per-field `options.language` combining with custom resolver, `didChangeLocales` live update (finishing composition first), app-locale-first UI strings (including unmatched app locale falling through to typing language), and `LayeredKeyboardInputHandle.language` notifications.
   - `cd packages/flutter_layered_keyboard && dart format --output=none --set-exit-if-changed . && flutter analyze --fatal-infos && flutter test` passes.
 

@@ -499,71 +499,44 @@ void main() {
     final french = KeyboardLanguage.builtIns.firstWhere(
       (language) => language.id == 'fr',
     );
+    const resolver = DefaultKeymapResolver();
 
     test("the language's letters keymap serves ordinary text", () {
-      final resolver = DefaultKeymapResolver(language: french);
-      expect(resolver(configuration()), FrenchKeymap.standard);
+      expect(resolver(configuration(), french), FrenchKeymap.standard);
       expect(
-        resolver(configuration(inputType: TextInputType.multiline)),
+        resolver(configuration(inputType: TextInputType.multiline), french),
         FrenchKeymap.standard,
       );
     });
 
     test('an explicit text slot wins over the language', () {
-      final resolver = DefaultKeymapResolver(
+      final slotted = DefaultKeymapResolver(
         text: UsEnKeymap.build(hasEmojiKey: true),
-        language: french,
       );
-      expect(resolver(configuration()), UsEnKeymap.build(hasEmojiKey: true));
+      expect(
+        slotted(configuration(), french),
+        UsEnKeymap.build(hasEmojiKey: true),
+      );
     });
 
     test('email, URL and password layouts are unchanged by language', () {
-      final resolver = DefaultKeymapResolver(language: french);
       expect(
-        resolver(configuration(inputType: TextInputType.emailAddress)),
+        resolver(configuration(inputType: TextInputType.emailAddress), french),
         EmailKeymap.standard,
       );
       expect(
-        resolver(configuration(inputType: TextInputType.url)),
+        resolver(configuration(inputType: TextInputType.url), french),
         UrlKeymap.standard,
       );
       expect(
-        resolver(configuration(obscureText: true)),
+        resolver(configuration(obscureText: true), french),
         PasswordKeymap.standard,
       );
     });
 
-    test('no language keeps the US letters keymap', () {
-      const resolver = DefaultKeymapResolver();
-      expect(resolver(configuration()), UsEnKeymap.standard);
-    });
-
-    testWidgets('system language follows the system locale', (tester) async {
-      tester.platformDispatcher.localeTestValue = const Locale('fr', 'CA');
-      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-
-      final resolver = DefaultKeymapResolver(
-        languages: KeyboardLanguageRegistry(KeyboardLanguage.builtIns),
-        useSystemLanguage: true,
-      );
-      expect(resolver(configuration()), FrenchKeymap.standard);
-    });
-
-    testWidgets('an explicit language beats the system language', (
-      tester,
-    ) async {
-      tester.platformDispatcher.localeTestValue = const Locale('fr');
-      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-
-      final spanish = KeyboardLanguage.builtIns.firstWhere(
-        (language) => language.id == 'es',
-      );
-      final resolver = DefaultKeymapResolver(
-        languages: KeyboardLanguageRegistry(KeyboardLanguage.builtIns),
-        useSystemLanguage: true,
-        language: spanish,
-      );
-      expect(resolver(configuration()), SpanishKeymap.standard);
+    test('a language with no keymap keeps the US letters keymap', () {
+      const bare = KeyboardLanguage(id: 'xx', name: 'Bare');
+      expect(resolver(configuration(), bare), UsEnKeymap.standard);
     });
 
     test("the language's digit pad serves numeric codes under the slot", () {
@@ -572,12 +545,11 @@ void main() {
         name: 'Custom',
         digitPadKeymap: NumericKeymap.standard,
       );
-      final resolver = DefaultKeymapResolver(language: custom);
 
       // Plain unsigned numbers take the language digit pad (the slot
       // is unset, so normally they would get the decimal pad).
       expect(
-        resolver(configuration(inputType: TextInputType.number)),
+        resolver(configuration(inputType: TextInputType.number), custom),
         NumericKeymap.standard,
       );
       expect(
@@ -586,17 +558,15 @@ void main() {
             inputType: TextInputType.number,
             hints: [AutofillHints.oneTimeCode],
           ),
+          custom,
         ),
         NumericKeymap.standard,
       );
 
       // An explicit digitPad slot wins over the language.
-      final slotted = DefaultKeymapResolver(
-        digitPad: DigitPadKeymap.standard,
-        language: custom,
-      );
+      final slotted = DefaultKeymapResolver(digitPad: DigitPadKeymap.standard);
       expect(
-        slotted(configuration(inputType: TextInputType.number)),
+        slotted(configuration(inputType: TextInputType.number), custom),
         DigitPadKeymap.standard,
       );
     });

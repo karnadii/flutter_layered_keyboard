@@ -81,7 +81,7 @@ void main() {
         MaterialApp(
           home: LayeredKeyboardInput(
             controller: keyboard,
-            resolveKeymap: (_) => UsEnKeymap.build(hasEmojiKey: true),
+            resolveKeymap: (_, _) => UsEnKeymap.build(hasEmojiKey: true),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
               theme: KeyboardTheme.materialDark,

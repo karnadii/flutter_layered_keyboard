@@ -39,7 +39,7 @@ live in companion packages built on the core's public libraries:
 | [`flutter_layered_keyboard_panels`](https://pub.dev/packages/flutter_layered_keyboard_panels) | Emoji picker & search, clipboard history, text editing, menu, language picker, appearance panel. |
 | [`flutter_layered_keyboard_devices`](https://pub.dev/packages/flutter_layered_keyboard_devices) | Stateful emulated HID devices (keyboard, mouse, gamepad, touchpad) behind `DeviceOutput`. |
 | [`flutter_layered_keyboard_haptics`](https://pub.dev/packages/flutter_layered_keyboard_haptics) | Android & iOS vibration feedback with its own mode and strength. |
-| [`flutter_layered_keyboard_kle`](https://pub.dev/packages/flutter_layered_keyboard_kle) | Import & export [keyboard-layout-editor.com](http://www.keyboard-layout-editor.com/) JSON (rotations, stepped keys, legends). |
+| [`flutter_layered_keyboard_kle`](https://pub.dev/packages/flutter_layered_keyboard_kle) | Import & export [keyboard-layout-editor.com](https://www.keyboard-layout-editor.com/) JSON (rotations, stepped keys, legends). |
 | [`flutter_layered_keyboard_ergo`](https://pub.dev/packages/flutter_layered_keyboard_ergo) | Ergogen-style placement in millimetres (Dart or YAML), plus curved path zones. |
 
 ## What you wire yourself
