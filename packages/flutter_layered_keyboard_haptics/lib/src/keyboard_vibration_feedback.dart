@@ -100,11 +100,12 @@ class KeyboardVibrationFeedback implements KeyboardFeedback {
   /// Whether pulses follow the phone, always play, or never play.
   final KeyboardVibrationMode mode;
 
-  /// How hard a pulse hits, from 0 to 1.
+  /// How hard a pulse hits, from 0 to 1. Zero is silent in every mode.
   ///
   /// On Android [KeyboardVibrationMode.always] scales the amplitude with
   /// it (a phone without amplitude control gets a longer pulse instead);
-  /// [KeyboardVibrationMode.followSystem] ignores it there. On iOS, where
+  /// [KeyboardVibrationMode.followSystem] uses the system intensity for
+  /// positive values. On iOS, where
   /// the two modes play the same, it is the intensity in both.
   final double strength;
 
@@ -141,7 +142,7 @@ class KeyboardVibrationFeedback implements KeyboardFeedback {
 
   @override
   void perform(KeyboardFeedbackEvent event) {
-    if (mode == KeyboardVibrationMode.off) return;
+    if (mode == KeyboardVibrationMode.off || strength == 0) return;
     final pulse = _pulseFor(event);
     if (pulse == null) return;
     if (event.type == KeyboardFeedbackType.detent && _isTooSoon()) return;

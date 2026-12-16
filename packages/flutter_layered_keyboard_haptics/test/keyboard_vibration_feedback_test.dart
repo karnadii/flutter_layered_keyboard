@@ -155,10 +155,27 @@ void main() {
       expect(amplitudeFor(1, press), 255);
       expect(amplitudeFor(0.5, press), 128);
       expect(amplitudeFor(0.25, press), 64);
-      expect(amplitudeFor(0, press), 1);
       // A tick is a fraction of a press at the same strength.
       expect(amplitudeFor(1, detent), 102);
       expect(amplitudeFor(0.5, detent), 51);
+    });
+
+    for (final platform in [TargetPlatform.android, TargetPlatform.iOS]) {
+      for (final mode in KeyboardVibrationMode.values) {
+        test('zero is silent on $platform in $mode', () {
+          debugDefaultTargetPlatformOverride = platform;
+          now += const Duration(minutes: 1);
+          KeyboardVibrationFeedback(mode: mode, strength: 0).perform(press);
+          expect(calls, isEmpty);
+        });
+      }
+    }
+
+    test('a silent detent does not throttle the next audible detent', () {
+      now += const Duration(minutes: 1);
+      const KeyboardVibrationFeedback(strength: 0).perform(detent);
+      const KeyboardVibrationFeedback(strength: 1).perform(detent);
+      expect(calls, hasLength(1));
     });
 
     test('is asserted to 0 to 1', () {
