@@ -119,5 +119,61 @@ void main() {
         2.5,
       );
     });
+
+    test('rejects non-finite countsPerPixel in config', () {
+      expect(
+        () => EmulatedMouseConfig(countsPerPixel: double.nan),
+        throwsAssertionError,
+      );
+      expect(
+        () => EmulatedMouseConfig(countsPerPixel: double.infinity),
+        throwsAssertionError,
+      );
+      expect(
+        () => EmulatedMouseConfig(countsPerPixel: double.negativeInfinity),
+        throwsAssertionError,
+      );
+    });
+
+    test('ignores non-finite motion and wheel values', () {
+      final devices = EmulatedDevices(
+        mouse: const EmulatedMouseConfig(
+          hasHorizontalWheel: true,
+          countsPerPixel: 2,
+        ),
+      );
+      addTearDown(devices.dispose);
+      final source = devices.attach();
+      final events = recordEvents(devices);
+
+      for (final bad in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+      ]) {
+        source.moveMouse(bad, 1);
+        source.moveMouse(1, bad);
+        source.scrollMouse(vertical: bad);
+        source.scrollMouse(horizontal: bad);
+      }
+      source.moveMouse(double.maxFinite, 0);
+
+      expect(events, isEmpty);
+    });
+
+    test('non-finite horizontal scroll still checks hasHorizontalWheel', () {
+      final devices = EmulatedDevices(mouse: const EmulatedMouseConfig());
+      addTearDown(devices.dispose);
+      final source = devices.attach();
+
+      expect(
+        () => source.scrollMouse(horizontal: double.nan),
+        throwsArgumentError,
+      );
+      expect(
+        () => source.scrollMouse(horizontal: double.infinity),
+        throwsArgumentError,
+      );
+    });
   });
 }

@@ -70,9 +70,11 @@ abstract class DeviceOutput {
   /// Releases one press of a mouse [button].
   void releaseMouseButton(MouseButton button) {}
 
-  /// Moves the mouse by [dx] and [dy] counts.
+  /// Moves the mouse by [dx] and [dy] logical pixels.
   ///
-  /// Y is positive down, as in HID. A zero move emits nothing.
+  /// Y is positive down, as in HID. An output may scale logical pixels into
+  /// device counts (such as with `EmulatedMouseConfig.countsPerPixel` in the
+  /// companion devices package). A zero move emits nothing.
   void moveMouse(double dx, double dy) {}
 
   /// Turns the mouse wheel by [vertical] and [horizontal] detents.

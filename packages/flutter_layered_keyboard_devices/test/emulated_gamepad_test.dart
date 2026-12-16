@@ -54,6 +54,48 @@ void main() {
 
       expect(events, [const GamepadAxisEvent(GamepadAxis.leftStickX, 0.5)]);
     });
+
+    test(
+      'ignores non-finite stick and trigger values without changing owner',
+      () {
+        final devices = EmulatedDevices(gamepad: const EmulatedGamepadConfig());
+        addTearDown(devices.dispose);
+        final owner = devices.attach();
+        final other = devices.attach();
+        final events = recordEvents(devices);
+
+        owner.setLeftStick(0.4, -0.3);
+        owner.setRightStick(-0.2, 0.6);
+        owner.setLeftTrigger(0.7);
+        owner.setRightTrigger(0.25);
+        events.clear();
+
+        for (final bad in [
+          double.nan,
+          double.infinity,
+          double.negativeInfinity,
+        ]) {
+          other.setLeftStick(bad, 0.5);
+          other.setLeftStick(0.5, bad);
+          other.setRightStick(bad, 0.5);
+          other.setRightStick(0.5, bad);
+          other.setLeftTrigger(bad);
+          other.setRightTrigger(bad);
+        }
+
+        expect(events, isEmpty);
+        expect(devices.gamepad!.state.value.leftStick, (x: 0.4, y: -0.3));
+        expect(devices.gamepad!.state.value.rightStick, (x: -0.2, y: 0.6));
+        expect(devices.gamepad!.state.value.leftTrigger, 0.7);
+        expect(devices.gamepad!.state.value.rightTrigger, 0.25);
+
+        other.detach();
+        expect(devices.gamepad!.state.value.leftStick, (x: 0.4, y: -0.3));
+        expect(devices.gamepad!.state.value.rightStick, (x: -0.2, y: 0.6));
+        expect(devices.gamepad!.state.value.leftTrigger, 0.7);
+        expect(devices.gamepad!.state.value.rightTrigger, 0.25);
+      },
+    );
   });
 
   group('auxiliary axes', () {
@@ -115,6 +157,63 @@ void main() {
         () => source.setAuxiliaryAxis(AuxiliaryAxis.dial, 0.5),
         throwsArgumentError,
       );
+      expect(
+        () => source.setAuxiliaryAxis(AuxiliaryAxis.dial, double.nan),
+        throwsArgumentError,
+      );
+    });
+
+    test('ignores non-finite auxiliary axis values without changing owner', () {
+      final devices = EmulatedDevices(
+        gamepad: const EmulatedGamepadConfig(
+          auxiliaryAxes: {
+            AuxiliaryAxis.throttle: AuxiliaryAxisConfig(
+              isBipolar: false,
+              restingValue: 0.25,
+            ),
+          },
+        ),
+      );
+      addTearDown(devices.dispose);
+      final owner = devices.attach();
+      final other = devices.attach();
+      final events = recordEvents(devices);
+
+      owner.setAuxiliaryAxis(AuxiliaryAxis.throttle, 0.8);
+      events.clear();
+
+      for (final bad in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+      ]) {
+        other.setAuxiliaryAxis(AuxiliaryAxis.throttle, bad);
+      }
+
+      expect(events, isEmpty);
+      expect(
+        devices.gamepad!.state.value.auxiliaryAxes[AuxiliaryAxis.throttle],
+        0.8,
+      );
+
+      other.detach();
+      expect(
+        devices.gamepad!.state.value.auxiliaryAxes[AuxiliaryAxis.throttle],
+        0.8,
+      );
+    });
+
+    test('rejects non-finite restingValue in AuxiliaryAxisConfig', () {
+      for (final bad in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+      ]) {
+        expect(
+          () => AuxiliaryAxisConfig(isBipolar: false, restingValue: bad),
+          throwsAssertionError,
+        );
+      }
     });
   });
 
@@ -222,6 +321,45 @@ void main() {
 
       expect(rumble.states, hasLength(2));
       expect(rumble.states.last, RumbleState.off);
+    });
+
+    test('setRumble and stopRumble do nothing after dispose', () {
+      final scheduler = FakeEmulationScheduler();
+      final rumble = _RecordingRumble();
+      final devices = EmulatedDevices(
+        gamepad: const EmulatedGamepadConfig(),
+        rumble: rumble,
+        clock: scheduler,
+        scheduler: scheduler,
+      );
+
+      devices.dispose();
+      expect(
+        () => devices.gamepad!.setRumble(
+          const RumbleState(
+            lowFrequency: 1,
+            duration: Duration(milliseconds: 100),
+          ),
+        ),
+        returnsNormally,
+      );
+      expect(devices.gamepad!.stopRumble, returnsNormally);
+
+      scheduler.advance(const Duration(milliseconds: 200));
+      expect(rumble.states, [RumbleState.off]);
+    });
+
+    test('rejects non-finite values in RumbleState', () {
+      for (final bad in [
+        double.nan,
+        double.infinity,
+        double.negativeInfinity,
+      ]) {
+        expect(() => RumbleState(lowFrequency: bad), throwsAssertionError);
+        expect(() => RumbleState(highFrequency: bad), throwsAssertionError);
+        expect(() => RumbleState(leftTrigger: bad), throwsAssertionError);
+        expect(() => RumbleState(rightTrigger: bad), throwsAssertionError);
+      }
     });
   });
 }

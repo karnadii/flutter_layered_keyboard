@@ -82,6 +82,11 @@ against (`targetLayout`, `keyboardLeds`, `mouseButtonCount`,
 `releaseAll()`, which releases everything that source holds without
 detaching it, so it stays usable.
 
+`EmulatedInputSource` handles the four standard HID devices and leaves
+`DeviceOutput.handleCustomAction` as a no-op; hosts that use
+`CustomAction(isDeviceAction: true)` can wrap or subclass `DeviceOutput` or
+listen to the controller's events.
+
 `detach()` releases only what its source holds and stops it from driving the
 devices. `devices.releaseAll()` does the same for every source at once —
 every held key and button up, every axis back to its resting value, every

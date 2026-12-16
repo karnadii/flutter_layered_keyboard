@@ -16,7 +16,12 @@ class AuxiliaryAxisConfig {
   /// [restingValue] must lie in that range; it is where the axis returns on
   /// `releaseAll` and `detach`.
   const AuxiliaryAxisConfig({required this.isBipolar, this.restingValue = 0})
-    : assert(restingValue >= (isBipolar ? -1 : 0), 'restingValue is too low.'),
+    : assert(
+        restingValue > double.negativeInfinity &&
+            restingValue < double.infinity,
+        'restingValue must be finite.',
+      ),
+      assert(restingValue >= (isBipolar ? -1 : 0), 'restingValue is too low.'),
       assert(restingValue <= 1, 'restingValue is too high.');
 
   /// Whether the axis goes from -1 to 1 instead of 0 to 1.
@@ -288,6 +293,7 @@ class EmulatedGamepad {
   );
 
   EmulationTimer? _rumbleTimer;
+  bool _isDisposed = false;
 
   /// The current snapshot, which notifies listeners when it changes.
   ValueListenable<EmulatedGamepadState> get state => _state;
@@ -296,22 +302,29 @@ class EmulatedGamepad {
   ///
   /// A state with a [RumbleState.duration] is stopped with
   /// [RumbleState.off] through [scheduler] when the duration ends. A state
-  /// without one stays on until the next call or [stopRumble].
+  /// without one stays on until the next call or [stopRumble]. Does nothing
+  /// after the owning `EmulatedDevices` is disposed.
   void setRumble(RumbleState state) {
+    if (_isDisposed) return;
     _rumbleTimer?.cancel();
     _rumbleTimer = null;
     rumble.rumble(state);
+    if (_isDisposed) return;
     final duration = state.duration;
     if (duration != null) {
       _rumbleTimer = scheduler.schedule(duration, () {
         _rumbleTimer = null;
+        if (_isDisposed) return;
         rumble.rumble(RumbleState.off);
       });
     }
   }
 
   /// Stops any rumble, including a pending timed stop.
+  ///
+  /// Does nothing after the owning `EmulatedDevices` is disposed.
   void stopRumble() {
+    if (_isDisposed) return;
     _rumbleTimer?.cancel();
     _rumbleTimer = null;
     rumble.rumble(RumbleState.off);
@@ -320,6 +333,7 @@ class EmulatedGamepad {
   /// Replaces the held buttons, in press order.
   @internal
   void updateButtons(List<GamepadButton> buttons) {
+    if (_isDisposed) return;
     final current = _state.value;
     if (listEquals(current.buttons, buttons)) {
       return;
@@ -338,6 +352,7 @@ class EmulatedGamepad {
   /// Sets the left stick, clamped to the unit circle.
   @internal
   void setLeftStick(double x, double y) {
+    if (_isDisposed || !x.isFinite || !y.isFinite) return;
     final clamped = _clampToUnitCircle(x, y);
     final current = _state.value;
     if (current.leftStick == clamped) return;
@@ -355,6 +370,7 @@ class EmulatedGamepad {
   /// Sets the right stick, clamped to the unit circle.
   @internal
   void setRightStick(double x, double y) {
+    if (_isDisposed || !x.isFinite || !y.isFinite) return;
     final clamped = _clampToUnitCircle(x, y);
     final current = _state.value;
     if (current.rightStick == clamped) return;
@@ -372,6 +388,7 @@ class EmulatedGamepad {
   /// Sets the left trigger, clamped from 0 to 1.
   @internal
   void setLeftTrigger(double value) {
+    if (_isDisposed || !value.isFinite) return;
     final clamped = value.clamp(0.0, 1.0);
     final current = _state.value;
     if (current.leftTrigger == clamped) return;
@@ -389,6 +406,7 @@ class EmulatedGamepad {
   /// Sets the right trigger, clamped from 0 to 1.
   @internal
   void setRightTrigger(double value) {
+    if (_isDisposed || !value.isFinite) return;
     final clamped = value.clamp(0.0, 1.0);
     final current = _state.value;
     if (current.rightTrigger == clamped) return;
@@ -416,6 +434,7 @@ class EmulatedGamepad {
         'is not configured on this gamepad',
       );
     }
+    if (_isDisposed || !value.isFinite) return;
     final clamped = axisConfig.clamp(value);
     final current = _state.value;
     if (current.auxiliaryAxes[axis] == clamped &&
@@ -439,6 +458,7 @@ class EmulatedGamepad {
   /// Sets the composed hat position.
   @internal
   void setHat(HatSwitchPosition position) {
+    if (_isDisposed) return;
     final current = _state.value;
     if (current.hat == position) return;
     _state.value = EmulatedGamepadState(
@@ -455,6 +475,8 @@ class EmulatedGamepad {
   /// Releases the resources of the notifier and the rumble timer.
   @internal
   void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
     _rumbleTimer?.cancel();
     _rumbleTimer = null;
     _state.dispose();

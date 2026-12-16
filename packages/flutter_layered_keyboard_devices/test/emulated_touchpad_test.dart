@@ -182,4 +182,51 @@ void main() {
     expect(devices.touchpad!.state.value.isButtonPressed, isFalse);
     expect(frames().last.isButtonPressed, isFalse);
   });
+
+  test('ignores non-finite contact coordinates', () {
+    source.touchDown(10, x: 0.4, y: 0.6);
+    final count = frames().length;
+
+    for (final bad in [double.nan, double.infinity, double.negativeInfinity]) {
+      source.touchDown(20, x: bad, y: 0.5);
+      source.touchDown(20, x: 0.5, y: bad);
+      source.touchDown(10, x: bad, y: 0.5);
+      source.touchMove(10, x: 0.5, y: bad);
+    }
+
+    expect(frames(), hasLength(count));
+    final contacts = devices.touchpad!.state.value.contacts;
+    expect(contacts, hasLength(1));
+    expect(contacts.single.x, 0.4);
+    expect(contacts.single.y, 0.6);
+  });
+
+  test('ignores non-finite pressure and radius', () {
+    for (final bad in [double.nan, double.infinity, double.negativeInfinity]) {
+      source.touchDown(10, x: 0.2, y: 0.3, pressure: bad, radius: bad);
+      var contact = devices.touchpad!.state.value.contacts.single;
+      expect(contact.pressure, isNull);
+      expect(contact.radius, isNull);
+
+      source.touchMove(10, x: 0.3, y: 0.4, pressure: 0.5, radius: 0.2);
+      source.touchMove(10, x: 0.4, y: 0.5, pressure: bad, radius: bad);
+      contact = devices.touchpad!.state.value.contacts.single;
+      expect(contact.pressure, 0.5);
+      expect(contact.radius, 0.2);
+      source.touchUp(10);
+    }
+  });
+
+  test('rejects non-finite dimensions in EmulatedTouchpadConfig', () {
+    for (final bad in [double.nan, double.infinity, double.negativeInfinity]) {
+      expect(
+        () => EmulatedTouchpadConfig(widthMm: bad, heightMm: 65),
+        throwsAssertionError,
+      );
+      expect(
+        () => EmulatedTouchpadConfig(widthMm: 100, heightMm: bad),
+        throwsAssertionError,
+      );
+    }
+  });
 }

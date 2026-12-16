@@ -224,6 +224,43 @@ void main() {
       devices.dispose();
       expect(devices.dispose, returnsNormally);
     });
+
+    test('handles re-entrant dispose from a releaseAll listener', () {
+      source.pressKey(PhysicalKeyboardKey.keyA);
+      source.pressMouseButton(MouseButton.left);
+      source.pressGamepadButton(GamepadButton.south);
+      source.touchDown(1, x: 0.5, y: 0.5);
+      events.clear();
+
+      var disposedInListener = false;
+      devices.addEventListener((event) {
+        if (!disposedInListener) {
+          disposedInListener = true;
+          devices.dispose();
+        }
+      });
+
+      expect(devices.dispose, returnsNormally);
+      expect(disposedInListener, isTrue);
+      expect(
+        events.whereType<EmulatedKeyEvent>().map((e) => (e.key, e.isPressed)),
+        [(PhysicalKeyboardKey.keyA, false)],
+      );
+      expect(
+        events.whereType<EmulatedMouseButtonEvent>().map(
+          (e) => (e.button, e.isPressed),
+        ),
+        [(MouseButton.left, false)],
+      );
+      expect(
+        events.whereType<EmulatedGamepadButtonEvent>().map(
+          (e) => (e.button, e.isPressed),
+        ),
+        [(GamepadButton.south, false)],
+      );
+      expect(events.whereType<TouchpadFrameEvent>(), hasLength(1));
+      expect(() => devices.attach(), throwsStateError);
+    });
   });
 
   test('release edges see the released snapshot', () {

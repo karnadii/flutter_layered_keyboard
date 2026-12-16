@@ -10,3 +10,7 @@ In development and not yet published. Follows the core package to
   configs and states, `EmulatedDeviceEvent` and its subclasses, and the
   `EmulationClock`/`EmulationScheduler`/`EmulationTimer` time types with
   `FakeEmulationScheduler` in `testing.dart`.
+- Guarded re-entrant `EmulatedDevices.dispose()`, post-dispose `setTargetLeds` /
+  `setRumble` / `stopRumble` calls, and non-finite inputs and config values.
+- Documented `moveMouse` logical-pixel units and the `CustomAction`
+  (`isDeviceAction: true`) boundary on `EmulatedInputSource`.

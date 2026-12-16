@@ -18,8 +18,14 @@ class EmulatedTouchpadConfig {
     required this.heightMm,
     this.maxContacts = 5,
     this.isClickpad = false,
-  }) : assert(widthMm > 0, 'widthMm must be positive.'),
-       assert(heightMm > 0, 'heightMm must be positive.'),
+  }) : assert(
+         widthMm > 0 && widthMm < double.infinity,
+         'widthMm must be finite and positive.',
+       ),
+       assert(
+         heightMm > 0 && heightMm < double.infinity,
+         'heightMm must be finite and positive.',
+       ),
        assert(
          maxContacts >= 1 && maxContacts <= 10,
          'maxContacts must be 1 to 10.',
@@ -174,6 +180,7 @@ class EmulatedTouchpad {
     const EmulatedTouchpadState(contacts: [], isButtonPressed: false),
   );
   bool _isButtonPressed = false;
+  bool _isDisposed = false;
 
   /// The current snapshot, which notifies listeners when it changes.
   ValueListenable<EmulatedTouchpadState> get state => _state;
@@ -188,6 +195,7 @@ class EmulatedTouchpad {
     double? pressure,
     double? radius,
   }) {
+    if (_isDisposed || !x.isFinite || !y.isFinite) return null;
     final slot = _lowestFreeSlot();
     if (slot == null) return null;
     _contacts[slot] = TouchpadContact(
@@ -196,8 +204,8 @@ class EmulatedTouchpad {
       isConfident: true,
       x: _normalise(x),
       y: _normalise(y),
-      pressure: pressure,
-      radius: radius,
+      pressure: _finiteOrNull(pressure),
+      radius: _finiteOrNull(radius),
     );
     _emitFrame();
     return slot;
@@ -215,6 +223,7 @@ class EmulatedTouchpad {
     double? pressure,
     double? radius,
   }) {
+    if (_isDisposed || !x.isFinite || !y.isFinite) return;
     final contact = _contacts[slot];
     if (contact == null) return;
     _contacts[slot] = TouchpadContact(
@@ -223,8 +232,8 @@ class EmulatedTouchpad {
       isConfident: true,
       x: _normalise(x),
       y: _normalise(y),
-      pressure: pressure ?? contact.pressure,
-      radius: radius ?? contact.radius,
+      pressure: _finiteOrNull(pressure) ?? contact.pressure,
+      radius: _finiteOrNull(radius) ?? contact.radius,
     );
     _emitFrame();
   }
@@ -235,6 +244,7 @@ class EmulatedTouchpad {
   /// afterwards. Unknown slots do nothing.
   @internal
   void endContact(int slot, {required bool isCancelled}) {
+    if (_isDisposed) return;
     final contact = _contacts.remove(slot);
     if (contact == null) return;
     _emitFrame(
@@ -253,7 +263,7 @@ class EmulatedTouchpad {
   /// Sets the touchpad button and emits a frame when it changed.
   @internal
   void setButton(bool isPressed) {
-    if (_isButtonPressed == isPressed) return;
+    if (_isDisposed || _isButtonPressed == isPressed) return;
     _isButtonPressed = isPressed;
     _emitFrame();
   }
@@ -261,6 +271,7 @@ class EmulatedTouchpad {
   /// Ends every contact with a lift frame.
   @internal
   void liftAll() {
+    if (_isDisposed) return;
     final slots = _contacts.keys.toList()..sort();
     for (final slot in slots) {
       endContact(slot, isCancelled: false);
@@ -269,7 +280,11 @@ class EmulatedTouchpad {
 
   /// Releases the resources of the notifier.
   @internal
-  void dispose() => _state.dispose();
+  void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
+    _state.dispose();
+  }
 
   int? _lowestFreeSlot() {
     for (var slot = 0; slot < config.maxContacts; slot++) {
@@ -296,4 +311,7 @@ class EmulatedTouchpad {
   }
 
   static double _normalise(double value) => value.clamp(0.0, 1.0);
+
+  static double? _finiteOrNull(double? value) =>
+      value != null && value.isFinite ? value : null;
 }

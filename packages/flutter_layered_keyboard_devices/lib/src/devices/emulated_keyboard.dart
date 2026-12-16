@@ -80,6 +80,7 @@ class EmulatedKeyboard {
   final ValueNotifier<EmulatedKeyboardState> _state = ValueNotifier(
     const EmulatedKeyboardState(heldKeys: []),
   );
+  bool _isDisposed = false;
 
   /// The current snapshot, which notifies listeners when it changes.
   ValueListenable<EmulatedKeyboardState> get state => _state;
@@ -88,8 +89,10 @@ class EmulatedKeyboard {
   /// the target is disconnected.
   ///
   /// The keyboard only records them: it never changes its own Caps Lock or
-  /// adds Shift because of Caps Lock.
+  /// adds Shift because of Caps Lock. Does nothing after the owning
+  /// `EmulatedDevices` is disposed.
   void setTargetLeds(KeyboardLeds? leds) {
+    if (_isDisposed) return;
     final current = _state.value;
     if (current.targetLeds == leds) return;
     _state.value = EmulatedKeyboardState(
@@ -101,6 +104,7 @@ class EmulatedKeyboard {
   /// Replaces the held keys, in press order.
   @internal
   void updateHeldKeys(List<PhysicalKeyboardKey> keys) {
+    if (_isDisposed) return;
     final current = _state.value;
     if (listEquals(current.heldKeys, keys)) {
       return;
@@ -113,5 +117,9 @@ class EmulatedKeyboard {
 
   /// Releases the resources of the notifier.
   @internal
-  void dispose() => _state.dispose();
+  void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
+    _state.dispose();
+  }
 }

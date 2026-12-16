@@ -17,7 +17,10 @@ class EmulatedMouseConfig {
     this.hasHorizontalWheel = false,
     this.countsPerPixel = 1,
   }) : assert(buttons >= 3 && buttons <= 5, 'buttons must be 3 to 5.'),
-       assert(countsPerPixel > 0, 'countsPerPixel must be positive.');
+       assert(
+         countsPerPixel > 0 && countsPerPixel < double.infinity,
+         'countsPerPixel must be finite and positive.',
+       );
 
   /// How many buttons the device has, from 3 to 5.
   final int buttons;
@@ -85,6 +88,7 @@ class EmulatedMouse {
   final ValueNotifier<EmulatedMouseState> _state = ValueNotifier(
     const EmulatedMouseState(buttons: []),
   );
+  bool _isDisposed = false;
 
   /// The current snapshot, which notifies listeners when it changes.
   ValueListenable<EmulatedMouseState> get state => _state;
@@ -92,6 +96,7 @@ class EmulatedMouse {
   /// Replaces the held buttons, in press order.
   @internal
   void updateButtons(List<MouseButton> buttons) {
+    if (_isDisposed) return;
     final current = _state.value;
     if (listEquals(current.buttons, buttons)) {
       return;
@@ -103,5 +108,9 @@ class EmulatedMouse {
 
   /// Releases the resources of the notifier.
   @internal
-  void dispose() => _state.dispose();
+  void dispose() {
+    if (_isDisposed) return;
+    _isDisposed = true;
+    _state.dispose();
+  }
 }

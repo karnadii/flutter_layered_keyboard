@@ -141,5 +141,16 @@ void main() {
 
       expect(notifications, 1);
     });
+
+    test('setTargetLeds does nothing after dispose', () {
+      devices.dispose();
+
+      expect(
+        () => devices.keyboard.setTargetLeds(
+          const KeyboardLeds(isCapsLock: true),
+        ),
+        returnsNormally,
+      );
+    });
   });
 }

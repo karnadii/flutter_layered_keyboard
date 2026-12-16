@@ -106,6 +106,7 @@ class EmulatedDevices {
   final Map<AuxiliaryAxis, EmulatedInputSource> _auxiliaryAxisOwners = {};
   final Set<EmulatedInputSource> _touchpadButtonHolders = {};
   bool _isDelivering = false;
+  bool _isDisposing = false;
   bool _isDisposed = false;
 
   /// The scheduler that runs time-based emulation, such as rumble timeouts.
@@ -203,20 +204,25 @@ class EmulatedDevices {
   /// After this, input from a source is ignored, [attach] throws a
   /// [StateError], and [releaseAll] does nothing. Calling it twice is safe.
   void dispose() {
-    if (_isDisposed) return;
-    releaseAll();
-    for (final source in List<EmulatedInputSource>.of(_sources)) {
-      source.detach();
+    if (_isDisposed || _isDisposing) return;
+    _isDisposing = true;
+    try {
+      releaseAll();
+      for (final source in List<EmulatedInputSource>.of(_sources)) {
+        source.detach();
+      }
+    } finally {
+      _isDisposed = true;
+      _isDisposing = false;
+      _eventListeners.clear();
+      _eventQueue.clear();
+      _keyboard.state.removeListener(_syncTargetLeds);
+      _targetLeds.dispose();
+      _keyboard.dispose();
+      _mouse?.dispose();
+      _gamepad?.dispose();
+      _touchpad?.dispose();
     }
-    _isDisposed = true;
-    _eventListeners.clear();
-    _eventQueue.clear();
-    _keyboard.state.removeListener(_syncTargetLeds);
-    _targetLeds.dispose();
-    _keyboard.dispose();
-    _mouse?.dispose();
-    _gamepad?.dispose();
-    _touchpad?.dispose();
   }
 
   void _pressKey(EmulatedInputSource source, PhysicalKeyboardKey key) {
@@ -258,6 +264,12 @@ class EmulatedDevices {
     final counts = mouse.config.countsPerPixel;
     final countsX = dx * counts;
     final countsY = dy * counts;
+    if (!dx.isFinite ||
+        !dy.isFinite ||
+        !countsX.isFinite ||
+        !countsY.isFinite) {
+      return;
+    }
     if (countsX == 0 && countsY == 0) return;
     _emit(MouseMotionEvent(countsX, countsY));
   }
@@ -271,6 +283,7 @@ class EmulatedDevices {
         'needs a mouse with a horizontal wheel',
       );
     }
+    if (!vertical.isFinite || !horizontal.isFinite) return;
     if (vertical == 0 && horizontal == 0) return;
     _emit(MouseWheelEvent(vertical, horizontal));
   }
@@ -313,6 +326,7 @@ class EmulatedDevices {
 
   void _setLeftStick(EmulatedInputSource source, double x, double y) {
     final gamepad = _requireGamepad();
+    if (!x.isFinite || !y.isFinite) return;
     _fixedAxisOwners[_FixedAxis.leftStickX] = source;
     _fixedAxisOwners[_FixedAxis.leftStickY] = source;
     final before = gamepad.state.value.leftStick;
@@ -328,6 +342,7 @@ class EmulatedDevices {
 
   void _setRightStick(EmulatedInputSource source, double x, double y) {
     final gamepad = _requireGamepad();
+    if (!x.isFinite || !y.isFinite) return;
     _fixedAxisOwners[_FixedAxis.rightStickX] = source;
     _fixedAxisOwners[_FixedAxis.rightStickY] = source;
     final before = gamepad.state.value.rightStick;
@@ -343,6 +358,7 @@ class EmulatedDevices {
 
   void _setLeftTrigger(EmulatedInputSource source, double value) {
     final gamepad = _requireGamepad();
+    if (!value.isFinite) return;
     _fixedAxisOwners[_FixedAxis.leftTrigger] = source;
     final before = gamepad.state.value.leftTrigger;
     gamepad.setLeftTrigger(value);
@@ -354,6 +370,7 @@ class EmulatedDevices {
 
   void _setRightTrigger(EmulatedInputSource source, double value) {
     final gamepad = _requireGamepad();
+    if (!value.isFinite) return;
     _fixedAxisOwners[_FixedAxis.rightTrigger] = source;
     final before = gamepad.state.value.rightTrigger;
     gamepad.setRightTrigger(value);
@@ -376,6 +393,7 @@ class EmulatedDevices {
         'is not configured on this gamepad',
       );
     }
+    if (!value.isFinite) return;
     _auxiliaryAxisOwners[axis] = source;
     final before = gamepad.state.value.auxiliaryAxes[axis];
     gamepad.setAuxiliaryAxis(axis, value);
@@ -394,6 +412,7 @@ class EmulatedDevices {
     double? radius,
   }) {
     final touchpad = _requireTouchpad();
+    if (!x.isFinite || !y.isFinite) return;
     final existing = source._touchSlots[pointerId];
     if (existing != null) {
       touchpad.moveContact(
@@ -424,6 +443,7 @@ class EmulatedDevices {
     double? radius,
   }) {
     final touchpad = _requireTouchpad();
+    if (!x.isFinite || !y.isFinite) return;
     final slot = source._touchSlots[pointerId];
     if (slot == null) return;
     touchpad.moveContact(slot, x: x, y: y, pressure: pressure, radius: radius);
@@ -690,6 +710,11 @@ class EmulatedDevices {
 /// this source holds, and [releaseAll] does the same without detaching, so
 /// the source stays usable. A source extends [DeviceOutput], which is
 /// what a controller drives.
+///
+/// An [EmulatedInputSource] handles the four standard HID devices and leaves
+/// [DeviceOutput.handleCustomAction] as a no-op; hosts that use
+/// `CustomAction(isDeviceAction: true)` can wrap or subclass [DeviceOutput] or
+/// listen to the controller's events.
 class EmulatedInputSource extends DeviceOutput {
   EmulatedInputSource._(this._devices);
 
@@ -787,9 +812,11 @@ class EmulatedInputSource extends DeviceOutput {
     _devices._releaseMouseButton(this, button);
   }
 
-  /// Moves the mouse by [dx] and [dy] counts.
+  /// Moves the mouse by [dx] and [dy] logical pixels.
   ///
-  /// Y is positive down, as in HID. A zero move emits nothing.
+  /// Multiplies by [EmulatedMouseConfig.countsPerPixel] to emit counts on
+  /// [MouseMotionEvent]. Y is positive down, as in HID. A zero or non-finite
+  /// move emits nothing.
   @override
   void moveMouse(double dx, double dy) {
     if (!_isActive) return;
