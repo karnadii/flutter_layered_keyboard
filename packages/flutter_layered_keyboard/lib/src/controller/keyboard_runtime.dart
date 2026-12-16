@@ -37,6 +37,7 @@ import '../models/keyboard_repeat_config.dart';
 import '../models/layered_keyboard_event.dart';
 import '../models/sensor_binding.dart';
 import '../models/sensor_event.dart';
+import '../models/text_case.dart';
 import '../models/touchpad_options.dart';
 import '../theme/keyboard_theme.dart';
 import '../widgets/keyboard_announcement.dart';
@@ -172,9 +173,10 @@ class KeyboardRuntime {
     _textAttachment?.detach();
     final ownedComposer = composer == null;
     final pipeline = composer ?? InputComposer(clock: _clock);
-    if (language != null) {
-      pipeline.replaceLanguageStages(language.createInputStages());
-    }
+    pipeline.replaceLanguageStages(
+      language?.createInputStages() ?? const [],
+      target: target,
+    );
     var detached = false;
     late final KeyboardTextAttachment attachment;
     void onActivation(LayeredKeyboardEvent event) {
@@ -209,15 +211,14 @@ class KeyboardRuntime {
 
     attachment = KeyboardTextAttachment(
       composer: pipeline,
+      target: target,
+      language: language,
       onDetach: () {
         if (detached) return;
         detached = true;
         removeActivationListener(onActivation);
-        if (ownedComposer) {
-          pipeline.dispose();
-        } else {
-          pipeline.replaceLanguageStages(const []);
-        }
+        pipeline.replaceLanguageStages(const [], target: target);
+        if (ownedComposer) pipeline.dispose();
         if (identical(_textAttachment, attachment)) {
           _textAttachment = null;
         }
@@ -1563,6 +1564,14 @@ class KeyboardRuntime {
           isShifted: _isShifted,
           isShiftAutomatic: _isShiftAutomatic,
         );
+    // Shift chose the key's own shifted text, which is typed as written.
+    final isExplicitShifted =
+        actionOverride == null &&
+        alternate == null &&
+        _isShifted &&
+        !_isShiftAutomatic &&
+        key.shiftedAction != null &&
+        effectiveAction == key.shiftedAction;
     if (effectiveAction case BehaviorAction(:final behavior)) {
       _behaviorTap(key, behavior);
       return;
@@ -1585,17 +1594,15 @@ class KeyboardRuntime {
 
     switch (effectiveAction) {
       case CharacterAction():
-        character = isUpperCase && effectiveAction.character.length == 1
-            ? effectiveAction.character.toUpperCase()
+        character = !isExplicitShifted && isUpperCase
+            ? upperCaseSingleGrapheme(effectiveAction.character)
             : effectiveAction.character;
       case MultiTapAction(:final characters):
         // The first press decides the case and uses up a one-shot Shift, as
         // a character key does; later presses of the cycle keep it.
         if (characters.isNotEmpty) {
           final first = characters.first;
-          character = isUpperCase && first.length == 1
-              ? first.toUpperCase()
-              : first;
+          character = isUpperCase ? upperCaseSingleGrapheme(first) : first;
         }
       case MacroAction():
       case MacroSequenceAction():
@@ -2181,16 +2188,19 @@ class KeyboardRuntime {
       isShiftAutomatic: _isShiftAutomatic,
     );
     String? character;
+    final isExplicitShifted =
+        _isShifted &&
+        !_isShiftAutomatic &&
+        key.shiftedAction != null &&
+        resolvedAction == key.shiftedAction;
     if (resolvedAction is CharacterAction) {
-      character = isUpperCase && resolvedAction.character.length == 1
-          ? resolvedAction.character.toUpperCase()
+      character = !isExplicitShifted && isUpperCase
+          ? upperCaseSingleGrapheme(resolvedAction.character)
           : resolvedAction.character;
     } else if (resolvedAction is MultiTapAction &&
         resolvedAction.characters.isNotEmpty) {
       final first = resolvedAction.characters.first;
-      character = isUpperCase && first.length == 1
-          ? first.toUpperCase()
-          : first;
+      character = isUpperCase ? upperCaseSingleGrapheme(first) : first;
     }
     if (resolvedAction is BehaviorAction) return;
     final resolvedOverride = resolvedAction != key.action

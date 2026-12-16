@@ -1,0 +1,60 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_languages/flutter_layered_keyboard_languages.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  final registry = KeyboardLanguages.registry;
+
+  group('KeyboardLanguages.registry', () {
+    test('keeps the catalog in picker order', () {
+      expect(registry.languages, KeyboardLanguages.all);
+      expect(registry.languages, isNot(same(KeyboardLanguages.all)));
+      expect(
+        [for (final language in registry.languages) language.id],
+        ['en', 'id', 'es', 'fr', 'de', 'pt', 'ar', 'ko'],
+      );
+    });
+
+    test('matches each language from its locale', () {
+      for (final language in KeyboardLanguages.all) {
+        final tag = language.locales.isEmpty
+            ? language.id
+            : language.locales.first;
+        expect(registry.match([Locale(tag)]), same(language), reason: tag);
+      }
+    });
+
+    test('matches regional, mixed-case and underscored tags', () {
+      expect(registry.match(const [Locale('fr', 'CA')])?.id, 'fr');
+      expect(registry.match(const [Locale('ES')])?.id, 'es');
+      expect(registry.match(const [Locale('pt', 'BR')])?.id, 'pt');
+    });
+
+    test('tries the preferred locales in order', () {
+      expect(registry.match(const [Locale('xx'), Locale('ko')])?.id, 'ko');
+      expect(registry.match(const [Locale('ko'), Locale('ar')])?.id, 'ko');
+      expect(registry.match(const [Locale('ar'), Locale('ko')])?.id, 'ar');
+    });
+
+    test('resolves an unknown locale to US English', () {
+      expect(registry.match(const [Locale('xx')]), isNull);
+      final resolved = registry.resolve(const [Locale('xx')]);
+      expect(resolved, same(KeyboardLanguage.usEnglish));
+      expect(resolved.id, 'en');
+    });
+
+    test('byId finds a language and ignores a null id', () {
+      expect(registry.byId('fr')?.nativeName, 'Français');
+      expect(registry.byId('ar')?.direction, TextDirection.rtl);
+      expect(registry.byId(null), isNull);
+      expect(registry.byId('xx'), isNull);
+    });
+
+    test('each catalog entry is the registry entry', () {
+      for (final language in KeyboardLanguages.all) {
+        expect(registry.byId(language.id), same(language));
+      }
+    });
+  });
+}

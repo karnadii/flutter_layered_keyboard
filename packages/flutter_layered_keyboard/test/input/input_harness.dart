@@ -40,6 +40,12 @@ Widget inputApp({
   SuggestionProvider? suggestionProvider,
   KeyboardFeedback feedback = const KeyboardHapticFeedback(),
   GlobalKey<NavigatorState>? navigatorKey,
+  KeymapResolver resolveKeymap = LayeredKeyboardInput.standard,
+  KeyboardLanguage? language,
+  KeyboardLanguageRegistry? languages,
+  LayeredKeyboardController? controller,
+  LayeredKeyboardInputBuilder keyboardBuilder =
+      LayeredKeyboardInput.defaultKeyboardBuilder,
 }) {
   return MaterialApp(
     navigatorKey: navigatorKey,
@@ -50,6 +56,11 @@ Widget inputApp({
       composer: composer,
       suggestionProvider: suggestionProvider,
       feedback: feedback,
+      resolveKeymap: resolveKeymap,
+      language: language,
+      languages: languages,
+      controller: controller,
+      keyboardBuilder: keyboardBuilder,
       child: child!,
     ),
     home: Scaffold(body: body),

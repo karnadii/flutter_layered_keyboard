@@ -88,6 +88,7 @@ class KeyboardPanel {
     this.keyLayerName,
     this.headerHeight,
     this.semanticLabel,
+    this.semanticLabelBuilder,
   }) : assert(
          headerHeight == null || headerHeight > 0,
          'headerHeight must be > 0',
@@ -125,8 +126,16 @@ class KeyboardPanel {
 
   /// The name screen readers announce when the panel opens or closes.
   ///
-  /// Null uses the panel id.
+  /// Null uses [semanticLabelBuilder], then the panel id.
   final String? semanticLabel;
+
+  /// Resolves the name screen readers announce from the keyboard's words.
+  ///
+  /// It is asked each time the panel opens or closes, so the name follows the
+  /// keyboard's current [KeyboardStrings]; [semanticLabel] wins when it is set.
+  /// A panel registered with a fixed English name cannot follow a localized
+  /// keyboard, which is why a companion package passes this instead.
+  final String Function(KeyboardStrings strings)? semanticLabelBuilder;
 }
 
 /// What a [KeyboardPanel] can do with the keyboard it is shown in.

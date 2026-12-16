@@ -87,7 +87,7 @@ class ExampleApp extends StatelessWidget {
     return MaterialApp(
       title: 'Layered keyboard example',
       builder: (context, child) =>
-          LayeredKeyboardInput(resolveKeymap: (_) => _keymap, child: child!),
+          LayeredKeyboardInput(resolveKeymap: (_, _) => _keymap, child: child!),
       home: Scaffold(
         appBar: AppBar(title: const Text('Layered keyboard example')),
         body: const Padding(

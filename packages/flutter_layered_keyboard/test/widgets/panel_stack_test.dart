@@ -29,6 +29,7 @@ void main() {
     Widget? toolbar,
     double? height,
     Keymap? keymap,
+    KeyboardStrings? strings,
     bool enableFocusNavigation = false,
   }) async {
     final controller = LayeredKeyboardController(
@@ -40,6 +41,7 @@ void main() {
       LayeredKeyboard(
         controller: controller,
         theme: KeyboardTheme.materialLight,
+        strings: strings,
         feedback: KeyboardFeedback.none,
         panels: panels,
         toolbar: toolbar,
@@ -56,10 +58,12 @@ void main() {
     bool showToolbar = true,
     String? keyLayerName,
     String? semanticLabel,
+    String Function(KeyboardStrings strings)? semanticLabelBuilder,
   }) => KeyboardPanel(
     showToolbar: showToolbar,
     keyLayerName: keyLayerName,
     semanticLabel: semanticLabel,
+    semanticLabelBuilder: semanticLabelBuilder,
     builder: (context, panel) => ColoredBox(
       key: panelKey,
       color: panel.theme.keyColor,
@@ -371,6 +375,31 @@ void main() {
       controller.panels.close();
       await tester.pumpAndSettle();
       expect(announcements, ['Symbols panel opened', 'Symbols panel closed']);
+    });
+
+    testWidgets('a panel name resolves from the keyboard words', (
+      tester,
+    ) async {
+      final announcements = <String>[];
+      vk_a11y.debugKeyboardAnnouncementSender =
+          (view, message, direction) async {
+            announcements.add(message);
+          };
+      addTearDown(() => vk_a11y.debugKeyboardAnnouncementSender = null);
+
+      final controller = await pumpKeyboard(
+        tester,
+        strings: const KeyboardStrings(languages: 'Idiomas'),
+        panels: {
+          'language': placeholderPanel(
+            semanticLabelBuilder: (strings) => strings.languages,
+          ),
+        },
+      );
+      controller.panels.open('language');
+      await tester.pumpAndSettle();
+
+      expect(announcements, ['Idiomas panel opened']);
     });
 
     testWidgets('the panel content is in the semantics tree', (tester) async {

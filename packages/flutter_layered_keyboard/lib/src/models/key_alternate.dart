@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 
 import 'key_label_builder.dart';
 import 'keyboard_action.dart';
+import 'text_case.dart';
 
 /// Whether [action] inserts a single character whose label should be
 /// uppercased when uppercase mode is active.
@@ -11,7 +12,7 @@ import 'keyboard_action.dart';
 /// labels in every mode.
 @internal
 bool isUppercaseableAlternate(KeyboardAction action) =>
-    action is CharacterAction && action.character.length == 1;
+    action is CharacterAction && action.character.characters.length == 1;
 
 /// Resolves the visible label of [alternate].
 ///
@@ -24,7 +25,7 @@ String resolveAlternateDisplayLabel(
 }) {
   final raw = alternate.label ?? alternate.action.defaultLabel;
   if (isUpperCase && isUppercaseableAlternate(alternate.action)) {
-    return raw.toUpperCase();
+    return upperCaseSingleGrapheme(raw);
   }
   return raw;
 }
@@ -43,7 +44,7 @@ String resolveAlternateSemanticLabel(
   if (explicit != null) return explicit;
   final raw = alternate.label ?? alternate.action.defaultSemanticLabel;
   if (isUpperCase && isUppercaseableAlternate(alternate.action)) {
-    return raw.toUpperCase();
+    return upperCaseSingleGrapheme(raw);
   }
   return raw;
 }

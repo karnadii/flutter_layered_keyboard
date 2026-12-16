@@ -1,11 +1,15 @@
 import 'package:fake_async/fake_async.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_layered_keyboard/src/controller/layered_keyboard_controller.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
+import 'package:flutter_layered_keyboard/src/input/text_editing_controller_target.dart';
+import 'package:flutter_layered_keyboard/src/keymaps/letter_keymap.dart';
 import 'package:flutter_layered_keyboard/src/models/key_binding.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_action.dart';
 import 'package:flutter_layered_keyboard/src/models/keymap.dart';
 import 'package:flutter_layered_keyboard/src/models/keyboard_layer.dart';
+import 'package:flutter_layered_keyboard/src/models/layered_keyboard_event.dart';
 
 void main() {
   group('Shift long-press caps lock', () {
@@ -166,6 +170,105 @@ void main() {
         expect(controller.isCapsLocked, isFalse);
         controller.dispose();
       });
+    });
+  });
+
+  group('Shift casing', () {
+    late TextEditingController text;
+    late TextEditingControllerTarget target;
+    late LayeredKeyboardController controller;
+
+    setUp(() {
+      text = TextEditingController();
+      target = TextEditingControllerTarget(text);
+    });
+
+    tearDown(() {
+      controller.dispose();
+      target.dispose();
+      text.dispose();
+    });
+
+    void pump(LetterKeymap letters) {
+      controller = LayeredKeyboardController(keymap: letters.build());
+      controller.attachTarget(target);
+    }
+
+    KeyBinding letterKey(String character) => controller.keymap
+        .layer('default')!
+        .bindings
+        .values
+        .firstWhere(
+          (binding) =>
+              binding.action is CharacterAction &&
+              (binding.action as CharacterAction).character == character,
+        );
+
+    test('Shift keeps the casing of a key that types several letters', () {
+      pump(
+        const LetterKeymap(
+          name: 'test',
+          rows: [
+            [LetterKey('.com')],
+          ],
+        ),
+      );
+
+      controller.setShift(true);
+      KeyboardRuntime.of(controller).tapBinding(letterKey('.com'));
+
+      expect(text.text, '.com');
+    });
+
+    test('an explicit shifted text is typed verbatim', () {
+      pump(
+        const LetterKeymap(
+          name: 'test',
+          rows: [
+            [LetterKey('a', shifted: 'x')],
+          ],
+        ),
+      );
+      final events = <LayeredKeyboardEvent>[];
+      controller.addKeyEventListener(events.add);
+
+      controller.setShift(true);
+      KeyboardRuntime.of(controller).tapBinding(letterKey('a'));
+
+      expect(text.text, 'x');
+      expect(events.single.character, 'x');
+    });
+
+    test('a letter without shifted text upper-cases by default', () {
+      pump(
+        const LetterKeymap(
+          name: 'test',
+          rows: [
+            [LetterKey('a')],
+          ],
+        ),
+      );
+
+      controller.setShift(true);
+      KeyboardRuntime.of(controller).tapBinding(letterKey('a'));
+
+      expect(text.text, 'A');
+    });
+
+    test('default casing keeps a decomposed grapheme together', () {
+      pump(
+        const LetterKeymap(
+          name: 'test',
+          rows: [
+            [LetterKey('e\u0301')],
+          ],
+        ),
+      );
+
+      controller.setShift(true);
+      KeyboardRuntime.of(controller).tapBinding(letterKey('e\u0301'));
+
+      expect(text.text, 'E\u0301');
     });
   });
 }

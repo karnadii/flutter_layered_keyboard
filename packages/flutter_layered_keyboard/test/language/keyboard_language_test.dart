@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart' show Locale;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'test_languages.dart';
+
 TextInputConfiguration configuration({
   TextInputType inputType = TextInputType.text,
   bool obscureText = false,
@@ -47,272 +49,488 @@ List<String?> alternatesOf(Keymap keymap, String char) {
 }
 
 void main() {
-  group('KeyboardLanguage.builtIns', () {
-    test('the built-in languages follow US English, with keymaps', () {
-      expect(KeyboardLanguage.builtIns.map((language) => language.id), [
-        'en',
-        'id',
-        'es',
-        'fr',
-        'de',
-        'pt',
-        'ar',
-        'ko',
-      ]);
-      for (final language in KeyboardLanguage.builtIns) {
-        expect(
-          language.textKeymap,
-          isNotNull,
-          reason: '${language.id} has a letters keymap',
+  group('KeyboardLanguage', () {
+    test('letters and textKeymap are mutually exclusive', () {
+      expect(
+        () => KeyboardLanguage(
+          id: 'x',
+          name: 'X',
+          letters: const LetterKeymap(
+            name: 'x',
+            rows: [
+              [LetterKey('a')],
+            ],
+          ),
+          textKeymap: UsEnKeymap.standard,
+        ),
+        throwsAssertionError,
+      );
+    });
+
+    test('resolvedTextKeymap is textKeymap, else letters built, else null', () {
+      const letters = LetterKeymap(
+        name: 'X',
+        rows: [
+          [LetterKey('a')],
+        ],
+      );
+      const fromLetters = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        letters: letters,
+      );
+      expect(fromLetters.resolvedTextKeymap, letters.build());
+
+      final fromText = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        textKeymap: UsEnKeymap.standard,
+      );
+      expect(fromText.resolvedTextKeymap, same(UsEnKeymap.standard));
+
+      expect(
+        const KeyboardLanguage(id: 'x', name: 'X').resolvedTextKeymap,
+        isNull,
+      );
+    });
+
+    test('copyWith replaces fields and clears nullable ones with null', () {
+      final language = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        nativeName: 'Xs',
+        textKeymap: UsEnKeymap.standard,
+        signedKeymap: NumericKeymap.signed,
+        dateTimeKeymap: DateTimeKeymap.standard,
+        strings: KeyboardStrings.english,
+      );
+      expect(language.copyWith(), language);
+      expect(language.copyWith(name: 'Y').name, 'Y');
+      expect(language.copyWith(locales: const ['x-XX']).locales, ['x-XX']);
+      expect(language.copyWith(nativeName: null).nativeName, isNull);
+      expect(language.copyWith(textKeymap: null).textKeymap, isNull);
+      expect(language.copyWith(strings: null).strings, isNull);
+      expect(language.copyWith(signedKeymap: null).signedKeymap, isNull);
+      expect(language.copyWith(dateTimeKeymap: null).dateTimeKeymap, isNull);
+      expect(
+        language.copyWith(nativeName: 'Z').nativeName,
+        'Z',
+        reason: 'omitted fields keep their value',
+      );
+    });
+
+    test('copyWith can swap letters for a textKeymap and back', () {
+      const letters = LetterKeymap(
+        name: 'X',
+        rows: [
+          [LetterKey('a')],
+        ],
+      );
+      final withText = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        textKeymap: UsEnKeymap.standard,
+      );
+      final withLetters = withText.copyWith(letters: letters, textKeymap: null);
+      expect(withLetters.letters, letters);
+      expect(withLetters.textKeymap, isNull);
+      expect(withLetters.resolvedTextKeymap, letters.build());
+
+      final backToText = withLetters.copyWith(
+        letters: null,
+        textKeymap: UsEnKeymap.standard,
+      );
+      expect(backToText.letters, isNull);
+      expect(backToText.textKeymap, same(UsEnKeymap.standard));
+    });
+
+    test('signedKeymap and dateTimeKeymap hold their pads', () {
+      final language = KeyboardLanguage(
+        id: 'x',
+        name: 'X',
+        signedKeymap: NumericKeymap.signed,
+        dateTimeKeymap: DateTimeKeymap.standard,
+      );
+      expect(language.signedKeymap, NumericKeymap.signed);
+      expect(language.dateTimeKeymap, DateTimeKeymap.standard);
+    });
+
+    test('usEnglish is US QWERTY with English strings', () {
+      final english = KeyboardLanguage.usEnglish;
+      expect(english.id, 'en');
+      expect(english.name, 'English (US)');
+      expect(english.letters, isNotNull);
+      expect(english.textKeymap, isNull);
+      expect(english.strings, KeyboardStrings.english);
+      expect(english.resolvedTextKeymap!.validate, returnsNormally);
+      expect(english.resolvedTextKeymap!.layer('default'), isNotNull);
+    });
+
+    test('usEnglish letters match UsEnKeymap in every variant', () {
+      final letters = KeyboardLanguage.usEnglish.letters!;
+      for (final (name, hasEmojiKey, hasNumberRow, expected) in [
+        ('plain', false, false, UsEnKeymap.standard),
+        ('emoji key', true, false, UsEnKeymap.build(hasEmojiKey: true)),
+        ('number row', false, true, UsEnKeymap.build(hasNumberRow: true)),
+        (
+          'emoji key and number row',
+          true,
+          true,
+          UsEnKeymap.build(hasEmojiKey: true, hasNumberRow: true),
+        ),
+      ]) {
+        final actual = letters.build(
+          hasEmojiKey: hasEmojiKey,
+          hasNumberRow: hasNumberRow,
         );
         expect(
-          language.textKeymap!.validate,
-          returnsNormally,
-          reason: '${language.id} keymap validates',
+          actual.layer(actual.defaultLayerName)!.bindings,
+          expected.layer(expected.defaultLayerName)!.bindings,
+          reason: name,
+        );
+        expect(
+          [for (final layout in actual.layouts) layout.id],
+          [for (final layout in expected.layouts) layout.id],
+          reason: name,
         );
       }
     });
 
-    test('Arabic reads right to left, the rest left to right', () {
-      for (final language in KeyboardLanguage.builtIns) {
+    test('usEnglish accents keep only letter variants', () {
+      final accents = KeyboardLanguage.usEnglish.accents;
+      expect(accents['a'], 'áàâäãåāąæ');
+      expect(accents['s'], 'śšßşș');
+      expect(accents['e'], 'éèêëēėęě');
+      expect(accents['t'], 'þ');
+      final letter = RegExp(r'^\p{L}+$', unicode: true);
+      for (final entry in accents.entries) {
         expect(
-          language.direction,
-          language.id == 'ar' ? TextDirection.rtl : TextDirection.ltr,
-          reason: language.id,
+          letter.hasMatch(entry.value),
+          isTrue,
+          reason: '${entry.key} lists only letters: ${entry.value}',
         );
       }
+      // The keys keep the punctuation alternates, in their order.
+      expect(alternatesOf(UsEnKeymap.standard, 'a'), contains('@'));
+      expect(alternatesOf(UsEnKeymap.standard, 's'), contains('#'));
+      expect(alternatesOf(UsEnKeymap.standard, 'a').first, '@');
+    });
+
+    test('usEnglish collections are unmodifiable', () {
+      final english = KeyboardLanguage.usEnglish;
+      final rows = english.letters!.rows;
+      final alternateKey = rows
+          .expand((row) => row)
+          .firstWhere((key) => key.alternates.isNotEmpty);
+
+      expect(() => english.accents['a'] = 'x', throwsUnsupportedError);
+      expect(() => rows.add(const []), throwsUnsupportedError);
       expect(
-        KeyboardLanguage.builtIns
-            .firstWhere((language) => language.id == 'ar')
-            .nativeName,
-        'العربية',
+        () => rows.first.add(const LetterKey('x')),
+        throwsUnsupportedError,
+      );
+      expect(() => alternateKey.alternates.add('x'), throwsUnsupportedError);
+      expect(
+        () => english.locales.add('x'),
+        throwsUnsupportedError,
+        reason: 'the shared statics are immutable too',
       );
     });
   });
 
   group('KeyboardLanguageRegistry', () {
-    test('starts from the built-ins and finds by id', () {
-      final registry = KeyboardLanguageRegistry();
-      expect(registry.languages, KeyboardLanguage.builtIns);
+    test('holds the languages in order and defaults to US English', () {
+      final registry = KeyboardLanguageRegistry(testLanguages);
+      expect(registry.languages, testLanguages);
+      expect(registry.languages, isNot(same(testLanguages)));
+      expect(registry.fallback, same(KeyboardLanguage.usEnglish));
+      expect(
+        () => registry.languages.add(KeyboardLanguage.usEnglish),
+        throwsUnsupportedError,
+        reason: 'the registry is immutable',
+      );
+    });
+
+    test('takes a fallback of its own', () {
+      const custom = KeyboardLanguage(id: 'xx', name: 'Custom');
+      final registry = KeyboardLanguageRegistry(
+        testLanguages,
+        fallback: custom,
+      );
+      expect(registry.fallback, custom);
+    });
+
+    test(
+      'a later language replaces an earlier one of the same id in place',
+      () {
+        const first = KeyboardLanguage(id: 'fr', name: 'French');
+        const other = KeyboardLanguage(id: 'de', name: 'German');
+        const replacement = KeyboardLanguage(id: 'fr', name: 'Custom French');
+        final registry = KeyboardLanguageRegistry([first, other, replacement]);
+        expect(registry.languages, [replacement, other]);
+        expect(registry.byId('fr'), replacement);
+      },
+    );
+
+    test('byId takes a nullable id', () {
+      final registry = KeyboardLanguageRegistry(testLanguages);
+      expect(registry.byId(null), isNull);
       expect(registry.byId('fr')?.name, 'French');
       expect(registry.byId('xx'), isNull);
     });
 
-    test('register replaces by id in place and appends new ids', () {
-      final registry = KeyboardLanguageRegistry();
-      const custom = KeyboardLanguage(id: 'fr', name: 'Custom French');
-      registry.register(custom);
-      expect(registry.byId('fr'), custom);
-      expect(registry.languages[3], custom, reason: 'replaced in place');
-
-      const klingon = KeyboardLanguage(id: 'tlh', name: 'Klingon');
-      registry.register(klingon);
-      expect(registry.languages.last, klingon);
-      expect(registry.languages, hasLength(9));
-    });
-  });
-
-  group('built-in language keymaps', () {
-    test('French is AZERTY with accents on long press', () {
-      final keymap = FrenchKeymap.standard;
-      expect(labelAt(keymap, 'auto:0:0'), 'a');
-      expect(labelAt(keymap, 'auto:0:1'), 'z');
-      // The home row's leading gap takes the first slot.
-      expect(labelAt(keymap, 'auto:1:1'), 'q');
-      expect(alternatesOf(keymap, 'e'), containsAll(['é', 'è', 'ê', 'ë']));
-      expect(alternatesOf(keymap, 'a'), contains('à'));
-      // AZERTY's bottom row ends on the apostrophe key, after n.
-      expect(typesChar(keymap, "'"), isTrue);
-      expect(labelAt(keymap, 'auto:2:7'), "'");
-      // The top row keeps its digit hints ahead of the accents.
-      expect(alternatesOf(keymap, 'e').first, '3');
+    test('match returns null on a miss', () {
+      final registry = KeyboardLanguageRegistry(testLanguages);
+      expect(registry.match(const [Locale('xx', 'YY')]), isNull);
+      expect(registry.match(const []), isNull);
     });
 
-    test('German is QWERTZ with ü, ö, ä and ß keys', () {
-      final keymap = GermanKeymap.standard;
-      expect(labelAt(keymap, 'auto:0:0'), 'q');
-      expect(labelAt(keymap, 'auto:0:5'), 'z');
-      expect(typesChar(keymap, 'ü'), isTrue);
-      expect(typesChar(keymap, 'ö'), isTrue);
-      expect(typesChar(keymap, 'ä'), isTrue);
-      expect(typesChar(keymap, 'ß'), isTrue);
-      expect(alternatesOf(keymap, 'u'), contains('ü'));
-    });
-
-    test('Spanish and Portuguese add ñ and ç home-row keys', () {
-      expect(typesChar(SpanishKeymap.standard, 'ñ'), isTrue);
-      expect(alternatesOf(SpanishKeymap.standard, 'a'), contains('á'));
-      expect(typesChar(PortugueseKeymap.standard, 'ç'), isTrue);
-      expect(alternatesOf(PortugueseKeymap.standard, 'a'), contains('ã'));
-      expect(alternatesOf(PortugueseKeymap.standard, 'o'), contains('õ'));
-    });
-
-    test('Korean lays jamo out in two-set positions, doubled on Shift', () {
-      final keymap = KoreanKeymap.standard;
-      expect(labelAt(keymap, 'auto:0:0'), 'ㅂ');
-      // Leading gap, then ㅁ: the home row starts at the second slot.
-      expect(labelAt(keymap, 'auto:1:1'), 'ㅁ');
-      expect(typesChar(keymap, 'ㅎ'), isTrue);
-      final shifted = keymap
-          .layer('default')!
-          .bindings['auto:0:0']!
-          .resolveTapAction(isShifted: true);
-      expect(shifted, const KeyboardAction.character('ㅃ'));
-      // Shift stays: it is how the double jamo are typed.
+    test('resolve falls back to the fallback, or US English', () {
+      final registry = KeyboardLanguageRegistry(testLanguages);
+      expect(registry.resolve(const [Locale('xx')]), same(registry.fallback));
+      expect(registry.resolve(const [Locale('xx')]).id, 'en');
       expect(
-        keymap
-            .layer('default')!
-            .bindings
-            .values
-            .any((binding) => binding.action is ShiftAction),
-        isTrue,
+        KeyboardLanguageRegistry(const []).resolve(const [Locale('xx')]).id,
+        'en',
       );
-      // The vowel keys double too, and the top row keeps digit hints.
-      expect(alternatesOf(keymap, 'ㅂ'), contains('1'));
+      const custom = KeyboardLanguage(id: 'xx', name: 'Custom');
+      final withFallback = KeyboardLanguageRegistry(const [], fallback: custom);
+      expect(withFallback.resolve(const [Locale('fr')]), custom);
     });
 
-    test('Indonesian keeps QWERTY positions with loanword accents', () {
-      final keymap = IndonesianKeymap.standard;
-      expect(labelAt(keymap, 'auto:0:0'), 'q');
-      expect(alternatesOf(keymap, 'e'), containsAll(['é', 'è']));
-    });
-
-    test('Arabic lays its letters out in visual order', () {
-      final keymap = ArabicKeymap.standard;
-      expect(labelAt(keymap, 'auto:0:0'), 'ض');
-      // Leading gap, then ش س ي ب ل ا: alif is sixth.
-      expect(labelAt(keymap, 'auto:1:6'), 'ا');
-      // The standard rows end the home row on ط and the bottom row
-      // on ذ … د, with no Shift key before them: Arabic has no case.
-      expect(labelAt(keymap, 'auto:1:11'), 'ط');
-      expect(labelAt(keymap, 'auto:2:0'), 'ذ');
-      expect(labelAt(keymap, 'auto:2:9'), 'د');
-      expect(
-        keymap
-            .layer('default')!
-            .bindings
-            .values
-            .any((binding) => binding.action is ShiftAction),
-        isFalse,
-      );
-      expect(typesChar(keymap, 'ة'), isTrue);
-      expect(alternatesOf(keymap, 'ا'), containsAll(['أ', 'إ', 'آ']));
-      expect(alternatesOf(keymap, 'ي'), containsAll(['ئ', 'ى']));
-      // No Western digit alternates (or corner hints) on the top row.
-      expect(alternatesOf(keymap, 'ض'), isEmpty);
-      // The symbols layer is the US English one.
-      expect(
-        keymap.layer('symbols'),
-        same(UsEnKeymap.standard.layer('symbols')),
-      );
-    });
-  });
-
-  group('KeyboardLanguageRegistry.resolve', () {
-    test('matches by language, falling back through en', () {
-      final registry = KeyboardLanguageRegistry();
-      expect(registry.resolve(const Locale('fr', 'CA'))?.id, 'fr');
-      expect(registry.resolve(const Locale('fr'))?.id, 'fr');
-      expect(registry.resolve(const Locale('en', 'GB'))?.id, 'en');
-      expect(registry.resolve(const Locale('xx', 'YY'))?.id, 'en');
-      expect(registry.resolve(const Locale('xx'), fallbackId: 'pt')?.id, 'pt');
-    });
-
-    test('an exact scripted id wins over the bare language', () {
+    test('tries the preferred locales in order', () {
       final registry = KeyboardLanguageRegistry([
-        const KeyboardLanguage(id: 'zh', name: 'Chinese'),
-        const KeyboardLanguage(id: 'zh_Hans', name: 'Chinese (Simplified)'),
+        testLanguages.firstWhere((l) => l.id == 'es'),
+        testLanguages.firstWhere((l) => l.id == 'fr'),
+      ]);
+      expect(registry.match(const [Locale('fr'), Locale('es')])?.id, 'fr');
+      expect(registry.match(const [Locale('es'), Locale('fr')])?.id, 'es');
+      expect(
+        registry.match(const [Locale('xx'), Locale('fr')])?.id,
+        'fr',
+        reason: 'an unmatched first locale falls through to the next',
+      );
+    });
+
+    test('matches a language by language, region or script', () {
+      final registry = KeyboardLanguageRegistry(testLanguages);
+      expect(registry.match(const [Locale('fr', 'CA')])?.id, 'fr');
+      expect(registry.match(const [Locale('fr')])?.id, 'fr');
+      expect(registry.match(const [Locale('en', 'GB')])?.id, 'en');
+    });
+
+    test('an exact tag wins over country, script and language', () {
+      const plain = KeyboardLanguage(id: 'zh', name: 'Chinese');
+      const script = KeyboardLanguage(
+        id: 'zh-hans',
+        name: 'Chinese (Simplified)',
+        locales: ['zh-Hans'],
+      );
+      const country = KeyboardLanguage(
+        id: 'zh-cn',
+        name: 'Chinese (China)',
+        locales: ['zh-CN'],
+      );
+      const exact = KeyboardLanguage(
+        id: 'zh-hans-cn',
+        name: 'Chinese (Simplified, China)',
+        locales: ['zh-Hans-CN'],
+      );
+      final registry = KeyboardLanguageRegistry([
+        plain,
+        script,
+        country,
+        exact,
       ]);
       expect(
-        registry
-            .resolve(
-              const Locale.fromSubtags(
-                languageCode: 'zh',
-                scriptCode: 'Hans',
-                countryCode: 'CN',
-              ),
-            )
-            ?.id,
-        'zh_Hans',
+        registry.match(const [
+          Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hans',
+            countryCode: 'CN',
+          ),
+        ]),
+        exact,
       );
-      expect(registry.resolve(const Locale('zh', 'TW'))?.id, 'zh');
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(languageCode: 'zh', scriptCode: 'Hans'),
+        ]),
+        script,
+      );
+      expect(registry.match(const [Locale('zh', 'CN')]), country);
+      expect(registry.match(const [Locale('zh')]), plain);
     });
 
-    test('an empty registry resolves to null', () {
-      final registry = KeyboardLanguageRegistry(const []);
-      expect(registry.resolve(const Locale('fr')), isNull);
+    test('script is tried before country', () {
+      const script = KeyboardLanguage(
+        id: 'zh-hans',
+        name: 'Chinese (Simplified)',
+        locales: ['zh-Hans'],
+      );
+      const country = KeyboardLanguage(
+        id: 'zh-cn',
+        name: 'Chinese (China)',
+        locales: ['zh-CN'],
+      );
+      final registry = KeyboardLanguageRegistry([country, script]);
+      expect(
+        registry.match(const [
+          Locale.fromSubtags(
+            languageCode: 'zh',
+            scriptCode: 'Hans',
+            countryCode: 'CN',
+          ),
+        ]),
+        script,
+      );
+    });
+
+    test('a bare locale prefers an exact bare registration', () {
+      const region = KeyboardLanguage(
+        id: 'fr-ca',
+        name: 'French (Canada)',
+        locales: ['fr-CA'],
+      );
+      const bare = KeyboardLanguage(id: 'fr', name: 'French', locales: ['fr']);
+      final registry = KeyboardLanguageRegistry([region, bare]);
+      expect(registry.match(const [Locale('fr')]), bare);
+      expect(registry.match(const [Locale('fr', 'CA')]), region);
+    });
+
+    test('tags match case-insensitively with - and _ alike', () {
+      const language = KeyboardLanguage(
+        id: 'french',
+        name: 'French',
+        locales: ['FR_ca'],
+      );
+      final registry = KeyboardLanguageRegistry([language]);
+      expect(registry.match(const [Locale('fr', 'CA')]), language);
+      expect(registry.match(const [Locale('FR', 'ca')]), language);
+    });
+
+    test('a variant tag matches its bare language', () {
+      const bepo = KeyboardLanguage(
+        id: 'fr-bepo',
+        name: 'French (BÉPO)',
+        locales: ['fr-bepo'],
+      );
+      final registry = KeyboardLanguageRegistry([bepo]);
+      expect(registry.match(const [Locale('fr')]), bepo);
+      expect(registry.match(const [Locale('fr', 'CA')]), bepo);
+    });
+
+    test('the first registered language wins a tie', () {
+      const first = KeyboardLanguage(id: 'a', name: 'A', locales: ['fr']);
+      const second = KeyboardLanguage(id: 'b', name: 'B', locales: ['fr']);
+      expect(
+        KeyboardLanguageRegistry([first, second]).match(const [Locale('fr')]),
+        first,
+      );
+      expect(
+        KeyboardLanguageRegistry([second, first]).match(const [Locale('fr')]),
+        second,
+      );
+    });
+
+    test('an empty locales list matches the id', () {
+      const language = KeyboardLanguage(id: 'fr_CA', name: 'French (Canada)');
+      final registry = KeyboardLanguageRegistry([language]);
+      expect(registry.match(const [Locale('fr', 'CA')]), language);
     });
   });
 
   group('DefaultKeymapResolver with a language', () {
-    final french = KeyboardLanguage.builtIns.firstWhere(
-      (language) => language.id == 'fr',
-    );
+    final french = testLanguages.firstWhere((language) => language.id == 'fr');
+    const resolver = DefaultKeymapResolver();
 
     test("the language's letters keymap serves ordinary text", () {
-      final resolver = DefaultKeymapResolver(language: french);
-      expect(resolver(configuration()), FrenchKeymap.standard);
+      expect(resolver(configuration(), french), french.resolvedTextKeymap);
       expect(
-        resolver(configuration(inputType: TextInputType.multiline)),
-        FrenchKeymap.standard,
+        resolver(configuration(inputType: TextInputType.multiline), french),
+        french.resolvedTextKeymap,
       );
     });
 
     test('an explicit text slot wins over the language', () {
-      final resolver = DefaultKeymapResolver(
+      final slotted = DefaultKeymapResolver(
         text: UsEnKeymap.build(hasEmojiKey: true),
-        language: french,
       );
-      expect(resolver(configuration()), UsEnKeymap.build(hasEmojiKey: true));
+      expect(
+        slotted(configuration(), french),
+        UsEnKeymap.build(hasEmojiKey: true),
+      );
     });
 
     test('email, URL and password layouts are unchanged by language', () {
-      final resolver = DefaultKeymapResolver(language: french);
       expect(
-        resolver(configuration(inputType: TextInputType.emailAddress)),
+        resolver(configuration(inputType: TextInputType.emailAddress), french),
         EmailKeymap.standard,
       );
       expect(
-        resolver(configuration(inputType: TextInputType.url)),
+        resolver(configuration(inputType: TextInputType.url), french),
         UrlKeymap.standard,
       );
       expect(
-        resolver(configuration(obscureText: true)),
+        resolver(configuration(obscureText: true), french),
         PasswordKeymap.standard,
       );
     });
 
-    test('no language keeps the US letters keymap', () {
-      const resolver = DefaultKeymapResolver();
-      expect(resolver(configuration()), UsEnKeymap.standard);
+    test('web search keeps the URL layout for a Latin alphabet', () {
+      expect(
+        resolver(
+          configuration(inputType: TextInputType.webSearch),
+          KeyboardLanguage.usEnglish,
+        ),
+        UrlKeymap.standard,
+      );
     });
 
-    testWidgets('system language follows the system locale', (tester) async {
-      tester.platformDispatcher.localeTestValue = const Locale('fr', 'CA');
-      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
-
-      final resolver = DefaultKeymapResolver(
-        languages: KeyboardLanguageRegistry(),
-        useSystemLanguage: true,
+    test('web search uses the text layout without Latin letters', () {
+      final korean = KeyboardLanguage(
+        id: 'ko',
+        name: 'Korean',
+        alphabet: 'ㄱㄴㄷㄹㅁㅂ',
+        textKeymap: UsEnKeymap.build(hasEmojiKey: true),
       );
-      expect(resolver(configuration()), FrenchKeymap.standard);
+      expect(
+        resolver(configuration(inputType: TextInputType.webSearch), korean),
+        korean.resolvedTextKeymap,
+      );
     });
 
-    testWidgets('an explicit language beats the system language', (
-      tester,
-    ) async {
-      tester.platformDispatcher.localeTestValue = const Locale('fr');
-      addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    test('a URL field keeps the URL layout without Latin letters', () {
+      final korean = KeyboardLanguage(
+        id: 'ko',
+        name: 'Korean',
+        alphabet: 'ㄱㄴㄷㄹㅁㅂ',
+        textKeymap: UsEnKeymap.build(hasEmojiKey: true),
+      );
+      expect(
+        resolver(configuration(inputType: TextInputType.url), korean),
+        UrlKeymap.standard,
+      );
+    });
 
-      final spanish = KeyboardLanguage.builtIns.firstWhere(
-        (language) => language.id == 'es',
+    test('a host URL slot still wins for web search', () {
+      final custom = UrlKeymap.from(UsEnKeymap.build(hasEmojiKey: true));
+      final slotted = DefaultKeymapResolver(url: custom);
+      final korean = KeyboardLanguage(
+        id: 'ko',
+        name: 'Korean',
+        alphabet: 'ㄱㄴㄷㄹㅁㅂ',
+        textKeymap: UsEnKeymap.build(hasEmojiKey: true),
       );
-      final resolver = DefaultKeymapResolver(
-        languages: KeyboardLanguageRegistry(),
-        useSystemLanguage: true,
-        language: spanish,
+      expect(
+        slotted(configuration(inputType: TextInputType.webSearch), korean),
+        custom,
       );
-      expect(resolver(configuration()), SpanishKeymap.standard);
+    });
+
+    test('a language with no keymap keeps the US letters keymap', () {
+      const bare = KeyboardLanguage(id: 'xx', name: 'Bare');
+      expect(resolver(configuration(), bare), UsEnKeymap.standard);
     });
 
     test("the language's digit pad serves numeric codes under the slot", () {
@@ -321,12 +539,11 @@ void main() {
         name: 'Custom',
         digitPadKeymap: NumericKeymap.standard,
       );
-      final resolver = DefaultKeymapResolver(language: custom);
 
       // Plain unsigned numbers take the language digit pad (the slot
       // is unset, so normally they would get the decimal pad).
       expect(
-        resolver(configuration(inputType: TextInputType.number)),
+        resolver(configuration(inputType: TextInputType.number), custom),
         NumericKeymap.standard,
       );
       expect(
@@ -335,17 +552,15 @@ void main() {
             inputType: TextInputType.number,
             hints: [AutofillHints.oneTimeCode],
           ),
+          custom,
         ),
         NumericKeymap.standard,
       );
 
       // An explicit digitPad slot wins over the language.
-      final slotted = DefaultKeymapResolver(
-        digitPad: DigitPadKeymap.standard,
-        language: custom,
-      );
+      final slotted = DefaultKeymapResolver(digitPad: DigitPadKeymap.standard);
       expect(
-        slotted(configuration(inputType: TextInputType.number)),
+        slotted(configuration(inputType: TextInputType.number), custom),
         DigitPadKeymap.standard,
       );
     });
@@ -361,27 +576,6 @@ void main() {
         reason: 'untouched words stay English',
       );
       expect(KeyboardStrings.english, const KeyboardStrings());
-    });
-
-    test('built-in languages carry their strings', () {
-      String field(String id, String Function(KeyboardStrings) pick) => pick(
-        KeyboardLanguage.builtIns
-            .firstWhere((language) => language.id == id)
-            .strings!,
-      );
-      expect(field('fr', (s) => s.clipboard), 'Presse-papiers');
-      expect(field('es', (s) => s.clipboard), 'Portapapeles');
-      expect(field('de', (s) => s.clipboard), 'Zwischenablage');
-      expect(field('pt', (s) => s.clipboard), 'Área de transferência');
-      expect(field('id', (s) => s.clipboard), 'Papan klip');
-      expect(field('ar', (s) => s.clipboard), 'الحافظة');
-      expect(field('ar', (s) => s.languages), 'اللغات');
-      expect(field('ko', (s) => s.clipboard), '클립보드');
-      expect(field('ko', (s) => s.languages), '언어');
-      expect(field('fr', (s) => s.tested), 'testé');
-      expect(field('fr', (s) => s.selectGroup), 'Sélectionner le groupe');
-      expect(field('es', (s) => s.warning), 'advertencia');
-      expect(field('de', (s) => s.muted), 'abgedunkelt');
     });
   });
 }

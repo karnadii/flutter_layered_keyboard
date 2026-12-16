@@ -1,3 +1,14 @@
+## 0.1.0-dev.2
+
+Targets `flutter_layered_keyboard` `^0.7.0-dev.1`.
+
+- `LanguagePanel.panels` takes an optional `onFollowSystem`: the picker then
+  offers a follow-system row, checked while no language is selected, and
+  closes after it is tapped.
+- `LanguagePanel` reads its title and the follow-system row from
+  `KeyboardStrings` (`languages`, `followSystem`) instead of a fixed title.
+- The panel's screen-reader name follows `KeyboardStrings.languages`.
+
 ## 0.1.0-dev.1
 
 Targets `flutter_layered_keyboard` `^0.6.0-dev.1`.

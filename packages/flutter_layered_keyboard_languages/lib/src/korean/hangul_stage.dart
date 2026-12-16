@@ -1,14 +1,10 @@
 import 'package:flutter/widgets.dart';
-
-import '../input/text_target.dart';
-import '../models/keyboard_action.dart';
-import '../models/layered_keyboard_event.dart';
-import 'input_stage.dart';
+import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 /// Composes Hangul jamo into syllables in the target's composing range.
 ///
-/// The Korean built-in language carries one as its input stage, and a
-/// host can add one to an `InputComposer`'s stages itself. It works
+/// The Korean language carries one as its input stage, and a host can add
+/// one to an `InputComposer`'s stages itself. It works
 /// from the composing text itself, so it needs no dictionary: jamo
 /// from the Korean keymap compose by the Unicode syllable rules
 /// (initial + medial + final, compound medials and finals, and the
@@ -18,12 +14,15 @@ import 'input_stage.dart';
 /// Everything else delegates to the default composing behavior: a
 /// Latin word already composing keeps extending, and any other action
 /// commits the composed text and lets the pipeline go on.
-final class HangulStage implements InputStage {
+final class HangulStage extends InputStage {
   /// Creates a stage with nothing being composed.
   HangulStage();
 
   TextRange? _active;
   TextEditingValue? _expected;
+
+  @override
+  bool get isScriptComposition => true;
 
   @override
   void reset() {
@@ -33,6 +32,18 @@ final class HangulStage implements InputStage {
 
   @override
   void dispose() => reset();
+
+  /// Clears an open Hangul composing range on [target], keeping its text.
+  @override
+  void finish(TextTarget target) {
+    final value = target.value;
+    final composing = value.composing;
+    if (_hasComposingIn(value) &&
+        _isHangul(value.text.substring(composing.start, composing.end))) {
+      target.finishComposing();
+    }
+    reset();
+  }
 
   /// Runs [event] through Hangul composition on [target].
   ///

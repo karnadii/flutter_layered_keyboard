@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'flutter_layered_keyboard_haptics'
-  s.version          = '0.1.0-dev.1'
+  s.version          = '0.1.0-dev.3'
   s.summary          = 'Haptic pulses for flutter_layered_keyboard with their own switch and strength.'
   s.description      = <<-DESC
 Haptic pulses for flutter_layered_keyboard with their own switch and

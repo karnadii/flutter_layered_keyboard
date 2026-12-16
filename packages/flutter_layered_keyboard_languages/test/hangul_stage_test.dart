@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_languages/flutter_layered_keyboard_languages.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_text_target.dart';
@@ -133,6 +134,62 @@ void main() {
     });
   });
 
+  group('HangulStage script fields', () {
+    late InputComposer composer;
+    late TextEditingController controller;
+
+    setUp(() {
+      composer = InputComposer(stages: [HangulStage()]);
+      controller = TextEditingController();
+    });
+
+    tearDown(() {
+      composer.dispose();
+      controller.dispose();
+    });
+
+    void type(TextEditingControllerTarget target, String text) {
+      for (final value in text.split('')) {
+        composer.applyEventToTarget(target, charEvent(value));
+      }
+    }
+
+    for (final (field, hints) in [
+      ('name', const TextTargetHints(inputType: TextInputType.name)),
+      (
+        'street address',
+        const TextTargetHints(inputType: TextInputType.streetAddress),
+      ),
+      ('autocorrect off', const TextTargetHints(isAutocorrectEnabled: false)),
+    ]) {
+      test('composes in a $field field', () {
+        final target = TextEditingControllerTarget(controller, hints: hints);
+        addTearDown(target.dispose);
+
+        type(target, 'ㅎㅏㄴ');
+
+        expect(controller.text, '한');
+        expect(controller.value.composing, const TextRange(start: 0, end: 1));
+      });
+    }
+
+    test('stays off in an obscured password field', () {
+      final target = TextEditingControllerTarget(
+        controller,
+        hints: const TextTargetHints(
+          inputType: TextInputType.visiblePassword,
+          isObscured: true,
+        ),
+      );
+      addTearDown(target.dispose);
+
+      type(target, 'ㅎㅏㄴ');
+
+      expect(controller.text, 'ㅎㅏㄴ');
+      expect(controller.value.composing.isValid, isFalse);
+    });
+  });
+
   test('a plain composer does not compose Hangul', () {
     final controller = TextEditingController();
     final composer = InputComposer();
@@ -149,14 +206,14 @@ void main() {
   });
 
   test('the Korean language carries its Hangul stage', () {
-    final korean = KeyboardLanguage.builtIns.singleWhere(
-      (language) => language.id == 'ko',
-    );
+    final korean = KeyboardLanguages.korean;
     expect(korean.createInputStages(), [isA<HangulStage>()]);
 
     final controller = TextEditingController();
     final target = TextEditingControllerTarget(controller);
-    final keyboard = LayeredKeyboardController(keymap: KoreanKeymap.standard);
+    final keyboard = LayeredKeyboardController(
+      keymap: korean.resolvedTextKeymap!,
+    );
     addTearDown(() {
       keyboard.dispose();
       target.dispose();
@@ -197,7 +254,7 @@ void main() {
   });
 
   test('composes ㅗ+ㅣ into ㅚ and ㅜ+ㅣ into ㅟ', () {
-    final stage = HangulStage();
+    final stage = KeyboardLanguages.korean.createInputStages().single;
     final composer = InputComposer(stages: [stage]);
     final controller = TextEditingController();
     final target = TextEditingControllerTarget(controller);
@@ -243,8 +300,35 @@ void main() {
     expect(controller.text, '괴 귀');
   });
 
+  test('switching the language finishes a real Hangul composition', () {
+    final keyboard = LayeredKeyboardController(
+      keymap: KeyboardLanguages.korean.resolvedTextKeymap!,
+    );
+    final controller = TextEditingController();
+    final target = TextEditingControllerTarget(controller);
+    addTearDown(() {
+      keyboard.dispose();
+      target.dispose();
+      controller.dispose();
+    });
+    final attachment = keyboard.attachTarget(
+      target,
+      language: KeyboardLanguages.korean,
+    );
+    for (final jamo in 'ㅎㅏㄴ'.split('')) {
+      keyboard.tapBinding(KeyBinding.character(jamo));
+    }
+    expect(controller.text, '한');
+    expect(controller.value.composing.isValid, isTrue);
+
+    attachment.setLanguage(KeyboardLanguage.usEnglish);
+
+    expect(controller.text, '한');
+    expect(controller.value.composing.isValid, isFalse);
+  });
+
   test('splits compound final ㄾ before a vowel into ㄹ and ㅌ', () {
-    final stage = HangulStage();
+    final stage = KeyboardLanguages.korean.createInputStages().single;
     final composer = InputComposer(stages: [stage]);
     final controller = TextEditingController();
     final target = TextEditingControllerTarget(controller);
@@ -271,7 +355,7 @@ void main() {
   test(
     'ignores out-of-range and reversed composing ranges without throwing',
     () {
-      final stage = HangulStage();
+      final stage = KeyboardLanguages.korean.createInputStages().single;
       final target = FakeTextTarget(
         value: const TextEditingValue(
           text: 'hi',
@@ -319,8 +403,8 @@ void main() {
   );
 }
 
-/// A language stage that consumes nothing.
-class _PassingStage implements InputStage {
+/// A language stage that consumes nothing and records lifecycle calls.
+class _PassingStage extends InputStage {
   @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) => false;
 

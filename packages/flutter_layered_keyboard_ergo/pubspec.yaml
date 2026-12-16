@@ -3,7 +3,7 @@ description: >-
   Ergogen-style key placement for flutter_layered_keyboard: author
   column-staggered, splayed and mirrored keyboards in millimetres,
   in Dart or YAML, and turn them into layouts.
-version: 0.1.0-dev.2
+version: 0.1.0-dev.3
 
 resolution: workspace
 repository: https://github.com/karnadii/flutter_layered_keyboard
@@ -20,7 +20,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_layered_keyboard: ^0.6.0-dev.1
+  flutter_layered_keyboard: ^0.7.0-dev.1
   yaml: ^3.1.2
 
 dev_dependencies:

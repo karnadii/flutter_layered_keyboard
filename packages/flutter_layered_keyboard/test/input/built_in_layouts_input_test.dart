@@ -116,7 +116,10 @@ void main() {
         ),
       );
       await focusField(tester);
-      expect(shownKeymap(tester), UsEnKeymap.standard);
+      expect(
+        shownKeymap(tester),
+        KeyboardLanguage.usEnglish.resolvedTextKeymap,
+      );
     });
   });
 

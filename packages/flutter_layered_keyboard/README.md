@@ -37,9 +37,10 @@ live in companion packages built on the core's public libraries:
 | Package | What it adds |
 | --- | --- |
 | [`flutter_layered_keyboard_panels`](https://pub.dev/packages/flutter_layered_keyboard_panels) | Emoji picker & search, clipboard history, text editing, menu, language picker, appearance panel. |
+| [`flutter_layered_keyboard_languages`](https://pub.dev/packages/flutter_layered_keyboard_languages) | Language catalog: letter and field keymaps, translated keyboard words, and script composers such as Hangul. |
 | [`flutter_layered_keyboard_devices`](https://pub.dev/packages/flutter_layered_keyboard_devices) | Stateful emulated HID devices (keyboard, mouse, gamepad, touchpad) behind `DeviceOutput`. |
 | [`flutter_layered_keyboard_haptics`](https://pub.dev/packages/flutter_layered_keyboard_haptics) | Android & iOS vibration feedback with its own mode and strength. |
-| [`flutter_layered_keyboard_kle`](https://pub.dev/packages/flutter_layered_keyboard_kle) | Import & export [keyboard-layout-editor.com](http://www.keyboard-layout-editor.com/) JSON (rotations, stepped keys, legends). |
+| [`flutter_layered_keyboard_kle`](https://pub.dev/packages/flutter_layered_keyboard_kle) | Import & export [keyboard-layout-editor.com](https://www.keyboard-layout-editor.com/) JSON (rotations, stepped keys, legends). |
 | [`flutter_layered_keyboard_ergo`](https://pub.dev/packages/flutter_layered_keyboard_ergo) | Ergogen-style placement in millimetres (Dart or YAML), plus curved path zones. |
 
 ## What you wire yourself
@@ -214,11 +215,16 @@ with `FloatingSensor`, and bind what they do per layer in
 
 ### Languages & text composition
 
-`KeyboardLanguageRegistry` ships 8 built-in languages (`en`, `id`, `es`, `fr`,
-`de`, `pt`, `ar` RTL, `ko` with `HangulStage`), automatic system-locale
-selection, translated `KeyboardStrings`, and `UsEnKeymap.withNumberRow()`.
-`InputComposer` runs macro expansion, `MultiTapStage`, custom `InputStage`s,
-double-space period, and auto-capitalization.
+`KeyboardLanguage` and its immutable `KeyboardLanguageRegistry` describe the
+languages a host offers. Core ships `KeyboardLanguage.usEnglish` as the safe
+fallback; `flutter_layered_keyboard_languages` adds Indonesian, Spanish, French,
+German, Portuguese, Arabic (RTL) and Korean (with `HangulStage`), each with its
+`LetterKeymap`, derived field keymaps and translated `KeyboardStrings`.
+`LayeredKeyboardInput` resolves the typing language from the field options, an
+explicit language or the device locale, and the keyboard's own words from the
+app locale first. `InputComposer` runs macro expansion, `MultiTapStage`, custom
+`InputStage`s (script stages included), double-space period, and
+auto-capitalization.
 
 ### Testers & keymap editors
 

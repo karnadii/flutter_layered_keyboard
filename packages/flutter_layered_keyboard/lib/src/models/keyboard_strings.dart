@@ -4,9 +4,9 @@ import 'package:flutter/foundation.dart';
 /// labels — in one language.
 ///
 /// Every field defaults to its English word, so a host overrides only
-/// the words it wants to change. The built-in languages carry full
-/// sets (see `KeyboardLanguage`); widgets read the set the host
-/// passes through `LayeredKeyboard.strings`, falling back to
+/// the words it wants to change. A companion language package carries
+/// full sets (see `flutter_layered_keyboard_languages`); widgets read the
+/// set the host passes through `LayeredKeyboard.strings`, falling back to
 /// [KeyboardStrings.english].
 @immutable
 class KeyboardStrings {
@@ -68,6 +68,7 @@ class KeyboardStrings {
     this.fonts = 'Fonts',
     this.closeAppearance = 'Close appearance',
     this.languages = 'Languages',
+    this.followSystem = 'Follow system',
     this.back = 'Back',
     this.moveCursorLeft = 'Move cursor left',
     this.moveCursorRight = 'Move cursor right',
@@ -87,6 +88,84 @@ class KeyboardStrings {
 
   /// The English strings, every keyboard's fallback.
   static const KeyboardStrings english = KeyboardStrings();
+
+  /// Every word in this set, keyed by its Dart field name.
+  ///
+  /// Tooling that checks, exports or merges a translation can walk the set
+  /// without naming each field.
+  Map<String, String> toMap() => {
+    'search': search,
+    'searchEmoji': searchEmoji,
+    'clearSearch': clearSearch,
+    'clipboard': clipboard,
+    'editClipboard': editClipboard,
+    'closeClipboardPanel': closeClipboardPanel,
+    'addToClipboard': addToClipboard,
+    'addFromClipboard': addFromClipboard,
+    'add': add,
+    'cancel': cancel,
+    'save': save,
+    'saveClipboardEntry': saveClipboardEntry,
+    'turnOn': turnOn,
+    'turnOnClipboard': turnOnClipboard,
+    'turnClipboardOn': turnClipboardOn,
+    'turnClipboardOff': turnClipboardOff,
+    'deleteSelectedItems': deleteSelectedItems,
+    'pinSelectedItems': pinSelectedItems,
+    'unpinSelectedItems': unpinSelectedItems,
+    'pin': pin,
+    'unpin': unpin,
+    'delete': delete,
+    'pinned': pinned,
+    'recent': recent,
+    'selectItems': selectItems,
+    'selected': selected,
+    'tested': tested,
+    'warning': warning,
+    'muted': muted,
+    'closeSelection': closeSelection,
+    'privateCopiesNotKept': privateCopiesNotKept,
+    'clipboardKeepsForHour': clipboardKeepsForHour,
+    'noCopiedTextYet': noCopiedTextYet,
+    'panel': panel,
+    'field': field,
+    'emoji': emoji,
+    'emoticons': emoticons,
+    'returnToLetters': returnToLetters,
+    'backspace': backspace,
+    'menu': menu,
+    'textEditing': textEditing,
+    'privateMode': privateMode,
+    'undo': undo,
+    'redo': redo,
+    'oneHanded': oneHanded,
+    'resize': resize,
+    'floating': floating,
+    'appearance': appearance,
+    'closeMenu': closeMenu,
+    'page': page,
+    'themes': themes,
+    'icons': icons,
+    'fonts': fonts,
+    'closeAppearance': closeAppearance,
+    'languages': languages,
+    'followSystem': followSystem,
+    'back': back,
+    'moveCursorLeft': moveCursorLeft,
+    'moveCursorRight': moveCursorRight,
+    'moveCursorUp': moveCursorUp,
+    'moveCursorDown': moveCursorDown,
+    'select': select,
+    'selectGroup': selectGroup,
+    'selectAll': selectAll,
+    'copy': copy,
+    'paste': paste,
+    'moveToStartOfLine': moveToStartOfLine,
+    'moveToEndOfLine': moveToEndOfLine,
+    'deletePreviousWord': deletePreviousWord,
+    'useDeviceKeyboard': useDeviceKeyboard,
+    'hideKeyboard': hideKeyboard,
+  };
 
   /// Hint of the emoji search field.
   final String search;
@@ -253,6 +332,9 @@ class KeyboardStrings {
   /// Languages.
   final String languages;
 
+  /// Follow system, as in following the device's language.
+  final String followSystem;
+
   /// Back.
   final String back;
 
@@ -357,6 +439,7 @@ class KeyboardStrings {
           other.fonts == fonts &&
           other.closeAppearance == closeAppearance &&
           other.languages == languages &&
+          other.followSystem == followSystem &&
           other.back == back &&
           other.moveCursorLeft == moveCursorLeft &&
           other.moveCursorRight == moveCursorRight &&
@@ -430,6 +513,7 @@ class KeyboardStrings {
     fonts,
     closeAppearance,
     languages,
+    followSystem,
     back,
     moveCursorLeft,
     moveCursorRight,

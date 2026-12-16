@@ -8,6 +8,7 @@ import '../input/text_target_edits.dart';
 import '../models/key_binding.dart';
 import '../models/keyboard_action.dart';
 import '../models/layered_keyboard_event.dart';
+import '../models/text_case.dart';
 
 /// The letter a [MultiTapStage] is holding for a running cycle.
 ///
@@ -293,5 +294,5 @@ class MultiTapStage {
   }
 
   static String _casedText(String value, bool isUpperCase) =>
-      isUpperCase && value.length == 1 ? value.toUpperCase() : value;
+      isUpperCase ? upperCaseSingleGrapheme(value) : value;
 }

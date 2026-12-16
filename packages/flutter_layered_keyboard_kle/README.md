@@ -20,7 +20,7 @@ a core `KeyboardLayout` on a fitted canvas, `toLayer` turns them into a
 ## Install
 
 ```sh
-flutter pub add flutter_layered_keyboard_kle:^0.1.0-dev.2
+flutter pub add flutter_layered_keyboard_kle:^0.1.0-dev.3
 ```
 
 ## Use

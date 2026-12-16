@@ -71,7 +71,7 @@ const _constants = <String, String>{
 /// the cursor is inside their argument, where an operator would be
 /// wrong — and gain an open parenthesis. Constants convert and let the
 /// trigger type after them. Anything else is left to the pipeline.
-class MathInputStage implements InputStage {
+class MathInputStage extends InputStage {
   /// Creates the stage.
   const MathInputStage();
 

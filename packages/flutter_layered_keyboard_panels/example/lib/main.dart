@@ -58,7 +58,7 @@ class _ExampleAppState extends State<ExampleApp> {
     return MaterialApp(
       title: 'Panels example',
       builder: (context, child) => LayeredKeyboardInput(
-        resolveKeymap: (_) => _keymap,
+        resolveKeymap: (_, _) => _keymap,
         clipboardHistory: _clipboard,
         panels: _panels,
         toolbar: const KeyboardToolbar(

@@ -77,7 +77,7 @@ void main() {
       MaterialApp(
         builder: (context, child) => LayeredKeyboardInput(
           controller: controller,
-          resolveKeymap: (_) => controller.keymap,
+          resolveKeymap: (_, _) => controller.keymap,
           child: child!,
         ),
         home: Scaffold(body: TextField(controller: text)),

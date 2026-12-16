@@ -60,9 +60,13 @@ class AppKeyboard extends StatelessWidget {
   static final Keymap _letters = lettersKeymap();
 
   /// Adds the stick and the edit menu to fields for ordinary text.
-  static Keymap _resolveKeymap(TextInputConfiguration configuration) {
-    final keymap = LayeredKeyboardInput.standard(configuration);
-    return identical(keymap, UsEnKeymap.standard) ? _letters : keymap;
+  static Keymap _resolveKeymap(
+    TextInputConfiguration configuration,
+    KeyboardLanguage language,
+  ) {
+    final keymap = LayeredKeyboardInput.standard(configuration, language);
+    final letters = language.resolvedTextKeymap ?? UsEnKeymap.standard;
+    return keymap == letters ? _letters : keymap;
   }
 
   /// The panels of the keyboard's emoji key, kept here so the recent emoji

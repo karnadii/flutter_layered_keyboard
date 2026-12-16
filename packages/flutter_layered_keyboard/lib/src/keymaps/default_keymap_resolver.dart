@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show WidgetsBinding;
 
 import '../models/keymap.dart';
 import '../models/keyboard_language.dart';
@@ -13,14 +12,17 @@ import 'phone_keymap.dart';
 import 'url_keymap.dart';
 import 'us_en_keymap.dart';
 
-/// Chooses a built-in keymap from a field's [TextInputConfiguration].
+/// Chooses a keymap for a field's [TextInputConfiguration] in a
+/// [KeyboardLanguage].
 ///
-/// Each slot can be replaced. An app with its own letters layout, for example,
-/// can keep that layout for ordinary fields while still getting the built-in
-/// email, URL and password layouts.
+/// Each layout kind has a slot that wins over the language's own keymap,
+/// which wins over the built-in one. An app with its own letters layout, for
+/// example, can keep that layout for ordinary fields while still getting the
+/// built-in email, URL and password layouts.
 @immutable
 class DefaultKeymapResolver {
-  /// Creates a resolver; null slots use the built-in keymaps.
+  /// Creates a resolver; null slots use the language's keymaps, then the
+  /// built-in ones.
   const DefaultKeymapResolver({
     this.text,
     this.email,
@@ -31,50 +33,7 @@ class DefaultKeymapResolver {
     this.signed,
     this.phone,
     this.dateTime,
-    this.language,
-    this.languages,
-    this.useSystemLanguage = false,
-    this.fallbackLanguageId,
   });
-
-  /// The language ordinary text fields are typed in, when the host
-  /// offers more than one.
-  ///
-  /// Its letters keymap ([KeyboardLanguage.textKeymap]) is used for
-  /// ordinary text fields when [text] is not set. Email, URL,
-  /// password and numeric fields keep their own layouts either way:
-  /// addresses and passwords are typed in Latin on every keyboard.
-  final KeyboardLanguage? language;
-
-  /// The languages automatic selection picks from, when
-  /// [useSystemLanguage] is on. Ignored otherwise.
-  final KeyboardLanguageRegistry? languages;
-
-  /// Whether ordinary fields follow the system locale's language
-  /// (from [languages]) until the host picks one itself.
-  ///
-  /// The locale is read when a field connects, so a system language
-  /// change applies to the next field. An explicit [language] always
-  /// wins over the system language.
-  final bool useSystemLanguage;
-
-  /// Language id system selection falls back to when the system
-  /// locale has no registered match, ahead of `'en'`.
-  final String? fallbackLanguageId;
-
-  /// The language slots consult: the explicit [language], else the
-  /// system locale's match in [languages] when
-  /// [useSystemLanguage] is on.
-  KeyboardLanguage? get _resolvedLanguage {
-    if (language != null) return language;
-    if (!useSystemLanguage) return null;
-    final registry = languages;
-    if (registry == null) return null;
-    return registry.resolve(
-      WidgetsBinding.instance.platformDispatcher.locale,
-      fallbackId: fallbackLanguageId,
-    );
-  }
 
   /// Ordinary text, names, addresses and multiline fields.
   final Keymap? text;
@@ -83,6 +42,10 @@ class DefaultKeymapResolver {
   final Keymap? email;
 
   /// URLs and web search fields.
+  ///
+  /// A web search in a language whose alphabet has no Latin letters uses that
+  /// language's text layout instead, since the URL layout is Latin; this slot
+  /// or the language's own URL keymap still wins.
   final Keymap? url;
 
   /// Obscured and visible password fields that are not numeric.
@@ -90,9 +53,9 @@ class DefaultKeymapResolver {
 
   /// Numeric passwords and one-time codes.
   ///
-  /// A plain unsigned number uses this pad only when this slot is set;
-  /// otherwise it uses the [numeric] pad, as AOSP and Gboard show the
-  /// full number pad for ordinary numeric fields.
+  /// A plain unsigned number uses this pad only when this slot or the
+  /// language's digit pad is set; otherwise it uses the [numeric] pad, as
+  /// AOSP and Gboard show the full number pad for ordinary numeric fields.
   final Keymap? digitPad;
 
   /// Decimal numbers, signed decimals (see [call]) and plain unsigned
@@ -108,29 +71,31 @@ class DefaultKeymapResolver {
   /// Dates and times.
   final Keymap? dateTime;
 
-  Keymap get _text =>
-      text ?? _resolvedLanguage?.textKeymap ?? UsEnKeymap.standard;
-  Keymap get _email =>
-      email ?? _resolvedLanguage?.emailKeymap ?? EmailKeymap.standard;
-  Keymap get _url => url ?? _resolvedLanguage?.urlKeymap ?? UrlKeymap.standard;
-  Keymap get _password =>
-      password ?? _resolvedLanguage?.passwordKeymap ?? PasswordKeymap.standard;
-  Keymap get _digitPad =>
-      digitPad ?? _resolvedLanguage?.digitPadKeymap ?? DigitPadKeymap.standard;
-  Keymap get _numeric =>
-      numeric ?? _resolvedLanguage?.numericKeymap ?? NumericKeymap.decimal;
-  Keymap get _signed =>
-      signed ?? _resolvedLanguage?.signed ?? NumericKeymap.signed;
-  Keymap get _phone =>
-      phone ?? _resolvedLanguage?.phoneKeymap ?? PhoneKeymap.standard;
-  Keymap get _dateTime => dateTime ?? DateTimeKeymap.standard;
+  Keymap _textFor(KeyboardLanguage language) =>
+      text ?? language.resolvedTextKeymap ?? UsEnKeymap.standard;
+  Keymap _emailFor(KeyboardLanguage language) =>
+      email ?? language.emailKeymap ?? EmailKeymap.standard;
+  Keymap _urlFor(KeyboardLanguage language) =>
+      url ?? language.urlKeymap ?? UrlKeymap.standard;
+  Keymap _passwordFor(KeyboardLanguage language) =>
+      password ?? language.passwordKeymap ?? PasswordKeymap.standard;
+  Keymap _digitPadFor(KeyboardLanguage language) =>
+      digitPad ?? language.digitPadKeymap ?? DigitPadKeymap.standard;
+  Keymap _numericFor(KeyboardLanguage language) =>
+      numeric ?? language.numericKeymap ?? NumericKeymap.decimal;
+  Keymap _signedFor(KeyboardLanguage language) =>
+      signed ?? language.signedKeymap ?? NumericKeymap.signed;
+  Keymap _phoneFor(KeyboardLanguage language) =>
+      phone ?? language.phoneKeymap ?? PhoneKeymap.standard;
+  Keymap _dateTimeFor(KeyboardLanguage language) =>
+      dateTime ?? language.dateTimeKeymap ?? DateTimeKeymap.standard;
 
-  /// The keymap for [configuration].
+  /// The keymap for [configuration] in [language].
   ///
   /// `TextInputType.none` is handled by `LayeredKeyboardInput`, not here, so
   /// this always returns a keymap. Password state is expected to be latched by
   /// the caller for the lifetime of an input connection.
-  Keymap call(TextInputConfiguration configuration) {
+  Keymap call(TextInputConfiguration configuration, KeyboardLanguage language) {
     final type = configuration.inputType;
     final index = type.index;
     final hints = configuration.autofillConfiguration.autofillHints;
@@ -139,14 +104,16 @@ class DefaultKeymapResolver {
         type.index == TextInputType.visiblePassword.index ||
         hints.contains(AutofillHints.password) ||
         hints.contains(AutofillHints.newPassword)) {
-      return index == TextInputType.number.index ? _digitPad : _password;
+      return index == TextInputType.number.index
+          ? _digitPadFor(language)
+          : _passwordFor(language);
     }
 
     if (index == TextInputType.number.index) {
       // Signed decimals land here too: the decimal pad carries + held
       // on -, so no sign is lost.
-      if (type.decimal == true) return _numeric;
-      if (type.signed == true) return _signed;
+      if (type.decimal == true) return _numericFor(language);
+      if (type.signed == true) return _signedFor(language);
       // A code keeps the compact digit pad; an ordinary unsigned number
       // gets the full number pad, whose `-` also carries `+` held. The
       // email code hint is matched as its literal string because
@@ -154,22 +121,33 @@ class DefaultKeymapResolver {
       // as that string on every version.
       if (hints.contains(AutofillHints.oneTimeCode) ||
           hints.contains('emailOTPCode')) {
-        return _digitPad;
+        return _digitPadFor(language);
       }
-      return (digitPad ?? _resolvedLanguage?.digitPadKeymap) != null
-          ? _digitPad
-          : _numeric;
+      return (digitPad ?? language.digitPadKeymap) != null
+          ? _digitPadFor(language)
+          : _numericFor(language);
     }
-    if (index == TextInputType.phone.index) return _phone;
-    if (index == TextInputType.datetime.index) return _dateTime;
+    if (index == TextInputType.phone.index) return _phoneFor(language);
+    if (index == TextInputType.datetime.index) return _dateTimeFor(language);
     if (index == TextInputType.emailAddress.index ||
         index == TextInputType.twitter.index) {
-      return _email;
+      return _emailFor(language);
     }
-    if (index == TextInputType.url.index ||
-        index == TextInputType.webSearch.index) {
-      return _url;
+    if (index == TextInputType.url.index) return _urlFor(language);
+    if (index == TextInputType.webSearch.index) {
+      // A web search is typing too: a language that cannot type Latin
+      // letters has nothing to offer on the URL layout, so its own text
+      // layout serves. A host or language URL keymap still wins, and a
+      // language that declares no alphabet keeps the URL layout.
+      if (url != null) return url!;
+      if (language.urlKeymap != null) return language.urlKeymap!;
+      final isNonLatin = language.alphabet.isNotEmpty && !_typesLatin(language);
+      return isNonLatin ? _textFor(language) : UrlKeymap.standard;
     }
-    return _text;
+    return _textFor(language);
   }
+
+  /// Whether [language]'s alphabet has a Latin letter.
+  static bool _typesLatin(KeyboardLanguage language) =>
+      RegExp('[a-z]', caseSensitive: false).hasMatch(language.alphabet);
 }

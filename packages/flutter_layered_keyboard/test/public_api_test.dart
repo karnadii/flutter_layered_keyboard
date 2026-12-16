@@ -349,7 +349,6 @@ void main() {
     expect(bareOverlay.feedback, isNull);
     expect(InputComposer, isA<Type>());
     expect(InputStage, isA<Type>());
-    expect(HangulStage, isA<Type>());
     expect(MultiTapStage, isA<Type>());
     expect(SuggestionProvider, isA<Type>());
     expect(SuggestionQuery, isA<Type>());
@@ -757,7 +756,7 @@ void main() {
       theme: KeyboardTheme.materialDark,
       sizing: const KeyboardSizing.stretched(height: 200),
       behavior: const KeyboardBehavior(enableFocusNavigation: true),
-      language: KeyboardLanguage.builtIns.first,
+      language: KeyboardLanguage.usEnglish,
       child: const SizedBox(),
     );
     expect(input.theme, KeyboardTheme.materialDark);
@@ -771,11 +770,15 @@ void main() {
     expect(bareInput.panels, isEmpty);
     expect(bareInput.sizing, isNull);
     expect(bareInput.behavior, isNull);
-    expect(bareInput.useSystemLanguage, isFalse);
+    expect(bareInput.language, isNull);
+    expect(bareInput.languages, isNull);
 
-    const resolver = DefaultKeymapResolver(useSystemLanguage: true);
-    expect(resolver.useSystemLanguage, isTrue);
-    expect(resolver.fallbackLanguageId, isNull);
+    const resolver = DefaultKeymapResolver();
+    const bareLanguage = KeyboardLanguage(id: 'test', name: 'Test');
+    expect(
+      resolver(const TextInputConfiguration(), bareLanguage),
+      UsEnKeymap.standard,
+    );
 
     const motion = KeyboardMotionTheme();
     expect(motion.showDuration, isNull);
@@ -921,7 +924,7 @@ Path _outlineRect(Rect cell, double inset) =>
     Path()..addRect(cell.deflate(inset));
 
 /// A host-side input stage, to show the interface is implementable.
-class _TestInputStage implements InputStage {
+class _TestInputStage extends InputStage {
   int handled = 0;
 
   @override

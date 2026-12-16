@@ -15,7 +15,7 @@ read the device snapshots and edges here.
 ## Install
 
 ```sh
-flutter pub add flutter_layered_keyboard_devices:^0.1.0-dev.1
+flutter pub add flutter_layered_keyboard_devices:^0.1.0-dev.2
 ```
 
 ## Use

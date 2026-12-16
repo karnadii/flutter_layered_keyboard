@@ -14,9 +14,14 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// Anything else is left to the pipeline. The stage keeps no state of
 /// its own: it reads the word already typed before the cursor, so an
 /// edit from elsewhere can never leave it out of step.
-final class TelexStage implements InputStage {
+final class TelexStage extends InputStage {
   /// Creates a Telex stage.
   const TelexStage();
+
+  /// Telex composes script, not words: it runs in name, address and
+  /// no-autocorrect fields too, and stays off in obscured ones.
+  @override
+  bool get isScriptComposition => true;
 
   @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) {

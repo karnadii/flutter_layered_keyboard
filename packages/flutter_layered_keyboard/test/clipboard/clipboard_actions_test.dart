@@ -418,7 +418,7 @@ void main() {
           home: LayeredKeyboardInput(
             controller: keyboard,
             clipboardHistory: clipboardHistory ?? clip,
-            resolveKeymap: (_) => keymap ?? _clipKeymap(),
+            resolveKeymap: (_, _) => keymap ?? _clipKeymap(),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
               theme: KeyboardTheme.materialDark,
@@ -533,7 +533,7 @@ void main() {
           home: LayeredKeyboardInput(
             controller: keyboard,
             clipboardHistory: clipboard,
-            resolveKeymap: (_) => _clipKeymap(),
+            resolveKeymap: (_, _) => _clipKeymap(),
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
               theme: KeyboardTheme.materialDark,
@@ -734,7 +734,7 @@ void main() {
         MaterialApp(
           home: LayeredKeyboardInput(
             controller: keyboard,
-            resolveKeymap: (_) => keymap,
+            resolveKeymap: (_, _) => keymap,
             keyboardBuilder: (context, details) => LayeredKeyboard(
               controller: details.controller,
               theme: KeyboardTheme.materialDark,

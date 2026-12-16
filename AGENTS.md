@@ -40,6 +40,13 @@ flutter analyze --fatal-infos
 flutter test
 dart pub publish --dry-run
 
+cd ../flutter_layered_keyboard_languages
+flutter pub get
+dart format --output=none --set-exit-if-changed .
+flutter analyze --fatal-infos
+flutter test
+dart pub publish --dry-run
+
 cd ../flutter_layered_keyboard_devices
 flutter pub get
 dart format --output=none --set-exit-if-changed .
@@ -95,6 +102,10 @@ and look at the new images before committing them.
   - `flutter_layered_keyboard_panels`: the built-in panels (emoji and
     its search, clipboard, text editing, menu, language and
     appearance), built on `panel_kit.dart`.
+  - `flutter_layered_keyboard_languages`: the language catalog
+    (`KeyboardLanguages`), each language's letters and field keymaps,
+    localized `KeyboardStrings`, and script composers such as
+    `HangulStage`.
   - `flutter_layered_keyboard_devices`: the stateful emulated device
     models (keyboard, mouse, gamepad, touchpad) behind the core's
     `DeviceOutput`.
@@ -120,7 +131,7 @@ and look at the new images before committing them.
   and the pure engines of `devices/engines/`.
 - `packages/flutter_layered_keyboard/lib/src/models/`: immutable keymap data (`Keymap` in `keymap.dart`, `KeyboardLayer`,
   `KeyBinding`, `RowSpan`, `RowGap`, `KeyAlternate`, `KeyboardAction`,
-  `ConditionalLayer`, `KeyboardLanguage` (with `KeyboardLanguage.builtIns`) and its registry), the sensors (`KeyboardSensor`) with what layers make them
+  `ConditionalLayer`, `KeyboardLanguage` and its immutable `KeyboardLanguageRegistry`), the sensors (`KeyboardSensor`) with what layers make them
   do (`SensorBinding`), `LayeredKeyboardEvent` and `SensorEvent`, and the
   tester/editor vocabulary (`KeyboardInteraction` and `KeySelection` in
   `keyboard_interaction.dart`/`key_selection.dart`, `KeyMark` and `KeyMarks`
@@ -131,8 +142,8 @@ and look at the new images before committing them.
   reached with `KeyboardRuntime.of(controller)` from inside the package).
 - `packages/flutter_layered_keyboard/lib/src/composer/`: `InputComposer`, the only pipeline from key events to a
   `TextTarget`: macro expansion, the multi-tap stage (`MultiTapStage`), the
-  typing stages (`InputStage`, `HangulStage`), the double-space period and the
-  auto-capitalization hint.
+  typing stages (`InputStage`, including a language's script stages), the
+  double-space period and the auto-capitalization hint.
 - `packages/flutter_layered_keyboard/lib/src/devices/`: the device
   vocabulary (`MouseButton`, `GamepadButton`, `GamepadAxis`, `AuxiliaryAxis`,
   `DPadDirection`, `HatSwitchPosition`, `ConsumerKeys` and `SystemKeys` with
@@ -160,6 +171,11 @@ and look at the new images before committing them.
   its search, clipboard, text editing, menu, language and appearance),
   built only on the core's public libraries. The language picker a long
   press of the spacebar opens is one of them; register it to get the gesture.
+- `packages/flutter_layered_keyboard_languages/`: the language catalog
+  (`KeyboardLanguages`, a `KeyboardLanguageRegistry` of them), one folder per
+  language with its `LetterKeymap` and derived field keymaps, its
+  `KeyboardStrings`, and its script composer (`HangulStage` for Korean),
+  built only on the core's public libraries.
 - `packages/flutter_layered_keyboard_devices/`: the emulated device models
   (`EmulatedDevices` and its `EmulatedInputSource`s, which implement the
   core's `DeviceOutput`, the keyboard, mouse, gamepad and touchpad models

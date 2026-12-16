@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard_languages/flutter_layered_keyboard_languages.dart';
 import 'package:flutter_layered_keyboard_panels/flutter_layered_keyboard_panels.dart';
 import 'package:flutter_layered_keyboard_haptics/flutter_layered_keyboard_haptics.dart';
 import 'package:material_ui/material_ui.dart';
@@ -370,7 +371,7 @@ class _TypingTab extends StatefulWidget {
   State<_TypingTab> createState() => _TypingTabState();
 }
 
-class _TypingTabState extends State<_TypingTab> {
+class _TypingTabState extends State<_TypingTab> with WidgetsBindingObserver {
   final TextEditingController _textController = TextEditingController();
   final FocusNode _textFocusNode = FocusNode(debugLabel: 'Typing field');
   final UndoHistoryController _undoController = UndoHistoryController();
@@ -395,23 +396,16 @@ class _TypingTabState extends State<_TypingTab> {
       selectedLanguageId: _selectedLanguageId,
       onLanguageSelected: (language) {
         setState(() => _selectedLanguageId = language.id);
-        _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
-        // Re-attach after the rebuild when either language carries
-        // stages, so the new language's are the ones appended. (Languages
-        // without stages need no re-attach, and skipping it keeps the
-        // capitalization the keymap switch settled.)
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          final current = _languages.byId(_selectedLanguageId);
-          final probe = current?.createInputStages() ?? const [];
-          final currentHasStages = probe.isNotEmpty;
-          for (final stage in probe) {
-            stage.dispose();
-          }
-          if (!_hasLanguageStages && !currentHasStages) return;
-          _attachment.detach();
-          _attachTextTarget();
-        });
+        _rebuildLettersForLanguage();
+        // Swaps the typing stages in place: composition in progress is
+        // finished, the old language's stages disposed, and the new
+        // language's attached without detaching the target.
+        _attachment.setLanguage(language);
+      },
+      onFollowSystem: () {
+        setState(() => _selectedLanguageId = null);
+        _rebuildLettersForLanguage();
+        _attachment.setLanguage(_language);
       },
     ),
     ...AppearancePanel.panels(
@@ -450,30 +444,24 @@ class _TypingTabState extends State<_TypingTab> {
   KeyboardIconResolver? _iconResolver;
 
   /// Languages the spacebar long press offers.
-  final KeyboardLanguageRegistry _languages = KeyboardLanguageRegistry();
+  final KeyboardLanguageRegistry _languages = KeyboardLanguages.registry;
 
-  /// Starts from the system locale's language; the picker overrides it.
-  late String _selectedLanguageId =
-      _languages
-          .resolve(WidgetsBinding.instance.platformDispatcher.locale)
-          ?.id ??
-      'en';
+  /// The picked language id, or null to follow the device's locales.
+  String? _selectedLanguageId;
 
-  /// The selected language's letters keymap and rows, when it has its
-  /// own layout.
-  Keymap? get _languageKeymap => _selectedLanguageId == 'en'
-      ? null
-      : _languages.byId(_selectedLanguageId)?.textKeymap;
+  /// The language in use: the picked one, else the first device locale's
+  /// match in [_languages], else its fallback.
+  KeyboardLanguage get _language => _selectedLanguageId == null
+      ? _languages.resolve(WidgetsBinding.instance.platformDispatcher.locales)
+      : _languages.byId(_selectedLanguageId) ?? _languages.fallback;
 
-  List<List<RowItem>>? get _languageRows => switch (_selectedLanguageId) {
-    'id' => IndonesianKeymap.rows,
-    'es' => SpanishKeymap.rows,
-    'fr' => FrenchKeymap.rows,
-    'de' => GermanKeymap.rows,
-    'pt' => PortugueseKeymap.rows,
-    'ar' => ArabicKeymap.rows,
-    _ => null,
-  };
+  /// The language's letters keymap and rows, when it has a letter layout.
+  Keymap? get _languageKeymap =>
+      _language.letters?.build(hasEmojiKey: true, hasNumberRow: _numberRow) ??
+      _language.textKeymap;
+
+  List<List<RowItem>>? get _languageRows =>
+      _language.letters?.buildRows(hasEmojiKey: true, hasNumberRow: _numberRow);
 
   /// Picks an icon pack: the keyboard resolves each key's icon
   /// through it at render time, so no keymap swap (and the panel
@@ -517,7 +505,11 @@ class _TypingTabState extends State<_TypingTab> {
       // The stick-as-a-key layout has no number-row variant composed in
       // this example, so choosing it turns the number row off.
       _numberRow = false;
-      _lettersKeymap = lettersKeymap(stickKey: true);
+      _lettersKeymap = lettersKeymap(
+        stickKey: true,
+        baseKeymap: _languageKeymap,
+        letterRows: _languageRows,
+      );
       _keyboardController.keymap = _lettersKeymap;
     });
   }
@@ -535,6 +527,16 @@ class _TypingTabState extends State<_TypingTab> {
       if (value) _isStickAKey = false;
     });
     _setPointingStick(_isStickAKey ? null : _stickPlacement, _stickSize);
+  }
+
+  /// Rebuilds the letters for the language in use, keeping the stick and
+  /// menu modes on.
+  void _rebuildLettersForLanguage() {
+    if (_isStickAKey) {
+      _setPointingStickKey();
+    } else {
+      _setPointingStick(_stickPlacement, _stickSize);
+    }
   }
 
   void _setPointingStick(PointingStickPlacement? placement, double size) {
@@ -599,6 +601,7 @@ class _TypingTabState extends State<_TypingTab> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _composer = InputComposer(
       enableDoubleSpacePeriod: _doubleSpacePeriod,
       clipboardHistory: _clipboardController,
@@ -612,25 +615,28 @@ class _TypingTabState extends State<_TypingTab> {
     _syncShift();
   }
 
-  /// Whether the attached language brought typing stages.
-  bool _hasLanguageStages = false;
-
-  /// Attaches the text field through the composer, with the selected
-  /// language's typing stages (Korean's Hangul stage, say) after the
+  /// Attaches the text field through the composer, with the language in
+  /// use's typing stages (Korean's Hangul stage, say) after the
   /// composer's own.
   void _attachTextTarget() {
-    final language = _languages.byId(_selectedLanguageId);
-    final probe = language?.createInputStages() ?? const [];
-    _hasLanguageStages = probe.isNotEmpty;
-    for (final stage in probe) {
-      stage.dispose();
-    }
     _attachment = _keyboardController.attachTarget(
       _suggestionTarget,
       composer: _composer,
       capitalization: _capitalization,
-      language: language,
+      language: _language,
     );
+  }
+
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (_selectedLanguageId != null) return;
+    // Following the device: the letters and stages switch with its locale.
+    if (_isStickAKey) {
+      _setPointingStickKey();
+    } else {
+      _setPointingStick(_stickPlacement, _stickSize);
+    }
+    _attachment.setLanguage(_language);
   }
 
   void _syncShift() {
@@ -667,6 +673,7 @@ class _TypingTabState extends State<_TypingTab> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _attachment.detach();
     _composer.dispose();
     _emojiController.dispose();
@@ -810,9 +817,7 @@ class _TypingTabState extends State<_TypingTab> {
                   autofocus: true,
                   // The field follows the selected language's
                   // direction; the keymap's keys stay where they are.
-                  textDirection:
-                      _languages.byId(_selectedLanguageId)?.direction ??
-                      TextDirection.ltr,
+                  textDirection: _language.direction,
                   onTapOutside: (_) {},
                   keyboardType: TextInputType.none,
                   showCursor: true,
@@ -1154,12 +1159,10 @@ class _TypingTabState extends State<_TypingTab> {
           LayeredKeyboard(
             controller: _keyboardController,
             theme: resolvedTheme,
-            strings: _languages.byId(_selectedLanguageId)?.strings,
+            strings: _language.strings,
             iconResolver: _iconResolver,
             textInputAction: _textInputAction,
-            spacebarLabel:
-                _languages.byId(_selectedLanguageId)?.nativeName ??
-                _languages.byId(_selectedLanguageId)?.name,
+            spacebarLabel: _language.nativeName ?? _language.name,
             // Shorter keymaps keep this height, and 5-row ones grow.
             sizing: const KeyboardSizing.stretched(bodyUnits: 4),
             toolbar: _buildToolbar(),

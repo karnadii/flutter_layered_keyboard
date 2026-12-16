@@ -20,7 +20,7 @@ back out as YAML.
 ## Install
 
 ```sh
-flutter pub add flutter_layered_keyboard_ergo:^0.1.0-dev.2
+flutter pub add flutter_layered_keyboard_ergo:^0.1.0-dev.3
 ```
 
 ## Use

@@ -51,9 +51,10 @@ const _editMenuBinding = RadialMenuBinding([
 /// over [hasNumberRow]; with [menuOwnKey] the rebuilt home row then
 /// comes from [letterRows], the base keymap's own rows. [stickKey]
 /// gives the pointing stick a key of its own in the home row, between
-/// G and H, as `UsEnKeymap.build(pointingStick: PointingStickPlacement.key)`
-/// does — on the emoji
-/// key's layout, so the demo keeps its emoji key in that mode too.
+/// G and H on the US layout, as
+/// `UsEnKeymap.build(pointingStick: PointingStickPlacement.key)` does —
+/// on [baseKeymap]'s layout when given, with its rows from [letterRows],
+/// so the demo keeps its emoji key in that mode too.
 Keymap lettersKeymap({
   PointingStickPlacement? stick,
   double stickSize = UsEnKeymap.defaultPointingStickSize,
@@ -64,21 +65,10 @@ Keymap lettersKeymap({
   Keymap? baseKeymap,
   List<List<RowItem>>? letterRows,
 }) {
+  final rows = letterRows ?? UsEnKeymap.rowsWithEmojiKey;
   if (stickKey) {
-    final rows = [
-      for (final row in UsEnKeymap.rowsWithEmojiKey)
-        if (identical(row, UsEnKeymap.rowsWithEmojiKey[1]))
-          [
-            for (final item in row)
-              if (item is! RowGap) ...[
-                item,
-                if (_isGKey(item)) const RowSensor(UsEnKeymap.pointingStickId),
-              ],
-          ]
-        else
-          row,
-    ];
-    final base = UsEnKeymap.build(hasEmojiKey: true);
+    final base = baseKeymap ?? UsEnKeymap.build(hasEmojiKey: true);
+    final home = _homeRowIndex(rows);
     return base.copyWith(
       sensors: {
         ...base.sensors,
@@ -89,7 +79,16 @@ Keymap lettersKeymap({
       layers: [
         KeyboardLayer.rows(
           'default',
-          rows,
+          [
+            for (var index = 0; index < rows.length; index++)
+              if (index == home)
+                _insertHomeSensor(
+                  rows[index],
+                  const RowSensor(UsEnKeymap.pointingStickId),
+                )
+              else
+                rows[index],
+          ],
           sensorBindings: const {
             UsEnKeymap.pointingStickId: DirectionBinding.arrows(),
           },
@@ -114,19 +113,17 @@ Keymap lettersKeymap({
 
   if (menuOwnKey) {
     final layer = letters.layer('default')!;
-    final rows = [
+    final menuRows = [
       if (hasNumberRow && baseKeymap == null) UsEnKeymap.numberRow,
-      for (final row in letterRows ?? UsEnKeymap.rowsWithEmojiKey)
-        if (row.any(_isGKey))
-          [
-            for (final item in row)
-              if (item is! RowGap) ...[
-                item,
-                if (_isGKey(item)) const RowSensor(editMenuId),
-              ],
-          ]
+      ...rows,
+    ];
+    final home = _homeRowIndex(menuRows);
+    final rowsWithMenu = [
+      for (var index = 0; index < menuRows.length; index++)
+        if (index == home)
+          _insertHomeSensor(menuRows[index], const RowSensor(editMenuId))
         else
-          row,
+          menuRows[index],
     ];
     return letters.copyWith(
       sensors: {
@@ -142,7 +139,7 @@ Keymap lettersKeymap({
       layers: [
         KeyboardLayer.rows(
           'default',
-          rows,
+          rowsWithMenu,
           floatingSensors: [if (stick != null) stickSensor()],
           sensorBindings: {
             ...layer.sensorBindings,
@@ -177,8 +174,48 @@ Keymap lettersKeymap({
   );
 }
 
-/// Whether [item] is the G key of the home row.
-bool _isGKey(RowItem item) =>
-    item is KeyBinding &&
-    item.action is CharacterAction &&
-    (item.action as CharacterAction).character == 'g';
+/// The index of the home row: the second row after an optional number row.
+int _homeRowIndex(List<List<RowItem>> rows) {
+  final startsWithNumberRow = rows.isNotEmpty && _isNumberRow(rows.first);
+  final home = (startsWithNumberRow ? 1 : 0) + 1;
+  return rows.isEmpty ? 0 : home.clamp(0, rows.length - 1);
+}
+
+bool _isNumberRow(List<RowItem> row) {
+  final digits = row
+      .where(
+        (item) =>
+            item is KeyBinding &&
+            item.action is CharacterAction &&
+            RegExp(
+              r'^\p{Nd}$',
+              unicode: true,
+            ).hasMatch((item.action as CharacterAction).character),
+      )
+      .length;
+  return digits >= 10;
+}
+
+/// [row] without its gaps, with [sensor] after its fifth key unit.
+///
+/// That is where G and H are on the US home row: five letter keys from the
+/// left. A language with other letters there keeps the same physical place.
+List<RowItem> _insertHomeSensor(List<RowItem> row, RowItem sensor) {
+  final result = <RowItem>[];
+  var units = 0.0;
+  var isInserted = false;
+  for (final item in row) {
+    if (item is RowGap) continue;
+    result.add(item);
+    units += switch (item) {
+      RowSpan(:final flex) => flex,
+      _ => 1,
+    };
+    if (!isInserted && units >= 5) {
+      result.add(sensor);
+      isInserted = true;
+    }
+  }
+  if (!isInserted) result.add(sensor);
+  return result;
+}

@@ -12,7 +12,7 @@ import 'input_composer.dart';
 /// or an autocorrect policy:
 ///
 /// ```dart
-/// class MyStage implements InputStage {
+/// class MyStage extends InputStage {
 ///   @override
 ///   bool handle(LayeredKeyboardEvent event, TextTarget target) {
 ///     // Edit the target and return true when nothing else should run.
@@ -27,14 +27,28 @@ import 'input_composer.dart';
 /// }
 /// ```
 ///
-/// The pipeline only calls stages for fields that allow word work:
-/// obscured fields, fields with autocorrect off and non-prose input types
-/// are skipped. Shift, Caps Lock and layer changes keep the word; a moved
+/// The pipeline skips stages for fields that forbid word work, such as
+/// obscured fields and fields with autocorrect off, except the stages that
+/// compose a script ([isScriptComposition]): those still run in unobscured
+/// fields. Shift, Caps Lock and layer changes keep the word; a moved
 /// cursor, a new selection, undo and redo, another field or an outside
 /// edit end it, calling [reset]. A language can carry its own stages with
 /// `KeyboardLanguage.createInputStages`; they run after the composer's
 /// own stages.
-abstract interface class InputStage {
+abstract class InputStage {
+  /// A constant base for stages that hold no fields, such as the default
+  /// composing stage.
+  const InputStage();
+
+  /// Whether this stage performs script composition, such as Hangul, dead
+  /// keys or Telex, rather than word-level editing or autocorrect.
+  ///
+  /// Script stages run whenever the field's text is visible, including
+  /// `TextInputType.name`, `streetAddress`, `webSearch` and fields with
+  /// autocorrect off, and stay off in obscured or password fields. Other
+  /// stages only run where word work is allowed. Defaults to false.
+  bool get isScriptComposition => false;
+
   /// Handles [event] and may edit [target].
   ///
   /// Runs inside the pipeline's batch, so the field hears once. Return true
@@ -42,6 +56,13 @@ abstract interface class InputStage {
   /// further; return false to let the next stage, the double-space period
   /// and the edit stage run.
   bool handle(LayeredKeyboardEvent event, TextTarget target);
+
+  /// Commits any composition in progress on [target], as when the stage is
+  /// detached or swapped for another language's stages.
+  ///
+  /// A stage that keeps a composing range open overrides it to clear the
+  /// range without deleting the composed text; the default does nothing.
+  void finish(TextTarget target) {}
 
   /// Forgets the current word.
   ///

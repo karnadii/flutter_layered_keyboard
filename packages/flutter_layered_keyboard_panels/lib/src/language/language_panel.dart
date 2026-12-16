@@ -11,12 +11,19 @@ import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 /// [onLanguageSelected] and closes the panel, so the new letters are
 /// seen at once.
 ///
+/// When [onFollowSystem] is given, a first row offers it: checked while
+/// [selectedLanguageId] is null, meaning the host follows the device's
+/// language. Tapping it calls [onFollowSystem] and closes the panel.
+///
 /// Register it like the other panels. A long press of the spacebar
 /// opens it by itself (the keyboard checks the panel is registered
 /// before offering the gesture), which is how Gboard does it:
 ///
 /// ```dart
-/// final languages = KeyboardLanguageRegistry();
+/// final languages = KeyboardLanguageRegistry([
+///   KeyboardLanguage.usEnglish,
+///   ...myLanguages,
+/// ]);
 /// final panels = {
 ///   ...LanguagePanel.panels(
 ///     registry: languages,
@@ -37,6 +44,7 @@ class LanguagePanel extends StatelessWidget {
     required this.registry,
     required this.selectedLanguageId,
     required this.onLanguageSelected,
+    this.onFollowSystem,
   });
 
   /// Builds a ready-to-register panel map holding [LanguagePanel].
@@ -44,16 +52,18 @@ class LanguagePanel extends StatelessWidget {
     required KeyboardLanguageRegistry registry,
     required String? selectedLanguageId,
     required ValueChanged<KeyboardLanguage> onLanguageSelected,
+    VoidCallback? onFollowSystem,
   }) {
     return {
       KeyboardPanelIds.language: KeyboardPanel(
         showToolbar: false,
-        semanticLabel: 'Languages',
+        semanticLabelBuilder: (strings) => strings.languages,
         builder: (context, panelContext) => LanguagePanel(
           panelContext: panelContext,
           registry: registry,
           selectedLanguageId: selectedLanguageId,
           onLanguageSelected: onLanguageSelected,
+          onFollowSystem: onFollowSystem,
         ),
       ),
     };
@@ -71,12 +81,18 @@ class LanguagePanel extends StatelessWidget {
   /// Called with the tapped language, before the panel closes.
   final ValueChanged<KeyboardLanguage> onLanguageSelected;
 
+  /// Called when the follow-system row is tapped, before the panel
+  /// closes. The row is left out when this is null.
+  final VoidCallback? onFollowSystem;
+
   @override
   Widget build(BuildContext context) {
     final panel = panelContext;
     final theme = panel.theme;
     final scale = panel.scaleFactor;
     final languages = registry.languages;
+    final followSystem = onFollowSystem;
+    final rowCount = languages.length + (followSystem == null ? 0 : 1);
 
     return ColoredBox(
       color: theme.board.backgroundColor,
@@ -96,14 +112,31 @@ class LanguagePanel extends StatelessWidget {
                 12.0 * scale,
                 16.0 * scale,
               ),
-              itemCount: languages.length,
+              itemCount: rowCount,
               separatorBuilder: (context, index) =>
                   SizedBox(height: 8.0 * scale),
               itemBuilder: (context, index) {
-                final language = languages[index];
+                if (followSystem != null && index == 0) {
+                  return _LanguageRow(
+                    title: panel.strings.followSystem,
+                    isSelected: selectedLanguageId == null,
+                    scale: scale,
+                    onSelected: () {
+                      followSystem();
+                      panel.close();
+                    },
+                  );
+                }
+                final language =
+                    languages[index - (followSystem == null ? 0 : 1)];
+                final nativeName = language.nativeName;
                 return _LanguageRow(
-                  language: language,
+                  title: nativeName ?? language.name,
+                  subtitle: nativeName != null && nativeName != language.name
+                      ? language.name
+                      : null,
                   isSelected: language.id == selectedLanguageId,
+                  showRtlMark: language.direction == TextDirection.rtl,
                   scale: scale,
                   onSelected: () {
                     onLanguageSelected(language);
@@ -119,22 +152,30 @@ class LanguagePanel extends StatelessWidget {
   }
 }
 
-/// One row of the language picker: the language's names, an RTL mark
-/// where it reads right to left, and a check while it is selected.
-/// It answers a press and a mouse like a key.
+/// One row of the language picker: a title, an optional subtitle, an RTL
+/// mark where the language reads right to left, and a check while it is
+/// selected. It answers a press and a mouse like a key.
 class _LanguageRow extends StatefulWidget {
   const _LanguageRow({
-    required this.language,
+    required this.title,
+    this.subtitle,
     required this.isSelected,
+    this.showRtlMark = false,
     required this.scale,
     required this.onSelected,
   });
 
-  /// The language this row offers.
-  final KeyboardLanguage language;
+  /// The row's main text, such as a language's native name.
+  final String title;
 
-  /// Whether this row's language is the one in use.
+  /// The row's second line, or null for a single-line row.
+  final String? subtitle;
+
+  /// Whether this row is the one in use.
   final bool isSelected;
+
+  /// Whether to mark the row as reading right to left.
+  final bool showRtlMark;
 
   /// The keyboard's scale.
   final double scale;
@@ -182,12 +223,8 @@ class _LanguageRowState extends State<_LanguageRow> {
     final scope = LayeredKeyboardScope.of(context);
     final theme = scope.theme;
     final scale = widget.scale;
-    final language = widget.language;
-    final title = language.nativeName ?? language.name;
-    final subtitle =
-        language.nativeName != null && language.nativeName != language.name
-        ? language.name
-        : null;
+    final title = widget.title;
+    final subtitle = widget.subtitle;
 
     final Color color;
     if (_isPressed) {
@@ -215,8 +252,13 @@ class _LanguageRowState extends State<_LanguageRow> {
         duration: _isPressed || MediaQuery.disableAnimationsOf(context)
             ? Duration.zero
             : const Duration(milliseconds: 140),
-        height: 56.0 * scale,
-        padding: EdgeInsets.symmetric(horizontal: 14.0 * scale),
+        // A minimum, not a fixed height: a large text scale grows the row
+        // instead of overflowing it.
+        constraints: BoxConstraints(minHeight: 56.0 * scale),
+        padding: EdgeInsets.symmetric(
+          horizontal: 14.0 * scale,
+          vertical: 8.0 * scale,
+        ),
         decoration: BoxDecoration(
           color: color,
           borderRadius: BorderRadius.circular(14.0 * scale),
@@ -262,7 +304,7 @@ class _LanguageRowState extends State<_LanguageRow> {
                 ],
               ),
             ),
-            if (language.direction == TextDirection.rtl) ...[
+            if (widget.showRtlMark) ...[
               Text(
                 'RTL',
                 style: TextStyle(
