@@ -17,6 +17,11 @@ void main() {
     shiftedAction: KeyboardAction.character('x'),
     shiftedLabel: 'x',
   );
+  const unlabelledShifted = KeyBinding(
+    action: KeyboardAction.character('a'),
+    label: 'a',
+    shiftedAction: KeyboardAction.character('x'),
+  );
   const shift = KeyBinding(action: KeyboardAction.shift(), label: '⇧');
 
   Future<KeyboardHarness> pumpKeys(
@@ -52,6 +57,18 @@ void main() {
 
       expect(keyText('x'), findsOneWidget);
       expect(keyText('X'), findsNothing);
+    });
+  });
+
+  group('shifted character without a shifted label', () {
+    testWidgets('the key shows what Shift types', (tester) async {
+      final harness = await pumpKeys(tester, [unlabelledShifted]);
+
+      harness.controller.setShift(true);
+      await tester.pumpAndSettle();
+
+      expect(keyText('x'), findsOneWidget);
+      expect(keyText('A'), findsNothing);
     });
   });
 

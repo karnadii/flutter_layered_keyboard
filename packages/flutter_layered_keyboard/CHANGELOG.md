@@ -74,6 +74,13 @@ New in this release:
 - `LayeredKeyboardInputHandle.language`, so hosts and pickers can read the
   effective language.
 
+Fixes:
+
+- A key with its own `shiftedAction` character and no `shiftedLabel` shows
+  that character under Shift instead of the capital of its unshifted one.
+- A field with its own text input, in a widget's `State`, is no longer edited
+  while it is removed.
+
 ## 0.6.0-dev.1
 
 - Hardened all core layers before release:

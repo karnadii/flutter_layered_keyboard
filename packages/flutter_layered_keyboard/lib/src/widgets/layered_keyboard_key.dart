@@ -638,7 +638,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     if (label == null || label.isEmpty) return false;
     final upper = label.toUpperCase();
     if (upper == label.toLowerCase()) return false;
-    final shifted = binding.shiftedLabel;
+    final shifted = binding.effectiveShiftedLabel;
     return shifted == null || shifted == upper;
   }
 
@@ -1053,8 +1053,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final showsShiftPair =
         _effectiveTheme.legendLayout.shiftedPosition == null &&
         _primaryPosition == KeyLegendPosition.center;
-    if (showsShiftPair && binding.shiftedLabel != null) {
-      final text = isShifted ? binding.label : binding.shiftedLabel;
+    if (showsShiftPair && binding.effectiveShiftedLabel != null) {
+      final text = isShifted ? binding.label : binding.effectiveShiftedLabel;
       if (text != null && text.isNotEmpty) return KeyLegend(text);
     }
     final action = binding.action;
@@ -1100,7 +1100,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     final binding = widget.binding;
     final layout = _effectiveTheme.legendLayout;
     if (layout.isPrinted) {
-      final shifted = binding.shiftedLabel;
+      final shifted = binding.effectiveShiftedLabel;
       if (shifted == null || shifted.isEmpty || _isPrintedLetter) return null;
       // Printed legends share one ink: the shifted form is the primary's
       // style, only its size differs.
@@ -1113,8 +1113,8 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     }
     final isShifted = _controller.isShifted && !_controller.isShiftAutomatic;
     String? text;
-    if (binding.shiftedLabel != null) {
-      text = isShifted ? binding.label : binding.shiftedLabel;
+    if (binding.effectiveShiftedLabel != null) {
+      text = isShifted ? binding.label : binding.effectiveShiftedLabel;
     } else {
       final action = binding.action;
       if (action is CharacterAction &&

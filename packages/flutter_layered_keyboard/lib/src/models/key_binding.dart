@@ -916,6 +916,24 @@ class KeyBinding implements RowItem {
       ..[index] = KeyAlternate(action: action, label: label);
   }
 
+  /// The label of the shifted form: [shiftedLabel], or else the character
+  /// [shiftedAction] types when that is not just the capital of the key's own,
+  /// so the key never shows one letter and types another.
+  @internal
+  String? get effectiveShiftedLabel {
+    if (shiftedLabel != null) return shiftedLabel;
+    final base = switch (action) {
+      HoldTapAction(:final tap) => tap,
+      _ => action,
+    };
+    final shifted = shiftedAction;
+    if (base is! CharacterAction || shifted is! CharacterAction) return null;
+    if (shifted.character == upperCaseSingleGrapheme(base.character)) {
+      return null;
+    }
+    return shifted.character;
+  }
+
   /// What screen readers say for this key.
   ///
   /// This is [semanticLabel] if set, then a name for the shifted or main
@@ -968,8 +986,9 @@ class KeyBinding implements RowItem {
       return isCapsLocked ? '⇪' : '⇧';
     }
     if (action is CapsLockAction && isCapsLocked) return '⇪';
-    if (isShifted && !isShiftAutomatic && shiftedLabel != null) {
-      return shiftedLabel!;
+    if (isShifted && !isShiftAutomatic) {
+      final shifted = effectiveShiftedLabel;
+      if (shifted != null) return shifted;
     }
     final resolvedAction = switch (action) {
       HoldTapAction(:final tap) => tap,

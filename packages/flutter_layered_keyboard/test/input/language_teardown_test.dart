@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -106,6 +107,59 @@ KeyboardLanguage _composingLanguage(List<_ComposingStage> stages) =>
       },
     );
 
+/// A text field of its own, not built on [EditableText], that talks to the
+/// text input from its state as third-party editors do.
+class _OwnEditor extends StatefulWidget {
+  const _OwnEditor({required this.editsAfterUnmount});
+
+  /// Receives the value of every edit that arrives once unmounting began.
+  final List<String> editsAfterUnmount;
+
+  @override
+  State<_OwnEditor> createState() => _OwnEditorState();
+}
+
+class _OwnEditorState extends State<_OwnEditor> with TextInputClient {
+  TextInputConnection? _connection;
+
+  @override
+  TextEditingValue currentTextEditingValue = TextEditingValue.empty;
+
+  void open() {
+    _connection = TextInput.attach(this, const TextInputConfiguration())
+      ..show()
+      ..setEditingState(currentTextEditingValue);
+  }
+
+  @override
+  void updateEditingValue(TextEditingValue value) {
+    if (!context.mounted) widget.editsAfterUnmount.add(value.text);
+    currentTextEditingValue = value;
+  }
+
+  @override
+  void dispose() {
+    _connection?.close();
+    super.dispose();
+  }
+
+  @override
+  AutofillScope? get currentAutofillScope => null;
+  @override
+  void performAction(TextInputAction action) {}
+  @override
+  void performPrivateCommand(String action, Map<String, dynamic> data) {}
+  @override
+  void updateFloatingCursor(RawFloatingCursorPoint point) {}
+  @override
+  void showAutocorrectionPromptRect(int start, int end) {}
+  @override
+  void connectionClosed() {}
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(dimension: 10);
+}
+
 void main() {
   group('language stage teardown', () {
     testWidgets('a focused field removed from the tree is not edited', (
@@ -131,6 +185,30 @@ void main() {
       expect(field.text, isEmpty, reason: 'a disposing field takes no edits');
       expect(stages.single.disposed, isTrue);
       expect(stages.single.finishedTargets, isEmpty);
+    });
+
+    testWidgets('a removed field that is not an EditableText is not edited', (
+      tester,
+    ) async {
+      final edits = <String>[];
+      final log = <String>[];
+      final stages = <_WritingStage>[];
+
+      await tester.pumpWidget(
+        inputApp(
+          language: _writingLanguage('ko', stages, log),
+          body: _OwnEditor(editsAfterUnmount: edits),
+        ),
+      );
+      tester.state<_OwnEditorState>(find.byType(_OwnEditor)).open();
+      await tester.pumpAndSettle();
+      expect(stages, hasLength(1));
+
+      await tester.pumpWidget(const SizedBox());
+
+      expect(tester.takeException(), isNull);
+      expect(edits, isEmpty);
+      expect(stages.single.disposed, isTrue);
     });
 
     testWidgets('an ordinary unfocus finishes on the field', (tester) async {

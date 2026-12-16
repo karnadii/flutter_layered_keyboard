@@ -809,11 +809,16 @@ class _LayeredKeyboardInputState extends State<LayeredKeyboardInput>
 
   /// Whether [client] is a field that is being unmounted.
   ///
-  /// A [State]'s own `mounted` stays true through `dispose`, but its element
-  /// is already defunct: Flutter unmounts the element before disposing the
-  /// state.
-  static bool _isDisposing(TextInputClient client) =>
-      client is EditableTextState && !client.context.mounted;
+  /// This covers any client that is a widget's [State], so editors with their
+  /// own text input too. A [State]'s own `mounted` stays true through
+  /// `dispose`, but its element is already defunct: Flutter unmounts the
+  /// element before disposing the state. A client that is not a [State] gives
+  /// no such sign, and has to accept a last edit while it closes its
+  /// connection.
+  static bool _isDisposing(TextInputClient client) {
+    final Object candidate = client;
+    return candidate is State && !candidate.context.mounted;
+  }
 
   void _updateConfiguration(TextInputConfiguration configuration) {
     if (_client == null) return;
