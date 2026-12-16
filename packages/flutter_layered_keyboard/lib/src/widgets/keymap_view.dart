@@ -199,8 +199,11 @@ class _KeymapViewState extends State<KeymapView> {
   void didUpdateWidget(covariant KeymapView oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      _ownController?.dispose();
+      final oldOwn = _ownController;
       _ownController = null;
+      if (oldOwn != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => oldOwn.dispose());
+      }
       if (widget.controller == null) {
         _ownController = LayeredKeyboardController(keymap: widget.keymap);
       }

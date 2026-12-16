@@ -57,9 +57,11 @@ class _KeyAreaTransitionState extends State<KeyAreaTransition>
   void didUpdateWidget(KeyAreaTransition oldWidget) {
     super.didUpdateWidget(oldWidget);
     _controller.duration =
-        LayeredKeyboardScope.maybeOf(
-          context,
-        )?.theme.effectiveMotion.keyAreaDuration ??
+        context
+            .getInheritedWidgetOfExactType<LayeredKeyboardScope>()
+            ?.theme
+            .effectiveMotion
+            .keyAreaDuration ??
         KeyAreaTransition.duration;
     if (oldWidget.panelId != widget.panelId) {
       _controller.value = 1;

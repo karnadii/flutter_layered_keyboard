@@ -337,6 +337,7 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     } catch (_) {
       // The overlay is already gone, with nothing left to remove.
     }
+    entry.dispose();
   }
 
   Widget _buildGestureOverlay(BuildContext context) {
@@ -351,13 +352,14 @@ class _KeyboardSensorSurfaceState extends State<KeyboardSensorSurface> {
     final down = visuals.downPosition;
     if (down == null) return const SizedBox.shrink();
     final radius = 56.0 * engine.environment.scaleFactor;
+    final origin = engine.environment.popupRect.topLeft;
     return IgnorePointer(
       child: ExcludeSemantics(
         child: Stack(
           children: [
             Positioned(
-              left: down.dx - radius,
-              top: down.dy - radius,
+              left: down.dx - origin.dx - radius,
+              top: down.dy - origin.dy - radius,
               width: radius * 2,
               height: radius * 2,
               child: PointingStickPad(

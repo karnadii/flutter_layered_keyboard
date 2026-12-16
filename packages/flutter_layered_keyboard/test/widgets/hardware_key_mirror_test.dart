@@ -547,5 +547,62 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'disposing while a key is held defers controller release post-frame',
+      (tester) async {
+        final controller = LayeredKeyboardController(keymap: _keymap());
+        addTearDown(controller.dispose);
+        var showMirror = true;
+        late StateSetter setHostState;
+        var listenerRebuilds = 0;
+
+        await tester.pumpWidget(
+          WidgetsApp(
+            color: const Color(0xFF000000),
+            builder: (context, _) => StatefulBuilder(
+              builder: (context, setState) {
+                setHostState = setState;
+                return ValueListenableBuilder<Set<String>>(
+                  valueListenable: controller.pressedKeyIds,
+                  builder: (context, pressed, _) {
+                    if (!showMirror) return const SizedBox.shrink();
+                    return HardwareKeyMirror(
+                      controller: controller,
+                      child: const SizedBox(width: 200, height: 100),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        void listener() {
+          listenerRebuilds++;
+          setHostState(() {});
+        }
+
+        controller.pressedKeyIds.addListener(listener);
+        addTearDown(() => controller.pressedKeyIds.removeListener(listener));
+
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.keyA);
+        await tester.pump();
+        expect(controller.pressedKeyIds.value, {'auto:0:0'});
+
+        setHostState(() => showMirror = false);
+        await tester.pump();
+        // Released post-frame without throwing during tree teardown.
+        await tester.pump();
+
+        expect(tester.takeException(), isNull);
+        expect(controller.pressedKeyIds.value, isEmpty);
+        expect(listenerRebuilds, greaterThan(0));
+
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.keyA);
+        await tester.pump();
+      },
+    );
   });
 }

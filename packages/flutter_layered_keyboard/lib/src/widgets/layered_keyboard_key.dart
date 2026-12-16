@@ -1371,22 +1371,23 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
             ? widget.binding.effectiveRole != KeyRole.character
             : _isActionKey && label.length <= 4);
     final primaryScale = theme.legendLayout.primaryScale;
+    final defaultFontSize = isMultiLine
+        ? 13.0 * scaleFactor * primaryScale
+        : _primaryFontSize(scaleFactor, isSmallText: isSmallText);
     final keyTextStyle = theme.keyTextStyle;
-    final baseStyle =
-        keyTextStyle?.copyWith(
-          fontSize: keyTextStyle.fontSize == null
-              ? null
-              : keyTextStyle.fontSize! * primaryScale,
-        ) ??
-        TextStyle(
-          color: fgColor,
-          fontSize: isMultiLine
-              ? 13.0 * scaleFactor * primaryScale
-              : _primaryFontSize(scaleFactor, isSmallText: isSmallText),
-          height: isMultiLine ? 1.2 : null,
-          fontWeight: _isActionKey ? FontWeight.w500 : FontWeight.w400,
-          letterSpacing: -0.2,
-        );
+    final baseStyle = keyTextStyle != null
+        ? keyTextStyle.copyWith(
+            fontSize: keyTextStyle.fontSize != null
+                ? keyTextStyle.fontSize! * primaryScale
+                : defaultFontSize,
+          )
+        : TextStyle(
+            color: fgColor,
+            fontSize: defaultFontSize,
+            height: isMultiLine ? 1.2 : null,
+            fontWeight: _isActionKey ? FontWeight.w500 : FontWeight.w400,
+            letterSpacing: -0.2,
+          );
 
     final focusTheme = theme.effectiveFocus;
     final mergedStyle =
@@ -1781,7 +1782,7 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
           content(
             faceBounds: faceBounds,
             frontLegendBounds: frontBounds,
-            homingBounds: faceBounds,
+            homingBounds: geometry.legendBounds,
           ),
           keycap: keycap,
           size: geometry.outline.getBounds().size,
@@ -2057,30 +2058,34 @@ class _LayeredKeyboardKeyState extends State<LayeredKeyboardKey> {
     return ListenableBuilder(
       listenable: _controller,
       builder: (context, _) {
-        String semanticsLabel =
-            scope.semanticLabelBuilder?.call(
-              widget.binding,
-              isShifted: _controller.isShifted,
-              isCapsLocked: _controller.isCapsLockShown,
-            ) ??
-            widget.binding.resolveSemanticLabel(
-              isShifted: _controller.isShifted,
-              isShiftAutomatic: _controller.isShiftAutomatic,
-              isCapsLocked: _controller.isCapsLockShown,
-            );
-        final behaviorSemantic = _behaviorSemanticLabel();
-        if (behaviorSemantic != null && behaviorSemantic.isNotEmpty) {
-          semanticsLabel = behaviorSemantic;
-        }
-        if (widget.binding.semanticLabel == null &&
-            widget.binding.action is EnterAction) {
-          final actionLabel = scope.textInputActionLabel;
-          if (actionLabel != null && actionLabel.isNotEmpty) {
-            semanticsLabel = actionLabel;
-          } else if (scope.textInputAction != null) {
-            semanticsLabel =
-                _semanticForTextInputAction(scope.textInputAction!) ??
-                semanticsLabel;
+        final customSemantic = scope.semanticLabelBuilder?.call(
+          widget.binding,
+          isShifted: _controller.isShifted,
+          isCapsLocked: _controller.isCapsLockShown,
+        );
+        String semanticsLabel;
+        if (customSemantic != null) {
+          semanticsLabel = customSemantic;
+        } else {
+          semanticsLabel = widget.binding.resolveSemanticLabel(
+            isShifted: _controller.isShifted,
+            isShiftAutomatic: _controller.isShiftAutomatic,
+            isCapsLocked: _controller.isCapsLockShown,
+          );
+          final behaviorSemantic = _behaviorSemanticLabel();
+          if (behaviorSemantic != null && behaviorSemantic.isNotEmpty) {
+            semanticsLabel = behaviorSemantic;
+          }
+          if (widget.binding.semanticLabel == null &&
+              widget.binding.action is EnterAction) {
+            final actionLabel = scope.textInputActionLabel;
+            if (actionLabel != null && actionLabel.isNotEmpty) {
+              semanticsLabel = actionLabel;
+            } else if (scope.textInputAction != null) {
+              semanticsLabel =
+                  _semanticForTextInputAction(scope.textInputAction!) ??
+                  semanticsLabel;
+            }
           }
         }
 

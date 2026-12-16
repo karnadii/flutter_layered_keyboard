@@ -137,11 +137,13 @@ class KeyStyle {
       pressedColor: Color.lerp(from.pressedColor, to.pressedColor, t),
       textColor: Color.lerp(from.textColor, to.textColor, t),
       iconColor: Color.lerp(from.iconColor, to.iconColor, t),
-      border: BorderSide.lerp(
-        from.border ?? BorderSide.none,
-        to.border ?? BorderSide.none,
-        t,
-      ),
+      border: from.border == null && to.border == null
+          ? null
+          : BorderSide.lerp(
+              from.border ?? BorderSide.none,
+              to.border ?? BorderSide.none,
+              t,
+            ),
       textStyle: TextStyle.lerp(from.textStyle, to.textStyle, t),
       hintTextStyle: TextStyle.lerp(from.hintTextStyle, to.hintTextStyle, t),
       borderRadius: BorderRadiusGeometry.lerp(

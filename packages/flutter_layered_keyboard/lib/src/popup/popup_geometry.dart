@@ -326,8 +326,14 @@ class PopupGeometry {
     return _opensBelow ? nearestFirst : nearestFirst.reversed.toList();
   }
 
-  /// Whether a vertical popup does not fit above its key and opens below it.
-  bool get _opensBelow => isVertical && popupHeight > _spaceAboveKey;
+  /// Whether a vertical popup opens below its key.
+  ///
+  /// Matches [topPosition]: a vertical popup opens above when it fits there,
+  /// otherwise below when it fits below or below is roomier than above.
+  bool get _opensBelow =>
+      isVertical &&
+      popupHeight > _spaceAboveKey &&
+      (popupHeight <= _spaceBelowKey || _spaceBelowKey > _spaceAboveKey);
 
   /// Top position of the popup above the key, clamped to stay below [topInset].
   ///
@@ -339,15 +345,10 @@ class PopupGeometry {
     final minTop = max(screenMargin, topInset + screenMargin);
     if (isVertical) {
       final maxTop = max(minTop, screenHeight - popupHeight - screenMargin);
-      final above = keyGlobalOffset.dy - popupHeight - gap;
-      final below = keyGlobalOffset.dy + keySize.height + gap;
-      if (popupHeight <= _spaceAboveKey) {
-        return above.clamp(minTop, maxTop);
-      }
-      if (popupHeight <= _spaceBelowKey || _spaceBelowKey > _spaceAboveKey) {
-        return below.clamp(minTop, maxTop);
-      }
-      return above.clamp(minTop, maxTop);
+      final target = _opensBelow
+          ? keyGlobalOffset.dy + keySize.height + gap
+          : keyGlobalOffset.dy - popupHeight - gap;
+      return target.clamp(minTop, maxTop);
     }
     final top = keyGlobalOffset.dy - popupHeight - gap;
     return top < minTop ? minTop : top;

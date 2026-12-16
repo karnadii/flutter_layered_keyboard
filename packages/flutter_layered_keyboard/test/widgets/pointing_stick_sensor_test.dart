@@ -1111,5 +1111,63 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
     });
+
+    testWidgets(
+      'pointing stick pad aligns with touch in an offset nested overlay',
+      (tester) async {
+        final keymap = layeredSensorKeymap(
+          _layout,
+          const {_pad: PointingStickSensor()},
+          [
+            sensorLayer('base', const {_pad: DirectionBinding.arrows()}),
+          ],
+        );
+        final controller = LayeredKeyboardController(keymap: keymap);
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(600, 600)),
+              child: Padding(
+                padding: const EdgeInsets.only(left: 120, top: 140),
+                child: Overlay(
+                  initialEntries: [
+                    OverlayEntry(
+                      builder: (context) => Align(
+                        alignment: Alignment.topLeft,
+                        child: SizedBox(
+                          width: 300,
+                          child: LayeredKeyboard(
+                            controller: controller,
+                            theme: KeyboardTheme.materialLight,
+                            feedback: KeyboardFeedback.none,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final centre = sensorCenter(tester, _pad);
+        final gesture = await _down(tester, centre);
+        await tester.pump();
+
+        final padFinder = find.byKey(_overlayKey);
+        expect(padFinder, findsOneWidget);
+        final padCenter = tester.getCenter(padFinder);
+        expect(padCenter.dx, closeTo(centre.dx, 1.0));
+        expect(padCenter.dy, closeTo(centre.dy, 1.0));
+
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(padFinder, findsNothing);
+      },
+    );
   });
 }

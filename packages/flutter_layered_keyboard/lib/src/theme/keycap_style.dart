@@ -282,7 +282,7 @@ sealed class KeycapStyle {
   static KeycapStyle lerp(KeycapStyle? a, KeycapStyle? b, double t) {
     if (identical(a, b)) return a ?? b ?? const FlatKeycap();
     final from = a ?? const FlatKeycap();
-    final to = b ?? from;
+    final to = b ?? const FlatKeycap();
     return from.lerpTo(to, t);
   }
 

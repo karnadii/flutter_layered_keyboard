@@ -81,5 +81,28 @@ void main() {
       final barLabel = tester.widget<Text>(find.text('Menu'));
       expect(barLabel.style?.fontFamily, 'CustomFont');
     });
+
+    testWidgets('keyTextStyle without fontSize still scales key labels', (
+      tester,
+    ) async {
+      final controller = LayeredKeyboardController(keymap: UsEnKeymap.standard);
+      addTearDown(controller.dispose);
+      await pumpHosted(
+        tester,
+        SizedBox(
+          width: 400,
+          child: LayeredKeyboard(
+            controller: controller,
+            theme: pickedFontTheme,
+            feedback: KeyboardFeedback.none,
+          ),
+        ),
+      );
+
+      final text = tester.widget<Text>(find.text('a'));
+      expect(text.style?.fontFamily, 'CustomFont');
+      expect(text.style?.fontSize, isNotNull);
+      expect(text.style!.fontSize!, greaterThan(14));
+    });
   });
 }

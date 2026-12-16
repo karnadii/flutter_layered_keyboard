@@ -227,8 +227,16 @@ void main() {
         const SculptedKeycap(),
       );
       expect(
-        KeycapStyle.lerp(const SculptedKeycap(), null, 0.5),
+        KeycapStyle.lerp(const SculptedKeycap(), null, 0.4),
         const SculptedKeycap(),
+      );
+      expect(
+        KeycapStyle.lerp(const SculptedKeycap(), null, 0.5),
+        const FlatKeycap(),
+      );
+      expect(
+        KeycapStyle.lerp(const SculptedKeycap(), null, 1.0),
+        const FlatKeycap(),
       );
     });
   });

@@ -272,5 +272,24 @@ void main() {
         ),
       );
     });
+
+    testWidgets(
+      'swapping from internal controller to external controller does not throw',
+      (tester) async {
+        final keymap = _twoLayerKeymap();
+        await tester.pumpWidget(_hosted(KeymapView(keymap: keymap)));
+        await tester.pumpAndSettle();
+
+        final external = LayeredKeyboardController(keymap: keymap);
+        addTearDown(external.dispose);
+        await tester.pumpWidget(
+          _hosted(KeymapView(keymap: keymap, controller: external)),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(find.text('a'), findsOneWidget);
+      },
+    );
   });
 }

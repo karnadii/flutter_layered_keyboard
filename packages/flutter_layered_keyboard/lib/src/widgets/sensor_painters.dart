@@ -783,7 +783,7 @@ class SectoredPlatePainter extends CustomPainter {
     }
     // Cut on an isolated layer, so the bites show whatever is under the
     // plate instead of erasing through to nothing.
-    canvas.saveLayer(bounds.inflate(32), Paint());
+    canvas.saveLayer(bounds.shift(-origin).inflate(32), Paint());
     canvas.translate(-origin.dx, -origin.dy);
     _drawPlate(canvas, bounds);
     final erase = Paint()..blendMode = BlendMode.dstOut;

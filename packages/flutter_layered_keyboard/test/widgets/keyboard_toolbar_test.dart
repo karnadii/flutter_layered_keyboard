@@ -1,6 +1,7 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
+import 'package:flutter_layered_keyboard/panel_kit.dart';
 import 'package:flutter_layered_keyboard/src/controller/keyboard_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -631,5 +632,156 @@ void main() {
 
     expect(keyboardHeight(tester), greaterThan(plain));
     expect(keyboardHeight(tester) - plain, lessThanOrEqualTo(48));
+  });
+
+  group('KeyboardBarButton hold, focus, metrics, and RTL header', () {
+    testWidgets(
+      'onHoldChanged fires false on disable, callback clear, and dispose, and '
+      'ignores other pointers',
+      (tester) async {
+        final events = <bool>[];
+        var enabled = true;
+        var hasHold = true;
+        var showButton = true;
+        late StateSetter setHostState;
+
+        await tester.pumpWidget(
+          Directionality(
+            textDirection: TextDirection.ltr,
+            child: MediaQuery(
+              data: const MediaQueryData(size: Size(400, 800)),
+              child: LayeredKeyboardOverlay(
+                controller: keyboard,
+                theme: KeyboardTheme.materialLight,
+                feedback: KeyboardFeedback.none,
+                child: StatefulBuilder(
+                  builder: (context, setState) {
+                    setHostState = setState;
+                    if (!showButton) return const SizedBox.shrink();
+                    return KeyboardBar(
+                      children: [
+                        KeyboardBarButton(
+                          semanticLabel: 'Hold',
+                          label: 'Hold',
+                          isEnabled: enabled,
+                          onPressed: () {},
+                          onHoldChanged: hasHold ? events.add : null,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final center = tester.getCenter(button('Hold'));
+        final g1 = await tester.startGesture(center, pointer: 1);
+        await tester.pump();
+        expect(events, [true]);
+
+        // Second pointer down/up must not interfere with the active hold.
+        final g2 = await tester.startGesture(center, pointer: 2);
+        await tester.pump();
+        await g2.up();
+        await tester.pump();
+        expect(events, [true]);
+
+        // Disabling while held releases the hold.
+        setHostState(() => enabled = false);
+        await tester.pump();
+        expect(events, [true, false]);
+
+        // Lifting the first pointer after disable does not emit a duplicate false.
+        await g1.up();
+        await tester.pump();
+        expect(events, [true, false]);
+
+        // Re-enable, hold again, then clear onHoldChanged -> calls old callback(false).
+        setHostState(() => enabled = true);
+        await tester.pump();
+        final g3 = await tester.startGesture(center, pointer: 3);
+        await tester.pump();
+        expect(events, [true, false, true]);
+        setHostState(() => hasHold = false);
+        await tester.pump();
+        expect(events, [true, false, true, false]);
+        await g3.up();
+        await tester.pump();
+
+        // Restore hold, hold again, then dispose -> calls onHoldChanged(false).
+        setHostState(() => hasHold = true);
+        await tester.pump();
+        final g4 = await tester.startGesture(center, pointer: 4);
+        await tester.pump();
+        expect(events, [true, false, true, false, true]);
+        setHostState(() => showButton = false);
+        await tester.pump();
+        expect(events, [true, false, true, false, true, false]);
+        await g4.up();
+        await tester.pump();
+      },
+    );
+
+    testWidgets('KeyboardBarMetrics compares by value', (tester) async {
+      late KeyboardBarMetrics first;
+      late KeyboardBarMetrics second;
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 800)),
+            child: LayeredKeyboardOverlay(
+              controller: keyboard,
+              theme: KeyboardTheme.materialLight,
+              feedback: KeyboardFeedback.none,
+              child: Builder(
+                builder: (context) {
+                  final scope = LayeredKeyboardScope.of(context);
+                  first = KeyboardBarMetrics.of(scope);
+                  second = KeyboardBarMetrics.of(scope);
+                  return const SizedBox.shrink();
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(first, second);
+      expect(first.hashCode, second.hashCode);
+    });
+
+    testWidgets('KeyboardPanelHeader applies start padding in RTL', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.rtl,
+          child: MediaQuery(
+            data: const MediaQueryData(size: Size(400, 800)),
+            child: LayeredKeyboardOverlay(
+              controller: keyboard,
+              theme: KeyboardTheme.materialLight,
+              feedback: KeyboardFeedback.none,
+              child: SizedBox(
+                width: 300,
+                child: KeyboardPanelHeader(onBack: () {}, title: 'Panel'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final padding = tester.widget<Padding>(
+        find
+            .ancestor(of: find.text('Panel'), matching: find.byType(Padding))
+            .first,
+      );
+      final resolved = padding.padding.resolve(TextDirection.rtl);
+      expect(resolved.right, greaterThan(resolved.left));
+    });
   });
 }

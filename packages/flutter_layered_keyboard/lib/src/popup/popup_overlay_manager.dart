@@ -493,6 +493,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
         _entry = OverlayEntry(builder: _buildOverlay);
         Overlay.of(context).insert(_entry!);
       } catch (_) {
+        _entry?.dispose();
         _entry = null;
       }
     } else {
@@ -509,6 +510,7 @@ class PopupOverlayManagerState extends State<PopupOverlayManager> {
       try {
         entry.remove();
       } catch (_) {}
+      entry.dispose();
     }
   }
 

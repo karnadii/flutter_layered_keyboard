@@ -824,6 +824,40 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
     return best <= kTouchSlop ? nearest : null;
   }
 
+  /// Cancels any held key or sensor press owned by the pointer that started
+  /// scrolling [notification].
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (notification is ScrollStartNotification) {
+      final details = notification.dragDetails;
+      if (details != null && notification.metrics.maxScrollExtent > 0) {
+        final pointer = _gridPointerAt(details.globalPosition);
+        if (pointer != null) {
+          _keyPressOwner.cancelForScroll(pointer);
+          _sensorPressOwner.handlePointerCancel(
+            PointerCancelEvent(
+              pointer: pointer,
+              position: details.globalPosition,
+            ),
+          );
+        }
+      }
+    }
+    // The keyboard's scrolling is private: a host scroll view must
+    // not dismiss its field or react to it.
+    return true;
+  }
+
+  Widget _trackGridPointers(Widget child) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (event) =>
+        _gridPointerPositions[event.pointer] = event.position,
+    onPointerMove: (event) =>
+        _gridPointerPositions[event.pointer] = event.position,
+    onPointerUp: (event) => _gridPointerPositions.remove(event.pointer),
+    onPointerCancel: (event) => _gridPointerPositions.remove(event.pointer),
+    child: child,
+  );
+
   /// The scroll controller of strip [id], kept for as long as it is shown.
   ScrollController _stripController(String id) =>
       _stripControllers.putIfAbsent(id, () => _KeepOffsetScrollController());
@@ -1301,21 +1335,7 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
                         );
                       } else if (unitsScrolls) {
                         outerContent = NotificationListener<ScrollNotification>(
-                          onNotification: (notification) {
-                            if (notification is ScrollStartNotification) {
-                              final details = notification.dragDetails;
-                              if (details != null &&
-                                  notification.metrics.maxScrollExtent > 0) {
-                                final pointer = _gridPointerAt(
-                                  details.globalPosition,
-                                );
-                                if (pointer != null) {
-                                  _keyPressOwner.cancelForScroll(pointer);
-                                }
-                              }
-                            }
-                            return true;
-                          },
+                          onNotification: _handleScrollNotification,
                           child: SingleChildScrollView(
                             primary: false,
                             scrollDirection: Axis.horizontal,
@@ -1480,34 +1500,12 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
         // the grid fits, or a press under it is lost. Every layer therefore
         // builds the same tree; only the physics and the sizes differ.
         final scrolling = NotificationListener<ScrollNotification>(
-          onNotification: (notification) {
-            if (notification is ScrollStartNotification) {
-              final details = notification.dragDetails;
-              if (details != null && notification.metrics.maxScrollExtent > 0) {
-                final pointer = _gridPointerAt(details.globalPosition);
-                if (pointer != null) {
-                  _keyPressOwner.cancelForScroll(pointer);
-                }
-              }
-            }
-            // The keyboard's scrolling is private: a host scroll view must
-            // not dismiss its field or react to it.
-            return true;
-          },
+          onNotification: _handleScrollNotification,
           child: SingleChildScrollView(
             primary: false,
             physics: canScroll ? null : const NeverScrollableScrollPhysics(),
-            child: Listener(
-              behavior: HitTestBehavior.translucent,
-              onPointerDown: (event) =>
-                  _gridPointerPositions[event.pointer] = event.position,
-              onPointerMove: (event) =>
-                  _gridPointerPositions[event.pointer] = event.position,
-              onPointerUp: (event) =>
-                  _gridPointerPositions.remove(event.pointer),
-              onPointerCancel: (event) =>
-                  _gridPointerPositions.remove(event.pointer),
-              child: KeyboardBody(
+            child: _trackGridPointers(
+              KeyboardBody(
                 size: split.scrolling.size,
                 geometry: split.scrolling.geometry,
                 sensors: widget.controller.keymap.sensors,
@@ -1533,18 +1531,20 @@ class _LayeredKeyboardState extends State<LayeredKeyboard>
             children: [
               SizedBox(height: split.scrollingViewportHeight, child: scrolling),
               if (split.pinned.size.height > 0)
-                KeyboardBody(
-                  size: split.pinned.size,
-                  geometry: split.pinned.geometry,
-                  sensors: widget.controller.keymap.sensors,
-                  sensorGeometry: split.pinned.sensors,
-                  strips: split.pinned.strips,
-                  groups: split.pinned.groups,
-                  stripControllerFor: _stripController,
-                  bindings: bindings,
-                  showKeyHints: layer.showKeyHints,
-                  keyBuilder: widget.keyBuilder,
-                  hitPolicy: widget.behavior.shapeHitPolicy,
+                _trackGridPointers(
+                  KeyboardBody(
+                    size: split.pinned.size,
+                    geometry: split.pinned.geometry,
+                    sensors: widget.controller.keymap.sensors,
+                    sensorGeometry: split.pinned.sensors,
+                    strips: split.pinned.strips,
+                    groups: split.pinned.groups,
+                    stripControllerFor: _stripController,
+                    bindings: bindings,
+                    showKeyHints: layer.showKeyHints,
+                    keyBuilder: widget.keyBuilder,
+                    hitPolicy: widget.behavior.shapeHitPolicy,
+                  ),
                 ),
             ],
           ),

@@ -107,6 +107,20 @@ class KeyboardBarMetrics {
   /// Room at the ends of the bar, which lines the outer buttons up with the
   /// outer keycaps.
   final EdgeInsets padding;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is KeyboardBarMetrics &&
+          other.scale == scale &&
+          other.height == height &&
+          other.buttonSize == buttonSize &&
+          other.buttonMargin == buttonMargin &&
+          other.padding == padding;
+
+  @override
+  int get hashCode =>
+      Object.hash(scale, height, buttonSize, buttonMargin, padding);
 }
 
 /// A strip of [KeyboardBarButton]s and other [children].
@@ -222,7 +236,12 @@ class KeyboardPanelHeader extends StatelessWidget {
         if (title != null)
           Expanded(
             child: Padding(
-              padding: metrics.buttonMargin.copyWith(left: 8 * metrics.scale),
+              padding: EdgeInsetsDirectional.fromSTEB(
+                8 * metrics.scale,
+                metrics.buttonMargin.top,
+                metrics.buttonMargin.right,
+                metrics.buttonMargin.bottom,
+              ),
               child: Text(
                 title,
                 maxLines: 1,
@@ -339,6 +358,37 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
   bool _isPressed = false;
   bool _isFocused = false;
   bool _isHovered = false;
+  int? _holdPointer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_isFocused && !LayeredKeyboardScope.of(context).enableFocusNavigation) {
+      _isFocused = false;
+    }
+  }
+
+  @override
+  void didUpdateWidget(KeyboardBarButton oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_holdPointer != null &&
+        (!widget.isEnabled || widget.onHoldChanged == null)) {
+      _holdPointer = null;
+      _isPressed = false;
+      oldWidget.onHoldChanged?.call(false);
+    } else if (!widget.isEnabled && _isPressed) {
+      _isPressed = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (_holdPointer != null) {
+      _holdPointer = null;
+      widget.onHoldChanged?.call(false);
+    }
+    super.dispose();
+  }
 
   void _press() {
     if (!widget.isEnabled) return;
@@ -363,10 +413,18 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
     if (mounted && _isHovered != value) setState(() => _isHovered = value);
   }
 
-  void _setHeld(bool value) {
-    if (value && !widget.isEnabled) return;
-    _setPressed(value);
-    widget.onHoldChanged!(value);
+  void _startHold(int pointer) {
+    if (!widget.isEnabled || _holdPointer != null) return;
+    _holdPointer = pointer;
+    _setPressed(true);
+    widget.onHoldChanged?.call(true);
+  }
+
+  void _endHold(int pointer) {
+    if (_holdPointer != pointer) return;
+    _holdPointer = null;
+    _setPressed(false);
+    widget.onHoldChanged?.call(false);
   }
 
   bool get _showHover => _isHovered && widget.isEnabled;
@@ -484,9 +542,9 @@ class _KeyboardBarButtonState extends State<KeyboardBarButton> {
           )
         : Listener(
             behavior: HitTestBehavior.opaque,
-            onPointerDown: (_) => _setHeld(true),
-            onPointerUp: (_) => _setHeld(false),
-            onPointerCancel: (_) => _setHeld(false),
+            onPointerDown: (event) => _startHold(event.pointer),
+            onPointerUp: (event) => _endHold(event.pointer),
+            onPointerCancel: (event) => _endHold(event.pointer),
             child: button,
           );
 

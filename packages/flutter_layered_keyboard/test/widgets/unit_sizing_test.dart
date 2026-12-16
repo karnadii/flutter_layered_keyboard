@@ -307,5 +307,57 @@ void main() {
       expect(_bodyRect(tester).width, closeTo(300, 0.5));
       expect(_bodyRect(tester).height, closeTo(120, 0.5));
     });
+
+    testWidgets('horizontal scroll cancels presses on pinned rows', (
+      tester,
+    ) async {
+      final keymap = Keymap(
+        name: 'pinned-scroll',
+        defaultLayerName: 'base',
+        layers: [
+          KeyboardLayer.rows('base', const [
+            [
+              KeyBinding(action: KeyboardAction.character('a'), label: 'a'),
+              KeyBinding(action: KeyboardAction.character('b'), label: 'b'),
+              KeyBinding(action: KeyboardAction.character('c'), label: 'c'),
+              KeyBinding(action: KeyboardAction.character('d'), label: 'd'),
+              KeyBinding(action: KeyboardAction.character('e'), label: 'e'),
+              KeyBinding(action: KeyboardAction.character('f'), label: 'f'),
+            ],
+            [
+              KeyBinding(action: KeyboardAction.character('p'), label: 'p'),
+              KeyBinding(action: KeyboardAction.character('q'), label: 'q'),
+              KeyBinding(action: KeyboardAction.character('r'), label: 'r'),
+              KeyBinding(action: KeyboardAction.character('s'), label: 's'),
+              KeyBinding(action: KeyboardAction.character('t'), label: 't'),
+              KeyBinding(action: KeyboardAction.character('u'), label: 'u'),
+            ],
+          ], pinnedRowCount: 1),
+        ],
+      );
+      final events = <LayeredKeyboardEvent>[];
+      await _pumpUnits(
+        tester,
+        keymap: keymap,
+        sizing: const KeyboardSizing.units(
+          overflow: KeyboardUnitOverflow.scroll,
+        ),
+        width: 100,
+        interaction: KeyboardInteraction.typing,
+        events: events,
+      );
+
+      // Dragging from a pinned-row key scrolls sideways and cancels its tap.
+      await tester.dragFrom(
+        tester.getCenter(find.text('p')),
+        const Offset(-60, 0),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        events.where((e) => e.type == LayeredKeyboardEventType.keyTap),
+        isEmpty,
+      );
+    });
   });
 }

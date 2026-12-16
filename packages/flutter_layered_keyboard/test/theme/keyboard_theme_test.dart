@@ -428,6 +428,66 @@ void main() {
       expect(KeyboardTheme.lerp(null, to, 0).extension<_TestTokens>(), isNull);
     });
   });
+
+  group('effectivePopup and lerp regressions', () {
+    test('effectivePopup preserves itemScale, minItemSize, padding, and '
+        'screenMargin', () {
+      final theme = KeyboardTheme.materialLight.copyWith(
+        popup: const KeyboardPopupTheme(
+          itemScale: 1.4,
+          minItemSize: 48,
+          padding: 14,
+          screenMargin: 12,
+        ),
+      );
+      final resolved = theme.effectivePopup;
+      expect(resolved.itemScale, 1.4);
+      expect(resolved.minItemSize, 48);
+      expect(resolved.padding, 14);
+      expect(resolved.screenMargin, 12);
+    });
+
+    test('null/null border lerps preserve null', () {
+      expect(
+        KeyStyle.lerp(
+          const KeyStyle(),
+          const KeyStyle(color: Color(0xFF111111)),
+          0.5,
+        ).border,
+        isNull,
+      );
+      expect(
+        KeyboardSensorTheme.lerp(
+          const KeyboardSensorTheme(),
+          const KeyboardSensorTheme(backgroundColor: Color(0xFF111111)),
+          0.5,
+        ).border,
+        isNull,
+      );
+      expect(
+        KeyGroupTheme.lerp(
+          const KeyGroupTheme(),
+          const KeyGroupTheme(plateColor: Color(0xFF111111)),
+          0.5,
+        ).plateBorder,
+        isNull,
+      );
+    });
+
+    test('KeyboardMarkTheme.lerp toward null lerps to empty styles', () {
+      const a = KeyboardMarkTheme(
+        selected: KeyStyle(color: Color(0xFF112233)),
+        success: KeyStyle(color: Color(0xFF223344)),
+        warning: KeyStyle(color: Color(0xFF334455)),
+        muted: KeyStyle(color: Color(0xFF445566)),
+      );
+      final atEnd = KeyboardMarkTheme.lerp(a, null, 1.0)!;
+      expect(atEnd.selected.color!.a, 0);
+      expect(atEnd.success.color!.a, 0);
+      expect(atEnd.warning.color!.a, 0);
+      expect(atEnd.muted.color!.a, 0);
+    });
+  });
 }
 
 /// Tokens a host might register on a theme.

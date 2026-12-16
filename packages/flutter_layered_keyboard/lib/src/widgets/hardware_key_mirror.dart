@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../controller/keyboard_runtime.dart';
 import '../controller/layered_keyboard_controller.dart';
 import '../models/keymap.dart';
 
@@ -101,7 +102,7 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
   void didUpdateWidget(covariant HardwareKeyMirror oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      _releaseAll(controller: oldWidget.controller);
+      _releaseAll(controller: oldWidget.controller, defer: true);
     }
   }
 
@@ -109,7 +110,7 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleKeyEvent);
     WidgetsBinding.instance.removeObserver(this);
-    _releaseAll();
+    _releaseAll(defer: true);
     super.dispose();
   }
 
@@ -139,19 +140,31 @@ class _HardwareKeyMirrorState extends State<HardwareKeyMirror>
   void _releaseAll({
     LayeredKeyboardController? controller,
     bool notify = false,
+    bool defer = false,
   }) {
     if (_slots.isEmpty) return;
     final released = _slots.values.toList();
     _slots.clear();
     _keyIdByPhysical.clear();
     final target = controller ?? widget.controller;
-    for (final slot in released) {
-      if (slot.runActions) {
-        target.releaseKey(slot.keyId);
-      } else {
-        target.showPressed(slot.keyId, isPressed: false);
+    void release() {
+      if (KeyboardRuntime.of(target).isDisposed) return;
+      for (final slot in released) {
+        if (slot.runActions) {
+          target.releaseKey(slot.keyId);
+        } else {
+          target.showPressed(slot.keyId, isPressed: false);
+        }
+        if (notify) widget.onKey?.call(slot.keyId, isDown: false);
       }
-      if (notify) widget.onKey?.call(slot.keyId, isDown: false);
+    }
+
+    if (defer) {
+      WidgetsBinding.instance
+        ..addPostFrameCallback((_) => release())
+        ..ensureVisualUpdate();
+    } else {
+      release();
     }
   }
 

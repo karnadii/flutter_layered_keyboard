@@ -153,6 +153,62 @@ void main() {
 
       handle.dispose();
     });
+
+    testWidgets(
+      'semanticLabelBuilder takes precedence over EnterAction and behavior fallbacks',
+      (tester) async {
+        final controller = LayeredKeyboardController(
+          keymap: UsEnKeymap.standard,
+        );
+        addTearDown(controller.dispose);
+        const enterBinding = KeyBinding(
+          action: KeyboardAction.enter(),
+          label: '↵',
+        );
+        final pressed = ValueNotifier<Set<KeyBinding>>(const <KeyBinding>{});
+        addTearDown(pressed.dispose);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: LayeredKeyboardScope.internal(
+                controller: controller,
+                theme: fixedTheme,
+                feedback: KeyboardFeedback.none,
+                showPressPopups: false,
+                enableFocusNavigation: false,
+                scaleFactor: 1.0,
+                pressedBindings: pressed,
+                textInputAction: TextInputAction.search,
+                semanticLabelBuilder:
+                    (key, {required isShifted, required isCapsLocked}) =>
+                        'Custom Submit',
+                child: const Center(
+                  child: SizedBox(
+                    width: 200,
+                    height: 80,
+                    child: Row(
+                      children: [
+                        vk.LayeredKeyboardKey(
+                          binding: enterBinding,
+                          theme: fixedTheme,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final handle = tester.ensureSemantics();
+
+        expect(find.semantics.byLabel('Custom Submit'), findsOneWidget);
+        expect(find.semantics.byLabel('Search'), findsNothing);
+
+        handle.dispose();
+      },
+    );
   });
 
   group('Toggle semantics', () {

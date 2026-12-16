@@ -160,7 +160,7 @@ class HomingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final face = bounds ?? inset.inflateRect(Offset.zero & size);
+    final face = bounds ?? inset.deflateRect(Offset.zero & size);
     if (face.isEmpty) return;
     final short = face.shortestSide;
     final width = math.min(face.width * 0.34, short * 0.9);

@@ -356,15 +356,14 @@ class KeyboardMarkTheme {
     double t,
   ) {
     if (a == null && b == null) return null;
-    final from =
-        a ??
-        const KeyboardMarkTheme(
-          selected: KeyStyle(),
-          success: KeyStyle(),
-          warning: KeyStyle(),
-          muted: KeyStyle(),
-        );
-    final to = b ?? from;
+    const empty = KeyboardMarkTheme(
+      selected: KeyStyle(),
+      success: KeyStyle(),
+      warning: KeyStyle(),
+      muted: KeyStyle(),
+    );
+    final from = a ?? empty;
+    final to = b ?? empty;
     return KeyboardMarkTheme(
       selected: KeyStyle.lerp(from.selected, to.selected, t),
       success: KeyStyle.lerp(from.success, to.success, t),
@@ -491,11 +490,13 @@ class KeyboardSensorTheme {
     return KeyboardSensorTheme(
       backgroundColor: Color.lerp(from.backgroundColor, to.backgroundColor, t),
       pressedColor: Color.lerp(from.pressedColor, to.pressedColor, t),
-      border: BorderSide.lerp(
-        from.border ?? BorderSide.none,
-        to.border ?? BorderSide.none,
-        t,
-      ),
+      border: from.border == null && to.border == null
+          ? null
+          : BorderSide.lerp(
+              from.border ?? BorderSide.none,
+              to.border ?? BorderSide.none,
+              t,
+            ),
       borderRadius: BorderRadiusGeometry.lerp(
         from.borderRadius,
         to.borderRadius,
@@ -598,11 +599,13 @@ class KeyGroupTheme {
     final to = b ?? const KeyGroupTheme();
     return KeyGroupTheme(
       plateColor: Color.lerp(from.plateColor, to.plateColor, t),
-      plateBorder: BorderSide.lerp(
-        from.plateBorder ?? BorderSide.none,
-        to.plateBorder ?? BorderSide.none,
-        t,
-      ),
+      plateBorder: from.plateBorder == null && to.plateBorder == null
+          ? null
+          : BorderSide.lerp(
+              from.plateBorder ?? BorderSide.none,
+              to.plateBorder ?? BorderSide.none,
+              t,
+            ),
       plateShadows: BoxShadow.lerpList(from.plateShadows, to.plateShadows, t),
       sectorDividerColor: Color.lerp(
         from.sectorDividerColor,
@@ -2205,6 +2208,10 @@ class KeyboardTheme {
       backdropBlur: popup?.backdropBlur,
       gapAboveKey: popup?.gapAboveKey,
       shouldHighlightSourceKey: popup?.shouldHighlightSourceKey ?? false,
+      itemScale: popup?.itemScale,
+      minItemSize: popup?.minItemSize,
+      padding: popup?.padding,
+      screenMargin: popup?.screenMargin,
     );
   }
 
