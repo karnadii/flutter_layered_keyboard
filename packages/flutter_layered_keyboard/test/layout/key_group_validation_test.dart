@@ -466,6 +466,66 @@ void main() {
       );
     });
 
+    test('KeyGroups.invertedT validates with roll and chord touch', () {
+      expect(
+        () => KeyboardLayout.validated(
+          'test',
+          KeyGroups.invertedT(id: 'arrows', touch: KeyGroupTouch.roll),
+        ),
+        returnsNormally,
+      );
+      expect(
+        () => KeyboardLayout.validated(
+          'test',
+          KeyGroups.invertedT(id: 'arrows', touch: KeyGroupTouch.chord),
+        ),
+        returnsNormally,
+      );
+    });
+
+    test('coincident member angles reject positive chordAngle', () {
+      KeyGroupNode coincident(double chordAngle) => KeyGroupNode(
+        id: 'g',
+        width: 3,
+        height: 3,
+        touch: KeyGroupTouch.chord,
+        chordAngle: chordAngle,
+        members: const [
+          CanvasChild(KeySlot('top1'), x: 1, y: 0, width: 1, height: 0.4),
+          CanvasChild(KeySlot('top2'), x: 1, y: 0.5, width: 1, height: 0.4),
+          CanvasChild(KeySlot('bot'), x: 1, y: 2, width: 1, height: 1),
+        ],
+      );
+      expectInvalid(coincident(1), 'chord angle must be from 0 to half');
+      expect(
+        () => KeyboardLayout.validated('test', coincident(0)),
+        returnsNormally,
+      );
+    });
+
+    test('free-form roll or chord validates member nodes and bounds before '
+        'geometry checks', () {
+      expectInvalid(
+        freeGroup(
+          touch: KeyGroupTouch.chord,
+          members: const [
+            CanvasChild(KeySlot('a'), x: double.nan, y: 0, width: 1, height: 1),
+            CanvasChild(KeySlot('b'), x: 1, y: 0, width: 1, height: 1),
+          ],
+        ),
+        'outside the 2.0 x 2.0 group frame',
+      );
+      expectInvalid(
+        freeGroup(
+          touch: KeyGroupTouch.roll,
+          members: const [
+            CanvasChild(SensorSlot('s'), x: 0, y: 0, width: 1, height: 1),
+          ],
+        ),
+        'members must be key slots',
+      );
+    });
+
     test('a slice that collapses at the spacing is reported on resolve', () {
       final layout = const KeyboardLayout(
         'test',

@@ -146,7 +146,10 @@ final class RoundedRectangleKeyShape extends KeyShape {
   /// Creates a rounded rectangle with [radius] as a fraction of the shorter
   /// side.
   const RoundedRectangleKeyShape({this.radius = 0.25})
-    : assert(radius >= 0, 'radius must not be negative');
+    : assert(
+        radius >= 0 && radius < double.infinity,
+        'radius must be finite and not negative',
+      );
 
   /// The corner radius as a fraction of the shorter side, from 0 to 0.5.
   final double radius;

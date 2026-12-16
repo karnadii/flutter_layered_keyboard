@@ -989,7 +989,7 @@ final class KeyGroupNode extends LayoutNode {
   const KeyGroupNode.partitioned({
     required this.id,
     required this.sectorIds,
-    this.shape = const KeyShape.ellipse(),
+    KeyShape this.shape = const KeyShape.ellipse(),
     this.startAngle = -45,
     this.centerRadius = 0,
     this.centerId,
@@ -1206,16 +1206,17 @@ Iterable<String> fixedKeyIds(LayoutNode node) sync* {
   }
 }
 
-/// Whether [member]'s centre lies within half its smaller side of
-/// [frameCenter]: the member a roll or chord group takes by radius at
-/// its centre, where there can be at most one.
+/// Whether [frameCenter] lies strictly inside [member]'s inscribed disc
+/// (within half its smaller side of its centre): the member a roll or
+/// chord group takes by radius at its centre, where there can be at most
+/// one.
 ///
 /// Internal: validation and the resolver ask.
 @internal
 bool groupMemberIsCentreCandidate(CanvasChild member, Offset frameCenter) {
   final centre = canvasChildRotatedCenter(member);
   final limit = math.min(member.width, member.height) / 2;
-  return (centre - frameCenter).distance <= limit + 1e-9;
+  return (centre - frameCenter).distance < limit - 1e-9;
 }
 
 /// The angle of [point] from [center], in degrees clockwise from up,
@@ -1238,9 +1239,9 @@ double? groupNarrowestGap(List<double> angles) {
   final sorted = [for (final angle in angles) angle % 360]..sort();
   var narrowest = 360.0;
   for (var i = 0; i < sorted.length; i++) {
-    final next = sorted[(i + 1) % sorted.length];
-    final gap = (next - sorted[i]) % 360;
-    final clockwise = gap == 0 ? 360.0 : gap;
+    final clockwise = i + 1 < sorted.length
+        ? sorted[i + 1] - sorted[i]
+        : 360.0 + sorted[0] - sorted[i];
     if (clockwise < narrowest) narrowest = clockwise;
   }
   return narrowest;

@@ -3,6 +3,7 @@ import 'dart:ui' show Offset, Path, PathOperation, Rect, Size;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart' show Axis, EdgeInsets;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 
 import 'floating_sensor.dart';
 import 'key_cutout.dart';
@@ -319,6 +320,8 @@ LayoutSplitResolution resolveLayoutSplit(
     );
   }
 
+  layout.validate();
+
   List<FloatingSensor> floatingIn(LayoutNode tree) {
     if (layout.floatingSensors.isEmpty) return const [];
     final keys = fixedKeyIds(tree).toSet();
@@ -326,6 +329,17 @@ LayoutSplitResolution resolveLayoutSplit(
       for (final sensor in layout.floatingSensors)
         if (keys.containsAll(sensor.between)) sensor,
     ];
+  }
+
+  Map<String, PhysicalKeyboardKey> physicalIn(LayoutNode tree) {
+    if (layout.physicalKeys.isEmpty) return const {};
+    final keys = walkLayout(
+      tree,
+    ).whereType<KeySlot>().map((slot) => slot.id).toSet();
+    return {
+      for (final entry in layout.physicalKeys.entries)
+        if (keys.contains(entry.key)) entry.key: entry.value,
+    };
   }
 
   final padding = metrics.padding;
@@ -353,7 +367,7 @@ LayoutSplitResolution resolveLayoutSplit(
         layout.id,
         layout.root,
         floatingSensors: floatingIn(layout.root),
-        physicalKeys: layout.physicalKeys,
+        physicalKeys: physicalIn(layout.root),
       ),
       LayoutMetrics(
         width: metrics.width,
@@ -371,7 +385,7 @@ LayoutSplitResolution resolveLayoutSplit(
         layout.id,
         pinnedRoot,
         floatingSensors: floatingIn(pinnedRoot),
-        physicalKeys: layout.physicalKeys,
+        physicalKeys: physicalIn(pinnedRoot),
       ),
       LayoutMetrics(
         width: metrics.width,
@@ -475,8 +489,10 @@ class _LayoutResolver {
       center: center,
       radius: radius + _metrics.keyGap.shortestSide,
     );
+    final fixedGroupIds = <String>{};
     for (final id in fixedKeys) {
       final key = _geometry[id]!;
+      if (key.groupId != null) fixedGroupIds.add(key.groupId!);
       // Measured in the key's own frame, where the keycap is a rectangle
       // again; turning preserves distances, so this is the body's measure.
       final localCenter = key.toLocal(center);
@@ -486,24 +502,37 @@ class _LayoutResolver {
       );
       if ((nearest - localCenter).distance >= cutout.radius) continue;
       _geometry[id] = key.withCutouts([...key.cutouts, cutout]);
-      // The plate behind a cut member is cut like its keycap.
-      final groupId = key.groupId;
-      if (groupId != null && _groups.containsKey(groupId)) {
-        final group = _groups[groupId]!;
-        if (!group.cutouts.contains(cutout)) {
-          final plate = group.platePath;
-          final circle = Path()
-            ..addOval(
-              Rect.fromCircle(center: cutout.center, radius: cutout.radius),
-            );
-          _groups[groupId] = group.withCutouts(
-            [...group.cutouts, cutout],
-            plate == null
-                ? null
-                : Path.combine(PathOperation.difference, plate, circle),
-          );
-        }
+    }
+    // Any fixed group plate reached by the cutout is cut like a keycap,
+    // even when the sensor sits over the plate between members without
+    // reaching a member keycap.
+    for (final groupId in fixedGroupIds) {
+      final group = _groups[groupId];
+      final plate = group?.platePath;
+      if (group == null || plate == null || group.cutouts.contains(cutout)) {
+        continue;
       }
+      final bounds = plate.getBounds();
+      final nearest = Offset(
+        center.dx.clamp(bounds.left, bounds.right),
+        center.dy.clamp(bounds.top, bounds.bottom),
+      );
+      if ((nearest - center).distance >= cutout.radius) continue;
+      final circle = Path()
+        ..addOval(
+          Rect.fromCircle(center: cutout.center, radius: cutout.radius),
+        );
+      if (Path.combine(
+        PathOperation.intersect,
+        plate,
+        circle,
+      ).getBounds().isEmpty) {
+        continue;
+      }
+      _groups[groupId] = group.withCutouts([
+        ...group.cutouts,
+        cutout,
+      ], Path.combine(PathOperation.difference, plate, circle));
     }
   }
 
@@ -769,11 +798,12 @@ class _LayoutResolver {
   double _naturalWidth(LayoutNode node) => switch (node) {
     KeySlot() || SensorSlot() || Gap() => 1,
     RowNode(:final children) => children.fold(
-      0,
-      (sum, child) => sum + (child.units ?? _naturalWidth(child.node)),
+      0.0,
+      (sum, child) =>
+          sum + (child.units ?? child.flex ?? _naturalWidth(child.node)),
     ),
     ColumnNode(:final children) => children.fold(
-      1,
+      0.0,
       (widest, child) => math.max(widest, _naturalWidth(child.node)),
     ),
     GridNode(:final columns) => columns.toDouble(),
@@ -783,7 +813,7 @@ class _LayoutResolver {
       axis == Axis.horizontal
           ? visibleUnits
           : children.fold(
-              1,
+              1.0,
               (widest, child) => math.max(widest, _naturalWidth(child)),
             ),
   };

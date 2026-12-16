@@ -531,6 +531,135 @@ void main() {
       expect(resolution.geometry['y']!.cutouts, isNotEmpty);
     });
 
+    test('a floating sensor over a group plate cuts the plate even without '
+        'hitting a member keycap', () {
+      final layout = const KeyboardLayout(
+        'test',
+        KeyGroupNode(
+          id: 'g',
+          width: 3,
+          height: 1,
+          outline: KeyGroupOutline.plate(KeyShape.rectangle()),
+          members: [
+            CanvasChild(KeySlot('a'), x: 0, y: 0, width: 1, height: 1),
+            CanvasChild(KeySlot('b'), x: 2, y: 0, width: 1, height: 1),
+          ],
+        ),
+        floatingSensors: [
+          FloatingSensor('mid', between: ['a', 'b'], size: 0.2),
+        ],
+      );
+      final resolution = resolveLayoutFully(
+        layout,
+        const LayoutMetrics(width: 300, unitHeight: 100, keyGap: Size(4, 4)),
+      );
+      final group = resolution.groups.single;
+      expect(resolution.geometry['a']!.cutouts, isEmpty);
+      expect(resolution.geometry['b']!.cutouts, isEmpty);
+      expect(group.cutouts, hasLength(1));
+      expect(group.platePath!.contains(group.center), isFalse);
+    });
+
+    test('two-sector partitioned group with centre radius cuts the centre disc '
+        'from both slices', () {
+      final layout = const KeyboardLayout(
+        'test',
+        KeyGroupNode.partitioned(
+          id: 'half',
+          sectorIds: ['right', 'left'],
+          startAngle: 0,
+          centerRadius: 0.35,
+          centerId: 'ok',
+        ),
+      );
+      final resolution = resolveLayoutFully(
+        layout,
+        const LayoutMetrics(width: 200, unitHeight: 200, keyGap: Size(6, 6)),
+      );
+      final group = resolution.groups.single;
+      final right = resolution.geometry['right']!;
+      final left = resolution.geometry['left']!;
+      final ok = resolution.geometry['ok']!;
+      expect(ok.outlinePath.contains(group.center), isTrue);
+      expect(right.outlinePath.contains(group.center), isFalse);
+      expect(left.outlinePath.contains(group.center), isFalse);
+      // Points well inside the centre disc stay clear of both slices.
+      expect(
+        right.outlinePath.contains(group.center + const Offset(15, 0)),
+        isFalse,
+      );
+      expect(
+        left.outlinePath.contains(group.center + const Offset(-15, 0)),
+        isFalse,
+      );
+      // Outer halves of each slice remain intact.
+      expect(
+        right.outlinePath.contains(group.center + const Offset(65, 0)),
+        isTrue,
+      );
+      expect(
+        left.outlinePath.contains(group.center + const Offset(-65, 0)),
+        isTrue,
+      );
+    });
+
+    test('KeyGroups.invertedT resolves roll and chord touches', () {
+      for (final touch in [KeyGroupTouch.roll, KeyGroupTouch.chord]) {
+        final layout = KeyboardLayout(
+          'test',
+          KeyGroups.invertedT(id: 'arrows', touch: touch),
+        );
+        final resolution = resolveLayoutFully(
+          layout,
+          const LayoutMetrics(width: 300, unitHeight: 200),
+        );
+        final group = resolution.groups.single;
+        expect(group.centreMemberId, isNull);
+        expect(group.resolveGroupMembers(resolution.geometry['up']!.center), [
+          'up',
+        ]);
+        expect(group.resolveGroupMembers(resolution.geometry['down']!.center), [
+          'down',
+        ]);
+        expect(group.resolveGroupMembers(resolution.geometry['left']!.center), [
+          'left',
+        ]);
+        expect(
+          group.resolveGroupMembers(resolution.geometry['right']!.center),
+          ['right'],
+        );
+      }
+    });
+
+    test(
+      'coincident member angles do not chord on the opposite side of a group',
+      () {
+        final layout = const KeyboardLayout(
+          'test',
+          KeyGroupNode(
+            id: 'g',
+            width: 3,
+            height: 3,
+            touch: KeyGroupTouch.chord,
+            chordAngle: 0,
+            members: [
+              CanvasChild(KeySlot('top1'), x: 1, y: 0, width: 1, height: 0.4),
+              CanvasChild(KeySlot('top2'), x: 1, y: 0.5, width: 1, height: 0.4),
+              CanvasChild(KeySlot('bot'), x: 1, y: 2, width: 1, height: 1),
+            ],
+          ),
+        );
+        final resolution = resolveLayoutFully(
+          layout,
+          const LayoutMetrics(width: 300, unitHeight: 300),
+        );
+        final group = resolution.groups.single;
+        expect(group.resolveGroupMembers(resolution.geometry['bot']!.center), [
+          'bot',
+        ]);
+      },
+    );
+
     test('presets name their members as documented', () {
       expect(KeyGroups.dPad(id: 'd').memberIds, [
         'd.up',

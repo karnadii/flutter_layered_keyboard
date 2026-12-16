@@ -1,4 +1,5 @@
 import 'package:flutter/painting.dart' show EdgeInsets;
+import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 import 'package:flutter_layered_keyboard/src/layout/layout_resolver.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,6 +162,44 @@ void main() {
       );
       expect(split.scrolling.geometry['a']!.hitBounds.left, 10);
       expect(split.pinned.geometry['d']!.hitBounds.left, 10);
+    });
+
+    test('partitions physical keys across root and pinnedRoot', () {
+      final withPhysical = KeyboardLayout(
+        'test',
+        layout.root,
+        pinnedRoot: layout.pinnedRoot,
+        physicalKeys: const {
+          'a': PhysicalKeyboardKey.keyA,
+          'd': PhysicalKeyboardKey.keyD,
+        },
+      );
+      final split = _split(withPhysical, height: 150);
+      expect(split.scrolling.geometry.keys, contains('a'));
+      expect(split.pinned.geometry.keys, contains('d'));
+    });
+
+    test('validates combined layout across root and pinnedRoot', () {
+      final duplicateAcrossHalves = _layout(
+        pinned: const RowNode([LayoutChild.flex(KeySlot('a'), 1)]),
+      );
+      expect(
+        () => _split(duplicateAcrossHalves, height: 150),
+        throwsArgumentError,
+      );
+
+      final sensorAcrossHalves = KeyboardLayout(
+        'test',
+        layout.root,
+        pinnedRoot: layout.pinnedRoot,
+        floatingSensors: const [
+          FloatingSensor('s', between: ['a', 'd'], size: 0.5),
+        ],
+      );
+      expect(
+        () => _split(sensorAcrossHalves, height: 150),
+        throwsArgumentError,
+      );
     });
   });
 }

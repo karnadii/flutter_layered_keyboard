@@ -400,5 +400,37 @@ void main() {
       expect(one.hashCode, same.hashCode);
       expect(one, isNot(other));
     });
+
+    test('horizontal strip measures RowNode flex children and empty ColumnNode '
+        'consistently with widthUnits', () {
+      const row = RowNode([
+        LayoutChild.flex(KeySlot(_a), 1),
+        LayoutChild.flex(KeySlot(_b), 3),
+      ]);
+      const emptyCol = ColumnNode([]);
+      const stripLayout = KeyboardLayout(
+        'strip',
+        ColumnNode([
+          LayoutChild.fixed(
+            ScrollNode(
+              id: 'ops',
+              axis: Axis.horizontal,
+              visibleUnits: 2,
+              children: [row, emptyCol],
+            ),
+            1,
+          ),
+        ]),
+      );
+      expect(const KeyboardLayout('row', row).widthUnits, 4);
+      expect(const KeyboardLayout('empty', emptyCol).widthUnits, 0);
+      final resolution = resolveLayoutFully(
+        stripLayout,
+        const LayoutMetrics(width: 200, unitHeight: 50),
+      );
+      // 2 visible units in 200px => 100px per unit; row is 4 units (400px)
+      // and emptyCol is 0 units.
+      expect(resolution.strips.single.contentExtent, 400);
+    });
   });
 }

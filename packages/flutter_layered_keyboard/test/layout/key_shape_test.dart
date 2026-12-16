@@ -62,6 +62,16 @@ void main() {
       expect(shape.contains(square, square.topLeft), isFalse);
     });
 
+    test('rounded rectangle rejects negative, infinite, or NaN radius', () {
+      for (final bad in [-0.1, double.infinity, double.nan]) {
+        expect(
+          () => RoundedRectangleKeyShape(radius: bad),
+          throwsAssertionError,
+          reason: 'radius $bad',
+        );
+      }
+    });
+
     test('custom shape uses its builder', () {
       const shape = KeyShape.custom(_lShape);
       expect(shape.pathFor(rect).getBounds(), _lShape(rect).getBounds());

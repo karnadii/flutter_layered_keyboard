@@ -300,14 +300,23 @@ class KeyboardLayout {
   static bool _hasFixedKeys(LayoutNode tree, List<String> keys) =>
       fixedKeyIds(tree).toSet().containsAll(keys);
 
-  /// Checks a polygon shape on the slot [id], naming the slot when its
-  /// vertices do not form one simple polygon inside the cell.
+  /// Checks a shape on the slot [id], naming the slot when its geometry
+  /// parameters are invalid.
   ///
-  /// Whether the spacing inset then leaves anything standing depends on
-  /// the resolved cell and gap, so the resolver checks that (and reports
+  /// Whether a polygon's spacing inset then leaves anything standing depends
+  /// on the resolved cell and gap, so the resolver checks that (and reports
   /// the slot the same way) when it places the key.
-  void _validatePolygonShape(String id, KeyShape? shape) {
-    if (shape is PolygonKeyShape) {
+  void _validateShape(String id, KeyShape? shape) {
+    if (shape is RoundedRectangleKeyShape) {
+      if (!shape.radius.isFinite || shape.radius < 0) {
+        throw ArgumentError.value(
+          id,
+          'layout "${this.id}"',
+          'Slot "$id": a rounded rectangle radius must be finite and not '
+              'negative',
+        );
+      }
+    } else if (shape is PolygonKeyShape) {
       final error = polygonFractionsError(shape.vertices);
       if (error != null) {
         throw ArgumentError.value(
@@ -344,7 +353,7 @@ class KeyboardLayout {
     for (final node in walkLayout(tree)) {
       switch (node) {
         case KeySlot(:final id, :final shape):
-          _validatePolygonShape(id, shape);
+          _validateShape(id, shape);
           if (seenGroups.contains(id)) {
             throw ArgumentError.value(
               id,
@@ -367,7 +376,7 @@ class KeyboardLayout {
             );
           }
         case SensorSlot(:final id, :final shape):
-          _validatePolygonShape(id, shape);
+          _validateShape(id, shape);
           if (seenGroups.contains(id)) {
             throw ArgumentError.value(
               id,
@@ -536,8 +545,8 @@ class KeyboardLayout {
     final validPosition = child.rotation == 0
         ? child.x.isFinite &&
               child.y.isFinite &&
-              child.x >= 0 &&
-              child.y >= 0 &&
+              child.x >= -_canvasTolerance &&
+              child.y >= -_canvasTolerance &&
               child.x + child.width <= width + _canvasTolerance &&
               child.y + child.height <= height + _canvasTolerance
         : child.x.isFinite &&
@@ -595,7 +604,7 @@ class KeyboardLayout {
       );
     }
     final plateShape = group.outline.plateShape;
-    if (plateShape != null) _validatePolygonShape(groupId, plateShape);
+    if (plateShape != null) _validateShape(groupId, plateShape);
     if (group.isPartitioned) {
       if (group.sectorIds.length < 2) {
         throw invalid(
@@ -634,45 +643,15 @@ class KeyboardLayout {
           );
         }
       }
-      _validatePolygonShape(groupId, group.shape);
+      final shape = group.shape;
+      if (shape == null) {
+        throw invalid(group, 'Key group "$groupId" partitioned needs a shape');
+      }
+      _validateShape(groupId, shape);
       return;
     }
     if (group.members.isEmpty) {
       throw invalid(group, 'Key group "$groupId" needs at least one member');
-    }
-    if (group.touch != KeyGroupTouch.independent) {
-      final frameCenter = Offset(group.width / 2, group.height / 2);
-      final centreCandidates = [
-        for (final member in group.members)
-          if (member.node is KeySlot &&
-              groupMemberIsCentreCandidate(member, frameCenter))
-            (member.node as KeySlot).id,
-      ];
-      if (centreCandidates.length > 1) {
-        throw invalid(
-          group,
-          'Key group "$groupId" has more than one centre member '
-          '($centreCandidates); a roll or chord group can have at most one',
-        );
-      }
-      if (group.touch == KeyGroupTouch.chord) {
-        final centreId = centreCandidates.isEmpty
-            ? null
-            : centreCandidates.single;
-        final angles = [
-          for (final member in group.members)
-            if (member.node case KeySlot(:final id) when id != centreId)
-              groupAngleDegrees(frameCenter, canvasChildRotatedCenter(member)),
-        ];
-        final gap = groupNarrowestGap(angles);
-        if (gap != null && group.chordAngle > gap / 2) {
-          throw invalid(
-            group.chordAngle,
-            'Key group "$groupId" chord angle must be from 0 to half the '
-            'narrowest gap between neighbouring members (${gap / 2} degrees)',
-          );
-        }
-      }
     }
     for (final member in group.members) {
       final memberNode = member.node;
@@ -689,6 +668,39 @@ class KeyboardLayout {
         );
       }
       _validatePlacedChild(member, group.width, group.height, 'group frame');
+    }
+    if (group.touch != KeyGroupTouch.independent) {
+      final frameCenter = Offset(group.width / 2, group.height / 2);
+      final centreCandidates = [
+        for (final member in group.members)
+          if (groupMemberIsCentreCandidate(member, frameCenter))
+            (member.node as KeySlot).id,
+      ];
+      if (centreCandidates.length > 1) {
+        throw invalid(
+          group,
+          'Key group "$groupId" has more than one centre member '
+          '($centreCandidates); a roll or chord group can have at most one',
+        );
+      }
+      if (group.touch == KeyGroupTouch.chord) {
+        final centreId = centreCandidates.isEmpty
+            ? null
+            : centreCandidates.single;
+        final angles = [
+          for (final member in group.members)
+            if ((member.node as KeySlot).id != centreId)
+              groupAngleDegrees(frameCenter, canvasChildRotatedCenter(member)),
+        ];
+        final gap = groupNarrowestGap(angles);
+        if (gap != null && group.chordAngle > gap / 2) {
+          throw invalid(
+            group.chordAngle,
+            'Key group "$groupId" chord angle must be from 0 to half the '
+            'narrowest gap between neighbouring members (${gap / 2} degrees)',
+          );
+        }
+      }
     }
   }
 

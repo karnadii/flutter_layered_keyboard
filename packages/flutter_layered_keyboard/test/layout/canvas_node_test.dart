@@ -522,5 +522,27 @@ void main() {
         ),
       );
     });
+
+    test('allows tiny negative rounding residuals on upright children', () {
+      expect(
+        () => const KeyboardLayout(
+          'ok',
+          CanvasNode(
+            width: 2,
+            height: 1,
+            children: [
+              CanvasChild(
+                KeySlot(_a),
+                x: -1e-16,
+                y: -1e-16,
+                width: 1,
+                height: 1,
+              ),
+            ],
+          ),
+        ).validate(),
+        returnsNormally,
+      );
+    });
   });
 }

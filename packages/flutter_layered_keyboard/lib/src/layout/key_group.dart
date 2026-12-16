@@ -311,13 +311,17 @@ class KeyGroupGeometry {
     final angle = radius == 0
         ? 0.0
         : (math.atan2(offset.dx, -offset.dy) * 180 / math.pi) % 360;
-    if (touch == KeyGroupTouch.chord && angularMembers.length > 1) {
+    if (touch == KeyGroupTouch.chord &&
+        chordAngle > 0 &&
+        angularMembers.length > 1) {
       for (var i = 0; i < angularMembers.length; i++) {
         final (firstId, firstAngle) = angularMembers[i];
         final (secondId, secondAngle) =
             angularMembers[(i + 1) % angularMembers.length];
-        final gap = (secondAngle - firstAngle) % 360;
-        final boundary = (firstAngle + (gap == 0 ? 360.0 : gap) / 2) % 360;
+        final gap = i + 1 < angularMembers.length
+            ? secondAngle - firstAngle
+            : 360.0 + secondAngle - firstAngle;
+        final boundary = (firstAngle + gap / 2) % 360;
         if (_angularDistance(angle, boundary) <= chordAngle / 2 + 1e-9) {
           return [firstId, secondId];
         }
@@ -937,9 +941,20 @@ List<Offset> _withoutDisc(
     final a = points[i];
     final b = points[(i + 1) % points.length];
     final aIn = inside(a);
+    final bIn = inside(b);
     if (!aIn) outside.add(a);
-    if (aIn == inside(b)) continue;
-    // The edge crosses the circle.
+    if (aIn && bIn) continue;
+    if (!aIn && !bIn) {
+      // Both endpoints are outside, yet the segment itself can still cut
+      // through the disc (for instance the straight chord of a two-sector
+      // half-plate).
+      for (final crossing in _circleChordCrossings(a, b, center, radius)) {
+        crossings.add(crossing);
+        outside.add(crossing);
+      }
+      continue;
+    }
+    // The edge crosses the circle once.
     final crossing = _circleCrossing(a, b, center, radius);
     if (crossing == null) continue;
     crossings.add(crossing);
@@ -987,7 +1002,31 @@ List<Offset> _withoutDisc(
       center + groupDirection(from + clockwise * step / steps) * radius,
     );
   }
-  return result;
+  return _withoutConsecutiveDuplicates(result);
+}
+
+/// The two crossings where the segment [a]-[b] enters and exits the
+/// interior of the circle of [radius] around [center], or empty when it
+/// misses or only grazes the circle.
+List<Offset> _circleChordCrossings(
+  Offset a,
+  Offset b,
+  Offset center,
+  double radius,
+) {
+  final edge = b - a;
+  final offset = a - center;
+  final qa = edge.distanceSquared;
+  if (qa == 0) return const [];
+  final qb = 2 * (offset.dx * edge.dx + offset.dy * edge.dy);
+  final qc = offset.distanceSquared - radius * radius;
+  final discriminant = qb * qb - 4 * qa * qc;
+  if (discriminant <= 1e-12) return const [];
+  final root = math.sqrt(discriminant);
+  final t1 = (-qb - root) / (2 * qa);
+  final t2 = (-qb + root) / (2 * qa);
+  if (t1 < -1e-9 || t2 > 1 + 1e-9 || t2 - t1 <= 1e-9) return const [];
+  return [a + edge * t1.clamp(0.0, 1.0), a + edge * t2.clamp(0.0, 1.0)];
 }
 
 /// Where the segment [a]-[b] crosses the circle of [radius] around
