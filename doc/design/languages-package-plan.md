@@ -363,11 +363,11 @@ LanguagePanel.panels(
   - `dependency_boundary_test.dart` in core and public-imports boundary check in `_languages` pass.
 
 ### Phase 5: Companion Panels, Example App, CI & Docs
-- [ ] Update `LanguagePanel` in `packages/flutter_layered_keyboard_panels`: add optional `VoidCallback? onFollowSystem` (checked when `selectedLanguageId == null`), replace hardcoded `'Languages'` with `KeyboardStrings`, and add tests.
-- [ ] Update `example/` (`pubspec.yaml`, `main.dart`, `letters_keymap.dart`, `extensions/telex_stage.dart`): use `KeyboardLanguages.registry`, `language.letters?.build(...)`, `_attachment.setLanguage(language)`, removing the stage-probe workaround and hardcoded `_languageRows` switch.
-- [ ] Update `.github/workflows/ci.yml` and `.github/workflows/publish-companion.yml` to include `flutter_layered_keyboard_languages`.
-- [ ] Update `AGENTS.md`, root `README.md`, `ROADMAP.md`, and `CHANGELOG.md`s (including `0.7.0-dev.1` migration notes for `KeymapResolver`, `KeyboardLanguageRegistry`, `signedKeymap`, and UI strings precedence).
-- [ ] **Exit Gate 5:**
+- [x] Update `LanguagePanel` in `packages/flutter_layered_keyboard_panels`: add optional `VoidCallback? onFollowSystem` (checked when `selectedLanguageId == null`), replace hardcoded `'Languages'` with `KeyboardStrings`, and add tests.
+- [x] Update `example/` (`pubspec.yaml`, `main.dart`, `letters_keymap.dart`, `extensions/telex_stage.dart`): use `KeyboardLanguages.registry`, `language.letters?.build(...)`, `_attachment.setLanguage(language)`, removing the stage-probe workaround and hardcoded `_languageRows` switch.
+- [x] Update `.github/workflows/ci.yml` and `.github/workflows/publish-companion.yml` to include `flutter_layered_keyboard_languages`.
+- [x] Update `AGENTS.md`, root `README.md`, `ROADMAP.md`, and `CHANGELOG.md`s (including `0.7.0-dev.1` migration notes for `KeymapResolver`, `KeyboardLanguageRegistry`, `signedKeymap`, and UI strings precedence).
+- [x] **Exit Gate 5:**
   - Full workspace verification across all 7 packages + `example/` (`dart format`, `flutter analyze --fatal-infos`, `flutter test`, `flutter build web --release`, `dart doc --dry-run`, `dart pub publish --dry-run`).
 
 ---

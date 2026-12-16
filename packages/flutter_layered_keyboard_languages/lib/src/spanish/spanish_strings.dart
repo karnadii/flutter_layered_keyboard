@@ -62,6 +62,7 @@ const KeyboardStrings spanishStrings = KeyboardStrings(
   fonts: 'Fuentes',
   closeAppearance: 'Cerrar apariencia',
   languages: 'Idiomas',
+  followSystem: 'Seguir el sistema',
   back: 'Atrás',
   moveCursorLeft: 'Mover cursor a la izquierda',
   moveCursorRight: 'Mover cursor a la derecha',

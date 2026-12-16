@@ -20,6 +20,20 @@ can change. Before 1.0, minor releases may make breaking changes.
   radial menu, rotary encoder, knob, slider) with multi-touch gestures.
 - Material, iOS and Windows themes, toolbar, footer, and panels architecture.
 
+### 0.7.0-dev.1 (core) + 0.1.0-dev.1 (languages) + 0.1.0-dev.* (companions)
+- **Multilingual companion**: `flutter_layered_keyboard_languages` holds the
+  language catalog (`KeyboardLanguages`), per-language `LetterKeymap`s and
+  derived field keymaps, translated `KeyboardStrings`, and script composers
+  (`HangulStage`). Core keeps `KeyboardLanguage`, its immutable
+  `KeyboardLanguageRegistry`, `InputStage` and `KeyboardLanguage.usEnglish`.
+- **Language-aware input**: `LayeredKeyboardInput` resolves the typing language
+  once (field options → explicit language → device locale → US English) and
+  passes it to `KeymapResolver`; the keyboard's own words prefer the app
+  locale, then the typing language.
+- **Public authoring API**: `LetterKeymap`/`LetterKey`, `EmailKeymap.from`,
+  `UrlKeymap.from`, `PasswordKeymap.from`, `KeyboardStrings.toMap`, and
+  `KeyboardTextAttachment.setLanguage`.
+
 ### 0.6.0-dev.1 (core) + 0.1.0-dev.* (companion packages)
 - **Flutter floor lowered** to Flutter 3.44.0 (Dart 3.12.0), tested in CI.
 - **Companion package split** behind public core seams (`flutter_layered_keyboard.dart`,
@@ -61,23 +75,19 @@ can change. Before 1.0, minor releases may make breaking changes.
 1. **Keyboard placement (`KeyboardPlacement`)**: one-handed (left/right with
    switch & return buttons), floating (draggable & resizable), and split modes
    for tablets/desktops, as transforms of the resolved geometry.
-2. **Multilingual companion (`flutter_layered_keyboard_languages`)**: move
-   expanded language packs, localized `KeyboardStrings` sets, and
-   language-specific `InputStage` composers out of core so languages evolve
-   independently while core stays minimal.
-3. **1.0 API polish**:
+2. **1.0 API polish**:
    - Route remaining hardcoded English semantics/announcement strings through
      `KeyboardStrings`.
    - Migrate `web_scroll_web.dart` from `dart:html` to `package:web` for full
      `dart2wasm` support.
-   - Rename `KeyboardLanguage.signed` → `signedKeymap`, add `_unset` sentinels
-     to `KeyboardTheme.copyWith`, expose `KeyGroupOutline` inspection, and
-     align `SensorEngine` with custom `SensorEngineContext` testability.
-4. **Combos**: several keys pressed together for one action (ZMK combos),
+   - Add `_unset` sentinels to `KeyboardTheme.copyWith`, expose
+     `KeyGroupOutline` inspection, and align `SensorEngine` with custom
+     `SensorEngineContext` testability.
+3. **Combos**: several keys pressed together for one action (ZMK combos),
    resolving before key behaviors.
-5. **Voice input**: `SpeechInput` core interface + companion package on a
+4. **Voice input**: `SpeechInput` core interface + companion package on a
    platform recogniser (host owns permissions).
-6. **D-pad typing through `LayeredKeyboardInput`** (keeping field focus) and
+5. **D-pad typing through `LayeredKeyboardInput`** (keeping field focus) and
    **shuffled digits** for PIN pads.
 
 ### Companions & Later

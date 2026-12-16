@@ -26,6 +26,7 @@ This repository is a Dart pub workspace. The packages:
 | ------- | ---------- |
 | [`flutter_layered_keyboard`](packages/flutter_layered_keyboard) | The core keyboard engine: layers, layouts, behaviors, sensors, text input, themes, popups and widgets. [Documentation](packages/flutter_layered_keyboard/README.md). |
 | [`flutter_layered_keyboard_panels`](packages/flutter_layered_keyboard_panels) | Built-in panels: emoji (with search), clipboard history, text editing, menu, language picker and appearance. |
+| [`flutter_layered_keyboard_languages`](packages/flutter_layered_keyboard_languages) | Language catalog: letter and field keymaps, translated keyboard words and script composers such as Hangul. |
 | [`flutter_layered_keyboard_devices`](packages/flutter_layered_keyboard_devices) | Stateful emulated HID devices (keyboard, mouse, gamepad, touchpad) driven by keys and sensors. |
 | [`flutter_layered_keyboard_haptics`](packages/flutter_layered_keyboard_haptics) | Haptic pulses with a mode and strength of their own, on Android and iOS. |
 | [`flutter_layered_keyboard_kle`](packages/flutter_layered_keyboard_kle) | KLE import/export: layouts drawn at keyboard-layout-editor.com as layouts and layers, rotations and stepped keys included. |

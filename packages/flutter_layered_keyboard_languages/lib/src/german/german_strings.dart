@@ -62,6 +62,7 @@ const KeyboardStrings germanStrings = KeyboardStrings(
   fonts: 'Schriften',
   closeAppearance: 'Darstellung schließen',
   languages: 'Sprachen',
+  followSystem: 'System folgen',
   back: 'Zurück',
   moveCursorLeft: 'Cursor nach links bewegen',
   moveCursorRight: 'Cursor nach rechts bewegen',

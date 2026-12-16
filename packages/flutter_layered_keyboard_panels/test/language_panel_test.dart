@@ -9,7 +9,10 @@ class _LanguageHost extends StatefulWidget {
     required this.controller,
     required this.registry,
     required this.picked,
+    required this.followed,
     required this.withLanguagePanel,
+    required this.withFollowSystem,
+    this.strings,
   });
 
   /// The keyboard controller, kept by the test so it can open panels.
@@ -21,21 +24,31 @@ class _LanguageHost extends StatefulWidget {
   /// Every language the picker reported, in tap order.
   final List<KeyboardLanguage> picked;
 
+  /// Every tap of the follow-system row.
+  final List<bool> followed;
+
   /// Whether the language panel is registered at all.
   final bool withLanguagePanel;
+
+  /// Whether the picker offers the follow-system row.
+  final bool withFollowSystem;
+
+  /// The keyboard's own words, or null for English.
+  final KeyboardStrings? strings;
 
   @override
   State<_LanguageHost> createState() => _LanguageHostState();
 }
 
 class _LanguageHostState extends State<_LanguageHost> {
-  String _selectedLanguageId = 'en';
+  String? _selectedLanguageId = 'en';
 
   @override
   Widget build(BuildContext context) {
     return LayeredKeyboard(
       controller: widget.controller,
       theme: KeyboardTheme.materialDark,
+      strings: widget.strings,
       feedback: KeyboardFeedback.none,
       panels: widget.withLanguagePanel
           ? LanguagePanel.panels(
@@ -45,6 +58,12 @@ class _LanguageHostState extends State<_LanguageHost> {
                 widget.picked.add(language);
                 setState(() => _selectedLanguageId = language.id);
               },
+              onFollowSystem: widget.withFollowSystem
+                  ? () {
+                      widget.followed.add(true);
+                      setState(() => _selectedLanguageId = null);
+                    }
+                  : null,
             )
           : const {},
     );
@@ -89,8 +108,21 @@ final KeyboardLanguageRegistry _registry = KeyboardLanguageRegistry([
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  Future<({LayeredKeyboardController keyboard, List<KeyboardLanguage> picked})>
-  pumpKeyboard(WidgetTester tester, {bool withLanguagePanel = true}) async {
+  Future<
+    ({
+      LayeredKeyboardController keyboard,
+      List<KeyboardLanguage> picked,
+      List<bool> followed,
+    })
+  >
+  pumpKeyboard(
+    WidgetTester tester, {
+    bool withLanguagePanel = true,
+    bool withFollowSystem = false,
+    KeyboardStrings? strings,
+    TextScaler textScaler = TextScaler.noScaling,
+    bool disableAnimations = false,
+  }) async {
     tester.view.physicalSize = const Size(390, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -99,9 +131,17 @@ void main() {
     final keyboard = LayeredKeyboardController(keymap: UsEnKeymap.standard);
     addTearDown(keyboard.dispose);
     final picked = <KeyboardLanguage>[];
+    final followed = <bool>[];
 
     await tester.pumpWidget(
       MaterialApp(
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: textScaler,
+            disableAnimations: disableAnimations,
+          ),
+          child: child!,
+        ),
         home: Scaffold(
           body: Align(
             alignment: Alignment.bottomCenter,
@@ -109,14 +149,17 @@ void main() {
               controller: keyboard,
               registry: _registry,
               picked: picked,
+              followed: followed,
               withLanguagePanel: withLanguagePanel,
+              withFollowSystem: withFollowSystem,
+              strings: strings,
             ),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
-    return (keyboard: keyboard, picked: picked);
+    return (keyboard: keyboard, picked: picked, followed: followed);
   }
 
   Finder spacebar() => find.byWidgetPredicate(
@@ -124,7 +167,7 @@ void main() {
         widget is LayeredKeyboardKey && widget.binding.action is SpaceAction,
   );
 
-  /// Turns the picker list until [text] is built and visible.
+  /// Turns the picker list until [text] is built and centred.
   Future<void> scrollToText(WidgetTester tester, String text) async {
     await tester.scrollUntilVisible(
       find.text(text),
@@ -134,6 +177,11 @@ void main() {
         matching: find.byType(Scrollable),
       ),
     );
+    await Scrollable.ensureVisible(
+      tester.element(find.text(text)),
+      alignment: 0.5,
+    );
+    await tester.pumpAndSettle();
   }
 
   testWidgets('a long press of the spacebar opens the picker', (tester) async {
@@ -236,5 +284,80 @@ void main() {
     expect(find.text('Presse-papiers'), findsOneWidget);
     expect(find.text('Annuler'), findsOneWidget);
     expect(find.text('Clipboard'), findsNothing);
+  });
+
+  testWidgets('follow system is left out without a callback', (tester) async {
+    await pumpKeyboard(tester);
+
+    await tester.longPress(spacebar());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Follow system'), findsNothing);
+  });
+
+  testWidgets('tapping follow system reports it, closes and checks it', (
+    tester,
+  ) async {
+    final env = await pumpKeyboard(tester, withFollowSystem: true);
+
+    await tester.longPress(spacebar());
+    await tester.pumpAndSettle();
+    expect(find.text('Follow system'), findsOneWidget);
+    await tester.tap(find.text('Follow system'));
+    await tester.pumpAndSettle();
+
+    expect(env.followed, [true]);
+    expect(find.byType(LanguagePanel), findsNothing);
+    expect(env.keyboard.panels.stack, isEmpty);
+
+    // Reopened with no language selected, the row is checked.
+    env.keyboard.panels.open(KeyboardPanelIds.language);
+    await tester.pumpAndSettle();
+    final semantics = tester.widget<Semantics>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Semantics &&
+            widget.properties.button == true &&
+            widget.properties.label == 'Follow system',
+      ),
+    );
+    expect(semantics.properties.selected, isTrue);
+  });
+
+  testWidgets('rows build with large text and reduced motion', (tester) async {
+    await pumpKeyboard(
+      tester,
+      withFollowSystem: true,
+      textScaler: const TextScaler.linear(2),
+      disableAnimations: true,
+    );
+
+    await tester.longPress(spacebar());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Follow system'), findsOneWidget);
+    expect(find.text('English (US)'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the picker speaks the strings the keyboard was given', (
+    tester,
+  ) async {
+    await pumpKeyboard(
+      tester,
+      withFollowSystem: true,
+      strings: const KeyboardStrings(
+        languages: 'Idiomas',
+        followSystem: 'Seguir el sistema',
+      ),
+    );
+
+    await tester.longPress(spacebar());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Idiomas'), findsOneWidget);
+    expect(find.text('Seguir el sistema'), findsOneWidget);
+    expect(find.text('Languages'), findsNothing);
+    expect(find.text('Follow system'), findsNothing);
   });
 }

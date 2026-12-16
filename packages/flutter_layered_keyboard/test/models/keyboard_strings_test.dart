@@ -7,7 +7,7 @@ void main() {
       final map = KeyboardStrings.english.toMap();
 
       // One entry per constructor field; update both when a word is added.
-      expect(map, hasLength(70));
+      expect(map, hasLength(71));
       for (final entry in map.entries) {
         expect(entry.value, isNotEmpty, reason: entry.key);
       }

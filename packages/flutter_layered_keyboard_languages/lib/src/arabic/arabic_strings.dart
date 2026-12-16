@@ -60,6 +60,7 @@ const KeyboardStrings arabicStrings = KeyboardStrings(
   fonts: 'الخطوط',
   closeAppearance: 'إغلاق المظهر',
   languages: 'اللغات',
+  followSystem: 'اتباع النظام',
   back: 'رجوع',
   moveCursorLeft: 'نقل المؤشر لليسار',
   moveCursorRight: 'نقل المؤشر لليمين',

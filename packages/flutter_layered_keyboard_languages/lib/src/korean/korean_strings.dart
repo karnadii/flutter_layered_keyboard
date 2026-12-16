@@ -60,6 +60,7 @@ const KeyboardStrings koreanStrings = KeyboardStrings(
   fonts: '글꼴',
   closeAppearance: '모양 닫기',
   languages: '언어',
+  followSystem: '시스템 따르기',
   back: '뒤로',
   moveCursorLeft: '커서를 왼쪽으로 이동',
   moveCursorRight: '커서를 오른쪽으로 이동',

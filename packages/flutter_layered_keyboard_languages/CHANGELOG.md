@@ -13,5 +13,6 @@ In development and not yet published. Follows the core package to
   Portuguese, Arabic (right to left, no Shift) and Korean (two-set jamo).
 - Email, URL and password layouts for the Latin languages, derived with
   `EmailKeymap.from`, `UrlKeymap.from` and `PasswordKeymap.from`.
-- Localized `KeyboardStrings` for every language.
+- Localized `KeyboardStrings` for every language, including the language
+  picker's follow-system row (`followSystem`).
 - `HangulStage` moved here from core, composing Korean jamo into syllables.

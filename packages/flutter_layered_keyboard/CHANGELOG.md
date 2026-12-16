@@ -1,11 +1,72 @@
 ## 0.7.0-dev.1
 
-- The non-English language definitions moved to the companion package
-  `flutter_layered_keyboard_languages`. `KeyboardLanguage.builtIns`,
-  `HangulStage` and the Indonesian, Spanish, French, German, Portuguese,
-  Arabic and Korean keymaps are no longer exported here; use
-  `KeyboardLanguages` (and `HangulStage`) from that package instead.
-  `KeyboardLanguage.usEnglish` stays as the safe fallback.
+Breaking changes since 0.6.0-dev.1, with what to do about each:
+
+- **`KeymapResolver` gets the typing language.** The typedef is now
+  `Keymap Function(TextInputConfiguration configuration, KeyboardLanguage language)`;
+  it took only the configuration before. A custom resolver adds the second
+  parameter, e.g. `resolveKeymap: (configuration, language) => ...`.
+
+- **`DefaultKeymapResolver` no longer chooses the language.** Its `language`,
+  `languages`, `useSystemLanguage` and `fallbackLanguageId` parameters are
+  removed; pass the language to `call(configuration, language)`, or leave it
+  as `LayeredKeyboardInput.resolveKeymap`'s default, which already receives
+  it. Null slots read the language's own keymaps first (`text` falls back to
+  `language.resolvedTextKeymap`), then the built-ins.
+
+- **`LayeredKeyboardInput` lost `useSystemLanguage` and
+  `fallbackLanguageId`.** Keep passing `languages`; when `language` is null
+  it now resolves the device locales by itself, with
+  `KeyboardLanguage.usEnglish` as the fallback. A field's
+  `LayeredKeyboardInputOptions.language` still wins. `LayeredKeyboardInputDetails`
+  now requires non-null `language` and `strings`, and no longer has
+  `useSystemLanguage` or `fallbackLanguageId`.
+
+- **`KeyboardLanguageRegistry` is immutable.** Construct it with
+  `KeyboardLanguageRegistry(languages, fallback: ...)` instead of
+  `KeyboardLanguageRegistry([...])` plus `register`; a later language with
+  the same id replaces the earlier one at construction. `resolve` takes the
+  full ordered `List<Locale>` and returns a non-null language (falling back),
+  while the new `match` returns null when nothing matches. `byId` accepts a
+  nullable id, and `fallback` exposes the fallback language.
+
+- **`KeyboardLanguage.signed` is now `signedKeymap`**, matching the other
+  `*Keymap` slots.
+
+- **`KeyboardLanguage` authoring changed.** It gained `letters` (a public
+  `LetterKeymap`, mutually exclusive with `textKeymap`), `locales`,
+  `resolvedTextKeymap`, `dateTimeKeymap`, `copyWith` and
+  `KeyboardLanguage.usEnglish`; `KeyboardLanguage.builtIns` is gone.
+  `usEnglish.textKeymap` is null because its layout lives in `letters`, so
+  read `resolvedTextKeymap` (or `letters`) instead.
+
+- **Language definitions moved out of core.** `HangulStage`, the Indonesian,
+  Spanish, French, German, Portuguese, Arabic and Korean keymaps, and their
+  private `KeyboardStrings` are no longer exported here. Use
+  `flutter_layered_keyboard_languages` (`KeyboardLanguages`, `HangulStage`)
+  instead; `KeyboardLanguage.usEnglish` stays as the safe fallback.
+
+- **The keyboard's own words have a new precedence.**
+  `LayeredKeyboardInput` now picks explicit `strings` first, then the
+  `languages` match for the app locale, then the typing language's `strings`,
+  then English. A host that expected the typing language to win over the app
+  locale passes `strings` explicitly.
+
+- **Script composition runs in more fields.** Stages that report
+  `InputStage.isScriptComposition` (Hangul, Telex, ...) now run in
+  `TextInputType.name`, `streetAddress`, `webSearch` and `autocorrect: false`
+  fields, and stay off in obscured and password fields. `InputStage` also
+  gained `finish(TextTarget)`, which commits in-progress composition before a
+  language swap.
+
+New in this release:
+
+- `LetterKeymap` and `LetterKey`, plus `EmailKeymap.from`, `UrlKeymap.from`
+  and `PasswordKeymap.from` for derived field keymaps.
+- `KeyboardStrings.toMap()`, `KeyboardStrings.followSystem`, and
+  `KeyboardTextAttachment.setLanguage`.
+- `LayeredKeyboardInputHandle.language`, so hosts and pickers can read the
+  effective language.
 
 ## 0.6.0-dev.1
 

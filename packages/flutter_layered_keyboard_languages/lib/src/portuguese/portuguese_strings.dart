@@ -62,6 +62,7 @@ const KeyboardStrings portugueseStrings = KeyboardStrings(
   fonts: 'Fontes',
   closeAppearance: 'Fechar aparência',
   languages: 'Idiomas',
+  followSystem: 'Seguir o sistema',
   back: 'Voltar',
   moveCursorLeft: 'Mover cursor para a esquerda',
   moveCursorRight: 'Mover cursor para a direita',

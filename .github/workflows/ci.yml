@@ -75,6 +75,7 @@ jobs:
           cp -R packages/flutter_layered_keyboard_devices "$floor/packages/"
           cp -R packages/flutter_layered_keyboard_kle "$floor/packages/"
           cp -R packages/flutter_layered_keyboard_ergo "$floor/packages/"
+          cp -R packages/flutter_layered_keyboard_languages "$floor/packages/"
           rm -rf "$floor/packages/flutter_layered_keyboard/build" \
                  "$floor/packages/flutter_layered_keyboard/.dart_tool" \
                  "$floor/packages/flutter_layered_keyboard_haptics/build" \
@@ -88,6 +89,8 @@ jobs:
                  "$floor/packages/flutter_layered_keyboard_kle/.dart_tool" \
                  "$floor/packages/flutter_layered_keyboard_ergo/build" \
                  "$floor/packages/flutter_layered_keyboard_ergo/.dart_tool" \
+                 "$floor/packages/flutter_layered_keyboard_languages/build" \
+                 "$floor/packages/flutter_layered_keyboard_languages/.dart_tool" \
                  "$floor/packages/flutter_layered_keyboard/example" \
                  "$floor/packages/flutter_layered_keyboard_panels/example" \
                  "$floor/packages/flutter_layered_keyboard_devices/example" \
@@ -98,7 +101,8 @@ jobs:
                 "$floor/packages/flutter_layered_keyboard_panels/pubspec.lock" \
                 "$floor/packages/flutter_layered_keyboard_devices/pubspec.lock" \
                 "$floor/packages/flutter_layered_keyboard_kle/pubspec.lock" \
-                "$floor/packages/flutter_layered_keyboard_ergo/pubspec.lock"
+                "$floor/packages/flutter_layered_keyboard_ergo/pubspec.lock" \
+                "$floor/packages/flutter_layered_keyboard_languages/pubspec.lock"
           cat > "$floor/pubspec.yaml" <<'EOF'
           name: flutter_layered_keyboard_floor_workspace
           description: Standalone floor check workspace (packages only).
@@ -116,6 +120,7 @@ jobs:
             - packages/flutter_layered_keyboard_devices
             - packages/flutter_layered_keyboard_kle
             - packages/flutter_layered_keyboard_ergo
+            - packages/flutter_layered_keyboard_languages
           EOF
       - run: cd "$RUNNER_TEMP/floor-workspace" && flutter pub get
       - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard" && flutter analyze --fatal-infos && flutter test
@@ -124,6 +129,7 @@ jobs:
       - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_devices" && flutter analyze --fatal-infos && flutter test
       - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_kle" && flutter analyze --fatal-infos && flutter test
       - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_ergo" && flutter analyze --fatal-infos && flutter test
+      - run: cd "$RUNNER_TEMP/floor-workspace/packages/flutter_layered_keyboard_languages" && flutter analyze --fatal-infos && flutter test
 
   example-web:
     name: Example and web build
@@ -230,6 +236,26 @@ jobs:
         working-directory: packages/flutter_layered_keyboard_panels/example
       - run: flutter test
         working-directory: packages/flutter_layered_keyboard_panels/example
+
+  languages:
+    name: Languages package
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/flutter_layered_keyboard_languages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - run: flutter analyze --fatal-infos
+      - run: flutter test
+      - run: dart doc --dry-run
+      - run: dart pub publish --dry-run
 
   kle:
     name: KLE package

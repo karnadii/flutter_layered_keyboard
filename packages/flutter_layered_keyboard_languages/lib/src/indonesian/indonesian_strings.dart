@@ -61,6 +61,7 @@ const KeyboardStrings indonesianStrings = KeyboardStrings(
   fonts: 'Font',
   closeAppearance: 'Tutup tampilan',
   languages: 'Bahasa',
+  followSystem: 'Ikuti sistem',
   back: 'Kembali',
   moveCursorLeft: 'Pindahkan kursor ke kiri',
   moveCursorRight: 'Pindahkan kursor ke kanan',

@@ -68,6 +68,7 @@ class KeyboardStrings {
     this.fonts = 'Fonts',
     this.closeAppearance = 'Close appearance',
     this.languages = 'Languages',
+    this.followSystem = 'Follow system',
     this.back = 'Back',
     this.moveCursorLeft = 'Move cursor left',
     this.moveCursorRight = 'Move cursor right',
@@ -148,6 +149,7 @@ class KeyboardStrings {
     'fonts': fonts,
     'closeAppearance': closeAppearance,
     'languages': languages,
+    'followSystem': followSystem,
     'back': back,
     'moveCursorLeft': moveCursorLeft,
     'moveCursorRight': moveCursorRight,
@@ -330,6 +332,9 @@ class KeyboardStrings {
   /// Languages.
   final String languages;
 
+  /// Follow system, as in following the device's language.
+  final String followSystem;
+
   /// Back.
   final String back;
 
@@ -434,6 +439,7 @@ class KeyboardStrings {
           other.fonts == fonts &&
           other.closeAppearance == closeAppearance &&
           other.languages == languages &&
+          other.followSystem == followSystem &&
           other.back == back &&
           other.moveCursorLeft == moveCursorLeft &&
           other.moveCursorRight == moveCursorRight &&
@@ -507,6 +513,7 @@ class KeyboardStrings {
     fonts,
     closeAppearance,
     languages,
+    followSystem,
     back,
     moveCursorLeft,
     moveCursorRight,

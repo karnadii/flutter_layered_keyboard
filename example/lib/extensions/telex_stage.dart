@@ -18,6 +18,11 @@ final class TelexStage extends InputStage {
   /// Creates a Telex stage.
   const TelexStage();
 
+  /// Telex composes script, not words: it runs in name, address and
+  /// no-autocorrect fields too, and stays off in obscured ones.
+  @override
+  bool get isScriptComposition => true;
+
   @override
   bool handle(LayeredKeyboardEvent event, TextTarget target) {
     if (event.type != LayeredKeyboardEventType.keyTap) return false;

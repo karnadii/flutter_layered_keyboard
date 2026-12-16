@@ -110,8 +110,8 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    tester.platformDispatcher.localeTestValue = const Locale('es');
-    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('es')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
@@ -132,8 +132,8 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    tester.platformDispatcher.localeTestValue = const Locale('ar');
-    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('ar')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
@@ -156,8 +156,8 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    tester.platformDispatcher.localeTestValue = const Locale('ko');
-    addTearDown(tester.platformDispatcher.clearLocaleTestValue);
+    tester.platformDispatcher.localesTestValue = const [Locale('ko')];
+    addTearDown(tester.platformDispatcher.clearLocalesTestValue);
 
     await tester.pumpWidget(const MyApp());
     await tester.pumpAndSettle();
@@ -197,6 +197,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(LanguagePanel), findsOneWidget);
 
+    await tester.scrollUntilVisible(
+      find.text('Español'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(LanguagePanel),
+        matching: find.byType(Scrollable),
+      ),
+    );
     await tester.tap(find.text('Español'));
     await tester.pumpAndSettle();
 
@@ -213,5 +221,46 @@ void main() {
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1200);
     await tester.pumpAndSettle();
     expect(find.text('Apariencia'), findsOneWidget);
+  });
+
+  testWidgets('follow system returns the letters to the device language', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const MyApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.menu));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Typing'));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('English (US)'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Español'),
+      100,
+      scrollable: find.descendant(
+        of: find.byType(LanguagePanel),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    await tester.tap(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.text('Español'), findsOneWidget);
+
+    await tester.longPress(find.text('Español'));
+    await tester.pumpAndSettle();
+    expect(find.byType(LanguagePanel), findsOneWidget);
+    // The picker speaks the selected language's words.
+    await tester.tap(find.text('Seguir el sistema'));
+    await tester.pumpAndSettle();
+
+    // The test's device locale is English, so following it brings back
+    // the US layout and its name on the spacebar.
+    expect(find.text('English (US)'), findsOneWidget);
   });
 }
