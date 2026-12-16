@@ -162,7 +162,9 @@ final class KleKeyItem extends KleItem {
   /// lines, or [legends], the same legends by where they sit. Giving both
   /// throws an [ArgumentError]. [id] names the key's slot; without it the
   /// slot is numbered in file order and the numbers move when a key is
-  /// inserted, so an editor that keeps a selection should pass one.
+  /// inserted, so an editor that keeps a selection should pass one. IDs are
+  /// Dart-only: KLE source does not serialize them, and reimport assigns
+  /// positional IDs.
   KleKeyItem(
     String? legendString, {
     Map<KeyLegendPosition, String>? legends,
@@ -536,7 +538,9 @@ class KleDocument {
   /// form, without the outer brackets, as KLE's raw-data tab shows it.
   ///
   /// A property is written only where it changes what is in effect, so
-  /// parsing the result resolves to the same layout. Positions stay the
+  /// parsing the result preserves key geometry, legends, and KLE properties.
+  /// Dart-authored IDs are not serialized; reimport assigns positional IDs.
+  /// Positions stay the
   /// relative offsets they were authored as; use [KleDocument.fromLayout] to
   /// write absolute ones.
   String toSource({bool raw = false}) => writeKleSource(this, raw: raw);

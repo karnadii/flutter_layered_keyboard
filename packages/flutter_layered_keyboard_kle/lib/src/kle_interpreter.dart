@@ -58,6 +58,7 @@ class _KleInterpreter {
   double _y2 = 0;
   bool _nub = false;
   bool _decal = false;
+  final _ids = <String>{};
 
   KleFormatException _bad(int row, int key, String reason) =>
       KleFormatException(row: row, key: key, reason: reason);
@@ -189,9 +190,13 @@ class _KleInterpreter {
       labelSizes.add(size == 3 ? null : size);
     }
     if (!_decal) {
+      final id = item.id ?? 'kle:${keys.length}';
+      if (!_ids.add(id)) {
+        throw _bad(row, key, 'duplicate slot id "$id"');
+      }
       keys.add(
         KleKey(
-          id: item.id ?? 'kle:${keys.length}',
+          id: id,
           x: _cursorX,
           y: _cursorY,
           width: _width,

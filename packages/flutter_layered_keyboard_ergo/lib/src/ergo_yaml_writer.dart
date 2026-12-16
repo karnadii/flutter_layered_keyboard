@@ -227,7 +227,7 @@ Map<String, Object?>? _keyMap(ErgoKey key) {
   add('width', ErgoKeyField.width, key.width);
   add('height', ErgoKeyField.height, key.height);
   add('skip', ErgoKeyField.skip, key.skip);
-  add('asym', ErgoKeyField.asym, key.asym);
+  add('asym', ErgoKeyField.asym, key.asym?.name);
   add(
     'mirror',
     ErgoKeyField.mirror,
@@ -282,7 +282,7 @@ Object? _anchorPlain(ErgoAnchor anchor, {bool forceMap = false}) {
   if (aggregate != null) {
     result['aggregate'] = <String, Object?>{
       'parts': [for (final part in aggregate.parts) _partPlain(part)],
-      if (aggregate.method != null) 'method': aggregate.method,
+      if (aggregate.method != null) 'method': aggregate.method!.name,
     };
   }
   if (anchor.orient != null) result['orient'] = _anglePlain(anchor.orient!);

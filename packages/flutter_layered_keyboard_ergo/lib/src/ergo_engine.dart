@@ -92,6 +92,7 @@ void _insertPoint(
 ErgoResult ergoResolve(ErgoConfig config) {
   ergoValidateConfig(config);
   final units = ergoEvaluateUnits(<String, Object>{...config.units});
+  ergoValidateUnit(units['u']!);
   final points = <String, _Work>{};
 
   for (final zone in config.zones) {
@@ -166,7 +167,7 @@ class _Meta {
     required this.colrow,
     required this.width,
     required this.height,
-    this.asym = 'both',
+    this.asym = ErgoAsymmetry.both,
     this.skip = false,
     this.mirrored,
     this.tags = const [],
@@ -183,7 +184,7 @@ class _Meta {
       colrow = '',
       width = 0,
       height = 0,
-      asym = 'both',
+      asym = ErgoAsymmetry.both,
       skip = false,
       mirrored = null,
       tags = const [],
@@ -197,7 +198,7 @@ class _Meta {
   String colrow;
   double width;
   double height;
-  String asym;
+  ErgoAsymmetry asym;
   bool skip;
   bool? mirrored;
   List<String> tags;
@@ -421,12 +422,6 @@ _Work _resolveAggregate(
   required String name,
 }) {
   final method = aggregate.effectiveMethod;
-  if (method != 'average' && method != 'intersect') {
-    throw ErgoFormatException(
-      'unknown aggregator method "$method"',
-      field: name,
-    );
-  }
   final parts = <_Work>[];
   var index = 1;
   for (final part in aggregate.parts) {
@@ -440,7 +435,7 @@ _Work _resolveAggregate(
       ),
     );
   }
-  if (method == 'average') {
+  if (method == ErgoAggregateMethod.average) {
     if (parts.isEmpty) return _Work.empty();
     var x = 0.0;
     var y = 0.0;
@@ -514,23 +509,13 @@ class _KeySpec {
   final double width;
   final double height;
   final bool skip;
-  final String asym;
+  final ErgoAsymmetry asym;
   final ErgoKey? mirrorKey;
   final List<String> tags;
   final Map<String, Object?> data;
   final String name;
   final String colrow;
 }
-
-String _canonicalAsym(String raw, String field) => switch (raw) {
-  'both' => 'both',
-  'source' || 'origin' || 'base' || 'primary' || 'left' => 'source',
-  'clone' || 'image' || 'derived' || 'secondary' || 'right' => 'clone',
-  _ => throw ErgoFormatException(
-    'asym should be one of [both, source, clone], got "$raw"',
-    field: field,
-  ),
-};
 
 String _template(String text, String Function(String path) lookup) =>
     text.replaceAllMapped(
@@ -570,7 +555,6 @@ _KeySpec _evaluateKey({
   required String rowName,
   required Map<String, double> units,
 }) {
-  final fieldBase = 'points.zones.$zoneName.$columnName.$rowName';
   double numField(double? value, double fallback) => value ?? fallback;
 
   final origin = merged.origin ?? (0, 0);
@@ -621,7 +605,7 @@ _KeySpec _evaluateKey({
     width: numField(merged.width, units[r'$default_width']!),
     height: numField(merged.height, units[r'$default_height']!),
     skip: merged.skip ?? false,
-    asym: _canonicalAsym(merged.asym ?? 'both', '$fieldBase.asym'),
+    asym: merged.asym ?? ErgoAsymmetry.both,
     mirrorKey: merged.mirror,
     tags: [for (final tag in merged.tags ?? const <String>[]) templated(tag)],
     data: templatedData,
@@ -643,7 +627,7 @@ ErgoKey _defaultKey(Map<String, double> units) => ErgoKey(
   height: units[r'$default_height'],
   padding: units[r'$default_padding'],
   skip: false,
-  asym: 'both',
+  asym: ErgoAsymmetry.both,
   colrow: '{{col.name}}_{{row}}',
   name: '{{zone.name}}_{{colrow}}',
 );
@@ -984,7 +968,7 @@ double _parseAxis(
   Map<String, double> units,
 ) {
   point.meta.mirrored = false;
-  if (point.meta.asym == 'source') return null;
+  if (point.meta.asym == ErgoAsymmetry.source) return null;
 
   final copy = point.clone()..mirrorAcross(axis);
   final mirroredName = 'mirror_${point.meta.name}';
@@ -1000,7 +984,7 @@ double _parseAxis(
     }
     if (config.skip != null) copy.meta.skip = config.skip!;
     if (config.asym != null) {
-      copy.meta.asym = _canonicalAsym(config.asym!, '$mirroredName.asym');
+      copy.meta.asym = config.asym!;
     }
     colrowOverride = config.colrow;
   }
@@ -1009,7 +993,7 @@ double _parseAxis(
   copy.meta.colrow = 'mirror_${colrowOverride ?? copy.meta.colrow}';
   copy.meta.mirrored = true;
 
-  if (point.meta.asym == 'clone') point.meta.skip = true;
+  if (point.meta.asym == ErgoAsymmetry.clone) point.meta.skip = true;
   return (mirroredName, copy);
 }
 

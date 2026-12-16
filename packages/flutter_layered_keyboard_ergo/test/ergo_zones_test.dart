@@ -135,14 +135,17 @@ void main() {
           columns: [
             ErgoColumn(
               'a',
-              rows: [ErgoRow('r', key: ErgoKey(asym: 'source'))],
+              rows: [ErgoRow('r', key: ErgoKey(asym: ErgoAsymmetry.source))],
             ),
             ErgoColumn(
               'b',
               rows: [
                 ErgoRow(
                   'r',
-                  key: ErgoKey(asym: 'clone', mirror: ErgoKey(width: 5)),
+                  key: ErgoKey(
+                    asym: ErgoAsymmetry.clone,
+                    mirror: ErgoKey(width: 5),
+                  ),
                 ),
               ],
             ),

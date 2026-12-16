@@ -105,17 +105,22 @@ final class _TowardAnchorErgoAngle extends ErgoAngle {
   String toString() => 'ErgoAngle.towardAnchor($anchor)';
 }
 
+/// How anchor parts combine into one starting point.
+enum ErgoAggregateMethod {
+  /// Average the parts.
+  average,
+
+  /// Intersect the parts’ local axes.
+  intersect,
+}
+
 /// How several anchor parts combine into one starting point.
 @immutable
 class ErgoAggregate {
   /// Creates an aggregate of [parts].
   ///
   /// [method] is `average` (the default when null) or `intersect`.
-  const ErgoAggregate({this.parts = const [], this.method})
-    : assert(
-        method == null || method == 'average' || method == 'intersect',
-        'an aggregate method is average or intersect',
-      );
+  const ErgoAggregate({this.parts = const [], this.method});
 
   /// The parts to combine: each is an [ErgoAnchor], with
   /// [ErgoAnchor.ref] for a point name and [ErgoAnchor.chain] for
@@ -123,10 +128,11 @@ class ErgoAggregate {
   final List<ErgoAnchor> parts;
 
   /// `average` or `intersect`, or null for `average`.
-  final String? method;
+  final ErgoAggregateMethod? method;
 
   /// The method actually used: [method], or `average` when null.
-  String get effectiveMethod => method ?? 'average';
+  ErgoAggregateMethod get effectiveMethod =>
+      method ?? ErgoAggregateMethod.average;
 
   @override
   bool operator ==(Object other) =>

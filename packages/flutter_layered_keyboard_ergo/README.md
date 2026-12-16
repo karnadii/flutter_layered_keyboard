@@ -261,3 +261,7 @@ builds a small split with the typed `ErgoConfig` model, shows it in a
 `KeymapView` with printed legends, sculpted keycaps and a case, attaches
 the switches its bindings sit on, and writes the config back with
 `toYaml`.
+
+### Dart API migration
+
+Use `ErgoAggregateMethod.average` or `.intersect` for `ErgoAggregate.method`, and `ErgoAsymmetry.both`, `.source`, or `.clone` for `ErgoKey.asym` and resolved metadata. These fields previously accepted strings. YAML continues to accept its existing strings and aliases.

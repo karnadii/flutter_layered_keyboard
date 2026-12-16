@@ -136,6 +136,7 @@ class KleLayout {
     double padding = 0,
     Map<String, PhysicalKeyboardKey> physicalKeys = const {},
   }) {
+    _validateIds();
     final children = <CanvasChild>[];
     for (final key in keys) {
       final first = Rect.fromLTWH(key.x, key.y, key.width, key.height);
@@ -229,13 +230,25 @@ class KleLayout {
     String? layoutId,
     KeyBinding? Function(KleKey key)? bind,
     bool importColors = false,
-  }) => buildKleLayer(
-    keys,
-    name,
-    layoutId: layoutId,
-    bind: bind,
-    importColors: importColors,
-  );
+  }) {
+    _validateIds();
+    return buildKleLayer(
+      keys,
+      name,
+      layoutId: layoutId,
+      bind: bind,
+      importColors: importColors,
+    );
+  }
+
+  void _validateIds() {
+    final seen = <String>{};
+    for (final key in keys) {
+      if (!seen.add(key.id)) {
+        throw ArgumentError('duplicate slot id "${key.id}"');
+      }
+    }
+  }
 
   @override
   bool operator ==(Object other) =>

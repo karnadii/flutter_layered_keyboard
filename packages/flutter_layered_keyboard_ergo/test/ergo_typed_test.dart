@@ -244,7 +244,7 @@ void main() {
                 ErgoAnchor(ref: 'a_c_r'),
                 ErgoAnchor(ref: 'b_c_r', shift: (1, 2)),
               ],
-              method: 'average',
+              method: ErgoAggregateMethod.average,
             ),
             orient: ErgoAngle.towardAnchor(
               ErgoAnchor(ref: 'b_c_r', shift: (0, 5)),

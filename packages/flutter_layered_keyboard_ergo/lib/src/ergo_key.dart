@@ -3,6 +3,18 @@ import 'package:flutter/foundation.dart';
 import 'ergo_anchor.dart';
 import 'ergo_deep_value.dart';
 
+/// Which side of a mirrored key is emitted.
+enum ErgoAsymmetry {
+  /// Emit both sides.
+  both,
+
+  /// Emit only the source.
+  source,
+
+  /// Emit only the clone.
+  clone,
+}
+
 /// A field of an [ErgoKey], named so [ErgoKey.reset] can clear it.
 ///
 /// Inheritance has three states per field: inherit (the field is
@@ -153,7 +165,7 @@ class ErgoKey {
 
   /// Which side a mirrored copy appears on: `both` (the default),
   /// `source` (only the original) or `clone` (only the mirror).
-  final String? asym;
+  final ErgoAsymmetry? asym;
 
   /// Overrides applied to this key's mirrored copy only.
   final ErgoKey? mirror;

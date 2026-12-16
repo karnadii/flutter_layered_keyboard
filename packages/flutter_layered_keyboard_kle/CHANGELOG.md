@@ -1,5 +1,6 @@
 ## 0.1.0-dev.2
 
+- Reject duplicate emitted slot IDs and clarify that custom Dart IDs are not serialized to KLE source.
 Adds a Dart authoring API, KLE export, and full legend import. Follows
 the core package to 0.6.0-dev.1.
 

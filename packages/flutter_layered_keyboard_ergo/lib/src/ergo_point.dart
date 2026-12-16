@@ -3,6 +3,8 @@ import 'package:flutter/services.dart' show PhysicalKeyboardKey;
 import 'package:flutter_layered_keyboard/flutter_layered_keyboard.dart';
 
 import 'ergo_deep_value.dart';
+import 'ergo_exceptions.dart';
+import 'ergo_key.dart';
 
 /// What a resolved point came from: its zone, column and row, its
 /// size, and the key data merged for it.
@@ -17,7 +19,7 @@ class ErgoPointMeta {
     required this.colrow,
     required this.width,
     required this.height,
-    this.asym = 'both',
+    this.asym = ErgoAsymmetry.both,
     this.isMirrored = false,
     this.tags = const [],
     this.data = const {},
@@ -45,7 +47,7 @@ class ErgoPointMeta {
   final double height;
 
   /// Which side this point is for: `both`, `source` or `clone`.
-  final String asym;
+  final ErgoAsymmetry asym;
 
   /// Whether this point is a mirrored copy of another point.
   final bool isMirrored;
@@ -91,7 +93,7 @@ class ErgoPointMeta {
   String toString() =>
       'ErgoPointMeta($name, zone: $zone, column: $column, row: $row'
       ', colrow: $colrow, ${width}x$height mm'
-      '${asym == 'both' ? '' : ', asym: $asym'}'
+      '${asym == ErgoAsymmetry.both ? '' : ', asym: $asym'}'
       '${isMirrored ? ', mirrored' : ''})';
 }
 
@@ -187,6 +189,7 @@ class ErgoResult {
       }
     }
     final unit = units['u'] ?? 19;
+    ergoValidateUnit(unit);
     final children = <CanvasChild>[];
     for (final point in points.values) {
       final width = point.meta.width / unit;
@@ -235,4 +238,15 @@ double _normalizeClockwise(double degrees) {
   if (result <= -180) result += 360;
   if (result > 180) result -= 360;
   return result;
+}
+
+/// Validates the scale used to convert millimetres to layout units.
+@internal
+void ergoValidateUnit(double unit) {
+  if (!unit.isFinite || unit <= 0) {
+    throw const ErgoFormatException(
+      'must be finite and positive',
+      field: 'units.u',
+    );
+  }
 }

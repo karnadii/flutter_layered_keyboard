@@ -69,7 +69,8 @@ class KleKey {
 
   /// The slot id this key gets in a layout built from its layout:
   /// `kle:<index>`, where the index counts the kept keys in file
-  /// order (decals dropped), or the id the source gave it.
+  /// order (decals dropped), or the ID supplied in Dart. KLE source does not
+  /// encode custom IDs.
   final String id;
 
   /// The left edge, in key units, before [rotation].

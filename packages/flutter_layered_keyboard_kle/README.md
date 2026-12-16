@@ -287,3 +287,5 @@ the remaining metadata entries raw.
 writes a KLE layout in Dart with `Kle.key` and `Kle.props`, shows it in
 a `KeymapView` with printed legends, sculpted keycaps and a case, works
 out each key's physical key, and exports it back with `toSource`.
+
+Dart-authored `Kle.key(..., id: ...)` IDs are retained while resolving the in-memory document, but KLE source does not encode them. After `toSource()` and reimport, keys receive positional `kle:<index>` IDs. Geometry, legends, and supported KLE properties round-trip; custom IDs do not.

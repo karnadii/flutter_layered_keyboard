@@ -685,7 +685,7 @@ ErgoKey _parseKey(Object? raw, String field, Map<String, double> units) {
     width: numeric('width', ErgoKeyField.width),
     height: numeric('height', ErgoKeyField.height),
     skip: skipField(),
-    asym: stringField('asym', ErgoKeyField.asym),
+    asym: _parseAsym(stringField('asym', ErgoKeyField.asym), '$field.asym'),
     mirror: mirrorField(),
     name: stringField('name', ErgoKeyField.name),
     colrow: stringField('colrow', ErgoKeyField.colrow),
@@ -772,7 +772,7 @@ ErgoAnchor _parseAnchor(Object? raw, String field, Map<String, double> units) {
       }
     }
     final methodRaw = aggregateMap['method'];
-    String? method;
+    ErgoAggregateMethod? method;
     if (methodRaw != null) {
       if (methodRaw is! String ||
           (methodRaw != 'average' && methodRaw != 'intersect')) {
@@ -781,7 +781,7 @@ ErgoAnchor _parseAnchor(Object? raw, String field, Map<String, double> units) {
           field: '$field.aggregate.method',
         );
       }
-      method = methodRaw;
+      method = ErgoAggregateMethod.values.byName(methodRaw);
     }
     aggregate = ErgoAggregate(parts: parts, method: method);
   }
@@ -981,3 +981,18 @@ ErgoZone _parseZone(String name, Object? raw, Map<String, double> units) {
         : _parseMirror(map['mirror'], units, '$field.mirror'),
   );
 }
+
+ErgoAsymmetry? _parseAsym(String? raw, String field) => switch (raw) {
+  null => null,
+  'both' => ErgoAsymmetry.both,
+  'source' || 'origin' || 'base' || 'primary' || 'left' => ErgoAsymmetry.source,
+  'clone' ||
+  'image' ||
+  'derived' ||
+  'secondary' ||
+  'right' => ErgoAsymmetry.clone,
+  _ => throw ErgoFormatException(
+    'asym should be one of [both, source, clone], got "$raw"',
+    field: field,
+  ),
+};
